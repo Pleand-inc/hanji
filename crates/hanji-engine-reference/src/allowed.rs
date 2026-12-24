@@ -1,4 +1,5 @@
 mod cursors;
+mod empty_cells;
 mod gaps;
 mod joining;
 mod repeating;
@@ -27,12 +28,15 @@ pub use cursors::{
     CursorsBehindTheText, FIRST_PLACE, Leaving, MainScreenUnderTheAlternate, SAVING_OF_THE_CURSOR,
     keep_the_cell_of_the_cursor_left_behind,
 };
+pub use empty_cells::drop_the_looks_of_empty_cells_of_no_line;
 pub use gaps::{
     RowBeforeAWideCharacter, gap_that_a_deletion_moved, gaps_at_a_change_of_the_size,
     gaps_whose_row_ended, loses_the_look_of_a_gap_in_an_erasure, rows_before_a_wide_character,
 };
 use joining::{THREE_EM_DASH, given_by_the_joining};
-pub use joining::{joined_by_the_reference, joins_a_character_of_16_points};
+pub use joining::{
+    gets_wider_after_a_change_of_the_look, joined_by_the_reference, joins_a_character_of_16_points,
+};
 pub use repeating::repeat_of_the_character_of_the_program;
 pub use row_ends::row_that_goes_on_after_an_erasure;
 pub use saved_cursors::{
@@ -97,7 +101,9 @@ pub fn given_by(row: Row, moment: &mut Moment) -> Option<Given> {
         | Row::CodePointsThatUnicodeJoins
         | Row::CodePointThatJoinsNothing
         | Row::CharacterThatACodePointJoins
-        | Row::SelectorBehindNoPictograph => given_by_the_joining(row, moment),
+        | Row::SelectorBehindNoPictograph
+        | Row::CharacterThatGetsWiderAfterAChangeOfTheLook
+        | Row::CodePointThatJoinsNothingWithoutClusters => given_by_the_joining(row, moment),
         Row::RepeatOfAJoinedCharacter => repeating::repeat_of_a_joined_character(moment),
         Row::RepeatOfACharacterThatJoinsItself => {
             repeating::repeat_of_a_character_that_joins_itself(moment)
@@ -127,7 +133,8 @@ pub fn given_by(row: Row, moment: &mut Moment) -> Option<Given> {
         | Row::LookOfAGapAtAChangeOfTheSize
         | Row::LookOfAGapWhoseRowEnds
         | Row::CursorLeftBehindTheText
-        | Row::SavedCursorOfTheAlternateScreen => None,
+        | Row::SavedCursorOfTheAlternateScreen
+        | Row::LookOfAnEmptyCellOfNoLine => None,
         Row::StepUpAtAPendingWrap => sequences::step_up_at_a_pending_wrap(moment),
         Row::BlankOfLineDrawing => blank_of_line_drawing(moment),
         Row::ErasureAtAMarkedPrompt => erasure_at_a_marked_prompt(moment),

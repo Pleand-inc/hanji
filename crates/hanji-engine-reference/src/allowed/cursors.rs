@@ -85,7 +85,8 @@ impl CursorsBehindTheText {
         }
     }
 
-    fn are_kept_at_the_switch_back(self, moment: &Moment) -> bool {
+    #[must_use]
+    pub fn are_kept_at_the_switch_back(self, moment: &Moment) -> bool {
         self.the_columns_changed_under_the_alternate_screen && moment.leaves_the_alternate_screen()
     }
 }

@@ -1,4 +1,4 @@
-use hanji_engine::terminal::{Color, Kind, Look, Place, ScreenInUse, Size, Span, Terminal};
+use hanji_engine::terminal::{Color, Kind, Place, ScreenInUse, Size, Span, Terminal};
 use libghostty_vt::screen::RowSemanticPrompt;
 
 use crate::allowed::FIRST_PLACE;
@@ -402,22 +402,6 @@ fn screen_with_the_history_of(reference: &Reference) -> Result<Shown, Failure> {
         .collect::<Result<Vec<_>, _>>()?;
     shown.rows.splice(0..0, history);
     Ok(shown)
-}
-
-pub fn keeps_a_row_for_a_look_alone(
-    engine: &Terminal,
-    reference: &Reference,
-) -> Result<bool, Failure> {
-    let here = rows_with_the_history_of(engine)?;
-    let there = screen_with_the_history_of(reference)?;
-    Ok(there.rows.iter().any(|row| is_a_row_with_a_look_alone(row))
-        && !here.iter().any(|row| is_a_row_with_a_look_alone(row)))
-}
-
-fn is_a_row_with_a_look_alone(row: &[ShownCell]) -> bool {
-    !has_text(row)
-        && !is_a_row_with_a_background_alone(row)
-        && row.iter().any(|cell| cell.look != Look::default())
 }
 
 pub fn has_fewer_empty_rows_in_the_history(
