@@ -217,6 +217,7 @@ impl WorldWithOthers {
     fn every_clock_goes_on_by(&mut self, time: Duration) {
         self.lead_of_the_app += time;
         self.lead_of_the_clocks.grows_by(time);
+        self.quiet_for = Duration::ZERO;
     }
 
     pub fn time_passes(&mut self, time: Duration) {
