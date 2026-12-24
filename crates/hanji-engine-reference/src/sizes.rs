@@ -350,16 +350,33 @@ fn rows_with_text(rows: &[Vec<ShownCell>]) -> Vec<&Vec<ShownCell>> {
     rows.iter().filter(|row| has_text(row)).collect()
 }
 
-pub fn has_other_lines_in_the_same_rows(
-    engine: &Terminal,
-    reference: &Reference,
-) -> Result<bool, Failure> {
+pub fn holds_other_lines(engine: &Terminal, reference: &Reference) -> Result<bool, Failure> {
     for row in 0..engine.size().rows {
         if ends_softly(engine, row) != reference.row_goes_on(row)? {
             return Ok(true);
         }
     }
+    if engine.count_of_rows_of_the_history() != reference.count_of_rows_of_the_history()? {
+        return Ok(true);
+    }
     Ok(engine.last_row_of_the_history_goes_on() != reference.last_row_of_the_history_goes_on()?)
+}
+
+pub fn has_further_empty_lines_in_the_history(
+    engine: &Terminal,
+    reference: &Reference,
+) -> Result<bool, Failure> {
+    let first = engine.count_of_rows_of_the_history();
+    let end = reference.count_of_rows_of_the_history()?;
+    for row in first.saturating_sub(1)..end {
+        let is_a_further_one = row >= first;
+        if reference.row_of_the_history_goes_on(row)?
+            || is_a_further_one && !reference.row_of_the_history_is_empty(row)?
+        {
+            return Ok(false);
+        }
+    }
+    Ok(first < end)
 }
 
 pub fn keeps_an_empty_row_that_the_engine_lets_go(

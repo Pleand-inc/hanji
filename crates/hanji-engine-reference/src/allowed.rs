@@ -31,8 +31,8 @@ pub use gaps::{
     RowBeforeAWideCharacter, gap_that_a_deletion_moved, gaps_at_a_change_of_the_size,
     gaps_whose_row_ended, loses_the_look_of_a_gap_in_an_erasure, rows_before_a_wide_character,
 };
-pub use joining::joined_by_the_reference;
 use joining::{THREE_EM_DASH, given_by_the_joining};
+pub use joining::{joined_by_the_reference, joins_a_character_of_16_points};
 pub use repeating::repeat_of_the_character_of_the_program;
 pub use row_ends::row_that_goes_on_after_an_erasure;
 pub use saved_cursors::{
@@ -299,12 +299,8 @@ fn erasure_at_a_marked_prompt(moment: &Moment) -> Option<Given> {
 }
 
 fn character_of_more_than_16_points(moment: &Moment) -> Option<Given> {
-    let next = moment.step()?.last_character()?;
-    let before = moment.before.before_the_cursor?;
-    let points = before.points.as_slice();
-    let is_dropped = points.len() == MOST_POINTS_OF_THE_ENGINE
-        && joins(points, next)
-        && moment.after.before_the_cursor == Some(before);
+    let is_dropped = moment.joins_a_character_of_16_points
+        && moment.after.before_the_cursor == moment.before.before_the_cursor;
     is_dropped.then(|| Given::instead(NOTHING))
 }
 

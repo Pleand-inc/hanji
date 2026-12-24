@@ -1,4 +1,4 @@
-use hanji_engine::terminal::{Color, Kind, Place, ReadCell};
+use hanji_engine::terminal::{Color, Kind, Place, ReadCell, Size, Terminal};
 use hanji_engine::unicode::joins;
 
 use super::{Given, MOST_POINTS_OF_THE_ENGINE, NOTHING};
@@ -11,13 +11,17 @@ use crate::rewriting::{
     SEQUENCE_THAT_TURNS_THE_JOINING_ON, empty_cell_behind_a_character, look_as_a_sequence,
 };
 use crate::stand_ins::Character;
-use crate::steps::Act;
+use crate::steps::{Act, Step};
 
 pub const THREE_EM_DASH: char = '\u{2E3B}';
 const LAST_CHARACTER_THAT_THE_REFERENCE_JOINS_TO_NOTHING: char = '\u{FF}';
 const SELECTORS: [char; 2] = ['\u{FE0E}', '\u{FE0F}'];
 const JOINER: char = '\u{200D}';
 const PICTOGRAPH: char = '\u{1F525}';
+const SIZE_FOR_A_LETTER_AND_ONE_MORE: Size = Size {
+    columns: 3,
+    rows: 1,
+};
 
 #[derive(Debug)]
 enum Fate {
@@ -66,6 +70,28 @@ pub fn joined_by_the_reference(
         kind: cell.kind,
     };
     Ok((!character.text.is_empty()).then_some(Joined { place, character }))
+}
+
+pub fn joins_a_character_of_16_points(moment: &Moment) -> Result<bool, Failure> {
+    let next = moment.step().and_then(Step::last_character);
+    let Some((held, next)) = moment.before.before_the_cursor.zip(next) else {
+        return Ok(false);
+    };
+    let points = held.points.as_slice();
+    if points.len() != MOST_POINTS_OF_THE_ENGINE {
+        return Ok(false);
+    }
+    if moment.trail.printing.joins_into_clusters {
+        return Ok(joins(points, next));
+    }
+    joins_a_letter_while_the_joining_is_off(next)
+}
+
+fn joins_a_letter_while_the_joining_is_off(next: char) -> Result<bool, Failure> {
+    let mut engine = Terminal::new(SIZE_FOR_A_LETTER_AND_ONE_MORE).map_err(Failure::Engine)?;
+    engine.take(format!("{SEQUENCE_THAT_TURNS_THE_JOINING_OFF}x{next}").as_bytes());
+    let letter = engine.cell(Place { row: 0, column: 0 });
+    Ok(letter.is_some_and(|letter| letter.points.as_slice() == ['x', next]))
 }
 
 pub fn given_by_the_joining(row: Row, moment: &mut Moment) -> Option<Given> {
