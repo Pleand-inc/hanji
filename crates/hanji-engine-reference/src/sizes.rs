@@ -1,4 +1,4 @@
-use hanji_engine::terminal::{Color, Kind, Place, ScreenInUse, Size, Span, Terminal};
+use hanji_engine::terminal::{Color, Kind, Look, Place, Row, ScreenInUse, Size, Span, Terminal};
 use libghostty_vt::screen::RowSemanticPrompt;
 
 use crate::allowed::FIRST_PLACE;
@@ -404,18 +404,97 @@ fn screen_with_the_history_of(reference: &Reference) -> Result<Shown, Failure> {
     Ok(shown)
 }
 
-pub fn has_fewer_empty_rows_in_the_history(
+pub fn shows_a_gap_whose_look_the_engine_alone_has(
     engine: &Terminal,
     reference: &Reference,
     moment: &Moment,
 ) -> Result<bool, Failure> {
     if engine.screen_in_use() == ScreenInUse::Alternate
-        || engine.count_of_rows_of_the_history() <= reference.count_of_rows_of_the_history()?
+        || !shows_other_rows(engine, reference, moment)?
     {
+        return Ok(false);
+    }
+    let here = lines_of(rows_with_the_history_of(engine)?, rows_that_go_on(engine)?);
+    let mut there = screen_with_the_history_of(reference)?;
+    moment.stand_ins.show_what_they_stand_for(&mut there);
+    let go_on = (0..reference.count_of_rows_of_the_history()?)
+        .map(|row| reference.row_of_the_history_goes_on(row))
+        .chain((0..engine.size().rows).map(|row| reference.row_goes_on(row)))
+        .collect::<Result<Vec<_>, _>>()?;
+    let there = lines_of(there.rows, go_on);
+    Ok(here != there
+        && here.len() == there.len()
+        && here
+            .iter()
+            .zip(&there)
+            .all(|(here, there)| is_the_same_beside_the_looks_of_gaps(here, there)))
+}
+
+fn rows_that_go_on(engine: &Terminal) -> Result<Vec<bool>, Failure> {
+    let history = engine
+        .rows_of_the_history(0, engine.count_of_rows_of_the_history())
+        .map_err(Failure::Engine)?;
+    Ok(history
+        .iter()
+        .map(Row::ends_softly)
+        .chain((0..engine.size().rows).map(|row| ends_softly(engine, row)))
+        .collect())
+}
+
+fn lines_of(rows: Vec<Vec<ShownCell>>, go_on: Vec<bool>) -> Vec<Vec<ShownCell>> {
+    let mut lines = vec![Vec::new()];
+    for (row, goes_on) in rows.into_iter().zip(go_on) {
+        if let Some(line) = lines.last_mut() {
+            line.extend(row);
+        }
+        if !goes_on {
+            lines.push(Vec::new());
+        }
+    }
+    for line in &mut lines {
+        while line.last().is_some_and(is_empty_without_a_look) {
+            line.pop();
+        }
+    }
+    while lines.last().is_some_and(Vec::is_empty) {
+        lines.pop();
+    }
+    lines
+}
+
+fn is_empty_without_a_look(cell: &ShownCell) -> bool {
+    cell.kind == Kind::Empty && cell.look == Look::default()
+}
+
+fn is_the_same_beside_the_looks_of_gaps(here: &[ShownCell], there: &[ShownCell]) -> bool {
+    let is_empty = |cell: &ShownCell| cell.kind == Kind::Empty;
+    there.len() <= here.len()
+        && here
+            .iter()
+            .zip(there)
+            .all(|(here, there)| here == there || is_empty(here) && is_empty_without_a_look(there))
+        && here.iter().skip(there.len()).all(is_empty)
+}
+
+pub fn has_another_count_of_empty_rows_in_the_history(
+    engine: &Terminal,
+    reference: &Reference,
+    moment: &Moment,
+) -> Result<bool, Failure> {
+    let count = engine.count_of_rows_of_the_history();
+    let count_there = reference.count_of_rows_of_the_history()?;
+    if engine.screen_in_use() == ScreenInUse::Alternate || count == count_there {
         return Ok(false);
     }
     let mut there = screen_with_the_history_of(reference)?;
     moment.stand_ins.show_what_they_stand_for(&mut there);
+    let holds_a_background = there
+        .rows
+        .iter()
+        .any(|row| is_a_row_with_a_background_alone(row));
+    if count < count_there && !holds_a_background {
+        return Ok(false);
+    }
     let here = rows_with_the_history_of(engine)?;
     Ok(text_up_to_the_last_row_with_text(&here) == text_up_to_the_last_row_with_text(&there.rows))
 }
@@ -606,8 +685,8 @@ pub fn keep_the_column_of_a_cursor_whose_row_left(
 #[cfg(test)]
 mod tests {
     use super::{
-        has_fewer_empty_rows_in_the_history, lets_the_row_of_the_cursor_leave,
-        stands_at_the_same_character,
+        has_another_count_of_empty_rows_in_the_history, lets_the_row_of_the_cursor_leave,
+        shows_a_gap_whose_look_the_engine_alone_has, stands_at_the_same_character,
     };
     use crate::moment::Moment;
     use crate::reference_side::Reference;
@@ -641,14 +720,48 @@ mod tests {
     }
 
     #[test]
+    fn a_gap_is_shown_where_its_look_alone_parts_the_same_lines() {
+        for (output, output_of_the_reference, is_shown) in [
+            ("ab\x1B[44m\x1B[X", "ab", true),
+            ("a\x1B[44m\x1B[X\x1B[m\x1B[Cb", "a\x1B[Cb", true),
+            ("ab", "ab\x1B[44m\x1B[X", false),
+            ("a\x1B[Cb", "a\x1B[44m\x1B[X\x1B[m\x1B[Cb", false),
+            ("ab\x1B[44m\x1B[X", "a", false),
+            ("ab\x1B[44m\x1B[X", "xb", false),
+            ("ab\x1B[44m\x1B[X\r\nc", "ab", false),
+            ("abcde\x1B[44m\x1B[X", "abcd\r\ne", false),
+            ("a\r\nb\r\n", "a\r\nb", false),
+            ("ab\x1B[44m\x1B[X\x1B[m\r\n\n", "ab\r\n\n", false),
+            ("\x1B[?47hab\x1B[44m\x1B[X", "\x1B[?47hab", false),
+        ] {
+            let engine = engine_after(output.as_bytes());
+            let reference = reference_after(output_of_the_reference.as_bytes());
+            let moment = Moment::at_the_start_of(&engine).unwrap();
+            assert_eq!(
+                shows_a_gap_whose_look_the_engine_alone_has(&engine, &reference, &moment).unwrap(),
+                is_shown,
+                "{output:?} {output_of_the_reference:?}"
+            );
+        }
+    }
+
+    #[test]
     fn another_count_of_rows_is_one_of_empty_rows_when_the_text_is_the_same() {
         let engine = engine_after(b"a\r\n\n\n");
         let moment = Moment::at_the_start_of(&engine).unwrap();
-        for (output, is_the_same) in [(b"a\r\n\n", true), (b"b\r\n\n", false)] {
-            let reference = reference_after(output);
+        for (output, is_another_count) in [
+            ("a\r\n\n", true),
+            ("a\r\n\n\n\x1B[44m\n", true),
+            ("a\r\n\n\n\n", false),
+            ("a\r\n\n\n", false),
+            ("b\r\n\n", false),
+        ] {
+            let reference = reference_after(output.as_bytes());
             assert_eq!(
-                has_fewer_empty_rows_in_the_history(&engine, &reference, &moment).unwrap(),
-                is_the_same
+                has_another_count_of_empty_rows_in_the_history(&engine, &reference, &moment)
+                    .unwrap(),
+                is_another_count,
+                "{output:?}"
             );
         }
     }

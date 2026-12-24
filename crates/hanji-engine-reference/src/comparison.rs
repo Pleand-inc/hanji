@@ -25,10 +25,11 @@ use crate::pieces::{Piece, Stream};
 use crate::reference_side::Reference;
 use crate::report::{Allowed, Outcome, Report, Row, TABLE};
 use crate::sizes::{
-    differs_in_looks_alone, differs_in_rows_with_a_background, has_fewer_empty_rows_in_the_history,
-    has_further_empty_lines_in_the_history, holds_other_lines,
-    keep_the_column_of_a_cursor_whose_row_left, keep_the_cursor_on_its_wide_character,
-    keeps_an_empty_row_that_the_engine_lets_go, place_the_rows_as_the_engine_does,
+    differs_in_looks_alone, differs_in_rows_with_a_background,
+    has_another_count_of_empty_rows_in_the_history, has_further_empty_lines_in_the_history,
+    holds_other_lines, keep_the_column_of_a_cursor_whose_row_left,
+    keep_the_cursor_on_its_wide_character, keeps_an_empty_row_that_the_engine_lets_go,
+    place_the_rows_as_the_engine_does, shows_a_gap_whose_look_the_engine_alone_has,
     shows_other_rows, treat_the_prompt_as_the_engine_does,
 };
 use crate::steps::{Divider, Step};
@@ -202,7 +203,6 @@ impl Comparison {
             self.row_that_lets_the_lines_differ
                 .filter(|_| shows_the_main_screen),
         ];
-        let look_that_comes_back = self.watch.row_of_what_comes_back();
         self.main_screen_under_the_alternate.change_the_size(size)?;
         self.moment.last_row_in_use_before_the_size =
             last_row_in_use_when_cut_to(&self.engine, size.columns);
@@ -225,7 +225,6 @@ impl Comparison {
         let row = can_be_parted
             .filter(|_| a_line_was_parted || !differs_in_looks_alone)
             .into_iter()
-            .chain(look_that_comes_back.filter(|_| differs_in_looks_alone))
             .chain(
                 can_show_what_the_reference_has_otherwise
                     .into_iter()
@@ -515,11 +514,12 @@ impl Comparison {
         self.follow_a_cursor_behind_the_text()?;
         self.follow_the_empty_cells_after_a_size()?;
         self.follow_the_rows_of_the_engine()?;
+        self.leave_where_a_gap_came_back_without_its_look()?;
         if self.report.outcome != Outcome::Same {
             return Ok(());
         }
         self.look_for_a_saved_cursor_that_holds_a_row()?;
-        self.look_for_empty_rows_that_the_engine_alone_let_go()?;
+        self.look_for_empty_rows_that_one_alone_let_go()?;
         let row = Row::ColumnOfACursorWhoseRowLeft;
         if self.table.contains(&row)
             && keep_the_column_of_a_cursor_whose_row_left(
@@ -566,6 +566,24 @@ impl Comparison {
             && shows_other_rows(&self.engine, &self.reference, &self.moment)?
             || differs_in_rows_with_a_background(&self.engine, &self.reference, &self.moment)?;
         if are_others {
+            self.leave_at(row);
+        }
+        Ok(())
+    }
+
+    fn leave_where_a_gap_came_back_without_its_look(&mut self) -> Result<(), Failure> {
+        let row = self
+            .watch
+            .row_of_what_comes_back()
+            .filter(|row| self.table.contains(row));
+        if let Some(row) = row
+            && self.report.outcome == Outcome::Same
+            && shows_a_gap_whose_look_the_engine_alone_has(
+                &self.engine,
+                &self.reference,
+                &self.moment,
+            )?
+        {
             self.leave_at(row);
         }
         Ok(())
@@ -659,10 +677,14 @@ impl Comparison {
         Ok(())
     }
 
-    fn look_for_empty_rows_that_the_engine_alone_let_go(&mut self) -> Result<(), Failure> {
+    fn look_for_empty_rows_that_one_alone_let_go(&mut self) -> Result<(), Failure> {
         let row = Row::RowsAfterAChangeOfTheSize;
         if self.table.contains(&row)
-            && has_fewer_empty_rows_in_the_history(&self.engine, &self.reference, &self.moment)?
+            && has_another_count_of_empty_rows_in_the_history(
+                &self.engine,
+                &self.reference,
+                &self.moment,
+            )?
         {
             self.rows_were_placed = true;
             self.let_the_lines_differ_at(row);
