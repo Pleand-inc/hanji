@@ -39,7 +39,7 @@ impl Terminal {
         if !self.sets.leave_letters_as_they_are() || !self.the_next_one_joins_and_moves_nothing() {
             return 0;
         }
-        self.wrap_when_one_is_pending();
+        self.wrap_when_one_is_pending_before(1);
         let span = self.cells_to_write_over(letters.len());
         let letters = letters.get(..usize::from(span.count())).unwrap_or_default();
         let (Some(last), Some(look)) = (letters.last(), self.number_that_the_look_has()) else {
@@ -79,7 +79,7 @@ impl Terminal {
         if !self.the_next_one_joins_and_moves_nothing() {
             return 0;
         }
-        self.wrap_when_one_is_pending();
+        self.wrap_when_one_is_pending_before(cells_of_the_first);
         let span = self.cells_to_write_over(text.len());
         if span.count() < u16::from(cells_of_the_first) {
             return 0;
