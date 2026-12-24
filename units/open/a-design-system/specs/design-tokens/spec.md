@@ -1,0 +1,200 @@
+## Purpose
+
+The values of the look of the nodes that the default configuration of hanji builds: where they are written, how they are named, which values they have, what a colour of text may stand on, and the checks of the tokens.
+
+The words of this spec:
+
+- A token is a value of the look of a node with a name: a colour, a size of text, a width, a height, a padding, a gap or a radius.
+- The files that build nodes are `components.scm`, `agent-list.scm`, `tab-bar.scm` and `window.scm` of the default configuration. The file of the examples is `examples.scm`.
+- An example is what the spec `lisp` declares with `define-example` and `define-window-example`.
+- The catalogue is the file that the spec `catalog` describes.
+- The checks of the tokens are tests of the repository. They read the default configuration and the catalogue, and no configuration of a user.
+
+## ADDED Requirements
+
+### Requirement: A token is written once, in `tokens.scm`
+
+The file `tokens.scm` of the default configuration holds every token, in three tables: the colours of the light appearance, the colours of the dark appearance, which have the same names, and the sizes. Each value of a table is written there as a colour, a number or a `(percent n)`, and none is computed. No other file of the default configuration holds a string that is a colour, but `options.scm`: the colours of the terminals are options, as the spec `lisp` says, and no tokens. The files that build nodes hold no `(percent n)`, no number but a value of `:grow`, and no call of a function of arithmetic: a value of a node is a token, read by its name. The file of the examples holds a number only as the width or the height of an example and in the view of a window example. The check of the tokens fails on each such thing and names the file and the line.
+
+#### Scenario: The default configuration as committed
+
+- **WHEN** the check of the tokens reads the files of the default configuration
+- **THEN** it passes: `tokens.scm` holds three tables of written values, the two tables of colours hold the same names and colours alone, and the table of sizes holds numbers and one `(percent n)`
+
+#### Scenario: A file that builds nodes writes or computes a value
+
+- **WHEN** the check reads, one at a time, a `components.scm` that holds `:padding 6`, one that holds `:color "#1d1d1f"`, a `window.scm` that holds `(percent 40)`, and an `agent-list.scm` that holds `(+ (get sizes :spacing-row) (get sizes :spacing-in-row))`
+- **THEN** it fails on each and names the file and the line
+
+#### Scenario: A value of `:grow`
+
+- **WHEN** the check reads a `window.scm` that holds `:grow 1`
+- **THEN** it does not fail on it
+
+#### Scenario: A colour in another file
+
+- **WHEN** the check reads a `tabs.scm` that holds the string `"#ffffff"`, and the `options.scm` as committed, which holds the colours of the terminals
+- **THEN** it fails on the first and names the file and the line, and does not fail on the second
+
+#### Scenario: A value that is computed in `tokens.scm`
+
+- **WHEN** the check reads a `tokens.scm` whose table of sizes holds `:size-row (+ 24 6)`
+- **THEN** it fails and names the line
+
+#### Scenario: The file of the examples
+
+- **WHEN** the check reads the `examples.scm` as committed, and then one that calls a component with `:padding 4`, and one that holds a colour
+- **THEN** it passes on the first, in which each number is the width or the height of an example or stands in the view of a window example, and fails on the other two
+
+#### Scenario: A name in one table of colours alone
+
+- **WHEN** the check reads a `tokens.scm` whose table of the dark appearance lacks `color-text-done`
+- **THEN** it fails and names `color-text-done`
+
+### Requirement: The name of a token starts with the words of its kind
+
+The name of a token is lowercase letters and digits in words that single hyphens join, and starts with the words of its kind. In the tables of colours a name starts with `color-text-`, `color-background-` or `color-border-`. In the table of sizes it starts with `text-` for a size of text, `size-` for a width or a height, `spacing-` for a padding or a gap, and `radius-` for a radius. The check of the tokens fails on another name and names it. That a token is used for what its name says is in the requirement `A token changes the properties of its kind, and nothing else`.
+
+#### Scenario: The names of the tokens
+
+- **WHEN** the names of the three tables are read
+- **THEN** each name of a table of colours starts with `color-text-`, `color-background-` or `color-border-`, and each name of the table of sizes with `text-`, `size-`, `spacing-` or `radius-`
+
+#### Scenario: A name that starts otherwise
+
+- **WHEN** the check reads, one at a time, tables of colours that hold the names `panel` and `size-panel`, and tables of sizes that hold `width-list` and `color-text-list`
+- **THEN** it fails on each and names it
+
+#### Scenario: A name of another form
+
+- **WHEN** the check reads, one at a time, tables that hold the names `color-text--quiet`, `color-text-quiet-`, `color-text-Quiet` and `color-text-quiet_2`
+- **THEN** it fails on each and names it
+
+### Requirement: The tokens have these values
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `color-text-primary` | `#1d1d1f` | `#e6e6e8` |
+| `color-text-quiet` | `#55555c` | `#adadb5` |
+| `color-text-waiting` | `#8a4300` | `#f0a35c` |
+| `color-text-error` | `#b3261e` | `#ff8a80` |
+| `color-text-done` | `#1b642a` | `#7fd08a` |
+| `color-background-panel` | `#f3f3f5` | `#232326` |
+| `color-background-shown` | `#dcdce2` | `#3f3f46` |
+| `color-background-hover` | `#e8e8ec` | `#2e2e33` |
+| `color-border-edge` | `#cfcfd6` | `#3f3f46` |
+
+| Token | Value |
+| --- | --- |
+| `text-name` | 13 |
+| `text-small` | 12 |
+| `size-list` | 240 |
+| `size-row` | 30 |
+| `size-mark` | 14 |
+| `size-state` | 64 |
+| `size-control` | 24 |
+| `size-button` | 44 |
+| `size-drawer` | `(percent 40)` |
+| `spacing-list` | 8 |
+| `spacing-rows` | 2 |
+| `spacing-row` | 6 |
+| `spacing-in-row` | 8 |
+| `spacing-control` | 4 |
+| `spacing-bar` | 4 |
+| `radius-control` | 6 |
+
+`tokens.scm` holds these tokens and no other.
+
+#### Scenario: The tokens as committed
+
+- **WHEN** the three tables of `tokens.scm` are read
+- **THEN** they hold the 9 colours and the 16 sizes of the two tables above, each with its value, and nothing else
+
+### Requirement: A token changes the properties of its kind, and nothing else
+
+The check of the probe builds each example of the default configuration, in the light and in the dark appearance, with the default configuration as it is and with one in which one token alone has another value, a colour in both tables of colours, and compares the two trees of nodes of each example, node by node and property by property. It does so for each token. A token changes the properties of its kind alone:
+
+| Kind | Properties |
+| --- | --- |
+| `color-text-` | `:color` |
+| `color-background-` | `:background`, `:hover-background` |
+| `color-border-` | `:border`, `:border-top`, `:border-bottom`, `:border-left`, `:border-right` |
+| `text-` | `:size` |
+| `size-` | `:width`, `:height` |
+| `spacing-` | `:padding`, `:gap` |
+| `radius-` | `:radius` |
+
+The check fails on a token that changes no property of an example, and on one that changes another property than those of its kind, in either appearance, and names the token, the example and the property.
+
+#### Scenario: Each token as committed
+
+- **WHEN** the check of the probe runs on the default configuration
+- **THEN** each of the 25 tokens changes a property of an example or more, each changes properties of its kind alone, and the check passes
+
+#### Scenario: A token that nothing reads
+
+- **WHEN** the check runs on a default configuration whose `tokens.scm` holds one more token, `spacing-unused`
+- **THEN** it fails and names `spacing-unused`
+
+#### Scenario: A token used for another kind
+
+- **WHEN** the check runs on a default configuration in which, one at a time, a component gives `color-background-panel` as a `:color`, `color-text-primary` as a `:border`, `color-border-edge` as a `:background`, `text-small` as a `:padding`, `size-mark` as a `:size`, `spacing-row` as a `:width`, `radius-control` as a `:gap`, and `spacing-control` as a `:radius`
+- **THEN** it fails on each and names the token, an example and the property
+
+#### Scenario: A token used for another kind in the dark appearance alone
+
+- **WHEN** the check runs on a default configuration in which the row of the list gives `color-text-quiet` as its `:background` when the appearance is dark, and not when it is light
+- **THEN** it fails and names `color-text-quiet`
+
+#### Scenario: A colour is changed in both appearances
+
+- **WHEN** the token `color-text-waiting` alone is changed, and then the token `spacing-row` alone, from 6 to 9
+- **THEN** the first changes the `:color` of the mark and of the words of each row that waits, in the light and in the dark appearance, and no other property, and the second changes the `:padding` of each row and no other property
+
+### Requirement: A colour of text names the backgrounds that it may stand on
+
+The entry of each token of `color-text-` in the catalogue names one token or more of `color-background-` that the colour may stand on. In each example, in each appearance, a text or a sign in that colour stands on such backgrounds only. It stands on the `:background` of the nearest node around it that has one, on the `:hover-background` of each node around it that has one, and, where no node around it has a `:background`, on `color-background-panel`, on which each example of a node that draws no background stands. The check of the tokens fails on a colour of text that names none, on one that names a thing that is no token of `color-background-`, and on a text of an example that stands on another background, and names the token and that thing or that example.
+
+#### Scenario: The colours of text as committed
+
+- **WHEN** the entries of the five tokens of `color-text-` are read
+- **THEN** each names `color-background-panel`, `color-background-shown` and `color-background-hover`
+
+#### Scenario: A colour of text that names nothing, or something else
+
+- **WHEN** the check of the tokens reads an entry of `color-text-quiet` that names no background, and one that names `color-border-edge`
+- **THEN** it fails on each and names the token, and for the second `color-border-edge`
+
+#### Scenario: A text on a background that its colour does not name
+
+- **WHEN** the entry of `color-text-done` names `color-background-panel` alone, and an example shows the words `완료` in that colour in a row with `color-background-shown`
+- **THEN** the check fails and names the token and the example
+
+#### Scenario: A text on a background under the pointer that its colour does not name
+
+- **WHEN** the entry of `color-text-done` names `color-background-panel` and `color-background-shown`, and an example shows the words `완료` in a row with `color-background-panel` and with `color-background-hover` under the pointer
+- **THEN** the check fails and names the token and the example
+
+#### Scenario: Each text of each example
+
+- **WHEN** the check of the tokens reads each example of the default configuration in both appearances
+- **THEN** each text and each sign stands on backgrounds that the entry of its colour names
+
+### Requirement: A colour of text can be read on each background that it names
+
+For each token of `color-text-`, each background that its entry names and each appearance, the contrast of the colour against the background, as WCAG 2 defines it, is 4.5 to 1 or more, without rounding. The check of the tokens fails on a lower ratio and names the two tokens, the appearance and the ratio.
+
+#### Scenario: Each pair as committed
+
+- **WHEN** the contrast of each of the five colours of text against each of the three backgrounds that it names is computed for each appearance
+- **THEN** each of the 30 ratios is 4.5 or more
+
+#### Scenario: A ratio that is too low
+
+- **WHEN** the check of the tokens runs with `color-text-quiet` as `#8a8a90` in the light appearance, whose ratio on `color-background-shown` is under 4.5
+- **THEN** it fails and names `color-text-quiet`, `color-background-shown`, the light appearance and the ratio
+
+#### Scenario: A ratio is not rounded
+
+- **WHEN** a pair has the ratio 4.496
+- **THEN** the check fails on it

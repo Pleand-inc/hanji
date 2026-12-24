@@ -30,23 +30,55 @@ Rejected: the features first, with each part written where it is first used. The
 
 Cost: no new feature in this unit.
 
-### A component is written when a scenario of the window needs it
+### A component rests on a spec: an entry, requirements of its own, and checks that make it ready
 
-The unit writes three components: the row of the list, the mark of a state and the button. A list to choose from, a field for a value, a search field and a notification are not written here.
+The design system is three specs. `catalog` holds the entries: each thing that the window is made of has a number, is written in the form of its layer, and names what it is made of by number. `components` holds, for each component, what it is made of in tokens, what it shows in each state, what a click on it runs and the name that it is read with, and the checks that run over the examples of every component. `design-tokens` holds the tokens, their values and their checks.
 
-Reason: an entry of a catalogue is derived from the layer above it (`disciplines/design/catalog.md` of Home), and no screen of hanji uses those four yet. A component without a use has no states to draw and no check that joins it to a part.
+Reason: a list of components says that a row exists. It does not say which values the row reads, what may go into it, what a click on it means or how large it has to be, and nothing fails when the row stops keeping any of that. An entry with its checks does: the tokens that an entry names are compared with the tokens that change its examples, a slot refuses a component that takes an input which the slot does not allow, and a state that differs from the default one in colour alone fails. The form is the one that `disciplines/design/catalog.md` of Home gives, in which the other design system of the team is written, so that a person and a tool read both alike.
+
+Rejected: a table of the components with what each takes and shows, and a catalogue in Markdown that a test compares with the configuration by names. It was the first form of this proposal. A sentence of such a catalogue is checked by nothing.
+
+Cost: three specs and a file of entries for five components. The checks of the probe build each example once for each token.
+
+### The components are derived from the scenarios of the window
+
+The catalogue holds the service, the window as its one screen, and the three things that a person does in the agent list today: showing another tab, opening a tab and renaming a tab. They give the pattern of the window and five components: the row of the list, the mark of a state, the button, the agent list and the tab bar. A list to choose from, a field for a value, a search field and a notification are not written here: each gets an entry that stands as proposed in the unit of the feature that first uses it, and its code after that.
+
+Reason: an entry of a catalogue is derived from the layer above it, and no scenario of hanji uses those four yet. A component without a use has no states to draw and no slot to be checked in.
 
 Rejected: writing all components that the planned features name. Their inputs are not known before their screens are.
 
-### A token is named by what it is for, and a colour has one name for both appearances
+The tab bar is a component though the default window does not place it: it is code of the default configuration that a window of the user draws, and what the default configuration draws is in the catalogue.
 
-`tokens.scm` holds one table of colours for each appearance under the same names (`:text`, `:quiet`, `:panel`, `:shown`, `:hover`, `:edge`, `:blocked`, `:error`, `:done`), and one table of sizes whose names say the use: the height of a row, the width of the list, the padding of the list, the gap between the rows, the size of the name, the size of the small text, the radius of a row, the width of the mark, the width of the words of a state, the height and the width of the button, the share of the drawer. A token that follows from others, such as the width of a row, is computed in `tokens.scm`.
+### The catalogue is a JSON file, and a crate reads and checks it
 
-Reason: a name by use stays true when the value changes, which the choice of the look will do. One name with a value for each appearance keeps a file from naming an appearance. Both are how the published systems that Home read name theirs (`domains/design-tokens/primer-and-astryx.md` of Home: the functional colours of Primer, the radii of Astryx named by use, one token for a role across modes).
+`catalog/catalog.json` holds the entries. The crate `hanji-catalog` reads it into types that `serde` fills and holds the check of entries, which returns every fault. The checks that build examples are tests of `hanji-app`, which reads the catalogue through that crate.
 
-Rejected: names by value, such as a size `12`. A change of the value makes the name false, and two uses that happen to share a value would share a name.
+Reason: the entries are read by three kinds of reader: a person, an agent that changes a component, and a site that shows the design. JSON is read by each without hanji, and `serde_json` is in the workspace already. The check is a function that returns faults, so that a test gives it a faulty catalogue for each fault.
+
+Rejected: forms of the Lisp that declare an entry. The app would load sentences that it never uses, and the language of the user would grow by forms that no user needs. Entries as values in Rust: a site and an agent would need a build of hanji to read them. TOML: one more dependency for nothing that JSON lacks here.
+
+Cost: a number that names no entry is found by the check and not by the compiler.
+
+### A token is named by its kind and its use, and a colour has one name for both appearances
+
+`tokens.scm` holds one table of colours for each appearance under the same names, and one table of sizes. A name starts with the words of its kind, `color-text-`, `color-background-`, `color-border-`, `text-`, `size-`, `spacing-` and `radius-`, and goes on with its use, such as `spacing-row`. The tables hold written values and nothing that is computed.
+
+Reason: a name by use stays true when the value changes, which the choice of the look will do. The kind in the name lets the check of the probe say what a token may change. One name with a value for each appearance keeps a file from naming an appearance. These are how the published systems that Home read name theirs (`domains/design-tokens/primer-and-astryx.md` of Home: the functional colours of Primer, the radii of Astryx named by use, one token for a role across modes).
+
+Rejected: names by value, such as a size `12`. A change of the value makes the name false, and two uses that happen to share a value would share a name. A token that is computed from others, such as the width of a row from the width of the list: the check of the probe writes a `tokens.scm` with one value changed, which a table of written values allows, and the width of an example is a number of the example and no token.
 
 Cost: two uses with the same value have two tokens.
+
+### The probe changes one token at a time
+
+For each token the check writes the three tables with that token alone changed, loads the default configuration with them, builds each example in both appearances, and compares the trees of nodes with those of the unchanged configuration, property by property. One run gives three checks: that each token changes something, that it changes only the properties of its kind, and that a pattern and a component name the tokens that change their examples.
+
+Reason: which tokens a component reads cannot be read off its text, because a value passes through names and functions on its way to a node. The properties that change under a changed token say it whatever the way, and a property says more than a drawing: a padding and a width both move a node, and only the property tells which of the two a token was used for.
+
+Rejected: a look in which every token differs at once. It shows that an example reads some token, and not which one.
+
+Cost: 25 loads of the default configuration and 28 examples in two appearances for each, without a window and without a holder. The tokens of an entry hold those of the background that its example stands on, where the component draws none of its own.
 
 ### The tokens and the components stay inside the default configuration
 
@@ -97,26 +129,34 @@ Reason: with a list that is asked for by leaving the name out, one word after th
 - The body of a document has the default background of the terminal colours, which is what the window shows behind a node without a background. An example of the mark and of the button stands on the panel.
 - A document shows a list from its first row. The move of the list to the row of the shown tab belongs to the app.
 - The check builds a window example in both appearances, the light one first.
-- A file of the default configuration reads a token as it is and computes nothing from it. What follows from tokens is a token.
-- Only the file of the components and that of the default tab bar call `text` and `turning-sign`.
-- The default tab bar returns the tree that it returned. The button has no background of its own, as `새 탭` had none.
-- The row whose name is being edited has no example, and the catalogue says so.
-- An entry of the catalogue names the examples whose names begin with its own, and the window examples belong to the entry `창`.
-- The examples `창/연결 끊김` and "with the keys" of `창/서랍 열림` are not declared: the default parts read neither the connection nor the focus.
+- The button has no background of its own, as `새 탭` had none in the tab bar.
+- The row whose name is being edited has no example, and the entry of the row says so.
+- The examples `창/연결 끊김` and "with the keys" of `창/서랍 열림` are not declared: the default parts read neither the connection nor the focus. `창/어두운 모습` is not declared either: `hanji draw --appearance dark` draws each example dark.
+
+### Details that the second review of the scenarios settled
+
+- The colours of the terminals are options of the user and no tokens, though two of them have the value of a token today.
+- A text stands on the background under the pointer too, so a colour of text names `color-background-hover`.
+- Each two examples of one entry differ in more than colour, and not each from the default one alone. No example is the default one.
+- A target that a region which scrolls cuts counts by its whole box.
+- A label without a letter is no name.
+- The check of joined components has one pair for each slot of the catalogue that holds a component, compares the commands of the clicks too, and fails on a slot without a pair. This is what holds the code to the slots of the entries.
+- The button has one width. Words that do not fit are cut, and the entry of the button says that its user gives it words that fit. A wider button comes as a token and a state of its own when a feature needs one.
+- No two entries of the patterns and the components share a Korean name.
+- A ready entry is made of ready entries alone.
+- No component holds itself.
+- Each default part is set to the function of an entry, and each example of a component calls the function of its component. A function inside a component has no entry.
+- A pattern names its tokens as a component does.
+- The lists of the catalogue hold the entries of the specs and no other. A unit that adds an entry changes the requirement that lists them.
+- A shared rule is a statement of the catalogue. `R-7` to `R-10` are held by the checks of the specs `design-tokens` and `components`, `R-3` and `R-12` by requirements of the specs `window` and `tabs`, and `R-11` by `The product speaks Korean` of the spec `tabs`. Nothing checks `R-1` and `R-2`.
 
 ### What the document does not show
 
 The field in which a name is edited, a notice, the question before closing, and the text of the terminals. The first three are drawn by the app outside the trees of the parts, and the terminals are no part of the configuration. In a window example the two terminal regions are filled with the background of the terminal colours.
 
-### The catalogue is a document, and a test compares it with the configuration
+### The screens that show the design are not in this repository
 
-`docs/catalog.md` holds what code does not say: what a token is for, when a component is used and when not, how its text is written, what its user must keep. A test reads the names of the tokens and of the examples from both sides.
-
-Reason: the faces on use, content and what the user must keep are judgments. The names are facts, and a fact that stands in two places needs a check.
-
-### The screens that show the documents are not in this repository
-
-Reason: a site that shows such documents to people is a product of its own, and one that shows a document which loads nothing exists outside this repository. What this unit owes it is such a document for each example, and a command that lists the examples.
+Reason: a site that shows a design to people is a product of its own, and one that shows entries of this form and a document which loads nothing exists outside this repository. What this unit owes it is the catalogue, a document for each example, and a command that lists the examples.
 
 ## The levels of the design
 
@@ -124,13 +164,15 @@ Reason: a site that shows such documents to people is a product of its own, and 
 
 | Layer | Entries of this unit |
 | --- | --- |
-| Screen | The window |
-| Pattern | The agent list: the rows of the tabs and the button at its foot. The frame of the window: the list at the left, the terminals beside it |
-| Component | The row of the list, the mark of a state, the button |
-| Shared rules | Already in the specs: a key goes to one place, a new value moves nothing around it, the product speaks Korean, a status is not told by colour alone |
-| Token | The colours of each appearance, and the sizes |
+| Service | `G-1` hanji |
+| Screen | `V-1` the window |
+| Scenario | `S-1` showing another tab, `S-2` opening a tab, `S-3` renaming a tab |
+| Pattern | `P-1` the frame of the window: the agent list at the left, the terminals beside it |
+| Component | `C-1` the row of the list, `C-2` the mark of a state, `C-3` the button, `C-4` the agent list, `C-5` the tab bar |
+| Shared rules | `R-1` to `R-12`: the inputs, the three meanings of an input, four rules of accessibility with their criteria of WCAG 2.2, the language, and that a new value moves nothing. |
+| Token | The 9 colours of each appearance and the 16 sizes |
 
-Joining: the row of the list holds the mark in a slot of a fixed width, so a row without a sign keeps the place of its name. The agent list allows running in its rows and its button. The check of joined parts is the scenario that compares a row in the list with the example of the row.
+Joining: `J-1`. A slot names the meanings that it allows and a component those that it takes, and the check of entries refuses a component in a slot that does not allow them. The terminals are what the frame draws without a component, and the entry of the frame says where an input on them goes. The check of joined components compares a component in its place with its example.
 
 ### Screen
 
@@ -150,21 +192,22 @@ The one text that this unit places is `새 탭`, which it had. The names of the 
 
 ### Web
 
-The document is read in a browser. It has no script, its texts are text, a label of a node is its accessible name, and the colours of text reach 4.5 to 1 on the backgrounds of the list, which a requirement of the spec `design-system` now holds.
+The document is read in a browser. It has no script, its texts are text, a label of a node is its accessible name, and the colours of text reach 4.5 to 1 on the backgrounds of the list, which a requirement of the spec `design-tokens` now holds. The four rules of accessibility of the catalogue name their criteria of WCAG 2.2: 1.4.3, 1.4.1, 2.5.8 and 4.1.2.
 
 ### Code and architecture
 
 | Question | Decision |
 | --- | --- |
-| Who owns each value and each rule? | `tokens.scm` owns each value of the look. A component owns how a row, a mark or a button is drawn. The parts own where they stand |
+| Who owns each value and each rule? | `tokens.scm` owns each value of the look. A component owns how a row, a mark, a button, the list or the bar is drawn. The part `:window` owns where they stand. The catalogue owns what each is for and what may go into it, and `hanji-catalog` the form of an entry |
 | Do dependencies point in the intended direction? | The files of the parts read the components, the components read the tokens, and `tokens.scm` reads nothing. `examples.scm` reads the components and the parts. The writer of the document reads shapes and knows nothing of the Lisp |
-| Are external values kept apart from internal assumptions? | The name and the view of an example are checked when the form is loaded. A string of an example is escaped where it is written into the document |
+| Are external values kept apart from internal assumptions? | The name and the view of an example are checked when the form is loaded. A string of an example is escaped where it is written into the document. The catalogue is read once, into the types of `hanji-catalog`, and a file that does not fit them is a fault and no panic |
 | How far does a failure reach? | An example that fails to build fails `hanji check` and `hanji draw` for that example. The app does not build it |
 
 ## How it is checked
 
-- Each scenario of the two deltas gets a test in `crates/hanji-app/tests`, beside the tests of the tools and of the default configuration.
-- The scenario `A row before and after` compares the shapes of the default agent list with those that the files of the base commit of the unit give for the same views, which the test holds as a recorded value.
+- Each scenario of the delta `lisp` gets a test in `crates/hanji-app/tests`, beside the tests of the tools and of the default configuration. Each scenario of the delta `catalog` on the check of entries gets a test in `hanji-catalog`, with a faulty catalogue for each fault. The scenarios of `design-tokens` and of `components` are tests of `hanji-app` that build the examples.
+- A check that fails on a faulty default configuration is tested with the files of the default configuration and one of them replaced by the text of the scenario.
+- That the window looks as it did is held by the values of `The tokens have these values` and by the places and the sizes that the scenarios of the components give in points.
 - The scenario `The pointer over a row` is carried out by a person or with a browser: the document is opened and the pointer moved over the row. The test of the document checks the style that the scenario rests on.
 - `hanji format --check` and `hanji check` run on `configuration/`, and `lint-scheme.ts` on its files.
 
@@ -175,21 +218,24 @@ The document is read in a browser. It has no script, its texts are text, a label
 
 ## Scenario review
 
-One run searched the 18 requirements and 81 scenarios that the two deltas held then. It returned 131 clauses, 49 of them not shown or shown in part, and 13 behaviors. It read and ran nothing.
+One run searched the 18 requirements and 81 scenarios that the deltas `lisp` and `design-system` held then. It returned 131 clauses, 49 of them not shown or shown in part, and 13 behaviors. It read and ran nothing.
 
 Ended: 2026-12-24T23:21:24Z
+
+The delta `design-system` was then replaced by the deltas `design-tokens`, `components` and `catalog`, for a reason outside the review: the components have to rest on specs. A second run searched the 36 requirements and 83 scenarios of those three. It returned 192 clauses, 61 of them not shown or shown in part, and 15 behaviors. It read and ran nothing. The delta `lisp` was not searched again.
+
+Ended: 2026-12-24T23:57:33Z
 
 Cut:
 
 - Split: "An example is a node with a name that no window shows" stated the form and also that the app builds no example. The second is the requirement "The app builds no example".
 - Written: "The running app and a form that is wrong", for the sentence that the app loads the forms with their checks.
 - Written: "A border around a node with round corners" and "The size of the document" under "A document shows what the app would draw".
-- Reworded: "The files are read for written values" names `:grow`.
-- Written: "The mark in a row is the mark of the example".
-- Written: "The size of an example of the row", "Each mark" and "The button" under "Each state of a component has an example".
-- Written: "The window with several tabs", "The dark window" and "The window with 64 tabs".
-- Taken out: the example `창/연결 끊김`, which would show what `창/탭 여럿` shows.
-- Reworded: `창/탭 64개` shows its first tab.
+- Before the second search, split: the delta `design-system` stated, in seven requirements, where a value is written, what three components show, their examples, the contrast and a catalogue in Markdown. Each of these is one requirement or more of the delta whose spec owns it: the values and the contrast in `design-tokens`, what a component is made of and shows in `components`, the entries in `catalog`.
+- Before the second search, taken out: "The window keeps its look when the values get names". What the window looks like is stated by the values of "The tokens have these values" and by the sizes in the requirements of the components.
+- Before the second search, taken out: "The catalogue lists each token, each component and each example", on a file of Markdown. The delta `catalog` holds what took its place.
+- Before the second search, reworded: "Each token changes an example" also says that a token changes nothing but what its kind says.
+- Before the second search, written: `radius-control` as a gap and `spacing-row` as a radius in "A token used for another kind".
 
 Added:
 
@@ -218,30 +264,67 @@ Added:
 | A list that the app would move to the shown row | "A `scroll` shows its children from the first" | "A list that is longer than its region" |
 | UTF-8, a picture drawn in the document, a family with markup, the string of a label | "says so in itself", "no frame", "never becomes markup or a rule of a style" | "The document says its encoding", "A document is read for what it loads", "A family with markup", "A string with markup" |
 | The appearances of the check, their order, the order of the errors, the length of a string | "in the light and then in the dark appearance, an example of the window too", "after those of the parts" | "An example that fails in both appearances", "A window example in the appearance that its view does not give", "A part and an example fail", "An example over a limit of a tree" |
-| A value that another file defines or computes | "no other file writes such a value, defines one, or computes one", "is computed there" | "The files are read for written values", "A token that follows from others" |
-| One name of a colour for both appearances, shown for the panel | | "A colour in each appearance" |
-| The list itself and the terminal regions before and after | | "The list and its rows before and after" |
-| The default tab bar after the unit | "The default part `:tab-bar` returns the tree that it returned before" | "The default tab bar before and after" |
-| What a row, a mark and a button show, compared with their examples alone | | "A row of a tab that waits", "The four signs differ", "A button with other words" |
-| Each component is written in one place | "the only ones of the default configuration that call `text` or `turning-sign`" | "The files are read for texts" |
-| The buttons of the tabs in the bar | "are written in that part and are no component" | The sentence |
-| The size of each example of the row | | "The size of an example of the row" |
-| The row whose name is being edited | "has no example" | "The row that is being renamed" |
-| The tabs of `창/서랍 열림`, of `창/좁은 창` and of `창/탭 64개` | | "The window with an open drawer", "The narrow window", "The window with 64 tabs" |
-| What a token is for, the entries of the patterns, which entry names an example | "An entry names the examples whose names begin with its own" | "What a token is for", "The entries of the patterns", "The catalogue against the configuration" |
+
+The rows that the first run gave for the delta `design-system` went with that delta. What they found is held by the three deltas, and the second run searched it there.
+
+Added from the second run, in `design-tokens`:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| Every token in `tokens.scm`, in three tables of written values, and the check on a file of a part and on the file of the examples | "Each value of a table is written there … and none is computed", "No other file of the default configuration holds a string that is a colour", "no call of a function of arithmetic" | "The default configuration as committed", "A file that builds nodes writes or computes a value", "A colour in another file", "A value that is computed in `tokens.scm`", "The file of the examples", "A value of `:grow`", "A name in one table of colours alone" |
+| The colours of the terminals written beside a token of the same value | "the colours of the terminals are options … and no tokens" | "A colour in another file" |
+| The form of a name, and which beginning belongs to which table | "In the tables of colours a name starts with …", "In the table of sizes it starts with …" | "A name of another form", "A name that starts otherwise" |
+| A padding named `size-`, and a token of `color-border-` used for another kind | the table of the kinds and their properties | "A token used for another kind" |
+| A fault of the probe in one appearance, and a colour changed in both | "in either appearance", "a colour in both tables of colours" | "A token used for another kind in the dark appearance alone", "A colour is changed in both appearances" |
+| A text on a background under the pointer that its colour does not name | "on the `:hover-background` of each node around it that has one" | "A text on a background under the pointer that its colour does not name" |
+
+In `components`:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| What `보이는 탭`, `긴 이름` and each mark show, the 64 tabs, the tab bar of three, the tabs of the window examples, the kind of each example, the panel under the list and the bar | the column of the sizes, "declared with `define-window-example`, and the others with `define-example`" | "The forms and the sizes of the examples", "The shown row and the long name", "Each mark", "The examples of the agent list", "The example of the tab bar", "The examples of the window", "An example without a background of its own stands on the panel" |
+| Two states that are not the default one differ in colour alone, and a state in one appearance | "Each two examples of one entry differ in something other than colours", "in one of the appearances" | "Two other states that differ in colour alone", "A state that is told by colour in one appearance alone" |
+| A target that is too narrow, and one that a region cuts | "a target that a region which scrolls cuts counts by its whole box" | "A target that is too low, and one that is too narrow", "A row that the list cuts" |
+| A target with the label `""` | "a `:label` that holds a letter" | "A target without a name" |
+| A list that writes rows of its own without the double click; the kinds of a difference; the four other pairs; the dark appearance; a component in a slot that the entry does not name | "the same commands for a click and a double click", "it fails on a slot of the catalogue that holds a component and has no pair" | "A list that draws its rows by itself", "Each other pair", "A difference in the dark appearance alone", "A slot without a pair" |
+| A mark for a tab that is off or ended | "nothing for every other state" | "The states without a sign" |
+| The children of a row centred, the padding and the centre of the button | | "A row of a tab that waits", "The button `새 탭`" |
+| A button with words wider than its width | "whatever its words", "Words that do not fit are cut with an ellipsis" | "Words that do not fit" |
+| A region that only cuts, the order of the rows, the words and the command of the button of the list | | "The rows scroll under the pointer", "A list with two tabs", "A list with more rows than fit" |
+| The order, the words, the padding, the corners, the text, the backgrounds under the pointer and the centring of the tab bar | | "A bar with three tabs", "The clicks of the bar" |
+| The side of the agent list | | "The window at 1,200 by 800 points" |
+
+In `catalog`:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| The encoding, a key that is no list, the keys of each kind of entry, an object with a key too few or too many | "and no other, each a list of entries" | "Each key of each kind of entry", "A key that the table does not give", "A file that is no catalogue" |
+| The fault of a number names its entry | "names the entry by its name and the number" | "Numbers of another form" |
+| Two entries with one Korean name | "No two entries of the patterns and the components share a Korean name" | "Two entries with one Korean name" |
+| A proposed component with an example or a token; a ready entry made of a proposed one | "A ready entry is made of ready entries alone" | "A proposed component with code", "A ready entry made of a proposed one" |
+| Each field of what an entry is made of, for another list and for no entry; the field in the fault; a component that holds itself | "No component holds itself" | "A number of another layer", "A number without an entry", "A meaning that is no meaning", "A component that holds itself" |
+| A text that speaks of an entry that its points leave out; each kind of sentence | "Each number of an entry that stands in the text is among its points" | "A number in a text that its points lack", "Each kind of sentence without a text" |
+| A summary of more than one sentence | "which is one sentence and no list" | "A summary of two sentences" |
+| Two entries with their functions exchanged; a new function that builds a part and that no entry names | "The form that declares each example of a component holds a call of the function of that component", "Each part that the default configuration sets is set to the function of an entry" | "Two entries with their functions exchanged", "A default part of a function that no entry names" |
+| The order of the states, and a pattern that names an example of a node | "in the order in which the default configuration declares them" | "The states in another order", "An example of the wrong kind" |
+| The pattern names no token | "The `tokens` of a ready pattern or component" | "The tokens of the button and of the frame", "A token that is named and not read, and one that is read and not named" |
+| A component whose `takes` leave out what its slot holds; the code against the slots | "each meaning that a component in one of its slots takes is among them", "That the code puts into a slot what the entry says is checked by the check of joined components" | "A component that leaves out what its slot takes", and "Each other pair" of the spec `components` |
+| A thirteenth entry or shared rule in the committed catalogue; the drawer; the text of `J-1`; the standing of the rules | "hold these entries and no other", "holds these rules and no other" | "The entries as committed", "What the faces and the joining rule say", "The shared rules as committed" |
 
 Asked:
 
-- none. Each behavior of which nothing written spoke is a detail of a command or of a document, and the entry "Details that the review of the scenarios settled" of the Decisions holds what was settled for each.
+- none. Each behavior of which nothing written spoke is a detail of a command, of a document or of a check, and the two entries "Details that the review of the scenarios settled" and "Details that the second review of the scenarios settled" of the Decisions hold what was settled for each.
 
 Dropped:
 
 - "What the default configuration sets does not count" for a value of the configuration: the default configuration declares none, so no scenario can name one.
-- "A click shows the tab and a double click renames it": the sentence now points to the spec `tabs`, whose scenarios "A click on a row shows its tab" and "A person renames a tab in its row" show it.
-- "a file reads it through the appearance of the view" and "and holds the button `새 탭`": both clauses are gone. The first said nothing that "The list and its rows before and after" does not hold in each appearance, and the second is a sentence of the spec `lisp`.
-- "with the keys" of `창/서랍 열림`: taken out of the table, because the default parts do not read the focus.
+- "The first state of a row of the table is the default one": the clause is gone, because each two examples of an entry are compared and none is the default one.
+- "The default window does not place the tab bar" in the requirement of the tab bar: the sentence is gone there. The requirement "The default window has the agent list at the left" of the delta `lisp` holds it, with its scenario "The window without a configuration of the user".
+- "the checks of the specs `components` and `design-tokens` run on its examples" and "A catalogue without a fault returns none": both sentences are gone. Those specs say which examples their checks run on, and "The catalogue as committed" shows the second.
+- "each with a text that names the requirement of a spec that holds it": the clause is gone. A shared rule is a statement of the catalogue, and the Decisions say what holds each.
+- "the keys … in this order": the order of the keys of the file is no longer required.
 
-Not searched: the two requirements that this sorting changed in the main spec, "Three parts describe the window" and "A configuration works when it loads and draws", and each sentence and scenario of the table above.
+Not searched: the two requirements that the first sorting changed in the main spec, "Three parts describe the window" and "A configuration works when it loads and draws", and each sentence and scenario of the tables above.
 
 ## Domains read
 
