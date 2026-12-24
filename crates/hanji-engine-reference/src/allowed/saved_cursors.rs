@@ -148,6 +148,18 @@ impl SavedOnTheMainScreen {
             self.row().map_or(self, Self::AtAPlaceThatIsNotFollowed)
         })
     }
+
+    #[must_use]
+    pub fn after_a_line_was_joined(self, row: Row, moment: &Moment) -> Self {
+        let was_moved_with_the_line = moment.changes_the_columns()
+            && moment.after.screen == ScreenInUse::Main
+            && self == Self::AtTheSamePlace;
+        if was_moved_with_the_line {
+            Self::AtAPlaceThatIsNotFollowed(row)
+        } else {
+            self
+        }
+    }
 }
 
 fn stands_on_a_wrapped_character(engine: &Terminal) -> bool {
@@ -196,9 +208,10 @@ pub fn keep_the_saved_place_of_the_engine(
 
 #[cfg(test)]
 mod tests {
-    use super::SavedOnTheAlternateScreen;
-    use crate::moment::Moment;
-    use hanji_engine::terminal::{Size, Terminal};
+    use super::{SavedOnTheAlternateScreen, SavedOnTheMainScreen};
+    use crate::moment::{Happening, Moment};
+    use crate::report::Row;
+    use hanji_engine::terminal::{Place, Size, Terminal};
 
     fn size_from_five_rows_to_two(last_row_in_use: u16) -> Moment {
         let mut terminal = Terminal::new(Size {
@@ -211,6 +224,51 @@ mod tests {
         moment.after.size.rows = 2;
         moment.last_row_in_use_before_the_size = last_row_in_use;
         moment
+    }
+
+    fn change_of_the_columns(output: &[u8]) -> Moment {
+        let size = Size {
+            columns: 2,
+            rows: 5,
+        };
+        let mut terminal = Terminal::new(size).unwrap();
+        terminal.take(output);
+        let mut moment = Moment::at_the_start_of(&terminal).unwrap();
+        moment.after.size.columns = 3;
+        moment.happening = Happening::Size(moment.after.size);
+        moment
+    }
+
+    #[test]
+    fn a_saved_cursor_of_the_main_screen_is_not_followed_after_its_line_was_joined() {
+        let row = Row::RowWithoutItsContinuation;
+        let at_the_same_place = SavedOnTheMainScreen::AtTheSamePlace;
+        let on_the_main_screen = change_of_the_columns(b"");
+        let on_the_alternate_screen = change_of_the_columns(b"\x1B[?47h");
+        let mut of_the_rows_alone = change_of_the_columns(b"");
+        of_the_rows_alone.before.size.columns = 3;
+        assert_eq!(
+            at_the_same_place.after_a_line_was_joined(row, &on_the_main_screen),
+            SavedOnTheMainScreen::AtAPlaceThatIsNotFollowed(row)
+        );
+        for moment in [on_the_alternate_screen, of_the_rows_alone] {
+            assert_eq!(
+                at_the_same_place.after_a_line_was_joined(row, &moment),
+                at_the_same_place
+            );
+        }
+    }
+
+    #[test]
+    fn a_saved_cursor_that_the_comparison_follows_stays_followed_after_a_line_was_joined() {
+        let place = Place { row: 1, column: 1 };
+        let followed =
+            SavedOnTheMainScreen::ByTheEngineAloneAt(place, Row::CursorLeftBehindTheText);
+        let moment = change_of_the_columns(b"");
+        assert_eq!(
+            followed.after_a_line_was_joined(Row::RowWithoutItsContinuation, &moment),
+            followed
+        );
     }
 
     #[test]

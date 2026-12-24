@@ -1,9 +1,11 @@
-use hanji_engine::terminal::Place;
+use hanji_engine::terminal::{Kind, Place};
 
 use super::Given;
 use super::joining::grows_in_the_reference_too;
-use crate::moment::{Moment, Standing};
-use crate::rewriting::{to_the_place, wrap_made_pending_again, write_again};
+use crate::moment::{EndOfARow, Moment, Standing, Writer};
+use crate::rewriting::{
+    to_the_place, wrap_made_pending_again, wrap_pending_on_an_empty_cell, write_again,
+};
 
 pub fn stop_to_the_left_at_a_pending_wrap(moment: &Moment) -> Option<Given> {
     moment.number_of_the_plain_sequence(b'Z')?;
@@ -24,6 +26,23 @@ pub fn wrap_from_before_the_wrapping_was_on(moment: &Moment) -> Option<Given> {
 
 fn to_the_column_of_the_cursor(moment: &Moment) -> String {
     format!("\x1B[{}G", moment.after.cursor.column + 1)
+}
+
+pub fn narrower_character_behind_a_gap(moment: &mut Moment) -> Option<Given> {
+    let before = moment.before;
+    let stands_behind_a_gap = before.is_a_wrap_pending
+        && before.end_of_its_row == EndOfARow::GoesOnBehindAGap
+        && moment.trail.last_writer_to_the_reference == Writer::Comparison;
+    let shows_a_narrower_character = moment.shows_a_character()
+        && moment
+            .after
+            .before_the_cursor
+            .is_some_and(|cell| cell.kind == Kind::OneCell);
+    (stands_behind_a_gap && shows_a_narrower_character).then(|| {
+        let without_the_wrap = format!("\x1B[{}G", before.cursor.column + 1);
+        let pending = wrap_pending_on_an_empty_cell(moment, &before);
+        Given::before(&[without_the_wrap, pending].concat())
+    })
 }
 
 pub fn insertion_of_a_wide_character(moment: &mut Moment) -> Option<Given> {

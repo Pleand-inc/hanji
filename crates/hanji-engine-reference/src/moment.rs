@@ -2,7 +2,7 @@ use std::ops::RangeInclusive;
 
 use hanji_engine::reader::Sequence;
 use hanji_engine::terminal::{
-    InputModes, Kind, Place, ReadCell, ScreenInUse, Size, Span, Terminal,
+    InputModes, Kind, Place, ReadCell, Row, ScreenInUse, Size, Span, Terminal,
 };
 use hanji_engine::unicode::cells_alone;
 
@@ -10,7 +10,7 @@ use crate::allowed::{
     CursorsBehindTheText, RowBeforeAWideCharacter, SavedOnTheAlternateScreen, SavedOnTheMainScreen,
     rows_before_a_wide_character,
 };
-use crate::engine_side::ends_softly;
+use crate::engine_side::CursorInItsLine;
 use crate::failure::Failure;
 use crate::reference_side::Reference;
 use crate::rewriting::SEQUENCE_THAT_TURNS_THE_JOINING_OFF;
@@ -46,6 +46,25 @@ pub struct MarkedPrompt {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EndOfARow {
+    OfItsLine,
+    GoesOn,
+    GoesOnBehindAGap,
+}
+
+impl EndOfARow {
+    fn of(row: &Row) -> Self {
+        if row.leaves_a_gap() {
+            Self::GoesOnBehindAGap
+        } else if row.ends_softly() {
+            Self::GoesOn
+        } else {
+            Self::OfItsLine
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Standing {
     pub size: Size,
     pub screen: ScreenInUse,
@@ -57,7 +76,7 @@ pub struct Standing {
     pub place_before_the_cursor: Option<Place>,
     pub before_the_cursor: Option<ReadCell>,
     pub under_the_cursor: Option<ReadCell>,
-    pub is_in_a_row_that_goes_on: bool,
+    pub end_of_its_row: EndOfARow,
     pub prompt: Option<MarkedPrompt>,
 }
 
@@ -76,7 +95,9 @@ impl Standing {
             place_before_the_cursor,
             before_the_cursor: place_before_the_cursor.and_then(|place| terminal.cell(place)),
             under_the_cursor: terminal.cell(terminal.cursor()),
-            is_in_a_row_that_goes_on: ends_softly(terminal, terminal.cursor().row),
+            end_of_its_row: terminal
+                .row(terminal.cursor().row)
+                .map_or(EndOfARow::OfItsLine, EndOfARow::of),
             prompt: terminal.row_of_the_marked_prompt().map(|row| MarkedPrompt {
                 row,
                 rows_in_the_history: u16::try_from(terminal.rows_of_the_prompt_in_the_history())
@@ -208,7 +229,7 @@ pub struct Moment {
     pub the_reference_hides_a_wrap: bool,
     pub last_row_in_use_before_the_size: u16,
     pub rows_of_the_history_before_the_size: usize,
-    pub cells_of_the_line_before_the_size: usize,
+    pub cursor_before_the_size: Option<CursorInItsLine>,
     pub saved_cursor_before_the_size: Option<Place>,
     pub trail: Trail,
     pub look_in_use: String,
@@ -233,7 +254,7 @@ impl Moment {
             the_reference_hides_a_wrap: false,
             last_row_in_use_before_the_size: 0,
             rows_of_the_history_before_the_size: 0,
-            cells_of_the_line_before_the_size: 0,
+            cursor_before_the_size: None,
             saved_cursor_before_the_size: None,
             trail: Trail::default(),
             look_in_use: "0".to_owned(),

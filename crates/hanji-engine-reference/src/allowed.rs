@@ -95,8 +95,9 @@ pub fn given_by(row: Row, moment: &mut Moment) -> Option<Given> {
         }
         Row::InsertionOfAWideCharacter => wrapping::insertion_of_a_wide_character(moment)
             .or_else(|| repeating::repeat_that_is_inserted_into_a_next_row(moment)),
+        Row::GapBeforeANarrowerCharacter => wrapping::narrower_character_behind_a_gap(moment)
+            .or_else(|| given_by_the_joining(row, moment)),
         Row::WidthOfALaterCodePoint
-        | Row::GapBeforeANarrowerCharacter
         | Row::BackgroundOfAnEmptyCell
         | Row::CodePointsThatUnicodeJoins
         | Row::CodePointThatJoinsNothing
