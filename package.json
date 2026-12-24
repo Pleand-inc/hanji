@@ -1,0 +1,30 @@
+{
+  "name": "hanji",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "husky",
+    "comments:check": "node code-checks/scripts/find-comments.ts",
+    "spec-units": "cargo run --quiet --release --locked --manifest-path spec-units/Cargo.toml --",
+    "specs:check": "pnpm run --silent spec-units check"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "code-checks": "workspace:*",
+    "husky": "9.1.7"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.26.0",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "26.x",
+      "onFail": "error"
+    }
+  },
+  "packageManager": "pnpm@12.26.0"
+}

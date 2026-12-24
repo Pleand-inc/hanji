@@ -1,0 +1,5 @@
+packages:
+  - code-checks
+allowBuilds:
+  esbuild: false
+  protobufjs: false
