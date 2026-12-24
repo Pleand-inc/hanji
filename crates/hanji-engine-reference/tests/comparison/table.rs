@@ -52,6 +52,13 @@ fn assert_that_no_row_is_needed(stream: &Stream) {
     assert_eq!(report.allowed, [], "{report}");
 }
 
+fn assert_that_a_difference_is_told(report: &Report) {
+    assert!(
+        matches!(report.outcome, Outcome::Differs { .. }),
+        "{report}"
+    );
+}
+
 #[test]
 fn an_erasure_while_a_wrap_is_pending() {
     let row = Row::ErasureAtAPendingWrap;
@@ -259,6 +266,27 @@ fn a_character_of_more_than_16_points() {
         Row::CharacterOfManyPoints,
         &stream_of((9, 3), text.as_bytes()),
         &[31, 33, 35, 37, 39],
+    );
+}
+
+#[test]
+fn a_character_of_more_than_16_points_while_the_joining_is_off() {
+    let marks = "\u{301}".repeat(15);
+    for further in ["\u{1161}", "\u{11AB}", "\u{301}"] {
+        let text = format!("\x1B[?2027lx{marks}{further}b");
+        assert_that_only_the_row_explains(
+            Row::CharacterOfManyPoints,
+            &stream_of((9, 3), text.as_bytes()),
+            &[39],
+        );
+    }
+}
+
+#[test]
+fn a_code_point_that_the_engine_joins_to_nothing_is_told_behind_a_character_of_16_points() {
+    let text = format!("\x1B[?2027lx{}\u{200B}b", "\u{301}".repeat(15));
+    assert_that_a_difference_is_told(
+        &compare(&stream_of((9, 3), text.as_bytes()), BYTES_OF_A_PART).unwrap(),
     );
 }
 
@@ -1026,6 +1054,145 @@ fn rows_that_were_placed_in_other_lines_at_the_next_change_of_the_size() {
         &after_two_sizes_under_the_alternate_screen,
         40,
     );
+}
+
+fn empty_cells_that_were_wrapped_under_the_alternate_screen() -> Stream {
+    then(
+        stream_of((6, 2), b"\x1B[6G\x1B[?1049h"),
+        (2, 2),
+        b"\x1B[?1049l\x1B[!pab",
+    )
+}
+
+fn empty_rows_that_went_under_the_alternate_screen() -> Stream {
+    then(
+        stream_of((5, 3), b"a\x1B[3;1H\x1B7\x1B[2;1H\x1B[?47h"),
+        (5, 1),
+        b"\x1B[?47lb",
+    )
+}
+
+fn line_up_to_a_cursor_whose_row_left_under_the_alternate_screen() -> Stream {
+    then(
+        then(
+            stream_of((6, 2), b"abcdefgh\x1B[1;6H\x1B[?47h"),
+            (7, 1),
+            b"",
+        ),
+        (9, 3),
+        b"\x1B[?47l\x1B[3;1Hx",
+    )
+}
+
+fn with_further_output(mut stream: Stream, output: &[u8]) -> Stream {
+    stream.pieces.push(Piece::Output(output.to_vec()));
+    stream
+}
+
+fn changed_in_the_next_use_of_the_alternate_screen(stream: Stream, size: (u16, u16)) -> Stream {
+    then(
+        with_further_output(stream, b"\x1B[?47h"),
+        size,
+        b"\x1B[?47l",
+    )
+}
+
+#[test]
+fn empty_cells_before_the_cursor_that_were_wrapped_under_the_alternate_screen() {
+    let row = Row::RowsAfterAChangeOfTheSize;
+    let stream = empty_cells_that_were_wrapped_under_the_alternate_screen();
+    let on_the_main_screen = then(stream.clone(), (6, 2), b"");
+    assert_that_the_comparison_is_left_at(row, &on_the_main_screen, 26);
+    let in_the_next_use = changed_in_the_next_use_of_the_alternate_screen(stream, (6, 2));
+    assert_that_the_comparison_is_left_at(row, &in_the_next_use, 32);
+}
+
+#[test]
+fn empty_rows_with_a_saved_cursor_that_went_under_the_alternate_screen() {
+    let row = Row::SavedCursorBelowTheText;
+    let stream = empty_rows_that_went_under_the_alternate_screen();
+    let on_the_main_screen = then(stream.clone(), (5, 3), b"");
+    assert_that_the_comparison_is_left_at(row, &on_the_main_screen, 28);
+    let in_the_next_use = changed_in_the_next_use_of_the_alternate_screen(stream, (5, 3));
+    assert_that_the_comparison_is_left_at(row, &in_the_next_use, 34);
+}
+
+#[test]
+fn a_line_that_goes_on_to_a_cursor_whose_row_left_under_the_alternate_screen() {
+    let row = Row::ColumnOfACursorWhoseRowLeft;
+    let stream = line_up_to_a_cursor_whose_row_left_under_the_alternate_screen();
+    let on_the_main_screen = then(stream.clone(), (7, 3), b"");
+    assert_that_the_comparison_is_left_at(row, &on_the_main_screen, 33);
+    let in_the_next_use = changed_in_the_next_use_of_the_alternate_screen(stream, (7, 3));
+    assert_that_the_comparison_is_left_at(row, &in_the_next_use, 39);
+}
+
+#[test]
+fn a_line_of_the_history_that_the_reference_joins_under_the_alternate_screen() {
+    let stream = changed_in_the_next_use_of_the_alternate_screen(
+        then(stream_of((6, 2), b"\nb\x1B[1;9H"), (4, 1), b""),
+        (3, 1),
+    );
+    assert_that_the_comparison_is_left_at(Row::RowWithoutItsContinuation, &stream, 14);
+}
+
+#[test]
+fn a_difference_in_looks_alone_is_told_after_the_reference_joined_a_line_of_the_history() {
+    let stream = changed_in_the_next_use_of_the_alternate_screen(
+        then(
+            stream_of((6, 2), b"\nb\x1B[1;9H"),
+            (4, 1),
+            "\x1B[1m\u{D55C}".as_bytes(),
+        ),
+        (2, 3),
+    );
+    assert_that_a_difference_is_told(&report_without(Row::LookOfAGapAtAChangeOfTheSize, &stream));
+}
+
+#[test]
+fn a_difference_is_told_after_the_lines_came_to_differ_under_the_alternate_screen() {
+    for stream in [
+        empty_cells_that_were_wrapped_under_the_alternate_screen(),
+        empty_rows_that_went_under_the_alternate_screen(),
+        line_up_to_a_cursor_whose_row_left_under_the_alternate_screen(),
+    ] {
+        let with_a_difference = with_further_output(stream, b"\r\x1B(0_");
+        assert_that_a_difference_is_told(&report_without(
+            Row::BlankOfLineDrawing,
+            &then(with_a_difference, (12, 3), b""),
+        ));
+    }
+}
+
+#[test]
+fn a_difference_is_told_beside_a_saved_cursor_and_text_of_the_history_of_the_reference_alone() {
+    let cleared_at_a_prompt = stream_of(
+        (5, 2),
+        b"\x1B7a\r\n\x1B]133;A\x1B\\$ ls\x1B[2J\x1B]133;C\x1B\\\x1B[1;1Ha\x1B[2;1Hb\x1B[1;2H",
+    );
+    let stream = then(then(cleared_at_a_prompt, (6, 2), b""), (6, 1), b"");
+    let not_in_the_table = [
+        Row::ErasureAtAMarkedPrompt,
+        Row::ColumnOfACursorWhoseRowLeft,
+    ];
+    let others = TABLE
+        .into_iter()
+        .filter(|row| !not_in_the_table.contains(row))
+        .collect::<Vec<_>>();
+    let report = compare_with(&stream, BYTES_OF_A_PART, &others).unwrap();
+    assert_that_a_difference_is_told(&report);
+}
+
+#[test]
+fn a_difference_at_a_change_of_the_size_is_told_after_the_lines_that_differed_were_emptied() {
+    let emptied = with_further_output(
+        empty_cells_that_were_wrapped_under_the_alternate_screen(),
+        b"\x1B[2J\x1B[3J\x1B[1;1Ha\x1B[2;1Hb\x1B[1;2H",
+    );
+    assert_that_a_difference_is_told(&report_without(
+        Row::ColumnOfACursorWhoseRowLeft,
+        &then(emptied, (6, 1), b""),
+    ));
 }
 
 #[test]

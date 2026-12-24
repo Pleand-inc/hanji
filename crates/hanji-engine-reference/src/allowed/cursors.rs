@@ -158,6 +158,15 @@ pub enum Leaving {
     AfterItWasFollowed(Row),
 }
 
+impl Leaving {
+    #[must_use]
+    pub fn row(self) -> Row {
+        match self {
+            Self::AtOnce(row) | Self::AfterItWasFollowed(row) => row,
+        }
+    }
+}
+
 impl MainScreenUnderTheAlternate {
     pub fn at_the_switch_from_it(engine: &Terminal) -> Result<Self, Failure> {
         let mut main_screen = copy_of(engine)?;
@@ -166,6 +175,11 @@ impl MainScreenUnderTheAlternate {
             main_screen: Some(main_screen),
             ..Self::default()
         })
+    }
+
+    #[must_use]
+    pub fn main_screen(&self) -> Option<&Terminal> {
+        self.main_screen.as_ref()
     }
 
     pub fn change_the_size(&mut self, size: Size) -> Result<(), Failure> {
