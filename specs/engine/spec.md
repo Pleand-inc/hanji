@@ -1760,7 +1760,7 @@ A change of the size while the alternate screen is in use changes the main scree
 
 ### Requirement: A change of the columns wraps the lines again
 
-On the main screen, the rows of each line are joined where they end softly and divided at the new width. A hard end stays an end. An empty cell belongs to its line when it has a background or stands before the cursor or under it, and otherwise only when text follows it. The cell that a wide character leaves empty at the end of a row is not one of them while a wide character stands first in the next row, and it has the whole look of that character, on the screen and in the history alike. Once a narrower one took that place it is, on the screen also when a wide one takes the place again, and in the history not then. The cursor stays at the same character or the same cell of its line, and one with a pending wrap stays behind its character, or goes to row 1 when that place left the screen. The last row stays the last when it held text or the cursor, and otherwise the first row stays the first. No character of the text is lost or doubled by it, and none changes its look or its link.
+On the main screen, the rows of each line are joined where they end softly and divided at the new width. A hard end stays an end. An empty cell belongs to its line when it has a background or stands before the cursor or under it, and otherwise only when text follows it. The cell that a wide character leaves empty at the end of a row is not one of them while a wide character stands first in the next row, and it has the whole look of that character, on the screen and in the history alike. It stays such a cell, with the look that it has, when a wrap that was pending behind it brings a wide character to that place. Once a narrower one took that place it is, on the screen also when a wide one takes the place again, and in the history not then. The cursor stays at the same character or the same cell of its line, and one with a pending wrap stays behind its character, or goes to row 1 when that place left the screen. The last row stays the last when it held text or the cursor, and otherwise the first row stays the first. No character of the text is lost or doubled by it, and none changes its look or its link.
 
 #### Scenario: A long line and a narrow window
 
@@ -1783,9 +1783,9 @@ On the main screen, the rows of each line are joined where they end softly and d
 
 #### Scenario: A wide character with a look at the new edge
 
-- **GIVEN** the line `abc한xyz` with a red and underlined `한`, once on the screen and once in the history of a terminal of 10 columns
+- **GIVEN** the line `abc한xyz` with a red and underlined `한` on a blue background, once on the screen and once in the history of a terminal of 10 columns
 - **WHEN** the terminal gets 4 columns, and the rows of the second line come back to the screen
-- **THEN** the last cell of the row `abc` is empty and has the red color and the underline of `한` in both
+- **THEN** the last cell of the row `abc` is empty and has the red color, the underline and the blue background of `한` in both
 
 #### Scenario: A cell that wide characters left empty at two widths
 
@@ -1804,6 +1804,18 @@ On the main screen, the rows of each line are joined where they end softly and d
 - **GIVEN** a terminal of 5 columns in which a program wrote `abcd한`, a carriage return, `x`, a carriage return and `한`, once with 3 rows, and once with 1, so that `abcd` is in the history
 - **WHEN** the terminal gets 10 columns
 - **THEN** the line is `abcd`, an empty cell and `한` with 3 rows, and `abcd한` without a gap with 1
+
+#### Scenario: A wrap is pending behind the cell that a wide character left empty
+
+- **GIVEN** a terminal of 5 columns in which a program saved the cursor with a pending wrap behind column 5 of row 1, emptied the row, wrote `abcd한`, sent `ESC 8` and wrote `글`, so that `글` begins row 2
+- **WHEN** the terminal gets 10 columns
+- **THEN** the line is `abcd글` without a gap
+
+#### Scenario: The wrap that was pending brings a wide character with another look
+
+- **GIVEN** a terminal of 5 columns in which a program saved the cursor with a pending wrap behind column 5 of row 1, emptied the row and wrote `abcd` and a red and underlined `한`
+- **WHEN** the program sends `ESC 8` and writes `글`, which has no look
+- **THEN** the empty cell of row 1 is red and underlined
 
 #### Scenario: Empty cells between two words
 
@@ -1831,9 +1843,9 @@ On the main screen, the rows of each line are joined where they end softly and d
 
 #### Scenario: The character of the cursor leaves the screen
 
-- **GIVEN** a main screen of 24 rows, each a line of 100 letters, with the cursor in row 1
+- **GIVEN** a main screen of 24 rows, each a line of 100 letters, with the cursor in row 1, once on a letter and once behind the last letter with a pending wrap
 - **WHEN** the terminal gets 50 columns
-- **THEN** the cursor is in row 1, and the character on which it stood is in the history
+- **THEN** the cursor is in row 1 without a pending wrap, and the character on which or behind which it stood is in the history
 
 #### Scenario: The last row holds the cursor alone
 
