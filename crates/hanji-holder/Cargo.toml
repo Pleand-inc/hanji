@@ -1,0 +1,47 @@
+[package]
+name = "hanji-holder"
+description = "Owns the terminals of a user and their programs, with or without a window"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+getrandom = "0.4"
+hanji-channel = { path = "../hanji-channel" }
+hanji-engine = { path = "../hanji-engine" }
+hanji-protocol = { path = "../hanji-protocol" }
+hanji-trust = { path = "../hanji-trust" }
+unicode-segmentation = "1.14.0"
+nix = { version = "0.32.0", features = ["event", "process", "socket", "term", "user"] }
+postcard = { version = "1.2.0", default-features = false, features = ["alloc"] }
+rustix = { version = "1.1.7", features = ["event", "fs", "net", "process", "stdio", "termios", "time"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std"] }
+rustls-platform-verifier = "0.7.1"
+signal-hook = "0.4.6"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tungstenite = "0.30.0"
+
+[dev-dependencies]
+p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
+rustls-platform-verifier = { version = "0.7.1", features = ["dbg"] }
+serde_json = { version = "1.0.157", features = ["raw_value"] }
+
+[[bin]]
+name = "hanji-holder"
+path = "src/main.rs"
+
+[[bin]]
+name = "hanji-holder-probe"
+path = "tests/programs/probe.rs"
+test = false
+
+[[bin]]
+name = "hanji-holder-of-a-test"
+path = "tests/serving/holder_of_a_test.rs"
+test = false
+
+[[bin]]
+name = "hanji-holder-that-others-reach"
+path = "tests/trust/holder_that_others_reach.rs"
+test = false

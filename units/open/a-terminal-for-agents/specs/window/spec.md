@@ -1,0 +1,3328 @@
+## Purpose
+
+The app `hanji` shows the terminals of a holder in one window on macOS and gives them what the user types, so that a person works with agents in Korean and in English with less memory than the two programs that hanji replaces.
+
+What the window holds is in the spec `tabs`, how it is described in the spec `lisp`, what a screen contains in the spec `engine`, and how the app talks to the holder in the spec `holder`. This spec says what the app does with a description and with rows: it lays them out, draws them and takes input.
+
+These words have one meaning in this spec.
+
+| Word | Meaning |
+| --- | --- |
+| description | What the configuration in force gives the app: the trees of nodes that the spec `lisp` defines, the options for the font and the colours, and the keys |
+| region | A rectangle of the window: the agent list, the tab bar, the agent terminal or the drawer |
+| program | What runs in a terminal and reads its input |
+| focused terminal | The one terminal of the window that typed text goes to |
+| composition | The text that an input method holds and has not confirmed, such as a Hangul syllable that can still take a letter |
+| shown row | A row of a terminal that is on the window now |
+| notice | One line of text that the app itself shows to the user |
+| hidden window | A window of which no part can be seen: closed, minimised, on another space, or covered whole |
+
+## ADDED Requirements
+
+### Requirement: A character takes the cells that the engine gives it
+
+The app draws each character in the cells that the engine counted for it, and measures no width of its own. A glyph that is wider than its cells is scaled down until it fits, and a glyph that is narrower than the two cells of a wide character is centred in them. A character of several code points, as the spec `engine` joins them, is drawn with all of them.
+
+#### Scenario: A Hangul syllable among Latin letters
+
+- **WHEN** a row holds `a한b`, and the engine counts one, two and one cells
+- **THEN** `a` is drawn in column 1, `한` over columns 2 and 3, and `b` in column 4
+
+#### Scenario: A glyph that is wider than its cells
+
+- **WHEN** the engine counts one cell for a character whose glyph in the fallback font is two cells wide
+- **THEN** the glyph is scaled down until it fits in the one cell
+- **AND** the next character is drawn in the next column
+
+#### Scenario: A glyph that is narrower than its cells
+
+- **WHEN** a Hangul glyph is narrower than two cells of the first font
+- **THEN** the glyph is centred in its two cells
+
+#### Scenario: A character of several code points
+
+- **WHEN** a row holds `e` with U+0301, and a farmer of the code points U+1F9D1, U+200D and U+1F33E
+- **THEN** the `e` is drawn with its accent in one cell, and the farmer as one picture in two cells
+
+### Requirement: A missing glyph is looked for in the next font
+
+The description names the font families in order. The app draws a character with the first family that has it, and with the font that macOS gives for it when none has.
+
+#### Scenario: Hangul comes from the second family
+
+- **WHEN** the families are Hack and Apple SD Gothic Neo, and a row holds `ls 한글`
+- **THEN** `ls` is drawn in Hack and `한글` in Apple SD Gothic Neo
+
+#### Scenario: No named family has the character
+
+- **WHEN** a row holds an emoji that no named family has
+- **THEN** it is drawn in its colours with the font that macOS gives
+
+### Requirement: Text without a described font is in Menlo at 14 points
+
+Without an installed family in the description the order of the families is Menlo, then Apple SD Gothic Neo. Without a size in the description the size is 14 points.
+
+#### Scenario: No family is described
+
+- **WHEN** the description names no family and no size, and a row holds `ls 한글`
+- **THEN** `ls` is drawn in Menlo and `한글` in Apple SD Gothic Neo, at 14 points
+
+#### Scenario: No described family is installed
+
+- **WHEN** the description names the family Hack alone, Hack is not installed, and a row holds `ls 한글`
+- **THEN** `ls` is drawn in Menlo and `한글` in Apple SD Gothic Neo
+
+#### Scenario: A family is described without a size
+
+- **WHEN** the description names the family Hack, which is installed, and no size
+- **THEN** the text is drawn in Hack at 14 points
+
+### Requirement: A family that is not installed is told in a notice
+
+The app passes over a family of the description that is not installed, and a notice names it and what takes its place: the next installed family after it in the description, or the font of the system when none follows, and never a family that stands before it. When no family of the description is installed, Menlo takes its place. Several such families stand in one notice, with what takes the place of the first of them. The notice tells of something that happened, and appears once for each configuration that comes into force.
+
+#### Scenario: A named family is not installed
+
+- **WHEN** the description names the families Hack and Menlo, and Hack is not installed
+- **THEN** the text is drawn in Menlo
+- **AND** a notice says `Hack 글꼴을 찾지 못해서 Menlo 글꼴로 보여 주고 있어요`
+
+#### Scenario: Two named families are not installed
+
+- **WHEN** the description names the families Monaco, Hack, Menlo and Fira Code, and Hack and Fira Code are not installed
+- **THEN** one notice says `Hack, Fira Code 글꼴을 찾지 못해서 Menlo 글꼴로 보여 주고 있어요`
+
+#### Scenario: No installed family follows
+
+- **WHEN** the description names the families Monaco and then Hack, and Hack alone is not installed
+- **THEN** a notice says `Hack 글꼴을 찾지 못해서 시스템 글꼴로 보여 주고 있어요`
+
+#### Scenario: Time passes after the notice of a font
+
+- **WHEN** the notice about Hack appeared, and 6 s pass
+- **THEN** the notice is gone, and the text is still drawn in Menlo
+
+#### Scenario: The description is built again without the font
+
+- **WHEN** the notice about Hack is gone, and the description is built again because a status changed
+- **THEN** no notice about Hack appears
+
+#### Scenario: Another configuration names the same font
+
+- **WHEN** the notice about Hack is gone, and the user saves another configuration that names the families Hack and Menlo and comes into force
+- **THEN** the notice about Hack appears once more
+
+### Requirement: Hangul in letters looks like Hangul in syllables
+
+The app draws a syllable that arrived as separate conjoining letters with the glyph of the composed syllable.
+
+#### Scenario: A file name in decomposed form
+
+- **WHEN** one row holds `한` as one code point and the next holds it as U+1112, U+1161 and U+11AB
+- **THEN** both rows are drawn alike
+
+### Requirement: Each cell is drawn by itself
+
+The app joins no neighbouring characters into one glyph.
+
+#### Scenario: A pair that a font would join
+
+- **WHEN** a row holds `->` and `fi` in a font that has ligatures for both
+- **THEN** four glyphs are drawn, each in its own cell
+
+### Requirement: Lines and blocks of neighbouring cells touch
+
+The app draws the box and block characters U+2500 to U+259F as shapes that reach the edges of their cells. Each keeps the form of its character.
+
+#### Scenario: A frame around a text
+
+- **WHEN** a program draws a box with `┌`, `─`, `│` and `└` and fills it with `█` at any font size from 6 to 72 points
+- **THEN** no pixel of the background stands between two neighbouring parts of the box or between two neighbouring blocks
+
+#### Scenario: The other lines and blocks
+
+- **WHEN** a program sets two characters of U+2500 to U+259F beside or below each other whose forms both reach the edge between them, among them the other corners, the junctions, the heavy, double and dashed lines, the diagonals and the partial blocks
+- **THEN** the two forms touch at that edge without a pixel of the background between them
+
+#### Scenario: The shades
+
+- **WHEN** a program writes `░`, `▒`, `▓` and `█` side by side
+- **THEN** each covers more of its cell than the one before it, and no two look the same
+
+### Requirement: The styles of a cell can be told apart
+
+The app draws bold, faint, italic, reversed, hidden, struck out and overlined text, and the straight, double, curly, dotted and dashed underline in the colour that the program set. Two cells that differ in one of them alone look different. Where the font has no bold face, bold text has thicker strokes. Bold text keeps the colour that the program set.
+
+#### Scenario: Each style by itself
+
+- **WHEN** a program writes `a` plain, bold, faint, italic, reversed, hidden, struck out, overlined and with each of the five underlines
+- **THEN** no two of these cells look the same
+
+#### Scenario: The look of each style
+
+- **WHEN** a program writes `a` in each of these styles
+- **THEN** bold is drawn in the bold face of the font, faint paler than plain, italic slanted, reversed with the colours of the text and the background exchanged, hidden without a glyph, struck out with a line through it and overlined with a line above it
+- **AND** the five underlines are one line, two lines, a wave, a row of dots and a row of dashes
+
+#### Scenario: Two styles in one cell
+
+- **WHEN** a program writes `a` in bold beside `a` in bold and italic, and `a` struck out beside `a` struck out and underlined
+- **THEN** the two cells of each pair look different, and the second of each shows both styles
+
+#### Scenario: Two underlines
+
+- **WHEN** one word has a curly red underline and the next word a straight one without a colour
+- **THEN** the first is drawn curly and red, and the second straight and in the colour of its text
+
+#### Scenario: Each underline in a colour
+
+- **WHEN** a program that writes in the default colour gives each of the five underlines the colour red
+- **THEN** each underline is red, and the text above it has the default colour
+
+#### Scenario: The font has no bold face
+
+- **WHEN** a bold character stands in a font that has no bold face
+- **THEN** it is drawn with thicker strokes in the same cells
+
+#### Scenario: Bold text in a named colour
+
+- **WHEN** the named colours 1 and 9 differ, and a program writes bold text with `CSI 31 m`
+- **THEN** the text is drawn in the named colour 1
+
+### Requirement: Text does not blink
+
+The app draws text with the blink style as text without it.
+
+#### Scenario: Blinking text
+
+- **WHEN** a program writes text with the blink style
+- **THEN** the text is drawn without blinking, with the same pixels as the same text without the style
+
+### Requirement: A direct colour is drawn as its sRGB value
+
+A 24-bit colour that a program sets is drawn as that sRGB value.
+
+#### Scenario: A direct colour
+
+- **WHEN** a program sets the background of a cell to red 18, green 52, blue 86
+- **THEN** the pixels of the background of that cell are red 18, green 52, blue 86 in sRGB
+
+#### Scenario: A direct colour of a text and of an underline
+
+- **WHEN** a program sets the colour of a text and that of its underline to red 18, green 52, blue 86
+- **THEN** the pixels that a stroke of the text or the underline covers whole are red 18, green 52, blue 86 in sRGB
+
+### Requirement: The named colours are those of the description
+
+The 16 named colours, the default text and background, the cursor and the selection have the colours of the description.
+
+#### Scenario: A named colour
+
+- **WHEN** the description gives the named colour 1 the value `#951107`, and a program writes with `CSI 31 m`
+- **THEN** the text is drawn in `#951107`
+
+#### Scenario: The sixteen named colours
+
+- **WHEN** the description gives the named colours 0 to 15 sixteen different values, and a program writes one letter in each of them
+- **THEN** each letter is drawn in the value that the description gives its colour
+
+#### Scenario: Text without a colour, the cursor and the selection
+
+- **WHEN** the description gives colours for the default text, the default background, the cursor and the selection, and a program that sets no colour writes a text of which a part is selected
+- **THEN** the text, its background, the cursor and the selection are each drawn in the colour that the description gives them
+
+### Requirement: Only the default background lets the desktop through
+
+The opacity of the description applies to cells with the default background alone. The background of a reversed cell is not the default one.
+
+#### Scenario: A window that lets the desktop through
+
+- **WHEN** the description gives an opacity of 0.78
+- **THEN** a cell with the default background is drawn at 0.78
+- **AND** a cell with a background of the program, and every glyph, is drawn opaque
+
+#### Scenario: What else is drawn in a window that lets the desktop through
+
+- **WHEN** the description gives an opacity of 0.78 and an opaque colour for the selection, the cursor, the agent list and the tab bar, and text on the default background is selected while a notice is shown
+- **THEN** the selection, the cursor, the notice, the agent list and the tab bar are drawn opaque
+
+#### Scenario: Reversed text without a colour
+
+- **WHEN** the description gives an opacity of 0.78, and a program writes reversed text without setting a colour
+- **THEN** the background of that text is drawn opaque in the default colour of the text
+
+### Requirement: The colours follow the appearance of macOS
+
+When the description gives colours for the light and for the dark appearance, the app draws with those of the appearance that macOS has, and changes them without a restart.
+
+#### Scenario: macOS turns dark
+
+- **WHEN** the description gives colours for the light and for the dark appearance, and macOS changes from light to dark
+- **THEN** the terminals are drawn in the dark colours without a restart
+
+#### Scenario: macOS turns light, with colours for the list and the tab bar
+
+- **WHEN** the description gives the terminals, the agent list and the tab bar colours for each appearance, and macOS changes from dark to light
+- **THEN** the terminals, the agent list and the tab bar are drawn in their light colours without a restart
+
+### Requirement: The colours 16 to 255 are a cube and a row of greys
+
+Of the 256 colours that a program names by a number, those above the 16 named ones are the same in every configuration. The colour 16 + 36 r + 6 g + b, with r, g and b from 0 to 5, has in its red, green and blue channel the level that r, g and b give: 0, 95, 135, 175, 215 and 255. The colours 232 to 255 are 24 greys, whose three channels are 8 for the first and 10 more for each next one.
+
+#### Scenario: A colour of the cube
+
+- **WHEN** a program writes with `CSI 38;5;110 m`
+- **THEN** the text is drawn in red 135, green 175 and blue 215
+
+#### Scenario: The lowest, the second and the highest level
+
+- **WHEN** a program writes with `CSI 38;5;27 m`
+- **THEN** the text is drawn in red 0, green 95 and blue 255
+
+#### Scenario: A grey
+
+- **WHEN** a program writes with `CSI 38;5;232 m`, and then with `CSI 38;5;255 m`
+- **THEN** the first text is drawn with 8 in each channel, and the second with 238
+
+### Requirement: The cursor has the shape that the program set
+
+The cursor has the shape that the program set, or else the shape of the description.
+
+#### Scenario: The program set a shape
+
+- **WHEN** the description gives the cursor the shape of a block, and a program sends `CSI 6 SP q`
+- **THEN** the cursor of its terminal is drawn as a bar
+
+#### Scenario: The program set no shape
+
+- **WHEN** the description gives the cursor the shape of an underline, and the program set none
+- **THEN** the cursor is drawn as an underline
+
+### Requirement: The cursor covers both cells of a wide character
+
+A cursor on a wide character is as wide as its two cells, and the character can be read in it. A bar, which has no width of a cell, stands at the left edge of the first of them.
+
+#### Scenario: The cursor on a syllable
+
+- **WHEN** a block cursor stands on `한`
+- **THEN** it covers two cells, and `한` can be read in it
+
+#### Scenario: The other shapes on a syllable
+
+- **WHEN** an underline, an outline and a bar stand on `한` in turn
+- **THEN** the underline and the outline are as wide as its two cells, and the bar stands at the left edge of the first
+- **AND** `한` can be read with each of them
+
+### Requirement: The cursor is an outline where no key goes
+
+The cursor is an outline in a terminal that is not focused and in a window that is not active, and in every terminal while an open question or text field of the app takes the keys.
+
+#### Scenario: The focus moves to the drawer
+
+- **WHEN** the user moves the focus from the agent terminal to the drawer
+- **THEN** the cursor of the agent terminal becomes an outline and that of the drawer is filled
+
+#### Scenario: The window is not active
+
+- **WHEN** the user makes another app active while the window can be seen
+- **THEN** the cursor of the focused terminal becomes an outline
+
+#### Scenario: A question or a text field takes the keys
+
+- **WHEN** a question of the app or the field for the name of a tab opens, and closes again
+- **THEN** the cursor of the focused terminal is an outline while it is open, and filled after it
+
+### Requirement: A hidden cursor is not drawn
+
+The app draws no cursor in a terminal while its program hides it.
+
+#### Scenario: The program hides the cursor
+
+- **WHEN** a program sends `CSI ? 25 l`
+- **THEN** no cursor is drawn in its terminal
+
+### Requirement: Text is sharp on each screen
+
+The app draws glyphs for the scale of the screen that the window is on.
+
+#### Scenario: The window moves to a screen of scale 1
+
+- **WHEN** the window moves from a screen of scale 2 to one of scale 1
+- **THEN** the first frame on the new screen holds glyphs that were made for scale 1
+
+#### Scenario: The window moves to a screen of scale 2
+
+- **WHEN** the window moves from a screen of scale 1 to one of scale 2
+- **THEN** the first frame on the new screen holds glyphs that were made for scale 2, and none that was kept from before
+
+### Requirement: The user changes the size of the text
+
+The user makes the text larger and smaller in steps of 1 point, and gives it the size of the description again. The size applies to every terminal of the window.
+
+#### Scenario: The size changes
+
+- **WHEN** the user makes the text one point larger
+- **THEN** the shown terminals are drawn at the new size, and the columns and rows that now fit are told to the holder
+
+#### Scenario: Back to the described size
+
+- **WHEN** the description gives 14 points, and the user makes the text three points larger and then asks for the size of the description
+- **THEN** the shown terminals are drawn at 14 points
+
+#### Scenario: A smaller text
+
+- **WHEN** the size is 14 points, and the user makes the text one point smaller
+- **THEN** the shown terminals are drawn at 13 points
+
+#### Scenario: A terminal that is shown after the change
+
+- **WHEN** the user makes the text one point larger and then shows another tab
+- **THEN** the terminals of that tab are drawn at the new size
+
+### Requirement: The font size stays between 6 and 72 points
+
+A step of the user does not make the text smaller than 6 points or larger than 72.
+
+#### Scenario: A step beyond the largest size
+
+- **WHEN** the size is 72 points and the user asks for a larger one
+- **THEN** the size stays 72 points
+
+#### Scenario: A step below the smallest size
+
+- **WHEN** the size is 6 points and the user asks for a smaller one
+- **THEN** the size stays 6 points
+
+### Requirement: The glyphs kept take at most 20 MB
+
+The app keeps the glyphs it made for later frames, and gives up kept glyphs before they take more than 20 MB. The 20 MB are the bytes that are free again when the app gives up all of them. The bitmaps of glyphs that macOS keeps for itself are not among them, and count in the memory of the app. A screen that needs more glyphs than that is still drawn whole.
+
+#### Scenario: Every Hangul syllable passes over the screen
+
+- **WHEN** a program writes the 11,172 composed syllables in each of bold, italic and plain
+- **THEN** the kept glyphs never take more than 20 MB
+- **AND** each frame shows every character of its rows
+
+#### Scenario: The same text is drawn again
+
+- **WHEN** a frame was drawn whose glyphs take less than 20 MB together, and the next frame holds the same characters in other rows
+- **THEN** the app makes no glyph for the next frame
+
+#### Scenario: The app gives up the glyphs it kept
+
+- **WHEN** the 11,172 composed syllables were drawn in each of bold, italic and plain, and the app gives up all glyphs that it kept
+- **THEN** at most 20 MB of its footprint are free again
+- **AND** the bitmaps that macOS keeps of these glyphs are still in the footprint of the app
+
+#### Scenario: One screen needs more than is kept
+
+- **WHEN** one screen shows so many different emoji at 72 points and scale 2 that their glyphs take more than 20 MB together
+- **THEN** the frame shows each of them whole, and the kept glyphs never take more than 20 MB
+
+### Requirement: The window changes to another holder in one frame
+
+A window shows one holder at a time, and how another one is chosen is in the spec `remote`. When the app has the tabs and the shown screens of the chosen holder, the agent list, the tab bar and the terminals change to it in one frame. Until then the window goes on showing the holder before, its focused terminal gets the keys, and a command acts on that holder.
+
+#### Scenario: Another computer is chosen
+
+- **WHEN** the window shows the tabs of this computer, and the user chooses 회사 맥
+- **THEN** no frame shows a tab or a row of both computers
+
+#### Scenario: The tabs and the screens of the other computer are there
+
+- **WHEN** the user chose 회사 맥, and the app has got its tabs and the screens of the terminals to be shown
+- **THEN** the next frame shows the agent list, the tab bar and the terminals of 회사 맥, with their rows
+
+#### Scenario: The channel is open and the screens are missing
+
+- **WHEN** the channel to 회사 맥 is open and its tabs arrived, and the user types `a` before the screens arrive
+- **THEN** the agent list, the tab bar and the terminals are still those of this computer, and the program of its focused terminal gets `a`
+
+#### Scenario: A command before the change
+
+- **WHEN** the user chooses 회사 맥 and presses Command-T before the window changed
+- **THEN** the holder of this computer is asked for a new tab, and that of 회사 맥 is not
+
+#### Scenario: The user types before the change
+
+- **WHEN** the user chooses 회사 맥 and types `a` before its channel is open
+- **THEN** the program of the terminal that is still shown gets `a`, and no program of 회사 맥 gets it
+
+### Requirement: The children of a node lie one after another
+
+The children of a row lie beside each other and those of a column below each other, in their order, and no two of them share a point.
+
+#### Scenario: A row
+
+- **WHEN** a row holds a child of 200 points and then one of 100 points
+- **THEN** the second begins at the right edge of the first, at the same height
+
+#### Scenario: A column
+
+- **WHEN** a column holds a child of 200 points and then one of 100 points
+- **THEN** the second begins at the lower edge of the first, at the same left edge
+
+### Requirement: Nodes share the room of the node around them
+
+A child has the size that the description gives it. Without one, a child with a share begins at 0, a text has the size that the spec `lisp` gives it, and another node has the size of its children. A child with a percentage, in a node that has the size of its children in that direction, counts as a child without a size. What is left over goes to the children with a share, in proportion to their shares. Where no child has one, it stays empty after the last child.
+
+#### Scenario: Two shares
+
+- **WHEN** a row of 1000 points holds a child of 200 points, one with the share 1 and one with the share 3
+- **THEN** the three are 200, 200 and 600 points wide
+
+#### Scenario: A percentage
+
+- **WHEN** a column of 800 points holds a child with a height of 40 percent and one with the share 1
+- **THEN** the two are 320 and 480 points high
+
+#### Scenario: A percentage in a node without a size
+
+- **WHEN** a column of 800 points holds a row without a height and without a share, whose one child has a height of 50 percent and holds a node that is 20 points high
+- **THEN** the child and the row are 20 points high
+
+#### Scenario: A size and a share
+
+- **WHEN** a row of 1000 points holds a child of 200 points with the share 1 and a child with the share 1 and without a width
+- **THEN** the first is 600 points wide and the second 400
+
+#### Scenario: Nodes without a size
+
+- **WHEN** a row of 300 points holds a column without a width, whose one child is 100 points wide, and a text without a width
+- **THEN** the column is 100 points wide, and the text has the other 200, as the spec `lisp` says
+
+#### Scenario: A child with a share holds something
+
+- **WHEN** a row of 1000 points holds two children with the share 1 and without a width, and the first of them holds a node of 200 points
+- **THEN** both are 500 points wide
+
+#### Scenario: No child has a share
+
+- **WHEN** a row of 1000 points holds two children of 200 points without a share
+- **THEN** both are 200 points wide, and the last 600 points of the row are empty
+
+### Requirement: What does not fit in a node is cut at its edge
+
+The app draws nothing of a node outside the node around it, and the part that is cut off takes no click.
+
+#### Scenario: More than there is room for
+
+- **WHEN** a row of 300 points holds two children of 200 points
+- **THEN** the first is drawn whole and the second for 100 points, and nothing is drawn outside the row
+
+#### Scenario: A click where a child was cut off
+
+- **WHEN** a child of that row with a command would reach over another node, and the user clicks on the other node where the child was cut off
+- **THEN** the command of the child does not run
+
+### Requirement: The drawer has whole rows
+
+The description puts the drawer under the agent terminal: both are children of one column, and the drawer comes after the agent terminal. A description that puts it elsewhere is an error of the configuration, as the spec `lisp` says. An open drawer has whole rows of the tab, as many as the spec `tabs` says. A height that the description gives the drawer stands in the place of the default share alone, and the least height of that spec holds for it too. The agent terminal has the other rows, above the drawer. A closed drawer has no height.
+
+#### Scenario: The drawer opens
+
+- **WHEN** the default configuration is in force, and the user opens the drawer
+- **THEN** the drawer has the lowest rows of the tab, as many as the spec `tabs` says, and the agent terminal the others above it
+
+#### Scenario: The description gives another height
+
+- **WHEN** the description gives the drawer 50 percent of a tab of 41 rows, and the user opens it
+- **THEN** the drawer has the lower 20 rows, and the agent terminal the 21 above it
+
+#### Scenario: The description gives almost no height
+
+- **WHEN** the description gives the drawer 1 percent of a tab of 40 rows, and the user opens it
+- **THEN** the drawer has 5 rows, and the agent terminal the 35 above it
+
+#### Scenario: The drawer closes
+
+- **WHEN** the user closes the drawer
+- **THEN** the agent terminal has all rows of the tab
+
+#### Scenario: The drawer is beside the agent terminal
+
+- **WHEN** the part `:window` of the configuration that the user saves gives `(row (agent-terminal :grow 1) (drawer :width 400))`
+- **THEN** the configuration does not come into force, and `hanji check` reports the error
+- **AND** no frame shows the drawer beside the agent terminal
+
+### Requirement: A list that is too long scrolls
+
+A `scroll` node shows the part of its children that fits, and the wheel moves it while the pointer is over it. It stops at its first and at its last child.
+
+#### Scenario: The pointer is over the list
+
+- **WHEN** 40 tabs do not fit in the agent list, and the user turns the wheel down over it
+- **THEN** the list shows rows that lie further down
+
+#### Scenario: The wheel is turned up
+
+- **WHEN** the agent list is scrolled down by 5 rows, and the user turns the wheel up over it
+- **THEN** the list shows rows that lie further up
+
+#### Scenario: The wheel is turned past an end
+
+- **WHEN** the user turns the wheel over the agent list on and on, first down and then up
+- **THEN** the list stops with its last row at the lower edge, and then with its first row at the upper edge
+
+#### Scenario: The pointer is elsewhere
+
+- **WHEN** 40 tabs do not fit in the agent list, and the user turns the wheel over the agent terminal
+- **THEN** the same rows of the list are in view
+
+### Requirement: A scrolled list keeps its position
+
+A `scroll` node keeps its position, counted from its first child, when the description is built again. When fewer children are left, it moves back as far as is needed to leave no empty room below the last one.
+
+#### Scenario: A status changes while the list is scrolled
+
+- **WHEN** the agent list is scrolled down by 5 rows and the status of an agent changes
+- **THEN** the same rows are in view
+
+#### Scenario: Tabs close while the list is scrolled
+
+- **WHEN** the agent list is scrolled down by 5 rows, and so many tabs close that all rows fit
+- **THEN** all rows are in view, with the first at the upper edge
+
+### Requirement: The list moves to the row of the shown tab
+
+When the shown tab changes, the agent list moves as little as is needed to show the row of that tab.
+
+#### Scenario: A tab outside the view is shown
+
+- **WHEN** 40 tabs do not fit in the agent list, and the user shows the last one with a key
+- **THEN** the row of that tab is in view
+
+#### Scenario: A tab just below the view is shown
+
+- **WHEN** the rows 1 to 20 of 40 are in view, and the user shows the tab of row 21 with a key
+- **THEN** the rows 2 to 21 are in view
+
+#### Scenario: A tab inside the view is shown
+
+- **WHEN** the agent list is scrolled, and the user shows with a key a tab whose row is in view
+- **THEN** the list does not move
+
+### Requirement: The agent terminal keeps 20 columns
+
+When the description leaves the agent terminal fewer than 20 columns, the app narrows the other nodes beside it, each by the same part of its width. When the window is too narrow for 20 columns, the agent terminal and an open drawer take its whole width.
+
+#### Scenario: A list as wide as the window
+
+- **WHEN** the description gives the agent list the whole width of the window
+- **THEN** the list is narrowed until the agent terminal has 20 columns
+
+#### Scenario: Two nodes beside the agent terminal
+
+- **WHEN** the description gives the agent list 600 points at the left and another column 200 points at the right in a window of 800 points, and 20 columns take 200 points
+- **THEN** the list is 450 points wide, the other column 150, and the agent terminal has 20 columns
+
+#### Scenario: Large text in a small window
+
+- **WHEN** the window is 480 by 320 points, the text 72 points, and the drawer is open
+- **THEN** the agent terminal and the drawer take the whole width of the window with the columns that fit
+
+### Requirement: The agent terminal keeps 5 rows
+
+When the description leaves the agent terminal fewer than 5 rows, the app lowers the drawer. In a tab of fewer than 10 rows the agent terminal has at least half of them. The nodes above and below the terminals are lowered, each by the same part of its height, until the tab has 5 rows. When the window is too low for 5 rows, the terminals take its whole height.
+
+#### Scenario: A drawer as high as the window
+
+- **WHEN** the description gives the drawer the whole height of the window
+- **THEN** the drawer is lowered until the agent terminal has 5 rows
+
+#### Scenario: A tab of 8 rows
+
+- **WHEN** the description gives the drawer the whole height of a tab of 8 rows
+- **THEN** the drawer is lowered until the agent terminal has at least 4 rows
+
+#### Scenario: A tab bar as high as the window
+
+- **WHEN** the description gives the tab bar the whole height of the window, and the drawer is closed
+- **THEN** the tab bar is lowered until the agent terminal has 5 rows
+
+#### Scenario: Large text in a low window
+
+- **WHEN** the window is 480 by 320 points, the text 72 points, and the drawer is closed
+- **THEN** the agent terminal takes the whole height of the window with the rows that fit
+
+### Requirement: The window is never smaller than 480 by 320 points
+
+The user cannot make the window narrower than 480 points or lower than 320 points.
+
+#### Scenario: The user makes the window small
+
+- **WHEN** the user drags the corner of the window below 480 points of width and below 320 points of height
+- **THEN** the window stays 480 points wide and 320 points high
+
+### Requirement: A new value moves nothing around it
+
+A change of a text or of a status alone moves no other node of the agent list or of the tab bar.
+
+#### Scenario: A status or a name changes
+
+- **WHEN** the status of an agent goes from `working` to `blocked`, or the name of a tab becomes longer
+- **THEN** the rectangles of all other nodes of the window are the same as before
+
+### Requirement: A text that is too long closes with an ellipsis
+
+A text that is longer than its place is cut at its end after a whole character, and closes with `…`.
+
+#### Scenario: A long name
+
+- **WHEN** the name `로그인 화면을 고치는 일` does not fit in its place
+- **THEN** its beginning is shown, and `…` after the last syllable that fits
+
+### Requirement: A region appears in one step
+
+The app shows the result of an action in one frame and slides or fades nothing.
+
+#### Scenario: The drawer opens at once
+
+- **WHEN** the user opens the drawer
+- **THEN** no frame shows the drawer at another height than its own, or fainter than it stays
+
+#### Scenario: Other actions
+
+- **WHEN** the user closes the drawer, or shows a tab whose row is outside the view of the agent list
+- **THEN** one frame shows the window before the action and the next one its whole result, with the list at the row of the tab
+
+### Requirement: A click is a press and a release on one node
+
+A node that runs a command on a click runs it when the left button was pressed and released over that node. Another button runs nothing. When its part was built again between the press and the release, the node under the release counts as that node only when it runs the same command with the same arguments.
+
+#### Scenario: A part is built again under a held button
+
+- **GIVEN** three tabs, and a button pressed over the node that closes the second
+- **WHEN** the first tab closes, the tab bar is built again so that the node that closes the third is under the pointer, and the user releases
+- **THEN** no tab is closed
+
+#### Scenario: The release is over the same node
+
+- **WHEN** the user presses on a tab that is not shown, and releases over it
+- **THEN** that tab is shown
+
+#### Scenario: The pointer leaves before the release
+
+- **WHEN** the user presses on a tab, moves off it and releases
+- **THEN** no tab is switched
+
+#### Scenario: Another button
+
+- **WHEN** the user presses and releases the right or the middle button over a tab that is not shown
+- **THEN** no tab is switched
+
+### Requirement: A node under the pointer shows its colour for that
+
+While the pointer is over a node with a colour for that, its background has that colour, and nothing moves.
+
+#### Scenario: The pointer passes a row
+
+- **WHEN** the pointer moves over a row of the agent list that has a colour for this, and off it again
+- **THEN** the background of the row has that colour while the pointer is over it
+- **AND** the rectangles of all nodes stay the same
+
+### Requirement: A double click is two clicks on one node
+
+Two clicks on one node within the time that the user set in macOS for a double click are a double click. The first click runs the command that the node has for a click, and the second the one that it has for a double click. A node counts as the same after the description was built again when the node under the pointer has the same command for a double click. A node that has none takes each click by itself. The click after a double click begins anew.
+
+#### Scenario: A row is clicked twice
+
+- **WHEN** a row has a command that shows its tab for a click and one that edits its name for a double click, and the user clicks it twice
+- **THEN** the tab is shown once, and then its name is edited
+
+#### Scenario: The first click changes the list
+
+- **WHEN** the first click shows the tab of the row, and the agent list is drawn with another background for that row before the second click
+- **THEN** the second click edits the name
+
+#### Scenario: Two clicks that do not belong together
+
+- **WHEN** the second click comes later than the time of macOS, or on another row
+- **THEN** each click shows the tab of its row, and no name is edited
+
+#### Scenario: A node without a command for a double click
+
+- **WHEN** a node has a command for a click alone, and the user clicks it twice
+- **THEN** that command runs twice
+
+#### Scenario: Three clicks
+
+- **WHEN** a node has both commands, and the user clicks it three times, each time within the time of macOS after the click before
+- **THEN** the command for a click runs at the first and at the third click, and the one for a double click at the second alone
+
+### Requirement: A name is edited in the place of its text
+
+The field for the name of a tab takes the rectangle of the text that shows this name, and moves no other node. When several texts show it, the first one in the agent list has the field, or else the first one in the window. A `scroll` node around the text scrolls until the field is in view. Of a name that is longer than the field, the part with the cursor is shown. Which texts show a name is in the spec `lisp`, and what the keys do in the field is in the spec `tabs`.
+
+#### Scenario: The field opens
+
+- **WHEN** the user edits the name of a tab that the tab bar and the agent list both show
+- **THEN** the field stands in the agent list, in the rectangle that the name had there
+- **AND** the rectangles of all other nodes are the same as before
+
+#### Scenario: The agent list shows no name
+
+- **WHEN** the tab bar alone shows the name of the tab, and the user edits it
+- **THEN** the field stands in the tab bar, in the rectangle that the name had there
+
+#### Scenario: The row is outside the view
+
+- **WHEN** the agent list is scrolled away from the shown tab, and the user edits the name of that tab with a key
+- **THEN** the list scrolls until the field is in view
+
+#### Scenario: Two texts of one region show the name
+
+- **WHEN** two texts of the agent list show the name, or none there and two of the tab bar, and the user edits it
+- **THEN** the field stands in the first of the two, and the second shows the name from before
+
+#### Scenario: A name that is longer than the field
+
+- **WHEN** the user types a name into the field that is longer than its rectangle
+- **THEN** the field shows the end of the name with the cursor and the last letter
+
+### Requirement: The field for a name stays while a text shows the name
+
+The field for the name of a tab keeps what was typed when the description is built again, and closes without a new name when no text shows the name any more.
+
+#### Scenario: A status changes while a name is edited
+
+- **WHEN** the user typed `결제` into the field, and the status of an agent changes
+- **THEN** the field still holds `결제` and takes the next key
+
+#### Scenario: The agent list goes away while a name is edited
+
+- **WHEN** the description is built again without a text that shows the name
+- **THEN** the field is closed, the name of the tab is the one from before, and the next key goes to the focused terminal
+
+### Requirement: A notice moves nothing and takes no key
+
+A notice is drawn over the lowest row of the window. The regions and the focus stay as they are.
+
+#### Scenario: A notice while the user types
+
+- **WHEN** a notice appears while the user types into the agent terminal
+- **THEN** each key goes to the agent terminal
+- **AND** no new room is told for a terminal
+
+#### Scenario: The place of a notice
+
+- **WHEN** a notice appears
+- **THEN** it covers the lowest row of the window, and each row above it is drawn as before
+
+### Requirement: A notice leaves by itself
+
+A notice of something that happened leaves after 6 seconds, and a notice of a state stays as long as the state lasts.
+
+#### Scenario: A notice of something that happened
+
+- **WHEN** a notice says that a copy was refused, and 6 s pass
+- **THEN** the notice is gone, and the lowest row can be read again
+
+#### Scenario: The 6 seconds are not over
+
+- **WHEN** a notice says that a copy was refused, and 5 s pass without a click and without another notice
+- **THEN** the notice is still shown
+
+#### Scenario: A notice of a state
+
+- **WHEN** a notice says that the connection to the holder is lost, and the connection comes back after 30 s
+- **THEN** the notice is shown for these 30 s and is gone after them
+
+### Requirement: The latest notice covers an earlier one
+
+One notice is shown at a time, the latest. An earlier one is shown again when the later one left and its state still lasts.
+
+#### Scenario: Both notices have something to tell
+
+- **WHEN** a notice says that the tabs cannot be saved, and a copy is refused
+- **THEN** the notice about the copy is shown at once, and no part of the one about the tabs beside it
+
+#### Scenario: Two notices
+
+- **WHEN** a notice says that the tabs cannot be saved, a copy is refused, and 6 s pass
+- **THEN** the notice about the tabs is shown again
+
+#### Scenario: The earlier state ended meanwhile
+
+- **WHEN** a notice says that the tabs cannot be saved, a copy is refused, the tabs are saved 2 s later, and 6 s pass
+- **THEN** no notice is shown
+
+### Requirement: A click takes a notice away
+
+A click on a notice removes it, also while the state that it tells of lasts. It comes back only when that state ended and began again. The click does nothing else.
+
+#### Scenario: The state still lasts
+
+- **WHEN** the tabs cannot be saved, and the user clicks the notice that says so
+- **THEN** the notice is gone, the lowest row can be read, and the program below it gets no click
+
+#### Scenario: A node or another terminal lies below the notice
+
+- **WHEN** the agent terminal is focused, and the user clicks a notice where it covers the drawer, or a node with a command
+- **THEN** the notice is gone, the agent terminal is still focused, and no command runs
+
+#### Scenario: The state goes on after the click
+
+- **WHEN** the user clicked away the notice that the tabs cannot be saved, the holder fails to save them once more, a copy is refused, and 6 s pass
+- **THEN** the notice about the tabs does not come back
+
+#### Scenario: The state begins again after the click
+
+- **WHEN** the user clicked away the notice that the tabs cannot be saved, the tabs are saved, and later they cannot be saved again
+- **THEN** the notice about the tabs is shown
+
+### Requirement: A key goes to one place
+
+A pressed key goes to the first of these that takes it, and to no other:
+
+1. an open question or an open text field of the app;
+2. a binding of the configuration;
+3. the menu, when Command is held;
+4. the program, when Control is held;
+5. the input method, except for a key with Option that stands for Alt while no composition is open;
+6. the program.
+
+A key with Command that nothing takes does nothing, and no program gets a key with Command.
+
+#### Scenario: A question is open
+
+- **WHEN** the app asks whether to paste several lines, and the user presses Escape
+- **THEN** the question closes as if `취소` was pressed, and the program gets nothing
+
+#### Scenario: A text field is open
+
+- **WHEN** the field for the name of a tab is open, and the user presses `a`
+- **THEN** the field takes the `a`, and no program gets it
+
+#### Scenario: The configuration binds a key that the field uses
+
+- **WHEN** the configuration binds Option with the left arrow, and the user presses it in the field for the name of a tab
+- **THEN** the cursor of the field goes back by a word, and the command does not run
+
+#### Scenario: The configuration binds a key of the menu
+
+- **WHEN** the configuration binds Command-C to an action of its own, and the user presses it
+- **THEN** that action runs, and nothing is copied
+
+#### Scenario: The configuration binds keys of the program and of the input method
+
+- **WHEN** the configuration binds Control-G and Option-Return, and the user presses the first, and the second while the composition is `한`
+- **THEN** the command of each runs, the program gets `한` and neither key, and no choice of Hanja opens
+
+#### Scenario: The menu takes a key
+
+- **WHEN** Command-C is not bound by the configuration, and the user presses it with a selection
+- **THEN** the selection is copied, and the program gets nothing
+
+#### Scenario: A Command key that nothing is bound to
+
+- **WHEN** the user presses Command-U, which neither the configuration nor the menu knows, while the program uses the kitty keyboard protocol
+- **THEN** the program gets no byte
+
+#### Scenario: Control goes past the input method
+
+- **WHEN** the input source is Korean and the user presses Control-C
+- **THEN** the program gets Control-C, and the input method gets no key
+
+#### Scenario: Option goes past the input method
+
+- **WHEN** Option stands for Alt, the input source is Korean, no composition is open, and the user presses Option-B
+- **THEN** the program gets the key, and the input method gets none
+
+#### Scenario: The input method takes a key
+
+- **WHEN** the input source is Korean and the user presses the key `ㅎ`
+- **THEN** a composition begins, and the program gets nothing
+
+#### Scenario: The input method leaves a key
+
+- **WHEN** no composition is open and the user presses the up arrow
+- **THEN** the program gets the up arrow once
+
+### Requirement: An open question takes every key
+
+While a question of the app is open, it takes every key. A key that the question does not name does nothing: it reaches no program, and runs no command and no item of the menu.
+
+#### Scenario: A letter
+
+- **WHEN** the app asks whether to paste several lines, and the user presses `y`
+- **THEN** the question stays open, and no program gets the `y`
+
+#### Scenario: A key of a command and a key of the menu
+
+- **WHEN** the app asks whether to paste several lines, and the user presses Command-T and then Command-Q
+- **THEN** the question stays open, no tab opens, and the app goes on
+
+### Requirement: A question ends with the holder that it was asked for
+
+When the window changes to another holder, an open question closes without an answer, and nothing that it asked about is carried out.
+
+#### Scenario: The window changes while a question is open
+
+- **WHEN** the user chose 회사 맥 and pastes three lines into a shell of this computer, and the window changes to 회사 맥 while the app asks about them
+- **THEN** the question is closed, and no program of either computer gets the lines
+
+### Requirement: Keys keep their order
+
+What the user gives a terminal reaches its program in the order in which it was given, across keys, confirmed text, pastes and events of the mouse.
+
+#### Scenario: Fast typing after a switch of the input source
+
+- **WHEN** the user switches to Korean and types `ㅎ`, `ㅏ`, `ㄴ`, Enter within 40 ms
+- **THEN** the program gets `한` and then Enter
+
+#### Scenario: A paste between two letters
+
+- **WHEN** the user types `a`, pastes `b` and types `c`, each at once after the other
+- **THEN** the program gets `a`, the paste of `b` and `c` in this order
+
+#### Scenario: A click after a letter
+
+- **WHEN** the program asked for the mouse, and the user types `a` and at once clicks into the same terminal
+- **THEN** the program gets `a` and then the click
+
+### Requirement: A running command holds up no typing
+
+While a command of the configuration runs or waits for the holder, a key that goes to a program is sent without waiting for the command, to the terminal that is focused when the key is pressed. A paste from the menu and a text without a key do the same. A key that runs a command waits for its turn, as the spec `lisp` says, and goes to no program.
+
+#### Scenario: Letters during a long command
+
+- **WHEN** a command runs until its limit of steps, and the user types `ls` meanwhile
+- **THEN** the program of the focused terminal gets `ls` before the command has ended
+
+#### Scenario: A letter before the new tab is there
+
+- **WHEN** the user presses Command-T, the holder answers 2 s later, and the user types `a` in between
+- **THEN** the program of the terminal that was focused gets `a` before the holder answers, and that of the new tab gets nothing
+
+#### Scenario: A paste before the new tab is there
+
+- **WHEN** the user presses Command-T, the holder answers 2 s later, and the user pastes `ls` with Command-V in between
+- **THEN** the program of the terminal that was focused gets `ls` before the holder answers, and that of the new tab gets nothing
+
+#### Scenario: The key of a second command
+
+- **WHEN** a command waits for the holder, and the user presses a key that is bound to another command
+- **THEN** that command runs after the first has ended, and no program gets the key
+
+### Requirement: hanji takes keys only while it is active
+
+While another app is active, no key does anything in hanji, and no key of the whole system shows its window. While the window is closed or minimised, no program gets a key.
+
+#### Scenario: A bound key in another app
+
+- **WHEN** another app is active, and the user presses a key that the configuration of hanji binds
+- **THEN** the other app gets the key, no command of hanji runs, and the window of hanji does not come to the front
+
+#### Scenario: Other keys in another app
+
+- **WHEN** another app is active, and the user presses `a` and then Option-Space, which the configuration does not bind
+- **THEN** no program in hanji gets a byte, and the window of hanji does not come to the front
+
+#### Scenario: hanji is active without a window in view
+
+- **WHEN** hanji is the active app, its window is closed or minimised, and the user types `ls` and Enter
+- **THEN** no program gets a byte, also after the window is shown again
+
+### Requirement: A shortcut is matched by the Latin letter of its key
+
+A binding, a menu key, a key with Control and a key with Option that stands for Alt are matched by a Latin letter, a digit or a sign, also while the input source is Korean. With Command it is the one that the key gives with Command in the input source in use. With Control or Option it is the one that the key gives there without a modifier when that is ASCII, and otherwise the one that it gives with Command. Caps Lock does not change which shortcut a key matches.
+
+Under a Latin input source this is the letter of that layout. The Korean input sources of Apple give the letters of the U.S. layout with Command, so under them it is the U.S. letter of the key, whatever Latin layout the user has beside them. A key of the 3-Set Korean that gives an ASCII sign without a modifier is matched by that sign with Control and with Option.
+
+#### Scenario: A Command key in Korean
+
+- **WHEN** the input source is Korean and the user presses the key `ㅅ` with Command, where `t` is bound to a new tab
+- **THEN** a new tab opens
+
+#### Scenario: A key of the menu in Korean
+
+- **WHEN** the input source is Korean, a text is selected, and the user presses the key `ㅊ` with Command, which the configuration does not bind
+- **THEN** the text is copied
+
+#### Scenario: Control in Korean
+
+- **WHEN** the input source is Korean and the user presses the key `ㅊ` with Control, and the program set no keyboard mode
+- **THEN** the program gets the byte 0x03
+
+#### Scenario: Option in Korean
+
+- **WHEN** the input source is Korean, Option stands for Alt, the program set no keyboard mode, and the user presses with Option the key `ㅠ`, which nothing binds
+- **THEN** the program gets the byte 0x1B and `b`
+
+#### Scenario: A bound digit in Korean
+
+- **WHEN** the input source is Korean, Command with `2` is bound to the second tab, and the user presses the key `2` with Command
+- **THEN** the second tab is shown
+
+#### Scenario: Caps Lock is on
+
+- **WHEN** Caps Lock is on, Command with `t` is bound to a new tab, a text is selected, and the user presses Command-C and then Command-T
+- **THEN** the text is copied, and a new tab opens
+
+#### Scenario: Control and Option in another Latin layout
+
+- **WHEN** the input source is Dvorak, Option stands for Alt, the program set no keyboard mode, and the user presses with Control the key that gives `c` in Dvorak and `i` in U.S., and then with Option the key that gives `b` in Dvorak and `n` in U.S.
+- **THEN** the program gets the byte 0x03, and then the byte 0x1B and `b`
+
+#### Scenario: Another Latin layout
+
+- **GIVEN** a user with the input sources Dvorak and 2-Set Korean, and Command with `t` bound to a new tab
+- **WHEN** the user presses with Command the key that gives `t` in Dvorak and `k` in U.S. while the input source is Dvorak, the same key while it is Korean, and then the key that gives `t` in U.S. while it is Korean
+- **THEN** a new tab opens at the first and at the third press, and none at the second
+
+#### Scenario: A sign of the 3-Set Korean
+
+- **GIVEN** a configuration that binds Option with `*` and Control with `*` to one command, and Option with the backtick and Control with the backtick to another
+- **WHEN** the input source is the 3-Set Korean, whose key of the backtick gives `*`, and the user presses that key with Option and then with Control
+- **THEN** the command of `*` runs each time, and the one of the backtick does not
+
+#### Scenario: A sign in Korean
+
+- **WHEN** the input source is Korean, the configuration binds Command with the backtick, and the user presses that key, which gives `₩` in Korean
+- **THEN** the command runs
+
+### Requirement: A release goes where its press went
+
+The release and the repeats of a key belong to the place that took the press. A binding and an item of the menu run once for a press, and not again for its repeats. When hanji stops getting keys while a key is down, as when another app becomes active, the app sends the release to the program that got the press.
+
+#### Scenario: The focus moves while a key is down
+
+- **WHEN** the user holds a key in the agent terminal, whose program asked for repeats and releases, clicks into the drawer, holds the key on and lets it go
+- **THEN** the program of the agent terminal gets each repeat that macOS gives and the release, and the drawer gets nothing
+
+#### Scenario: The press was a binding
+
+- **WHEN** a binding took the press of a key, and the program asked for releases
+- **THEN** the program gets no release of that key
+
+#### Scenario: The press went to another place of the app
+
+- **WHEN** the program asked for repeats and releases, and an open question, a text field, the menu, a binding or the input method took the press of a key that the user holds on and lets go, as Escape at a question
+- **THEN** the program gets no repeat and no release of that key
+
+#### Scenario: A bound key is held
+
+- **WHEN** the user holds Command-T, which is bound to a new tab, for one second
+- **THEN** one tab opens
+
+#### Scenario: Another app becomes active while a key is down
+
+- **WHEN** the user holds a key in a program that asked for releases, and another app becomes active before the user lets go
+- **THEN** the program gets the release of that key once, and no repeat after it
+
+### Requirement: A held key repeats
+
+A key that is held down is sent again at the rate that the user set in macOS, and opens no list of accents.
+
+#### Scenario: A letter is held
+
+- **WHEN** the user holds `j` for one second in a program that moves its cursor with it
+- **THEN** the program gets `j` as many times as the rate of macOS gives
+
+#### Scenario: A letter that has accents is held
+
+- **WHEN** the user holds `e` for one second
+- **THEN** the program gets `e` as many times as the rate of macOS gives, and no list of accents opens
+
+### Requirement: Option is Alt unless the description says otherwise
+
+A key with Option is sent as that key with Alt. When the description says that Option types characters, the key goes to the input method and the character is sent, and a key that gives none, such as an arrow, is still sent with Alt. While a composition is open, a key with Option goes to the input method first.
+
+#### Scenario: Option as Alt
+
+- **WHEN** the user presses Option-B in a program without a keyboard mode
+- **THEN** the program gets the bytes 0x1B 0x62
+
+#### Scenario: Option as Alt in Korean
+
+- **WHEN** Option stands for Alt, the input source is Korean, no composition is open, and the user presses Option with the key `ㅠ`, which gives `b` in the Latin layout
+- **THEN** the program gets the bytes 0x1B 0x62
+
+#### Scenario: Option types characters
+
+- **WHEN** the description says that Option types characters, and the user presses Option-G in the layout U.S.
+- **THEN** the program gets `©`
+
+#### Scenario: Option types characters and the key has none
+
+- **WHEN** the description says that Option types characters, and the user presses Option with the left arrow in a program without a keyboard mode
+- **THEN** the program gets `CSI 1;3D`
+
+#### Scenario: Option-Return without a composition
+
+- **WHEN** no composition is open and the user presses Option-Return
+- **THEN** the program gets the bytes 0x1B 0x0D
+
+#### Scenario: An Option key that the input method leaves
+
+- **WHEN** the composition is `한`, Option stands for Alt, and the user presses Option-B
+- **THEN** the program gets `한` and then the bytes 0x1B 0x62
+
+#### Scenario: An Option key that the input method takes
+
+- **WHEN** the composition is `한`, Option stands for Alt, and the user presses Option-Return, which the input method takes for its choices
+- **THEN** the composition stays open, and the program gets nothing
+
+### Requirement: Without a keyboard mode a key has its old form
+
+While the program has set no keyboard mode, the app sends the forms that programs have read since the VT100: the text of the key, a control byte with Control, and an escape sequence for a key without a text. The sequences of the cursor keys follow mode 1, and those of the keypad the mode of the keypad that the spec `engine` keeps. The sequence of a key without a text names the modifiers that are held.
+
+#### Scenario: A letter
+
+- **WHEN** the user presses `a` with a Latin input source
+- **THEN** the program gets the byte 0x61
+
+#### Scenario: A letter with Control
+
+- **WHEN** the user presses Control-C with a Latin input source
+- **THEN** the program gets the byte 0x03
+
+#### Scenario: The cursor keys in both modes
+
+- **WHEN** the user presses the up arrow, first with mode 1 reset and then with mode 1 set
+- **THEN** the program gets `CSI A` and then `SS3 A`
+
+#### Scenario: A cursor key with a modifier
+
+- **WHEN** the user presses the left arrow with Shift and then with Control
+- **THEN** the program gets `CSI 1;2D` and then `CSI 1;5D`
+
+#### Scenario: The keypad in both modes
+
+- **WHEN** the user presses 5 on the keypad, and again after the program sent `ESC =`
+- **THEN** the program gets the byte 0x35 and then `SS3 u`
+
+#### Scenario: Shift with Tab and with Enter
+
+- **WHEN** the user presses Shift-Tab and then Shift-Enter
+- **THEN** the program gets `CSI Z` and then the byte 0x0D
+
+#### Scenario: Backspace
+
+- **WHEN** no composition is open and the user presses Backspace
+- **THEN** the program gets the byte 0x7F
+
+### Requirement: The kitty keyboard flags of the screen decide the form of a key
+
+The app sends a key in the form that the flags of the screen in use ask for: 1 tells keys apart, 2 adds repeats and releases, 4 adds alternate keys, 8 sends every key as a sequence, and 16 adds the text. Without flag 8, no release of Enter, Tab and Backspace is sent, so that a shell can be used after a program that left its flags behind.
+
+#### Scenario: Flag 1 with Shift-Enter
+
+- **WHEN** the flags are 1 and the user presses Shift-Enter and then Enter
+- **THEN** the program gets `CSI 13;2u` and then the byte 0x0D
+
+#### Scenario: Flag 1 with Control in Korean
+
+- **WHEN** the flags are 1, the input source is Korean, and the user presses the key `ㅊ` with Control
+- **THEN** the program gets `CSI 99;5u`
+
+#### Scenario: Flag 2 with a repeat and a release
+
+- **WHEN** the flags are 3 and the user holds Escape until it repeats once, and lets it go
+- **THEN** the program gets `CSI 27u`, `CSI 27;1:2u` and then `CSI 27;1:3u`
+
+#### Scenario: Flag 4 with a shifted letter
+
+- **WHEN** the flags are 5 and the user presses Control-Shift-A
+- **THEN** the program gets `CSI 97:65;6u`
+
+#### Scenario: Flag 2 with Enter
+
+- **WHEN** the flags are 3, and the user presses Enter and lets it go
+- **THEN** the program gets the byte 0x0D and nothing for the release
+
+#### Scenario: Flag 4 with another Latin layout
+
+- **WHEN** the flags are 5, the Latin layout of the user is Dvorak, and the user presses Control with the key that gives `c` in Dvorak and `i` in U.S.
+- **THEN** the program gets `CSI 99::105;5u`
+
+#### Scenario: Flag 8 with the keys that have a control byte
+
+- **WHEN** the flags are 8, and the user presses Enter, Tab and Backspace
+- **THEN** the program gets `CSI 13u`, `CSI 9u` and `CSI 127u`
+
+#### Scenario: Flag 8 with a modifier alone
+
+- **WHEN** the flags are 8, and the user presses the left Shift alone
+- **THEN** the program gets `CSI 57441;2u`
+
+#### Scenario: Flags 8 and 16 with a letter
+
+- **WHEN** the flags are 24 and the user presses `a` with a Latin input source
+- **THEN** the program gets `CSI 97;;97u`
+
+#### Scenario: The program leaves the alternate screen
+
+- **WHEN** a program set flag 1 on the alternate screen alone and returns to the main screen
+- **THEN** the next Shift-Enter is sent as the byte 0x0D
+
+### Requirement: modifyOtherKeys gives a key with its modifier
+
+While the level of `modifyOtherKeys`, which the spec `engine` keeps, is 2 and the kitty flags are 0, the app sends a key that has no form of its own with its modifier as `CSI 27 ; modifier ; code ~`. The control byte that a key gives with Control is no such form of its own, and neither is the byte 0x1B before what a key gives when it is pressed with Alt. Caps Lock counts as a modifier in the forms of the kitty keyboard protocol alone.
+
+#### Scenario: Shift-Enter at level 2
+
+- **WHEN** a program sent `CSI > 4 ; 2 m`, and the user presses Shift-Enter
+- **THEN** the program gets `CSI 27;2;13~`
+
+#### Scenario: Control with a letter at level 2
+
+- **WHEN** a program sent `CSI > 4 ; 2 m`, and the user presses Tab, Control-I and Control-C
+- **THEN** the program gets the byte 0x09, `CSI 27;5;105~` and `CSI 27;5;99~`
+
+#### Scenario: Alt with a letter at level 2
+
+- **WHEN** a program sent `CSI > 4 ; 2 m`, Option stands for Alt, and the user presses Option-B
+- **THEN** the program gets `CSI 27;3;98~`
+
+#### Scenario: Control with a sign and with Space at level 2
+
+- **WHEN** a program sent `CSI > 4 ; 2 m`, and the user presses Control-[ and Control-Space
+- **THEN** the program gets `CSI 27;5;91~` and `CSI 27;5;32~`
+
+#### Scenario: Alt with another key at level 2
+
+- **WHEN** a program sent `CSI > 4 ; 2 m`, Option stands for Alt, and the user presses Option-Return, Option-Backspace, Option-1 and Option-/
+- **THEN** the program gets `CSI 27;3;13~`, `CSI 27;3;127~`, `CSI 27;3;49~` and `CSI 27;3;47~`
+
+#### Scenario: The level goes back to 0
+
+- **WHEN** a program sent `CSI > 4 ; 2 m` and then `CSI > 4 ; 0 m`, the kitty flags are 0, and the user presses Shift-Enter and Control-I
+- **THEN** the program gets the bytes 0x0D and 0x09
+
+#### Scenario: Caps Lock at level 2
+
+- **WHEN** a program sent `CSI > 4 ; 2 m`, Caps Lock is on, and the user presses Enter, Shift-Enter and the up arrow
+- **THEN** the program gets the byte 0x0D, `CSI 27;2;13~` and `CSI A`
+
+#### Scenario: Caps Lock with a kitty flag
+
+- **WHEN** the kitty flags are 1, Caps Lock is on, and the user presses Shift-Enter
+- **THEN** the program gets `CSI 13;66u`
+
+#### Scenario: A key that has a form of its own with its modifier
+
+- **WHEN** a program sent `CSI > 4 ; 2 m`, and the user presses Shift with the up arrow
+- **THEN** the program gets `CSI 1;2A`
+
+#### Scenario: A kitty flag is set as well
+
+- **WHEN** level 2 and the kitty flag 1 are both set, and the user presses Shift-Enter
+- **THEN** the program gets `CSI 13;2u`
+
+### Requirement: Confirmed text reaches the program as text
+
+The app sends the text that an input method confirms as UTF-8 in every keyboard mode, except that with the kitty flags 8 and 16 together it sends the text in a sequence without a key. A character that the input method gives back at once for its own key, with no composition open, is that key and not such a text.
+
+#### Scenario: A program that asked for every key
+
+- **WHEN** the kitty flags are 8 and the input method confirms `한`
+- **THEN** the program gets the three bytes of `한` in UTF-8
+
+#### Scenario: A program with another keyboard mode
+
+- **WHEN** the kitty flags are 1 or 3, or `modifyOtherKeys` is at level 2, and the input method confirms `한`
+- **THEN** the program gets the three bytes of `한` in UTF-8
+
+#### Scenario: A digit in Korean
+
+- **WHEN** the kitty flags are 8, the input source is Korean, no composition is open, and the user presses `1`
+- **THEN** the program gets `CSI 49u`
+
+#### Scenario: A program that asked for the text
+
+- **WHEN** the kitty flags are 24 and the input method confirms `한`
+- **THEN** the program gets `CSI 0;;54620u`
+
+### Requirement: A composition is shown at the cursor and sent nowhere
+
+The app draws a composition underlined over the cells from the cursor on, or over the last cells of the row when it does not fit before the edge. Of a composition that is longer than the row it shows the end. The cursor of the terminal is not drawn while a composition is open. The program gets none of it before it is confirmed, and the cells below it keep their content.
+
+#### Scenario: A syllable grows
+
+- **WHEN** the user types `ㅎ`, `ㅏ`, `ㄴ`
+- **THEN** `ㅎ`, `하` and `한` are shown underlined in turn at the cursor, and the program gets nothing
+
+#### Scenario: A composition over a text is taken back
+
+- **WHEN** the cursor stands on the `b` of `abc`, and the user types `ㅎ` and takes it back with Backspace
+- **THEN** `abc` is drawn as before
+
+#### Scenario: The program hides its cursor
+
+- **WHEN** the program hid the cursor and the user begins a composition
+- **THEN** the composition is shown at the position that the program gave the cursor
+
+#### Scenario: The cursor is in the last column
+
+- **WHEN** the cursor is in the last column and a composition of two cells begins
+- **THEN** the composition is drawn in the last two columns
+
+#### Scenario: A composition that is longer than the row
+
+- **WHEN** a terminal has 5 columns, the cursor is in the first, and the composition is `가나다`
+- **THEN** `나다` is drawn underlined over the first four columns, and no part of `가`
+
+#### Scenario: The cursor while a composition is open
+
+- **WHEN** the program shows its cursor, and the user begins a composition and confirms it
+- **THEN** no cursor is drawn in the terminal while the composition is open, and it is drawn again after that
+
+#### Scenario: Output arrives during a composition
+
+- **WHEN** the program writes output that moves the cursor while a composition is open
+- **THEN** the composition stays open and is drawn at the new position of the cursor
+
+### Requirement: The first key after a switch begins a composition
+
+The first letter that is typed after the input source, the active app or the focused terminal changed is part of the first syllable.
+
+#### Scenario: After a switch from English
+
+- **WHEN** the user switches the input source from English to Korean and types `ㅎ`, `ㅏ`, `ㄴ`, Space
+- **THEN** the program gets `한` and a space
+
+#### Scenario: After a switch from another app
+
+- **WHEN** the input source is Korean, the user comes from another app and types `ㅎ`, `ㅏ`, `ㄴ`, Space
+- **THEN** the program gets `한` and a space
+
+#### Scenario: After the focus moved to another terminal
+
+- **WHEN** the input source is Korean, the user opens the drawer or shows another tab with a key, and types `ㅎ`, `ㅏ`, `ㄴ`, Space once it has the focus
+- **THEN** the program of the terminal that has the focus gets `한` and a space
+
+#### Scenario: The first key after the app started
+
+- **WHEN** the app starts while the input source is Korean, and the user types `ㅎ`, `ㅏ`, `ㄴ`, Space
+- **THEN** the program gets `한` and a space
+
+#### Scenario: A letter that is meant alone
+
+- **WHEN** the user types `ㅋ`, `ㅋ`, `ㅋ`, Space in Korean
+- **THEN** the program gets `ㅋㅋㅋ` and a space
+
+### Requirement: The key that ends a syllable acts once
+
+A key that ends a composition confirms it and then does its own work, each once.
+
+#### Scenario: Enter
+
+- **WHEN** the composition is `한` and the user presses Enter once
+- **THEN** the program gets `한` and then one Enter
+
+#### Scenario: Tab and Escape
+
+- **WHEN** the composition is `한` and the user presses Tab, or Escape
+- **THEN** the program gets `한` and then that key once
+
+#### Scenario: Space
+
+- **WHEN** the composition is `한` and the user presses Space
+- **THEN** the program gets `한` and then one space
+
+#### Scenario: An arrow with an input method that leaves the key to the app
+
+- **WHEN** the composition is `한` in an input method that confirms the text and does not handle the key, and the user presses the left arrow
+- **THEN** the program gets `한` and then one left arrow
+
+### Requirement: Backspace takes a composition back letter by letter
+
+Backspace removes the last letter of a composition down to nothing. The program gets a Backspace only when no composition was open at the press.
+
+#### Scenario: A syllable of three letters
+
+- **WHEN** the composition is `안` and the user presses Backspace three times
+- **THEN** `아`, `ㅇ` and nothing are shown in turn, and the program gets nothing
+
+#### Scenario: One more Backspace
+
+- **WHEN** the last letter of a composition was taken back and the user presses Backspace again
+- **THEN** the program gets the byte 0x7F once
+
+### Requirement: A composition is confirmed once, in the terminal where it began
+
+When the user turns to something else during a composition, the app confirms the composition to the terminal in which it began before it does what the user asked. The program gets the text once, and the next letter begins a new composition. The app does the same when the focus moves without an act of the user at that moment. A composition whose terminal is gone is dropped.
+
+#### Scenario: A shortcut
+
+- **WHEN** the composition is `한` and the user presses Command-T
+- **THEN** the program gets `한`, and then a new tab opens
+
+#### Scenario: Control-C
+
+- **WHEN** the composition is `한` and the user presses Control-C
+- **THEN** the program gets `한` and then Control-C
+
+#### Scenario: A click in the text
+
+- **WHEN** the composition is `다`, and the user clicks in the same terminal and types `ㅎ`, `ㅏ`
+- **THEN** the program gets `다`, and a new composition `하` is shown
+
+#### Scenario: Another terminal
+
+- **WHEN** the composition is `한` in the agent terminal and the user clicks into the drawer
+- **THEN** the program of the agent terminal gets `한`, and the drawer gets nothing
+
+#### Scenario: Another tab
+
+- **WHEN** the composition is `한` and the user switches the tab
+- **THEN** the program of the first tab gets `한`, and that of the second gets nothing
+
+#### Scenario: Another app
+
+- **WHEN** the composition is `한` and the user makes another app active
+- **THEN** the program gets `한` once
+- **AND** nothing is sent when the user comes back
+
+#### Scenario: A paste
+
+- **WHEN** the composition is `한` and the user pastes `글`
+- **THEN** the program gets `한` and then the paste
+
+#### Scenario: The input method confirms as well
+
+- **WHEN** the input method confirms the text by itself while the app ends the composition
+- **THEN** the program gets the text once
+
+#### Scenario: A new tab is shown during a composition
+
+- **WHEN** the user presses Command-T, types `ㅎ`, `ㅏ` before the holder answers, and the new tab is then shown
+- **THEN** the program of the terminal that was focused gets `하` once, and that of the new tab gets nothing
+
+#### Scenario: The terminal of the composition is gone
+
+- **WHEN** the composition is `하`, and another device closes the shown tab
+- **THEN** no composition is shown in the tab that is shown next, and no program gets `하`
+
+### Requirement: A text field takes Korean as a terminal does
+
+A text field of the app, such as the one for the name of a tab, shows a composition at its cursor, and the key that ends a composition confirms it and does its own work, each once. No terminal gets a part of a composition of the field.
+
+#### Scenario: A syllable grows in the field
+
+- **WHEN** the user types `ㅎ`, `ㅏ`, `ㄴ` into the field for the name of a tab
+- **THEN** `ㅎ`, `하` and `한` are shown in turn at the cursor of the field
+
+#### Scenario: A name in Korean
+
+- **WHEN** the user types `결제` into the field for the name of a tab, with `제` still in composition, and presses Enter once
+- **THEN** the name of the tab is `결제`, and the field is closed
+- **AND** no terminal gets a byte
+
+#### Scenario: The user clicks elsewhere
+
+- **WHEN** a composition is open in the field and the user clicks into a terminal
+- **THEN** the field closes, and the terminal gets nothing of the composition
+
+### Requirement: Hanja is chosen at the cursor
+
+The window of the input method for Hanja opens beside the composition, and the choice takes the place of the composition. When the user leaves that window without a choice, the composition stays open, and the program does not get the key that closed the window.
+
+#### Scenario: A choice
+
+- **WHEN** the composition is `한`, the user presses Option-Return and chooses `韓`
+- **THEN** the window of the choices opens beside the cell of the cursor
+- **AND** the program gets `韓` and no `한`
+
+#### Scenario: No choice is made
+
+- **WHEN** the choices are open for the composition `한`, and the user presses Escape
+- **THEN** the choices close, the composition is still `한`, and the program gets nothing
+
+#### Scenario: A screen of another scale
+
+- **WHEN** the window of the app moves to a screen of scale 1, and the user asks for Hanja there
+- **THEN** the choices open beside the cell of the cursor on that screen
+
+### Requirement: Text that comes without a key is typed text
+
+Text that macOS inserts without a key, such as from the list of emoji or from dictation, goes to the focused terminal as confirmed text, or to the text field of the app that is open.
+
+#### Scenario: An emoji from the list
+
+- **WHEN** the user chooses an emoji from the list of macOS
+- **THEN** the program gets that emoji once
+
+#### Scenario: A text from dictation
+
+- **WHEN** the user dictates `안녕하세요`
+- **THEN** the program gets `안녕하세요` once
+
+#### Scenario: An emoji while a name is edited
+
+- **WHEN** the field for the name of a tab is open, and the user chooses an emoji from the list of macOS
+- **THEN** the field holds the emoji, and no program gets it
+
+### Requirement: Inserted text carries no control characters
+
+The app leaves the control characters out of a text that macOS or an input method inserts.
+
+#### Scenario: A control character in inserted text
+
+- **WHEN** an input method inserts a text that holds U+0010
+- **THEN** the program gets the text without U+0010
+
+#### Scenario: The other control characters
+
+- **WHEN** macOS inserts a text without a key that holds U+001B, U+000A, U+007F and U+009B between letters
+- **THEN** the program gets the letters alone
+
+### Requirement: A drag selects text
+
+Dragging selects the characters between the press and the pointer. Half of a wide character is never selected. The drag begins when the pointer leaves the cell of the press.
+
+#### Scenario: A drag that ends on a syllable
+
+- **WHEN** the user drags from `a` to the first cell of `한` in `a한b`
+- **THEN** `a한` is selected
+
+#### Scenario: The hand shakes during a click
+
+- **WHEN** the user presses in a cell, the pointer moves by one point inside it, and the user lets go
+- **THEN** nothing is selected, and the clipboard stays as it was
+
+### Requirement: A double click selects a word
+
+A double click in a terminal selects the word under the pointer. A word is a run of letters, digits and the marks `_ - . / ~ : @`, over all rows that its line wraps over. Where no word is under the pointer, nothing is selected.
+
+#### Scenario: A path
+
+- **WHEN** the user clicks twice on `src` in `see ~/work/src/main.rs, then`
+- **THEN** `~/work/src/main.rs` is selected
+
+#### Scenario: Digits, marks and Hangul
+
+- **WHEN** the user clicks twice on `작업` in `scp ada@mac-2:~/작업_1 .`
+- **THEN** `ada@mac-2:~/작업_1` is selected
+
+#### Scenario: A word that wraps
+
+- **WHEN** a path wraps at the right edge, and the user clicks twice on its part in the first row
+- **THEN** the whole path is selected
+
+#### Scenario: No word is under the pointer
+
+- **WHEN** the user clicks twice on a blank or on a bracket
+- **THEN** nothing is selected, and the clipboard stays as it was
+
+### Requirement: A triple click selects a line
+
+A triple click selects the line under the pointer with all rows that it wraps over.
+
+#### Scenario: A line that wraps
+
+- **WHEN** the user clicks three times on a line that wraps over three rows
+- **THEN** the three rows are selected
+
+### Requirement: A click with Shift moves the end of the selection
+
+The selection goes from where it began to the cell that is clicked with Shift. When nothing is selected, a click with Shift selects nothing.
+
+#### Scenario: A click with Shift
+
+- **WHEN** a word in row 3 is selected and the user clicks with Shift in row 6
+- **THEN** the selection goes from the start of the word to the clicked cell in row 6
+
+#### Scenario: Shift without a selection
+
+- **WHEN** nothing is selected and the user clicks with Shift in row 6
+- **THEN** nothing is selected, and the clipboard stays as it was
+
+### Requirement: A drag above the first row scrolls back
+
+While the user holds a drag above the first shown row, the view scrolls back in the history, and the selection grows with it. While the drag is held below the last shown row, the view scrolls toward the screen in the same way.
+
+#### Scenario: Beyond the edge
+
+- **WHEN** the user drags above the first shown row and holds the button
+- **THEN** the view scrolls back, and the selection grows with it
+
+#### Scenario: Beyond the lower edge
+
+- **WHEN** the view is 50 rows up in the history, and the user drags below the last shown row and holds the button
+- **THEN** the view scrolls toward the screen until it shows it, and the selection grows with it
+
+### Requirement: A selection stays on its text
+
+A selection keeps its text while other rows scroll. It ends when a row that it covers changes, leaves the history or gets another width, and when the rows get another numbering, as the spec `engine` says. It also ends when its terminal goes to its other screen, when the window shows another tab, and when its terminal is the drawer and the drawer closes. While the button of a drag is held, a change of a row does not end the selection: it goes from the place where the drag began to the pointer, over the text that is there.
+
+#### Scenario: Output scrolls the screen
+
+- **WHEN** a row is selected and the program writes ten more lines
+- **THEN** the same text is selected ten rows higher
+
+#### Scenario: The program writes over the selection
+
+- **WHEN** the program writes into a selected row after the user let go of the button
+- **THEN** nothing is selected any more
+
+#### Scenario: The program writes during a drag
+
+- **GIVEN** a row that holds `one two`, and a user who dragged from its `o` to its last `o` and holds the button
+- **WHEN** the program writes `six ten` over that row, and the user lets go without moving the pointer
+- **THEN** `six ten` is selected before and after the button is let go
+
+#### Scenario: The selected row cannot be found again
+
+- **WHEN** the selected row leaves the full history, the terminal gets other columns, or the program clears the history with `CSI 3 J`
+- **THEN** nothing is selected any more
+
+#### Scenario: The other screen or another tab is shown
+
+- **WHEN** a word is selected, and the program goes to the alternate screen or back from it, or the user shows another tab and comes back
+- **THEN** nothing is selected any more
+
+#### Scenario: The drawer with the selection closes
+
+- **WHEN** a text is selected in the drawer, the user closes the drawer and presses Command-C
+- **THEN** nothing is selected any more, and the clipboard stays as it was
+
+### Requirement: The window has one selection
+
+A click in a terminal that selects nothing ends the selection, and so does another selection, in whichever terminal of the window it is made. Typing does not end it.
+
+#### Scenario: A click elsewhere
+
+- **WHEN** a word is selected, and the user clicks once elsewhere in the terminal
+- **THEN** nothing is selected any more
+
+#### Scenario: A selection in the other terminal
+
+- **WHEN** text is selected in the agent terminal, and the user selects other text in the drawer
+- **THEN** the text in the drawer alone is selected, and Command-C copies it
+
+#### Scenario: The user types while text is selected
+
+- **WHEN** a word is selected, and the user types a letter that changes another row
+- **THEN** the word is still selected
+
+### Requirement: Copied text reads as it was written
+
+A copy holds the selected characters as the program wrote them. Rows that wrap are joined, other rows end in a line feed, and blanks after the last character of a row are left out. A tab only moved the cursor, as the spec `engine` says, so a copy has blanks in its place.
+
+#### Scenario: A wrapped line and the next line
+
+- **WHEN** the selection covers a line that wraps over two rows and the whole line after it
+- **THEN** the copy holds one line feed, between the two lines
+
+#### Scenario: Decomposed Hangul
+
+- **WHEN** the selection covers a file name that the program wrote in decomposed form
+- **THEN** the copy holds the same code points
+
+#### Scenario: Blanks at the end of a row
+
+- **WHEN** a program wrote `ab`, three spaces and a line end, and the selection covers the whole row and the row after it
+- **THEN** the copy holds `ab` and a line feed without the spaces between them
+
+#### Scenario: A tab between two letters
+
+- **WHEN** a program wrote `a`, a tab and `b` at the start of a row, and the selection covers the row
+- **THEN** the copy holds `a`, seven spaces and `b`
+
+### Requirement: A copy of nothing leaves the clipboard
+
+The app does not write the clipboard when the user copies and nothing is selected.
+
+#### Scenario: Nothing is selected
+
+- **WHEN** nothing is selected and the user presses Command-C
+- **THEN** the clipboard stays as it was
+
+### Requirement: The end of a selection copies it
+
+The app copies a selection to the clipboard of macOS when the user lets go of the button that made or changed it, unless the description turns this off.
+
+#### Scenario: A drag ends
+
+- **WHEN** the user drags over a word and lets go
+- **THEN** the clipboard holds the word
+
+#### Scenario: A selection without a drag
+
+- **WHEN** the user selects with a double click, a triple click or a click with Shift, and lets go
+- **THEN** the clipboard holds the selected text
+
+#### Scenario: A click that selects nothing
+
+- **WHEN** a word is selected, the user copies `other` in another app, comes back and clicks once into the terminal
+- **THEN** the clipboard still holds `other`
+
+#### Scenario: The description turns it off
+
+- **WHEN** the description turns copying on release off, and the user drags over a word and lets go
+- **THEN** the clipboard stays as it was, and the word stays selected
+
+### Requirement: A copy holds at most 8 MB
+
+The app copies up to 8,000,000 bytes of UTF-8 text and refuses a larger selection whole.
+
+#### Scenario: The largest selection
+
+- **WHEN** the selected text has 8,000,000 bytes and the user copies it
+- **THEN** the clipboard holds the whole text
+
+#### Scenario: A larger selection
+
+- **WHEN** the selected text has 8,000,001 bytes and the user copies it
+- **THEN** the clipboard stays as it was
+- **AND** a notice says `8MB보다 큰 글은 복사할 수 없어요. 더 짧게 선택해 주세요`
+
+### Requirement: A copy is whole or is not made
+
+When the app cannot get a selected row from the holder, it copies nothing, and a notice says so.
+
+#### Scenario: The connection breaks during a long copy
+
+- **WHEN** the selection covers rows of the history that the app does not hold, and the connection to the holder breaks before they came
+- **THEN** the clipboard stays as it was
+- **AND** a notice says `글을 모두 불러오지 못해서 복사하지 못했어요. 다시 복사해 주세요`
+
+### Requirement: A program that asks for the mouse gets it
+
+While the program asks for the mouse, the app sends it the events that its mode names: presses, releases, drags or every motion. The form is the one that the program chose, and an event at a cell that this form cannot name is not sent. The event names Control and Option when they are held. While the view is in the history, the program gets no event, and the mouse does what it does for a program that did not ask for it.
+
+#### Scenario: A press and a release in the SGR form
+
+- **WHEN** modes 1000 and 1006 are set and the user clicks in column 300 of row 5
+- **THEN** the program gets `CSI < 0;300;5 M` and `CSI < 0;300;5 m`
+
+#### Scenario: A press and a release in the old form
+
+- **WHEN** mode 1000 is set without a form, and the user clicks in column 2 of row 5
+- **THEN** the program gets `CSI M` with the bytes 0x20 0x22 0x25, and `CSI M` with the bytes 0x23 0x22 0x25
+
+#### Scenario: The old form past its limit
+
+- **WHEN** mode 1000 is set without a form, and the user clicks in column 300
+- **THEN** the program gets nothing
+
+#### Scenario: A drag that the program did not ask for
+
+- **WHEN** mode 1000 is set and the user drags
+- **THEN** the program gets the press and the release and no motion
+
+#### Scenario: A drag that the program asked for
+
+- **WHEN** modes 1002 and 1006 are set, and the user drags from column 2 to column 3 of row 5
+- **THEN** the program gets `CSI < 0;2;5 M`, `CSI < 32;3;5 M` and `CSI < 0;3;5 m`
+
+#### Scenario: Every motion
+
+- **WHEN** modes 1003 and 1006 are set, and the pointer moves to column 3 of row 5 without a button
+- **THEN** the program gets `CSI < 35;3;5 M`
+
+#### Scenario: A modifier is held during a click
+
+- **WHEN** modes 1000 and 1006 are set, and the user clicks in column 2 of row 5 with Control held, and then with Option held
+- **THEN** the program gets `CSI < 16;2;5 M` and `CSI < 16;2;5 m`, and then `CSI < 8;2;5 M` and `CSI < 8;2;5 m`
+
+#### Scenario: A click on a row of the history
+
+- **WHEN** the program asked for the mouse on the main screen, the view is in the history, and the user clicks and then turns the wheel down
+- **THEN** the program gets nothing, and the view moves toward the screen
+
+### Requirement: A drag with Shift selects also when the program has the mouse
+
+While the program asks for the mouse, the user selects with Shift held, and the program gets nothing of that.
+
+#### Scenario: Shift is held
+
+- **WHEN** mode 1002 is set and the user drags with Shift held
+- **THEN** text is selected, and the program gets nothing
+
+### Requirement: The release of a button goes where its press went
+
+The program that got the press of a button gets its release, at the nearest cell of its terminal when the pointer is outside of it, and so the motion before it that its mode names. What is under the pointer then does nothing.
+
+#### Scenario: The release is outside the terminal
+
+- **WHEN** mode 1002 is set, and the user presses in the agent terminal and lets go over the agent list
+- **THEN** the program gets the release at the nearest cell of its terminal, and the agent list does nothing
+
+#### Scenario: The pointer moves on outside the terminal
+
+- **WHEN** mode 1002 is set, and the user presses in the agent terminal and moves down along the agent list by three rows with the button held
+- **THEN** the program gets a motion at the nearest cell of its terminal for each of the three rows
+
+### Requirement: The press that moves the focus is not reported
+
+A press that makes the window active or moves the focus to another terminal does only that for the program. A click that makes the window active also runs no command and opens no link.
+
+#### Scenario: A click from another app
+
+- **WHEN** another app is active, mode 1000 is set, and the user clicks into the agent terminal
+- **THEN** the window becomes active, and the program gets no mouse event
+
+#### Scenario: A click from another app on a node
+
+- **WHEN** another app is active, and the user clicks on a node of hanji that closes a tab
+- **THEN** the window becomes active, and the tab stays
+
+#### Scenario: A click into the other terminal
+
+- **WHEN** the drawer is focused, mode 1000 is set in the agent terminal, and the user clicks into the agent terminal twice
+- **THEN** the first click moves the focus, and the program gets the second click alone
+
+### Requirement: The wheel scrolls what can scroll
+
+The wheel belongs to the terminal under the pointer. It goes to the program when it asked for the mouse and Shift is not held. Otherwise it scrolls the history on the main screen, and on the alternate screen it sends one cursor key for each row while mode 1007 is set and does nothing while it is not. The small moves of a trackpad add up, and each height of a row that they reach is one row.
+
+#### Scenario: The main screen
+
+- **WHEN** the program did not ask for the mouse and the user turns the wheel three rows up on the main screen
+- **THEN** the view shows the history three rows higher, and the program gets nothing
+
+#### Scenario: A program that asked for the mouse
+
+- **WHEN** modes 1000 and 1006 are set and the user turns the wheel one row up in column 2 of row 3
+- **THEN** the program gets `CSI < 64;2;3 M`
+
+#### Scenario: The alternate screen with mode 1007
+
+- **WHEN** the program uses the alternate screen, mode 1007 is set, and the user turns the wheel two rows down
+- **THEN** the program gets the down arrow twice
+
+#### Scenario: The alternate screen without mode 1007
+
+- **WHEN** the program uses the alternate screen with neither the mouse nor mode 1007, and the user turns the wheel
+- **THEN** nothing is sent and nothing moves
+
+#### Scenario: Shift over a program that has the mouse
+
+- **WHEN** the program asked for the mouse on the main screen, and the user turns the wheel three rows up with Shift held
+- **THEN** the view shows the history three rows higher, and the program gets nothing
+
+#### Scenario: The pointer is over the terminal without the focus
+
+- **WHEN** the drawer is focused, and the user turns the wheel up over the agent terminal
+- **THEN** the agent terminal scrolls, and the drawer and the focus stay
+
+#### Scenario: A trackpad moves by less than a row
+
+- **WHEN** a row is 20 points high, and the user moves two fingers on a trackpad by 30 points in 15 events of 2 points each
+- **THEN** the terminal scrolls by one row
+
+### Requirement: The history stands still while the user reads it
+
+While the view is in the history, new output does not move it, also while another tab is shown. When the rows in view leave the history, the view shows the oldest rows that are left.
+
+#### Scenario: Output arrives
+
+- **WHEN** the view is 50 rows up in the history and the program writes 10 lines
+- **THEN** the same rows stay in view
+
+#### Scenario: The user goes to another tab and comes back
+
+- **WHEN** the view of a tab is 50 rows up in the history, the user shows another tab, the program of the first writes 10 lines, and the user comes back
+- **THEN** the view shows the same rows as before
+
+#### Scenario: The oldest rows are dropped
+
+- **WHEN** the rows in view leave the history because it is full
+- **THEN** the view shows the oldest rows that are left
+
+### Requirement: Typing and another numbering bring the view back to the screen
+
+A key, a paste or an inserted text that goes to the program, and a key that begins a composition, bring a view that is in the history back to the screen. So does another numbering of the rows, since no row can then be found by its earlier number, and a program that begins to use the alternate screen, which has no history.
+
+#### Scenario: The user types
+
+- **WHEN** the view is in the history and the user types a letter
+- **THEN** the view shows the screen, and the program gets the letter
+
+#### Scenario: The user types in Korean
+
+- **WHEN** the view is in the history and the user types `ㅎ`
+- **THEN** the view shows the screen with the composition at the cursor
+
+#### Scenario: The user pastes or inserts an emoji
+
+- **WHEN** the view is in the history, and the user pastes a text with the menu or chooses an emoji from the list of macOS
+- **THEN** the view shows the screen, and the program gets the text
+
+#### Scenario: A program begins to use the alternate screen
+
+- **WHEN** the view is in the history of the main screen, and the program sends `CSI ? 1049 h`
+- **THEN** the view shows the alternate screen
+
+#### Scenario: The rows get another numbering
+
+- **WHEN** the view is in the history and the terminal gets other columns
+- **THEN** the view shows the screen
+
+### Requirement: The app holds only the rows near the view
+
+The app keeps, for each shown terminal, the shown rows and at most as many again above and below them. While the user selects a word or a line, or points at an address with `cmd` held, the app also keeps the rows over which that word, line or address wraps, and asks the holder for those that it does not have. When they have not come 5 s after the app asked, nothing is selected, copied or opened, and the app shows `글을 모두 불러오지 못해서 선택하지 못했어요. 다시 시도해 주세요` for a selection and `주소를 모두 불러오지 못해서 열지 못했어요. 다시 시도해 주세요` for an address. A later click, selection or copy drops the selection or the click that waits for rows, and rows that come then change nothing. The app keeps no row of a terminal that is not shown.
+
+#### Scenario: A long way back
+
+- **WHEN** the user scrolls through 10,000 rows of a history
+- **THEN** the app holds at no time more than three times the shown rows of that terminal
+
+#### Scenario: A word begins above the kept rows
+
+- **GIVEN** a word, a line and an address, each of which wraps over more rows than the app keeps above the view
+- **WHEN** the user double-clicks the end of the word, triple-clicks the end of the line, or clicks the end of the address with `cmd` held
+- **THEN** the whole word or the whole line is selected, and the whole address is opened
+
+#### Scenario: The pointer rests on an address that begins above the kept rows
+
+- **WHEN** an address wraps over more rows than the app keeps above the view, and the user points at its end with `cmd` held and does not click
+- **THEN** the notice shows the address from its beginning
+
+#### Scenario: The rows above do not come
+
+- **GIVEN** a word, a line and an address that begin above the kept rows, and a holder that does not answer a request to read
+- **WHEN** the user double-clicks the word, triple-clicks the line, or clicks the address with `cmd` held, and 5 s pass
+- **THEN** nothing is selected, copied or opened, and the app shows `글을 모두 불러오지 못해서 선택하지 못했어요. 다시 시도해 주세요` for the word and for the line, and `주소를 모두 불러오지 못해서 열지 못했어요. 다시 시도해 주세요` for the address
+
+#### Scenario: The user selects something else before the rows come
+
+- **GIVEN** a word that begins above the kept rows, and a holder that answers a request to read after 3 s
+- **WHEN** the user double-clicks the end of that word, selects `ls` in another row 1 s later and copies it, and the rows come
+- **THEN** `ls` is still selected, and the clipboard holds `ls`
+
+#### Scenario: Another tab is shown
+
+- **WHEN** the user switches from one tab to another
+- **THEN** the app holds no row of the first one any more
+
+#### Scenario: The drawer is not shown any more
+
+- **WHEN** the user closes the drawer of the shown tab
+- **THEN** the app holds no row of the drawer any more
+
+### Requirement: The app does not wait for rows
+
+The place of a row that the holder has not sent yet is empty until the row comes, and the app goes on taking keys.
+
+#### Scenario: Rows that did not come yet
+
+- **WHEN** the view moves to rows that the holder has not sent yet
+- **THEN** their place is empty until they come, and the app goes on taking keys
+
+### Requirement: A link under the pointer shows its address
+
+While Command is held over a link, the app underlines the link and shows its address in a notice.
+
+#### Scenario: The text and the address differ
+
+- **WHEN** a program writes the text `https://example.com` with a link to `https://example.org/a`, and the user holds Command over it
+- **THEN** the text is underlined, and the notice shows `https://example.org/a`
+
+#### Scenario: Command is let go or the pointer leaves
+
+- **WHEN** a link is underlined, and the user lets Command go or moves the pointer off the link
+- **THEN** the link is not underlined any more, and the notice is gone
+
+#### Scenario: An address that is longer than the notice
+
+- **WHEN** the user holds Command over a link whose address is longer than the row of the notice
+- **THEN** the notice shows the beginning of the address and closes with `…`
+
+### Requirement: A link is opened with Command
+
+A click with Command on a link opens it, and the program gets nothing of that click, also when it asked for the mouse. The button has to be pressed and released over the same link. A click without Command opens nothing.
+
+#### Scenario: A click with Command
+
+- **WHEN** a program writes the text `문서` with a link to `https://example.org/a`, and the user clicks on it with Command
+- **THEN** `https://example.org/a` is opened
+
+#### Scenario: A plain click
+
+- **WHEN** the user clicks on a link without Command
+- **THEN** nothing is opened
+
+#### Scenario: A program that asked for the mouse
+
+- **WHEN** the program asked for the mouse and the user clicks on a link with Command
+- **THEN** the link is opened, and the program gets nothing
+
+#### Scenario: The pointer leaves the link before the release
+
+- **WHEN** the user presses on a link with Command, moves off it and lets go
+- **THEN** nothing is opened, and the program gets nothing
+
+### Requirement: An address in the text is a link
+
+An address in plain text that begins with `http://` or `https://` is a link, over all rows that its line wraps over. It ends before a blank, before a character outside ASCII and at a line end that the program wrote. A closing bracket without its opening one and a mark that ends a sentence are not part of it. An address of more than 2083 bytes is no link.
+
+#### Scenario: An address over two rows
+
+- **WHEN** an address wraps at the right edge and goes on in the next row
+- **THEN** a click with Command on either row opens the whole address
+
+#### Scenario: An address without encryption
+
+- **WHEN** a row holds `see http://example.com/a now`
+- **THEN** the link is `http://example.com/a`
+
+#### Scenario: A Korean particle after an address
+
+- **WHEN** a row holds `https://example.com/a를 보세요`
+- **THEN** the link is `https://example.com/a`
+
+#### Scenario: The program breaks an address itself
+
+- **WHEN** a program writes `https://example.com/a`, a line end and `/b` in the next row, and the user holds Command over the first row
+- **THEN** the link is `https://example.com/a`, and the notice shows this address
+
+#### Scenario: An address in brackets
+
+- **WHEN** a row holds `(https://example.com/a).`
+- **THEN** the link is `https://example.com/a`
+
+#### Scenario: An address that holds both brackets
+
+- **WHEN** a row holds `https://example.com/a_(b)`
+- **THEN** the link is `https://example.com/a_(b)`
+
+#### Scenario: An address that is too long
+
+- **WHEN** a program writes an address of 2084 bytes, and the user clicks on it with Command
+- **THEN** nothing is opened
+
+### Requirement: Only known kinds of addresses are opened
+
+The app opens `http`, `https` and `mailto` with the app that the user set in macOS. It shows a `file` address of this computer in the Finder and does not open the file. A `file` address without a host, or with the host `localhost`, is one of the computer whose holder the window shows. A path in it that does not begin with `/` is looked for in the folder in which the app was started. The app opens no other address and no file that is gone, and a notice then says why.
+
+#### Scenario: An address of the web or of mail
+
+- **WHEN** the user opens the link `https://example.com`, `http://example.com` or `mailto:ada@example.com`
+- **THEN** the app that the user set in macOS for that kind opens it
+
+#### Scenario: A file of this computer
+
+- **WHEN** the user opens the link `file:///Users/ada/run.command`
+- **THEN** the Finder shows the file, and the file does not run
+
+#### Scenario: A file of another computer
+
+- **WHEN** the user opens a `file` link whose host is not this computer
+- **THEN** nothing is opened
+- **AND** a notice says `다른 컴퓨터의 파일이라 열 수 없어요`
+
+#### Scenario: A file without a host while the window shows another computer
+
+- **WHEN** the window shows 회사 맥, a program there writes a link to `file:///Users/ada/run.command`, and the user opens it
+- **THEN** the Finder of this computer shows nothing
+- **AND** a notice says `다른 컴퓨터의 파일이라 열 수 없어요`
+
+#### Scenario: The host localhost while the window shows another computer
+
+- **WHEN** the window shows 회사 맥, a program there writes a link to `file://localhost/Users/ada/run.command`, and the user opens it
+- **THEN** the Finder of this computer shows nothing
+- **AND** a notice says `다른 컴퓨터의 파일이라 열 수 없어요`
+
+#### Scenario: A path that does not begin with a slash
+
+- **WHEN** the app was started in the folder `/Users/ada/work`, which holds `notes.md`, and the user opens the link `file:notes.md`
+- **THEN** the Finder shows `/Users/ada/work/notes.md`
+
+#### Scenario: A file that is gone
+
+- **WHEN** the user opens a `file` link of this computer, and there is no file at its path
+- **THEN** nothing is opened
+- **AND** a notice says `파일을 찾지 못했어요. 옮겼거나 지웠는지 확인해 주세요`
+
+#### Scenario: Another kind of address
+
+- **WHEN** the user opens a link that begins with `ssh://`
+- **THEN** nothing is opened
+- **AND** a notice says `http, https, mailto, file 주소만 열 수 있어요`
+
+### Requirement: A paste is marked for a program that asks for it
+
+While mode 2004 is set, the app sends a paste between `CSI 200 ~` and `CSI 201 ~`, with each line end as one line feed. While it is not set, the app sends each line end as the byte 0x0D.
+
+#### Scenario: A program that asked for marks
+
+- **WHEN** mode 2004 is set and the user pastes two lines
+- **THEN** the program gets `CSI 200 ~`, the two lines with a line feed between them, and `CSI 201 ~`
+
+#### Scenario: A line end of two characters
+
+- **WHEN** mode 2004 is not set and the pasted text holds one line end of CR and LF
+- **THEN** the program gets one byte 0x0D for it
+
+#### Scenario: A line end of one character
+
+- **WHEN** mode 2004 is not set and the pasted text holds one line end of LF alone and one of CR alone
+- **THEN** the program gets one byte 0x0D for each
+
+#### Scenario: A line end of two characters between the marks
+
+- **WHEN** mode 2004 is set and the pasted text holds two lines with a line end of CR and LF between them
+- **THEN** the program gets one line feed between the two lines, and no CR
+
+### Requirement: A paste carries no control characters
+
+The app leaves out of a paste each control character other than a tab and a line end: U+0000 to U+001F, U+007F, and U+0080 to U+009F.
+
+#### Scenario: A text that ends the marks itself
+
+- **WHEN** mode 2004 is set and the pasted text holds `CSI 201 ~` and then `rm -rf ~`
+- **THEN** the program gets one `CSI 201 ~`, at the end of the paste
+
+#### Scenario: A tab in the text
+
+- **WHEN** the pasted text is `a`, a tab, U+0000 and `b`
+- **THEN** the program gets `a`, the tab and `b`
+
+#### Scenario: A line end and the control characters above ASCII
+
+- **WHEN** mode 2004 is set, and the pasted text is `a`, U+007F, U+009B, a line feed, U+0080 and `b`
+- **THEN** the program gets `a`, the line feed and `b` between the marks
+
+### Requirement: Several lines are pasted into a shell after a question
+
+While mode 2004 is not set, the app asks before it pastes a text with a line end in it, because each line may run at once. Two keys answer it: Escape as the button that pastes nothing does, and Command with Return as the one that pastes does. The answer is for the terminal that the paste was for, and the question closes without a paste when that terminal is gone.
+
+#### Scenario: The user goes on
+
+- **WHEN** mode 2004 is not set and the user pastes three lines
+- **THEN** the app asks `3줄을 붙여넣을까요? 줄마다 바로 실행될 수 있어요` with the buttons `붙여넣기` and `취소`
+- **AND** the program gets the text after `붙여넣기` is pressed
+
+#### Scenario: The user stops
+
+- **WHEN** the user presses `취소`
+- **THEN** the program gets nothing
+
+#### Scenario: The user stops with a key
+
+- **WHEN** the question is open, and the user presses Escape
+- **THEN** the question closes, and the program gets nothing
+
+#### Scenario: The user goes on with a key
+
+- **WHEN** the question is open, and the user presses Command with Return
+- **THEN** the question closes, and the program gets the text
+
+#### Scenario: Return alone
+
+- **WHEN** the question is open, and the user presses Return
+- **THEN** the question stays open, and the program gets nothing
+
+#### Scenario: One line that ends in a line end
+
+- **WHEN** mode 2004 is not set and the user pastes `ls` with a line end after it
+- **THEN** the app asks `1줄을 붙여넣을까요? 줄마다 바로 실행될 수 있어요`, and the program gets nothing before the answer
+
+#### Scenario: Another terminal has the focus at the answer
+
+- **WHEN** the question is open for a paste into the drawer, a new tab that a waiting command opened gets the focus, and the user presses `붙여넣기`
+- **THEN** the shell of that drawer gets the text, and the new tab gets nothing
+
+#### Scenario: The terminal is gone before the answer
+
+- **WHEN** the question is open for a paste into a terminal, and another viewer closes its tab
+- **THEN** the question is closed, and no program gets the text
+
+#### Scenario: The program asked for marks
+
+- **WHEN** mode 2004 is set and the user pastes three lines
+- **THEN** the text is pasted without a question
+
+### Requirement: A paste arrives in one piece
+
+The app sends a paste with its marks in one message, so that nothing of another viewer comes between.
+
+#### Scenario: Another viewer types during a paste
+
+- **WHEN** mode 2004 is set, and the user pastes a text of 1,000,000 bytes while another viewer types into the same terminal
+- **THEN** the program gets nothing of the other viewer between `CSI 200 ~` and `CSI 201 ~`
+
+### Requirement: A paste holds at most 1 MB
+
+The app pastes up to 1,000,000 bytes of UTF-8 text and refuses a larger one whole.
+
+#### Scenario: The largest text
+
+- **WHEN** the clipboard holds a text of 1,000,000 bytes and the user pastes it
+- **THEN** the program gets the whole text
+
+#### Scenario: A larger text
+
+- **WHEN** the clipboard holds a text of 1,000,001 bytes and the user pastes
+- **THEN** the program gets nothing
+- **AND** a notice says `1MB보다 큰 글은 붙여넣을 수 없어요. 파일로 저장해서 경로를 붙여넣어 주세요`
+
+### Requirement: Files are pasted as their paths
+
+When the clipboard holds files, the app pastes their paths, separated by spaces, each quoted so that a shell reads it as one word. When it holds neither text nor files, nothing is pasted.
+
+#### Scenario: A file with a space in its name
+
+- **WHEN** the user copies the file `/Users/ada/my notes.md` in the Finder and pastes
+- **THEN** the program gets `'/Users/ada/my notes.md'`
+
+#### Scenario: Two files
+
+- **WHEN** the user copies the files `/Users/ada/my notes.md` and `/Users/ada/to do.md` in the Finder and pastes
+- **THEN** the program gets `'/Users/ada/my notes.md' '/Users/ada/to do.md'`
+
+#### Scenario: A file with a quote in its name
+
+- **WHEN** the user copies the file `/Users/ada/it's.md` in the Finder and pastes
+- **THEN** the program gets `'/Users/ada/it'\''s.md'`
+
+#### Scenario: An image without a file
+
+- **WHEN** the clipboard holds an image alone and the user presses Command-V
+- **THEN** the program gets nothing
+
+### Requirement: A program may write the clipboard while the user works in it
+
+The app writes the text that a program sends with OSC 52 to the clipboard when the window is active and the terminal of the program is the focused one. A text that comes at another time is dropped. How long such a text can be, and that no program reads the clipboard, is in the spec `engine`.
+
+#### Scenario: The focused terminal
+
+- **WHEN** the program of the focused terminal sends `안녕` with OSC 52
+- **THEN** the clipboard holds `안녕`
+
+#### Scenario: A terminal in the background
+
+- **WHEN** a program of a tab that is not shown sends a text with OSC 52
+- **THEN** the clipboard stays as it was
+
+#### Scenario: The user works in another app
+
+- **WHEN** another app is active, and the program of the focused terminal sends a text with OSC 52
+- **THEN** the clipboard stays as it was
+
+#### Scenario: A shown terminal without the focus
+
+- **WHEN** the drawer is focused, and the program of the agent terminal above it sends a text with OSC 52
+- **THEN** the clipboard stays as it was
+
+#### Scenario: The user goes to the terminal later
+
+- **WHEN** a program of a tab that is not shown sent a text with OSC 52, and the user then shows that tab
+- **THEN** the clipboard stays as it was
+
+### Requirement: A program that asks learns of the focus
+
+While mode 1004 is set, the app sends `CSI I` when the terminal gets the focus of the active window and `CSI O` when it loses it.
+
+#### Scenario: Another app becomes active
+
+- **WHEN** mode 1004 is set in the focused terminal and the user makes another app active
+- **THEN** the program gets `CSI O` once
+
+#### Scenario: The tab changes
+
+- **WHEN** mode 1004 is set in the agent terminals of two tabs, and the user switches from the first to the second
+- **THEN** the first program gets `CSI O` and the second `CSI I`
+
+#### Scenario: hanji becomes active again
+
+- **WHEN** mode 1004 is set in the focused terminal, another app is active, and the user comes back to hanji
+- **THEN** the program gets `CSI I` once
+
+#### Scenario: The focus moves to the drawer
+
+- **WHEN** mode 1004 is set in the agent terminal and in the drawer below it, and the focus moves from the first to the second
+- **THEN** the program of the agent terminal gets `CSI O`, and that of the drawer `CSI I`
+
+#### Scenario: A program that did not ask
+
+- **WHEN** mode 1004 is not set in the focused terminal, and the user makes another app active and comes back
+- **THEN** the program gets no byte
+
+### Requirement: A program that asks for a colour gets the one on the screen
+
+The app tells the holder the colours of the description when it attaches and when they change, so that the answers to queries for colours are what the user sees.
+
+#### Scenario: The background is asked for
+
+- **WHEN** the description gives the background `#102030`, and a program asks for it with OSC 11
+- **THEN** the answer holds the red, green and blue of `#102030`
+
+#### Scenario: The colours changed
+
+- **WHEN** the description gives another background for the dark appearance, macOS changes from light to dark, and a program then asks for the background with OSC 11
+- **THEN** the answer holds the background of the dark appearance
+
+#### Scenario: The colour of the text is asked for
+
+- **WHEN** the description gives the text the colour `#e0e0d0`, and a program asks for it with OSC 10
+- **THEN** the answer holds the red, green and blue of `#e0e0d0`
+
+#### Scenario: A new configuration comes into force
+
+- **WHEN** a configuration with another background comes into force, and a program that ran before then asks for the background with OSC 11
+- **THEN** the answer holds the new background
+
+### Requirement: The app tells the room of the terminals it shows
+
+The app tells the holder how many columns and rows of which size in pixels fit in the region of each shown terminal, and tells it again when one of these numbers changes. It tells no such change for a terminal that is not shown. Which viewer decides the size of a terminal is in the spec `holder`.
+
+#### Scenario: The window changes with a tab in the background
+
+- **WHEN** the window gets wider while the first of two tabs is shown
+- **THEN** a new room is told for the agent terminal of the first tab, and none for that of the second
+
+#### Scenario: The tab in the background is shown
+
+- **WHEN** the user then switches to the second tab
+- **THEN** the present room is told for its agent terminal
+
+#### Scenario: The window gets taller
+
+- **WHEN** the window gets taller by three rows, and its width stays
+- **THEN** a room with three rows more is told for the agent terminal of the shown tab
+
+#### Scenario: The window changes by less than a cell
+
+- **WHEN** the window gets wider and no further column fits
+- **THEN** no room is told
+
+#### Scenario: The cells alone change their size
+
+- **WHEN** the window moves from a screen of scale 2 to one of scale 1, and the same columns and rows fit
+- **THEN** a new room with the new size in pixels is told for each shown terminal
+
+### Requirement: A terminal that is not shown starts with the room it would have
+
+A request that starts or opens a terminal that is not shown, which is `open`, `open-drawer` or `start` of the spec `holder`, carries the room that the terminal would have if it were shown now.
+
+#### Scenario: A new tab
+
+- **WHEN** the drawer of the shown tab is open, and the user opens a tab
+- **THEN** `open` carries the room of an agent terminal without a drawer below it
+
+#### Scenario: All agents start with the app
+
+- **WHEN** the app starts with three tabs that are `off`, shows the third, and the option `:start-agents` is `:at-once`
+- **THEN** `start` carries for the other two the room that the agent terminal of the third has
+
+#### Scenario: The drawer of a tab in the background
+
+- **WHEN** a command opens the drawer of a tab that is not shown
+- **THEN** `open-drawer` carries the room that the drawer would have if that tab were shown with its drawer open
+
+### Requirement: A room is told once it has settled
+
+While the user drags an edge or macOS moves the edges, the app tells a new room when the columns and rows stayed the same for 100 ms or the movement ended. A change that is made in one step is told at once.
+
+#### Scenario: A drag over 30 columns
+
+- **WHEN** the user drags the edge over 30 columns without a pause and lets go
+- **THEN** one new room is told for each shown terminal
+
+#### Scenario: A pause in a drag
+
+- **WHEN** the user drags the edge over 10 columns, holds it still for 100 ms, drags it over 10 more without a pause and lets go
+- **THEN** two new rooms are told for each shown terminal, one at the pause and one at the end
+
+#### Scenario: The drawer opens
+
+- **WHEN** the user opens the drawer
+- **THEN** one new room is told for the agent terminal and one for the drawer, without the wait of 100 ms
+
+#### Scenario: The window fills the screen
+
+- **WHEN** the user has macOS zoom the window or show it on the full screen, and macOS moves the edges there in many steps
+- **THEN** one new room is told for each shown terminal
+
+### Requirement: A screen of another size is drawn as far as it fits
+
+The app draws a terminal in the size that the terminal has. A smaller screen is drawn from the upper left of the region on the background colour. Of a larger one the app draws the part that holds the cursor, moved from the upper left no further than the cursor needs. A view of the history that does not hold the cursor shows the columns from the first. While a composition is open, that part is moved to the right as far as the end of the composition needs, which can be further than the cursor needs.
+
+#### Scenario: Before the rows of the new size arrive
+
+- **WHEN** the window got wider and the rows of the new size did not come yet
+- **THEN** the rows of the old size are drawn from the upper left of the region, and the rest of the region shows the background colour
+
+#### Scenario: Another viewer has a larger window
+
+- **WHEN** another viewer decides the size of a shown terminal, it has 200 columns, 100 fit in the region, and the cursor is in column 150
+- **THEN** the columns 51 to 150 are drawn
+
+#### Scenario: The history of a terminal that is wider than the region
+
+- **WHEN** a shown terminal has 200 columns, 100 fit in the region, the cursor is in column 150, and the user scrolls back until the row of the cursor is not in the view
+- **THEN** the columns 1 to 100 are drawn
+
+#### Scenario: Another viewer has a taller window
+
+- **WHEN** another viewer decides the size of a shown terminal, it has 60 rows, 30 fit in the region, and the cursor is in row 50
+- **THEN** the rows 21 to 50 are drawn
+
+#### Scenario: A composition in a screen that is larger than the region
+
+- **WHEN** a shown terminal has 200 columns, 100 fit in the region, the cursor is in column 150, and the composition is `한글`
+- **THEN** the columns 54 to 153 are drawn, with `한글` in the last four of them
+
+### Requirement: A room has at most 1,000 columns and 500 rows
+
+The app tells no room of more than 1,000 columns or 500 rows. The rest of a larger region shows the background colour.
+
+#### Scenario: Small text on a large screen
+
+- **WHEN** 1,100 columns and 550 rows of the font would fit in the region
+- **THEN** a room of 1,000 columns and 500 rows is told
+- **AND** the rest of the region shows the background colour
+
+### Requirement: Nothing is drawn while nothing changes
+
+The app makes a frame only when what the window shows has changed. While nothing changes it uses at most 60 ms of processor time in 60 s.
+
+#### Scenario: A window at rest
+
+- **WHEN** the window is visible with 11 tabs, the cursor does not blink, and no terminal and no status changes for 60 s
+- **THEN** the app makes no frame, and its processor time grows by at most 60 ms
+
+#### Scenario: Output in a tab that is not shown
+
+- **WHEN** the program of a tab in the background writes text and its status stays the same
+- **THEN** the app makes no frame
+
+### Requirement: A frame shows the latest state
+
+The app makes at most one frame for each refresh of the screen, and each frame shows the last state that the holder sent.
+
+#### Scenario: Output faster than the screen
+
+- **WHEN** a program writes 100 MB of text without a pause
+- **THEN** no refresh gets two frames
+- **AND** each frame, the last one included, is on the screen within two refreshes after the holder sent the state that it shows
+
+### Requirement: What is sent together is drawn together
+
+Rows, cursor and modes that the holder sends as one change appear in one frame.
+
+#### Scenario: Many rows at once
+
+- **WHEN** the holder sends 60 changed rows as one change
+- **THEN** no frame shows a part of them
+
+#### Scenario: Rows with a cursor and a mode
+
+- **WHEN** the cursor is hidden, and the holder sends as one change a new last row, the cursor in that row, and that the cursor is shown
+- **THEN** no frame shows the new row without the cursor in it, and none shows the cursor in another row
+
+### Requirement: A change is drawn within 8 ms
+
+On a Mac with an Apple M4, the app hands a frame to the screen at most 8 ms after the change arrived from the holder, for 99 of 100 changes, with a grid of 200 columns and 60 rows in which every cell changes.
+
+#### Scenario: A full redraw
+
+- **WHEN** a recorded program redraws all 12,000 cells 1,000 times, 20 ms apart
+- **THEN** at least 990 of the frames are handed over within 8 ms
+
+### Requirement: Drawing holds up no key
+
+A key is sent to the holder within 16 ms after macOS gave it to the app, also while the screen takes no frame and while the holder sends output.
+
+#### Scenario: A screen that takes no frame
+
+- **WHEN** the screen gives no room for a new frame for 1 s, and the user presses Control-C
+- **THEN** the holder gets Control-C within 16 ms
+
+#### Scenario: A stream of output while the user types
+
+- **WHEN** the holder sends output without a pause, and the user presses Control-C
+- **THEN** the holder gets Control-C within 16 ms
+
+### Requirement: Moving parts share four steps a second
+
+What moves without a change of the holder, a blinking cursor and a turning sign, changes at most 4 times a second and all of it in the same frames.
+
+#### Scenario: Five agents work
+
+- **WHEN** the agent list shows a turning sign for each of five agents with the status `working`, and the cursor blinks
+- **THEN** the app makes at most 4 frames in a second for the signs and the cursor together
+- **AND** each frame in which the cursor appears or goes also shows the next step of each sign
+
+### Requirement: The cursor blinks only when it is asked to
+
+The cursor blinks only when the program or the description asks for it, and stands still after 10 s without a key and without output. What the program asks for goes before what the description says.
+
+#### Scenario: Nobody asks for a blinking cursor
+
+- **WHEN** neither the program nor the description asks for a blinking cursor
+- **THEN** the cursor stays drawn, and no frame is made for it
+
+#### Scenario: A cursor that blinks
+
+- **WHEN** a program asked for a blinking cursor, and 10 s pass without a key and without output
+- **THEN** the cursor blinks during them and then stays drawn, and no further frame is made for it
+
+#### Scenario: The description asks for a blinking cursor
+
+- **WHEN** the description asks for a blinking cursor, the program asks for nothing, and the user presses a key
+- **THEN** the cursor blinks
+
+#### Scenario: The program asks for a steady cursor
+
+- **WHEN** the description asks for a blinking cursor, and the program sends `CSI 2 SP q`
+- **THEN** the cursor stays drawn, and no frame is made for it
+
+### Requirement: A hidden window draws nothing
+
+While the window is hidden, the app draws none of its content, runs no timer for drawing and asks the holder for no rows. It goes on taking statuses. The first frame after it is shown again holds the state of that moment.
+
+#### Scenario: Agents work behind a hidden window
+
+- **WHEN** the window is hidden for 60 s while the agent of the shown tab writes output
+- **THEN** the app makes no frame of the size of the window, no timer for drawing wakes it, and the holder sends it no rows
+
+#### Scenario: An agent asks behind a hidden window
+
+- **WHEN** the window is hidden, and the agent of a tab becomes `blocked`
+- **THEN** VoiceOver gets the sentence for it while the window is still hidden
+
+#### Scenario: The window comes back
+
+- **WHEN** the window is shown again
+- **THEN** its first frame shows the rows and the statuses of that moment
+
+### Requirement: Drawing goes on after the screen went away
+
+After a screen slept, woke, was unplugged or changed its refresh rate, the app draws again within 1 s.
+
+#### Scenario: An external screen comes back or goes
+
+- **WHEN** the window is on an external screen that sleeps and wakes, is unplugged or changes its refresh rate, and the program then writes a line
+- **THEN** the line is shown within 1 s
+
+### Requirement: The app takes at most 40 MB beside its surfaces
+
+The memory in this spec is the physical footprint that `footprint` prints. The footprint of the app is that of its two programs, `hanji` and `hanji-app`, together. While the window is visible, the app takes at most 40 MB and the size of two surfaces of the window, where one surface is 4 bytes for each pixel. For a window of 1200 by 800 points at scale 2 that is 70 MB.
+
+The state in which it is measured is this: 11 tabs, each of whose agent terminals was given the same recording of a session of Claude Code, one tab shown, no drawer opened, the configuration that hanji ships, and 60 s without a change. The limit holds as well after the drawer of each tab was opened in that state, while the drawer of the shown tab stays open.
+
+#### Scenario: The window of the measurements
+
+- **WHEN** the state is reached with a window of 1200 by 800 points at scale 2
+- **THEN** the footprint of the app is at most 70 MB
+
+#### Scenario: A window that fills a screen
+
+- **WHEN** the state is reached with a window of 1512 by 982 points at scale 2
+- **THEN** the footprint of the app is at most 86 MB
+
+#### Scenario: A large window
+
+- **WHEN** the state is reached with a window of 2560 by 1440 points at scale 2
+- **THEN** the footprint of the app is at most 153 MB
+
+#### Scenario: A window at scale 1
+
+- **WHEN** the state is reached with a window of 1200 by 800 points at scale 1
+- **THEN** the footprint of the app is at most 48 MB
+
+#### Scenario: The drawers were opened
+
+- **WHEN** the state is reached with a window of 1200 by 800 points at scale 2, the drawer of each tab is then opened, and the drawer of the shown tab stays open for 60 s without a change
+- **THEN** the footprint of the app is at most 70 MB
+
+### Requirement: The app and the holder take at most 120 MB together
+
+In the state that the memory of the app is measured in, with a window of 1200 by 800 points at scale 2, the footprints of the app and of the holder add up to at most 120 MB. No other program of the bundle runs in that state.
+
+#### Scenario: The sum at the window of the measurements
+
+- **WHEN** the footprints of `hanji`, `hanji-app` and `hanji-holder` are read one after the other in that state
+- **THEN** their sum is at most 120 MB
+
+#### Scenario: The programs that run in that state
+
+- **WHEN** the programs of the bundle that run in that state are listed
+- **THEN** they are one `hanji`, one `hanji-app` and one `hanji-holder`
+
+### Requirement: hanji takes less memory than Ghostty and herdr
+
+In the state that the memory of the app is measured in, with a window of any size, the footprints of the app and of the holder add up to less than those of Ghostty and herdr with the same window and the same 11 recordings.
+
+#### Scenario: Beside what it replaces
+
+- **WHEN** Ghostty and herdr show the same 11 recordings in a window of the same size on the same screen
+- **THEN** the sum of hanji is smaller than the sum of the processes of Ghostty and herdr
+
+### Requirement: A hidden window gives its memory back
+
+When the window has been hidden for 10 s, the app takes at most 40 MB. It takes the memory again when the window is shown.
+
+#### Scenario: The window is minimised
+
+- **WHEN** the user minimises the window and 10 s pass
+- **THEN** the footprint of the app is at most 40 MB
+
+#### Scenario: The window is hidden in another way
+
+- **WHEN** the user closes the window, goes to another space or covers the window whole, and 10 s pass
+- **THEN** the footprint of the app is at most 40 MB
+
+#### Scenario: The window comes back after its memory was given back
+
+- **WHEN** the window was minimised for 60 s and is shown again
+- **THEN** its first frame shows the whole content, and 60 s later the footprint of the app is within the limit for a visible window
+
+#### Scenario: A short look away
+
+- **WHEN** the window is covered for 5 s and shown again
+- **THEN** its content is there in the first frame
+
+### Requirement: Use does not make the app grow
+
+The app keeps to its limit of memory however long it runs and however much passes through it.
+
+#### Scenario: A long day
+
+- **WHEN** 1 GB of recorded output is written to the shown terminal, the tab is switched 1,000 times, the drawer is opened and closed 1,000 times, and 60 s pass without a change
+- **THEN** the footprint of the app is within the limit for its window
+
+### Requirement: VoiceOver reads the shown rows
+
+Each shown terminal is a text area for the accessibility interface of macOS. Its value and its visible range are the shown rows, and it answers for the lines, for the text of a range, for the range at a point and for the frame of a range on the screen.
+
+#### Scenario: The drawer is open
+
+- **WHEN** a tool reads the elements of the window while the drawer of the shown tab is open
+- **THEN** it finds two text areas, one with the rows of the agent terminal and one with those of the drawer
+
+#### Scenario: A long history
+
+- **WHEN** the terminal holds 10,000 rows of history and shows 40 rows
+- **THEN** the value and the visible range hold the text of the 40 rows
+
+#### Scenario: A tool asks for a line, a text and a point
+
+- **WHEN** the third shown row holds `a한b`, and a tool asks for the line of `한`, for the text of the range of `한`, and for the range at a point in its cells
+- **THEN** the answers are the third line, `한` and the range of `한`
+
+#### Scenario: The frame of a syllable
+
+- **WHEN** a tool asks for the frame of the range that holds `한`
+- **THEN** the answer is the rectangle of its two cells in the coordinates of the screen
+
+#### Scenario: The user scrolls
+
+- **WHEN** the user scrolls back by 40 rows
+- **THEN** the value holds the text of the rows that are now shown
+
+### Requirement: The focused terminal is the focused element
+
+macOS learns from the app that the focused terminal holds the focus, where its cursor is and what is selected.
+
+#### Scenario: The focus moves to the drawer
+
+- **WHEN** the user moves the focus to the drawer
+- **THEN** the focused element of the app is the text area of the drawer, and not the window
+
+#### Scenario: The cursor moves
+
+- **WHEN** the cursor of the focused terminal moves to another row
+- **THEN** the selected range that the text area gives is the position of the cursor
+
+#### Scenario: A word is selected
+
+- **WHEN** the user selects a word in the focused terminal
+- **THEN** the selected range and the selected text that the text area gives are those of the word
+
+### Requirement: Changes are told at most once a second
+
+The app gathers the changes of the focused terminal and tells the accessibility interface of them at most once a second. The notice says that the layout changed and names the text area of that terminal. It does not say whether the text, the focus or the selection changed. A tool that reads the text area then gets the state at that time. The rows of the agent list, the buttons and the other elements that the interface holds change at the same pace, at most once a second.
+
+A change that waits is told when the second since the last telling is over, also while further changes follow and also when the focused terminal does not change. A hidden window is told nothing, and the interface holds the present elements when the window is shown again.
+
+#### Scenario: A stream of output
+
+- **WHEN** the program of the focused terminal writes 50 lines a second for 10 s
+- **THEN** at most 11 such notices are given for its text area
+
+#### Scenario: A stream of output is told while it goes on
+
+- **WHEN** the program of the focused terminal writes 50 lines a second for 10 s
+- **THEN** at least 9 such notices are given for its text area in those 10 s
+
+#### Scenario: Two tabs open within a second
+
+- **WHEN** nothing changed for 2 s, another viewer opens a tab, and 300 ms later a second one
+- **THEN** the interface holds the row of the first tab at once, and the row of the second 1 s after that and not before
+
+#### Scenario: A tab closes while the focused terminal rests
+
+- **WHEN** another viewer closes a tab that is not shown, and the focused terminal does not change for a minute
+- **THEN** the interface holds the rows without that tab within 1 s
+
+#### Scenario: A tab closes behind a hidden window
+
+- **WHEN** another viewer closes a tab while the window is minimised, and the window is shown again a minute later
+- **THEN** the interface is told nothing while the window is minimised, and holds the rows without that tab when the window is shown
+
+#### Scenario: Two changes in one second
+
+- **WHEN** the program of the focused terminal writes `a`, 200 ms later `b` after it, and then nothing more
+- **THEN** such a notice is given within 1 s after `b`, and the value that a tool then reads holds `ab`
+
+#### Scenario: The text, the selection and the focus change
+
+- **WHEN** the program of the agent terminal writes a line, the user selects a word in that terminal 2 s later, and moves the focus to the drawer 2 s after that
+- **THEN** such a notice is given for each of the three changes, the first two with the text area of the agent terminal and the third with that of the drawer
+- **AND** none of them says that the text, the selection or the focus changed
+
+### Requirement: A press acts on the element that was told last
+
+A press through the accessibility interface acts on the element that the app last told the interface, also while a change waits to be told, and does what that element did when it was told. A node runs the command that it had then, and a command that names a tab that is gone is refused, as after a click. A button that marks something marks it, also when it is pressed again.
+
+A press does nothing when its thing is gone, such as a computer that left the list of computers or a question that is no longer the open one. A press of a node, of the button `새 탭` of a window without a tab or of a button of a question that was told while the window showed another computer does nothing. A press of an element beside an open question or beside the open list of computers does nothing either.
+
+A press of a node runs the command that the node has for a click, however soon it follows another press. No press runs the command for a double click.
+
+#### Scenario: A press before the layout changes
+
+- **WHEN** a button `새 탭` stands below the agent list, and the user presses it through VoiceOver while two tabs are open and nothing changes
+- **THEN** one tab opens
+
+#### Scenario: Five presses within a second
+
+- **WHEN** a button `새 탭` stands below the agent list, and the user presses it through VoiceOver five times, 200 ms apart, each time after the tab of the press before was opened and shown
+- **THEN** each press opens one tab, and none shows a tab that was open before
+
+#### Scenario: A button after a tab was closed
+
+- **WHEN** a button `새 탭` stands below the agent list, another viewer closes the last of three tabs, and the user presses the button through VoiceOver before that change was told
+- **THEN** a tab opens
+
+#### Scenario: A row after a tab was opened above it
+
+- **WHEN** another viewer puts a new tab before the tab `정산`, and the user presses the row of `정산` through VoiceOver before that change was told
+- **THEN** `정산` is shown
+
+#### Scenario: A row after a tab was closed above it
+
+- **WHEN** another viewer closes the tab before the tab `정산`, and the user presses the row of `정산` through VoiceOver before that change was told
+- **THEN** `정산` is shown
+
+#### Scenario: The row of a closed tab
+
+- **WHEN** another viewer closes the second of four tabs while the first is shown, and the user presses the row of the closed tab through VoiceOver before that change was told
+- **THEN** the first tab stays shown, and a notice names the refusal `no-such-tab`
+
+#### Scenario: A press after the change was told
+
+- **WHEN** a button `새 탭` stands below the agent list, two tabs are opened, and the user presses the button through VoiceOver after that change was told
+- **THEN** one more tab opens
+
+#### Scenario: A computer above the pressed one left the list
+
+- **WHEN** the list of computers is open, a computer above 회사 맥 leaves it, and the user presses 회사 맥 through VoiceOver before that change was told
+- **THEN** the window changes to 회사 맥
+
+#### Scenario: The pressed computer left the list
+
+- **WHEN** the list of computers is open, 회사 맥 leaves it, and the user presses 회사 맥 through VoiceOver before that change was told
+- **THEN** the list stays open, and the window shows the computer that it showed
+
+#### Scenario: Another question before closing is open
+
+- **WHEN** the question before the tab `정산` closes goes because another viewer closes that tab, the question before the tab `배포` closes opens, and the user presses the `닫기` of the first through VoiceOver before that change was told
+- **THEN** `배포` stays open, and its question stays open
+
+#### Scenario: The next question was told
+
+- **WHEN** the question before the tab `배포` closes took the place of the one before the tab `정산` closes, and the user presses `닫기` through VoiceOver after that change was told
+- **THEN** `배포` closes
+
+#### Scenario: Another question before a paste is open
+
+- **WHEN** the question before a paste goes because its tab was closed, the question before a paste into another terminal opens, and the user presses the `붙여넣기` of the first through VoiceOver before that change was told
+- **THEN** no program gets a text, and the second question stays open
+
+#### Scenario: A button that leads to a question is pressed twice
+
+- **WHEN** the user presses `이 컴퓨터 열게 하기` on the page of the device 지수의 맥 through VoiceOver, and presses that button again before the page that names what the device could do was told
+- **THEN** that page stays open, and the system asks nothing
+
+#### Scenario: An entry of a removal is kept twice
+
+- **WHEN** the user presses `남기기` beside an entry of a removal through VoiceOver, and presses it again before the change was told
+- **THEN** the entry stays marked with `남겨요`
+
+#### Scenario: A new device is made an administrator twice
+
+- **WHEN** the user presses `관리자로 지정` on the page that asks whether to add a device through VoiceOver, and presses it again before the change was told
+- **THEN** the page still offers `관리자 해제`
+
+#### Scenario: A row beside an open question
+
+- **WHEN** the question before the shown tab closes is open, and the user presses the row of another tab through VoiceOver
+- **THEN** the shown tab stays shown, and the question stays open
+
+#### Scenario: A row of the agent list beside the open list of computers
+
+- **WHEN** the list of computers is open, and the user presses the row of another tab through VoiceOver
+- **THEN** the shown tab stays shown, and the list stays open
+
+#### Scenario: A computer below an open question
+
+- **WHEN** a question before closing opens over the open list of computers, and the user presses a computer of the list through VoiceOver
+- **THEN** the list and the question stay open
+
+#### Scenario: The window changed to another computer
+
+- **WHEN** this computer and 회사 맥 each have a tab 3, the window changes from this computer to 회사 맥 while its first tab is shown there, and the user presses the row of the tab 3 of this computer through VoiceOver before that change was told
+- **THEN** the first tab of 회사 맥 stays shown
+
+#### Scenario: The button of a window without a tab after the window changed
+
+- **WHEN** this computer has no tab, the window changes to 회사 맥, and the user presses the button `새 탭` of this computer through VoiceOver before that change was told
+- **THEN** no tab opens at 회사 맥
+
+#### Scenario: The answer to a question after the window changed
+
+- **WHEN** the question before the tab 3 of this computer closes was told, the window changes to 회사 맥, the question before its tab 3 closes opens there, and the user presses `닫기` through VoiceOver before that change was told
+- **THEN** the tab 3 of 회사 맥 stays open, and its question stays open
+
+#### Scenario: A row that takes a double click is pressed twice
+
+- **WHEN** a row has a command that shows its tab for a click and one that edits its name for a double click, and the user presses it through VoiceOver twice, 100 ms apart
+- **THEN** its tab is shown, and no name is edited
+
+### Requirement: The agent list is a list for VoiceOver
+
+The agent list is given as a list, and a node in it that runs a command as an entry that can be pressed. The entry that holds the name of the shown tab is the selected one. Outside the list such a node is a button.
+
+#### Scenario: An agent that waits
+
+- **WHEN** VoiceOver reads the row of a tab with the name `정산` whose agent is `blocked` with the kind `permission`, in the configuration that hanji ships
+- **THEN** it gets an entry of a list with `정산` and `허락 필요`
+
+#### Scenario: The entry of the shown tab
+
+- **WHEN** the second of three tabs is shown, and VoiceOver reads the list
+- **THEN** the second entry alone is given as selected
+
+#### Scenario: A node outside the list
+
+- **WHEN** a node of the tab bar runs a command
+- **THEN** it is given as a button
+
+#### Scenario: A press
+
+- **WHEN** the user presses a row through VoiceOver
+- **THEN** its tab is shown, as after a click
+
+### Requirement: A node is read with its label or its texts
+
+VoiceOver reads a node with the label that the description gives it, or else with the texts that the node holds, in their order. A node that runs a command and has neither is read with the name of that command.
+
+#### Scenario: A node with a label
+
+- **WHEN** a node of the user runs a command, has the label `새 탭 열기` and holds the text `+`
+- **THEN** its name is `새 탭 열기`
+
+#### Scenario: A node without a label
+
+- **WHEN** a node of the user runs a command, has no label and holds the texts `새` and `탭`
+- **THEN** its name holds `새` and then `탭`
+
+#### Scenario: A node without a label and without a text
+
+- **WHEN** a node of the user runs the command `new-tab` on a click, has no label and holds a turning sign alone
+- **THEN** its name is `new-tab`
+
+### Requirement: A status that needs the user is spoken
+
+When the row of a tab begins to ask for the person, as the spec `tabs` says, the app gives VoiceOver one sentence with the name of the tab and the accessible name of its status, also when the tab is not shown.
+
+#### Scenario: An agent in the background asks
+
+- **WHEN** the agent of the tab `정산` in the background becomes `blocked` with the kind `permission`
+- **THEN** one announcement is given for it, a sentence with `정산` and `허락 필요`
+
+#### Scenario: The same status again
+
+- **WHEN** an agent reports `done` twice for one turn
+- **THEN** one announcement is given
+
+### Requirement: Hanji.app holds its four programs
+
+The bundle `Hanji.app` holds the programs `hanji`, `hanji-app`, `hanji-holder` and `hanji-enclave` of the same build, and `hanji-app` holds the configuration that hanji ships. macOS starts `hanji`, which has the window, and `hanji` starts `hanji-app`. The app of this spec is these two programs together. When one of the two ends, the other ends within 1 s. `hanji-enclave` reaches the Secure Enclave for the keys of the spec `remote`, and runs only while it answers a request. When it cannot be started or ends without an answer while a person sets up remote access, the app says `이 컴퓨터의 연결 설정을 만들지 못했어요. 다시 시도해 주세요`, and the person can start the setting up again.
+
+#### Scenario: The programs are of one build
+
+- **WHEN** each of the four programs of one bundle runs with `--version`
+- **THEN** the four print the same version and the same commit
+
+#### Scenario: The programs of an opened bundle
+
+- **WHEN** the bundle is opened
+- **THEN** `hanji` runs and has the window, and `hanji-app` runs as a child of `hanji`
+
+#### Scenario: The program that decides ends
+
+- **WHEN** `hanji-app` is ended from outside while the window shows tabs whose agents work
+- **THEN** the window closes and `hanji` ends within 1 s, and the agents work on in the holder
+
+#### Scenario: The program of the window ends
+
+- **WHEN** `hanji` is ended from outside while the window shows tabs whose agents work
+- **THEN** `hanji-app` ends within 1 s, and the agents work on in the holder
+
+#### Scenario: The keys are made through the program of the enclave
+
+- **WHEN** a person sets up remote access on a computer with a Secure Enclave
+- **THEN** `hanji-enclave` of the bundle was started, and it has ended when the app shows the result
+
+#### Scenario: A signature is made through the program of the enclave
+
+- **GIVEN** a computer on which remote access is set up and `hanji-enclave` does not run
+- **WHEN** the computer answers a challenge of the relay with its device key, or its person approves another device
+- **THEN** `hanji-enclave` of the bundle was started for that signature, and it has ended when the signature is sent
+
+#### Scenario: The program of the enclave gives no answer
+
+- **WHEN** a person sets up remote access on a computer with a Secure Enclave, and `hanji-enclave` cannot be started or crashes
+- **THEN** the app says `이 컴퓨터의 연결 설정을 만들지 못했어요. 다시 시도해 주세요`
+- **AND** when the person starts the setting up again and `hanji-enclave` answers, the keys are made
+
+#### Scenario: The bundle is all that a computer has of hanji
+
+- **WHEN** the bundle is opened on a Mac that has no other file of hanji
+- **THEN** the window opens with the configuration that hanji ships in force
+
+#### Scenario: The program that decides without the rest of the bundle
+
+- **WHEN** `hanji-app` runs from a folder that holds no other file of the bundle, and the user has no configuration
+- **THEN** the configuration that hanji ships is in force
+
+### Requirement: The bundle gives a reason for each permission
+
+The bundle holds the reason in Korean for each permission that a program in a terminal may ask for: the microphone, the camera, Apple events, contacts, calendars, photos, location, the local network, Bluetooth and speech recognition.
+
+#### Scenario: The reasons are read
+
+- **WHEN** the property list of the bundle is read
+- **THEN** it holds a reason in Korean for each of the ten permissions
+
+### Requirement: The app runs on macOS 14 and later
+
+The bundle runs on macOS 14 and later, and needs no tools of a developer.
+
+#### Scenario: The oldest macOS
+
+- **WHEN** the bundle is opened from the Finder on a Mac with macOS 14
+- **THEN** the window opens
+
+#### Scenario: A computer without the tools of a developer
+
+- **WHEN** the bundle is opened from the Finder on a Mac without Xcode and without the Command Line Tools
+- **THEN** the window opens
+
+### Requirement: A window without a holder says why
+
+How the app finds the holder, or has it started from the bundle, is in the spec `holder`. When this fails, or the bundle lacks `hanji-app`, the window shows the reason in the place of the terminals, each sentence of it on a line of its own, with the button `다시 시도`, which tries again. The app tries once when it starts, then at a press of that button and at no other time. While a try runs, the first one included, the window shows the button, which cannot be pressed. Above it stands the text of the result before that try, or `터미널과 연결하고 있어요` during the first one. A try that fails shows the text of its result.
+
+| Result | Text |
+| --- | --- |
+| `holder-not-started` | `터미널을 시작하지 못했어요. 다시 시도해 주세요` |
+| `holder-switched-off` | `hanji가 꺼져 있어요. 시스템 설정의 로그인 항목에서 hanji를 켜 주세요` |
+| `version-not-common` | `앱과 터미널의 버전이 맞지 않아요. hanji를 새 버전으로 설치해 주세요` |
+| `too-many-viewers` | `한 번에 16곳에서 볼 수 있어요. 다른 창을 닫고 다시 시도해 주세요` |
+| The bundle lacks `hanji-app` or `hanji-holder` | `앱에 필요한 파일이 없어요. hanji를 다시 설치해 주세요` |
+
+#### Scenario: The holder cannot be used
+
+- **WHEN** the app gets `holder-not-started`, `holder-switched-off`, `version-not-common` or `too-many-viewers`
+- **THEN** the window shows the text of the table for that result and the button `다시 시도` where the terminals would be, and not in a notice
+- **AND** the second sentence of the text stands on the line below the first
+
+#### Scenario: The user tries again
+
+- **WHEN** what the shown text names was put right (the holder can be started again, hanji was switched on in the login items, another viewer left, or the missing program is back in the bundle) and the user presses `다시 시도`
+- **THEN** the tabs are shown
+
+#### Scenario: The program of the holder is missing
+
+- **WHEN** no holder runs and the bundle lacks `hanji-holder`
+- **THEN** the window shows `앱에 필요한 파일이 없어요. hanji를 다시 설치해 주세요` and the button `다시 시도` where the terminals would be
+
+#### Scenario: The program of the app is missing
+
+- **WHEN** the bundle lacks `hanji-app` and the user opens it
+- **THEN** the window shows `앱에 필요한 파일이 없어요. hanji를 다시 설치해 주세요` and the button `다시 시도` where the terminals would be
+- **AND** the second sentence of the text stands on the line below the first
+
+#### Scenario: Nothing is tried without a press
+
+- **WHEN** the window shows the text of `holder-switched-off`, and the user switches hanji on in the login items and comes back to the window
+- **THEN** the window shows the same text until `다시 시도` is pressed
+
+#### Scenario: A try runs
+
+- **WHEN** the user pressed `다시 시도` and the try has not ended
+- **THEN** the button cannot be pressed
+
+#### Scenario: The first try runs
+
+- **WHEN** the app was started, its window is shown, and its first try has not ended
+- **THEN** the window shows `터미널과 연결하고 있어요` and the button `다시 시도` where the terminals would be, and the button cannot be pressed
+
+#### Scenario: A try fails with another result
+
+- **WHEN** the window shows the text of `holder-not-started`, the user presses `다시 시도`, and the try ends with `holder-switched-off`
+- **THEN** the window shows the text of `holder-switched-off` and the button `다시 시도`
+
+### Requirement: A trouble of the holder is told in a notice
+
+The app tells these results of the holder, which end no program, in a notice. The texts for `not-saved` and `set-aside`, and for a start that failed, are in the spec `tabs`.
+
+| Result | Text |
+| --- | --- |
+| `input-full` | `프로그램이 입력을 받지 않아서 보내지 못했어요. 잠시 뒤에 다시 시도해 주세요` |
+| `not-saved`, `set-aside` | That of the spec `tabs` |
+| A handover that the app asked for and after which the old version goes on, whatever the reason other than `busy`, after which the app asks again as the spec `holder` says | `새 버전으로 바꾸지 못했어요. 지금 버전으로 계속 쓸 수 있어요` |
+
+The app drops the input that was refused with `input-full`.
+
+#### Scenario: A program does not read
+
+- **WHEN** the user pastes a text and the holder refuses it with `input-full`
+- **THEN** a notice shows the text for `input-full`, and no part of the paste is sent later
+
+#### Scenario: The disk is full
+
+- **WHEN** the holder tells `not-saved` and 30 s later `saved`
+- **THEN** the notice for `not-saved` is shown until then and is gone after it
+
+#### Scenario: The saved tabs cannot be read
+
+- **WHEN** the holder tells `set-aside` with the name of a file
+- **THEN** a notice shows the text of the spec `tabs` for `set-aside` with that name
+
+#### Scenario: A new version does not take over
+
+- **WHEN** the app was updated and asked for a handover, and it gets a refusal such as `trial-failed`, or is closed with `handed-over` and finds the old version again
+- **THEN** the tabs are shown, and a notice shows the text for a handover after which the old version goes on
+
+### Requirement: Nothing is sent after a gap
+
+When the holder refused an input with `input-full`, the app also drops each later input for that terminal while the notice for it is shown, so that no program gets the end of a line without its beginning. Such an input does not make the notice stay longer. What the user gives the terminal after the notice left is sent again, in a message that names the refusals which the app got for that terminal, as the spec `holder` asks, so that the holder refuses what was on its way before the app learnt of the refusal.
+
+#### Scenario: Enter after a refused text
+
+- **WHEN** the holder refuses a pasted text with `input-full`, the program begins to read again, and the user presses Enter 2 s later
+- **THEN** the program gets no Enter, and the notice for `input-full` is still shown
+
+#### Scenario: The notice is gone
+
+- **WHEN** the notice for `input-full` left after its 6 s or by a click, and the user types `ls`
+- **THEN** the program gets `ls`, and nothing of what was dropped
+
+#### Scenario: Another terminal meanwhile
+
+- **WHEN** the notice for `input-full` is shown for a paste into the agent terminal, and the user types `ls` in the drawer
+- **THEN** the shell of the drawer gets `ls`
+
+### Requirement: A refusal that asks nothing of the user is not told
+
+The app shows nothing for `not-running`, with which the holder refuses input to a terminal whose program just ended, and drops that input. It shows nothing for `size-refused` either, since the terminal keeps the size in which it is drawn.
+
+#### Scenario: The user types as the program ends
+
+- **WHEN** the user types `a`, and the holder refuses it with `not-running` because the program just ended
+- **THEN** no notice appears, and `a` is not sent later, also when the program is started again
+
+#### Scenario: A terminal cannot take a size
+
+- **WHEN** the window gets wider, and the holder refuses the new size with `size-refused`
+- **THEN** no notice appears, and the terminal is drawn in the size that it has
+
+### Requirement: A lost holder is shown
+
+While the window shows the holder of its own computer and the app has no connection to it, the app shows the last rows faint and without a cursor, shows a notice, and tries to attach again at least every 2 s. When a try gives `holder-switched-off`, `version-not-common` or `too-many-viewers`, which no further try changes by itself, the window shows the reason with its button, as a window without a holder does. While the window shows another device, the loss of the holder of its own computer changes nothing in the window, and what is shown when the channel to that device is lost is in the spec `remote`.
+
+#### Scenario: The connection breaks
+
+- **WHEN** the connection to the holder breaks
+- **THEN** the shown rows become faint, no cursor is drawn, and a notice says `터미널과 연결이 끊겼어요. 다시 연결하고 있어요`
+
+#### Scenario: The connection comes back
+
+- **WHEN** the connection is lost, and the holder can be reached again
+- **THEN** the app tries to attach within 2 s, and once it is attached the present rows are shown and the notice leaves
+
+#### Scenario: A further try cannot help
+
+- **WHEN** the connection is lost, and the next try gives `holder-switched-off`, `version-not-common` or `too-many-viewers`
+- **THEN** the window shows the text for that result and the button `다시 시도` in the place of the faint rows, and the notice of the lost connection leaves
+
+#### Scenario: The window shows another device
+
+- **WHEN** the window shows 회사 맥, and the holder of this computer ends
+- **THEN** the rows of 회사 맥 are drawn as before, no notice appears, and a typed key reaches the program on 회사 맥
+
+### Requirement: A key without a holder is not kept
+
+A key that is typed while the window shows the holder of its own computer and the app has lost it goes nowhere and is not sent later. The same holds for a paste, a confirmed text and an event of the mouse.
+
+#### Scenario: Keys without a connection
+
+- **WHEN** the user types `rm` and Enter without a connection, and the app attaches again
+- **THEN** the program gets none of these keys
+
+#### Scenario: Other input without a connection
+
+- **WHEN** the user pastes a text, confirms `한` and clicks into a terminal whose program asked for the mouse, all without a connection, and the app attaches again
+- **THEN** the program gets nothing of them
+
+### Requirement: A handover is no loss
+
+When a new version of the holder takes over, the app attaches again at once, shows no notice, and sends what was typed meanwhile, as the spec `holder` says. Until it is attached, the window shows the last rows and the cursor as they were.
+
+#### Scenario: The user types during a handover
+
+- **WHEN** the user types `한글` while a new version of the holder takes over
+- **THEN** the program gets `한글` once, and no notice was shown
+
+#### Scenario: The app connects at once
+
+- **WHEN** the holder closes the connection of the app because a new version takes over
+- **THEN** the app connects again without a wait between, and not after the 2 s of a lost holder
+
+#### Scenario: The user looks on during a handover
+
+- **WHEN** a new version of the holder takes over while the user looks at a terminal
+- **THEN** each frame until the app is attached again shows the last rows in their colours with the cursor
+
+### Requirement: Closing the window leaves the app running
+
+Closing the window leaves the app running without a window. It asks no question, since the programs go on in the holder.
+
+#### Scenario: The window is closed
+
+- **WHEN** the user closes the window while an agent works, and then clicks the app in the Dock
+- **THEN** no question was asked, and the window opens again with the same tabs
+- **AND** the process of the app and that of the agent are the ones from before, and the agent worked on meanwhile
+
+### Requirement: Quitting ends the app without a question
+
+Quitting ends the app. It asks no question, since the programs go on in the holder.
+
+#### Scenario: The app is quit
+
+- **WHEN** the user presses Command-Q while an agent works
+- **THEN** the app ends without a question, and the agent works on
+
+### Requirement: One app runs at a time
+
+A user has one running app. Starting it again brings its window to the front, and the argument `--default-configuration` of that start takes effect in the running app.
+
+#### Scenario: A second start
+
+- **WHEN** the app runs and is opened again from the Finder
+- **THEN** no second process stays, and the window of the first one is active
+
+#### Scenario: A second start with the default configuration
+
+- **WHEN** the app runs with a configuration of the user, and `hanji --default-configuration` is started
+- **THEN** no second process stays, the default configuration is in force in the first one, and the item `기본 설정 사용` has a check mark
+
+### Requirement: The menu holds what the app does itself
+
+The menu of the app consists of the menus `hanji`, `편집`, `보기` and `윈도우`, which hold an item for quitting, copying, pasting, each change of the size of the text, minimising the window and closing it. The items for the size of the text are in `보기`: `글자 크게`, `글자 작게` and `글자 크기 되돌리기`, which gives the text the described size. Their keys are `cmd+=`, `cmd+-` and `cmd+0`, unless the configuration binds them.
+
+#### Scenario: The items are read
+
+- **WHEN** the user opens the menus of the app
+- **THEN** the menus are `hanji`, `편집`, `보기` and `윈도우`, and they hold an item for quitting, copying, pasting, making the text larger, making it smaller, giving it the described size, minimising the window and closing it
+
+#### Scenario: The items for the size of the text
+
+- **WHEN** the configuration binds none of `cmd+=`, `cmd+-` and `cmd+0`, the description gives 14 points, and the user opens `보기`
+- **THEN** it holds `글자 크게` with Command-=, `글자 작게` with Command-- and `글자 크기 되돌리기` with Command-0
+- **AND** choosing `글자 크게` twice, `글자 작게` once and `글자 크기 되돌리기` once gives the text 15, 16, 15 and 14 points
+
+### Requirement: A menu item names the key that runs it
+
+An item of the menu shows a key only when that key runs this item. A key that the configuration binds runs a command and not an item, so no item shows it, whatever the command does.
+
+#### Scenario: The key runs the item
+
+- **WHEN** the configuration does not bind Command-C
+- **THEN** the item `복사` shows Command-C
+
+#### Scenario: The configuration takes a key
+
+- **WHEN** the configuration binds Command-C to an action of its own
+- **THEN** the item `복사` shows no key, and a click on it still copies
+
+#### Scenario: The configuration binds another key to copying
+
+- **WHEN** the configuration binds Command-Shift-C to a command that copies, and does not bind Command-C
+- **THEN** the item `복사` shows Command-C alone
+
+### Requirement: A menu item puts the default configuration in force
+
+The menu of the app holds the item `기본 설정 사용`, whatever the configuration in force is. It has a check mark while the app was told to use the default configuration. Choosing it puts the default configuration in force, and choosing it with its check mark puts that of the user in force again, as the spec `lisp` says.
+
+#### Scenario: The item is chosen
+
+- **WHEN** a configuration of the user is in force, and the user chooses `기본 설정 사용`
+- **THEN** the default configuration is in force, and the item has a check mark
+
+#### Scenario: The item is chosen again
+
+- **WHEN** the item has its check mark, and the user chooses it
+- **THEN** the configuration of the user is in force, and the item has no check mark
+
+#### Scenario: The app was started with the default configuration
+
+- **WHEN** the app was started with `--default-configuration`
+- **THEN** the item has a check mark
+
+### Requirement: A menu item opens the list of computers
+
+The menu of the app holds an item that opens the list of computers, whichever holder the window shows and also while it shows none. The item has no key. Its text and what the list holds are in the spec `remote`.
+
+#### Scenario: The window shows another device
+
+- **WHEN** the window shows 회사 맥, and the user chooses the item
+- **THEN** the list is open, and the window still shows 회사 맥
+
+#### Scenario: The window shows its own computer
+
+- **WHEN** the window shows the holder of its own computer, and the user opens the menu and chooses the item
+- **THEN** the item shows no key, the list is open, and the window still shows the same tabs
+
+#### Scenario: The window shows no holder
+
+- **WHEN** the window shows why it has no holder, and the user chooses the item
+- **THEN** the list is open
+
+### Requirement: A new build leaves the running app whole
+
+Putting a new build in place of an installed one changes no file that the running programs use. The new build is used from the next start.
+
+#### Scenario: An update while the app runs
+
+- **WHEN** a new build is installed while the app and the holder run
+- **THEN** both go on, and the next start of the app is the new build
+
+#### Scenario: The running app reads a file of its build after an update
+
+- **WHEN** a new build with another default configuration is installed while the app runs, and the user then chooses `기본 설정 사용`
+- **THEN** the default configuration of the build that runs is in force
+
+### Requirement: Permissions outlive a build
+
+The four programs of the bundle are signed with a certificate of our own, which no authority issued, the same from build to build, so that macOS does not ask again for a permission that the user gave.
+
+#### Scenario: The signatures of two builds
+
+- **WHEN** the signatures of the four programs are read in two builds
+- **THEN** the eight name the same certificate, whose issuer is its subject
+
+#### Scenario: The second build
+
+- **WHEN** the user allowed access to the Documents folder and to the microphone with one build, and the next build is installed and started
+- **THEN** macOS asks for neither again

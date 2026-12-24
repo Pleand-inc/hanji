@@ -1,0 +1,6 @@
+[package]
+name = "hanji-engine-rules"
+description = "The rules of the terminal engine over numbers and enums without fields, which are proven"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true

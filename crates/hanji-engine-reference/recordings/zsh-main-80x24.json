@@ -1,0 +1,8 @@
+{
+  "program": "zsh",
+  "version": "5.9",
+  "screen": "main",
+  "columns": 80,
+  "rows": 24,
+  "day": "2026-12-22"
+}

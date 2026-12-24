@@ -1,0 +1,19 @@
+{
+  "name": "hanji-bundle",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsrs --noEmit",
+    "test": "node --test \"*.test.ts\""
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "tsrs": "7.1.0-rc.1"
+  }
+}

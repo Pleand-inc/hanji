@@ -1,0 +1,24 @@
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::time::Instant;
+
+use hanji_protocol::versions::Versions;
+
+use super::limits::Limits;
+use crate::programs::Variables;
+
+#[derive(Debug)]
+pub struct Settings {
+    pub user: u32,
+    pub folder: PathBuf,
+    pub log: PathBuf,
+    pub helper: PathBuf,
+    pub environment: Variables,
+    pub caffeinate: PathBuf,
+    pub ps: PathBuf,
+    pub spoken: Versions,
+    pub limits: Limits,
+    pub clock: fn() -> Instant,
+    pub ends_with_its_input: bool,
+    pub words: Vec<OsString>,
+}

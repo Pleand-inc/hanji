@@ -1,0 +1,89 @@
+import type { BuildFacts } from "hanji-bundle/build-facts";
+import {
+  IDENTIFIER,
+  OLDEST_MACOS,
+  PROGRAM_OF_THE_WINDOW,
+} from "hanji-bundle/programs";
+
+export type Information = Record<string, string | boolean>;
+
+const REASONS_FOR_PERMISSIONS = {
+  NSMicrophoneUsageDescription:
+    "터미널에서 실행한 프로그램이 마이크를 사용하려고 해요",
+  NSCameraUsageDescription:
+    "터미널에서 실행한 프로그램이 카메라를 사용하려고 해요",
+  NSAppleEventsUsageDescription:
+    "터미널에서 실행한 프로그램이 다른 앱을 제어하려고 해요",
+  NSContactsUsageDescription:
+    "터미널에서 실행한 프로그램이 연락처를 사용하려고 해요",
+  NSCalendarsUsageDescription:
+    "터미널에서 실행한 프로그램이 캘린더를 사용하려고 해요",
+  NSCalendarsFullAccessUsageDescription:
+    "터미널에서 실행한 프로그램이 캘린더를 사용하려고 해요",
+  NSCalendarsWriteOnlyAccessUsageDescription:
+    "터미널에서 실행한 프로그램이 캘린더에 일정을 추가하려고 해요",
+  NSPhotoLibraryUsageDescription:
+    "터미널에서 실행한 프로그램이 사진을 사용하려고 해요",
+  NSPhotoLibraryAddUsageDescription:
+    "터미널에서 실행한 프로그램이 사진을 추가하려고 해요",
+  NSLocationUsageDescription:
+    "터미널에서 실행한 프로그램이 현재 위치를 사용하려고 해요",
+  NSLocationWhenInUseUsageDescription:
+    "터미널에서 실행한 프로그램이 현재 위치를 사용하려고 해요",
+  NSLocalNetworkUsageDescription:
+    "터미널에서 실행한 프로그램이 로컬 네트워크의 기기에 연결하려고 해요",
+  NSBluetoothAlwaysUsageDescription:
+    "터미널에서 실행한 프로그램이 Bluetooth를 사용하려고 해요",
+  NSSpeechRecognitionUsageDescription:
+    "터미널에서 실행한 프로그램이 음성 인식을 사용하려고 해요",
+} as const;
+
+export function informationOf({
+  version,
+  commit,
+}: Pick<BuildFacts, "version" | "commit">) {
+  return {
+    CFBundleInfoDictionaryVersion: "6.0",
+    CFBundlePackageType: "APPL",
+    CFBundleDevelopmentRegion: "ko",
+    CFBundleIdentifier: IDENTIFIER,
+    CFBundleName: "hanji",
+    CFBundleExecutable: PROGRAM_OF_THE_WINDOW,
+    CFBundleShortVersionString: version,
+    CFBundleVersion: version,
+    HanjiCommit: commit,
+    LSMinimumSystemVersion: OLDEST_MACOS,
+    NSPrincipalClass: "NSApplication",
+    NSHighResolutionCapable: true,
+    ...REASONS_FOR_PERMISSIONS,
+  } satisfies Information;
+}
+
+function escaped(text: string) {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function elementOf(value: string | boolean) {
+  if (typeof value === "string") {
+    return `<string>${escaped(value)}</string>` as const;
+  }
+  return value ? "<true/>" : "<false/>";
+}
+
+export function propertyListOf(information: Information) {
+  const entries = Object.entries(information).map(
+    ([key, value]) =>
+      `  <key>${escaped(key)}</key>\n  ${elementOf(value)}` as const,
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+${entries.join("\n")}
+</dict>
+</plist>
+` as const;
+}

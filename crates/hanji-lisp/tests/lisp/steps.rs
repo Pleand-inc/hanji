@@ -1,0 +1,194 @@
+use hanji_lisp::{Data, Kind, Limits, Purpose};
+
+use crate::host::{App, KIBIBYTE, load, read, with_command};
+
+const STEPS_OF_A_COMMAND: usize = 1_000_000;
+const STEPS_OF_A_PART: usize = 100_000;
+
+fn steps_with(app: &mut App, argument: Data) -> usize {
+    let ended = app.run_with("run", vec![argument]);
+    let spent = ended.spent.steps;
+    ended.result.unwrap();
+    spent
+}
+
+fn taking_an_argument(body: &str) -> App {
+    App::of(&format!("(define-command 'run (lambda (x) {body}))"))
+}
+
+#[test]
+fn a_command_that_calls_itself_without_end_ends_at_its_limit_of_steps() {
+    let mut app = App::of(
+        "(define (again) (again))
+         (define-command 'run again)
+         (define-command 'next (lambda () 1))",
+    );
+
+    let ended = app.run("run");
+
+    assert_eq!(ended.spent.steps, STEPS_OF_A_COMMAND);
+    let failure = ended.failure();
+    assert_eq!(failure.kind, Kind::LimitSteps);
+    assert!(failure.message.contains("1,000,000 steps"), "{failure}");
+    assert_eq!(app.run("next").shown(), "1");
+}
+
+#[test]
+fn a_part_that_calls_itself_without_end_ends_at_a_smaller_limit() {
+    let mut app = with_command("(define-part :window (lambda (view) (let f () (f))))", "1");
+
+    let ended = app.build(":window");
+
+    assert_eq!(ended.spent.steps, STEPS_OF_A_PART);
+    let failure = ended.failure();
+    assert_eq!(failure.kind, Kind::LimitSteps);
+    assert!(failure.message.contains("100,000 steps"), "{failure}");
+}
+
+#[test]
+fn a_file_that_calls_a_function_without_end_ends_at_the_limit_of_loading() {
+    let loading = read(&[("init.scm", "(define (f) (f)) (f)")]).unwrap();
+
+    let loaded = load(loading, crate::host::Host::default());
+
+    assert_eq!(loaded.ended.spent.steps, STEPS_OF_A_COMMAND);
+    assert!(loaded.configuration.is_none());
+    let failure = loaded.ended.failure();
+    assert_eq!(failure.kind, Kind::LimitSteps);
+    assert!(failure.message.contains("1,000,000 steps"), "{failure}");
+}
+
+#[test]
+fn each_form_that_is_evaluated_counts_one_step() {
+    let steps_of = |count: usize| {
+        let body = "1 ".repeat(count);
+        let mut app = with_command(&format!("(define (f) {body})"), "(f)");
+        app.run("run").spent.steps
+    };
+
+    assert_eq!(steps_of(1_000) - steps_of(500), 500);
+}
+
+#[test]
+fn a_call_counts_a_step_beside_its_parts() {
+    let steps_of = |body: &str| with_command("", body).run("run").spent.steps;
+
+    assert_eq!(steps_of("(not 1)") - steps_of("1"), 3);
+}
+
+#[test]
+fn a_long_text_that_is_read_counts_a_step_for_each_64_bytes() {
+    let mut app = taking_an_argument("(string-length x)");
+    let base = steps_with(&mut app, Data::Text(String::new()));
+
+    let long = "a".repeat(64 * KIBIBYTE);
+    let read_twice = steps_with(&mut app, Data::Text(long.clone())) - base;
+    let mut other = taking_an_argument("1");
+    let given = steps_with(&mut other, Data::Text(long))
+        - steps_with(&mut other, Data::Text(String::new()));
+
+    assert_eq!(given, 1_024);
+    assert_eq!(read_twice - given, 1_024);
+}
+
+#[test]
+fn a_long_text_that_is_made_counts_a_step_for_each_64_bytes() {
+    let mut app = App::of(&format!(
+        "(define long \"{}\") (define short \"\")
+         (define-command 'run (lambda () (string-append long long)))
+         (define-command 'short (lambda () (string-append short short)))",
+        "a".repeat(32 * KIBIBYTE)
+    ));
+
+    let long = app.run("run").spent.steps;
+    let short = app.run("short").spent.steps;
+
+    assert_eq!(long - short, 1_024);
+}
+
+#[test]
+fn a_table_that_is_read_counts_a_step_for_each_name() {
+    let entries: Vec<_> = (0..1_000).map(|index| format!(" :n{index} 1")).collect();
+    let mut app = App::of(&format!(
+        "(define long (table{})) (define short (table))
+         (define-command 'run (lambda () (keys long)))
+         (define-command 'short (lambda () (keys short)))",
+        entries.concat()
+    ));
+
+    let long = app.run("run").spent.steps;
+    let short = app.run("short").spent.steps;
+
+    assert_eq!(long - short, 1_000);
+}
+
+#[test]
+fn a_list_that_is_read_counts_a_step_for_each_element() {
+    let calls = [
+        "(length x)",
+        "(reverse x)",
+        "(list? x)",
+        "(append x '())",
+        "(apply list x)",
+        "(memq 'a x)",
+        "(member 'a x)",
+        "(assq 'a (map list x))",
+        "(for-each abs x)",
+        "(equal? x x)",
+        "(list-tail x 100)",
+        "(sort x <)",
+    ];
+    for call in calls {
+        let mut app = App::of(&format!(
+            "(define long (iota 1000)) (define short (iota 100))
+             (define (f x) {call})
+             (define-command 'run (lambda () (f long)))
+             (define-command 'short (lambda () (f short)))",
+        ));
+
+        let long = app.run("run");
+        let short = app.run("short");
+        let more = long.spent.steps - short.spent.steps;
+        long.result.unwrap();
+        short.result.unwrap();
+
+        let least = if call.starts_with("(list-tail") {
+            0
+        } else {
+            900
+        };
+        assert!(more >= least, "{call} counts {more} steps more");
+        assert!(more < 100_000, "{call} counts {more} steps more");
+    }
+}
+
+#[test]
+fn one_call_with_more_work_than_the_limit_ends_inside_it() {
+    let mut app = with_command(
+        "(define one (iota 200000)) (define another (iota 200000))
+         (define-part :window (lambda (view) (equal? one another)))",
+        "(equal? one another)",
+    );
+
+    let ended = app.build(":window");
+
+    assert!(ended.spent.steps <= STEPS_OF_A_PART);
+    assert_eq!(ended.failure().kind, Kind::LimitSteps);
+    assert_eq!(app.run("run").shown(), "#t");
+}
+
+#[test]
+fn an_evaluation_ends_with_the_last_step_of_its_limit() {
+    let mut app = with_command("", "(not 1)");
+    let steps = app.run("run").spent.steps;
+    let within = |steps: usize| Limits {
+        steps,
+        ..Limits::of(Purpose::Running)
+    };
+
+    assert_eq!(app.run_within("run", within(steps)).shown(), "#f");
+    assert_eq!(
+        app.run_within("run", within(steps - 1)).failure().kind,
+        Kind::LimitSteps
+    );
+}

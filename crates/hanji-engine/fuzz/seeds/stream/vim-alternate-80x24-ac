@@ -1,0 +1,29 @@
+, [m[32mCopy[m[35m, [m[32mPartialEq[m[35m, [m[32mEq[m[35m, [m[32mDebug[m[35m)][m
+[38;5;130mpub[m [38;5;130mstruct[m [36mEraser[m {[4;20H[K[5;5H[38;5;130mpub[m count: [32mu32[m,[5;20H[K[6;5H[38;5;130mpub[m price: [32mu32[m,
+
+
+[38;5;130mimpl[m Eraser {[9;14H[K[10;1H    [38;5;130mpub[m [32mconst[m LABEL: [32m&[m[35m'static[m [32mstr[m [38;5;130m=[m [31m"지우개"[m;[11;5H[K[12;9H[38;5;130mfn[m [36m[103mtotal[m([32m&[m[31mself[m) [38;5;130m->[m [32mu32[m {
+ [7C[31mself[m.count.[36msaturating_mul[m([31mself[m.price).[36msaturating_add[m([31m100[m)
+    }[15;1H[K[16;9H[38;5;130mfn[m [36mline[m([32m&[m[31mself[m) [38;5;130m->[m [32mString[m {[16;35H[K[17;9H[35mformat![m([31m"{:>4} x {:<8} = {:>9}"[m, [31mself[m.count, [32mSelf[m[35m::[mLABEL, [31mself[m.[36m[103mtotal[m())
+    }[18;6H[K[19;1H}[19;9H[K[20;5H[K[21;1H[35m#[derive([m[32mClone[m[35m, [m[32mCopy[m[35m, [m[32mPartialEq[m[35m, [m[32mEq[m[35m, [m[32mDebug[m[35m)][m
+[38;5;130mpub[m [38;5;130mstruct[m [36mFern[m {[22;18H[K[23;5H[38;5;130mpub[m count: [32mu32[m,[23;20H[K[12;12H[?25h[?25l[24;1H[17;72H[?25h[?25l[24;1H?[12;12H[?25h[?25l[24;1H[1;23r[1;1H[2L[1;24r[1;9H[35mformat![m([31m"{:>4} x {:<8} = {:>9}"[m, [31mself[m.count, [32mSelf[m[35m::[mLABEL, [31mself[m.[36m[103mtotal[m())
+    }[24;1H[K[1;72H[?25h[?25l[24;1H/[?25h주전자[?25l[1;72H[36mtotal[6;12HKettle[m[11;6HKettle[12;38H[31m[103m주전자[m[14;12H[36mtotal[m[15;62H[31m25[m[19;72H[36mtotal[12;38H[?25h[?25l[1;23r[m[1;1H[16M[1;24r[8;1H[38;5;130mpub[m [38;5;130mstruct[m [36mLantern[m {
+    [38;5;130mpub[m count: [32mu32[m,
+    [38;5;130mpub[m price: [32mu32[m,
+}
+
+[38;5;130mimpl[m Lantern {
+    [38;5;130mpub[m [32mconst[m LABEL: [32m&[m[35m'static[m [32mstr[m [38;5;130m=[m [31m"등불"[m;[16;5H[38;5;130mpub[m [38;5;130mfn[m [36mtotal[m([32m&[m[31mself[m) [38;5;130m->[m [32mu32[m {[17;9H[31mself[m.count.[36msaturating_mul[m([31mself[m.price).[36msaturating_add[m([31m275[m)
+    }[20;5H[38;5;130mpub[m [38;5;130mfn[m [36mline[m([32m&[m[31mself[m) [38;5;130m->[m [32mString[m {[21;9H[35mformat![m([31m"{:>4} x {:<8} = {:>9}"[m, [31mself[m.count, [32mSelf[m[35m::[mLABEL, [31mself[m.[36mtotal[m())
+    }
+}[24;1H[K[23;1H[?25h[?25l[1;5H[38;5;130mpub[m [38;5;130mfn[m [36mtotal[m([32m&[m[31mself[m) [38;5;130m->[m [32mu32[m {
+        [31mself[m.count.[36msaturating_mul[m([31mself[m.price).[36msaturating_add[m([31m225[m)
+    }[3;9H[K[4;5H[K[5;1H    [38;5;130mpub[m [38;5;130mfn[m [36mline[m([32m&[m[31mself[m) [38;5;130m->[m [32mString[m {[6;9H[35mformat![m([31m"{:>4} x {:<8} = {:>9}"[m, [31mself[m.count, [32mSelf[m[35m::[mLABEL, [31mself[m.[36mtotal[m())
+    }[7;6H[K[8;1H}[8;2H[K[9;5H[K[10;1H[35m#[derive([m[32mClone[m[35m, [m[32mCopy[m[35m, [m[32mPartialEq[m[35m, [m[32mEq[m[35m, [m[32mDebug[m[35m)][m
+[38;5;130mpub[m [38;5;130mstruct[m [36mKettle[m {
+    [38;5;130mpub[m count: [32mu32[m,
+    [38;5;130mpub[m price: [32mu32[m,
+}[14;5H[K[16;1H[38;5;130mimpl[m Kettle {[16;14H[K[17;5H[38;5;130mpub[m [32mconst[m LABEL: [32m&[m[35m'static[m [32mstr[m [38;5;130m=[m [31m"[m[31m[103m주전자[m[31m"[m;[17;46H[K[18;5H[K[19;5H[38;5;130mpub[m [38;5;130mfn[m [36mtotal[m([32m&[m[31mself[m) [38;5;130m->[m [32mu32[m {
+        [31mself[m.count.[36msaturating_mul[m([31mself[m.price).[36msaturating_add[m([31m250[m)
+    }[21;9H[K[22;5H[K[23;1H    [38;5;130mpub[m [38;5;130mfn[m [36mline[m([32m&[m[31mself[m) [38;5;130m->[m [32mString[m {    [?25h[?25l[1;1H[35m#[derive([m[32mClone[m[35m, [m[32mCopy[m[35m, [m[32mPartialEq[m[35m, [m[32mEq[m[35m, [m[32mDebug[m[35m)][m
+[38;5;130mpub[m [38;5;130mstruct[m [36mApple[m

@@ -1,0 +1,26 @@
+{
+  "name": "hanji-relay",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts",
+    "./tests/*": "./tests/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsrs --noEmit && tsrs --noEmit --project tsconfig.node.json",
+    "test": "vitest run",
+    "dev": "wrangler dev"
+  },
+  "dependencies": {
+    "code-checks": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@cloudflare/workers-types": "5.20261216.1",
+    "@types/node": "26.6.11",
+    "tsrs": "7.1.0-rc.1",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
+  }
+}

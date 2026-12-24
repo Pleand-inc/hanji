@@ -1,0 +1,276 @@
+[1m[7m%[27m[1m[0m                                                                                [0m[27m[24m[J% [K[?2004hlls -G[?2004l
+주문서.txt                [31mcount.sh[39;49m[0m                  example.toml
+가격표.txt                example.rs                [34morders[39;49m[0m
+[1m[7m%[27m[1m[0m                                                                                [0m[27m[24m[J% [K[?2004hccat example.
+[Jexample.rs    example.toml[A[0m[27m[24m[2Ccat example.[Ktoml[1m [0m[0m [?2004l
+[J[shop]
+name = "가게"
+open = true
+[1m[7m%[27m[1m[0m                                                                                [0m[27m[24m[J% [K[?2004hccat 가격표.txt[1m [0m[0m [?2004l
+사과 1,200
+보리 3,400
+합계 4,600
+[1m[7m%[27m[1m[0m                                                                                [0m[27m[24m[J% [K[?2004hccat 주문서.txt[1m [0m[0m [?2004l
+양초 2
+북 1
+합계 3
+[1m[7m%[27m[1m[0m                                                                                [0m[27m[24m[J% [K[?2004hccat 
+[Jcount.sh*     example.toml  가격표.txt    
+example.rs    orders/       주문서.txt    [A[A[0m[27m[24m[2Ccat[K[1Ccount.sh[8Dexample.rstoml[?2004l
+[J[1m[7m%[27m[1m[0m                                                                                [0m[27m[24m[J% [K[?2004hlls -G orders/
+[Jfirst.txt   second.txt[A[0m[27m[24m[2Cls -G orders/[Kfirst.txt[?2004l
+[Jorders/first.txt
+[1m[7m%[27m[1m[0m                                                                                [0m[27m[24m[J% [K[?2004hccat example.rs[?2004l
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Apple {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Apple {
+    pub const LABEL: &'static str = "사과";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(0)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Barley {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Barley {
+    pub const LABEL: &'static str = "보리";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(25)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Candle {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Candle {
+    pub const LABEL: &'static str = "양초";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(50)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Drum {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Drum {
+    pub const LABEL: &'static str = "북";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(75)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Eraser {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Eraser {
+    pub const LABEL: &'static str = "지우개";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(100)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Fern {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Fern {
+    pub const LABEL: &'static str = "고사리";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(125)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Guitar {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Guitar {
+    pub const LABEL: &'static str = "기타";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(150)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Hammer {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Hammer {
+    pub const LABEL: &'static str = "망치";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(175)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Inkwell {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Inkwell {
+    pub const LABEL: &'static str = "잉크병";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(200)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Jar {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Jar {
+    pub const LABEL: &'static str = "항아리";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(225)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Kettle {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Kettle {
+    pub const LABEL: &'static str = "주전자";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(250)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Lantern {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Lantern {
+    pub const LABEL: &'static str = "등불";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(275)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+[1m[7m%[27m[1m[0m                                                                                [0m[27m[24m[J% [K[?2004hggrep --color=always -n price example.rs[?2004l
+4:    pub [01;31m[Kprice[m[K: u32,
+11:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(0)
+22:    pub [01;31m[Kprice[m[K: u32,
+29:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(25)
+40:    pub [01;31m[Kprice[m[K: u32,
+47:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(50)
+58:    pub [01;31m[Kprice[m[K: u32,
+65:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(75)
+76:    pub [01;31m[Kprice[m[K: u32,
+83:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(100)
+94:    pub [01;31m[Kprice[m[K: u32,
+101:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(125)
+112:    pub [01;31m[Kprice[m[K: u32,
+119:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(150)
+130:    pub [01;31m[Kprice[m[K: u32,
+137:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(175)
+148:    pub [01;31m[Kprice[m[K: u32,
+155:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(200)
+166:    pub [01;31m[Kprice[m[K: u32,
+173:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(225)
+184:    pub [01;31m[Kprice[m[K: u32,
+191:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(250)
+202:    pub [01;31m[Kprice[m[K: u32,
+209:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(275)
+[1m[7m%[27m[1m[0m                                                                                [0m[27m[24m[J% [K[?2004hggrep --color=always -rn 합계 .[?2004l
+./가격표.txt:3:[01;31m[K합계[m[K 4,600
+./orders/first.txt:2:[01;31m[K합계[m[K 1
+./orders/second.txt:2:[01;31m[K합계[m[K 4
+./주문서.txt:3:[01;31m[K합계[m[K 3
+[1m[7m%[27m[1m[0m                                                                                [0m[27m[24m[J% [K[?2004hlls -1G[?2004l
+주문서.txt
+가격표.txt
+[31mcount.sh[39;49m[0m
+example.rs
+example.toml
+[34morders[39;49m[0m
+[1m[7m%[27m[1m[0m                                                                                [0m[27m[24m[J% [K[?2004heexit[?2004l

@@ -1,0 +1,60 @@
+[package]
+name = "hanji-app-fuzz"
+description = "Fuzz targets of the app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+hanji-app = { path = ".." }
+hanji-lisp = { path = "../../hanji-lisp" }
+hanji-lisp-rules = { path = "../../hanji-lisp-rules" }
+hanji-protocol = { path = "../../hanji-protocol" }
+libfuzzer-sys = "0.4.13"
+
+[[bin]]
+name = "read"
+path = "fuzz_targets/read.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "evaluate"
+path = "fuzz_targets/evaluate.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "message"
+path = "fuzz_targets/message.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "paste"
+path = "fuzz_targets/paste.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "address"
+path = "fuzz_targets/address.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "opening"
+path = "fuzz_targets/opening.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

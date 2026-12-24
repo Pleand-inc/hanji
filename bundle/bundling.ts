@@ -1,0 +1,60 @@
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { join } from "node:path";
+
+import { type BuildFacts, factsOfTheBuild } from "hanji-bundle/build-facts";
+import {
+  commandsThatVerify,
+  refuseProgramsOfAnotherBuild,
+} from "hanji-bundle/checks";
+import type { Start } from "hanji-bundle/command";
+import { buildThePrograms, builtFileOf } from "hanji-bundle/compiling";
+import { informationOf } from "hanji-bundle/information";
+import { assemble, NAME_OF_THE_BUNDLE, putInPlace } from "hanji-bundle/layout";
+import {
+  certificateThatSigned,
+  commandsThatSign,
+  identityThatSigns,
+} from "hanji-bundle/signing";
+
+export type Order = { repository: string; into: string };
+
+function signAndCheck(bundle: string, identity: string, start: Start) {
+  for (const command of [
+    ...commandsThatSign(bundle, identity),
+    ...commandsThatVerify(bundle),
+  ]) {
+    start(command);
+  }
+}
+
+function assembleFrom(facts: BuildFacts, bundle: string) {
+  assemble(bundle, {
+    builtFileOf: (program) => builtFileOf(program, facts.target),
+    information: informationOf(facts),
+  });
+}
+
+export function makeTheBundle({ repository, into }: Order, start: Start) {
+  const identity = identityThatSigns(start);
+  const facts = factsOfTheBuild(repository, start);
+  buildThePrograms(repository, facts, start);
+  mkdirSync(into, { recursive: true });
+  const scratch = mkdtempSync(join(into, ".hanji-bundle-"));
+  try {
+    const finished = join(scratch, NAME_OF_THE_BUNDLE);
+    assembleFrom(facts, finished);
+    signAndCheck(finished, identity, start);
+    refuseProgramsOfAnotherBuild(finished, facts, start);
+    const { fingerprint256 } = certificateThatSigned(finished, scratch, start);
+    const place = join(into, NAME_OF_THE_BUNDLE);
+    putInPlace(finished, place, join(scratch, "replaced.app"));
+    return {
+      place,
+      version: facts.version,
+      commit: facts.commit,
+      certificate: fingerprint256,
+    };
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}

@@ -1,0 +1,12 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["spec-units", "code-checks"]
+
+[profile.dev.package.hanji-engine]
+opt-level = 1
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false

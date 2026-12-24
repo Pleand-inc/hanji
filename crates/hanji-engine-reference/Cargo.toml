@@ -1,0 +1,37 @@
+[package]
+name = "hanji-engine-reference"
+description = "Compares the engine with libghostty-vt 1.1.0, in its screens, its speed and its memory"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+default = ["reference"]
+reference = ["dep:libghostty-vt"]
+
+[[bin]]
+name = "speed"
+required-features = ["reference"]
+
+[[bin]]
+name = "memory"
+required-features = ["reference"]
+
+[[bin]]
+name = "state"
+required-features = ["reference"]
+
+[dependencies]
+hanji-engine = { path = "../hanji-engine" }
+hanji-engine-rules = { path = "../hanji-engine-rules" }
+nix = { version = "0.32.0", features = ["term"] }
+rustix = { version = "1.1.7", features = ["event", "fs", "process", "stdio", "termios", "time"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libghostty-vt = { git = "https://github.com/Uzaaft/libghostty-rs", rev = "2ebb50de3415da4fe3c473f3a10951347a268c87", default-features = false, optional = true }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+hanji-app = { path = "../hanji-app" }
+hanji-protocol = { path = "../hanji-protocol" }
