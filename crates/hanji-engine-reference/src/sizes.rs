@@ -2,9 +2,7 @@ use hanji_engine::terminal::{Color, Kind, Look, Place, Row, ScreenInUse, Size, S
 use libghostty_vt::screen::RowSemanticPrompt;
 
 use crate::allowed::FIRST_PLACE;
-use crate::engine_side::{
-    cells_of_the_line_before_the_cursor, ends_softly, rows_of, rows_with_the_history_of,
-};
+use crate::engine_side::{CursorInItsLine, ends_softly, rows_of, rows_with_the_history_of};
 use crate::failure::Failure;
 use crate::moment::{MarkedPrompt, Moment, Standing, Writer};
 use crate::reference_side::Reference;
@@ -255,11 +253,13 @@ pub fn place_the_rows_as_the_engine_does(
         reference.take(format!("\x1B[{};{end}r", first + 1).as_bytes());
     }
     let stays_in_its_row = came_from_the_alternate_screen && there.cursor.row == row_of_the_cursor;
-    let had_left_the_screen = there.cursor == FIRST_PLACE && matches!(way, Way::Down(_));
-    let place = if stays_in_its_row || had_left_the_screen && row_of_the_cursor == 0 {
-        there.cursor
-    } else if had_left_the_screen && stands_at_the_same_character(engine, moment) {
+    let had_left_the_screen = matches!(way, Way::Down(_))
+        && is_the_place_of_a_cursor_whose_row_left(there.cursor, moment);
+    let is_brought_back = had_left_the_screen && stands_at_the_same_cell(engine, moment);
+    let place = if is_brought_back {
         engine.cursor()
+    } else if stays_in_its_row || had_left_the_screen && row_of_the_cursor == 0 {
+        there.cursor
     } else {
         Place {
             row: way.row_after(there.cursor.row).unwrap_or(0),
@@ -267,20 +267,25 @@ pub fn place_the_rows_as_the_engine_does(
         }
     };
     reference.take(format!("{}\x1B[{}m", to_the_place(place), moment.look_in_use).as_bytes());
-    if there.is_a_wrap_pending {
+    if there.is_a_wrap_pending || is_brought_back && engine.is_a_wrap_pending() {
         let written = character_written_again(reference, moment, place)?;
         reference.take(written.as_bytes());
     }
     Ok(true)
 }
 
-fn stands_at_the_same_character(engine: &Terminal, moment: &Moment) -> bool {
-    let character = moment.before.under_the_cursor.filter(|cell| {
-        cell.kind != Kind::Empty
-            || moment.cells_of_the_line_before_the_size
-                == cells_of_the_line_before_the_cursor(engine)
-    });
-    moment.step().is_none() && character.is_some() && character == engine.cell(engine.cursor())
+fn is_the_place_of_a_cursor_whose_row_left(place: Place, moment: &Moment) -> bool {
+    let behind_the_pending_wrap = Place { row: 0, column: 1 };
+    let was_a_wrap_pending = moment
+        .cursor_before_the_size
+        .is_some_and(|cursor| cursor.is_a_wrap_pending);
+    place == FIRST_PLACE || was_a_wrap_pending && place == behind_the_pending_wrap
+}
+
+fn stands_at_the_same_cell(engine: &Terminal, moment: &Moment) -> bool {
+    moment
+        .cursor_before_the_size
+        .is_some_and(|before| before.stands_at_the_cell_of(CursorInItsLine::of(engine)))
 }
 
 pub fn shows_other_rows(
@@ -347,16 +352,33 @@ pub fn differs_in_rows_with_a_background(
     let has_no_text = more.is_empty();
     Ok(holds_a_background
         && (holds_the_same_text && stands_in_other_rows
-            || has_no_text && lets_the_row_of_the_cursor_leave(engine, reference)?))
+            || has_no_text && lets_the_row_of_the_cursor_leave(engine, reference, moment)?))
 }
 
 fn lets_the_row_of_the_cursor_leave(
     engine: &Terminal,
     reference: &Reference,
+    moment: &Moment,
 ) -> Result<bool, Failure> {
-    Ok(engine.cursor() != FIRST_PLACE
-        && reference.cursor()? == FIRST_PLACE
+    let there = reference.cursor()?;
+    Ok(engine.cursor() != there
+        && is_the_place_of_a_cursor_whose_row_left(there, moment)
         && reference.count_of_rows_of_the_history()? > engine.count_of_rows_of_the_history())
+}
+
+pub fn lets_the_empty_rows_of_the_engine_leave(
+    engine: &Terminal,
+    reference: &Reference,
+    moment: &Moment,
+) -> Result<bool, Failure> {
+    let first = engine.count_of_rows_of_the_history();
+    let here = rows_of(engine);
+    let mut there = screen_with_the_history_of(reference)?;
+    moment.stand_ins.show_what_they_stand_for(&mut there);
+    let from_there = there.rows.iter().skip(first).take(here.len());
+    Ok(!here.iter().any(|row| has_text(row))
+        && shows_other_rows(engine, reference, moment)?
+        && from_there.eq(&here))
 }
 
 fn has_text(row: &[ShownCell]) -> bool {
@@ -414,20 +436,39 @@ pub fn shows_a_gap_whose_look_the_engine_alone_has(
     {
         return Ok(false);
     }
-    let here = lines_of(rows_with_the_history_of(engine)?, rows_that_go_on(engine)?);
     let mut there = screen_with_the_history_of(reference)?;
     moment.stand_ins.show_what_they_stand_for(&mut there);
     let go_on = (0..reference.count_of_rows_of_the_history()?)
         .map(|row| reference.row_of_the_history_goes_on(row))
         .chain((0..engine.size().rows).map(|row| reference.row_goes_on(row)))
         .collect::<Result<Vec<_>, _>>()?;
-    let there = lines_of(there.rows, go_on);
-    Ok(here != there
+    Ok(are_the_same_beside_the_looks_of_gaps(
+        &lines_of(rows_with_the_history_of(engine)?, rows_that_go_on(engine)?),
+        &lines_of(there.rows, go_on),
+    ))
+}
+
+pub fn shows_a_row_with_a_gap_whose_look_the_engine_alone_has(
+    engine: &Terminal,
+    reference: &Reference,
+    moment: &Moment,
+) -> Result<bool, Failure> {
+    let mut there = reference.screen()?;
+    moment.stand_ins.show_what_they_stand_for(&mut there);
+    Ok(engine.screen_in_use() == ScreenInUse::Main
+        && are_the_same_beside_the_looks_of_gaps(&rows_of(engine), &there.rows))
+}
+
+fn are_the_same_beside_the_looks_of_gaps(
+    here: &[Vec<ShownCell>],
+    there: &[Vec<ShownCell>],
+) -> bool {
+    here != there
         && here.len() == there.len()
         && here
             .iter()
-            .zip(&there)
-            .all(|(here, there)| is_the_same_beside_the_looks_of_gaps(here, there)))
+            .zip(there)
+            .all(|(here, there)| is_the_same_beside_the_looks_of_gaps(here, there))
 }
 
 fn rows_that_go_on(engine: &Terminal) -> Result<Vec<bool>, Failure> {
@@ -645,9 +686,22 @@ pub fn character_written_again(
         place.column = place.column.saturating_sub(1);
         cell = reference.cell_at(place)?;
     }
-    if cell.kind == Kind::Empty {
+    if cell.kind == Kind::Empty && moment.after.screen == ScreenInUse::Alternate {
+        let empty = moment.stand_ins.stand_in_for(&Character {
+            text: String::new(),
+            kind: Kind::Empty,
+        });
         return Ok(format!(
-            "{SWITCH_TO_THE_ALTERNATE_SCREEN}{}x{SWITCH_TO_THE_MAIN_SCREEN}\x1B[{}m",
+            "{}{}{NEXT_CHARACTER_IN_THE_SET_OF_LETTERS}{empty}\x1B[{}m",
+            to_the_place(place),
+            look_as_a_sequence(cell.look),
+            moment.look_in_use
+        ));
+    }
+    if cell.kind == Kind::Empty {
+        let rows_up_to_it = place.row + 1;
+        return Ok(format!(
+            "{SWITCH_TO_THE_ALTERNATE_SCREEN}{}x\x1B[m\x1B[{rows_up_to_it}S{SWITCH_TO_THE_MAIN_SCREEN}\x1B[{}m",
             to_the_place(place),
             moment.look_in_use
         ));
@@ -685,9 +739,11 @@ pub fn keep_the_column_of_a_cursor_whose_row_left(
 #[cfg(test)]
 mod tests {
     use super::{
-        has_another_count_of_empty_rows_in_the_history, lets_the_row_of_the_cursor_leave,
-        shows_a_gap_whose_look_the_engine_alone_has, stands_at_the_same_character,
+        has_another_count_of_empty_rows_in_the_history, lets_the_empty_rows_of_the_engine_leave,
+        lets_the_row_of_the_cursor_leave, shows_a_gap_whose_look_the_engine_alone_has,
+        shows_a_row_with_a_gap_whose_look_the_engine_alone_has, stands_at_the_same_cell,
     };
+    use crate::engine_side::CursorInItsLine;
     use crate::moment::Moment;
     use crate::reference_side::Reference;
     use hanji_engine::terminal::{Size, Terminal};
@@ -713,10 +769,10 @@ mod tests {
     fn an_empty_cell_is_the_same_when_as_many_cells_stand_before_it() {
         let mut engine = engine_after(b"\x1B[1;3H");
         let mut moment = Moment::at_the_start_of(&engine).unwrap();
-        moment.cells_of_the_line_before_the_size = 2;
-        assert!(stands_at_the_same_character(&engine, &moment));
+        moment.cursor_before_the_size = Some(CursorInItsLine::of(&engine));
+        assert!(stands_at_the_same_cell(&engine, &moment));
         engine.take(b"\x1B[1;2H");
-        assert!(!stands_at_the_same_character(&engine, &moment));
+        assert!(!stands_at_the_same_cell(&engine, &moment));
     }
 
     #[test]
@@ -767,8 +823,58 @@ mod tests {
     }
 
     #[test]
+    fn empty_rows_left_where_the_history_and_the_screen_hold_them_together() {
+        let two_red_rows = "\x1B[41m\x1B[J\x1B[2;1H";
+        for (output, output_of_the_reference, left) in [
+            (
+                "\x1B[41m\x1B[J",
+                [two_red_rows, "\x1B[44m\n"].concat(),
+                true,
+            ),
+            ("\x1B[41m\x1B[J", [two_red_rows, "\n"].concat(), false),
+            (
+                "\x1B[44m\x1B[J",
+                [two_red_rows, "\x1B[42m\n"].concat(),
+                false,
+            ),
+            ("a", "a\r\n\x1B[44m\n".to_owned(), false),
+        ] {
+            let engine = engine_after(output.as_bytes());
+            let reference = reference_after(output_of_the_reference.as_bytes());
+            let moment = Moment::at_the_start_of(&engine).unwrap();
+            assert_eq!(
+                lets_the_empty_rows_of_the_engine_leave(&engine, &reference, &moment).unwrap(),
+                left,
+                "{output:?} {output_of_the_reference:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_row_with_a_gap_is_shown_on_the_main_screen_alone() {
+        for (output, output_of_the_reference, is_shown) in [
+            ("ab\x1B[44m\x1B[X", "ab", true),
+            ("ab", "ab", false),
+            ("\x1B[?47hab\x1B[44m\x1B[X", "\x1B[?47hab", false),
+        ] {
+            let engine = engine_after(output.as_bytes());
+            let reference = reference_after(output_of_the_reference.as_bytes());
+            let moment = Moment::at_the_start_of(&engine).unwrap();
+            assert_eq!(
+                shows_a_row_with_a_gap_whose_look_the_engine_alone_has(
+                    &engine, &reference, &moment
+                )
+                .unwrap(),
+                is_shown,
+                "{output:?} {output_of_the_reference:?}"
+            );
+        }
+    }
+
+    #[test]
     fn a_cursor_whose_row_left_stands_in_the_first_place() {
         let engine = engine_after(b"\x1B[2;1H");
+        let moment = Moment::at_the_start_of(&engine).unwrap();
         for (output, left) in [
             ("\n\n\n\x1B[1;1H", true),
             ("\n\n\n\x1B[1;2H", false),
@@ -776,7 +882,7 @@ mod tests {
         ] {
             let reference = reference_after(output.as_bytes());
             assert_eq!(
-                lets_the_row_of_the_cursor_leave(&engine, &reference).unwrap(),
+                lets_the_row_of_the_cursor_leave(&engine, &reference, &moment).unwrap(),
                 left
             );
         }

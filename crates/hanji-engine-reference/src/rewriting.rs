@@ -2,7 +2,7 @@ use hanji_engine::terminal::{
     Attribute, Color, Kind, Look, Place, ReadCell, ScreenInUse, Underline,
 };
 
-use crate::moment::{Moment, Standing, Writer};
+use crate::moment::{EndOfARow, Moment, Standing, Writer};
 use crate::stand_ins::Character;
 
 pub const NEXT_CHARACTER_IN_THE_SET_OF_LETTERS: &str = "\x1BN";
@@ -91,7 +91,8 @@ pub fn empty_cell_behind_a_character(moment: &mut Moment, look: Look) -> String 
         ]
         .concat();
     }
-    let cell = if has_only_a_background(look) && !moment.after.is_in_a_row_that_goes_on {
+    let ends_its_line = moment.after.end_of_its_row == EndOfARow::OfItsLine;
+    let cell = if has_only_a_background(look) && ends_its_line {
         ONE_CELL_ERASED.to_owned()
     } else {
         let empty = moment.stand_ins.stand_in_for(&Character {
@@ -108,7 +109,12 @@ pub fn wrap_made_pending_again(moment: &mut Moment, standing: &Standing) -> Stri
         return String::new();
     }
     let Some(cell) = standing.before_the_cursor else {
-        return wrap_pending_on_an_empty_cell(moment, standing);
+        let stays_in_a_gap = moment.after.end_of_its_row == EndOfARow::GoesOnBehindAGap;
+        return if stays_in_a_gap && can_be_made_pending_beside_the_cell(standing) {
+            wrap_made_pending_beside_the_cell(moment, standing)
+        } else {
+            wrap_pending_on_an_empty_cell(moment, standing)
+        };
     };
     let back = if standing.wide_character_before_the_cursor() {
         "\x08"
@@ -119,20 +125,27 @@ pub fn wrap_made_pending_again(moment: &mut Moment, standing: &Standing) -> Stri
     format!("{back}{written}\x1B[{}m", moment.look_in_use)
 }
 
-fn wrap_pending_on_an_empty_cell(moment: &mut Moment, standing: &Standing) -> String {
+fn can_be_made_pending_beside_the_cell(standing: &Standing) -> bool {
+    standing.screen == ScreenInUse::Main && standing.margins_hold_every_row()
+}
+
+fn wrap_made_pending_beside_the_cell(moment: &mut Moment, standing: &Standing) -> String {
+    moment.trail.last_writer_to_the_reference = Writer::Comparison;
+    format!(
+        "\x1B[?47hx\x1B[m\x1B[{}S\x1B[?47l\x1B[{}m",
+        standing.size.rows, moment.look_in_use
+    )
+}
+
+pub fn wrap_pending_on_an_empty_cell(moment: &mut Moment, standing: &Standing) -> String {
     moment.trail.last_writer_to_the_reference = Writer::Comparison;
     let look_in_use = moment.look_in_use.clone();
     let cell = standing.under_the_cursor;
     let look = cell.map_or_else(String::new, |cell| look_as_a_sequence(cell.look));
     let is_as_an_erasure_leaves_it = cell.is_none_or(|cell| has_only_a_background(cell.look));
-    if standing.screen == ScreenInUse::Main
-        && standing.margins_hold_every_row()
-        && is_as_an_erasure_leaves_it
-    {
-        let rows = standing.size.rows;
-        return format!(
-            "{look}{ONE_CELL_ERASED}\x1B[?47hx\x1B[m\x1B[{rows}S\x1B[?47l\x1B[{look_in_use}m"
-        );
+    if can_be_made_pending_beside_the_cell(standing) && is_as_an_erasure_leaves_it {
+        let pending = wrap_made_pending_beside_the_cell(moment, standing);
+        return [&look, ONE_CELL_ERASED, &pending].concat();
     }
     let empty = moment.stand_ins.stand_in_for(&Character {
         text: String::new(),
@@ -148,7 +161,8 @@ pub fn to_the_place(place: Place) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::look_as_a_sequence;
+    use super::{look_as_a_sequence, wrap_made_pending_again};
+    use crate::moment::{EndOfARow, Moment};
     use hanji_engine::terminal::{Place, Size, Terminal};
 
     fn look_after(bytes: &[u8]) -> hanji_engine::terminal::Look {
@@ -160,6 +174,26 @@ mod tests {
         terminal.take(bytes);
         terminal.take(b"x");
         terminal.cell(Place { row: 0, column: 0 }).unwrap().look
+    }
+
+    #[test]
+    fn a_wrap_is_made_pending_beside_a_gap_on_the_main_screen_with_every_row_in_the_margins() {
+        let ends_in_a_gap = " \x1B[41mxyz\n\r\n\u{D55C}\u{AE00}\u{AC00}a\x1B[2T";
+        for (start, is_made_beside_it) in
+            [("", true), ("\x1B[?47h", false), ("\x1B[2;7r\x1B[H", false)]
+        {
+            let mut terminal = Terminal::new(Size {
+                columns: 3,
+                rows: 7,
+            })
+            .unwrap();
+            terminal.take([start, ends_in_a_gap].concat().as_bytes());
+            let mut moment = Moment::at_the_start_of(&terminal).unwrap();
+            let standing = moment.after;
+            assert_eq!(standing.end_of_its_row, EndOfARow::GoesOnBehindAGap);
+            let made = wrap_made_pending_again(&mut moment, &standing);
+            assert_eq!(made.contains("\x1B[?47h"), is_made_beside_it, "{start:?}");
+        }
     }
 
     #[test]

@@ -3,7 +3,7 @@ use hanji_engine::terminal::{Kind, Place, ReadCell, Terminal};
 use super::{Rewriting, character_at, rewriting_beside_the_cursor, written_in_its_line};
 use crate::engine_side::ends_softly;
 use crate::failure::Failure;
-use crate::moment::{Moment, Writer};
+use crate::moment::{EndOfARow, Moment, Writer};
 use crate::reference_side::Reference;
 use crate::rewriting::{
     NEXT_CHARACTER_IN_THE_SET_OF_LETTERS, has_only_a_background, look_as_a_sequence, to_the_place,
@@ -20,7 +20,7 @@ pub fn row_that_goes_on_after_an_erasure(
 ) -> Result<Option<String>, Failure> {
     let row = moment.after.cursor.row;
     let is_ended_in_the_reference_alone = moment.number_of_the_plain_sequence(b'X').is_some()
-        && moment.before.is_in_a_row_that_goes_on
+        && moment.before.end_of_its_row != EndOfARow::OfItsLine
         && ends_softly(engine, row)
         && !reference.row_goes_on(row)?;
     if !is_ended_in_the_reference_alone {

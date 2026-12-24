@@ -3,7 +3,7 @@ use std::mem;
 use hanji_engine::terminal::{Cell, Kind, Place, ScreenInUse, Size, Terminal};
 
 use super::{Rewriting, rewriting_beside_the_cursor};
-use crate::engine_side::{copy_of, ends_softly, is_empty};
+use crate::engine_side::{CursorInItsLine, copy_of, ends_softly, is_empty};
 use crate::failure::Failure;
 use crate::moment::{Moment, Standing, UseOfTheAlternateScreen};
 use crate::reference_side::Reference;
@@ -169,6 +169,7 @@ fn end_of_the_text_in_the_history(engine: &Terminal) -> Option<(u16, u16)> {
 #[derive(Debug, Default)]
 pub struct MainScreenUnderTheAlternate {
     main_screen: Option<Terminal>,
+    cursor_at_the_switch: Option<CursorInItsLine>,
     count_of_sizes: usize,
     row_that_applies: Option<Row>,
     row_before_the_last_size: Option<Row>,
@@ -196,6 +197,7 @@ impl MainScreenUnderTheAlternate {
         let mut main_screen = copy_of(engine)?;
         main_screen.take(SWITCH_BACK_WITH_THE_CURSOR_SAVED_AND_THE_PROMPT_KEPT);
         Ok(Self {
+            cursor_at_the_switch: Some(CursorInItsLine::of(&main_screen)),
             main_screen: Some(main_screen),
             ..Self::default()
         })
@@ -204,6 +206,11 @@ impl MainScreenUnderTheAlternate {
     #[must_use]
     pub fn main_screen(&self) -> Option<&Terminal> {
         self.main_screen.as_ref()
+    }
+
+    #[must_use]
+    pub fn cursor_at_the_switch(&self) -> Option<CursorInItsLine> {
+        self.cursor_at_the_switch
     }
 
     pub fn change_the_size(&mut self, size: Size) -> Result<(), Failure> {
