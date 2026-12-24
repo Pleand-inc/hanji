@@ -24,7 +24,7 @@ use crate::rewriting::{
 use crate::stand_ins::Character;
 use crate::steps::Act;
 pub use cursors::{
-    CursorsBehindTheText, Leaving, MainScreenUnderTheAlternate,
+    CursorsBehindTheText, FIRST_PLACE, Leaving, MainScreenUnderTheAlternate, SAVING_OF_THE_CURSOR,
     keep_the_cell_of_the_cursor_left_behind,
 };
 pub use gaps::{
@@ -36,8 +36,9 @@ pub use joining::{joined_by_the_reference, joins_a_character_of_16_points};
 pub use repeating::repeat_of_the_character_of_the_program;
 pub use row_ends::row_that_goes_on_after_an_erasure;
 pub use saved_cursors::{
-    SavedOnTheAlternateScreen, SavedOnTheMainScreen, keep_the_first_place_of_a_saved_cursor,
-    keep_the_saved_place_of_the_engine, restores_the_place_of_an_earlier_use,
+    SavedOnTheAlternateScreen, SavedOnTheMainScreen, holds_an_empty_row_of_the_alternate_screen,
+    keep_the_first_place_of_a_saved_cursor, keep_the_saved_place_of_the_engine,
+    restores_the_place_of_an_earlier_use,
 };
 
 const NOTHING: &str = "\x18";

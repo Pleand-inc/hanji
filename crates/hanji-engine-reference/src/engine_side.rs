@@ -69,6 +69,12 @@ pub fn copy_with_the_cursor_restored(terminal: &Terminal) -> Result<Terminal, Fa
     Ok(copy)
 }
 
+pub fn place_of_the_saved_cursor(terminal: &mut Terminal) -> Result<Option<Place>, Failure> {
+    has_a_saved_cursor(terminal)
+        .then(|| copy_with_the_cursor_restored(terminal).map(|restored| restored.cursor()))
+        .transpose()
+}
+
 pub fn copy_of(terminal: &Terminal) -> Result<Terminal, Failure> {
     let state = terminal.write_the_state().map_err(Failure::Engine)?;
     Terminal::read_the_state(&state).map_err(Failure::Engine)
@@ -99,6 +105,58 @@ pub fn is_empty(terminal: &Terminal, row: u16) -> bool {
     terminal
         .row(row)
         .is_some_and(|row| row.cells().iter().all(|cell| cell.kind() == Kind::Empty))
+}
+
+#[must_use]
+pub fn last_row_in_use_when_cut_to(terminal: &Terminal, columns: u16) -> u16 {
+    let has_text = |row: &u16| {
+        (0..columns)
+            .filter_map(|column| terminal.cell(Place { row: *row, column }))
+            .zip((0..columns).rev())
+            .any(|(cell, columns_behind_it)| match cell.kind {
+                Kind::Empty | Kind::SecondOfTwo => false,
+                Kind::OneCell => true,
+                Kind::FirstOfTwo => columns_behind_it > 0,
+            })
+    };
+    (0..terminal.size().rows)
+        .rev()
+        .find(has_text)
+        .unwrap_or(0)
+        .max(terminal.cursor().row)
+}
+
+#[must_use]
+pub fn cells_of_the_line_before_the_cursor(terminal: &Terminal) -> usize {
+    let cursor = terminal.cursor();
+    let on_the_screen = (0..cursor.row)
+        .rev()
+        .take_while(|row| ends_softly(terminal, *row))
+        .count();
+    let in_the_history = (0..terminal.count_of_rows_of_the_history())
+        .rev()
+        .take_while(|row| {
+            terminal
+                .rows_of_the_history(*row, 1)
+                .is_ok_and(|rows| rows.iter().all(Row::ends_softly))
+        });
+    let rows = if on_the_screen == usize::from(cursor.row) {
+        on_the_screen + in_the_history.count()
+    } else {
+        on_the_screen
+    };
+    rows * usize::from(terminal.size().columns) + usize::from(cursor.column)
+}
+
+pub fn rows_with_the_history_of(terminal: &Terminal) -> Result<Vec<Vec<ShownCell>>, Failure> {
+    let history = terminal
+        .rows_of_the_history(0, terminal.count_of_rows_of_the_history())
+        .map_err(Failure::Engine)?;
+    Ok(history
+        .iter()
+        .map(|row| cells_of(row, terminal))
+        .chain(rows_of(terminal))
+        .collect())
 }
 
 fn reply_to(terminal: &mut Terminal, query: &str) -> Vec<u8> {
@@ -137,7 +195,10 @@ fn modes_in(replies: &[u8]) -> Vec<ShownMode> {
 
 #[cfg(test)]
 mod tests {
-    use super::{places_count_from_the_margins, screen_of, values_of_the_look_in_use};
+    use super::{
+        last_row_in_use_when_cut_to, places_count_from_the_margins, screen_of,
+        values_of_the_look_in_use,
+    };
     use crate::shown::{ModeName, PLAIN_MODES, PRIVATE_MODES, ShownMode};
     use hanji_engine::terminal::{Kind, Look, Size, Terminal};
 
@@ -187,6 +248,14 @@ mod tests {
             values_of_the_look_in_use(&mut after(b"\x1B[1;31m")),
             "0;1;31"
         );
+    }
+
+    #[test]
+    fn a_row_is_in_use_up_to_the_columns_that_stay() {
+        let terminal = after("\x1B[2;4H\u{D55C}\x1B[1;1H".as_bytes());
+        assert_eq!(last_row_in_use_when_cut_to(&terminal, 5), 1);
+        assert_eq!(last_row_in_use_when_cut_to(&terminal, 4), 0);
+        assert_eq!(last_row_in_use_when_cut_to(&after(b"\x1B[2;1H"), 4), 1);
     }
 
     #[test]
