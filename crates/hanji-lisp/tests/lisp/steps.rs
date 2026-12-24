@@ -1,4 +1,4 @@
-use hanji_lisp::{Data, Kind, Limits, Purpose};
+use hanji_lisp::{Data, Kind, Limits, Objection, Purpose, Reply};
 
 use crate::host::{App, KIBIBYTE, load, read, with_command};
 
@@ -191,4 +191,103 @@ fn an_evaluation_ends_with_the_last_step_of_its_limit() {
         app.run_within("run", within(steps - 1)).failure().kind,
         Kind::LimitSteps
     );
+}
+
+fn steps_that_a_long_one_adds(body: &str, [short, long]: [&str; 2]) -> usize {
+    let [short, long] = [short, long].map(|value| {
+        let mut app = with_command(&format!("(define x {value})"), body);
+        app.run("run").spent.steps
+    });
+    long - short
+}
+
+#[test]
+fn a_call_of_the_app_that_fails_counts_each_element_that_it_copied() {
+    for body in [
+        "(guard (e (#t 1)) (open-tab :command x :folder 5))",
+        "(guard (e (#t 1)) (scroll x 5))",
+        "(guard (e (#t 1)) (set-value! 'a x))",
+    ] {
+        let more = steps_that_a_long_one_adds(body, ["(iota 10)", "(iota 5000)"]);
+
+        assert!(more >= 1_000, "{body} counts {more} steps more");
+    }
+}
+
+#[test]
+fn a_call_of_the_app_ends_inside_the_copy_that_passes_the_limit() {
+    let mut app = with_command("(define x (iota 1000))", "(scroll x)");
+    let within = Limits {
+        steps: 500,
+        ..Limits::of(Purpose::Running)
+    };
+
+    let ended = app.run_within("run", within);
+
+    assert_eq!(ended.spent.steps, 500);
+    assert_eq!(ended.failure().kind, Kind::LimitSteps);
+}
+
+#[test]
+fn a_text_that_is_given_to_the_app_counts_a_step_for_each_64_bytes() {
+    let long = "a".repeat(64 * KIBIBYTE);
+    for [before, after] in [["\"", "\""], ["'", ""], ["(table :", " 1)"]] {
+        let [short, long] = ["a", &long].map(|text| format!("{before}{text}{after}"));
+
+        let more = steps_that_a_long_one_adds("(scroll x)", [&short, &long]);
+
+        assert!(more >= 1_023, "{before} counts {more} steps more");
+    }
+}
+
+#[test]
+fn a_name_that_the_app_gives_counts_a_step_for_each_64_bytes() {
+    let long = "a".repeat(64 * KIBIBYTE);
+    let shapes: [fn(String) -> Data; 3] = [Data::Symbol, Data::Refusal, |name| {
+        Data::Table(vec![(name, Data::Integer(1))])
+    }];
+    for given in shapes {
+        let mut app = taking_an_argument("1");
+
+        let more =
+            steps_with(&mut app, given(long.clone())) - steps_with(&mut app, given("a".to_owned()));
+
+        assert_eq!(more, 1_023, "{:?}", given("a".to_owned()));
+    }
+}
+
+#[test]
+fn an_error_that_is_raised_again_counts_a_step_for_each_64_bytes_of_its_text() {
+    let steps_of = |bytes: usize| {
+        let mut app = with_command(
+            "",
+            "(let ((kept (guard (e (#t e)) (open-tab)))) (guard (e (#t 1)) (raise kept)))",
+        );
+        app.host.replies.push_back(Reply::Fails(Objection {
+            kind: Kind::Value,
+            message: "a".repeat(bytes),
+            expected: String::new(),
+            found: String::new(),
+            span: None,
+        }));
+        app.run("run").spent.steps
+    };
+
+    assert_eq!(steps_of(64 * KIBIBYTE) - steps_of(0), 1_024);
+}
+
+#[test]
+fn a_search_in_a_table_ends_at_the_entry_that_passes_the_limit() {
+    let entries: Vec<_> = (0..1_000).map(|index| format!(" :n{index} 1")).collect();
+    let table = format!("(define long (table{}))", entries.concat());
+    let within = Limits {
+        steps: 500,
+        ..Limits::of(Purpose::Running)
+    };
+    for call in ["(get long :n999)", "(has? long :a)", "(put long :a 1)"] {
+        let ended = with_command(&table, call).run_within("run", within);
+
+        assert_eq!(ended.spent.steps, 500, "{call}");
+        assert_eq!(ended.failure().kind, Kind::LimitSteps, "{call}");
+    }
 }

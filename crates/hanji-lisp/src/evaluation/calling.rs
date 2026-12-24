@@ -1,11 +1,12 @@
 use crate::evaluation::{Called, Doing, Evaluation, Pending};
 use crate::failure::{Cause, Fault, Kind};
+use crate::names::as_told;
 use crate::natives::arguments::value_at;
 use crate::natives::{Control, Native};
 use crate::value::{Spot, Value};
 
 pub fn check_the_count(
-    name: &str,
+    name: impl FnOnce() -> String,
     (least, most): (usize, Option<usize>),
     found: usize,
 ) -> Result<(), Fault> {
@@ -17,6 +18,7 @@ pub fn check_the_count(
         Some(most) => format!("{least} to {most}"),
         None => format!("at least {least}"),
     };
+    let name = name();
     Err(Fault::new(
         Kind::Arguments,
         format!("`{name}` got another count of arguments: {expected} expected, {found} found"),
@@ -41,7 +43,7 @@ impl Evaluation {
         };
         let counted = self.memory.language.native(index)?;
         check_the_count(
-            &self.memory.language.name_of_a_native(index),
+            || self.memory.language.name_of_a_native(index),
             (counted.least, counted.most),
             arguments.len(),
         )?;
@@ -71,8 +73,11 @@ impl Evaluation {
         let closure = self.memory.closure(spot)?;
         let lambda = self.program.lambda(closure.lambda)?;
         let most = (!lambda.has_a_rest).then_some(lambda.needed);
-        let name = self.name_of_a_lambda(closure.lambda);
-        check_the_count(&name, (lambda.needed, most), arguments.len())?;
+        check_the_count(
+            || as_told(self.name_of_a_lambda(closure.lambda)),
+            (lambda.needed, most),
+            arguments.len(),
+        )?;
         if lambda.has_a_rest {
             let rest = arguments.split_off(lambda.needed);
             self.memory.budget.step(rest.len())?;

@@ -96,6 +96,19 @@ fn calls_inside_the_functions_that_walk_a_list_are_among_the_calls() {
 }
 
 #[test]
+fn an_error_that_was_kept_while_loading_names_its_calls_in_a_command() {
+    let mut app = App::of(
+        "(define (first tabs) (car tabs))
+(define kept (guard (e (#t e)) (list (first 1))))
+(define-command 'run (lambda () (raise kept)))",
+    );
+
+    let failure = app.run("run").failure();
+
+    assert_eq!(callers_of(&failure), ["first at init.scm:2:38"]);
+}
+
+#[test]
 fn a_function_without_a_name_is_listed_as_a_lambda() {
     let mut app = App::of("(define-command 'run (lambda () (list ((lambda () (car '()))))))");
 

@@ -1,6 +1,6 @@
 use hanji_lisp_rules::{Group, Purpose, allowed};
 
-use crate::crossing::Copied;
+use crate::budget::Budget;
 use crate::data::Data;
 use crate::evaluation::calling::check_the_count;
 use crate::evaluation::taking::Placed;
@@ -19,21 +19,20 @@ struct Taken {
     data: Data,
 }
 
-#[derive(Default)]
 struct Given {
     properties: Vec<(String, Taken)>,
     arguments: Vec<Taken>,
-    items: usize,
     bytes: usize,
+    budget: Budget,
 }
 
 impl Given {
-    fn count(&mut self, place: usize, copied: Copied) -> Taken {
-        self.items += copied.items;
-        self.bytes = self.bytes.saturating_add(copied.bytes);
-        Taken {
-            place,
-            data: copied.data,
+    fn within(budget: Budget) -> Self {
+        Self {
+            properties: Vec::new(),
+            arguments: Vec::new(),
+            bytes: 0,
+            budget,
         }
     }
 }
@@ -86,8 +85,7 @@ impl Memory {
         }
     }
 
-    fn given(&self, offer: &Offer, arguments: &[Value]) -> Result<Given, Fault> {
-        let mut given = Given::default();
+    fn give(&self, (offer, arguments): (&Offer, &[Value]), given: &mut Given) -> Result<(), Fault> {
         let mut place = 0;
         while !offer.shape.properties.is_empty()
             && let Some(name) = self.property_in(arguments, place)?
@@ -95,19 +93,18 @@ impl Memory {
             let place_of_the_value = place + 1;
             let has_a_value = place_of_the_value < arguments.len();
             let placed = Placed {
-                parameter: property_to_take(offer, &given, (name, has_a_value))
+                parameter: property_to_take(offer, given, (name, has_a_value))
                     .map_err(|fault| fault.at_argument(place))?,
                 place: place_of_the_value,
                 value: value_at(arguments, place_of_the_value)?,
             };
-            let copied = self.take_one(&placed, given.bytes).map_err(|fault| {
+            let taken = self.take_one(&placed, given).map_err(|fault| {
                 let argument = argument_at(place_of_the_value);
                 let message = fault
                     .message
                     .replace(&argument, &format!("the value of `{name}`"));
                 fault.saying(message)
             })?;
-            let taken = given.count(place_of_the_value, copied);
             given.properties.push((name.to_owned(), taken));
             place += 2;
         }
@@ -118,7 +115,7 @@ impl Memory {
             .is_none()
             .then_some(shape.needed.len() + shape.optional.len());
         let count = arguments.len().saturating_sub(place);
-        check_the_count(&offer.name, (shape.needed.len(), most), count)?;
+        check_the_count(|| offer.name.clone(), (shape.needed.len(), most), count)?;
         let parameters = shape
             .needed
             .iter()
@@ -130,17 +127,22 @@ impl Memory {
                 place,
                 value: value_at(arguments, place)?,
             };
-            let copied = self.take_one(&placed, given.bytes)?;
-            let taken = given.count(place, copied);
+            let taken = self.take_one(&placed, given)?;
             given.arguments.push(taken);
         }
-        Ok(given)
+        Ok(())
     }
 
-    fn take_one(&self, placed: &Placed, bytes_given: usize) -> Result<Copied, Fault> {
-        let left = self.budget.bytes_left().saturating_sub(bytes_given);
-        self.taken(placed, left)
-            .map_err(|fault| fault.at_argument(placed.place))
+    fn take_one(&self, placed: &Placed, given: &mut Given) -> Result<Taken, Fault> {
+        let left = self.budget.bytes_left().saturating_sub(given.bytes);
+        let copied = self
+            .taken(placed, (left, &mut given.budget))
+            .map_err(|fault| fault.at_argument(placed.place))?;
+        given.bytes = given.bytes.saturating_add(copied.bytes);
+        Ok(Taken {
+            place: placed.place,
+            data: copied.data,
+        })
     }
 
     fn check_that_no_property_follows(
@@ -208,19 +210,16 @@ impl Evaluation {
         let offer = self.memory.language.offer(index)?;
         check_the_purpose(offer, self.purpose)?;
         let name = offer.name.clone();
-        let given = match self.memory.given(offer, arguments) {
-            Ok(given) => given,
-            Err(fault) => {
-                return Err(match offer.shape.faults_stand {
-                    FaultsStand::AtTheArgument => fault,
-                    FaultsStand::AtTheCall => Fault {
-                        argument: None,
-                        ..fault
-                    },
-                });
-            }
-        };
-        self.memory.budget.step(given.items)?;
+        let mut given = Given::within(self.memory.budget);
+        let result = self.memory.give((offer, arguments), &mut given);
+        self.memory.budget = given.budget;
+        result.map_err(|fault| match offer.shape.faults_stand {
+            FaultsStand::AtTheArgument => fault,
+            FaultsStand::AtTheCall => Fault {
+                argument: None,
+                ..fault
+            },
+        })?;
         self.memory.budget.take(given.bytes)?;
         let placed = |taken: Taken| self.argument(taken.place, taken.data);
         Ok(Doing::Ask(Call {

@@ -176,6 +176,7 @@ fn data_of_more_than_64_kibibytes_is_not_kept() {
     let kibibyte = "a".repeat(KIBIBYTE);
     for value in [
         format!("\"{long}\""),
+        format!("(table :{long} 1)"),
         format!("(map (lambda (n) \"{kibibyte}\") (iota 100))"),
     ] {
         let failure = with_a_value(&format!("(set-value! 'kept {value})"))

@@ -717,6 +717,7 @@ dependencies = [
 name = "hanji-lisp"
 version = "0.1.0"
 dependencies = [
+ "cap",
  "hanji-lisp-rules",
 ]
 

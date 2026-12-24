@@ -79,6 +79,7 @@ impl Memory {
     }
 
     pub fn symbol(&mut self, word: &str) -> Result<Symbol, Fault> {
+        self.budget.step_for_text(word.len())?;
         let known = self
             .kept
             .names
@@ -166,8 +167,8 @@ impl Memory {
     }
 
     pub fn make_failure(&mut self, raised: Raised) -> Result<Value, Fault> {
-        let bytes = raised.message.len() + raised.expected.len() + raised.found.len();
-        self.budget.take(size_of::<Raised>() + bytes)?;
+        self.budget
+            .take(size_of::<Raised>() + raised.bytes_of_its_text())?;
         let spot = self.own.spot_of_the_next(&self.own.store.failures)?;
         self.own.store.failures.push(raised);
         Ok(Value::Failure(spot))

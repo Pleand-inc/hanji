@@ -24,26 +24,27 @@ impl Memory {
             }
             Tabular::Keys => {
                 let table = self.table_at(arguments, 0)?;
+                self.budget.step(self.table(table)?.len())?;
                 let names: Vec<_> = self
                     .table(table)?
                     .iter()
                     .map(|(name, _)| Value::Symbol(*name))
                     .collect();
-                self.budget.step(names.len())?;
                 self.list(&names)
             }
         }
     }
 
     pub fn value_under(&mut self, table: Spot, name: Symbol) -> Result<Option<Value>, Fault> {
-        let entries = self.table(table)?;
-        let found = entries.iter().position(|(held, _)| *held == name);
-        let value = found
-            .and_then(|place| entries.get(place))
-            .map(|(_, value)| *value);
-        let looked_at = found.map_or(entries.len(), |place| place + 1);
-        self.budget.step(looked_at)?;
-        Ok(value)
+        for place in 0..self.table(table)?.len() {
+            self.budget.step(1)?;
+            if let Some((held, value)) = self.table(table)?.get(place)
+                && *held == name
+            {
+                return Ok(Some(*value));
+            }
+        }
+        Ok(None)
     }
 
     fn new_table(&mut self, arguments: &[Value]) -> Result<Value, Fault> {

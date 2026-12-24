@@ -1,3 +1,4 @@
+use crate::budget::Budget;
 use crate::crossing::{Copied, DEEPEST_OUTSIDE, Stopped};
 use crate::data::Data;
 use crate::failure::{Fault, grouped};
@@ -206,12 +207,16 @@ impl Memory {
             ))
     }
 
-    pub fn taken(&self, placed: &Placed, bytes_left: usize) -> Result<Copied, Fault> {
+    pub fn taken(
+        &self,
+        placed: &Placed,
+        (bytes_left, budget): (usize, &mut Budget),
+    ) -> Result<Copied, Fault> {
         let takes = &placed.parameter.takes;
         if placed.parameter.or_false && placed.value == Value::Boolean(false) {
+            budget.step(1)?;
             return Ok(Copied {
                 data: Data::Boolean(false),
-                items: 1,
                 bytes: 0,
             });
         }
@@ -223,7 +228,7 @@ impl Memory {
             .most_bytes_of_its_data()
             .map_or(bytes_left, |most| most.min(bytes_left));
         let copied = self
-            .copied_out(placed.value, most)
+            .copied_out(placed.value, (most, budget))
             .map_err(|stopped| self.fault_of_a_stop(placed, stopped))?;
         if let Some(reason) = copied.data.reason_inside() {
             return Err(self.refused(placed, reason));

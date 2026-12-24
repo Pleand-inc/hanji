@@ -470,7 +470,11 @@ impl Evaluation {
     }
 
     fn end_with(&mut self, value: Value) -> Result<Doing, Fault> {
-        let result = match self.memory.copied_out(value, MOST_BYTES_OF_A_RESULT) {
+        let mut budget = Budget::new(Limits::of(self.purpose));
+        let copied = self
+            .memory
+            .copied_out(value, (MOST_BYTES_OF_A_RESULT, &mut budget));
+        let result = match copied {
             Ok(copied) => copied.data,
             Err(_) => Data::Other(self.memory.described(value)?),
         };

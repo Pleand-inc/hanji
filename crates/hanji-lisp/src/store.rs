@@ -24,6 +24,12 @@ pub struct Frame {
 
 pub type Entry = (Symbol, Value);
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Waiting {
+    pub lambda: usize,
+    pub span: Span,
+}
+
 #[derive(Clone, PartialEq, Debug)]
 pub struct Raised {
     pub kind: Kind,
@@ -32,7 +38,13 @@ pub struct Raised {
     pub found: String,
     pub cause: Cause,
     pub span: Span,
-    pub calls: Vec<(String, Span)>,
+    pub calls: Vec<Waiting>,
+}
+
+impl Raised {
+    pub fn bytes_of_its_text(&self) -> usize {
+        self.message.len() + self.expected.len() + self.found.len()
+    }
 }
 
 #[derive(Clone, Default, Debug)]

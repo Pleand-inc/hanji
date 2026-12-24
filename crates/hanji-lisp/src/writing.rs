@@ -1,7 +1,7 @@
 use crate::failure::Fault;
 use crate::memory::Memory;
 use crate::number::Number;
-use crate::value::Value;
+use crate::value::{Spot, Value};
 
 const BYTES_IN_A_DESCRIPTION: usize = 60;
 
@@ -24,9 +24,20 @@ pub struct Written {
 }
 
 enum Piece {
-    Value { value: Value, nesting: usize },
-    Rest { rest: Value, nesting: usize },
-    Word(String),
+    Value {
+        value: Value,
+        nesting: usize,
+    },
+    Rest {
+        rest: Value,
+        nesting: usize,
+    },
+    Entries {
+        table: Spot,
+        next: usize,
+        nesting: usize,
+    },
+    Word(&'static str),
 }
 
 struct Writer {
@@ -90,7 +101,12 @@ impl Memory {
                 break;
             };
             match piece {
-                Piece::Word(word) => writer.push(&word),
+                Piece::Word(word) => writer.push(word),
+                Piece::Entries {
+                    table,
+                    next,
+                    nesting,
+                } => self.write_an_entry(&mut writer, (table, next, nesting))?,
                 Piece::Rest { rest, nesting } => {
                     self.write_the_rest(&mut writer, (rest, nesting))?;
                 }
@@ -124,12 +140,36 @@ impl Memory {
             });
         } else {
             writer.push(" . ");
-            writer.pieces.push(Piece::Word(")".to_owned()));
+            writer.pieces.push(Piece::Word(")"));
             writer.pieces.push(Piece::Value {
                 value: rest,
                 nesting,
             });
         }
+        Ok(())
+    }
+
+    fn write_an_entry(
+        &self,
+        writer: &mut Writer,
+        (table, next, nesting): (Spot, usize, usize),
+    ) -> Result<(), Fault> {
+        let Some((name, value)) = self.table(table)?.get(next).copied() else {
+            writer.push(")");
+            return Ok(());
+        };
+        writer.push(" ");
+        writer.pieces.push(Piece::Entries {
+            table,
+            next: next + 1,
+            nesting,
+        });
+        writer.pieces.push(Piece::Value { value, nesting });
+        writer.pieces.push(Piece::Word(" "));
+        writer.pieces.push(Piece::Value {
+            value: Value::Symbol(name),
+            nesting,
+        });
         Ok(())
     }
 
@@ -158,19 +198,17 @@ impl Memory {
         } else if let Value::Table(spot) = value {
             let nesting = writer.nest(nesting);
             writer.push("(table");
-            writer.pieces.push(Piece::Word(")".to_owned()));
-            for (name, value) in self.table(spot)?.iter().rev() {
-                writer.pieces.push(Piece::Value {
-                    value: *value,
-                    nesting,
-                });
-                writer
-                    .pieces
-                    .push(Piece::Word(format!(" {} ", self.word(*name)?)));
-            }
+            writer.pieces.push(Piece::Entries {
+                table: spot,
+                next: 0,
+                nesting,
+            });
             Ok(true)
         } else if let Value::Text(spot) = value {
             writer.push_escaped(self.text(spot)?);
+            Ok(true)
+        } else if let Value::Symbol(symbol) = value {
+            writer.push(self.word(symbol)?);
             Ok(true)
         } else {
             Ok(false)
@@ -183,7 +221,6 @@ impl Memory {
             Value::Boolean(false) => "#f".to_owned(),
             Value::Integer(integer) => Number::Integer(integer).written(),
             Value::Decimal(decimal) => Number::Decimal(decimal).written(),
-            Value::Symbol(symbol) => self.word(symbol)?.to_owned(),
             Value::Native(index) => self.language.name_of_a_native(index),
             Value::Offered(index) => self.language.name_of_an_offer(index),
             Value::Closure(_) => "a function".to_owned(),
@@ -192,7 +229,9 @@ impl Memory {
                 format!("a refusal with the reason {}", self.word(reason)?)
             }
             Value::Object(object) => self.language.name_of_an_object(object.kind),
-            Value::Empty | Value::Text(_) | Value::Pair(_) | Value::Table(_) => String::new(),
+            Value::Symbol(_) | Value::Empty | Value::Text(_) | Value::Pair(_) | Value::Table(_) => {
+                String::new()
+            }
         })
     }
 

@@ -1,3 +1,4 @@
+use crate::budget::Budget;
 use crate::data::Data;
 use crate::failure::{Fault, Kind};
 use crate::memory::Memory;
@@ -9,7 +10,6 @@ pub const DEEPEST_OUTSIDE: usize = 64;
 #[derive(Clone, PartialEq, Debug)]
 pub struct Copied {
     pub data: Data,
-    pub items: usize,
     pub bytes: usize,
 }
 
@@ -71,13 +71,24 @@ impl Whole {
 
 struct Copying {
     most: usize,
-    items: usize,
     bytes: usize,
+    budget: Budget,
 }
 
 impl Copying {
     fn count(&mut self, bytes: usize) -> Result<(), Stopped> {
-        self.items += 1;
+        self.make_room(bytes)?;
+        self.budget.step(1)?;
+        Ok(())
+    }
+
+    fn text(&mut self, text: &str) -> Result<String, Stopped> {
+        self.make_room(text.len())?;
+        self.budget.step_for_text(text.len())?;
+        Ok(text.to_owned())
+    }
+
+    fn make_room(&mut self, bytes: usize) -> Result<(), Stopped> {
         self.bytes = self.bytes.saturating_add(bytes);
         if self.bytes > self.most {
             Err(Stopped::TooLarge)
@@ -88,14 +99,27 @@ impl Copying {
 }
 
 impl Memory {
-    pub fn copied_out(&self, value: Value, most: usize) -> Result<Copied, Stopped> {
+    pub fn copied_out(
+        &self,
+        value: Value,
+        (most, budget): (usize, &mut Budget),
+    ) -> Result<Copied, Stopped> {
         let mut copying = Copying {
             most,
-            items: 0,
             bytes: 0,
+            budget: *budget,
         };
+        let data = self.data_of(value, &mut copying);
+        *budget = copying.budget;
+        Ok(Copied {
+            data: data?,
+            bytes: copying.bytes,
+        })
+    }
+
+    fn data_of(&self, value: Value, copying: &mut Copying) -> Result<Data, Stopped> {
         let mut open: Vec<Whole> = Vec::new();
-        let mut part = self.part_of(value, &mut copying)?;
+        let mut part = self.part_of(value, copying)?;
         loop {
             match part {
                 Part::Whole(whole) => {
@@ -106,16 +130,12 @@ impl Memory {
                 }
                 Part::Done(data) => {
                     let Some(whole) = open.last_mut() else {
-                        return Ok(Copied {
-                            data,
-                            items: copying.items,
-                            bytes: copying.bytes,
-                        });
+                        return Ok(data);
                     };
                     whole.add(data);
                 }
             }
-            part = self.next_part(&mut open, &mut copying)?;
+            part = self.next_part(&mut open, copying)?;
         }
     }
 
@@ -123,19 +143,23 @@ impl Memory {
         let Some(mut whole) = open.pop() else {
             return Err(Stopped::Lost(Fault::internal("a list that is copied")));
         };
-        let next = self.next_inside(&mut whole)?;
+        let next = self.next_inside(&mut whole, copying)?;
         let Some(value) = next else {
             return Ok(Part::Done(whole.closed()));
         };
         open.push(whole);
-        copying.count(size_of::<Data>())?;
         self.part_of(value, copying)
     }
 
-    fn next_inside(&self, whole: &mut Whole) -> Result<Option<Value>, Stopped> {
+    fn next_inside(
+        &self,
+        whole: &mut Whole,
+        copying: &mut Copying,
+    ) -> Result<Option<Value>, Stopped> {
         match whole {
             Whole::List { rest, .. } => {
                 if let Value::Pair(spot) = *rest {
+                    copying.count(size_of::<Data>())?;
                     let pair = self.pair(spot)?;
                     *rest = pair.rest;
                     Ok(Some(pair.first))
@@ -149,7 +173,8 @@ impl Memory {
                 let Some((name, value)) = self.table(*spot)?.get(entries.len()) else {
                     return Ok(None);
                 };
-                entries.push((self.word(*name)?.to_owned(), Data::Boolean(false)));
+                copying.count(size_of::<Data>())?;
+                entries.push((copying.text(self.word(*name)?)?, Data::Boolean(false)));
                 Ok(Some(*value))
             }
         }
@@ -170,15 +195,20 @@ impl Memory {
                 }));
             }
             Value::Text(spot) => {
-                let text = self.text(spot)?;
-                copying.count(text.len())?;
-                return Ok(Part::Done(Data::Text(text.to_owned())));
+                let text = copying.text(self.text(spot)?)?;
+                return Ok(Part::Done(Data::Text(text)));
+            }
+            Value::Symbol(symbol) => {
+                let word = copying.text(self.word(symbol)?)?;
+                return Ok(Part::Done(Data::Symbol(word)));
+            }
+            Value::Refusal(reason) => {
+                let word = copying.text(self.word(reason)?)?;
+                return Ok(Part::Done(Data::Refusal(word)));
             }
             Value::Boolean(boolean) => Data::Boolean(boolean),
             Value::Integer(integer) => Data::Integer(integer),
             Value::Decimal(decimal) => Data::Decimal(decimal),
-            Value::Symbol(symbol) => Data::Symbol(self.word(symbol)?.to_owned()),
-            Value::Refusal(reason) => Data::Refusal(self.word(reason)?.to_owned()),
             Value::Object(object) => Data::Object(object),
             Value::Closure(_) | Value::Native(_) | Value::Offered(_) => {
                 Data::Function(Function(value))
@@ -192,16 +222,19 @@ impl Memory {
     }
 
     pub fn copied_in(&mut self, data: Data) -> Result<Value, Fault> {
+        self.budget.step(1)?;
         let mut waiting = vec![Inward::Take(data)];
         let mut made = Vec::new();
         while let Some(next) = waiting.pop() {
             let value = match next {
                 Inward::Take(Data::List(items)) => {
+                    self.budget.step(items.len())?;
                     waiting.push(Inward::MakeList(items.len()));
                     waiting.extend(items.into_iter().rev().map(Inward::Take));
                     continue;
                 }
                 Inward::Take(Data::Table(entries)) => {
+                    self.budget.step(entries.len())?;
                     let names = entries
                         .iter()
                         .map(|(name, _)| self.symbol(name))
@@ -225,7 +258,6 @@ impl Memory {
                     self.make_table(names.len(), |_| Ok(names.into_iter().zip(values).collect()))?
                 }
             };
-            self.budget.step(1)?;
             made.push(value);
         }
         made.pop()

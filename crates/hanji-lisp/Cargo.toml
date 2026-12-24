@@ -7,3 +7,6 @@ publish.workspace = true
 
 [dependencies]
 hanji-lisp-rules = { path = "../hanji-lisp-rules" }
+
+[dev-dependencies]
+cap = { version = "0.1.2", features = ["stats"] }

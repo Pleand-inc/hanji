@@ -1,9 +1,10 @@
 use crate::evaluation::{Called, Doing, Evaluation, Guarded, Pending};
 use crate::failure::{Caller, Cause, Failure, Fault, Kind};
 use crate::memory::Memory;
+use crate::names::as_told;
 use crate::place::Span;
 use crate::program::Definition;
-use crate::store::Raised;
+use crate::store::{Raised, Waiting};
 use crate::value::{Spot, Value};
 use crate::writing::{Bounds, Passed};
 
@@ -87,10 +88,7 @@ impl Memory {
 
 impl Evaluation {
     pub(super) fn read_too_early(&self, definition: Definition) -> Fault {
-        let word = self
-            .memory
-            .word(definition.name)
-            .map_or_default(str::to_owned);
+        let word = self.memory.word(definition.name).map_or_default(as_told);
         let place = self.program.place(definition.span);
         Fault::new(
             Kind::NotYetDefined,
@@ -100,16 +98,16 @@ impl Evaluation {
         .finding("a name without a value")
     }
 
-    pub(super) fn name_of_a_lambda(&self, lambda: usize) -> String {
+    pub(super) fn name_of_a_lambda(&self, lambda: usize) -> &str {
         self.program
             .lambda(lambda)
             .ok()
             .and_then(|lambda| lambda.name)
-            .and_then(|name| self.memory.word(name).map(str::to_owned).ok())
-            .unwrap_or_else(|| "lambda".to_owned())
+            .and_then(|name| self.memory.word(name).ok())
+            .unwrap_or("lambda")
     }
 
-    fn callers(&self) -> Vec<(String, Span)> {
+    fn callers(&self) -> Vec<Waiting> {
         let waiting = self
             .pending
             .iter()
@@ -133,7 +131,10 @@ impl Evaluation {
             .into_iter()
             .chain(waiting)
             .take(MOST_CALLERS)
-            .map(|Called { lambda, node }| (self.name_of_a_lambda(lambda), self.program.span(node)))
+            .map(|Called { lambda, node }| Waiting {
+                lambda,
+                span: self.program.span(node),
+            })
             .collect()
     }
 
@@ -169,6 +170,8 @@ impl Evaluation {
     }
 
     pub(super) fn raise_again(&mut self, spot: Spot) -> Result<Doing, Fault> {
+        let bytes = self.memory.raised(spot)?.bytes_of_its_text();
+        self.memory.budget.step_for_text(bytes)?;
         let raised = self.memory.raised(spot)?.clone();
         Ok(self.unwind(raised))
     }
@@ -209,9 +212,9 @@ impl Evaluation {
         let calls = raised
             .calls
             .iter()
-            .map(|(name, span)| Caller {
-                name: name.clone(),
-                place: self.program.place(*span),
+            .map(|waiting| Caller {
+                name: self.name_of_a_lambda(waiting.lambda).to_owned(),
+                place: self.program.place(waiting.span),
             })
             .collect();
         match self.memory.carried_by(&raised) {
