@@ -110,6 +110,20 @@ fn answer_each_read(terminal: &Terminal) -> Result<(), Failure> {
 mod tests {
     use super::{beginnings, take_a_state};
     use hanji_engine::terminal::Terminal;
+    use std::fs;
+    use std::path::Path;
+
+    #[test]
+    fn the_engine_reads_each_seed() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("seeds/state");
+        let refused = fs::read_dir(folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|file| Terminal::read_the_state(&fs::read(file).unwrap()).is_err())
+            .map(|file| file.file_name().unwrap().to_owned())
+            .collect::<Vec<_>>();
+        assert!(refused.is_empty(), "{refused:?}");
+    }
 
     #[test]
     fn each_beginning_is_a_state_that_is_read() {

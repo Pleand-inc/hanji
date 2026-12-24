@@ -57,6 +57,7 @@ use ending::{EntryOfTheAlternateScreen, StartOfACommand};
 use holding::Picture;
 use joining::Joining;
 use sequences::{BACKSPACE, CARRIAGE_RETURN};
+pub use strings::MOST_BYTES_OF_A_COPIED_TEXT;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Failure {

@@ -1,7 +1,6 @@
-use hanji_engine::terminal::Terminal;
+use hanji_engine::terminal::{MOST_BYTES_OF_A_COPIED_TEXT, Terminal};
 use hanji_engine_reference::conditions::{
-    BrokenCondition, MOST_BYTES_OF_A_COPIED_TEXT, MOST_BYTES_OF_THE_REPLIES,
-    broken_condition_of_the_replies,
+    BrokenCondition, MOST_BYTES_OF_THE_REPLIES, broken_condition_of_the_replies,
 };
 
 #[derive(PartialEq, Eq, Debug)]

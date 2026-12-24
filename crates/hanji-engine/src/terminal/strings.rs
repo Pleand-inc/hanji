@@ -1,11 +1,14 @@
 use super::Terminal;
 use crate::base64::text_in;
 use crate::directory::directory_in;
+use crate::refusal::Refusal;
 use crate::replies::{ColorOf, EndOfAnOsc, Reply};
 use crate::splitting::split_once;
+use crate::state::demand;
 use crate::status_reading::request_in;
 use crate::title::title_in;
 
+pub const MOST_BYTES_OF_A_COPIED_TEXT: usize = 1_000_000;
 const QUERY: &[u8] = b"?";
 
 impl Terminal {
@@ -52,7 +55,7 @@ impl Terminal {
         if data.is_empty() {
             return;
         }
-        if let Some(text) = self.with_room(|_| text_in(data)) {
+        if let Some(text) = self.with_room(|_| copied_text_in(data)) {
             self.copied_text = Some(text);
         }
     }
@@ -68,4 +71,10 @@ impl Terminal {
             self.statuses.obey(request);
         }
     }
+}
+
+fn copied_text_in(data: &[u8]) -> Result<String, Refusal> {
+    let text = text_in(data)?;
+    demand(text.len() <= MOST_BYTES_OF_A_COPIED_TEXT)?;
+    Ok(text)
 }

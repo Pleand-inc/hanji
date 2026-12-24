@@ -312,7 +312,7 @@ A string that passes its limit is dropped as a whole, and what follows its end i
 
 | String | Limit |
 | --- | --- |
-| OSC 52, the clipboard | 1,400,000 bytes from `OSC` to its end, which holds a text of 1,000,000 bytes |
+| OSC 52, the clipboard | 1,400,000 bytes from `OSC` to its end, and 1,000,000 bytes for the text that its data give |
 | Every other OSC | 4,096 bytes from `OSC` to its end |
 | DCS | 4,096 bytes from `DCS` to its end |
 | `ESC _`, `ESC ^` and `ESC X` | 0 bytes: they are only read to their end |
@@ -330,7 +330,7 @@ A string that passes its limit is dropped as a whole, and what follows its end i
 
 #### Scenario: Each kind at its limit
 
-- **WHEN** a program sends a clipboard with a text of 1,000,000 bytes, and a title and a `DCS $ q` of 4,096 bytes each, and then one of each kind that is one byte longer than its limit
+- **WHEN** a program sends a clipboard with a text of 1,000,000 bytes, and a title and a `DCS $ q` of 4,096 bytes each, and then a clipboard with a text of 1,000,001 bytes, and a title and a `DCS $ q` of 4,097 bytes each
 - **THEN** the first three take effect, and the other three have none
 
 #### Scenario: A string that is only read to its end
@@ -2385,7 +2385,7 @@ Replies are given in the order of their queries. At most 65,536 bytes of them wa
 
 ### Requirement: The clipboard is written and never read
 
-`OSC 52 ; c ; data ST` hands the text of the data, which is base64 of UTF-8 with or without its padding, to the caller, and so does an empty first part. Another first part, `?`, empty data and data that do not decode to UTF-8 have no effect. Of several texts that wait for the caller, the last one is kept.
+`OSC 52 ; c ; data ST` hands the text of the data, which is base64 of UTF-8 with or without its padding, to the caller, and so does an empty first part. Another first part, `?`, empty data, data that do not decode to UTF-8 and data that give a text of more than 1,000,000 bytes have no effect. Of several texts that wait for the caller, the last one is kept.
 
 #### Scenario: A program copies
 
@@ -2785,7 +2785,7 @@ The written state of a terminal of at most 200 columns and 50 rows takes at most
 
 ### Requirement: A state that cannot be read is refused
 
-Bytes with a later form, bytes that are cut off and bytes that break a rule of this spec give `state-not-read` and no engine.
+Bytes with a later form, bytes that are cut off, bytes that break a rule of this spec and bytes that hold or reserve more than output can make an engine hold give `state-not-read` and no engine.
 
 #### Scenario: A later form
 
@@ -2800,6 +2800,11 @@ Bytes with a later form, bytes that are cut off and bytes that break a rule of t
 #### Scenario: A state that breaks a rule
 
 - **WHEN** an engine reads states that are whole and of its own form, of which one has its cursor outside the screen, one half of a wide character, one a top margin below the bottom one, one 65 status records and one 1,001 columns
+- **THEN** each read gives `state-not-read`
+
+#### Scenario: A state that holds more than output can make
+
+- **WHEN** an engine reads states that are whole and of its own form, of which one reserves places for 349,525 lines of the history, one holds a line of 2 cells that takes 4,128,768 bytes, one a status with a title of 193 bytes, one a status with a message of 2,050 bytes, and one a copied text of 1,000,001 bytes
 - **THEN** each read gives `state-not-read`
 
 #### Scenario: A damaged state

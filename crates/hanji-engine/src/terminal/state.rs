@@ -1,14 +1,13 @@
 use super::joining::Joining;
 use super::{
-    Cursor, Failure, LastCharacter, Modes, Pen, Picture, Points, Screen, ScreenInUse, Size, Span,
-    Terminal, every_row_of,
+    Cursor, Failure, LastCharacter, MOST_BYTES_OF_A_COPIED_TEXT, Modes, Pen, Picture, Points,
+    Screen, ScreenInUse, Size, Span, Terminal, every_row_of,
 };
 use crate::cursor::Stand;
 use crate::grid::Grid;
 use crate::history::History;
 use crate::keyboard_stack::KeyboardStack;
 use crate::look::Look;
-use crate::reader::LIMIT_OF_A_CLIPBOARD;
 use crate::refusal::Refusal;
 use crate::state::{
     Choice, PartOfTheState, StateWriter, demand, line_of_at_most, text_of_at_most, when_it_is_there,
@@ -139,7 +138,9 @@ fn terminal_in(state: &mut &[u8]) -> Result<Terminal, Refusal> {
         replies: PartOfTheState::read_from(state)?,
         title: line_of_at_most(state, MOST_BYTES_OF_A_TITLE)?,
         directory: PartOfTheState::read_from(state)?,
-        copied_text: when_it_is_there(state, |state| text_of_at_most(state, LIMIT_OF_A_CLIPBOARD))?,
+        copied_text: when_it_is_there(state, |state| {
+            text_of_at_most(state, MOST_BYTES_OF_A_COPIED_TEXT)
+        })?,
         bell_rang: PartOfTheState::read_from(state)?,
         statuses: PartOfTheState::read_from(state)?,
         lacked_memory: PartOfTheState::read_from(state)?,

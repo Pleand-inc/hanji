@@ -15,7 +15,6 @@ const MOST_CODE_POINTS_AFTER_THE_FIRST: u8 = 15;
 const MOST_BYTES_OF_THE_DIRECTORY: usize = 1_024;
 const MOST_BYTES_OF_A_STRING: usize = 1_400_000;
 pub const MOST_BYTES_OF_THE_REPLIES: usize = 65_536;
-pub const MOST_BYTES_OF_A_COPIED_TEXT: usize = 1_000_000;
 
 const STARTS_OF_A_DCS: [&[u8]; 3] = [b">|hanji ", b"1$r", b"0$r"];
 const STARTS_OF_AN_OSC: [&[u8]; 3] = [b"10;rgb:", b"11;rgb:", b"7501;?:states="];

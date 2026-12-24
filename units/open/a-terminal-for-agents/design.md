@@ -415,7 +415,8 @@ Cost: a status is not shown when one sign of its message is wrong.
 | --- | --- | --- |
 | Parameters | 24 | That of the reference. Kakoune sends 17 (`terminal-emulation/parser.md`) |
 | OSC | 4,096 bytes | What the status protocol asks for (`terminal-emulation/agents.md`) |
-| OSC 52 | 1,400,000 bytes | The base64 of 1,000,000 bytes, which is what the spec `window` puts into the clipboard at most, takes 1,333,336. The reference has 8 MiB |
+| OSC 52 | 1,400,000 bytes | The base64 of the 1,000,000 bytes of the text takes 1,333,336. The reference has 8 MiB |
+| Text of an OSC 52 | 1,000,000 bytes | It fits a message to a viewer, which has at most 1,048,576 bytes. Rejected: the length of the OSC as the one limit, which leaves 1,049,991 bytes for the text, a number that no sentence names |
 | Title | 1,024 bytes | That of the reference, and of a name in the spec `tabs` |
 | Link | 2,083 and 250 bytes | Those of VTE and iTerm2 (`terminal-emulation/osc.md`) |
 | Code points of a character | 16 | Reading: the longest emoji that Unicode recommends has 10. 64, as in the reference, lets a hostile screen of 200 by 50 take four times the memory |
@@ -440,7 +441,11 @@ Reason: a new version of the holder takes over while the programs run, and the e
 
 The written state has a ceiling for each size, so that the state of a handover is bounded by the sum of its terminals: 16 MiB up to 200 columns and 50 rows, which is the ceiling of the memory, and 192 MiB for a larger terminal, up to 1,000 by 500. The second is reckoned and not measured. Two screens and the rows that a hold puts aside are at most 1,500,000 cells. A cell of 8 bytes with 15 further code points of 4 bytes and up to 16 bytes for their place and a link takes 84, which makes 126 MB, and the history, the looks, the links and the open strings add less than 10 MB. The rest is margin. The measurement of the written state below checks it. The limit on the time of a handover is in the spec `holder`.
 
-Cost: each change of the form keeps the reader of every earlier one, with a stored state of each form as its test. A new version of the tables of Unicode is a change of the form too, because the history holds text without the cells of each character, and other widths would give other rows.
+A state that holds or reserves more than output can make an engine hold is refused at the read and not trimmed. This holds for the places of the lines of the history, of which an engine reserves at most 10,512, for the bytes of one line, for the title and the message of a status, and for the copied text. Reason: no engine wrote such a state, and the limits of the history are then kept by what is read.
+
+Rejected: to reserve fewer places than the state names and take the state.
+
+Cost: each change of the form keeps the reader of every earlier one, with a stored state of each form as its test. A new version of the tables of Unicode is a change of the form too, because the history holds text without the cells of each character, and other widths would give other rows. The count of places that an engine reserves at once, 512, is part of the form as well, so lowering it is a change of the form.
 
 #### Every request for memory goes through the calls that can fail
 

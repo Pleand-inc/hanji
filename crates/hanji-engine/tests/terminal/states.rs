@@ -58,7 +58,7 @@ const STOPS_AT_EACH_8TH_COLUMN: [u8; 125] = {
     stops
 };
 
-const ONE_LETTER: [Part; 43] = [
+const ONE_LETTER: [Part; 45] = [
     ("form", &FORM),
     ("size", &[2, 0, 1, 0]),
     ("looks", &[0; 8]),
@@ -99,7 +99,9 @@ const ONE_LETTER: [Part; 43] = [
     ("look of the cursor", &[1, 0, 0]),
     ("last change", &[1, 0, 0, 0, 0, 0, 0, 0]),
     ("picture", &[0]),
-    ("command, colors, replies and what was told", &[0; 16]),
+    ("command, colors, replies, title and directory", &[0; 14]),
+    ("copied text", &[0]),
+    ("bell", &[0]),
     ("statuses", &[0; 12]),
     ("lacked memory", &[0]),
 ];
@@ -427,6 +429,17 @@ fn a_state_with_a_longer_title_or_message_than_a_report_can_send_is_refused() {
     ]
     .map(|(title, message)| is_refused(&state_with_a_record_of(title, message)));
     assert_eq!(are_refused, [false, true, true]);
+}
+
+#[test]
+fn a_state_with_a_longer_copied_text_than_a_program_can_send_is_refused() {
+    let are_refused = [1_000_000_u32, 1_000_001].map(|count| {
+        let mut bytes = vec![1];
+        bytes.extend(count.to_le_bytes());
+        bytes.extend((0..count).map(|_| b'a'));
+        is_refused(&state_with("copied text", &bytes))
+    });
+    assert_eq!(are_refused, [false, true]);
 }
 
 #[test]

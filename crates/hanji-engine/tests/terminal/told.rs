@@ -175,12 +175,12 @@ fn what_is_no_text_for_the_clipboard_copies_nothing() {
 }
 
 #[test]
-fn a_text_of_a_million_bytes_is_copied_and_one_past_the_limit_of_its_string_is_not() {
-    let million = format!("{}YQ==", "YWFh".repeat(333_333));
-    let text = copied_after(&format!("\x1B]52;c;{million}\x1B\\")).unwrap();
+fn a_text_of_a_million_bytes_is_copied_and_one_of_a_byte_more_is_not() {
+    let first_letters = "YWFh".repeat(333_333);
+    let text = copied_after(&format!("\x1B]52;c;{first_letters}YQ==\x1B\\")).unwrap();
     assert!(text.len() == 1_000_000 && text.chars().all(|letter| letter == 'a'));
-    let too_long = "YWFh".repeat(350_000);
-    assert_eq!(copied_after(&format!("\x1B]52;c;{too_long}\x1B\\")), None);
+    let after_a_byte_more = copied_after(&format!("\x1B]52;c;{first_letters}YWE=\x1B\\"));
+    assert_eq!(after_a_byte_more.map(|text| text.len()), None);
 }
 
 #[test]
