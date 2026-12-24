@@ -1,13 +1,13 @@
 #![cfg(test)]
 
-use hanji_engine::terminal::{Failure, Kind, Size, Terminal};
+use hanji_engine::terminal::{Failure, Size, Terminal};
 
+use crate::conditions::assert_that_the_conditions_hold;
 use crate::reading::{after, row_of, terminal_of};
 use crate::readings::reading_of;
 use crate::state_parts::{FORM, as_4_bytes, is_refused, state_of_one_letter, state_with};
 
 const CUTS: usize = 1_000;
-const MOST_RECORDS: usize = 64;
 const MOST_LINES: usize = 10_000;
 const MOST_BYTES_OF_THE_HISTORY: usize = 4_194_304;
 const CURSOR_SAVED_IN_THE_FIRST_PLACE: [u8; 25] = {
@@ -242,40 +242,6 @@ fn a_line_that_goes_on_and_takes_the_most_bytes_for_each_cell_is_read_back() {
     assert_eq!(reading_of(&written), reading_of(&read_back(&written)));
 }
 
-fn assert_that_the_conditions_hold(terminal: &Terminal, place: usize) {
-    let Size { columns, rows } = terminal.size();
-    let cursor = terminal.cursor();
-    assert!(cursor.row < rows && cursor.column < columns, "{place}");
-    let history = terminal
-        .rows_of_the_history(0, terminal.count_of_rows_of_the_history())
-        .unwrap();
-    for row in (0..rows)
-        .filter_map(|row| terminal.row(row))
-        .chain(&history)
-    {
-        let kinds: Vec<Kind> = row.cells().iter().map(|cell| cell.kind()).collect();
-        assert_eq!(kinds.len(), usize::from(columns), "{place}");
-        for (column, kind) in kinds.iter().enumerate() {
-            let is_first = *kind == Kind::FirstOfTwo;
-            assert_eq!(
-                is_first,
-                kinds.get(column + 1) == Some(&Kind::SecondOfTwo),
-                "{place}"
-            );
-        }
-        assert_ne!(kinds.first(), Some(&Kind::SecondOfTwo), "{place}");
-    }
-    assert!(terminal.status_records().len() <= MOST_RECORDS, "{place}");
-    assert!(
-        terminal.count_of_lines_of_the_history() <= MOST_LINES,
-        "{place}"
-    );
-    assert!(
-        terminal.bytes_of_the_history() <= MOST_BYTES_OF_THE_HISTORY,
-        "{place}"
-    );
-}
-
 #[test]
 fn a_damaged_state_is_refused_or_gives_a_terminal_that_keeps_every_rule() {
     let recording = RECORDING.concat();
@@ -285,9 +251,10 @@ fn a_damaged_state_is_refused_or_gives_a_terminal_that_keeps_every_rule() {
         for change in [0x01, 0x80, 0xFF] {
             let mut damaged = state.clone();
             damaged[place] ^= change;
+            let case = format!("{place} changed by {change}");
             match Terminal::read_the_state(&damaged) {
                 Ok(mut terminal) => {
-                    assert_that_the_conditions_hold(&terminal, place);
+                    assert_that_the_conditions_hold(&terminal, &case);
                     terminal.take(recording.as_bytes());
                     terminal
                         .change_the_size(Size {
@@ -296,9 +263,9 @@ fn a_damaged_state_is_refused_or_gives_a_terminal_that_keeps_every_rule() {
                         })
                         .unwrap();
                     terminal.take(recording.as_bytes());
-                    assert_that_the_conditions_hold(&terminal, place);
+                    assert_that_the_conditions_hold(&terminal, &case);
                 }
-                Err(failure) => assert_eq!(failure, Failure::StateNotRead, "{place}"),
+                Err(failure) => assert_eq!(failure, Failure::StateNotRead, "{case}"),
             }
         }
     }

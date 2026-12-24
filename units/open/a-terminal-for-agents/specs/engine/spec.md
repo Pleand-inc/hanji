@@ -2813,6 +2813,8 @@ The written state of a terminal of at most 200 columns and 50 rows takes at most
 
 Bytes with a later form, bytes that are cut off, bytes that break a rule of this spec and bytes that hold or reserve more than output can make an engine hold give `state-not-read` and no engine.
 
+The read does not check the following, and a state that differs in one of them alone from one that output makes is read: that a waiting reply is one that the engine sends, that the cells of a character agree with its width, that the code points of a cell are one character, that both halves of a wide character have one look, the mark, the parameters and the intermediate bytes of an open sequence, that the cursor is within the margins while origin mode is set, that no prompt is on the alternate screen, that a marked prompt has no more rows in the history than the history holds, that the alternate screen is empty while the main one is in use, that the last row of a screen does not go on, that a cursor is saved when the entry of the alternate screen says so, and that a held picture agrees with the numbering and the rows of the history. The engine that is made from such a state keeps every limit of this spec with each later byte.
+
 #### Scenario: A later form
 
 - **WHEN** an engine reads a state whose version is one above its own
@@ -2832,6 +2834,11 @@ Bytes with a later form, bytes that are cut off, bytes that break a rule of this
 
 - **WHEN** an engine reads states that are whole and of its own form, one for each limit on what output can make a terminal hold, each with one more than that limit: the columns and the rows, the cells of a row, the end of the margins, the place of the saved cursor, the lines of the history, the places that are reserved for them, the bytes of the history and those before its oldest line, the cells and the bytes of one line, the code points of a character, the looks, the links, their bytes together and those of one address and of one `id`, the waiting replies, the bytes of an open clipboard, of another open OSC and of an open DCS, the parameters and the intermediate bytes of a sequence, each with the one that was too many, the title, the path of the directory and the path with its host, the status records, the bytes and the parts of their `id` and the signs of a part, their app, progress, title and message, the keyboard stack of each screen and the one from the start of a command, the keyboard flags, and the copied text
 - **THEN** each read gives `state-not-read` and no engine
+
+#### Scenario: A state that differs in what is not checked
+
+- **WHEN** an engine reads states that are whole and of its own form, one or more for each thing that the read does not check, each of which differs from a state that output makes in that thing alone, and each engine that is made then gets output that moves the cursor, writes characters, scrolls, answers a request and changes the screen in use
+- **THEN** each state is read, and each engine keeps every limit of this spec after each part of that output
 
 #### Scenario: A damaged state
 

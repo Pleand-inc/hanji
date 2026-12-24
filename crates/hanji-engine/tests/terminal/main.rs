@@ -2,6 +2,7 @@
 
 mod broken_sequences;
 mod changing;
+mod conditions;
 mod cuts;
 mod endings;
 mod faulty_text;
@@ -33,6 +34,7 @@ mod state_parts;
 mod states;
 mod statuses;
 mod told;
+mod unchecked_states;
 mod unknown_sequences;
 mod work;
 mod wrapping;

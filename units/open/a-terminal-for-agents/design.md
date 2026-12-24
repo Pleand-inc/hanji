@@ -445,6 +445,8 @@ A state that holds or reserves more than output can make an engine hold is refus
 
 Rejected: to reserve fewer places than the state names and take the state.
 
+The read checks each limit and each rule that the two scenarios of a refusal name, with one row of a test for each, and leaves unchecked what the requirement lists, such as that a waiting reply is one that the engine sends and that the cells of a character agree with its width. A state that differs in one of those alone is read. Reason: no limit of the engine rests on them, which a test shows for each by output after the read, and a check of the form of every reply or of every width would be a second writer of them in the reader. Cost: the list rests on a reading of the reader and on 60,000 random runs of output that made none of them, and is no proof that nothing else is unchecked; two such differences in one state were not tried.
+
 Cost: each change of the form keeps the reader of every earlier one, with a stored state of each form as its test. A new version of the tables of Unicode is a change of the form too, because the history holds text without the cells of each character, and other widths would give other rows. The count of places that an engine reserves at once, 512, is part of the form as well, so lowering it is a change of the form.
 
 #### Every request for memory goes through the calls that can fail
@@ -486,6 +488,7 @@ Cost: a proof covers one step, and that the loop calls the step for every byte i
 - A mark joins only the character that ends in the cell left of the cursor, and is dropped without one. Reason: it does less than a search of the row, and the reference does the same.
 - A code point that Unicode lists as ignorable by default and that joins nothing is dropped, other than U+00AD and the Hangul fillers U+115F, U+3164 and U+FFA0. Reason: a character of no width that takes a cell moves all that follows, and Korean text uses the fillers as blanks.
 - `OSC 52` with empty data has no effect. Reason: what the person had copied is not lost.
+- Control characters in the data of an `OSC 52`, U+0080 to U+009F among them as in a title, are taken out before the data are decoded. Reason: the parser of Williams ignores C0 controls inside an OSC string (`terminal-emulation/parser.md`), and a program that wraps its base64 at a line length sends line ends inside the data, whose copy would else be lost without a word. Rejected: to take such data as not base64.
 - The limit on the replies that wait, the one bell and the last copied text hold for what came between two reads of the caller. Reason: the limit has to hold, so how the bytes are cut decides these three.
 - The memory of a terminal larger than 200 by 50 has the ceiling of its written state, 201,326,592 bytes. Reason: a terminal of 200 by 50 has one number for both. It is reckoned and not measured.
 - The histories are not compared with the reference. Reason: the claim is on the screen, and the history has requirements, a model and tests of its own.
@@ -2633,10 +2636,13 @@ A third round of six runs, one for each delta, searched the 130 requirements tha
 
 A fourth run searched the 2 requirements of the delta `window` that changed when the presses through the accessibility interface were mended, with their 21 scenarios: `Changes are told at most once a second` and `A press acts on the element that was told last`. It returned 13 clauses, of which 1 was not shown, and 4 behaviours that every scenario of their requirement passed. Every verdict of this run rests on reading.
 
+A fifth run searched the 3 requirements of the delta `engine` that changed when the copied text got a limit of its own and the reader of a state its refusals, with their 14 scenarios: `The strings of a program have limits`, `The clipboard is written and never read` and `A state that cannot be read is refused`. It returned 15 clauses, of which 6 were not shown or were shown in part, and 2 behaviours that every scenario of their requirement passed. Every verdict of this run rests on reading.
+
 Ended: 2026-12-22T05:40:48Z
 Ended: 2026-12-22T06:38:13Z
 Ended: 2026-12-23T10:32:13Z
 Ended: 2026-12-23T23:45:10Z
+Ended: 2026-12-24T04:02:38Z
 
 Cut:
 
@@ -3995,10 +4001,16 @@ Added:
 | `engine`, Recorded programs give the screen of the reference: WHEN the app is built for its users THEN it holds libghostty-vt | "compared in tests with libghostty-vt, which is not shipped" (proposal.md:19). The reference is for tests alone: no program of `Hanji.app` is built from it or from the crate that compares with it. (specs/engine/spec.md:2945) | The programs that users get |
 | `window`, Changes are told at most once a second: "The rows of the agent list, the buttons and the other elements that the interface holds change at the same pace, at most once a second." | none | Two tabs open within a second |
 | `window`, A press acts on the element that was told last: WHEN the window changes from this computer to 회사 맥, and the user presses the row of the tab 3 of this computer before that change was told THEN the command of the row runs at 회사 맥, and its tab 3 is shown | "A press does nothing when its thing is gone" (specs/window/spec.md:2776). A press of a node, of the button `새 탭` of a window without a tab or of a button of a question that was told while the window showed another computer does nothing. (specs/window/spec.md:2776) | The window changed to another computer; The button of a window without a tab after the window changed; The answer to a question after the window changed |
+| `engine`, The strings of a program have limits: "what follows its end is read as usual" (missing: in part: a clipboard and a DCS that pass their limit and then end) | none | What follows a dropped clipboard or DCS |
+| `engine`, The strings of a program have limits: "Every other OSC \| 4,096 bytes from `OSC` to its end" and "DCS \| 4,096 bytes from `DCS` to its end" (missing: in part: every OSC but `OSC 2`, and every DCS but `DCS $ q`) | none | Another OSC and another DCS at their limits |
+| `engine`, The clipboard is written and never read: "Another first part, `?`, empty data, data that do not decode to UTF-8 and data that give a text of more than 1,000,000 bytes have no effect" (missing: in part: the text of more than 1,000,000 bytes, a first part other than `p`, and a text that already waits for the caller) | none | Nothing is copied; What copies nothing leaves the text that waits, with the clause that such data leave a text that waits as it is |
+| `engine`, A state that cannot be read is refused: "bytes that break a rule of this spec and bytes that hold or reserve more than output can make an engine hold" (missing: in part: the rules and the limits that the scenarios did not name) | none | A state that breaks a rule and A state that holds more than output can make, which name each rule and each limit that the read checks; A state that differs in what is not checked, with the paragraph that names what the read does not check |
+| `engine`, A state that cannot be read is refused: "and no engine" (missing: no scenario) | none | The THEN of the four scenarios of a refusal |
+| `engine`, A state that cannot be read is refused: WHEN an engine reads a sound state that stands exactly at a limit, such as a copied text of 1,000,000 bytes or a history of 10,000 lines THEN it gives `state-not-read` | "An engine reads its own form and each earlier one." (specs/engine/spec.md, the requirement `The whole state can be written down and read back`) | A state at its limits, under that requirement |
 
 Asked:
 
-- No behaviour was asked of a team member. The 254 behaviours below had no written answer and were settled in the review; the decisions of the design that answer them are in the part of their spec, and the approval of the proposal names them.
+- No behaviour was asked of a team member. The 255 behaviours below had no written answer and were settled in the review; the decisions of the design that answer them are in the part of their spec, and the approval of the proposal names them.
 - `engine`, `NUL` and `7F` are dropped: WHEN a program writes `a`, the byte `01` and `b` THEN the screen shows a mark of one cell between `a` and `b` Settled: A control byte below `20` that this spec does not name changes nothing and shows nothing either. (specs/engine/spec.md:205)
 - `engine`, A sequence that is cut off has no effect: WHEN a program sends `SUB`, in text or inside an open sequence THEN the sequence ends without effect, and the screen shows a mark for the `SUB` in one cell, as a VT100 does Settled: `CAN` and `SUB` themselves show nothing, also when no sequence is open. (specs/engine/spec.md:159)
 - `engine`, Margins bound the scrolling: WHEN the margins are 1 and 35 on 40 rows, and the terminal gets 28 rows, as when the drawer opens THEN the margins stay 1 and 35, so that the bottom margin lies below the last row of the screen Settled: When the size changes, the region that scrolls is the whole screen again. (specs/engine/spec.md:621)
@@ -4313,6 +4325,7 @@ Asked:
 - `window`, Changes are told at most once a second: WHEN the program of the focused terminal writes for a minute without a pause THEN the app gives no notice until the output pauses, and one notice then Settled: A change that waits is told when the second since the last telling is over, also while further changes follow and also when the focused terminal does not change. (specs/window/spec.md:2734)
 - `window`, Changes are told at most once a second: WHEN a tab closes or the status of a row changes while the focused terminal stays still THEN the elements that the interface holds stay the old ones for minutes, until that terminal changes next Settled: the same sentence, and: A hidden window is told nothing, and the interface holds the present elements when the window is shown again. (specs/window/spec.md:2734)
 - `window`, A press acts on the element that was told last: WHEN a row has a command for a click and another for a double click, and the user presses it twice within the double-click time of macOS THEN the second press runs the double-click command Settled: A press of a node runs the command that the node has for a click, however soon it follows another press. No press runs the command for a double click. (specs/window/spec.md:2778)
+- `engine`, The clipboard is written and never read: WHEN a program sends base64 with a line feed inside, as a tool that wraps its base64 output gives for a longer text THEN the engine takes the data as not decodable and the caller gets nothing Settled: Control characters in the data are taken out before the data are decoded. (specs/engine/spec.md, the requirement `The clipboard is written and never read`)
 
 Dropped:
 
@@ -4379,4 +4392,4 @@ Dropped:
 - `engine`, The cursor is saved and restored: "or behind its cell when that is empty". The scenario "It was saved with a pending wrap and its character was erased" shows it.
 - `remote`, A person reads why an act was refused: the text that the app shows for an act that takes trust away and is not saved says that the act no longer holds when the computer or hanji starts again before it is saved. The scenario "A removal is in force and not saved" shows it.
 
-Not searched: the requirements and the scenarios that the sortings of the four rounds added after their search, and the sentences that the writing of tests handed back after the third round. The first search read 611 requirements and 1341 scenarios, the second 5 requirements, the third 130 requirements and the fourth 2 requirements, each as they then stood, and the deltas hold 652 requirements and 2429 scenarios.
+Not searched: the requirements and the scenarios that the sortings of the five rounds added after their search, the paragraph of `A state that cannot be read is refused` on what the read does not check among them, and the sentences that the writing of tests handed back after the third round. The first search read 611 requirements and 1341 scenarios, the second 5 requirements, the third 130 requirements, the fourth 2 requirements and the fifth 3 requirements, each as they then stood, and the deltas hold 652 requirements and 2436 scenarios.
