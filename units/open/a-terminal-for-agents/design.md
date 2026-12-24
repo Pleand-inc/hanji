@@ -1720,11 +1720,24 @@ Paths of domains are relative to `domains/` of Home. "Not measured" marks a numb
 - Rejected: a layer of Core Animation over the cursor, as in Tern. It makes no frame for a blink, and is a second way to draw. A cursor that rests after 10 s costs nothing either way.
 - Cost: no sign in the list turns smoothly.
 
-#### A hidden window lets go of its surfaces after 10 s
+#### A window gives its surface back when it leaves, and after 10 s when it is covered
 
-- Reason: the surfaces are the largest part of the app, 30 MB of the 61 to 62 MB of the trial, and they stayed while the window rested for 10 s. `occlusionState` tells that no part of the window can be seen.
-- After the 10 s the view that draws is taken out of the window and drops its picture, and the first picture after the window is shown puts it back (`swift/hanji/Sources/Frames.swift`). With a Metal layer a drawable of 1 by 1 let go of the surfaces (`macos-app-windows/memory.md`). Not measured: whether taking out a view that draws in `draw(_:)` does, and so whether the app with a hidden window takes at most the 40 MB of the spec.
-- 10 s keeps a short look at another window from costing a picture at full size.
+- Reason: the surface of the view that draws is the largest part that a hidden window holds, 15 MB of the 48 MB that the window program takes at 1200 by 800 points and scale 2. `occlusionState` tells that no part of the window can be seen.
+- A window that is minimised or closed, or whose app is hidden, gives the surface back before it leaves (`swift/hanji/Sources/Desk.swift`), and tells from that moment that it is not visible. Reason: with the view taken out 10 s after the window had left, the surface stayed, and the window program of the first bundle took 56 MB minutes after its window of 1512 by 949 points was minimised. A reading of trials whose output was not kept: macOS carries a change of a layer out only while the window is ordered in.
+- A window that is minimised gets a still image of its content in place of the surface, so that the picture in the Dock and the window that comes back show the content until the next picture is drawn. A window that is closed, or whose app is hidden, drops the surface and shows nothing until the next picture.
+- A window that stays ordered in and is covered keeps the surface for 10 s. Then the view that draws is taken out of the window and drops its picture, and the first picture after the window is shown puts it back (`swift/hanji/Sources/Frames.swift`). 10 s keeps a short look at another window from costing a picture at full size. The glyphs, the labels and the picture that the program keeps are dropped after the same 10 s in each case, and the fonts stay.
+- Measured in the program of the tests, at scale 2, 13 s after the window was hidden:
+
+  | Window | Shown | Hidden, with this decision |
+  | --- | --- | --- |
+  | Minimised, 1200 by 800 points | 48 MB | 28 MB |
+  | Minimised, 1512 by 917 points | 56 MB | 29 MB |
+  | Closed, 1200 by 800 points | 48 MB | 27 MB |
+  | App hidden, 1200 by 800 points | 48 MB | 27 MB |
+  | Covered whole, 1200 by 800 points | 48 MB | 28 MB |
+
+- `swift/hanji/Tests/MemoryTests.swift` checks the surfaces and not the 40 MB of the spec, because the sum moves with the scale of the screen: a hidden window holds less than half a surface of its size.
+- Not measured: the two programs of the bundle together, a window on another space, and where macOS counts the still image, which the footprint of the window program does not hold.
 
 #### The limits of memory are 70 MB for the app and 120 MB for the app and the holder
 

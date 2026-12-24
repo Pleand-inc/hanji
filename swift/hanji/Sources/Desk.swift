@@ -59,6 +59,7 @@ final class Desk: NSObject {
   private var told: WindowState?
   private var missingApp: NSView?
   private var isMoving = false
+  private var isLeaving = false
   private(set) var absences: Set<Absence> = []
   private(set) var ending: Ending?
 
@@ -155,7 +156,7 @@ final class Desk: NSObject {
       isActive: isInFront(
         isKey: window.isKeyWindow, isInTheActiveApp: NSApplication.shared.isActive,
         during: absences),
-      isVisible: window.isVisible && window.occlusionState.contains(.visible),
+      isVisible: !isLeaving && window.isVisible && window.occlusionState.contains(.visible),
       isMoving: isMoving,
       isDark: content.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua,
       doubleClickMilliseconds: UInt32((NSEvent.doubleClickInterval * 1000).rounded()))
@@ -320,8 +321,24 @@ extension Desk: NSWindowDelegate {
     tellTheState()
   }
 
-  func windowDidMiniaturize(_ notification: Notification) {
+  private func leave(_ giveBackTheSurface: () -> Void) {
+    isLeaving = true
     tellTheState()
+    giveBackTheSurface()
+    CATransaction.flush()
+  }
+
+  private func haveLeft() {
+    isLeaving = false
+    tellTheState()
+  }
+
+  func windowWillMiniaturize(_ notification: Notification) {
+    leave(canvas.putAStillImageInPlaceOfTheSurface)
+  }
+
+  func windowDidMiniaturize(_ notification: Notification) {
+    haveLeft()
   }
 
   func windowDidDeminiaturize(_ notification: Notification) {
@@ -329,11 +346,12 @@ extension Desk: NSWindowDelegate {
   }
 
   func windowWillClose(_ notification: Notification) {
+    leave(canvas.letGoOfTheSurface)
     perform(#selector(windowClosed), with: nil, afterDelay: 0)
   }
 
   @objc private func windowClosed() {
-    tellTheState()
+    haveLeft()
     talk?.tell(.windowClosed)
   }
 
@@ -407,5 +425,15 @@ extension Desk: NSApplicationDelegate {
 
   func applicationDidResignActive(_ notification: Notification) {
     tellTheState()
+  }
+
+  func applicationWillHide(_ notification: Notification) {
+    if window.isVisible {
+      leave(canvas.letGoOfTheSurface)
+    }
+  }
+
+  func applicationDidHide(_ notification: Notification) {
+    haveLeft()
   }
 }

@@ -6,6 +6,7 @@ final class Canvas: NSView {
   private var talk: Talk?
   private var input: Input?
   private var numberOfTheFirstClick: Int?
+  private(set) var isStill = false
 
   func join(_ talk: Talk, _ input: Input) {
     self.talk = talk
@@ -32,6 +33,7 @@ final class Canvas: NSView {
 
   func show(_ picture: Picture) {
     self.picture = picture
+    isStill = false
     needsDisplay = true
   }
 
@@ -47,6 +49,21 @@ final class Canvas: NSView {
   func forget() {
     picture = nil
     painter.forgetTexts()
+  }
+
+  func letGoOfTheSurface() {
+    layer?.contents = nil
+    isStill = false
+  }
+
+  func putAStillImageInPlaceOfTheSurface() {
+    guard !isEmpty, let image = bitmapImageRepForCachingDisplay(in: bounds) else {
+      letGoOfTheSurface()
+      return
+    }
+    cacheDisplay(in: bounds, to: image)
+    layer?.contents = image.cgImage
+    isStill = true
   }
 
   override func draw(_ dirtyRect: NSRect) {

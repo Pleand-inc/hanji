@@ -65,7 +65,9 @@ final class Frames: NSObject {
   }
 
   @objc private func letGoOfTheSurfaces() {
-    canvas.removeFromSuperview()
+    if !canvas.isStill {
+      canvas.removeFromSuperview()
+    }
     canvas.forget()
   }
 
