@@ -364,6 +364,43 @@ fn a_marked_prompt_whose_first_cells_were_erased_begins_no_later_than_its_next_l
 }
 
 #[test]
+fn a_row_that_the_line_above_shares_with_a_marked_prompt_is_emptied_whole() {
+    let start = format!("\r\n{}\x1B[Habcdefghij{}", mark("A"), letters(21));
+    let mut terminal = after((10, 4), &start);
+    change_under_the_alternate_screen(&mut terminal, 4, 4);
+    assert_eq!(
+        lines_that_stay_when_the_prompt_is_emptied(&mut terminal).concat(),
+        "abcdefgh"
+    );
+    let mut wrapped_twice = after((10, 4), &start);
+    change_under_the_alternate_screen(&mut wrapped_twice, 4, 4);
+    change_under_the_alternate_screen(&mut wrapped_twice, 10, 4);
+    assert_eq!(
+        lines_that_stay_when_the_prompt_is_emptied(&mut wrapped_twice).concat(),
+        ""
+    );
+}
+
+#[test]
+fn the_rows_of_a_marked_prompt_below_the_cursor_are_emptied_too() {
+    let text = format!("output\r\n{}$ \r\nmenu\x1B[2;3H", mark("A"));
+    let mut terminal = after((100, 4), &text);
+    change(&mut terminal, 60, 4);
+    assert_eq!(rows_of(&terminal), ["output", "", "", ""]);
+    assert_eq!(cursor_of(&terminal), (2, 3));
+}
+
+#[test]
+fn the_rows_of_a_marked_prompt_in_the_history_stay_as_many_as_they_were() {
+    let text = format!("output\r\n{}{}", mark("A"), letters(13));
+    let mut terminal = after((5, 2), &text);
+    assert_eq!(terminal.count_of_rows_of_the_history(), 3);
+    change(&mut terminal, 7, 2);
+    assert_eq!(history_of(&terminal), ["output", ""]);
+    assert_eq!(rows_of(&terminal), ["", ""]);
+}
+
+#[test]
 fn a_prompt_without_a_mark_is_wrapped_again() {
     let mut terminal = after((100, 24), &format!("output\r\n{}", letters(90)));
     change(&mut terminal, 60, 24);
