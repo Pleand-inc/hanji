@@ -731,7 +731,7 @@ mod tests {
             ("ab\x1B[44m\x1B[X\r\nc", "ab", false),
             ("abcde\x1B[44m\x1B[X", "abcd\r\ne", false),
             ("a\r\nb\r\n", "a\r\nb", false),
-            ("ab\x1B[44m\x1B[X\r\n\n", "ab\r\n\n", false),
+            ("ab\x1B[44m\x1B[X\x1B[m\r\n\n", "ab\r\n\n", false),
             ("\x1B[?47hab\x1B[44m\x1B[X", "\x1B[?47hab", false),
         ] {
             let engine = engine_after(output.as_bytes());
