@@ -82,13 +82,14 @@ pub enum SavedOnTheMainScreen {
     AtTheSamePlace,
     ByTheEngineAloneAt(Place, Row),
     AtAPlaceThatIsNotFollowed(Row),
+    OnAScreenThatChangedItsSizeAgainWhileItWasLeft,
 }
 
 impl SavedOnTheMainScreen {
     #[must_use]
     pub fn row(self) -> Option<Row> {
         match self {
-            Self::AtTheSamePlace => None,
+            Self::AtTheSamePlace | Self::OnAScreenThatChangedItsSizeAgainWhileItWasLeft => None,
             Self::ByTheEngineAloneAt(_, row) | Self::AtAPlaceThatIsNotFollowed(row) => Some(row),
         }
     }
@@ -96,6 +97,11 @@ impl SavedOnTheMainScreen {
     pub fn after(self, engine: &Terminal, moment: &Moment) -> Result<Self, Failure> {
         if moment.saves_the_cursor() && moment.before.screen == ScreenInUse::Main {
             return Ok(Self::AtTheSamePlace);
+        }
+        let changed_its_size_again =
+            moment.step().is_none() && moment.trail.the_size_changed_under_the_alternate_screen;
+        if changed_its_size_again && self == Self::AtTheSamePlace {
+            return Ok(Self::OnAScreenThatChangedItsSizeAgainWhileItWasLeft);
         }
         if moment.after.screen == ScreenInUse::Alternate || !moment.shows_a_screen_after_a_size() {
             return Ok(self);
@@ -110,8 +116,7 @@ impl SavedOnTheMainScreen {
         } else if cells.is_some() && cells == cells_behind_the_text(&restored) {
             Self::ByTheEngineAloneAt(place, Row::CursorLeftBehindTheText)
         } else {
-            self.row()
-                .map_or(Self::AtTheSamePlace, Self::AtAPlaceThatIsNotFollowed)
+            self.row().map_or(self, Self::AtAPlaceThatIsNotFollowed)
         })
     }
 }

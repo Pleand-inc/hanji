@@ -1137,6 +1137,21 @@ fn a_cursor_with_a_pending_wrap_that_was_left_behind_the_text_of_the_main_screen
 }
 
 #[test]
+fn a_saved_cursor_of_the_main_screen_after_two_changes_of_the_size_under_the_alternate_one() {
+    let line_of_two_rows = b"\x1B[1;1Habcdefghijkl\x1B[4;1Hmnopqrstuvwx\x1B[H\x1B7\x1B[?1047h";
+    let sizes = [
+        ((8, 4), b"".as_slice()),
+        ((10, 6), b""),
+        ((8, 4), b"\x1B[?1047l\x1B8"),
+    ];
+    let stream = sizes.into_iter().fold(
+        stream_of((10, 6), line_of_two_rows),
+        |stream, (size, output)| then(stream, size, output),
+    );
+    assert_that_the_comparison_is_left_at(Row::RowsAfterAChangeOfTheSize, &stream, 57);
+}
+
+#[test]
 fn a_saved_cursor_of_the_alternate_screen_whose_row_left() {
     let stream = then(
         stream_of((2, 2), b"\x1B[?1049hxx\x1B[?1048h\x1B[2;1H"),

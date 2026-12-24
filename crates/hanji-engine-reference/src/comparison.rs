@@ -472,8 +472,12 @@ impl Comparison {
             self.leave_at(row);
         }
         let row = Row::RowsAfterAChangeOfTheSize;
+        let was_saved_before_the_rows_were_placed = self.rows_were_placed
+            || self.moment.before.screen == ScreenInUse::Main
+                && self.moment.saved_on_the_main_screen
+                    == SavedOnTheMainScreen::OnAScreenThatChangedItsSizeAgainWhileItWasLeft;
         if self.table.contains(&row)
-            && self.rows_were_placed
+            && was_saved_before_the_rows_were_placed
             && self.engine.cursor() != self.reference.cursor()?
         {
             self.leave_at(row);
