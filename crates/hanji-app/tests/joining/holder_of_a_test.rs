@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
+use std::net::Shutdown;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
 
@@ -195,7 +196,9 @@ impl HolderOfATest {
 
     pub fn end(&mut self, socket: &Path) {
         self.listener = None;
-        self.viewers.clear();
+        for viewer in self.viewers.drain(..) {
+            viewer.stream.shutdown(Shutdown::Both).unwrap_or_default();
+        }
         self.shown.clear();
         fs::remove_file(socket).unwrap_or_default();
     }

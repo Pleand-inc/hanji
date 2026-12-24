@@ -15,7 +15,7 @@ use hanji_lisp::{Described, Group};
 use hanji_protocol::answer::Outcome;
 use hanji_protocol::viewer::FromViewer;
 
-use crate::english_system::AppOnAnEnglishSystem;
+use crate::english_system::{AppOnAnEnglishSystem, PICTURE};
 use crate::pressed_keys::command;
 
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -332,6 +332,7 @@ fn each_name_reaches_the_files_of_the_configuration_and_the_holder_alone() {
         answered: 0,
         pasted: 0,
     };
+    session.app.wait_until_the_last(PICTURE, &["탭 1"]);
     session.go_on_until(&home, |_, log| {
         log.contains("is in force") && log.contains("each name of a part")
     });
