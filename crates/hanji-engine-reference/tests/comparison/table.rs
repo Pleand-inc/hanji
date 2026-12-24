@@ -863,6 +863,26 @@ fn a_saved_cursor_after_the_rows_of_the_history_were_placed() {
     );
 }
 
+fn rows_with_a_background_that_the_reference_alone_lets_leave(output: &[u8]) -> Stream {
+    then(
+        stream_of((3, 3), b"\x1B[2;1H\x1B7\x1B[44m\x1B[3T\x1B[1;1H"),
+        (2, 4),
+        output,
+    )
+}
+
+#[test]
+fn a_saved_cursor_beside_rows_with_a_background_that_the_reference_alone_let_leave() {
+    let stream = rows_with_a_background_that_the_reference_alone_lets_leave(b"\x1B8");
+    assert_that_the_comparison_is_left_at(Row::RowsAfterAChangeOfTheSize, &stream, 23);
+}
+
+#[test]
+fn a_difference_is_told_beside_rows_with_a_background_that_the_reference_alone_let_leave() {
+    let stream = rows_with_a_background_that_the_reference_alone_lets_leave(b"\x1B(0_");
+    assert_that_a_difference_is_told(&report_without(Row::BlankOfLineDrawing, &stream));
+}
+
 #[test]
 fn the_margins_stay_when_the_rows_of_the_main_screen_are_placed_at_the_switch_back() {
     let stream = then(
@@ -1863,6 +1883,46 @@ fn gap_before_a_narrower_character_that_comes_back(first_line: &[u8]) -> Stream 
 fn the_look_of_a_gap_before_a_narrower_character_that_comes_back_from_the_history() {
     let stream = gap_before_a_narrower_character_that_comes_back(b"");
     assert_that_the_comparison_is_left_at(Row::LookOfAGapAtAChangeOfTheSize, &stream, 17);
+}
+
+fn gap_of_the_history_whose_row_ended(columns: u16, row: &str) -> Stream {
+    then(
+        stream_of((columns, 1), format!("{row}\x1B[44m\u{D55C}").as_bytes()),
+        (columns - 1, 1),
+        b"\x1B[T",
+    )
+}
+
+#[test]
+fn the_look_of_a_gap_that_comes_back_from_the_history_in_a_row_without_text() {
+    let stream = then(gap_of_the_history_whose_row_ended(3, "\x1B[C"), (3, 2), b"");
+    assert_that_the_comparison_is_left_at(Row::LookOfAGapAtAChangeOfTheSize, &stream, 14);
+}
+
+#[test]
+fn a_gap_with_a_background_that_comes_back_from_the_history_in_a_row_of_its_own() {
+    let stream = then(gap_of_the_history_whose_row_ended(5, "abc"), (3, 4), b"");
+    assert_that_the_comparison_is_left_at(Row::LookOfAGapAtAChangeOfTheSize, &stream, 14);
+}
+
+#[test]
+fn a_gap_that_comes_back_leaves_the_row_of_the_rows_that_were_placed_before_it() {
+    let row = Row::RowsAfterAChangeOfTheSize;
+    let stream = then(gap_of_the_history_whose_row_ended(5, "abc"), (3, 3), b"");
+    let report = compare(&stream, BYTES_OF_A_PART).unwrap();
+    assert_eq!(
+        report.outcome,
+        Outcome::LeftAtARowOfTheTable { row, offset: 14 },
+        "{report}"
+    );
+}
+
+#[test]
+fn the_look_of_a_gap_that_comes_back_from_the_history_under_the_alternate_screen() {
+    let under_the_alternate_screen =
+        with_further_output(gap_of_the_history_whose_row_ended(3, "a"), b"\x1B[?47h");
+    let stream = then(under_the_alternate_screen, (3, 2), b"\x1B[?47l");
+    assert_that_the_comparison_is_left_at(Row::LookOfAGapAtAChangeOfTheSize, &stream, 18);
 }
 
 #[test]
