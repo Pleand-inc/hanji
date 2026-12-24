@@ -201,6 +201,12 @@ impl Rewrapping {
         }
     }
 
+    fn row_of_the_first_cell_of(&self, next: &Row) -> usize {
+        let cell = self.next_cell();
+        let has_no_room = next.begins_with_two_cells() && cell.column == cell.last_column;
+        cell.row + usize::from(has_no_room)
+    }
+
     fn last_column(&self) -> u16 {
         self.rows.columns().saturating_sub(1)
     }
@@ -458,7 +464,11 @@ impl Terminal {
         let mut has_a_line = !self.history.last_row_goes_on();
         let mut goes_on = !has_a_line;
         let mut rows_in_use = 0;
-        let mut row_of_the_prompt = None;
+        let above = self.rows_of_the_prompt_in_the_history();
+        let beginning_in_the_history =
+            (above > 0).then(|| self.history.beginning_of_the_last_rows_at(columns, above));
+        let mut row_of_the_prompt =
+            beginning_in_the_history.map(|beginning| beginning.row_in_the_line_that_goes_on);
         for index in 0..self.size.rows {
             let Some(row) = grid.row(index) else {
                 break;
@@ -466,11 +476,13 @@ impl Terminal {
             let is_cleared = index >= cleared_from;
             if !has_a_line && (!goes_on || is_cleared) {
                 rewrapping.begin_a_line()?;
+                row_of_the_prompt =
+                    row_of_the_prompt.map(|row| row.min(rewrapping.rows.present_row()));
             }
             has_a_line = false;
             rewrapping.begin_the_row();
-            if grid.row_of_the_prompt() == Some(index) {
-                row_of_the_prompt = Some(rewrapping.rows.present_row());
+            if beginning_in_the_history.is_none() && grid.row_of_the_prompt() == Some(index) {
+                row_of_the_prompt = Some(rewrapping.row_of_the_first_cell_of(row));
             }
             if !is_cleared {
                 rewrapping.add(index, self)?;
@@ -490,7 +502,8 @@ impl Terminal {
             rows_in_use,
             is_the_last_row_in_use: last_in_use == self.size.last_row(),
             row_of_the_prompt,
-            rows_of_the_prompt_above: 0,
+            rows_of_the_prompt_above: beginning_in_the_history
+                .map_or(0, |beginning| beginning.rows_above_the_line_that_goes_on),
             rows_taken_from_the_history: 0,
             cursor: rewrapping.cursor.standing(),
             saved_cursor: rewrapping.saved_cursor.map(|saved| saved.standing()),
