@@ -1,0 +1,151 @@
+use hanji_protocol::answer::{Outcome, Refusal};
+use hanji_protocol::numbers::{TabNumber, TerminalNumber};
+use hanji_protocol::tabs::{Opening, TabChange};
+use hanji_protocol::viewer::InputSource;
+
+use crate::configuration::request::{
+    Act, Effect, EndOfTheRows, LastingNotice, Notice, QuestionNumber, TabRequest, Typed,
+};
+use crate::configuration::view::TerminalOfATab;
+use crate::contents::{Contents, Edge};
+use crate::keys::table::CODE_OF_ENTER;
+use crate::keys::{bytes_of, bytes_of_a_text};
+use crate::name_field::NameField;
+use crate::notices::LastingState;
+use crate::pipe::order::{Act as ActOfTheWindow, Order};
+use crate::pipe::told::{Key, KeyPhase, Letters, Modifiers};
+use crate::session::{Asked, Session};
+
+const LETTER_OF_ENTER: &str = "\r";
+
+fn state_of(notice: LastingNotice) -> LastingState {
+    match notice {
+        LastingNotice::ConfigurationFailed => LastingState::ConfigurationFailed,
+        LastingNotice::PartFailed => LastingState::PartFailed,
+    }
+}
+
+fn enter() -> Key {
+    let letter = || LETTER_OF_ENTER.to_owned();
+    Key {
+        phase: KeyPhase::Press,
+        code: CODE_OF_ENTER,
+        modifiers: Modifiers::default(),
+        text: String::new(),
+        letters: Letters {
+            given: letter(),
+            without_modifiers: letter(),
+            with_shift: letter(),
+            with_command: letter(),
+        },
+    }
+}
+
+impl Session {
+    pub(super) fn carry_out(&mut self, effect: Effect) {
+        match effect {
+            Effect::Ask { question, request } => self.ask_the_holder(question, request),
+            Effect::Do(act) => self.act(act),
+            Effect::Tell(notice) => self.tell_of(notice),
+            Effect::CameIntoForce { .. } => {
+                let description = self.configuration.runtime.layers().options.description();
+                self.app.describe(description);
+                self.has_a_configuration = true;
+            }
+            Effect::Log(_) | Effect::ReadTheConfigurationAgain => {}
+        }
+    }
+
+    fn tell_of(&mut self, notice: Notice) {
+        let notices = &mut self.app.notices;
+        match notice {
+            Notice::Happened(text) => notices.tell_what_happened(text, self.now),
+            Notice::Lasts(state, text) => notices.tell_that_it_failed_again(state_of(state), text),
+            Notice::Ended(state) => notices.tell_that_it_ended(state_of(state)),
+        }
+    }
+
+    pub(super) fn change_for(&self, request: &TabRequest) -> Option<TabChange> {
+        Some(match request.clone() {
+            TabRequest::Open {
+                folder,
+                start,
+                resume,
+            } => TabChange::Open(Opening {
+                folder,
+                start,
+                resume,
+                room: self.room_for(TerminalOfATab::Agent, false)?,
+                only_when_there_is_none: false,
+            }),
+            TabRequest::Close { tab, is_confirmed } => TabChange::Close { tab, is_confirmed },
+            TabRequest::Move { tab, place_from_1 } => TabChange::Move { tab, place_from_1 },
+            TabRequest::Name { tab, name } => TabChange::Name { tab, name },
+            TabRequest::OpenDrawer(tab) => TabChange::OpenDrawer {
+                tab,
+                room: self.room_for(TerminalOfATab::Drawer, true)?,
+            },
+            TabRequest::CloseDrawer(tab) => TabChange::CloseDrawer { tab },
+        })
+    }
+
+    fn ask_the_holder(&mut self, question: QuestionNumber, request: TabRequest) {
+        if let Some(change) = self.change_for(&request) {
+            self.ask_for_a_change(change, Asked::ByACommand(question, request));
+            return;
+        }
+        let refused = Outcome::Refused(Refusal::SizeRefused);
+        self.configuration
+            .runtime
+            .take_the_answer((question, refused), self.now);
+    }
+
+    fn act(&mut self, act: Act) {
+        match act {
+            Act::ShowTheTab(tab) => self.show_the_tab(tab),
+            Act::ShowTheNewTab(tab) => self.show_the_new_tab(tab),
+            Act::GiveTheKeysTo(which) => self.give_the_keys_to(which),
+            Act::Copy => self.copy(),
+            Act::Paste => self.paste(),
+            Act::ScrollBy(rows) => self.scroll(|contents| contents.scroll_by(rows)),
+            Act::ScrollTo(EndOfTheRows::Start) => {
+                self.scroll(|contents| contents.scroll_to(Edge::Start));
+            }
+            Act::ScrollTo(EndOfTheRows::End) => {
+                self.scroll(|contents| contents.scroll_to(Edge::End));
+            }
+            Act::SetTheSizeOfTheFont(size) => self.app.fonts.set_the_size(size),
+            Act::EditTheNameOf(tab) => self.edit_the_name_of(tab),
+            Act::CloseTheWindow => self.orders.push(Order::Act(ActOfTheWindow::CloseTheWindow)),
+            Act::Type { terminal, pieces } => self.type_the_pieces(terminal, pieces),
+        }
+    }
+
+    fn scroll(&mut self, scroll: impl FnOnce(&mut Contents) -> bool) {
+        let focused = self.focused_terminal();
+        if let Some(known) = focused.and_then(|number| self.computer.terminal_mut(number)) {
+            scroll(&mut known.contents);
+        }
+    }
+
+    fn type_the_pieces(&mut self, terminal: TerminalNumber, pieces: Vec<Typed>) {
+        let forms = self.forms_of(terminal);
+        for piece in pieces {
+            let bytes = match piece {
+                Typed::Text(text) => bytes_of_a_text(&text, forms.modes),
+                Typed::Enter => bytes_of(&enter(), forms),
+            };
+            self.send_input(terminal, (InputSource::Typed, bytes));
+        }
+        self.bring_the_view_back(terminal);
+    }
+
+    fn edit_the_name_of(&mut self, tab: TabNumber) {
+        let Some(name) = self.computer.tab(tab).map(|held| held.name.clone()) else {
+            return;
+        };
+        self.end_the_composition();
+        self.field = Some(NameField::of(tab, &name));
+        self.laid_out.show_the_field();
+    }
+}

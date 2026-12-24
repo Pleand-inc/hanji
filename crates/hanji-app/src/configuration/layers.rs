@@ -1,0 +1,262 @@
+use hanji_lisp::{Configuration, Evaluation, Failure, Kind, Span, Turn};
+
+use crate::configuration::complaint::{Complaint, unknown};
+use crate::configuration::definitions::{Binding, Defined, Definitions, Does, Order};
+use crate::configuration::keys::Combination;
+use crate::configuration::names::{LayerName, PartName};
+use crate::configuration::options::Options;
+use crate::configuration::shipped::ClaudeCommands;
+use crate::configuration::values::Values;
+use crate::pipe::order::BoundKey;
+
+const FUNCTIONS_ON_VALUES: [&str; 2] = ["value", "set-value!"];
+
+#[derive(Debug, Default)]
+pub struct Layer {
+    pub configuration: Configuration,
+    pub definitions: Definitions,
+}
+
+impl Layer {
+    fn failure(&self, complaint: Complaint) -> Failure {
+        complaint.failure(|span| self.configuration.place_of(span))
+    }
+
+    fn names_of_the_commands(&self) -> impl Iterator<Item = String> {
+        self.definitions
+            .commands
+            .iter()
+            .map(|(name, _)| name.clone())
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Layers {
+    pub default: Layer,
+    pub user: Option<Layer>,
+    pub options: Options,
+    pub values: Values,
+    pub claude: ClaudeCommands,
+}
+
+fn wrong_count(order: &Order) -> Complaint {
+    let command = &order.command;
+    let count = order.arguments.len();
+    Complaint::new(
+        Kind::Arguments,
+        format!("the command `{command}` does not take {count} arguments"),
+    )
+    .expecting(format!("the arguments of the function of `{command}`"))
+    .finding(count.to_string())
+}
+
+impl Layers {
+    pub fn of(
+        (default, user): (Layer, Option<Layer>),
+        claude: ClaudeCommands,
+    ) -> Result<Self, Box<Failure>> {
+        let below = &default.definitions.options;
+        let options = user.as_ref().map_or_else(
+            || below.clone(),
+            |user| user.definitions.options.clone().on(below),
+        );
+        let mut values = Values::default();
+        for layer in user.iter().chain([&default]) {
+            for value in &layer.definitions.values {
+                values.declare(&value.name, &value.first);
+            }
+        }
+        let layers = Self {
+            default,
+            user,
+            options,
+            values,
+            claude,
+        };
+        layers.check()?;
+        Ok(layers)
+    }
+
+    #[must_use]
+    pub fn layer(&self, name: LayerName) -> Option<&Layer> {
+        match name {
+            LayerName::Default => Some(&self.default),
+            LayerName::User => self.user.as_ref(),
+        }
+    }
+
+    pub fn advance(
+        &mut self,
+        (name, evaluation): (LayerName, &mut Evaluation),
+        steps: usize,
+    ) -> Option<Turn> {
+        let layer = match name {
+            LayerName::Default => Some(&mut self.default),
+            LayerName::User => self.user.as_mut(),
+        };
+        layer.map(|layer| evaluation.advance(&mut layer.configuration, steps))
+    }
+
+    #[must_use]
+    pub fn from_the_user_down(&self) -> [(LayerName, Option<&Layer>); 2] {
+        [LayerName::User, LayerName::Default].map(|name| (name, self.layer(name)))
+    }
+
+    #[must_use]
+    pub fn command(&self, name: &str) -> Option<(LayerName, Defined)> {
+        self.from_the_user_down()
+            .into_iter()
+            .find_map(|(layer, held)| Some((layer, held?.definitions.command(name)?)))
+    }
+
+    #[must_use]
+    pub fn part(&self, part: PartName, layer: LayerName) -> Option<Defined> {
+        self.layer(layer)?.definitions.part(part)
+    }
+
+    #[must_use]
+    pub fn binding(&self, key: Combination) -> Option<&Binding> {
+        self.from_the_user_down()
+            .into_iter()
+            .find_map(|(_, held)| held?.definitions.binding(key))
+    }
+
+    #[must_use]
+    pub fn order_of(&self, key: Combination) -> Option<&Order> {
+        match &self.binding(key)?.does {
+            Does::Runs { order, .. } => Some(order),
+            Does::Nothing => None,
+        }
+    }
+
+    #[must_use]
+    pub fn keys_for_the_window(&self) -> Vec<BoundKey> {
+        let layers = self.from_the_user_down().into_iter();
+        let bindings = layers
+            .filter_map(|(_, held)| held)
+            .flat_map(|layer| &layer.definitions.bindings);
+        let mut keys = Vec::new();
+        for binding in bindings {
+            if self.binding(binding.key) == Some(binding) && binding.does != Does::Nothing {
+                keys.extend(binding.key.for_the_window());
+            }
+        }
+        keys
+    }
+
+    fn takes(&self, order: &Order) -> Option<bool> {
+        let (layer, defined) = self.command(&order.command)?;
+        let configuration = &self.layer(layer)?.configuration;
+        Some(configuration.takes(defined.function, order.arguments.len()))
+    }
+
+    pub fn check_an_order(&self, order: &Order) -> Result<(), Complaint> {
+        match self.takes(order) {
+            Some(true) => Ok(()),
+            Some(false) => Err(wrong_count(order)),
+            None => {
+                let layers = self.from_the_user_down().into_iter();
+                let known: Vec<String> = layers
+                    .filter_map(|(_, held)| held)
+                    .flat_map(Layer::names_of_the_commands)
+                    .collect();
+                Err(unknown("command", (&order.command, &known)))
+            }
+        }
+    }
+
+    #[must_use]
+    pub fn fault_of_a_replaced_command(&self, order: &Order, giver: &str) -> Option<Failure> {
+        let user = self.user.as_ref()?;
+        let replacing = user.definitions.command(&order.command)?;
+        if self.takes(order) != Some(false) {
+            return None;
+        }
+        let command = &order.command;
+        let told = Complaint::new(
+            Kind::Arguments,
+            format!(
+                "the function of `{command}` does not take what {giver} of the default \
+                 configuration gives it"
+            ),
+        )
+        .expecting(format!(
+            "a function that takes {} arguments",
+            order.arguments.len()
+        ))
+        .finding("a function with another count of parameters")
+        .at(replacing.span);
+        Some(user.failure(told))
+    }
+
+    fn check(&self) -> Result<(), Box<Failure>> {
+        for (name, held) in self.from_the_user_down() {
+            let Some(layer) = held else {
+                continue;
+            };
+            for binding in &layer.definitions.bindings {
+                self.check_a_binding(name, (layer, binding))?;
+            }
+            self.check_the_names_of_values(layer)?;
+        }
+        Ok(())
+    }
+
+    fn check_a_binding(
+        &self,
+        name: LayerName,
+        (layer, binding): (&Layer, &Binding),
+    ) -> Result<(), Box<Failure>> {
+        let key = binding.key;
+        let is_replaced = self.binding(key) != Some(binding);
+        match &binding.does {
+            Does::Nothing => {
+                let has_a_default =
+                    name == LayerName::User && self.default.definitions.binding(key).is_some();
+                if has_a_default {
+                    return Ok(());
+                }
+                let complaint =
+                    Complaint::new(Kind::Value, format!("nothing binds the key `{key}`"))
+                        .expecting("a key of the default configuration")
+                        .finding(format!("`{key}`"))
+                        .at(binding.span);
+                Err(Box::new(layer.failure(complaint)))
+            }
+            Does::Runs { .. } if is_replaced => Ok(()),
+            Does::Runs { order, named_at } => {
+                if name == LayerName::Default {
+                    let giver = format!("the key `{key}`");
+                    if let Some(failure) = self.fault_of_a_replaced_command(order, &giver) {
+                        return Err(Box::new(failure));
+                    }
+                }
+                let is_known = self.command(&order.command).is_some();
+                self.check_an_order(order).map_err(|complaint| {
+                    let span = if is_known { binding.span } else { *named_at };
+                    Box::new(layer.failure(complaint.at(span)))
+                })
+            }
+        }
+    }
+
+    fn check_the_names_of_values(&self, layer: &Layer) -> Result<(), Box<Failure>> {
+        let quoted = layer.configuration.quoted_arguments();
+        let mut undeclared: Vec<(Span, String)> = quoted
+            .into_iter()
+            .filter(|quoted| FUNCTIONS_ON_VALUES.contains(&quoted.function.as_str()))
+            .filter(|quoted| self.values.read(&quoted.symbol).is_none())
+            .map(|quoted| (quoted.span, quoted.symbol))
+            .collect();
+        undeclared.sort();
+        match undeclared.first() {
+            Some((span, name)) => Err(Box::new(layer.failure(self.undeclared(name).at(*span)))),
+            None => Ok(()),
+        }
+    }
+
+    #[must_use]
+    pub fn undeclared(&self, name: &str) -> Complaint {
+        unknown("declared value", (name, &self.values.names()))
+    }
+}

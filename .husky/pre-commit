@@ -1,0 +1,6 @@
+hook="$(dirname "$0")/../code-checks/hooks/no-commit-in-the-main-checkout.sh"
+if [ ! -f "$hook" ]; then
+  echo "code-checks/ holds no hook of the main checkout. Check out the submodules: git submodule update --init" >&2
+  exit 1
+fi
+sh "$hook"

@@ -1,0 +1,48 @@
+[package]
+name = "hanji-engine-fuzz"
+description = "Fuzz targets of the engine"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[features]
+reference = ["hanji-engine-reference/reference"]
+
+[dependencies]
+hanji-engine = { path = ".." }
+hanji-engine-reference = { path = "../../hanji-engine-reference", default-features = false }
+libfuzzer-sys = "0.4.13"
+
+[[bin]]
+name = "stream"
+path = "fuzz_targets/stream.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "state"
+path = "fuzz_targets/state.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "resume"
+path = "fuzz_targets/resume.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "reference"
+path = "fuzz_targets/reference.rs"
+required-features = ["reference"]
+test = false
+doc = false
+bench = false
+
+[workspace]

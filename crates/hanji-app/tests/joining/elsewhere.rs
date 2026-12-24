@@ -1,0 +1,39 @@
+#![cfg(test)]
+
+mod answers_of_the_relay;
+mod approving;
+#[path = "../../../hanji-holder/tests/trust/certificates.rs"]
+mod certificates;
+mod changes_of_the_computer;
+mod changing;
+mod clocks_of_a_test;
+mod codes;
+mod cut;
+mod day;
+#[path = "../../../hanji-holder/tests/trust/device.rs"]
+mod device;
+mod enclave_of_a_test;
+mod far_computer;
+mod invited;
+mod late_confirmations;
+mod late_frames;
+mod listing;
+mod newer_statements;
+mod opened_app;
+mod opened_tabs;
+mod pages_of_the_groups;
+mod pairing;
+mod presses_after_a_change_of_computers;
+mod presses_in_the_told_panel;
+mod relay_of_a_test;
+mod renewing;
+mod same_numbers;
+mod tampered_frames;
+mod tampering;
+mod trust_of_a_test;
+mod trusting;
+mod using;
+mod while_another_is_shown;
+mod while_another_opens;
+mod who_is_attached;
+mod world_with_others;

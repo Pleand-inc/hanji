@@ -12,6 +12,10 @@ pnpm run specs:check
 pnpm run comments:check
 ```
 
+## Documents that the design cites
+
+The design and the specs of a unit cite files such as `pty/limits.md` and `terminal-emulation/parser.md`. They are notes of the team that are kept outside this repository.
+
 ## Licence
 
-Apache-2.0, in `LICENSE`.
+Apache-2.0, in `LICENSE`. The seeds in `crates/hanji-engine/fuzz/seeds` come from Ghostty and keep its MIT licence beside them.

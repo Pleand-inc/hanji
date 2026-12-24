@@ -1,0 +1,139 @@
+#![cfg(test)]
+
+use std::fs;
+
+use hanji_protocol::answer::{Outcome, Refusal};
+use hanji_protocol::numbers::{Numbering, RequestNumber, Room, Size, TabNumber, TerminalNumber};
+use hanji_protocol::tabs::{ChangeTabs, Opening, TabChange};
+use hanji_protocol::viewer::{FromViewer, ReadHistory, Show, Shown};
+
+use crate::desk::{Desk, Line, OverAChannel, ROOM, opening};
+use crate::device::Device;
+use crate::visited::Visited;
+use crate::world::{World, wait_until};
+
+const NO_TAB: TabNumber = TabNumber(9_999);
+const NO_TERMINAL: TerminalNumber = TerminalNumber(9_999);
+
+fn attached_from_elsewhere(name: &str, laptop: &Device) -> (World, Desk<OverAChannel>) {
+    let mut world = World::planned(name);
+    fs::write(world.base.join(".zshrc"), "").unwrap();
+    world.start();
+    let mut visited = Visited::in_the_world_of_an_app(world, &[laptop]);
+    let visit = visited.is_asked_by(laptop).opened();
+    (visited.world, Desk::elsewhere(visit, visited.relay))
+}
+
+#[test]
+fn a_tab_and_its_drawer_that_are_opened_from_elsewhere_run_here_and_are_shown_at_both() {
+    let laptop = Device::named("집 맥북", 180);
+    let (world, mut elsewhere) = attached_from_elsewhere("tab-from-elsewhere", &laptop);
+    let mut here = Desk::at_the_computer(&world);
+    let tab = elsewhere.opens(opening("echo the agent is here; exec cat"));
+    let opens_the_drawer = TabChange::OpenDrawer {
+        tab: tab.number,
+        room: ROOM,
+    };
+    assert_eq!(elsewhere.changes(opens_the_drawer), Outcome::Accepted);
+    let drawer = elsewhere.tab(tab.number).drawer.unwrap();
+    here.until("the tab with its drawer", |desk| {
+        let mut tabs = desk.tabs.iter().flatten();
+        tabs.any(|shown| shown.number == tab.number && shown.drawer == Some(drawer))
+    });
+    elsewhere.looks_at(&[tab.agent, drawer]);
+    here.looks_at(&[tab.agent, drawer]);
+    let ran = world.base.join("ran");
+    let command = format!("echo ran $((40 + 2)) | tee '{}'\r", ran.display());
+    elsewhere.types(drawer, &command);
+    wait_until("the command that ran at the computer", || {
+        fs::read_to_string(&ran).is_ok_and(|text| text == "ran 42\n")
+    });
+    for text in [(tab.agent, "the agent is here"), (drawer, "ran 42")] {
+        elsewhere.until_it_shows(text.0, text.1);
+        here.until_it_shows(text.0, text.1);
+    }
+}
+
+fn opens_in_no_folder(request: RequestNumber) -> FromViewer {
+    FromViewer::ChangeTabs(ChangeTabs {
+        request,
+        change: TabChange::Open(Opening {
+            folder: "/no/such/folder".to_owned(),
+            ..opening("exec cat")
+        }),
+    })
+}
+
+fn opens_a_drawer_of_no_tab(request: RequestNumber) -> FromViewer {
+    FromViewer::ChangeTabs(ChangeTabs {
+        request,
+        change: TabChange::OpenDrawer {
+            tab: NO_TAB,
+            room: ROOM,
+        },
+    })
+}
+
+fn shows_no_terminal_in(room: Room) -> impl Fn(RequestNumber) -> FromViewer {
+    move |request| {
+        FromViewer::Show(Show {
+            request,
+            terminals: vec![Shown {
+                terminal: NO_TERMINAL,
+                room,
+                since: None,
+            }],
+        })
+    }
+}
+
+fn reads_no_row(request: RequestNumber) -> FromViewer {
+    FromViewer::ReadHistory(ReadHistory {
+        request,
+        terminal: NO_TERMINAL,
+        numbering: Numbering(0),
+        first_row: 0,
+        count: 0,
+    })
+}
+
+fn refusals_at<L: Line>(desk: &mut Desk<L>) -> Vec<Outcome> {
+    let too_narrow = Room {
+        size: Size {
+            columns: 1,
+            rows: 24,
+        },
+        ..ROOM
+    };
+    vec![
+        desk.asks(opens_in_no_folder),
+        desk.asks(opens_a_drawer_of_no_tab),
+        desk.asks(shows_no_terminal_in(ROOM)),
+        desk.asks(shows_no_terminal_in(too_narrow)),
+        desk.asks(reads_no_row),
+    ]
+}
+
+#[test]
+fn a_request_that_the_holder_refuses_gets_the_same_error_over_a_channel_as_at_the_computer() {
+    let laptop = Device::named("집 맥북", 181);
+    let (world, mut elsewhere) = attached_from_elsewhere("refused-elsewhere", &laptop);
+    let from_elsewhere = refusals_at(&mut elsewhere);
+    assert_eq!(
+        from_elsewhere[..3],
+        [
+            Outcome::Refused(Refusal::FolderMissing {
+                folder: "/no/such/folder".to_owned()
+            }),
+            Outcome::Refused(Refusal::NoSuchTab),
+            Outcome::Refused(Refusal::TerminalUnknown),
+        ]
+    );
+    assert!(
+        from_elsewhere
+            .iter()
+            .all(|outcome| matches!(outcome, Outcome::Refused(_)))
+    );
+    let at_the_computer = refusals_at(&mut Desk::at_the_computer(&world));
+    assert_eq!(from_elsewhere, at_the_computer);
+}

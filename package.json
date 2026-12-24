@@ -4,6 +4,11 @@
   "type": "module",
   "scripts": {
     "prepare": "husky",
+    "bundle": "node bundle/build.ts",
+    "lint": "PATH=\"$PWD/code-checks/node_modules/.bin:$PATH\" oxlint --deny-warnings --config code-checks/oxlintrc.json relay bundle crates swift commitlint.config.ts",
+    "format:check": "code-checks/node_modules/.bin/oxfmt --check --config code-checks/oxfmtrc.json \"relay/**/*.ts\" bundle \"crates/**/*.ts\" \"swift/**/*.ts\" commitlint.config.ts",
+    "typecheck": "tsrs --noEmit",
+    "lint:swift": "node code-checks/scripts/lint-swift.ts --sources swift/hanji-enclave/Sources && node code-checks/scripts/lint-swift.ts --sources swift/hanji/Sources && node swift/hanji/lint-tests.ts",
     "comments:check": "node code-checks/scripts/find-comments.ts",
     "spec-units": "cargo run --quiet --release --locked --manifest-path spec-units/Cargo.toml --",
     "specs:check": "pnpm run --silent spec-units check"
@@ -11,8 +16,10 @@
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
+    "@types/node": "26.6.11",
     "code-checks": "workspace:*",
-    "husky": "9.1.7"
+    "husky": "9.1.7",
+    "tsrs": "7.1.0-rc.1"
   },
   "devEngines": {
     "packageManager": {

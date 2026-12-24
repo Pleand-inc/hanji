@@ -1,0 +1,192 @@
+name: proofs
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - feat/**
+      - fix/**
+      - chore/**
+      - docs/**
+      - infra/**
+      - principle/**
+    paths: &paths
+      - crates/*/proof/**
+      - crates/hanji-engine-rules/src/**
+      - crates/hanji-lisp-rules/src/**
+      - crates/hanji-trust/src/rules.rs
+      - crates/hanji-channel/src/rules.rs
+      - crates/hanji-protocol/src/rules.rs
+      - crates/hanji-holder/src/rules.rs
+      - .github/workflows/proofs.yml
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proofs-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_RELEASE: 1.100.1
+  ANNEAL_RELEASE: 0.2.0-alpha.18
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/bin/cargo-anneal
+            ~/.cache/anneal
+          key: cargo-anneal-with-its-toolchain-${{ env.ANNEAL_RELEASE }}
+      - name: Put cargo-anneal and its toolchain on the runner
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install "$RUST_RELEASE" --profile minimal
+          cargo "+$RUST_RELEASE" install cargo-anneal --version "$ANNEAL_RELEASE" --locked
+          cargo anneal setup
+          du -sh ~/.cache/anneal
+      - name: Keep them for the next run
+        if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/bin/cargo-anneal
+            ~/.cache/anneal
+          key: cargo-anneal-with-its-toolchain-${{ env.ANNEAL_RELEASE }}
+      - id: tools
+        name: Tell the version of each tool
+        run: |
+          uname -srm
+          nproc
+          free -h
+          rustc --version
+          cargo --version
+          cargo anneal --version
+          find ~/.cache/anneal -type f -path '*/bin/lean' -print -exec {} --version \; || true
+          find ~/.cache/anneal -type f -path '*/bin/rustc' -print -exec {} --version \; || true
+          mkdir -p "$RUNNER_TEMP/said"
+      - name: Prove a function with an enum
+        env:
+          UNITS: crates/hanji-engine-rules/proof/class
+        run: &verify |
+          failed=""
+          for unit in $UNITS; do
+            said="$RUNNER_TEMP/said/${unit//\//-}"
+            started=$SECONDS
+            status=0
+            echo "::group::What cargo-anneal says about $unit"
+            cargo anneal verify --request "$unit/request.json" --shard-min-bodies 100 --verbose \
+              --artifacts "$said" --overwrite-artifacts 2>&1 | tee "$said.log" || status=$?
+            echo "::endgroup::"
+            echo "$unit ended with $status after $((SECONDS - started)) s"
+            if [ "$status" -eq 0 ]; then
+              echo "$unit" >> "$RUNNER_TEMP/proven"
+            else
+              failed="$failed $unit"
+              echo "::error title=$unit::cargo anneal verify ended with $status"
+              echo "::group::What cargo-anneal captured of $unit"
+              for file in capture/Captured.lean generated/Expected.lean; do
+                if [ -f "$said/$file" ]; then
+                  echo "$file, its first 300 lines and 300 characters of each"
+                  head -n 300 "$said/$file" | cut -c1-300
+                fi
+              done
+              echo "::endgroup::"
+            fi
+          done
+          if [ -n "$failed" ]; then
+            echo "Not proven:$failed"
+            exit 1
+          fi
+      - name: Prove a function with u16
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        env:
+          UNITS: crates/hanji-engine-rules/proof/count
+        run: *verify
+      - name: Prove the other functions
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        env:
+          UNITS: >-
+            crates/hanji-engine-rules/proof/numbers
+            crates/hanji-engine-rules/proof/steps
+            crates/hanji-lisp-rules/proof/budget
+            crates/hanji-lisp-rules/proof/allowed
+            crates/hanji-trust/proof
+            crates/hanji-channel/proof
+            crates/hanji-protocol/proof
+            crates/hanji-holder/proof
+        run: *verify
+      - name: Refuse each copy with one rule broken
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: |
+          accepted=""
+          refuses() {
+            local name=$1 unit=crates/hanji-engine-rules/proof/$2
+            local source=crates/hanji-engine-rules/src/$3 from=$4 to=$5 broken=$6
+            local copy="$RUNNER_TEMP/copies/$name" said="$RUNNER_TEMP/said/copy-$name"
+            local text status=0
+            if ! grep -qxF -- "$unit" "$RUNNER_TEMP/proven"; then
+              echo "::warning title=$name::Not tried, because $unit is not proven"
+              return
+            fi
+            text=$(<"$source")
+            if [ "$(grep -cF -- "$from" "$source")" != 1 ]; then
+              echo "::error title=$name::$source does not hold once: $from"
+              accepted="$accepted $name"
+              return
+            fi
+            mkdir -p "$copy/crates"
+            cp -R crates/hanji-engine-rules "$copy/crates/"
+            printf '%s\n' "${text/"$from"/"$to"}" > "$copy/$source"
+            echo "::group::What cargo-anneal says about the copy $name"
+            (cd "$copy" && cargo anneal verify --request "$unit/request.json" \
+              --shard-min-bodies 100 --verbose --artifacts "$said" --overwrite-artifacts) \
+              2>&1 | tee "$said.log" || status=$?
+            echo "::endgroup::"
+            echo "The copy $name ended with $status"
+            if [ "$status" -eq 0 ] || ! grep -qF -- "$broken" "$said.log"; then
+              echo "::error title=$name::cargo anneal verify did not refuse this copy at: $broken"
+              accepted="$accepted $name"
+            fi
+          }
+          refuses a-cancel-that-stays-in-its-string steps parser.rs \
+            'Class::Bell | Class::Cancel => State::Text,' \
+            'Class::Bell => State::Text, Class::Cancel => State::Osc,' \
+            'Spec.nextStateIsRight 12 7'
+          refuses a-digit-that-passes-the-limit numbers numbers.rs \
+            'LARGEST_PARAMETER_THAT_TAKES_EVERY_DIGIT: u16 = 6_552;' \
+            'LARGEST_PARAMETER_THAT_TAKES_EVERY_DIGIT: u16 = 6_553;' \
+            '(literal IntWidth.i16 6552)'
+          refuses a-movement-one-past-the-edge numbers numbers.rs \
+            'count >= last - place' \
+            'count > last - place + 1' \
+            '(SymBool.cmp BinOp.ge (taken IntWidth.i16 1)'
+          if [ -n "$accepted" ]; then
+            echo "Not refused:$accepted"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: said
+          path: |
+            ${{ runner.temp }}/said/*.log
+            ${{ runner.temp }}/said/*/capture/
+            ${{ runner.temp }}/said/*/generated/
+            ${{ runner.temp }}/said/*/authored/
+          retention-days: 3

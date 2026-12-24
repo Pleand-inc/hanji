@@ -1,0 +1,238 @@
+use hanji_lisp::{Group, Offer, Parameter, Shape, Takes};
+
+use crate::configuration::offers::{
+    MOST_BYTES_OF_DATA, Texts, any_integer, data, needing, number, offer, one_of, text,
+};
+use crate::configuration::view::TerminalOfATab;
+
+const ANSWER: &str = "#t or a refusal";
+
+fn id() -> Parameter {
+    Parameter::new("id", any_integer())
+}
+
+fn place_from_1() -> Parameter {
+    let from_1 = Takes::Integer {
+        least: 1,
+        most: i64::MAX,
+    };
+    Parameter::new("place", from_1)
+}
+
+fn terminal() -> Parameter {
+    Parameter::new("terminal", one_of(&TerminalOfATab::WORDS))
+}
+
+fn on_values() -> Vec<Offer> {
+    vec![
+        offer(
+            ("view", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: "the table that a part gets as its argument",
+                sentence: "Gives the tabs and the state of the window as they are now.",
+                example: "(get (view) :selected)",
+            },
+        ),
+        offer(
+            ("set-value!", Group::Running),
+            needing(vec![
+                Parameter::new("name", Takes::Symbol),
+                Parameter::new("new", data()),
+            ]),
+            &Texts {
+                gives: "#t",
+                sentence: "Changes a value that `define-value` declared.",
+                example: "(set-value! 'list-shown #f)",
+            },
+        ),
+    ]
+}
+
+fn on_tabs() -> Vec<Offer> {
+    vec![
+        offer(
+            ("open-tab", Group::Running),
+            Shape {
+                properties: vec![
+                    Parameter::new(":folder", text(MOST_BYTES_OF_DATA)),
+                    Parameter::new(":command", Takes::Anything),
+                    Parameter::new(":resume-command", Takes::Anything),
+                ],
+                ..Shape::default()
+            },
+            &Texts {
+                gives: "the `:id` of the tab or a refusal",
+                sentence: "Opens a tab and shows it. What is left out comes from the options.",
+                example: "(open-tab :folder \"~/work\" :command '(\"codex\"))",
+            },
+        ),
+        offer(
+            ("close-tab", Group::Running),
+            needing(vec![id()]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Closes a tab. The app asks the user when something in it still works.",
+                example: "(close-tab 1)",
+            },
+        ),
+        offer(
+            ("move-tab", Group::Running),
+            needing(vec![id(), place_from_1()]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Moves a tab to a place in the order, counted from 1.",
+                example: "(move-tab 1 1)",
+            },
+        ),
+        offer(
+            ("name-tab", Group::Running),
+            needing(vec![
+                id(),
+                Parameter::new("name", text(MOST_BYTES_OF_DATA)).or_false(),
+            ]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Gives a tab a name, or none with `#f`.",
+                example: "(name-tab 1 \"review\")",
+            },
+        ),
+        offer(
+            ("open-drawer", Group::Running),
+            needing(vec![id()]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Opens the drawer of a tab.",
+                example: "(open-drawer 1)",
+            },
+        ),
+        offer(
+            ("close-drawer", Group::Running),
+            needing(vec![id()]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Closes the drawer of a tab.",
+                example: "(close-drawer 1)",
+            },
+        ),
+        offer(
+            ("send-text", Group::Running),
+            needing(vec![
+                id(),
+                terminal(),
+                Parameter::new("text", text(MOST_BYTES_OF_DATA)),
+            ]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Types text into a terminal of a tab. A line end is the key Enter.",
+                example: "(send-text 1 :agent \"ls\\n\")",
+            },
+        ),
+    ]
+}
+
+fn on_the_terminals() -> Vec<Offer> {
+    vec![
+        offer(
+            ("select-tab", Group::Running),
+            needing(vec![id()]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Shows a tab in this window.",
+                example: "(select-tab 1)",
+            },
+        ),
+        offer(
+            ("focus", Group::Running),
+            needing(vec![terminal()]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Gives the keys to the agent terminal or to the open drawer.",
+                example: "(focus :agent)",
+            },
+        ),
+        offer(
+            ("copy", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Copies the selection of the terminal with the focus.",
+                example: "(copy)",
+            },
+        ),
+        offer(
+            ("paste", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Pastes the clipboard into the terminal with the focus.",
+                example: "(paste)",
+            },
+        ),
+        offer(
+            ("scroll-by", Group::Running),
+            needing(vec![Parameter::new("rows", any_integer())]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Moves the shown rows of the terminal with the focus by a count. A \
+                           negative one moves towards the start.",
+                example: "(scroll-by -5)",
+            },
+        ),
+        offer(
+            ("scroll-to", Group::Running),
+            needing(vec![Parameter::new("place", one_of(&[":start", ":end"]))]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Moves the shown rows of the terminal with the focus to an end.",
+                example: "(scroll-to :end)",
+            },
+        ),
+    ]
+}
+
+fn on_the_window() -> Vec<Offer> {
+    vec![
+        offer(
+            ("set-font-size!", Group::Running),
+            needing(vec![Parameter::new("size", number(6.0, 72.0))]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Sets the size of the terminal font until the app ends or the option \
+                           changes.",
+                example: "(set-font-size! 16)",
+            },
+        ),
+        offer(
+            ("edit-name", Group::Running),
+            needing(vec![id()]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Makes the name of a tab editable in the text with its `:name-of`.",
+                example: "(edit-name 1)",
+            },
+        ),
+        offer(
+            ("close-window", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Closes the window. The agents work on.",
+                example: "(close-window)",
+            },
+        ),
+        offer(
+            ("reload-configuration", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Reads the configuration again after the command has ended.",
+                example: "(reload-configuration)",
+            },
+        ),
+    ]
+}
+
+pub fn offers() -> Vec<Offer> {
+    [on_values(), on_tabs(), on_the_terminals(), on_the_window()].concat()
+}

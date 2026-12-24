@@ -1,0 +1,8 @@
+(load "options.scm")
+(load "tabs.scm")
+(load "commands.scm")
+(load "keys.scm")
+(load "looks.scm")
+(load "window.scm")
+(load "tab-bar.scm")
+(load "agent-list.scm")

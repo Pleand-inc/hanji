@@ -1,0 +1,233 @@
+#![cfg(test)]
+
+use std::env;
+use std::fs;
+use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
+use std::os::unix::net::{UnixDatagram, UnixStream};
+use std::path::{Path, PathBuf};
+use std::process::{self, Child, Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use rustix::process::getuid;
+use serde::Deserialize;
+
+use crate::app::App;
+use crate::certificates::certificates_in;
+use crate::enclave_of_a_test::EnclaveOfATest;
+use crate::plan::{
+    FOLDER_OF_THE_TEST, LEAD_OF_THE_CLOCKS, NETWORK, PLAN, Plan, RECORDS_ARE_NOT_READ,
+    TRUST_DOES_NOT_RETURN,
+};
+use crate::relay_of_a_test::RelayOfATest;
+
+pub const PATIENCE: Duration = Duration::from_mins(1);
+
+const HOLDER: &str = env!("CARGO_BIN_EXE_hanji-holder-that-others-reach");
+const PAUSE: Duration = Duration::from_millis(5);
+const MESSAGE_OF_AN_ADDRESS_THAT_CAME: &[u8] = &[4, 0, 5, 0x0c];
+
+#[derive(Clone, PartialEq, Eq, Debug, Deserialize)]
+pub struct AccessLine {
+    pub event: String,
+    pub device: Option<String>,
+    pub name: Option<String>,
+    pub unknown: Option<String>,
+    pub reason: String,
+    pub count: u64,
+}
+
+pub struct World {
+    pub base: PathBuf,
+    pub plan: Plan,
+    pub relay: RelayOfATest,
+    pub enclave: EnclaveOfATest,
+    holder: Option<Child>,
+    lead: Duration,
+}
+
+pub fn seconds() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+}
+
+pub fn wait_until(what: &str, mut is_so: impl FnMut() -> bool) {
+    let began = Instant::now();
+    while !is_so() {
+        assert!(began.elapsed() < PATIENCE, "waited for {what}");
+        thread::sleep(PAUSE);
+    }
+}
+
+fn short_enough_for_a_socket(name: &str) -> String {
+    let hasher = BuildHasherDefault::<DefaultHasher>::default();
+    format!("{:x}", hasher.hash_one(name))
+}
+
+impl World {
+    pub fn planned(name: &str) -> Self {
+        let temporary = fs::canonicalize(env::temp_dir()).unwrap();
+        let name = short_enough_for_a_socket(name);
+        let base = temporary.join(format!("ht-{}-{name}", process::id()));
+        fs::create_dir_all(&base).unwrap();
+        let relay = RelayOfATest::with(certificates_in(&base.join("certificates")));
+        let enclave = EnclaveOfATest::in_folder(&base);
+        let plan = Plan {
+            user: getuid().as_raw(),
+            folder: base.join("held"),
+            log: base.join("logs/holder.log"),
+            caffeinate: base.join("caffeinate"),
+            port_of_the_relay: relay.port,
+            authority_of_the_relay: relay.authority.clone(),
+            enclave: enclave.program.clone(),
+        };
+        Self {
+            base,
+            plan,
+            relay,
+            enclave,
+            holder: None,
+            lead: Duration::ZERO,
+        }
+    }
+
+    pub fn named(name: &str) -> Self {
+        let mut world = Self::planned(name);
+        world.start();
+        world
+    }
+
+    pub fn is_reached_through(&mut self, relay: RelayOfATest) {
+        self.plan.port_of_the_relay = relay.port;
+        self.plan
+            .authority_of_the_relay
+            .clone_from(&relay.authority);
+        self.relay = relay;
+    }
+
+    pub fn socket(&self, name: &str) -> PathBuf {
+        self.plan.folder.join(name)
+    }
+
+    pub fn process_of_the_holder(&self) -> i32 {
+        self.holder.as_ref().unwrap().id().try_into().unwrap()
+    }
+
+    pub fn a_new_version_lies_ready(&self) {
+        fs::copy(HOLDER, self.plan.folder.join("hanji-holder.next")).unwrap();
+    }
+
+    pub fn start(&mut self) {
+        self.begins_to_start();
+        self.waits_until_it_listens();
+    }
+
+    pub fn waits_until_it_listens(&self) {
+        wait_until("a holder that listens", || self.listens());
+    }
+
+    pub fn listens(&self) -> bool {
+        UnixStream::connect(self.socket("holder.sock")).is_ok()
+    }
+
+    pub fn begins_to_start(&mut self) {
+        let holder = Command::new(HOLDER)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
+            .env(PLAN, serde_json::to_string(&self.plan).unwrap())
+            .env(FOLDER_OF_THE_TEST, &self.base)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        self.holder = Some(holder);
+    }
+
+    pub fn kill(&mut self) {
+        let mut holder = self.holder.take().unwrap();
+        holder.kill().unwrap();
+        holder.wait().unwrap();
+    }
+
+    fn end(&mut self) {
+        if let Some(mut holder) = self.holder.take() {
+            drop(holder.stdin.take());
+            holder.wait().unwrap_or_default();
+        }
+    }
+
+    pub fn start_again(&mut self) {
+        self.end();
+        self.start();
+    }
+
+    pub fn app(&self) -> App {
+        App::over(UnixStream::connect(self.socket("trust.sock")).unwrap())
+    }
+
+    fn wake(&self) {
+        drop(UnixStream::connect(self.socket("holder.sock")));
+    }
+
+    pub fn holds(&self, name: &str) {
+        fs::write(self.base.join(name), "").unwrap();
+        self.wake();
+    }
+
+    pub fn holds_no_longer(&self, name: &str) {
+        fs::remove_file(self.base.join(name)).unwrap();
+    }
+
+    pub fn the_network_changes(&self) {
+        UnixDatagram::unbound()
+            .unwrap()
+            .send_to(MESSAGE_OF_AN_ADDRESS_THAT_CAME, self.base.join(NETWORK))
+            .unwrap();
+    }
+
+    pub fn time_passes(&mut self, time: Duration) {
+        self.lead += time;
+        let beside = self.base.join("next-lead");
+        fs::write(&beside, self.lead.as_secs().to_string()).unwrap();
+        fs::rename(beside, self.base.join(LEAD_OF_THE_CLOCKS)).unwrap();
+        self.wake();
+    }
+
+    pub fn file_of_the_trust(&self, name: &str) -> PathBuf {
+        self.plan.folder.join("trust").join(name)
+    }
+
+    pub fn text_of_the_log(&self) -> String {
+        fs::read_to_string(&self.plan.log).unwrap_or_default()
+    }
+
+    pub fn access_log(&self) -> Vec<AccessLine> {
+        let path: &Path = &self.plan.log;
+        fs::read_to_string(path.with_file_name("access.log"))
+            .unwrap_or_default()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect()
+    }
+
+    pub fn waits_for_the_access_log(
+        &self,
+        what: &str,
+        is_it: impl Fn(&AccessLine) -> bool,
+    ) -> AccessLine {
+        wait_until(what, || self.access_log().iter().any(&is_it));
+        self.access_log().into_iter().find(is_it).unwrap()
+    }
+}
+
+impl Drop for World {
+    fn drop(&mut self) {
+        for name in [RECORDS_ARE_NOT_READ, TRUST_DOES_NOT_RETURN] {
+            fs::remove_file(self.base.join(name)).unwrap_or_default();
+        }
+        self.end();
+        fs::remove_dir_all(&self.base).unwrap_or_default();
+    }
+}

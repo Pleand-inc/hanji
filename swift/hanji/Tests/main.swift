@@ -1,0 +1,36 @@
+import AppKit
+
+if let own = Bundle.main.executableURL, own.lastPathComponent == nameOfThePlayedApp {
+  do throws(TestFailure) {
+    exit(try playTheApp(on: Stage(folder: own.deletingLastPathComponent())))
+  } catch {
+    print("the played hanji-app failed: \(error)")
+    exit(1)
+  }
+}
+
+guard let hanji = CommandLine.arguments.dropFirst().first else {
+  print("the first argument is the path of the built hanji")
+  exit(2)
+}
+
+NSApplication.shared.setActivationPolicy(.accessory)
+signal(SIGPIPE, SIG_IGN)
+
+let tests =
+  testsOfGlyphs + testsOfKeptGlyphs + testsOfStyles + testsOfThePicture + testsOfShapes
+  + testsOfMessages + testsOfInput + testsOfCompositions + testsOfTheWindow
+  + testsOfTheShownWindow + testsOfTheMemory + testsOfAccessibility
+  + testsOfTheProgram(URL(filePath: hanji))
+var failures = 0
+for test in tests {
+  do throws(TestFailure) {
+    try test.run()
+    print("ok      \(test.scenario)")
+  } catch {
+    failures += 1
+    print("failed  \(test.scenario): \(error)")
+  }
+}
+print("\(tests.count) tests, \(failures) failed")
+exit(failures == 0 ? 0 : 1)

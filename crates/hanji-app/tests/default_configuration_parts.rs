@@ -1,0 +1,552 @@
+#![cfg(test)]
+
+use std::time::Instant;
+
+use hanji_app::configuration::definitions::Order;
+use hanji_app::configuration::layers::Layers;
+use hanji_app::configuration::layout::{LinesOfOnePoint, NodePlace, Plan, Scrolls};
+use hanji_app::configuration::loading::{LoadingLayer, LoadingStep, ReadFiles};
+use hanji_app::configuration::names::{LayerName, PartName};
+use hanji_app::configuration::offers;
+use hanji_app::configuration::runtime::{Runtime, Start};
+use hanji_app::configuration::sheet::Sheet;
+use hanji_app::configuration::shipped::{ClaudeCommands, Shipped};
+use hanji_app::configuration::tree::{Length, Node, NodeKind, PlaceName, TextOfANode, Tree};
+use hanji_app::configuration::view::{Condition, StatusOfATab, View, ViewedTab};
+use hanji_app::pipe::elements::ElementKind;
+use hanji_app::pipe::shape::{Area, Color, Size};
+use hanji_app::pipe::told::Appearance;
+use hanji_lisp::{Data, Evaluation, Purpose, Spent, Turn};
+use hanji_protocol::numbers::{TabNumber, TerminalNumber};
+use hanji_protocol::tabs::Tab;
+use hanji_protocol::terminal::{BlockedBy, Status};
+
+const MOST_SLICES: usize = 100_000;
+const STEPS_AT_A_TIME: usize = 10_000;
+const KIBIBYTE: usize = 1_024;
+const TURNING: &str = "the sign that turns";
+const NAMES: [(u64, &str); 3] = [(11, "로그인"), (12, "결제"), (13, "정산")];
+const LINES: LinesOfOnePoint = LinesOfOnePoint {
+    of_macos: 1.25,
+    of_the_terminal: 1.5,
+};
+
+const NO_STATUS: Report = (None, None, false);
+const IDLE: Report = (Some(Status::Idle), None, false);
+const WORKING: Report = (Some(Status::Working), None, false);
+const DONE: Report = (Some(Status::Done), None, false);
+const SEEN_DONE: Report = (Some(Status::Done), None, true);
+const ERROR: Report = (Some(Status::Error), None, false);
+const SEEN_ERROR: Report = (Some(Status::Error), None, true);
+const BLOCKED: Report = (Some(Status::Blocked), None, false);
+const NEEDS_PERMISSION: Report = (Some(Status::Blocked), Some(BlockedBy::Permission), false);
+const NEEDS_AN_ANSWER: Report = (Some(Status::Blocked), Some(BlockedBy::Question), false);
+const NEEDS_A_SIGN_IN: Report = (Some(Status::Blocked), Some(BlockedBy::Auth), false);
+const REPORTS: [Report; 10] = [
+    NO_STATUS,
+    IDLE,
+    WORKING,
+    DONE,
+    SEEN_DONE,
+    ERROR,
+    BLOCKED,
+    NEEDS_PERMISSION,
+    NEEDS_AN_ANSWER,
+    NEEDS_A_SIGN_IN,
+];
+
+type Report = (Option<Status>, Option<BlockedBy>, bool);
+
+fn tab((number, name): (u64, &str)) -> ViewedTab {
+    ViewedTab {
+        tab: Tab {
+            number: TabNumber(number),
+            name: name.to_owned(),
+            folder: "~/work".to_owned(),
+            agent: TerminalNumber(number * 10),
+            drawer: None,
+            drawer_is_open: false,
+            last_report_was_seen: false,
+        },
+        condition: Condition::Running,
+        status: None,
+        is_the_shell_running: false,
+    }
+}
+
+fn that_reported(held: ViewedTab, (status, kind, was_seen): Report) -> ViewedTab {
+    ViewedTab {
+        tab: Tab {
+            last_report_was_seen: was_seen,
+            ..held.tab
+        },
+        status: status.map(|status| StatusOfATab {
+            status,
+            kind,
+            message: None,
+        }),
+        ..held
+    }
+}
+
+fn view_of(tabs: Vec<ViewedTab>) -> View {
+    View {
+        selected: tabs.first().map(|held| held.tab.number),
+        tabs,
+        size: Size {
+            width: 1_200.0,
+            height: 800.0,
+        },
+        is_active: true,
+        font_size: 14.0,
+        ..View::default()
+    }
+}
+
+fn view_that_shows(number: u64) -> View {
+    View {
+        selected: Some(TabNumber(number)),
+        ..view_of(NAMES.map(tab).into())
+    }
+}
+
+fn started(view: View) -> Runtime {
+    let language = offers::language().unwrap();
+    let claude = ClaudeCommands::reporting_through("/hanji-holder report");
+    let shipped = Shipped::with_the_default(claude);
+    let mut runtime = Runtime::of((language, shipped), view, Start::WithTheDefault);
+    let now = Instant::now();
+    for _ in 0..MOST_SLICES {
+        if !runtime.has_work() && !runtime.wants_a_frame() {
+            return runtime;
+        }
+        runtime.a_frame_is_due();
+        runtime.advance(now);
+    }
+    panic!("the runtime does not come to rest");
+}
+
+fn plan_of(view: View) -> Plan {
+    let runtime = started(view);
+    let view = runtime.view();
+    Plan {
+        trees: runtime.trees().clone(),
+        size: view.size,
+        is_the_drawer_open: view.is_the_drawer_open(),
+        lines: LINES,
+    }
+}
+
+fn children_of(tree: &Tree, number: usize) -> Vec<Node> {
+    let node = tree.node(number).unwrap();
+    let children = node.children.iter();
+    children
+        .map(|child| tree.node(*child).unwrap().clone())
+        .collect()
+}
+
+fn text_of(node: &Node) -> TextOfANode {
+    if let NodeKind::Text(text) = &node.kind {
+        text.clone()
+    } else {
+        panic!("{node:?} is no text");
+    }
+}
+
+struct Row {
+    whole: Node,
+    mark: Node,
+    name: TextOfANode,
+    state: TextOfANode,
+}
+
+impl Row {
+    fn shape_of_the_mark(&self) -> String {
+        if let NodeKind::TurningSign { .. } = self.mark.kind {
+            TURNING.to_owned()
+        } else {
+            text_of(&self.mark).text
+        }
+    }
+}
+
+fn rows_in(view: View) -> Vec<Row> {
+    let plan = plan_of(view);
+    let list = plan.tree(PartName::AgentList).unwrap();
+    let rows = &list.node(Tree::ROOT).unwrap().children;
+    rows.iter()
+        .map(|number| {
+            let children = children_of(list, *number);
+            let [mark, name, state] = <[Node; 3]>::try_from(children).unwrap();
+            Row {
+                whole: list.node(*number).unwrap().clone(),
+                mark,
+                name: text_of(&name),
+                state: text_of(&state),
+            }
+        })
+        .collect()
+}
+
+fn row_that_reported(condition: Condition, report: Report) -> Row {
+    let held = that_reported(tab((11, "로그인")), report);
+    let view = view_of(vec![ViewedTab { condition, ..held }]);
+    rows_in(view).pop().unwrap()
+}
+
+fn order(command: &str, arguments: Vec<Data>) -> Order {
+    Order {
+        command: command.to_owned(),
+        arguments,
+    }
+}
+
+fn background_of(plan: &Plan, name: PlaceName) -> Color {
+    let mut nodes = plan.trees.window.nodes().iter();
+    let place = nodes.find(|node| node.place() == Some(name)).unwrap();
+    place.style.background.unwrap()
+}
+
+fn areas_of_the_rows_the_names_and_the_texts(plan: &Plan) -> Vec<Area> {
+    let layout = plan.layout(&Scrolls::default());
+    let part = PartName::AgentList;
+    let tree = plan.tree(part).unwrap();
+    let area_of = |number: usize| {
+        let place = NodePlace { part, number };
+        let mut placed = layout.placed.iter();
+        placed.find(|placed| placed.node == place).unwrap().area
+    };
+    let rows = &tree.node(Tree::ROOT).unwrap().children;
+    rows.iter()
+        .flat_map(|row| {
+            let of_the_row = &tree.node(*row).unwrap().children;
+            [*row, of_the_row[1], of_the_row[2]]
+        })
+        .map(area_of)
+        .collect()
+}
+
+fn names_in_bold(plan: &Plan, part: PartName) -> Vec<String> {
+    let nodes = plan.tree(part).unwrap().nodes().iter();
+    nodes
+        .filter(|node| matches!(node.kind, NodeKind::Text(_)))
+        .map(text_of)
+        .filter(|text| text.is_bold)
+        .map(|text| text.text)
+        .collect()
+}
+
+fn layers_of_the_default() -> Layers {
+    let language = offers::language().unwrap();
+    let claude = ClaudeCommands::reporting_through("/hanji-holder report");
+    let shipped = Shipped::with_the_default(claude.clone());
+    let loading = ReadFiles::of_the_default(&language, &shipped)
+        .loading
+        .unwrap();
+    let mut layer = Box::new(LoadingLayer::of(loading, claude.clone()));
+    let mut said = Vec::new();
+    loop {
+        match layer.advance(STEPS_AT_A_TIME, &mut said) {
+            LoadingStep::GoesOn(further) => layer = further,
+            LoadingStep::Loaded(loaded) => return Layers::of((*loaded, None), claude).unwrap(),
+            LoadingStep::Failed(failure) => panic!("{failure}"),
+        }
+    }
+}
+
+fn spent_on(part: PartName, view: &View) -> (Spent, Tree) {
+    let mut layers = layers_of_the_default();
+    let function = layers.part(part, LayerName::Default).unwrap().function;
+    let mut evaluation = Evaluation::of(function, Purpose::Building, vec![view.data()]);
+    let mut sheet = Sheet::for_the_part(part);
+    loop {
+        let turn = layers.advance((LayerName::Default, &mut evaluation), STEPS_AT_A_TIME);
+        match turn.unwrap() {
+            Turn::Paused => {}
+            Turn::Asked(call) => {
+                let reply = sheet.make(&call, |_| Ok(())).unwrap();
+                evaluation.reply(reply);
+            }
+            Turn::Ended(result) => {
+                let Data::Object(object) = result.unwrap() else {
+                    panic!("the part {part:?} gives no node");
+                };
+                return (evaluation.spent(), sheet.tree_from(object).unwrap());
+            }
+        }
+    }
+}
+
+fn view_of_64_long_tabs() -> View {
+    let name = "가".repeat(80);
+    let message = "a".repeat(KIBIBYTE);
+    let tabs = (1..=64).zip(REPORTS.into_iter().cycle());
+    let tabs = tabs.map(|(number, report)| {
+        let held = that_reported(tab((number, &name)), report);
+        let status = held.status.map(|status| StatusOfATab {
+            message: Some(message.clone()),
+            ..status
+        });
+        ViewedTab { status, ..held }
+    });
+    view_of(tabs.collect())
+}
+
+#[test]
+fn the_window_has_the_tab_bar_above_and_the_list_at_the_left_of_the_terminals() {
+    let mut view = view_that_shows(12);
+    for held in &mut view.tabs {
+        held.tab.drawer_is_open = true;
+    }
+
+    let plan = plan_of(view);
+
+    let layout = plan.layout(&Scrolls::default());
+    let [bar, list, agent, drawer] = PlaceName::ALL.map(|name| {
+        let area = plan.place_of(&layout, name);
+        area.unwrap()
+    });
+    assert_eq!((bar.x, bar.y, bar.width), (0.0, 0.0, 1_200.0));
+    assert_eq!((list.x, list.y), (0.0, bar.height));
+    assert_eq!((agent.x, agent.y), (list.width, bar.height));
+    assert_eq!((drawer.x, drawer.width), (agent.x, agent.width));
+    assert_eq!(drawer.y, agent.y + agent.height);
+}
+
+#[test]
+fn the_drawer_is_described_as_two_fifths_of_the_height() {
+    let plan = plan_of(view_that_shows(12));
+
+    let mut nodes = plan.trees.window.nodes().iter();
+    let drawer = nodes
+        .find(|node| node.place() == Some(PlaceName::Drawer))
+        .unwrap();
+    assert_eq!(drawer.style.height, Some(Length::Percent(40.0)));
+}
+
+#[test]
+fn the_list_has_one_row_a_tab_with_its_name_in_the_order_of_the_tabs() {
+    let rows = rows_in(view_that_shows(12)).into_iter();
+
+    let names: Vec<(Option<TabNumber>, String)> =
+        rows.map(|row| (row.name.name_of, row.name.text)).collect();
+    let wanted = NAMES.map(|(number, name)| (Some(TabNumber(number)), name.to_owned()));
+    assert_eq!(names, wanted);
+}
+
+#[test]
+fn the_row_of_the_shown_tab_alone_is_marked() {
+    for (place, (number, name)) in NAMES.into_iter().enumerate() {
+        let plan = plan_of(view_that_shows(number));
+        assert_eq!(names_in_bold(&plan, PartName::AgentList), [name]);
+
+        let rows = rows_in(view_that_shows(number)).into_iter();
+        let grounds: Vec<Option<Color>> = rows.map(|row| row.whole.style.background).collect();
+        let marked = grounds[place];
+        let count = grounds.iter().filter(|ground| **ground == marked).count();
+        assert_eq!(count, 1, "{name}");
+    }
+}
+
+#[test]
+fn the_tab_bar_marks_the_shown_tab_alone() {
+    for (number, name) in NAMES {
+        let plan = plan_of(view_that_shows(number));
+
+        assert_eq!(names_in_bold(&plan, PartName::TabBar), [name]);
+    }
+}
+
+#[test]
+fn a_running_tab_shows_the_mark_and_the_text_of_its_status() {
+    for (report, mark, text, read_as) in [
+        (NO_STATUS, "", "", ""),
+        (IDLE, "○", "", "쉬는 중"),
+        (WORKING, TURNING, "", "작업 중"),
+        (DONE, "✓", "완료", "완료"),
+        (SEEN_DONE, "○", "", "쉬는 중"),
+        (ERROR, "✕", "오류", "오류"),
+        (SEEN_ERROR, "✕", "오류", "오류"),
+        (BLOCKED, "◆", "확인 필요", "확인 필요"),
+        (NEEDS_PERMISSION, "◆", "허락 필요", "허락 필요"),
+        (NEEDS_AN_ANSWER, "◆", "답변 필요", "답변 필요"),
+        (NEEDS_A_SIGN_IN, "◆", "로그인 필요", "로그인 필요"),
+    ] {
+        let row = row_that_reported(Condition::Running, report);
+
+        assert_eq!(row.shape_of_the_mark(), mark, "{report:?}");
+        assert_eq!(row.state.text, text, "{report:?}");
+        assert_eq!(row.mark.label.as_deref(), Some(read_as), "{report:?}");
+    }
+}
+
+#[test]
+fn a_tab_whose_agent_does_not_run_says_so() {
+    for (condition, report, text) in [
+        (Condition::Off, NO_STATUS, "꺼짐"),
+        (Condition::Ended, NO_STATUS, "끝남"),
+        (Condition::Ended, IDLE, "끝남"),
+        (Condition::Ended, WORKING, "끝남"),
+        (Condition::Ended, NEEDS_PERMISSION, "끝남"),
+        (Condition::Ended, SEEN_DONE, "끝남"),
+        (Condition::Ended, SEEN_ERROR, "끝남"),
+        (Condition::Ended, DONE, "완료"),
+        (Condition::Ended, ERROR, "오류"),
+    ] {
+        let row = row_that_reported(condition, report);
+
+        assert_eq!(row.state.text, text, "{condition:?} {report:?}");
+    }
+}
+
+#[test]
+fn a_row_is_read_with_the_name_and_the_state_of_its_tab() {
+    for (condition, report, label) in [
+        (Condition::Running, NO_STATUS, "로그인"),
+        (Condition::Running, WORKING, "로그인, 작업 중"),
+        (Condition::Running, NEEDS_PERMISSION, "로그인, 허락 필요"),
+        (Condition::Off, NO_STATUS, "로그인, 꺼짐"),
+    ] {
+        let row = row_that_reported(condition, report);
+
+        assert_eq!(row.whole.label.as_deref(), Some(label));
+    }
+}
+
+#[test]
+fn the_list_is_read_as_a_list_with_the_shown_tab_selected() {
+    let plan = plan_of(view_that_shows(12));
+    let layout = plan.layout(&Scrolls::default());
+
+    let read = plan.read_aloud(&layout, (16, Some(TabNumber(12))));
+
+    let entries: Vec<(String, bool)> = read
+        .into_iter()
+        .filter_map(|read| {
+            if let ElementKind::EntryOfAList { is_selected } = read.element.kind {
+                Some((read.element.label, is_selected))
+            } else {
+                None
+            }
+        })
+        .collect();
+    let wanted = [("로그인", false), ("결제", true), ("정산", false)];
+    assert_eq!(entries, wanted.map(|(name, is)| (name.to_owned(), is)));
+}
+
+#[test]
+fn neither_a_status_nor_a_name_moves_a_box_of_the_list() {
+    let areas_with = |name: &str, report: Report| {
+        let first = that_reported(tab((11, name)), report);
+        let plan = plan_of(view_of(vec![first, tab((12, "결제"))]));
+        areas_of_the_rows_the_names_and_the_texts(&plan)
+    };
+    let before = areas_with("로그인", NO_STATUS);
+
+    for report in REPORTS {
+        assert_eq!(areas_with("로그인", report), before, "{report:?}");
+    }
+    for letters in [0, 10, 80] {
+        let name = "가".repeat(letters);
+        assert_eq!(areas_with(&name, NO_STATUS), before, "{letters}");
+    }
+}
+
+fn boxes_but_the_mark_of_the_first_row(plan: &Plan) -> Vec<(PartName, Area)> {
+    let list = plan.tree(PartName::AgentList).unwrap();
+    let first_child = |number: usize| list.node(number).unwrap().children[0];
+    let mark = NodePlace {
+        part: PartName::AgentList,
+        number: first_child(first_child(Tree::ROOT)),
+    };
+    let placed = plan.layout(&Scrolls::default()).placed.into_iter();
+    placed
+        .filter(|placed| placed.node != mark)
+        .map(|placed| (placed.node.part, placed.area))
+        .collect()
+}
+
+#[test]
+fn neither_a_status_nor_a_longer_name_moves_a_box_of_the_window() {
+    let boxes_with = |name: &str, report: Report| {
+        let first = that_reported(tab((11, name)), report);
+        let plan = plan_of(view_of(vec![first, tab((12, "결제")), tab((13, "정산"))]));
+        boxes_but_the_mark_of_the_first_row(&plan)
+    };
+    let before = boxes_with("로그인", WORKING);
+
+    for part in PartName::ALL {
+        assert!(before.iter().any(|(held, _)| *held == part), "{part:?}");
+    }
+    assert_eq!(boxes_with("로그인", BLOCKED), before);
+    assert_eq!(boxes_with("로그인 화면을 고치는 일", WORKING), before);
+}
+
+#[test]
+fn a_click_on_a_row_shows_its_tab_and_a_double_click_renames_it() {
+    let row = row_that_reported(Condition::Running, IDLE).whole;
+
+    let number = || vec![Data::Integer(11)];
+    assert_eq!(row.on_click, Some(order("select-tab", number())));
+    assert_eq!(row.on_double_click, Some(order("rename-tab", number())));
+}
+
+#[test]
+fn the_tab_bar_has_a_button_for_each_tab_and_one_for_a_new_tab() {
+    let mut view = view_that_shows(12);
+    for (held, folder) in view.tabs.iter_mut().zip(["~/a", "~/b", "~/a"]) {
+        folder.clone_into(&mut held.tab.folder);
+    }
+    let plan = plan_of(view);
+
+    let bar = plan.tree(PartName::TabBar).unwrap();
+    let buttons = &bar.node(Tree::ROOT).unwrap().children;
+    let texts_and_orders: Vec<(String, Order)> = buttons
+        .iter()
+        .map(|button| {
+            let text = text_of(&children_of(bar, *button)[0]).text;
+            (text, bar.node(*button).unwrap().on_click.clone().unwrap())
+        })
+        .collect();
+    let mut wanted: Vec<(String, Order)> = NAMES
+        .into_iter()
+        .zip([11, 12, 13])
+        .map(|((_, name), id)| {
+            let shows_it = order("select-tab", vec![Data::Integer(id)]);
+            (name.to_owned(), shows_it)
+        })
+        .collect();
+    wanted.push(("새 탭".to_owned(), order("new-tab", Vec::new())));
+    assert_eq!(texts_and_orders, wanted);
+}
+
+#[test]
+fn the_list_and_the_tab_bar_have_an_opaque_colour_for_each_appearance() {
+    let plan_in = |appearance: Appearance| {
+        plan_of(View {
+            appearance,
+            ..view_that_shows(12)
+        })
+    };
+    let [light, dark] = [Appearance::Light, Appearance::Dark].map(plan_in);
+
+    for name in [PlaceName::AgentList, PlaceName::TabBar] {
+        let grounds = [&light, &dark].map(|plan| background_of(plan, name));
+        assert_ne!(grounds[0], grounds[1], "{name:?}");
+        assert_eq!(grounds.map(|ground| ground.alpha), [u8::MAX; 2]);
+    }
+}
+
+#[test]
+fn each_part_takes_at_most_half_of_each_limit_with_64_tabs() {
+    let view = view_of_64_long_tabs();
+
+    for part in PartName::ALL {
+        let (spent, tree) = spent_on(part, &view);
+
+        assert!(spent.steps <= 50_000, "{part:?} {spent:?}");
+        assert!(spent.bytes <= 2 * KIBIBYTE * KIBIBYTE, "{part:?} {spent:?}");
+        assert!(spent.deepest <= 5_000, "{part:?} {spent:?}");
+        assert!(tree.nodes().len() <= 5_000, "{part:?}");
+    }
+}

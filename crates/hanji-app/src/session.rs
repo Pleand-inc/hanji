@@ -1,0 +1,354 @@
+mod acting;
+mod arriving;
+mod asking;
+mod hearing;
+mod laying_out;
+mod other_computers;
+mod picturing;
+mod pointing;
+mod reporting;
+mod showing;
+mod typing;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use hanji_protocol::numbers::{RequestNumber, TabNumber, TerminalNumber};
+use nix::errno::Errno;
+
+use crate::announcing::Announcing;
+use crate::app::{App, Deed};
+use crate::computer::Computer;
+use crate::configuration::on_disk::ConfigurationOnDisk;
+use crate::configuration::request::{QuestionNumber, TabRequest};
+use crate::configuration::view::{Connection, TerminalOfATab, View};
+use crate::contents::copying::Copying;
+use crate::holder::link::Link;
+use crate::holder::shown::ShownHolder;
+use crate::last_tab::LastTab;
+use crate::menus::MenuItem;
+use crate::name_field::NameField;
+use crate::pipe::order::Order;
+use crate::pipe::told::{Answer, MousePhase, Told};
+use crate::pipe::waiting::Interest;
+use crate::selecting::Selected;
+use crate::session::laying_out::LaidOut;
+use crate::session::other_computers::OtherComputers;
+use crate::session::pointing::Pointing;
+use crate::session::reporting::Reported;
+use crate::session::typing::Typing;
+
+const MOST_SLICES_OF_A_TURN: usize = 20;
+
+#[derive(Clone, PartialEq, Debug)]
+enum Asked {
+    ByACommand(QuestionNumber, TabRequest),
+    ForANewTab,
+    ToStart(TerminalNumber),
+    ForAName,
+    ToShow,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct LeftToBegin {
+    opens_the_first_tab: bool,
+    starts_every_agent: bool,
+}
+
+#[derive(Debug)]
+pub struct Session {
+    pub app: App,
+    configuration: ConfigurationOnDisk,
+    link: ShownHolder,
+    elsewhere: OtherComputers,
+    computer: Computer,
+    last_tab: LastTab,
+    name_of_this_computer: String,
+    now: Instant,
+    orders: Vec<Order>,
+    asked: BTreeMap<RequestNumber, Asked>,
+    shown: Option<TabNumber>,
+    place_of_the_shown: Option<usize>,
+    tabs_with_the_keys_in_the_drawer: BTreeSet<TabNumber>,
+    agents_started_as_shown: BTreeSet<TerminalNumber>,
+    laid_out: LaidOut,
+    typing: Typing,
+    pointing: Pointing,
+    field: Option<NameField>,
+    selection: Option<Selected>,
+    copying: Option<Copying>,
+    reported: Reported,
+    announcing: Announcing,
+    last_number_for_the_window: u32,
+    is_lost: bool,
+    has_a_configuration: bool,
+    left_to_begin: LeftToBegin,
+}
+
+impl Session {
+    #[must_use]
+    pub fn of(
+        (configuration, link): (ConfigurationOnDisk, Link),
+        (folder, name_of_this_computer): (&Path, String),
+        now: Instant,
+    ) -> Self {
+        let mut app = App::from(now);
+        app.holder_is_tried_for_the_first_time();
+        Self {
+            app,
+            configuration,
+            elsewhere: OtherComputers::beside(link.anew()),
+            link: ShownHolder::OfThisComputer(Box::new(link)),
+            computer: Computer::default(),
+            last_tab: LastTab::in_the_folder(folder),
+            name_of_this_computer,
+            now,
+            orders: Vec::new(),
+            asked: BTreeMap::new(),
+            shown: None,
+            place_of_the_shown: None,
+            tabs_with_the_keys_in_the_drawer: BTreeSet::new(),
+            agents_started_as_shown: BTreeSet::new(),
+            laid_out: LaidOut::default(),
+            typing: Typing::default(),
+            pointing: Pointing::default(),
+            field: None,
+            selection: None,
+            copying: None,
+            reported: Reported::default(),
+            announcing: Announcing::default(),
+            last_number_for_the_window: 0,
+            is_lost: false,
+            has_a_configuration: false,
+            left_to_begin: LeftToBegin {
+                opens_the_first_tab: true,
+                starts_every_agent: true,
+            },
+        }
+    }
+
+    #[must_use]
+    pub fn shown_tab(&self) -> Option<TabNumber> {
+        self.shown
+    }
+
+    #[must_use]
+    pub fn count_of_kept_rows(&self) -> usize {
+        self.computer.count_of_kept_rows()
+    }
+
+    pub fn take(&mut self, told: Told, now: Instant) {
+        self.now = now;
+        let took_input = self.app.takes_input();
+        let is_for_the_panel = matches!(
+            &told,
+            Told::Mouse(mouse)
+                if self.app.shows_why_it_has_no_holder() && self.is_in_the_panel(mouse.point)
+        );
+        let is_a_press_for_the_app = matches!(
+            &told,
+            Told::Mouse(mouse)
+                if mouse.phase == MousePhase::Press
+                    && !is_for_the_panel
+                    && self.app.takes_the_mouse(*mouse, now)
+        );
+        let deeds = if is_for_the_panel {
+            Vec::new()
+        } else {
+            self.app.take(told.clone(), now)
+        };
+        for deed in deeds {
+            match deed {
+                Deed::Tell(order) => self.orders.push(order),
+                Deed::TryTheHolder => self.link.try_to_attach(now),
+            }
+        }
+        match told {
+            Told::Window(_) => {
+                if took_input && !self.app.takes_input() {
+                    self.release_every_key();
+                }
+            }
+            Told::Key(key) => self.take_a_key(&key),
+            Told::ModifierKey(key) => self.take_a_modifier_key(key),
+            Told::Text(text) => self.take_a_text(&text),
+            Told::Composition(text) => self.take_a_composition(text),
+            Told::Mouse(mouse) if is_a_press_for_the_app => {
+                self.pointing.let_the_app_have(mouse);
+            }
+            Told::Mouse(mouse) => self.take_the_mouse(mouse),
+            Told::Wheel(wheel) => self.take_the_wheel(wheel),
+            Told::ThePointerLeft => self.pointing.forget_the_pointer(),
+            Told::Chosen(number) => {
+                if let Some(item) = MenuItem::numbered(number) {
+                    self.choose(item);
+                }
+            }
+            Told::Clipboard { question, holds } => self.take_the_clipboard(question, holds),
+            Told::StartedAgain {
+                with_the_default_configuration: true,
+            } => self.configuration.runtime.choose_the_default(true),
+            Told::Pressed(number) => self.press_an_element(number),
+            Told::Opened(Answer { is_done: false, .. }) => {
+                eprintln!("hanji-app: macOS did not open the address");
+            }
+            Told::ClipboardWritten(Answer { is_done: false, .. }) => {
+                eprintln!("hanji-app: the clipboard was not written");
+            }
+            Told::TheWindowWasClosed => self.end_the_channel_of_the_closed_window(),
+            Told::StartedAgain {
+                with_the_default_configuration: false,
+            }
+            | Told::Opened(_)
+            | Told::ClipboardWritten(_)
+            | Told::Drawn(_)
+            | Told::Metrics(_) => {}
+        }
+    }
+
+    pub fn advance(&mut self, now: Instant) {
+        self.now = now;
+        for happened in self.link.advance(now) {
+            self.take_what_happened(happened);
+        }
+        self.advance_the_others();
+        self.settle();
+        self.advance_the_configuration();
+        self.settle();
+        self.give_the_channel_what_is_to_send();
+    }
+
+    fn may_draw_a_frame(&self) -> bool {
+        self.app.takes_a_picture() || self.elsewhere.waits_for_the_trees
+    }
+
+    fn advance_the_configuration(&mut self) {
+        for _ in 0..MOST_SLICES_OF_A_TURN {
+            if self.may_draw_a_frame() {
+                self.configuration.runtime.a_frame_is_due();
+            }
+            for effect in self.configuration.advance(self.now) {
+                self.carry_out(effect);
+            }
+            self.show_the_view_to_the_configuration();
+            let runtime = &self.configuration.runtime;
+            if !runtime.has_work() || runtime.is_inside_an_evaluation() {
+                break;
+            }
+        }
+        for failure in self.configuration.failures() {
+            eprintln!("hanji-app: {failure}");
+        }
+    }
+
+    fn show_the_view_to_the_configuration(&mut self) {
+        let view = self.view();
+        if view != *self.configuration.runtime.view() {
+            self.configuration.runtime.set_the_view(view);
+        }
+    }
+
+    #[must_use]
+    pub fn view(&self) -> View {
+        let window = self.app.window();
+        let before = self.configuration.runtime.view();
+        View {
+            tabs: self.computer.viewed_tabs(),
+            selected: self.shown,
+            focus: self.focus(),
+            size: window.map_or(before.size, |window| window.size),
+            is_active: window.is_some_and(|window| window.is_active),
+            appearance: window.map_or(before.appearance, |window| window.appearance),
+            connection: if self.link.takes_input() {
+                Connection::Attached
+            } else {
+                Connection::Lost
+            },
+            device: self.name_of_the_shown_computer(),
+            font_size: self.app.fonts.size(),
+        }
+    }
+
+    fn settle(&mut self) {
+        self.keep_a_tab_shown();
+        self.show_the_view_to_the_configuration();
+        self.lay_out();
+        self.keep_the_field();
+        self.end_the_composition_before_a_question();
+        self.start_what_is_due();
+        self.act_on_the_mouse_that_waits();
+        self.advance_a_held_drag();
+        self.show_the_address_under_the_pointer();
+        self.tell_the_holder();
+        self.read_the_history();
+        self.tell_the_window();
+        self.draw_the_scene();
+    }
+
+    fn focus(&self) -> TerminalOfATab {
+        let in_the_drawer = self.shown.is_some_and(|tab| {
+            self.tabs_with_the_keys_in_the_drawer.contains(&tab)
+                && self
+                    .computer
+                    .terminal_of(tab, TerminalOfATab::Drawer)
+                    .is_some()
+        });
+        if in_the_drawer {
+            TerminalOfATab::Drawer
+        } else {
+            TerminalOfATab::Agent
+        }
+    }
+
+    #[must_use]
+    pub fn focused_terminal(&self) -> Option<TerminalNumber> {
+        self.computer.terminal_of(self.shown?, self.focus())
+    }
+
+    fn next_number_for_the_window(&mut self) -> u32 {
+        self.last_number_for_the_window = self.last_number_for_the_window.wrapping_add(1);
+        self.last_number_for_the_window
+    }
+
+    pub fn orders_due(&mut self, now: Instant) -> Vec<Order> {
+        self.now = now;
+        let mut orders = std::mem::take(&mut self.orders);
+        orders.extend(self.app.orders_due(now));
+        orders
+    }
+
+    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
+        let mut interests = self.link.interests()?;
+        interests.extend(self.elsewhere.interests()?);
+        if let Some(watching) = self.configuration.watching() {
+            interests.push(Interest::to_read(watching)?);
+        }
+        Ok(interests)
+    }
+
+    fn has_work(&self) -> bool {
+        let runtime = &self.configuration.runtime;
+        runtime.has_work() || runtime.wants_a_frame() && self.may_draw_a_frame()
+    }
+
+    #[must_use]
+    pub fn longest_wait(&self, now: Instant) -> Option<Duration> {
+        if self.has_work() {
+            return Some(Duration::ZERO);
+        }
+        [
+            self.app.next_change(now),
+            self.configuration.next_change(),
+            self.link.next_change(),
+            self.elsewhere.next_change(now),
+            self.reported.next_change(),
+            self.pointing.next_change(),
+            self.end_of_the_wait_for_the_first_rows(),
+        ]
+        .into_iter()
+        .flatten()
+        .min()
+        .map(|change| change.saturating_duration_since(now))
+    }
+}

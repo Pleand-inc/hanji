@@ -1,0 +1,8 @@
+{
+  "program": "Codex CLI",
+  "version": "0.179.0",
+  "screen": "main",
+  "columns": 120,
+  "rows": 40,
+  "day": "2026-12-23"
+}

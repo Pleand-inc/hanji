@@ -1,0 +1,431 @@
+#![cfg(test)]
+
+use std::time::Instant;
+
+use hanji_app::configuration::definitions::Order;
+use hanji_app::configuration::keys::Combination;
+use hanji_app::configuration::loading::ReadFiles;
+use hanji_app::configuration::offers;
+use hanji_app::configuration::request::{Act, Effect, Notice, TabRequest};
+use hanji_app::configuration::runtime::{Runtime, Start};
+use hanji_app::configuration::shipped::{ClaudeCommands, Shipped};
+use hanji_app::configuration::view::{Condition, Connection, TerminalOfATab, View, ViewedTab};
+use hanji_lisp::{Content, Data};
+use hanji_protocol::answer::{Outcome, Refusal};
+use hanji_protocol::numbers::{TabNumber, TerminalNumber};
+use hanji_protocol::tabs::{Command, Tab};
+
+const MOST_SLICES: usize = 100_000;
+const NUMBER_BEFORE_THE_FIRST: u64 = 10;
+const NEW_TAB: TabNumber = TabNumber(100);
+const KEYS_THAT_ACT_ON_THE_SHOWN_TAB: [&str; 8] = [
+    "cmd+1",
+    "cmd+shift+[",
+    "cmd+shift+]",
+    "cmd+shift+up",
+    "cmd+shift+down",
+    "cmd+shift+r",
+    "cmd+j",
+    "cmd+shift+j",
+];
+
+fn at_place(place: u64) -> TabNumber {
+    TabNumber(NUMBER_BEFORE_THE_FIRST + place)
+}
+
+fn tab(number: TabNumber) -> ViewedTab {
+    ViewedTab {
+        tab: Tab {
+            number,
+            name: format!("탭 {}", number.0),
+            folder: "~/work".to_owned(),
+            agent: TerminalNumber(number.0 * 10),
+            drawer: None,
+            drawer_is_open: false,
+            last_report_was_seen: false,
+        },
+        condition: Condition::Running,
+        status: None,
+        is_the_shell_running: false,
+    }
+}
+
+fn view_of((count, shown): (u64, u64)) -> View {
+    View {
+        tabs: (1..=count).map(|place| tab(at_place(place))).collect(),
+        selected: Some(at_place(shown)),
+        ..view_without_a_tab()
+    }
+}
+
+fn view_without_a_tab() -> View {
+    View {
+        connection: Connection::Attached,
+        ..View::default()
+    }
+}
+
+fn view_with_an_open_drawer(focus: TerminalOfATab) -> View {
+    let mut view = view_of((3, 2));
+    for held in &mut view.tabs {
+        held.tab.drawer_is_open = held.tab.number == at_place(2);
+    }
+    View { focus, ..view }
+}
+
+fn claude() -> ClaudeCommands {
+    ClaudeCommands::reporting_through("/hanji-holder report")
+}
+
+fn command_of(words: &[String]) -> Command {
+    let (program, arguments) = words.split_first().unwrap();
+    Command {
+        program: program.clone(),
+        arguments: arguments.to_vec(),
+    }
+}
+
+struct World {
+    runtime: Runtime,
+    refusal: Option<Refusal>,
+    effects: Vec<Effect>,
+    now: Instant,
+}
+
+impl World {
+    fn seeing(view: View) -> Self {
+        Self::started(view, Start::WithTheDefault)
+    }
+
+    fn started(view: View, start: Start) -> Self {
+        let language = offers::language().unwrap();
+        let shipped = Shipped::with_the_default(claude());
+        let mut world = Self {
+            runtime: Runtime::of((language, shipped), view, start),
+            refusal: None,
+            effects: Vec::new(),
+            now: Instant::now(),
+        };
+        world.settle();
+        world.effects.clear();
+        world
+    }
+
+    fn whose_holder_refuses(view: View, refusal: Refusal) -> Self {
+        Self {
+            refusal: Some(refusal),
+            ..Self::seeing(view)
+        }
+    }
+
+    fn settle(&mut self) {
+        for _ in 0..MOST_SLICES {
+            if !self.runtime.has_work() && !self.runtime.wants_a_frame() {
+                return;
+            }
+            self.runtime.a_frame_is_due();
+            self.runtime.advance(self.now);
+            self.take_the_effects();
+        }
+        panic!("the runtime does not come to rest");
+    }
+
+    fn take_the_effects(&mut self) {
+        for effect in self.runtime.effects() {
+            self.effects.push(effect.clone());
+            if let Effect::Ask { question, request } = effect {
+                let outcome = self.outcome_of(&request);
+                self.runtime.take_the_answer((question, outcome), self.now);
+            }
+        }
+    }
+
+    fn outcome_of(&mut self, request: &TabRequest) -> Outcome {
+        if let Some(refusal) = &self.refusal {
+            return Outcome::Refused(refusal.clone());
+        }
+        if let TabRequest::Open { .. } = request {
+            let mut view = self.runtime.view().clone();
+            view.tabs.push(tab(NEW_TAB));
+            self.runtime.set_the_view(view);
+            return Outcome::AcceptedWithTab(NEW_TAB);
+        }
+        Outcome::Accepted
+    }
+
+    fn run(&mut self, order: Order) {
+        self.runtime.run(order);
+        self.settle();
+    }
+
+    fn press(&mut self, written: &str) {
+        let key = Combination::written(written).unwrap();
+        let order = self.runtime.layers().order_of(key).unwrap().clone();
+        self.run(order);
+    }
+
+    fn requests(&self) -> Vec<TabRequest> {
+        self.effects
+            .iter()
+            .filter_map(|effect| {
+                if let Effect::Ask { request, .. } = effect {
+                    Some(request.clone())
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
+    fn acts(&self) -> Vec<Act> {
+        self.effects
+            .iter()
+            .filter_map(|effect| {
+                if let Effect::Do(act) = effect {
+                    Some(act.clone())
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
+    fn notices(&self) -> Vec<String> {
+        self.effects
+            .iter()
+            .filter_map(|effect| {
+                if let Effect::Tell(Notice::Happened(text)) = effect {
+                    Some(text.clone())
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
+    fn assert_that_nothing_happened(&self, because: &str) {
+        assert_eq!(self.requests(), Vec::new(), "{because}");
+        assert_eq!(self.acts(), Vec::new(), "{because}");
+        assert_eq!(self.notices(), Vec::<String>::new(), "{because}");
+    }
+}
+
+fn after(view: View, key: &str) -> World {
+    let mut world = World::seeing(view);
+    world.press(key);
+    world
+}
+
+#[test]
+fn each_key_of_the_table_is_bound_and_no_other() {
+    let world = World::seeing(view_without_a_tab());
+
+    let mut wanted = vec!["cmd+t".to_owned(), "cmd+w".to_owned()];
+    wanted.extend(KEYS_THAT_ACT_ON_THE_SHOWN_TAB.map(str::to_owned));
+    wanted.extend((2..=9).map(|place| format!("cmd+{place}")));
+    let bindings = &world.runtime.layers().default.definitions.bindings;
+    assert_eq!(bindings.len(), wanted.len());
+    for written in wanted {
+        let key = Combination::written(&written).unwrap();
+        assert!(bindings.iter().any(|held| held.key == key), "{written}");
+    }
+}
+
+#[test]
+fn a_new_tab_runs_claude_code_in_the_home_folder() {
+    let world = after(view_without_a_tab(), "cmd+t");
+
+    let ClaudeCommands { start, resume } = claude();
+    assert_eq!(
+        world.requests(),
+        vec![TabRequest::Open {
+            folder: "~/".to_owned(),
+            start: command_of(&start),
+            resume: Some(command_of(&resume)),
+        }]
+    );
+    assert_eq!(world.acts(), vec![Act::ShowTheNewTab(NEW_TAB)]);
+}
+
+#[test]
+fn a_new_tab_runs_claude_code_in_the_folder_that_the_user_names() {
+    let text = "(set-options! :new-tab-folder \"~/work\")";
+    let language = offers::language().unwrap();
+    let user = ReadFiles::read(&language, |_| Content::Bytes(text.as_bytes().to_vec()));
+    let start = Start::With {
+        user: Some(user),
+        copy: None,
+    };
+    let mut world = World::started(view_without_a_tab(), start);
+
+    world.press("cmd+t");
+
+    let ClaudeCommands { start, resume } = claude();
+    assert_eq!(
+        world.requests(),
+        vec![TabRequest::Open {
+            folder: "~/work".to_owned(),
+            start: command_of(&start),
+            resume: Some(command_of(&resume)),
+        }]
+    );
+}
+
+#[test]
+fn a_number_shows_the_tab_at_that_place() {
+    for place in 1..=9 {
+        let world = after(view_of((11, 10)), &format!("cmd+{place}"));
+
+        assert_eq!(world.acts(), vec![Act::ShowTheTab(at_place(place))]);
+    }
+}
+
+#[test]
+fn a_place_without_a_tab_does_nothing() {
+    let world = after(view_of((3, 1)), "cmd+5");
+
+    world.assert_that_nothing_happened("cmd+5");
+}
+
+#[test]
+fn the_keys_for_the_tab_before_and_after_go_around() {
+    for (shown, key, then) in [
+        (2, "cmd+shift+[", 1),
+        (1, "cmd+shift+[", 3),
+        (2, "cmd+shift+]", 3),
+        (3, "cmd+shift+]", 1),
+    ] {
+        let world = after(view_of((3, shown)), key);
+
+        let acts = vec![Act::ShowTheTab(at_place(then))];
+        assert_eq!(world.acts(), acts, "{key} on the tab {shown}");
+    }
+}
+
+#[test]
+fn the_keys_to_move_move_the_shown_tab_one_place() {
+    for (key, place_from_1) in [("cmd+shift+up", 1), ("cmd+shift+down", 3)] {
+        let world = after(view_of((3, 2)), key);
+
+        let tab = at_place(2);
+        let requests = vec![TabRequest::Move { tab, place_from_1 }];
+        assert_eq!(world.requests(), requests, "{key}");
+    }
+}
+
+#[test]
+fn a_tab_at_an_end_is_not_moved_past_it() {
+    for (shown, key) in [(1, "cmd+shift+up"), (3, "cmd+shift+down")] {
+        let world = after(view_of((3, shown)), key);
+
+        world.assert_that_nothing_happened(key);
+    }
+}
+
+#[test]
+fn the_key_to_rename_edits_the_name_of_the_shown_tab() {
+    let world = after(view_of((3, 2)), "cmd+shift+r");
+
+    assert_eq!(world.acts(), vec![Act::EditTheNameOf(at_place(2))]);
+}
+
+#[test]
+fn the_command_to_rename_takes_the_number_of_a_tab() {
+    let mut world = World::seeing(view_of((3, 2)));
+
+    world.run(Order {
+        command: "rename-tab".to_owned(),
+        arguments: vec![Data::Integer(13)],
+    });
+
+    assert_eq!(world.acts(), vec![Act::EditTheNameOf(at_place(3))]);
+}
+
+#[test]
+fn the_key_of_the_drawer_opens_a_closed_one_and_closes_an_open_one() {
+    let closed = after(view_of((3, 2)), "cmd+j");
+    let open = after(view_with_an_open_drawer(TerminalOfATab::Agent), "cmd+j");
+
+    assert_eq!(closed.requests(), [TabRequest::OpenDrawer(at_place(2))]);
+    assert_eq!(open.requests(), [TabRequest::CloseDrawer(at_place(2))]);
+}
+
+#[test]
+fn the_keyboard_moves_between_the_agent_and_the_open_drawer() {
+    for (from, to) in [
+        (TerminalOfATab::Agent, TerminalOfATab::Drawer),
+        (TerminalOfATab::Drawer, TerminalOfATab::Agent),
+    ] {
+        let world = after(view_with_an_open_drawer(from), "cmd+shift+j");
+
+        assert_eq!(world.acts(), vec![Act::GiveTheKeysTo(to)]);
+    }
+}
+
+#[test]
+fn the_keyboard_stays_while_the_drawer_is_closed() {
+    let world = after(view_of((3, 2)), "cmd+shift+j");
+
+    world.assert_that_nothing_happened("cmd+shift+j");
+}
+
+#[test]
+fn the_key_to_close_closes_the_drawer_that_has_the_keyboard() {
+    let world = after(view_with_an_open_drawer(TerminalOfATab::Drawer), "cmd+w");
+
+    let requests = vec![TabRequest::CloseDrawer(at_place(2))];
+    assert_eq!(world.requests(), requests);
+}
+
+#[test]
+fn the_key_to_close_closes_the_tab_whose_agent_has_the_keyboard() {
+    let world = after(view_with_an_open_drawer(TerminalOfATab::Agent), "cmd+w");
+
+    let tab = at_place(2);
+    let is_confirmed = false;
+    let requests = vec![TabRequest::Close { tab, is_confirmed }];
+    assert_eq!(world.requests(), requests);
+}
+
+#[test]
+fn the_key_to_close_closes_the_window_without_a_tab() {
+    let world = after(view_without_a_tab(), "cmd+w");
+
+    assert_eq!(world.acts(), vec![Act::CloseTheWindow]);
+}
+
+#[test]
+fn the_command_to_close_takes_the_number_of_a_tab() {
+    let mut world = World::seeing(view_with_an_open_drawer(TerminalOfATab::Drawer));
+
+    world.run(Order {
+        command: "close-tab".to_owned(),
+        arguments: vec![Data::Integer(13)],
+    });
+
+    let tab = at_place(3);
+    let is_confirmed = false;
+    let requests = vec![TabRequest::Close { tab, is_confirmed }];
+    assert_eq!(world.requests(), requests);
+}
+
+#[test]
+fn a_key_that_acts_on_the_shown_tab_does_nothing_without_one() {
+    for key in KEYS_THAT_ACT_ON_THE_SHOWN_TAB {
+        let world = after(view_without_a_tab(), key);
+
+        world.assert_that_nothing_happened(key);
+    }
+}
+
+#[test]
+fn a_refusal_of_the_holder_is_shown() {
+    for key in ["cmd+t", "cmd+shift+up", "cmd+j", "cmd+w"] {
+        let view = view_of((3, 2));
+        let mut world = World::whose_holder_refuses(view, Refusal::TooManyTabs);
+
+        world.press(key);
+
+        assert_eq!(world.notices().len(), 1, "{key}");
+    }
+}

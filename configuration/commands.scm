@@ -1,0 +1,53 @@
+(define (show-tab id)
+  (when id (select-tab id)))
+
+(define (show-tab-at place)
+  (show-tab (id-at place (get (view) :tabs))))
+
+(define (show-tab-after-steps steps)
+  (show-tab (id-after-steps-around steps (view))))
+
+(define (move-shown-tab steps)
+  (let* ((now (view)) (place (place-after-steps steps now)))
+    (when place
+      (move-tab (get now :selected) place))))
+
+(define (edit-name-of ids)
+  (let ((id (id-in-or-shown ids (view))))
+    (when id (edit-name id))))
+
+(define (toggle-drawer)
+  (let* ((now (view)) (id (get now :selected)))
+    (when id
+      (if (is-drawer-open now)
+          (close-drawer id)
+          (open-drawer id)))))
+
+(define (move-keyboard)
+  (let ((now (view)))
+    (when (is-drawer-open now)
+      (focus (terminal-without-keyboard now)))))
+
+(define (close-what-has-keyboard)
+  (let* ((now (view)) (id (get now :selected)))
+    (case (what-has-keyboard now)
+      ((:window) (close-window))
+      ((:drawer) (close-drawer id))
+      (else (close-tab id)))))
+
+(define (close-tab-of ids)
+  (if (null? ids)
+      (close-what-has-keyboard)
+      (close-tab (car ids))))
+
+(define-command 'new-tab (lambda () (open-tab)))
+(define-command 'select-tab show-tab)
+(define-command 'select-tab-at show-tab-at)
+(define-command 'select-tab-before (lambda () (show-tab-after-steps -1)))
+(define-command 'select-tab-after (lambda () (show-tab-after-steps 1)))
+(define-command 'move-tab-up (lambda () (move-shown-tab -1)))
+(define-command 'move-tab-down (lambda () (move-shown-tab 1)))
+(define-command 'rename-tab (lambda ids (edit-name-of ids)))
+(define-command 'toggle-drawer toggle-drawer)
+(define-command 'move-keyboard move-keyboard)
+(define-command 'close-tab (lambda ids (close-tab-of ids)))

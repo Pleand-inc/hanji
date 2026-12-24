@@ -1,0 +1,152 @@
+use hanji_lisp::{FaultsStand, Group, Offer, Parameter, Shape, Takes};
+
+use crate::configuration::names::PartName;
+use crate::configuration::offers::{
+    KIBIBYTE, MOST_BYTES_OF_DATA, Texts, data, needing, number, offer, one_of, text,
+};
+
+fn at_the_argument(needed: Vec<Parameter>) -> Shape {
+    Shape {
+        needed,
+        faults_stand: FaultsStand::AtTheArgument,
+        ..Shape::default()
+    }
+}
+
+fn key() -> Parameter {
+    Parameter::new("key", text(KIBIBYTE))
+}
+
+fn definitions() -> Vec<Offer> {
+    let name = || Parameter::new("name", Takes::Symbol);
+    let function = || Parameter::new("function", Takes::Function);
+    vec![
+        offer(
+            ("define-command", Group::Loading),
+            at_the_argument(vec![name(), function()]),
+            &Texts {
+                gives: "#t",
+                sentence: "Makes a command that a key or a click runs by its name.",
+                example: "(define-command 'review (lambda () (open-tab :folder \"~/review\")))",
+            },
+        ),
+        offer(
+            ("define-part", Group::Loading),
+            at_the_argument(vec![
+                Parameter::new("name", one_of(&PartName::ALL.map(PartName::word))),
+                function(),
+            ]),
+            &Texts {
+                gives: "#t",
+                sentence: "Sets the part `:window`, `:tab-bar` or `:agent-list` to a function \
+                           that takes the view and returns one node.",
+                example: "(define-part :tab-bar (lambda (view) (text (get view :device))))",
+            },
+        ),
+        offer(
+            ("define-value", Group::Loading),
+            at_the_argument(vec![name(), Parameter::new("first", data())]),
+            &Texts {
+                gives: "#t",
+                sentence: "Declares a value that lasts until the app ends, with its first value.",
+                example: "(define-value 'list-shown #t)",
+            },
+        ),
+    ]
+}
+
+fn keys() -> Vec<Offer> {
+    vec![
+        offer(
+            ("bind-key", Group::Loading),
+            Shape {
+                rest: Some(Parameter::new("argument", data())),
+                ..at_the_argument(vec![key(), Parameter::new("command", Takes::Symbol)])
+            },
+            &Texts {
+                gives: "#t",
+                sentence: "Makes a key run a command with the arguments that follow its name.",
+                example: "(bind-key \"cmd+opt+n\" 'close-window)",
+            },
+        ),
+        offer(
+            ("unbind-key", Group::Loading),
+            at_the_argument(vec![key()]),
+            &Texts {
+                gives: "#t",
+                sentence: "Takes a key of the default configuration away.",
+                example: "(unbind-key \"cmd+t\")",
+            },
+        ),
+    ]
+}
+
+fn options() -> Offer {
+    let properties = [
+        (":new-tab-folder", Takes::Anything),
+        (":new-tab-command", Takes::Anything),
+        (":new-tab-resume-command", Takes::Anything),
+        (":start-agents", one_of(&[":when-shown", ":at-once"])),
+        (":font-families", Takes::Texts),
+        (":font-size", number(6.0, 72.0)),
+        (":light-colors", Takes::Anything),
+        (":dark-colors", Takes::Anything),
+        (":opacity", number(0.2, 1.0)),
+        (":cursor-shape", one_of(&[":block", ":bar", ":underline"])),
+        (":cursor-blink", Takes::Boolean),
+        (":copy-on-select", Takes::Boolean),
+        (":option-key", one_of(&[":alt", ":characters"])),
+    ];
+    offer(
+        ("set-options!", Group::Loading),
+        Shape {
+            properties: properties
+                .into_iter()
+                .map(|(name, takes)| Parameter::new(name, takes))
+                .collect(),
+            ..at_the_argument(Vec::new())
+        },
+        &Texts {
+            gives: "#t",
+            sentence: "Sets what no part draws: the new tab, the fonts, the colours, the cursor \
+                       and the Option key.",
+            example: "(set-options! :new-tab-folder \"~/work\" :font-size 13)",
+        },
+    )
+}
+
+pub fn offers() -> Vec<Offer> {
+    let mut offers = definitions();
+    offers.extend(keys());
+    offers.push(options());
+    offers.extend([
+        offer(
+            ("claude-command", Group::LoadingAndRunning),
+            Shape::default(),
+            &Texts {
+                gives: "a list of strings",
+                sentence: "Gives the start command that hanji ships for Claude Code.",
+                example: "(claude-command)",
+            },
+        ),
+        offer(
+            ("claude-resume-command", Group::LoadingAndRunning),
+            Shape::default(),
+            &Texts {
+                gives: "a list of strings",
+                sentence: "Gives the resume command that hanji ships for Claude Code.",
+                example: "(claude-resume-command)",
+            },
+        ),
+        offer(
+            ("log-message", Group::Everywhere),
+            needing(vec![Parameter::new("text", text(MOST_BYTES_OF_DATA))]),
+            &Texts {
+                gives: "#t",
+                sentence: "Writes a line to the log of the configuration.",
+                example: "(log-message \"ready\")",
+            },
+        ),
+    ]);
+    offers
+}

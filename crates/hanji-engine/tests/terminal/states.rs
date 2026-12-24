@@ -1,0 +1,272 @@
+#![cfg(test)]
+
+use hanji_engine::terminal::{Failure, Size, Terminal};
+
+use crate::conditions::assert_that_the_conditions_hold;
+use crate::reading::{after, row_of, terminal_of};
+use crate::readings::reading_of;
+use crate::state_parts::{FORM, as_4_bytes, is_refused, state_of_one_letter, state_with};
+
+const CUTS: usize = 1_000;
+const MOST_LINES: usize = 10_000;
+const MOST_BYTES_OF_THE_HISTORY: usize = 4_194_304;
+const CURSOR_SAVED_IN_THE_FIRST_PLACE: [u8; 25] = {
+    let mut saved = [0; 25];
+    saved[0] = 1;
+    saved
+};
+
+pub const RECORDING: [&str; 26] = [
+    "\x1B]0;the first title\x07\x1B]7;file://host/a/folder\x1B\\\x1B[>1u",
+    "plain text that is longer than one row of this terminal\r\n",
+    "\x1B[1;4:3;38;2;10;20;30;48;5;7mcolors\x1B[m 한글 e\u{301} 🧑\u{200D}🚀 ❤\u{FE0F}\r\n",
+    "\x1B]8;id=a;https://example.com/one\x1B\\linked\x1B]8;;\x1B\\ not linked\r\n",
+    "\x1B]133;A\x1B\\$ run\r\n\x1B]133;C\x1B\\\x1B[?1h\x1B=\x1B[?2004h\x1B[?1004h",
+    "\x1B[?2026hone picture\r\n\x1B[31mof two rows\x1B[m\r\n\x1B[?2026l",
+    "\x1B]7501;state=working:id=a/b:app=claude-code:msg=7ZWc\x1B\\",
+    "\x1B7\x1B[?1049h\x1B[>5u\x1B[>7u\x1B[2;4r\x1B[?6h\x1B[H\x1B[7mbetween the margins",
+    "\r\n\r\n\r\n한 more than the margins hold\x1B[2;3H\x1B[2P\x1B[3@\x1B[L\x1B[M\x1B[m",
+    "\x1B[?2026h\x1B[2J\x1B[Ha held picture\x1B[3;3Hof the alternate screen",
+    "\x1B[?1000h\x1B[?1006h\x1B[c\x1B[6n\x1B[?u\x1BP$qm\x1B\\\x1B[?2026$p",
+    "\x1B[?2026l\x1B[<u\x1B]7501;state=blocked:kind=question:id=a\x1B\\",
+    "\x1B[?1049l\x1B)0\x0Elqqk\x0F\x1B[4habc\x08\x08de\x1B[4l\x1B[20G",
+    "\x1B[?2026h\x1B[2;2Hheld on the main screen while rows leave it\r\n",
+    "1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\x1B]52;c;7ZWc\x1B\\\x07",
+    "\x1B[?2026l\x1B[3g\x1B[5G\x1BH\r\tstop\x1B[5b\r\n",
+    "\x1B[?7lwithout a wrap the last column is written over\x1B[?7h\r\n",
+    "\x1B[38;5;200mthe line that goes on and on over the edge of the screen and ",
+    "into the history, 한글도 넘친다 넘친다 넘친다 넘친다\x1B[48;5;3m\x1B[K\r\n",
+    "\x1B[?2027l🧑\u{200D}🚀e\u{301}\x1B[?2027h\x1B[5 q\x1B[?25l\r\n",
+    "\x1B]8;;https://example.com/two\x1B\\two\x1B]8;id=a;https://example.com/one\x1B\\one\r\n",
+    "\x1B]133;D;0\x1B\\\x1B[S\x1B[T\x1B[2T\x1B[3S\x1BM\x1BD\x1BE",
+    "\x1B[?2026h\x1B[?1049hinside\x1B]133;A\x1B\\\x1B[1;3H\x1B[X\x1B[1J",
+    "\x1B[?2026l\x1B[?1049l\x1B[1;12Hlast\u{301}\u{302}\u{303}",
+    "\x1B[2;3r\x1B[3;1Ha\r\nb\r\nc\r\nd\x1B[r\x1B[6;1H",
+    "the end of the recording, which wraps once more\x1B[1",
+];
+
+fn read_back(terminal: &Terminal) -> Terminal {
+    Terminal::read_the_state(&terminal.write_the_state().unwrap()).unwrap()
+}
+
+fn assert_that_both_answer_alike(first: &mut Terminal, second: &mut Terminal, place: usize) {
+    assert_eq!(reading_of(first), reading_of(second), "{place}");
+    assert_eq!(
+        (
+            first.take_the_replies(),
+            first.take_the_copied_text(),
+            first.take_the_bell()
+        ),
+        (
+            second.take_the_replies(),
+            second.take_the_copied_text(),
+            second.take_the_bell()
+        ),
+        "{place}"
+    );
+}
+
+#[test]
+fn a_terminal_that_is_read_back_anywhere_in_a_recording_goes_on_as_the_one_that_was_written() {
+    let recording = RECORDING.concat().into_bytes();
+    assert!(recording.len() >= CUTS);
+    for cut in (0..CUTS).map(|cut| cut * recording.len() / CUTS) {
+        let (before, rest) = recording.split_at(cut);
+        let mut written = terminal_of(20, 6);
+        written.take(before);
+        let mut read = read_back(&written);
+        assert_eq!(reading_of(&written), reading_of(&read), "{cut}");
+        for terminal in [&mut written, &mut read] {
+            terminal.take(rest);
+        }
+        assert_that_both_answer_alike(&mut written, &mut read, cut);
+        for terminal in [&mut written, &mut read] {
+            terminal
+                .change_the_size(Size {
+                    columns: 13,
+                    rows: 8,
+                })
+                .unwrap();
+            terminal.take(b"H\x1B[6n\r\nafter the change\x1B[0m\r\n");
+        }
+        assert_that_both_answer_alike(&mut written, &mut read, cut);
+    }
+}
+
+#[test]
+fn a_full_history_that_is_read_back_lets_the_same_lines_go() {
+    let lines = (0..9_000)
+        .map(|line| {
+            format!(
+                "\x1B[38;5;{}m{line} {}\r\n",
+                line % 256,
+                "x".repeat(line % 700)
+            )
+        })
+        .collect::<Vec<_>>()
+        .concat();
+    let mut written = after((80, 4), &lines);
+    let mut read = read_back(&written);
+    for terminal in [&mut written, &mut read] {
+        terminal.take(lines.as_bytes());
+    }
+    assert_that_both_answer_alike(&mut written, &mut read, 0);
+}
+
+#[test]
+fn each_state_begins_with_the_version_of_the_form() {
+    let used = after((40, 9), &RECORDING.concat());
+    for terminal in [terminal_of(2, 1), used] {
+        assert_eq!(terminal.write_the_state().unwrap()[..4], FORM);
+    }
+}
+
+#[test]
+fn the_first_form_is_read_and_is_what_is_written() {
+    let state = state_of_one_letter();
+    let terminal = Terminal::read_the_state(&state).unwrap();
+    assert_eq!(row_of(&terminal, 1), "a");
+    let written = after((2, 1), "a");
+    assert_eq!(reading_of(&terminal), reading_of(&written));
+    assert_eq!(written.write_the_state().unwrap(), state);
+}
+
+#[test]
+fn a_saved_cursor_is_written_and_read_as_saved_in_the_first_place_too() {
+    let state = state_with(&[("main: saved", CURSOR_SAVED_IN_THE_FIRST_PLACE.to_vec())]);
+    let mut terminal = Terminal::read_the_state(&state).unwrap();
+    assert_eq!(terminal.write_the_state().unwrap(), state);
+    terminal.take(b"\x1B[?1048$p");
+    assert_eq!(terminal.take_the_replies(), b"\x1B[?1048;1$y");
+}
+
+#[test]
+fn a_prompt_that_scrolled_up_by_more_rows_than_stood_above_it_is_read_back() {
+    let mut written = after((10, 6), "\n\n\n\x1B]133;A\x1B\\$ \x1B[5S");
+    let mut read = read_back(&written);
+    assert_eq!(reading_of(&written), reading_of(&read));
+    for terminal in [&mut written, &mut read] {
+        terminal
+            .change_the_size(Size {
+                columns: 12,
+                rows: 6,
+            })
+            .unwrap();
+    }
+    assert_eq!(reading_of(&written), reading_of(&read));
+}
+
+#[test]
+fn a_prompt_with_rows_in_the_history_and_a_gap_with_a_look_are_read_back() {
+    for text in [
+        "\x1B]133;A\x1B\\abcdefghijklm",
+        "\x1B[4mabcd한\x1B[m\r\x1B[2K",
+        "\x1B[4;44mabcd한\x1B[m\r\x1B[2K",
+    ] {
+        let mut written = after((5, 1), text);
+        let mut read = read_back(&written);
+        assert_eq!(reading_of(&written), reading_of(&read), "{text:?}");
+        for terminal in [&mut written, &mut read] {
+            terminal
+                .change_the_size(Size {
+                    columns: 7,
+                    rows: 4,
+                })
+                .unwrap();
+        }
+        assert_eq!(reading_of(&written), reading_of(&read), "{text:?}");
+    }
+}
+
+#[test]
+fn a_later_form_is_refused() {
+    assert!(is_refused(&state_with(&[("form", vec![2, 0, 0, 0])])));
+}
+
+#[test]
+fn a_state_that_is_cut_off_is_refused_at_each_byte() {
+    let used = after((20, 6), &RECORDING.concat())
+        .write_the_state()
+        .unwrap();
+    for state in [state_of_one_letter(), used] {
+        for end in 0..state.len() {
+            assert!(is_refused(&state[..end]), "{end}");
+        }
+    }
+}
+
+#[test]
+fn a_state_with_bytes_behind_its_end_is_refused() {
+    let mut state = state_of_one_letter();
+    state.push(0);
+    assert!(is_refused(&state));
+}
+
+#[test]
+fn a_history_that_is_read_with_a_place_for_each_line_keeps_its_limit_when_a_row_comes() {
+    let places = as_4_bytes(MOST_LINES).to_vec();
+    let mut terminal =
+        Terminal::read_the_state(&state_with(&[("history: places of lines", places)])).unwrap();
+    terminal.take(b"\r\nb");
+    let bytes = terminal.bytes_of_the_history();
+    assert!(bytes <= MOST_BYTES_OF_THE_HISTORY, "{bytes}");
+}
+
+#[test]
+fn a_state_at_its_limits_is_read_back() {
+    let title = "YWFh".repeat(192 / 3);
+    let message = "YWFh".repeat(2_049 / 3);
+    let text = "YWFh".repeat(1_000_000 / 3);
+    let mut written = after((80, 24), &"line\r\n".repeat(MOST_LINES + 24));
+    written.take(format!("\x1B]7501;state=idle:title={title}:msg={message}\x1B\\").as_bytes());
+    written.take(format!("\x1B]52;c;{text}YQ==\x1B\\").as_bytes());
+    assert_eq!(written.count_of_lines_of_the_history(), MOST_LINES);
+    let record = &written.status_records()[0];
+    let lengths = [record.title(), record.message()].map(|text| text.map(str::len));
+    assert_eq!(lengths, [Some(192), Some(2_049)]);
+    let mut read = read_back(&written);
+    assert_eq!(reading_of(&written), reading_of(&read));
+    let copied = written.take_the_copied_text();
+    assert_eq!(copied.as_ref().map(String::len), Some(1_000_000));
+    assert_eq!(read.take_the_copied_text(), copied);
+}
+
+#[test]
+fn a_line_that_goes_on_and_takes_the_most_bytes_for_each_cell_is_read_back() {
+    let marks = "\u{E0100}".repeat(15);
+    let cells = (0..64).map(|number| {
+        format!("\x1B[38;5;{number}m\x1B]8;;https://a/{number}\x1B\\\u{1F468}{marks}")
+    });
+    let written = after((3, 1), &cells.collect::<String>());
+    assert_eq!(written.count_of_lines_of_the_history(), 1);
+    assert_eq!(reading_of(&written), reading_of(&read_back(&written)));
+}
+
+#[test]
+fn a_damaged_state_is_refused_or_gives_a_terminal_that_keeps_every_rule() {
+    let recording = RECORDING.concat();
+    let held = format!("{recording}\x1B[m\x1B[?2026hheld한\r\n");
+    let state = after((12, 4), &held).write_the_state().unwrap();
+    for place in 0..state.len() {
+        for change in [0x01, 0x80, 0xFF] {
+            let mut damaged = state.clone();
+            damaged[place] ^= change;
+            let case = format!("{place} changed by {change}");
+            match Terminal::read_the_state(&damaged) {
+                Ok(mut terminal) => {
+                    assert_that_the_conditions_hold(&terminal, &case);
+                    terminal.take(recording.as_bytes());
+                    terminal
+                        .change_the_size(Size {
+                            columns: 7,
+                            rows: 5,
+                        })
+                        .unwrap();
+                    terminal.take(recording.as_bytes());
+                    assert_that_the_conditions_hold(&terminal, &case);
+                }
+                Err(failure) => assert_eq!(failure, Failure::StateNotRead, "{case}"),
+            }
+        }
+    }
+}

@@ -1,0 +1,33 @@
+0:    pub [01;31m[Kprice[m[K: u32,
+47:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(50)
+58:    pub [01;31m[Kprice[m[K: u32,
+65:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(75)
+76:    pub [01;31m[Kprice[m[K: u32,
+83:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(100)
+94:    pub [01;31m[Kprice[m[K: u32,
+101:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(125)
+112:    pub [01;31m[Kprice[m[K: u32,
+119:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(150)
+130:    pub [01;31m[Kprice[m[K: u32,
+137:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(175)
+148:    pub [01;31m[Kprice[m[K: u32,
+155:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(200)
+166:    pub [01;31m[Kprice[m[K: u32,
+173:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(225)
+184:    pub [01;31m[Kprice[m[K: u32,
+191:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(250)
+202:    pub [01;31m[Kprice[m[K: u32,
+209:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(275)
+[1m[7m%[27m[1m[0m                                                                                                                                                                                                        [0m[27m[24m[J% [K[?2004hggrep --color=always -rn 합계 .[?2004l
+./가격표.txt:3:[01;31m[K합계[m[K 4,600
+./orders/first.txt:2:[01;31m[K합계[m[K 1
+./orders/second.txt:2:[01;31m[K합계[m[K 4
+./주문서.txt:3:[01;31m[K합계[m[K 3
+[1m[7m%[27m[1m[0m                                                                                                                                                                                                        [0m[27m[24m[J% [K[?2004hlls -1G[?2004l
+주문서.txt
+가격표.txt
+[31mcount.sh[39;49m[0m
+example.rs
+example.toml
+[34morders[39;49m[0m
+[1m[7m%[27m[1m[0m                                                                                                                                                                                                        [0m[27m[24m[J% [K[?2004heexit[?2004l
