@@ -203,9 +203,11 @@ pub struct Moment {
     pub after: Standing,
     pub joined_by_the_reference: Option<Joined>,
     pub joins_a_character_of_16_points: bool,
+    pub gets_wider_after_a_change_of_the_look: bool,
     pub last_letter_in_the_set_in_force: Option<char>,
     pub the_reference_hides_a_wrap: bool,
     pub last_row_in_use_before_the_size: u16,
+    pub rows_of_the_history_before_the_size: usize,
     pub cells_of_the_line_before_the_size: usize,
     pub saved_cursor_before_the_size: Option<Place>,
     pub trail: Trail,
@@ -226,9 +228,11 @@ impl Moment {
             after: standing,
             joined_by_the_reference: None,
             joins_a_character_of_16_points: false,
+            gets_wider_after_a_change_of_the_look: false,
             last_letter_in_the_set_in_force: None,
             the_reference_hides_a_wrap: false,
             last_row_in_use_before_the_size: 0,
+            rows_of_the_history_before_the_size: 0,
             cells_of_the_line_before_the_size: 0,
             saved_cursor_before_the_size: None,
             trail: Trail::default(),
@@ -399,6 +403,7 @@ impl Moment {
     #[must_use]
     pub fn changes_what_stands_before_the_cursor(&self) -> bool {
         self.before.before_the_cursor != self.after.before_the_cursor
+            || self.before.place_before_the_cursor != self.after.place_before_the_cursor
             || self.before.cursor != self.after.cursor
             || self.before.is_a_wrap_pending != self.after.is_a_wrap_pending
     }

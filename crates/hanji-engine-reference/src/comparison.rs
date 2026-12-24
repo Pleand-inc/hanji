@@ -4,8 +4,9 @@ use hanji_engine::terminal::{ScreenInUse, Size, Terminal};
 
 use crate::allowed::{
     Given, Leaving, MainScreenUnderTheAlternate, SAVING_OF_THE_CURSOR, SavedOnTheMainScreen,
-    gap_that_a_deletion_moved, gaps_at_a_change_of_the_size, gaps_whose_row_ended, given_by,
-    holds_an_empty_row_of_the_alternate_screen, joined_by_the_reference,
+    drop_the_looks_of_empty_cells_of_no_line, gap_that_a_deletion_moved,
+    gaps_at_a_change_of_the_size, gaps_whose_row_ended, gets_wider_after_a_change_of_the_look,
+    given_by, holds_an_empty_row_of_the_alternate_screen, joined_by_the_reference,
     joins_a_character_of_16_points, keep_a_restored_cursor_between_the_margins,
     keep_the_cell_of_the_cursor_left_behind, keep_the_first_place_of_a_saved_cursor,
     keep_the_saved_place_of_the_engine, keep_the_tab_stops, loses_the_look_of_a_gap_in_an_erasure,
@@ -27,8 +28,8 @@ use crate::sizes::{
     differs_in_looks_alone, differs_in_rows_with_a_background, has_fewer_empty_rows_in_the_history,
     has_further_empty_lines_in_the_history, holds_other_lines,
     keep_the_column_of_a_cursor_whose_row_left, keep_the_cursor_on_its_wide_character,
-    keeps_a_row_for_a_look_alone, keeps_an_empty_row_that_the_engine_lets_go,
-    place_the_rows_as_the_engine_does, shows_other_rows, treat_the_prompt_as_the_engine_does,
+    keeps_an_empty_row_that_the_engine_lets_go, place_the_rows_as_the_engine_does,
+    shows_other_rows, treat_the_prompt_as_the_engine_does,
 };
 use crate::steps::{Divider, Step};
 use crate::taking_back::take_back_the_empty_cells_that_belong_to_no_line;
@@ -205,6 +206,8 @@ impl Comparison {
         self.main_screen_under_the_alternate.change_the_size(size)?;
         self.moment.last_row_in_use_before_the_size =
             last_row_in_use_when_cut_to(&self.engine, size.columns);
+        self.moment.rows_of_the_history_before_the_size =
+            self.engine.count_of_rows_of_the_history();
         self.moment.cells_of_the_line_before_the_size =
             cells_of_the_line_before_the_cursor(&self.engine);
         self.moment.saved_cursor_before_the_size = place_of_the_saved_cursor(&mut self.engine)?;
@@ -214,10 +217,6 @@ impl Comparison {
         if !matches!(self.report.outcome, Outcome::Differs { .. }) {
             return Ok(());
         }
-        let row = Row::LookOfAGapWhoseRowEnds;
-        let look_that_keeps_a_row = (self.has_noted(row)
-            && keeps_a_row_for_a_look_alone(&self.engine, &self.reference)?)
-        .then_some(row);
         let differs_in_looks_alone =
             differs_in_looks_alone(&self.engine, &self.reference, &self.moment)?;
         let a_line_was_parted = self.report.allowed.last().is_some_and(|allowed| {
@@ -227,7 +226,6 @@ impl Comparison {
             .filter(|_| a_line_was_parted || !differs_in_looks_alone)
             .into_iter()
             .chain(look_that_comes_back.filter(|_| differs_in_looks_alone))
-            .chain(look_that_keeps_a_row)
             .chain(
                 can_show_what_the_reference_has_otherwise
                     .into_iter()
@@ -267,6 +265,8 @@ impl Comparison {
             None
         };
         self.moment.joins_a_character_of_16_points = joins_a_character_of_16_points(&self.moment)?;
+        self.moment.gets_wider_after_a_change_of_the_look =
+            gets_wider_after_a_change_of_the_look(&self.moment)?;
         self.moment.last_letter_in_the_set_in_force = match self.moment.letter_that_is_repeated() {
             Some(letter) => letter_in_the_set_in_force(&self.engine, letter)?,
             None => None,
@@ -372,6 +372,20 @@ impl Comparison {
                     self.note(row);
                 }
             }
+        }
+        Ok(())
+    }
+
+    fn follow_the_empty_cells_after_a_size(&mut self) -> Result<(), Failure> {
+        let row = Row::LookOfAnEmptyCellOfNoLine;
+        if self.table.contains(&row)
+            && drop_the_looks_of_empty_cells_of_no_line(
+                &mut self.engine,
+                &mut self.reference,
+                &mut self.moment,
+            )?
+        {
+            self.note(row);
         }
         Ok(())
     }
@@ -499,6 +513,7 @@ impl Comparison {
             self.note(row);
         }
         self.follow_a_cursor_behind_the_text()?;
+        self.follow_the_empty_cells_after_a_size()?;
         self.follow_the_rows_of_the_engine()?;
         if self.report.outcome != Outcome::Same {
             return Ok(());
@@ -544,6 +559,7 @@ impl Comparison {
             self.note(row);
             self.rows_were_placed = true;
             self.let_the_lines_differ_at(row);
+            self.follow_the_empty_cells_after_a_size()?;
         }
         self.follow_the_gaps_after_a_size()?;
         let are_others = are_placed

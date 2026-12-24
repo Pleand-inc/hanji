@@ -158,6 +158,17 @@ fn a_row_that_is_ended_while_line_drawing_is_in_use_keeps_its_letters() {
 }
 
 #[test]
+fn a_character_that_is_written_over_one_like_itself_is_repeated_after_a_row_was_ended() {
+    let stream = then(
+        stream_of((4, 1), "\x1B[?7lba\u{BA74}\x1B[H".as_bytes()),
+        (3, 2),
+        b"\x1B[1;3Ha\x1B[1m\x1B[b",
+    );
+    let report = compare(&stream, BYTES_OF_A_PART).unwrap();
+    assert_eq!(report.outcome, Outcome::Same, "{report}");
+}
+
+#[test]
 fn an_inserted_character_that_ends_a_row_is_repeated_as_itself() {
     let stream = then(
         stream_of((5, 3), b"abcdefgh\x1B[4h\x1B[1;2Hx\x1B[2b"),
@@ -287,11 +298,26 @@ fn a_character_of_more_than_16_points_while_the_joining_is_off() {
 }
 
 #[test]
-fn a_code_point_that_the_engine_joins_to_nothing_is_told_behind_a_character_of_16_points() {
-    let text = format!("\x1B[?2027lx{}\u{200B}b", "\u{301}".repeat(15));
-    assert_that_a_difference_is_told(
-        &compare(&stream_of((9, 3), text.as_bytes()), BYTES_OF_A_PART).unwrap(),
-    );
+fn a_code_point_that_joins_nothing_while_the_joining_is_off() {
+    let row = Row::CodePointThatJoinsNothingWithoutClusters;
+    let of_16_points = format!("x{}", "\u{301}".repeat(15));
+    for (held, offset) in [("x", 9), ("x\u{FE0F}", 12), (&of_16_points, 39)] {
+        let text = format!("\x1B[?2027l{held}\u{200B}y");
+        assert_that_only_the_row_explains(row, &stream_of((9, 1), text.as_bytes()), &[offset]);
+    }
+}
+
+#[test]
+fn a_code_point_that_joins_nothing_needs_no_row_with_the_joining_on_or_with_nothing_before_it() {
+    for output in ["x\u{200B}y", "\x1B[?2027l\u{200B}y"] {
+        assert_that_no_row_is_needed(&stream_of((9, 1), output.as_bytes()));
+    }
+}
+
+#[test]
+fn a_difference_is_told_beside_a_code_point_that_joins_nothing_while_the_joining_is_off() {
+    let stream = stream_of((9, 1), "\x1B[?2027lx\u{200B}\x1B(0_".as_bytes());
+    assert_that_a_difference_is_told(&report_without(Row::BlankOfLineDrawing, &stream));
 }
 
 #[test]
@@ -454,6 +480,50 @@ fn an_inserted_character_that_goes_on_in_the_last_row_below_the_margins() {
     assert_that_only_the_row_explains(row, &stream_of((5, 3), is_repeated.as_bytes()), &[29]);
     let pushes_a_gap_out = "\x1B[1;2r\x1B[3;1H\x1B[4h\x1B[4m\u{D55C}\u{AE00}";
     assert_that_only_the_row_explains(row, &stream_of((3, 3), pushes_a_gap_out.as_bytes()), &[23]);
+}
+
+#[test]
+fn a_character_that_a_later_code_point_makes_wide_after_a_change_of_the_look() {
+    let row = Row::CharacterThatGetsWiderAfterAChangeOfTheLook;
+    for (output, offset) in [
+        ("\u{2764}\x1B[1m\u{FE0F}x", 7),
+        ("\u{2764}\x1B[44m\u{FE0F}x", 8),
+        ("x\u{231A}\u{FE0E}\x1B[1m\u{200D}\u{1F33E}x", 14),
+        ("abcd\r\x1B[4h\u{2764}\x1B[1m\u{FE0F}x", 16),
+        ("abcd\x1B[4m\u{2764}\x1B[1m\u{FE0F}x", 15),
+        ("abcd\x1B[4h\x1B[4m\u{2764}\x1B[1m\u{FE0F}x", 19),
+    ] {
+        assert_that_only_the_row_explains(row, &stream_of((5, 3), output.as_bytes()), &[offset]);
+    }
+}
+
+#[test]
+fn a_character_that_gets_wider_leaves_the_rest_of_its_row() {
+    let row = Row::CharacterThatGetsWiderAfterAChangeOfTheLook;
+    let before_a_wide_one = "x\u{1F33E}\x1B[H\u{2764}\x1B[40m\u{200D}\u{1F33E}";
+    assert_that_only_the_row_explains(row, &stream_of((3, 1), before_a_wide_one.as_bytes()), &[19]);
+    let in_a_row_that_goes_on = then(
+        stream_of((3, 3), "\u{2764}xxx\x1B[1;2H\x1B[1m\u{FE0F}".as_bytes()),
+        (6, 3),
+        b"",
+    );
+    assert_that_only_the_row_explains(row, &in_a_row_that_goes_on, &[16]);
+}
+
+#[test]
+fn a_character_that_gets_wider_in_its_look_or_narrower_in_another_needs_no_row() {
+    for output in [
+        "\x1B[1m\u{2764}\x1B[m\x1B[1m\u{FE0F}x",
+        "x\u{231A}\x1B[1m\u{FE0E}x",
+    ] {
+        assert_that_no_row_is_needed(&stream_of((9, 3), output.as_bytes()));
+    }
+}
+
+#[test]
+fn a_difference_is_told_beside_a_character_that_gets_wider_after_a_change_of_the_look() {
+    let stream = stream_of((9, 3), "\u{2764}\x1B[1m\u{FE0F}\x1B(0_".as_bytes());
+    assert_that_a_difference_is_told(&report_without(Row::BlankOfLineDrawing, &stream));
 }
 
 #[test]
@@ -1664,16 +1734,110 @@ fn a_look_that_the_comparison_gave_to_an_empty_cell_that_belongs_to_no_line() {
         (2, 3),
         b"",
     );
-    let report = compare(&in_the_history, BYTES_OF_A_PART).unwrap();
-    let left = Outcome::LeftAtARowOfTheTable { row, offset: 32 };
-    assert_eq!(report.outcome, left, "{report}");
+    assert_that_the_screens_are_the_same(row, &in_the_history, &[19]);
+}
+
+fn row_that_holds_the_look_of_an_empty_cell_alone(end: &[u8]) -> Stream {
+    let output = "\x1B[1mx\u{231A}\u{FE0E}\x1B[m\x1B[1;1H\x1B[2P".as_bytes();
+    stream_of((9, 2), &[output, end].concat())
 }
 
 #[test]
-fn a_look_of_an_empty_cell_that_belongs_to_no_line_is_told() {
-    let output = "\x1B[1mx\u{231A}\u{FE0E}\x1B[m\x1B[1;1H\x1B[2P\x1B[2;1H";
-    let stream = then(stream_of((9, 2), output.as_bytes()), (2, 2), b"");
-    assert_that_a_difference_is_told(&compare(&stream, BYTES_OF_A_PART).unwrap());
+fn a_look_of_an_empty_cell_that_belongs_to_no_line() {
+    let row = Row::LookOfAnEmptyCellOfNoLine;
+    for (end, size, offset) in [
+        (b"\x1B[2;1H".as_slice(), (8, 2), 30),
+        (b"\x1B[2;9Hx", (3, 6), 31),
+        (b"\x1B[2;1H\n", (8, 3), 31),
+    ] {
+        let stream = then(
+            row_that_holds_the_look_of_an_empty_cell_alone(end),
+            size,
+            b"",
+        );
+        assert_that_only_the_row_explains(row, &stream, &[offset]);
+    }
+}
+
+#[test]
+fn a_look_of_an_empty_cell_that_belongs_to_no_line_and_comes_back_later() {
+    let row = Row::LookOfAnEmptyCellOfNoLine;
+    let from_the_history = then(
+        then(
+            row_that_holds_the_look_of_an_empty_cell_alone(b"\n\n"),
+            (8, 2),
+            b"",
+        ),
+        (8, 4),
+        b"",
+    );
+    assert_that_only_the_row_explains(row, &from_the_history, &[26]);
+    let from_under_the_alternate_screen = then(
+        row_that_holds_the_look_of_an_empty_cell_alone(b"\nx\x1B[?47h"),
+        (2, 2),
+        b"\x1B[?47l",
+    );
+    assert_that_only_the_row_explains(row, &from_under_the_alternate_screen, &[32]);
+    let with_the_cursor_of_the_alternate_screen_behind_it = then(
+        row_that_holds_the_look_of_an_empty_cell_alone(b"\nx\x1B[?47h"),
+        (8, 2),
+        b"\x1B[1;8H\x1B[?47l",
+    );
+    assert_that_only_the_row_explains(
+        row,
+        &with_the_cursor_of_the_alternate_screen_behind_it,
+        &[38],
+    );
+    let with_other_rows = then(
+        row_that_holds_the_look_of_an_empty_cell_alone(b"\n\nx\x1B[1;1H"),
+        (8, 3),
+        b"",
+    );
+    assert_that_the_screens_are_the_same(row, &with_other_rows, &[33]);
+}
+
+#[test]
+fn an_empty_cell_is_looked_for_where_the_rows_of_both_stand_in_the_same_place() {
+    let output = "xx\u{231A}\x1B[S\r\x1B[S\x1B[1mx\u{231A}\u{FE0E}\r\x1B[2P\x1B[S\x1B[1;1H";
+    let below_other_empty_rows = then(stream_of((3, 2), output.as_bytes()), (2, 3), b"");
+    let output = "\x1B[S\x1B[1mx\u{231A}\u{FE0E}\x1B[?47h";
+    let below_text = then(stream_of((2, 3), output.as_bytes()), (4, 2), b"\x1B[?47l");
+    for stream in [below_other_empty_rows, below_text] {
+        let report = compare(&stream, BYTES_OF_A_PART).unwrap();
+        assert_eq!(report.outcome, Outcome::Same, "{report}");
+    }
+}
+
+#[test]
+fn a_look_of_an_empty_cell_at_a_change_of_the_rows_alone_needs_no_row() {
+    let stream = row_that_holds_the_look_of_an_empty_cell_alone(b"\x1B[2;1H");
+    assert_that_no_row_is_needed(&then(stream, (9, 3), b""));
+}
+
+#[test]
+fn a_difference_is_told_beside_a_look_of_an_empty_cell_that_belongs_to_no_line() {
+    let stream = then(
+        row_that_holds_the_look_of_an_empty_cell_alone(b"\x1B[2;1H"),
+        (8, 2),
+        b"\x1B(0_",
+    );
+    assert_that_a_difference_is_told(&report_without(Row::BlankOfLineDrawing, &stream));
+}
+
+#[test]
+fn a_look_of_an_empty_cell_that_the_comparison_wrote_and_that_came_back_from_the_history() {
+    let output = "\x1B[4h\x1B[1m\u{231A}\u{FE0E}\u{231A}\u{FE0E}\x1B[1;5Hx";
+    let ends_the_row_of_empty_cells = b"\x1B[1;1H\x1B[P\x1B[3;1Hxxxxx";
+    let stream = then(
+        then(
+            stream_of((5, 3), output.as_bytes()),
+            (2, 3),
+            ends_the_row_of_empty_cells,
+        ),
+        (3, 3),
+        b"",
+    );
+    assert_that_the_screens_are_the_same(Row::LookOfAnEmptyCellOfNoLine, &stream, &[]);
 }
 
 #[test]
