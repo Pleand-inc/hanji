@@ -9,6 +9,11 @@ const CUTS: usize = 1_000;
 const FORM: [u8; 4] = [1, 0, 0, 0];
 const MOST_RECORDS: usize = 64;
 const MOST_LINES: usize = 10_000;
+const MOST_BYTES_OF_THE_HISTORY: usize = 4_194_304;
+const MOST_PLACES_THAT_FIT_INTO_THE_BYTES: u32 = 4_194_304 / 12;
+const BYTES_OF_A_BLOCK: usize = 65_536;
+const MOST_BLOCKS_THAT_FIT_INTO_THE_BYTES: usize = 63;
+const GAP: u8 = 2;
 
 pub const RECORDING: [&str; 26] = [
     "\x1B]0;the first title\x07\x1B]7;file://host/a/folder\x1B\\\x1B[>1u",
@@ -99,13 +104,57 @@ const ONE_LETTER: [Part; 43] = [
     ("lacked memory", &[0]),
 ];
 
-fn state_with(name: &str, bytes: &[u8]) -> Vec<u8> {
-    assert!(ONE_LETTER.iter().any(|(part, _)| *part == name), "{name}");
+fn state_with_each(changed: &[(&str, &[u8])]) -> Vec<u8> {
+    for (name, _) in changed {
+        assert!(ONE_LETTER.iter().any(|(part, _)| part == name), "{name}");
+    }
     ONE_LETTER
         .iter()
-        .flat_map(|(part, usual)| if *part == name { bytes } else { usual })
+        .flat_map(|(part, usual)| {
+            changed
+                .iter()
+                .find(|(name, _)| part == name)
+                .map_or(*usual, |(_, bytes)| *bytes)
+        })
         .copied()
         .collect()
+}
+
+fn state_with(name: &str, bytes: &[u8]) -> Vec<u8> {
+    state_with_each(&[(name, bytes)])
+}
+
+fn state_with_places_for_lines(count: u32) -> Vec<u8> {
+    state_with("history: places of lines", &count.to_le_bytes())
+}
+
+fn state_with_a_line_that_goes_on(text: &[u8]) -> Vec<u8> {
+    let count_of_blocks = u8::try_from(text.len().div_ceil(BYTES_OF_A_BLOCK)).unwrap();
+    let mut line = vec![1, 0, 0, 0, 2, 0, 0];
+    line.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
+    line.extend(text);
+    state_with_each(&[
+        (
+            "history: number after the last row",
+            &[1, 0, 0, 0, 0, 0, 0, 0],
+        ),
+        ("history: goes on", &[1]),
+        ("history: blocks", &[1, count_of_blocks, 0, 0, 0]),
+        ("history: places of lines", &[1, 0, 0, 0]),
+        ("history: lines", &line),
+    ])
+}
+
+fn bytes_of_the_history_after_a_row_left(state: &[u8]) -> Option<usize> {
+    let mut terminal = match Terminal::read_the_state(state) {
+        Ok(terminal) => terminal,
+        Err(failure) => {
+            assert_eq!(failure, Failure::StateNotRead);
+            return None;
+        }
+    };
+    terminal.take(b"\r\nb");
+    Some(terminal.bytes_of_the_history())
 }
 
 fn state_of_one_letter() -> Vec<u8> {
@@ -126,6 +175,19 @@ fn records(count: u8) -> Vec<u8> {
         bytes.extend(u64::from(number).to_le_bytes());
     }
     bytes
+}
+
+fn state_with_a_record_of(title: &str, message: &str) -> Vec<u8> {
+    let mut bytes = vec![1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
+    bytes.extend([0; 8]);
+    for text in [title, message] {
+        bytes.push(1);
+        bytes.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
+        bytes.extend(text.as_bytes());
+    }
+    bytes.push(1);
+    bytes.extend([1, 0, 0, 0, 0, 0, 0, 0].repeat(2));
+    state_with("statuses", &bytes)
 }
 
 fn table_of_one_link(id: &str, address: &str) -> Vec<u8> {
@@ -344,6 +406,61 @@ fn a_state_has_at_most_64_records() {
     assert!(is_refused(&state_with("statuses", &records(65))));
 }
 
+#[test]
+fn a_state_with_a_longer_title_or_message_than_a_report_can_send_is_refused() {
+    let base64_of_the_title = "YWFh".repeat(256 / 4);
+    let base64_of_the_message = "YWFh".repeat(2_732 / 4);
+    let sent = after(
+        (2, 1),
+        &format!(
+            "\x1B]7501;state=idle:title={base64_of_the_title}:msg={base64_of_the_message}\x1B\\"
+        ),
+    );
+    let record = &sent.status_records()[0];
+    let (title, message) = (record.title().unwrap(), record.message().unwrap());
+    let longer_title = format!("{title}a");
+    let longer_message = format!("{message}a");
+    let are_refused = [
+        (title, message),
+        (&longer_title, message),
+        (title, &longer_message),
+    ]
+    .map(|(title, message)| is_refused(&state_with_a_record_of(title, message)));
+    assert_eq!(are_refused, [false, true, true]);
+}
+
+#[test]
+fn a_state_with_places_for_more_lines_than_the_history_reserves_is_refused() {
+    let state = state_with_places_for_lines(MOST_PLACES_THAT_FIT_INTO_THE_BYTES);
+    assert_eq!(bytes_of_the_history_after_a_row_left(&state), None);
+}
+
+#[test]
+fn a_state_with_places_for_every_line_of_the_history_is_read() {
+    let state = state_with_places_for_lines(u32::try_from(MOST_LINES).unwrap());
+    let bytes = bytes_of_the_history_after_a_row_left(&state).unwrap();
+    assert!(bytes <= MOST_BYTES_OF_THE_HISTORY, "{bytes}");
+}
+
+#[test]
+fn a_state_with_a_line_of_more_bytes_than_its_cells_take_is_refused() {
+    let mut text = vec![GAP; MOST_BLOCKS_THAT_FIT_INTO_THE_BYTES * BYTES_OF_A_BLOCK - 2];
+    text.extend(b"xy");
+    let state = state_with_a_line_that_goes_on(&text);
+    assert_eq!(bytes_of_the_history_after_a_row_left(&state), None);
+}
+
+#[test]
+fn a_line_that_goes_on_and_takes_the_most_bytes_for_each_cell_is_read_back() {
+    let marks = "\u{E0100}".repeat(15);
+    let cells = (0..64).map(|number| {
+        format!("\x1B[38;5;{number}m\x1B]8;;https://a/{number}\x1B\\\u{1F468}{marks}")
+    });
+    let written = after((3, 1), &cells.collect::<String>());
+    assert_eq!(written.count_of_lines_of_the_history(), 1);
+    assert_eq!(reading_of(&written), reading_of(&read_back(&written)));
+}
+
 fn assert_that_the_conditions_hold(terminal: &Terminal, place: usize) {
     let Size { columns, rows } = terminal.size();
     let cursor = terminal.cursor();
@@ -370,6 +487,10 @@ fn assert_that_the_conditions_hold(terminal: &Terminal, place: usize) {
     assert!(terminal.status_records().len() <= MOST_RECORDS, "{place}");
     assert!(
         terminal.count_of_lines_of_the_history() <= MOST_LINES,
+        "{place}"
+    );
+    assert!(
+        terminal.bytes_of_the_history() <= MOST_BYTES_OF_THE_HISTORY,
         "{place}"
     );
 }

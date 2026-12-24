@@ -4,6 +4,10 @@ const SIGNS_OF_A_GROUP: usize = 4;
 const BYTES_OF_A_GROUP: usize = 3;
 const BITS_OF_A_SIGN: usize = 6;
 
+pub const fn most_bytes_in(signs: usize) -> usize {
+    signs * BYTES_OF_A_GROUP / SIGNS_OF_A_GROUP
+}
+
 pub fn text_in(data: &[u8]) -> Result<String, Refusal> {
     let Ok(text) = String::from_utf8(bytes_in(data)?) else {
         return Err(Refusal::NotTaken);

@@ -10,6 +10,7 @@ use crate::cell::{Cell, Kind, count_of_letters_in};
 use crate::link_table::LinkNumber;
 use crate::look::Color;
 use crate::look_table::{LookNumber, LookTable};
+use crate::points::MOST_POINTS;
 use crate::row::Row;
 
 const MOST_BYTES_OF_A_CHARACTER: usize = 4;
@@ -31,6 +32,15 @@ pub fn most_bytes_of(row: &Row) -> usize {
         link = link_of_the_cell;
     }
     bytes
+}
+
+pub fn most_bytes_of_a_line_with(cells: u16) -> usize {
+    let bytes_of_a_gap = MOST_BYTES_OF_A_LOOK + MOST_BYTES_OF_A_CHARACTER;
+    let bytes_of_a_cell = MOST_BYTES_OF_A_LOOK
+        + MOST_BYTES_OF_A_LINK
+        + MOST_BYTES_OF_A_SHAPE
+        + MOST_POINTS * MOST_BYTES_OF_A_CHARACTER;
+    usize::from(cells) * (bytes_of_a_cell + bytes_of_a_gap) + bytes_of_a_gap
 }
 
 fn needs_a_shape(cell: Cell, character: char) -> bool {

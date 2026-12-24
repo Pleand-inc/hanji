@@ -1,7 +1,7 @@
 use std::str;
 
 use crate::app_name::{AppName, is_a_name};
-use crate::base64::text_in;
+use crate::base64::{most_bytes_in, text_in};
 use crate::copying::copy_of;
 use crate::refusal::Refusal;
 use crate::splitting::split_once;
@@ -10,8 +10,8 @@ use crate::state::{PartOfTheState, StateWriter, demand, line_of_at_most, when_it
 const MOST_BYTES_OF_A_KEY: usize = 16;
 const MOST_BYTES_OF_AN_ID: usize = 128;
 const MOST_PARTS_OF_AN_ID: usize = 8;
-const MOST_BYTES_OF_A_MESSAGE: usize = 2_732;
-const MOST_BYTES_OF_A_TITLE: usize = 256;
+const MOST_SIGNS_OF_A_MESSAGE: usize = 2_732;
+const MOST_SIGNS_OF_A_TITLE: usize = 256;
 const MOST_DIGITS_OF_A_PROGRESS: usize = 3;
 const WHOLE_PROGRESS: u8 = 100;
 
@@ -90,8 +90,8 @@ impl Pairs {
             }
             _ if has_a_sign_that_does_not_count => {}
             b"id" => self.id = id_named_by(value)?,
-            b"msg" => self.message = Some(line_in(value, MOST_BYTES_OF_A_MESSAGE)?),
-            b"title" => self.title = Some(line_in(value, MOST_BYTES_OF_A_TITLE)?),
+            b"msg" => self.message = Some(line_in(value, MOST_SIGNS_OF_A_MESSAGE)?),
+            b"title" => self.title = Some(line_in(value, MOST_SIGNS_OF_A_TITLE)?),
             b"state" => self.asked = asked_by(value),
             b"kind" => self.blocked_on = blocked_on(value),
             b"progress" => self.progress = progress_named_by(value),
@@ -163,9 +163,11 @@ impl PartOfTheState for Report {
             blocked_on: Option::read_from(state)?,
             progress: Option::read_from(state)?,
             app: Option::read_from(state)?,
-            title: when_it_is_there(state, |state| line_of_at_most(state, MOST_BYTES_OF_A_TITLE))?,
+            title: when_it_is_there(state, |state| {
+                line_of_at_most(state, most_bytes_in(MOST_SIGNS_OF_A_TITLE))
+            })?,
             message: when_it_is_there(state, |state| {
-                line_of_at_most(state, MOST_BYTES_OF_A_MESSAGE)
+                line_of_at_most(state, most_bytes_in(MOST_SIGNS_OF_A_MESSAGE))
             })?,
         };
         demand(report.id.is_empty() || is_an_id(report.id.as_bytes()))?;
@@ -174,8 +176,8 @@ impl PartOfTheState for Report {
     }
 }
 
-fn line_in(value: &[u8], most_bytes: usize) -> Result<String, Refusal> {
-    if value.len() > most_bytes {
+fn line_in(value: &[u8], most_signs: usize) -> Result<String, Refusal> {
+    if value.len() > most_signs {
         return Err(Refusal::NotTaken);
     }
     let line = text_in(value)?;

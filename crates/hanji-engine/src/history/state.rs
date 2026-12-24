@@ -3,7 +3,11 @@ use std::str;
 use super::blocks::{BYTES_OF_A_BLOCK, Blocks, distance};
 use super::pieces::{Piece, Pieces, cells_of_the_kind};
 use super::wrapping::Wrapping;
-use super::{CELLS_AT_WHICH_A_LINE_IS_FULL, EndOfTheText, History, Line, MOST_BYTES, MOST_LINES};
+use super::writing::most_bytes_of_a_line_with;
+use super::{
+    CELLS_AT_WHICH_A_LINE_IS_FULL, EndOfTheText, History, LINES_RESERVED_AT_ONCE, Line, MOST_BYTES,
+    MOST_LINES,
+};
 use crate::cell::{Cell, Kind};
 use crate::link_table::LinkTable;
 use crate::look_table::LookTable;
@@ -11,6 +15,7 @@ use crate::reads::Numbering;
 use crate::refusal::Refusal;
 use crate::state::{PartOfTheState, StateWriter, count_of_at_most, demand};
 
+const MOST_PLACES_OF_LINES: usize = MOST_LINES + LINES_RESERVED_AT_ONCE;
 const MOST_CELLS_THAT_A_ROW_ADDS: u16 = 1_001;
 const MOST_CELLS_OF_A_LINE: u16 = CELLS_AT_WHICH_A_LINE_IS_FULL + MOST_CELLS_THAT_A_ROW_ADDS;
 
@@ -76,7 +81,7 @@ impl History {
         for _ in 0..bytes_before {
             demand(history.blocks.push(0))?;
         }
-        let places = count_of_at_most(state, MOST_BYTES / size_of::<Line>())?;
+        let places = count_of_at_most(state, MOST_PLACES_OF_LINES)?;
         history.lines.try_reserve_exact(places)?;
         demand(history.bytes() <= MOST_BYTES)?;
         for _ in 0..count_of_at_most(state, places.min(MOST_LINES))? {
@@ -96,6 +101,7 @@ impl History {
         let read = read_the_text(text, self.columns)?;
         demand(cells == read.cells || was_trimmed && cells < read.cells)?;
         demand(cells >= read.cells_of_the_line)?;
+        demand(length <= most_bytes_of_a_line_with(read.cells))?;
         self.lines.push_back(Line {
             place: self.blocks.end(),
             first_row: self.end_of_the_rows,
