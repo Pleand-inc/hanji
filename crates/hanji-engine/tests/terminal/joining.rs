@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_engine::terminal::{Color, Kind, Place, Terminal};
+use hanji_engine::terminal::{Color, Kind, Look, Place, Terminal};
 
 use crate::reading::{after, cursor_of, ends_softly, look_at, row_of, rows_of};
 
@@ -254,6 +254,20 @@ fn a_character_that_grows_puts_the_cursor_behind_its_second_cell() {
 }
 
 #[test]
+fn a_character_that_grows_keeps_its_look_in_both_cells() {
+    let terminal = after((10, 2), "\u{2764}\x1B[1;44m\u{FE0F}");
+    assert_eq!(row_of(&terminal, 1), RED_HEART);
+    for column in [1, 2] {
+        assert_eq!(look_at(&terminal, 1, column), Look::default());
+    }
+    let in_the_next_row = after((10, 2), "\x1B[10G\u{2764}\x1B[1;44m\u{FE0F}");
+    assert_eq!(row_of(&in_the_next_row, 2), RED_HEART);
+    for column in [1, 2] {
+        assert_eq!(look_at(&in_the_next_row, 2, column), Look::default());
+    }
+}
+
+#[test]
 fn a_character_that_grows_replaces_the_whole_character_behind_it() {
     let terminal = after((10, 2), &format!("a한b\r{RED_HEART}"));
     assert_eq!(row_of(&terminal, 1), format!("{RED_HEART}.b"));
@@ -335,6 +349,7 @@ fn a_character_from_before_the_joining_was_on_changes_its_width_by_the_next_code
         (RED_HEART, "\u{301}", 1),
         (WATCH_AS_TEXT, "\u{301}", 2),
         (RED_HEART, "\u{200D}\u{1F525}", 2),
+        ("\u{2764}", "\u{FE0F}", 2),
     ] {
         let joined = format!("{character}{later}");
         assert_eq!(
@@ -363,9 +378,36 @@ fn a_skin_tone_takes_its_own_cells_while_the_joining_is_off() {
 #[test]
 fn what_shows_nothing_is_dropped_while_the_joining_is_off() {
     assert_eq!(
-        characters_after(&format!("{NOT_JOINING}\u{301}\u{1161}a\u{200B}")),
-        listed(&[("a", 1)])
+        characters_after(&format!("{NOT_JOINING}\u{301}\u{1161}a\u{200B}b\u{2060}c")),
+        listed(&[("a", 1), ("b", 1), ("c", 1)])
     );
+}
+
+#[test]
+fn a_mark_joins_the_character_before_it_while_the_joining_is_off() {
+    assert_eq!(
+        characters_after(&format!("{NOT_JOINING}e\u{301}x")),
+        listed(&[("e\u{301}", 1), ("x", 1)])
+    );
+}
+
+#[test]
+fn a_soft_hyphen_takes_a_cell_while_the_joining_is_off() {
+    assert_eq!(
+        characters_after(&format!("{NOT_JOINING}a\u{AD}b")),
+        listed(&[("a", 1), ("\u{AD}", 1), ("b", 1)])
+    );
+}
+
+#[test]
+fn the_joining_stays_off_on_the_other_screen_and_back_on_the_first() {
+    let apart = listed(&[("\u{1F9D1}\u{200D}", 2), ("\u{1F33E}", 2)]);
+    for switches in ["\x1B[?1049h", "\x1B[?1049h\x1B[?1049l"] {
+        assert_eq!(
+            characters_after(&format!("{NOT_JOINING}{switches}{FARMER}")),
+            apart
+        );
+    }
 }
 
 #[test]

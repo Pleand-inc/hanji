@@ -2,7 +2,7 @@
 
 ### Requirement: A program can turn the joining off
 
-The joining into clusters is on in a new terminal, and `CSI ? 2027 l` turns it off until `CSI ? 2027 h`. While it is off, each code point that has a width takes its own cells, and one without a width, U+FE0F and U+FE0E after any code point among them, joins the character before it and leaves the width of that character as it is. A code point that Unicode lists as ignorable by default and that joins nothing, such as U+200B, is dropped while it is off as well. A character that was written while the joining was off keeps that width when a code point without a width joins it after the joining is on again.
+The joining into clusters is on in a new terminal, and `CSI ? 2027 l` turns it off until `CSI ? 2027 h`. While it is off, each code point that has a width takes its own cells, and one without a width, U+FE0F and U+FE0E after any code point among them, joins the character before it and leaves the width of that character as it is. A code point that shows nothing and joins nothing, such as U+200B, is dropped while it is off as while it is on: the requirement "The width of a character" says which code points these are. A character that was written while the joining was off changes its width after the joining is on again only by what the code point that joins it does by itself: a mark leaves the width as it is, and U+FE0F after a base for it makes the character 2 cells wide.
 
 #### Scenario: A new terminal
 
@@ -21,14 +21,29 @@ The joining into clusters is on in a new terminal, and `CSI ? 2027 l` turns it o
 
 #### Scenario: A space of no width while it is off
 
-- **WHEN** a program sends `CSI ? 2027 l` and writes `x`, U+200B and `y`
-- **THEN** `x` and `y` are in the columns 1 and 2, and `x` is read back alone
+- **WHEN** a program sends `CSI ? 2027 l` and writes `x`, U+200B, `y`, U+2060 and `z`
+- **THEN** `x`, `y` and `z` are in the columns 1, 2 and 3, and each is read back alone
+
+#### Scenario: A soft hyphen while it is off
+
+- **WHEN** a program sends `CSI ? 2027 l` and writes `a`, U+00AD and `b`
+- **THEN** U+00AD takes column 2, and `b` is in column 3
+
+#### Scenario: A mark while it is off
+
+- **WHEN** a program sends `CSI ? 2027 l` and writes `e`, U+0301 and `x`
+- **THEN** `e` takes 1 cell and is read back with the mark, and `x` is in column 2
 
 #### Scenario: A program counts code points
 
 - **WHEN** a program sends `CSI ? 2027 l` and writes the farmer of three code points
-- **THEN** it takes 4 cells
+- **THEN** it takes 4 cells as two characters, and the first is read back with its U+200D
 - **AND** after `CSI ? 2027 h` another farmer takes 2
+
+#### Scenario: The other screen while it is off
+
+- **WHEN** a program sends `CSI ? 2027 l` and `CSI ? 1049 h` and writes the farmer of three code points
+- **THEN** it takes 4 cells, and so does a farmer that is written on the main screen after `CSI ? 1049 l`
 
 #### Scenario: Hangul letters while it is off
 
@@ -39,6 +54,46 @@ The joining into clusters is on in a new terminal, and `CSI ? 2027 l` turns it o
 
 - **WHEN** a program sends `CSI ? 2027 l`, writes U+2764 with U+FE0F, sends `CSI ? 2027 h` and writes U+0301
 - **THEN** the heart holds the mark and still takes 1 cell
+
+#### Scenario: A selector behind a character from before the joining was on again
+
+- **WHEN** a program sends `CSI ? 2027 l`, writes U+2764, sends `CSI ? 2027 h` and writes U+FE0F
+- **THEN** the heart holds the selector and takes 2 cells
+
+### Requirement: Variation selectors change the width of an emoji
+
+While the joining into clusters is on, U+FE0F after a code point that Unicode lists as a base for it makes the character 2 cells wide, U+FE0E makes it 1 cell wide, and after another code point both are dropped. When a character gets narrower, its second cell becomes empty, and the cursor goes to the cell behind the character, without a pending wrap. A character that gets wider has the look that it was written with in both cells, whatever look is in use when the selector comes.
+
+#### Scenario: A heart in both forms
+
+- **WHEN** a program writes U+2764 with U+FE0F, and U+231A with U+FE0E
+- **THEN** the first takes 2 cells and the second 1
+
+#### Scenario: A letter with a selector
+
+- **WHEN** a program writes `x` with U+FE0F, or `x` with U+FE0E
+- **THEN** the screen shows `x` in 1 cell, without the selector
+
+#### Scenario: Text after a character that got narrower
+
+- **WHEN** a program writes U+231A, U+FE0E and `x`
+- **THEN** the watch is in column 1 and `x` in column 2
+
+#### Scenario: A character at the edge gets narrower
+
+- **GIVEN** a terminal of 10 columns with U+231A in the columns 9 and 10 and a wrap that is pending
+- **WHEN** U+FE0E and `x` follow
+- **THEN** the watch is in column 9 and `x` in column 10 of the same row
+
+#### Scenario: Nothing is written into the cell that is left
+
+- **WHEN** a program writes U+231A, U+FE0E, `CSI 3 G` and `x`
+- **THEN** the watch is in column 1, column 2 is empty, and `x` is in column 3
+
+#### Scenario: The look changes before the selector
+
+- **WHEN** a program writes U+2764, sends `CSI 1 ; 44 m` and writes U+FE0F, once in column 1 and once in the last column
+- **THEN** both cells of the heart have the default look each time, in its row the first time and in the next row the second
 
 ### Requirement: Recorded programs give the screen of the reference
 
@@ -92,11 +147,13 @@ For recordings of Claude Code on the main and on the alternate screen, of Codex 
 | A cursor that was saved on the alternate screen and whose row left | goes to row 1, column 1 | goes to row 1 and keeps its column |
 | A character that a later code point makes 2 cells wide, after a change of the look | keeps its look in both cells | gets the look in use in its second cell, and in both when it goes to the next row |
 | The look without a background of an empty cell that belongs to no line, after a change of the columns | goes, and a row that holds nothing else counts as empty | can stay, and keep a row that holds nothing else |
-| A code point that Unicode lists as ignorable by default and that joins nothing, such as U+200B, after `CSI ? 2027 l` | is dropped | joins the character before it |
+| A code point that shows nothing and joins nothing, such as U+200B, after `CSI ? 2027 l` | is dropped | joins the character before it |
+
+Where a row of the table applies, the comparison brings the reference to what the engine has and goes on, so that a difference behind it that no row allows is still told. Where it cannot bring the reference there, it ends at that place, and the report names the row and the place.
 
 #### Scenario: The recorded programs
 
-- **WHEN** each recording is given to both
+- **WHEN** each recording, of Claude Code on the main and on the alternate screen, of Codex CLI, of zsh and of vim, is given to both
 - **THEN** no cell, no cursor, no screen in use and no mode differs apart from the rows of the table, and the report names how many places were compared, how many fell under the table and where in the recording each of these is
 
 #### Scenario: The places of the comparison
@@ -120,3 +177,25 @@ For recordings of Claude Code on the main and on the alternate screen, of Codex 
 - **GIVEN** streams made by a generator of the sequences that this spec names, with changes of the size while the cursor is in the last row
 - **WHEN** each stream is given to both
 - **THEN** no cell, no cursor and no mode differs apart from the rows of the table
+
+#### Scenario: A row of the table applies in a stream
+
+- **WHEN** a stream holds U+2764, `CSI 1 m` and U+FE0F, or a bold empty cell alone in its row before a change of the columns, or `CSI ? 2027 l`, `x` and U+200B
+- **THEN** the screens are the same to the end of the stream, and the report names the row and the place of each
+
+#### Scenario: A difference of no row behind one of the table
+
+- **WHEN** a stream holds one of these three, and behind it `_` in the set of line drawing while the row of that `_` is taken out of the table
+- **THEN** that difference is told
+
+#### Scenario: The reference cannot be brought to the engine
+
+- **GIVEN** a main screen of 9 columns and 2 rows after `CSI 44 m` and `CSI 2 T`
+- **WHEN** the terminal gets 2 columns and 6 rows
+- **THEN** the comparison ends there without a fault, and the report names the row of the rows of the history and the place
+
+#### Scenario: A character is written over one like itself
+
+- **GIVEN** a row that a change of the columns ended
+- **WHEN** a program writes a character over an equal one, in another place than the last one that it wrote, and sends `CSI b`
+- **THEN** the screens are the same, as both repeat that character
