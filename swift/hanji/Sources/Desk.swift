@@ -1,0 +1,439 @@
+import AppKit
+
+private let firstSize = NSSize(width: 1200, height: 800)
+private let leastSize = NSSize(width: 480, height: 320)
+private let titleOfTheWindow = "hanji"
+
+enum Absence: CaseIterable {
+  case screenIsLocked
+  case screenSleeps
+  case anotherPersonIsSignedIn
+
+  var beginning: Notification.Name {
+    switch self {
+    case .screenIsLocked: Notification.Name("com.apple.screenIsLocked")
+    case .screenSleeps: NSWorkspace.screensDidSleepNotification
+    case .anotherPersonIsSignedIn: NSWorkspace.sessionDidResignActiveNotification
+    }
+  }
+
+  var end: Notification.Name {
+    switch self {
+    case .screenIsLocked: Notification.Name("com.apple.screenIsUnlocked")
+    case .screenSleeps: NSWorkspace.screensDidWakeNotification
+    case .anotherPersonIsSignedIn: NSWorkspace.sessionDidBecomeActiveNotification
+    }
+  }
+}
+
+func isInFront(isKey: Bool, isInTheActiveApp: Bool, during absences: Set<Absence>) -> Bool {
+  isKey && isInTheActiveApp && absences.isEmpty
+}
+
+final class Content: NSView {
+  private var desk: Desk?
+
+  func join(_ desk: Desk) {
+    self.desk = desk
+  }
+
+  override func viewDidChangeEffectiveAppearance() {
+    super.viewDidChangeEffectiveAppearance()
+    desk?.tellTheState()
+  }
+}
+
+@MainActor
+final class Desk: NSObject {
+  let window: NSWindow
+  let content: Content
+  let canvas: Canvas
+  let input: Input
+  private let clipboard: Clipboard
+  private let app: AppProgram
+  private let arguments: [String]
+  private var running: RunningApp?
+  private var talk: Talk?
+  private(set) var frames: Frames?
+  private var elements: Elements?
+  private var told: WindowState?
+  private var missingApp: NSView?
+  private var isMoving = false
+  private var isLeaving = false
+  private(set) var absences: Set<Absence> = []
+  private(set) var ending: Ending?
+
+  init(app: AppProgram, arguments: [String], clipboard: Clipboard) {
+    self.app = app
+    self.arguments = arguments
+    self.clipboard = clipboard
+    window = NSWindow(
+      contentRect: NSRect(origin: .zero, size: firstSize),
+      styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered,
+      defer: false)
+    content = Content(frame: NSRect(origin: .zero, size: firstSize))
+    canvas = Canvas(frame: content.bounds)
+    input = Input(frame: .zero)
+    super.init()
+    window.isReleasedWhenClosed = false
+    window.title = titleOfTheWindow
+    window.contentMinSize = leastSize
+    window.colorSpace = .sRGB
+    window.depthLimit = .twentyfourBitRGB
+    window.acceptsMouseMovedEvents = true
+    window.contentView = content
+    window.delegate = self
+    canvas.autoresizingMask = [.width, .height]
+    content.wantsLayer = true
+    content.addSubview(canvas)
+    content.addSubview(input)
+    content.join(self)
+    window.initialFirstResponder = input
+    window.center()
+  }
+
+  func open() {
+    watchTheScreens()
+    watchForAbsences()
+    window.makeKeyAndOrderFront(nil)
+    window.makeFirstResponder(input)
+    NSApplication.shared.activate()
+    startTheApp()
+  }
+
+  private func startTheApp() {
+    do throws(AppProgramFailure) {
+      let running = try app.start(arguments)
+      self.running = running
+      missingApp?.removeFromSuperview()
+      missingApp = nil
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(appEnded(_:)), name: Process.didTerminateNotification,
+        object: running.process)
+      begin(
+        with: Talk(
+          reading: running.fromApp.fileHandleForReading,
+          writing: running.toApp.fileHandleForWriting))
+    } catch {
+      showThatTheAppIsMissing()
+    }
+  }
+
+  private func showThatTheAppIsMissing() {
+    guard missingApp == nil else {
+      return
+    }
+    let reason = reasonForAMissingApp(self)
+    reason.frame = content.bounds
+    reason.autoresizingMask = [.width, .height]
+    content.addSubview(reason)
+    missingApp = reason
+    NSApplication.shared.mainMenu = menuBarWithoutTheApp()
+  }
+
+  @objc func tryAgain(_ sender: NSButton) {
+    startTheApp()
+  }
+
+  func begin(with talk: Talk) {
+    self.talk = talk
+    canvas.use(scale: window.backingScaleFactor)
+    canvas.join(talk, input)
+    input.join(talk)
+    frames = Frames(content: content, canvas: canvas, talk: talk)
+    elements = Elements(talk: talk, view: content)
+    talk.begin(with: self)
+    window.makeFirstResponder(input)
+    tellTheState()
+  }
+
+  func tellTheState() {
+    guard let talk else {
+      return
+    }
+    let state = WindowState(
+      size: content.bounds.size, scale: window.backingScaleFactor,
+      isActive: isInFront(
+        isKey: window.isKeyWindow, isInTheActiveApp: NSApplication.shared.isActive,
+        during: absences),
+      isVisible: !isLeaving && window.isVisible && window.occlusionState.contains(.visible),
+      isMoving: isMoving,
+      isDark: content.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua,
+      doubleClickMilliseconds: UInt32((NSEvent.doubleClickInterval * 1000).rounded()))
+    guard state != told else {
+      return
+    }
+    if !state.isActive {
+      input.endTheComposition()
+    }
+    told = state
+    talk.tell(.window(state))
+    paceTheFrames(whileVisible: state.isVisible)
+  }
+
+  private func paceTheFrames(whileVisible isVisible: Bool) {
+    guard let frames, frames.isRunning != isVisible else {
+      return
+    }
+    if isVisible {
+      frames.start()
+    } else {
+      frames.stop()
+    }
+  }
+
+  @objc func startedAgain(_ notification: Notification) {
+    talk?.tell(.startedAgain(withDefaultConfiguration: false))
+  }
+
+  @objc func startedAgainWithTheDefaultConfiguration(_ notification: Notification) {
+    talk?.tell(.startedAgain(withDefaultConfiguration: true))
+  }
+
+  @objc func choose(_ item: NSMenuItem) {
+    input.endTheComposition()
+    talk?.tell(.chosen(UInt32(truncatingIfNeeded: item.tag)))
+  }
+
+  @objc private func appEnded(_ notification: Notification) {
+    end(.appEnded)
+  }
+
+  func end(_ ending: Ending) {
+    guard self.ending == nil else {
+      return
+    }
+    self.ending = ending
+    talk = nil
+    window.orderOut(nil)
+    NSApplication.shared.mainMenu?.cancelTracking()
+    NSApplication.shared.stop(nil)
+    wakeTheApplication()
+  }
+
+  private func wakeTheApplication() {
+    let nothing = NSEvent.otherEvent(
+      with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+      windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)
+    if let nothing {
+      NSApplication.shared.postEvent(nothing, atStart: true)
+    }
+  }
+}
+
+extension Desk {
+  func carryOut(_ order: FromApp) {
+    guard let talk else {
+      return
+    }
+    switch order {
+    case .picture(let picture): show(picture)
+    case .fonts(let settings):
+      canvas.use(settings)
+      talk.tell(.metrics(canvas.metrics))
+    case .keys(let settings): input.use(settings)
+    case .endComposition: input.endTheComposition()
+    case .menus(let menus): NSApplication.shared.mainMenu = menuBar(menus, for: self)
+    case .elements(let facts): elements?.noticeOfAChange(by: facts)?.post()
+    case .announcement(let text): AccessibilityNotification.Announcement(text).post()
+    case .writeClipboard(let copy):
+      talk.tell(.clipboardWritten(Answer(number: copy.number, done: clipboard.write(copy.text))))
+    case .readClipboard(let question):
+      talk.tell(.clipboard(question.number, clipboard.holds(atMost: Int(question.longest))))
+    case .open(let address):
+      let done = URL(string: address.text).map(NSWorkspace.shared.open) ?? false
+      talk.tell(.opened(Answer(number: address.number, done: done)))
+    case .showInFinder(let path):
+      NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
+    case .act(let act): carryOut(act)
+    case .end: end(.appEnded)
+    }
+  }
+
+  private func show(_ picture: Picture) {
+    let isOpaque = picture.base.alpha == .max
+    let background = isOpaque ? NSColor(cgColor: picture.base.drawn) : .clear
+    if window.isOpaque != isOpaque || window.backgroundColor != background {
+      window.isOpaque = isOpaque
+      window.backgroundColor = background
+    }
+    frames?.take(picture)
+  }
+
+  private func carryOut(_ act: Act) {
+    switch act {
+    case .show:
+      if window.isMiniaturized {
+        window.deminiaturize(nil)
+      }
+      window.makeKeyAndOrderFront(nil)
+      NSApplication.shared.activate()
+    case .close: window.close()
+    case .minimise: window.miniaturize(nil)
+    case .listCharacters: NSApplication.shared.orderFrontCharacterPalette(nil)
+    }
+  }
+}
+
+extension Desk: NSWindowDelegate {
+  func windowDidResize(_ notification: Notification) {
+    tellTheState()
+  }
+
+  func windowWillStartLiveResize(_ notification: Notification) {
+    move(true)
+  }
+
+  func windowDidEndLiveResize(_ notification: Notification) {
+    move(false)
+  }
+
+  func windowWillEnterFullScreen(_ notification: Notification) {
+    move(true)
+  }
+
+  func windowDidEnterFullScreen(_ notification: Notification) {
+    move(false)
+  }
+
+  func windowWillExitFullScreen(_ notification: Notification) {
+    move(true)
+  }
+
+  func windowDidExitFullScreen(_ notification: Notification) {
+    move(false)
+  }
+
+  private func move(_ isMoving: Bool) {
+    self.isMoving = isMoving
+    tellTheState()
+  }
+
+  func windowDidBecomeKey(_ notification: Notification) {
+    tellTheState()
+  }
+
+  func windowDidResignKey(_ notification: Notification) {
+    tellTheState()
+  }
+
+  func windowDidChangeOcclusionState(_ notification: Notification) {
+    tellTheState()
+  }
+
+  private func leave(_ giveBackTheSurface: () -> Void) {
+    isLeaving = true
+    tellTheState()
+    giveBackTheSurface()
+    CATransaction.flush()
+  }
+
+  private func haveLeft() {
+    isLeaving = false
+    tellTheState()
+  }
+
+  func windowWillMiniaturize(_ notification: Notification) {
+    leave(canvas.putAStillImageInPlaceOfTheSurface)
+  }
+
+  func windowDidMiniaturize(_ notification: Notification) {
+    haveLeft()
+  }
+
+  func windowDidDeminiaturize(_ notification: Notification) {
+    tellTheState()
+  }
+
+  func windowWillClose(_ notification: Notification) {
+    leave(canvas.letGoOfTheSurface)
+    perform(#selector(windowClosed), with: nil, afterDelay: 0)
+  }
+
+  @objc private func windowClosed() {
+    haveLeft()
+    talk?.tell(.windowClosed)
+  }
+
+  func windowDidChangeScreen(_ notification: Notification) {
+    frames?.restartIfRunning()
+  }
+
+  func windowDidChangeBackingProperties(_ notification: Notification) {
+    canvas.use(scale: window.backingScaleFactor)
+    tellTheState()
+    talk?.tell(.metrics(canvas.metrics))
+  }
+
+  private func watchTheScreens() {
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(screensChanged(_:)),
+      name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+      NSWorkspace.shared.notificationCenter.addObserver(
+        self, selector: #selector(screensChanged(_:)), name: name, object: nil)
+    }
+  }
+
+  @objc private func screensChanged(_ notification: Notification) {
+    frames?.restartIfRunning()
+  }
+
+  private func watchForAbsences() {
+    for absence in Absence.allCases {
+      observe(absence, #selector(absenceBegan(_:)), at: absence.beginning)
+      observe(absence, #selector(absenceEnded(_:)), at: absence.end)
+    }
+  }
+
+  private func observe(_ absence: Absence, _ selector: Selector, at name: Notification.Name) {
+    switch absence {
+    case .screenIsLocked:
+      DistributedNotificationCenter.default().addObserver(
+        self, selector: selector, name: name, object: nil,
+        suspensionBehavior: .deliverImmediately)
+    case .screenSleeps, .anotherPersonIsSignedIn:
+      NSWorkspace.shared.notificationCenter.addObserver(
+        self, selector: selector, name: name, object: nil)
+    }
+  }
+
+  @objc func absenceBegan(_ notification: Notification) {
+    absences.formUnion(Absence.allCases.filter { $0.beginning == notification.name })
+    tellTheState()
+  }
+
+  @objc func absenceEnded(_ notification: Notification) {
+    absences.subtract(Absence.allCases.filter { $0.end == notification.name })
+    tellTheState()
+  }
+}
+
+extension Desk: NSApplicationDelegate {
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+    false
+  }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    talk?.tell(.startedAgain(withDefaultConfiguration: false))
+    return false
+  }
+
+  func applicationDidBecomeActive(_ notification: Notification) {
+    tellTheState()
+  }
+
+  func applicationDidResignActive(_ notification: Notification) {
+    tellTheState()
+  }
+
+  func applicationWillHide(_ notification: Notification) {
+    if window.isVisible {
+      leave(canvas.letGoOfTheSurface)
+    }
+  }
+
+  func applicationDidHide(_ notification: Notification) {
+    haveLeft()
+  }
+}

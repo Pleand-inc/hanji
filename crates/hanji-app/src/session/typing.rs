@@ -1,0 +1,612 @@
+use std::collections::BTreeMap;
+
+use hanji_protocol::numbers::TerminalNumber;
+use hanji_protocol::screen::Mode;
+use hanji_protocol::viewer::{FromViewer, Input, InputSource};
+
+use crate::computer::KnownTerminal;
+use crate::configuration::options::OptionKey;
+use crate::configuration::request::TabRequest;
+use crate::contents::{Edge, modes_that_no_program_set};
+use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE_KEYPAD};
+use crate::keys::{Forms, bytes_of, bytes_of_a_modifier, bytes_of_a_text};
+use crate::menus::MenuItem;
+use crate::name_field::FieldStep;
+use crate::pasting::{MOST_BYTES_OF_A_PASTE, Paste, SENTENCE_ABOUT_A_LARGE_PASTE, paths_in_quotes};
+use crate::pipe::order::Order;
+use crate::pipe::told::{Clipboard, Key, KeyPhase, Modifier, ModifierKey};
+use crate::session::{Asked, Session};
+
+const CODES_OF_SHIFT: [u16; 2] = [56, 60];
+const CODES_OF_CONTROL: [u16; 2] = [59, 62];
+const CODES_OF_OPTION: [u16; 2] = [58, 61];
+const MODIFIERS_THAT_CHANGE_ENTER: [Modifier; 4] = [
+    Modifier::Shift,
+    Modifier::Control,
+    Modifier::Option,
+    Modifier::Command,
+];
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Taker {
+    Terminal(TerminalNumber),
+    Field,
+    Panel,
+    Nobody,
+}
+
+fn without_a_terminal(taker: Taker) -> Taker {
+    match taker {
+        Taker::Terminal(_) | Taker::Nobody => Taker::Nobody,
+        Taker::Field | Taker::Panel => taker,
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+enum PressedKey {
+    Letter(Box<Key>),
+    Modifier(ModifierKey),
+}
+
+type InputOfATerminal = (InputSource, Vec<u8>);
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+struct PasteOnItsWay {
+    question: u32,
+    taker: Taker,
+    typed_after_it: Vec<InputOfATerminal>,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub(super) struct PasteInQuestion {
+    pub(super) question: u32,
+    terminal: TerminalNumber,
+    pub(super) paste: Paste,
+    typed_after_it: Vec<InputOfATerminal>,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub(super) struct Typing {
+    pressed: BTreeMap<u16, (Taker, PressedKey)>,
+    composition: Option<(Taker, String)>,
+    taker_of_the_ended_composition: Option<Taker>,
+    pastes: Vec<PasteOnItsWay>,
+    pub(super) paste_in_question: Option<PasteInQuestion>,
+}
+
+impl Typing {
+    pub(super) fn forget_what_was_on_its_way(&mut self) {
+        self.pastes.clear();
+    }
+
+    pub(super) fn forget_the_terminals(&mut self) {
+        self.pastes.clear();
+        for (taker, _) in self.pressed.values_mut() {
+            *taker = without_a_terminal(*taker);
+        }
+        self.taker_of_the_ended_composition =
+            self.taker_of_the_ended_composition.map(without_a_terminal);
+    }
+
+    pub(super) fn close_the_question_of_a_paste(&mut self) {
+        self.paste_in_question = None;
+    }
+
+    pub(super) fn composition_of(&self, terminal: TerminalNumber) -> Option<&str> {
+        self.composition
+            .as_ref()
+            .filter(|(taker, _)| *taker == Taker::Terminal(terminal))
+            .map(|(_, text)| text.as_str())
+    }
+}
+
+fn is_a_plain_enter(key: &Key) -> bool {
+    [CODE_OF_ENTER, CODE_OF_THE_ENTER_OF_THE_KEYPAD].contains(&key.code)
+        && !MODIFIERS_THAT_CHANGE_ENTER
+            .iter()
+            .any(|modifier| key.modifiers.hold(*modifier))
+}
+
+fn ends_what_is_typed(key: &Key) -> bool {
+    [
+        CODE_OF_ENTER,
+        CODE_OF_THE_ENTER_OF_THE_KEYPAD,
+        CODE_OF_ESCAPE,
+    ]
+    .contains(&key.code)
+}
+
+fn modifier_of(code: u16) -> Option<Modifier> {
+    [
+        (CODES_OF_SHIFT, Modifier::Shift),
+        (CODES_OF_CONTROL, Modifier::Control),
+        (CODES_OF_OPTION, Modifier::Option),
+    ]
+    .into_iter()
+    .find(|(codes, _)| codes.contains(&code))
+    .map(|(_, modifier)| modifier)
+}
+
+impl Session {
+    pub(super) fn forms_of(&self, terminal: TerminalNumber) -> Forms {
+        let options = &self.configuration.runtime.layers().options;
+        Forms {
+            modes: self
+                .computer
+                .terminal(terminal)
+                .map_or_else(modes_that_no_program_set, |known| known.contents.modes()),
+            option_is_alt: options.option_key != Some(OptionKey::Characters),
+        }
+    }
+
+    fn runs(&self, terminal: TerminalNumber) -> bool {
+        self.computer
+            .terminal(terminal)
+            .is_some_and(KnownTerminal::runs)
+    }
+
+    pub(super) fn send_input(&mut self, terminal: TerminalNumber, input: InputOfATerminal) {
+        let waits_for_a_paste = self
+            .typing
+            .pastes
+            .iter_mut()
+            .rfind(|paste| paste.taker == Taker::Terminal(terminal));
+        if let Some(paste) = waits_for_a_paste {
+            paste.typed_after_it.push(input);
+        } else {
+            self.send_input_at_once(terminal, input);
+        }
+    }
+
+    fn send_input_at_once(&mut self, terminal: TerminalNumber, (source, bytes): InputOfATerminal) {
+        let is_dropped = bytes.is_empty()
+            || !self.runs(terminal)
+            || self
+                .app
+                .notices
+                .tells_that_input_was_refused(terminal, self.now);
+        if is_dropped {
+            return;
+        }
+        let known_refusals_with_input_full = self
+            .computer
+            .terminal(terminal)
+            .map_or(0, |known| known.refusals_with_input_full);
+        self.link.send(FromViewer::Input(Input {
+            terminal,
+            source,
+            known_refusals_with_input_full,
+            bytes,
+        }));
+    }
+
+    pub(super) fn bring_the_view_back(&mut self, terminal: TerminalNumber) {
+        if let Some(known) = self.computer.terminal_mut(terminal) {
+            known.contents.scroll_to(Edge::End);
+        }
+    }
+
+    fn type_into(&mut self, terminal: TerminalNumber, bytes: Vec<u8>) {
+        if !bytes.is_empty() {
+            self.note_what_is_dropped(terminal);
+            self.bring_the_view_back(terminal);
+            self.send_input(terminal, (InputSource::Typed, bytes));
+        }
+    }
+
+    fn note_what_is_dropped(&mut self, terminal: TerminalNumber) {
+        if self.runs(terminal) && !self.link.takes_input() && !self.shows_this_computer() {
+            self.elsewhere.note_dropped_input();
+        }
+    }
+
+    pub(super) fn take_a_key(&mut self, key: &Key) {
+        match key.phase {
+            KeyPhase::Press => {
+                if self.app.takes_input() {
+                    let taker = self.press(key);
+                    let pressed = PressedKey::Letter(Box::new(key.clone()));
+                    self.typing.pressed.insert(key.code, (taker, pressed));
+                }
+            }
+            KeyPhase::Repeat => {
+                if let Some((taker, _)) = self.typing.pressed.get(&key.code) {
+                    self.press_again(*taker, key);
+                }
+            }
+            KeyPhase::Release => {
+                if let Some((taker, _)) = self.typing.pressed.remove(&key.code) {
+                    self.release(taker, &PressedKey::Letter(Box::new(key.clone())));
+                }
+            }
+        }
+    }
+
+    fn press(&mut self, key: &Key) -> Taker {
+        if self.has_a_question() {
+            self.press_in_the_question(key);
+            return Taker::Nobody;
+        }
+        if self.elsewhere.has_an_open_panel() {
+            self.press_a_key_in_the_panel(key);
+            return Taker::Panel;
+        }
+        if self.field.is_some() {
+            self.press_in_the_field(key);
+            return Taker::Field;
+        }
+        if let Some(order) = self.configuration.runtime.order_of(key) {
+            self.configuration.runtime.run(order);
+            return Taker::Nobody;
+        }
+        if key.modifiers.hold(Modifier::Command) {
+            if let Some(item) = MenuItem::at(key) {
+                self.choose(item);
+            }
+            return Taker::Nobody;
+        }
+        self.focused_terminal()
+            .map_or(Taker::Nobody, |terminal| self.press_in(terminal, key))
+    }
+
+    fn press_in(&mut self, terminal: TerminalNumber, key: &Key) -> Taker {
+        if self.runs(terminal) {
+            let bytes = bytes_of(key, self.forms_of(terminal));
+            self.type_into(terminal, bytes);
+            return Taker::Terminal(terminal);
+        }
+        let can_be_started = self
+            .computer
+            .terminal(terminal)
+            .is_some_and(KnownTerminal::can_be_started);
+        if can_be_started && is_a_plain_enter(key) && self.link.takes_input() {
+            self.start(terminal);
+        }
+        Taker::Nobody
+    }
+
+    fn press_again(&mut self, taker: Taker, key: &Key) {
+        match taker {
+            Taker::Terminal(terminal) => {
+                let bytes = bytes_of(key, self.forms_of(terminal));
+                self.type_into(terminal, bytes);
+            }
+            Taker::Field => {
+                if self.field.is_some() && !self.has_a_question() {
+                    self.press_in_the_field(key);
+                }
+            }
+            Taker::Panel => {
+                if self.elsewhere.has_a_field()
+                    && !self.has_a_question()
+                    && !ends_what_is_typed(key)
+                {
+                    self.press_a_key_in_the_panel(key);
+                }
+            }
+            Taker::Nobody => {}
+        }
+    }
+
+    fn release(&mut self, taker: Taker, key: &PressedKey) {
+        let Taker::Terminal(terminal) = taker else {
+            return;
+        };
+        let forms = self.forms_of(terminal);
+        let bytes = match key {
+            PressedKey::Letter(key) => {
+                let mut key = Key::clone(key);
+                key.phase = KeyPhase::Release;
+                bytes_of(&key, forms)
+            }
+            PressedKey::Modifier(key) => {
+                bytes_of_a_modifier((*key, KeyPhase::Release), forms.modes)
+            }
+        };
+        self.send_input(terminal, (InputSource::Typed, bytes));
+    }
+
+    pub(super) fn release_every_key(&mut self) {
+        for (taker, key) in std::mem::take(&mut self.typing.pressed).into_values() {
+            self.release(taker, &key);
+        }
+    }
+
+    pub(super) fn take_a_modifier_key(&mut self, key: ModifierKey) {
+        self.pointing.hold_the_modifiers(key.modifiers_after_it);
+        let Some(modifier) = modifier_of(key.code) else {
+            return;
+        };
+        let was_pressed = self.typing.pressed.remove(&key.code);
+        if let Some((taker, _)) = was_pressed {
+            self.release(taker, &PressedKey::Modifier(key));
+            return;
+        }
+        if !key.modifiers_after_it.hold(modifier) || !self.app.takes_input() {
+            return;
+        }
+        let is_taken_by_the_app =
+            self.has_a_question() || self.field.is_some() || self.elsewhere.has_an_open_panel();
+        let taker = self
+            .focused_terminal()
+            .filter(|_| !is_taken_by_the_app)
+            .map_or(Taker::Nobody, Taker::Terminal);
+        if let Taker::Terminal(terminal) = taker {
+            let modes = self.forms_of(terminal).modes;
+            let bytes = bytes_of_a_modifier((key, KeyPhase::Press), modes);
+            self.send_input(terminal, (InputSource::Typed, bytes));
+        }
+        let pressed = PressedKey::Modifier(key);
+        self.typing.pressed.insert(key.code, (taker, pressed));
+    }
+
+    fn taker_of_new_text(&self) -> Taker {
+        if self.has_a_question() || !self.app.takes_input() {
+            Taker::Nobody
+        } else if self.elsewhere.has_an_open_panel() {
+            Taker::Panel
+        } else if self.field.is_some() {
+            Taker::Field
+        } else {
+            self.focused_terminal()
+                .map_or(Taker::Nobody, Taker::Terminal)
+        }
+    }
+
+    pub(super) fn take_a_text(&mut self, text: &str) {
+        let ended = self.typing.taker_of_the_ended_composition.take();
+        let of_the_composition = self.typing.composition.take().map(|(taker, _)| taker);
+        let was_ended_by_the_app = ended.is_some();
+        let taker = ended
+            .or(of_the_composition)
+            .unwrap_or_else(|| self.taker_of_new_text());
+        match taker {
+            Taker::Terminal(terminal) => {
+                let bytes = bytes_of_a_text(text, self.forms_of(terminal).modes);
+                if was_ended_by_the_app {
+                    self.send_input_at_once(terminal, (InputSource::Typed, bytes));
+                } else {
+                    self.type_into(terminal, bytes);
+                }
+            }
+            Taker::Field => {
+                if let Some(field) = &mut self.field {
+                    field.insert(text);
+                }
+            }
+            Taker::Panel => self.elsewhere.insert(text),
+            Taker::Nobody => {}
+        }
+    }
+
+    pub(super) fn take_a_composition(&mut self, text: String) {
+        if self.typing.taker_of_the_ended_composition.is_some() {
+            if text.is_empty() {
+                self.typing.taker_of_the_ended_composition = None;
+            }
+            return;
+        }
+        let before = self.typing.composition.take().map(|(taker, _)| taker);
+        let taker = before.unwrap_or_else(|| self.taker_of_new_text());
+        if let (Taker::Field, Some(field)) = (taker, &mut self.field) {
+            field.composition.clone_from(&text);
+        }
+        if taker == Taker::Panel {
+            self.elsewhere.compose(&text);
+        }
+        if text.is_empty() {
+            return;
+        }
+        if before.is_none()
+            && let Taker::Terminal(terminal) = taker
+        {
+            self.bring_the_view_back(terminal);
+        }
+        self.typing.composition = Some((taker, text));
+    }
+
+    pub(super) fn end_the_composition(&mut self) {
+        if let Some((taker, _)) = self.typing.composition.take() {
+            self.typing.taker_of_the_ended_composition = Some(taker);
+            self.orders.push(Order::EndTheComposition);
+        }
+    }
+
+    pub(super) fn end_the_composition_before_a_question(&mut self) {
+        if self.has_a_question() {
+            self.end_the_composition();
+        }
+    }
+
+    pub(super) fn drop_the_input_for_what_is_gone(&mut self) {
+        let focused = self.focused_terminal().map(Taker::Terminal);
+        let composes_elsewhere =
+            self.typing
+                .composition
+                .as_ref()
+                .is_some_and(|(taker, _)| match taker {
+                    Taker::Field | Taker::Panel => false,
+                    Taker::Terminal(_) | Taker::Nobody => Some(*taker) != focused,
+                });
+        if composes_elsewhere {
+            self.end_the_composition();
+        }
+        let is_there = |taker: Taker| match taker {
+            Taker::Terminal(terminal) => self.computer.holds_the_terminal(terminal),
+            Taker::Field | Taker::Panel | Taker::Nobody => true,
+        };
+        let typing = &mut self.typing;
+        typing.pastes.retain(|paste| is_there(paste.taker));
+        typing.pressed.retain(|_, (taker, _)| is_there(*taker));
+        if typing
+            .paste_in_question
+            .as_ref()
+            .is_some_and(|held| !is_there(Taker::Terminal(held.terminal)))
+        {
+            typing.paste_in_question = None;
+        }
+        if typing
+            .taker_of_the_ended_composition
+            .is_some_and(|taker| !is_there(taker))
+        {
+            typing.taker_of_the_ended_composition = Some(Taker::Nobody);
+        }
+    }
+
+    pub(super) fn close_the_field(&mut self) {
+        if self.field.take().is_none() {
+            return;
+        }
+        let composes_in_the_field = self
+            .typing
+            .composition
+            .as_ref()
+            .is_some_and(|(taker, _)| *taker == Taker::Field);
+        if composes_in_the_field {
+            self.end_the_composition();
+            self.typing.taker_of_the_ended_composition = Some(Taker::Nobody);
+        }
+    }
+
+    fn press_in_the_field(&mut self, key: &Key) {
+        let is_with_command = key.modifiers.hold(Modifier::Command);
+        match MenuItem::at(key).filter(|_| is_with_command) {
+            Some(MenuItem::Paste) => return self.paste(),
+            Some(MenuItem::Copy) => return self.copy(),
+            Some(_) | None => {}
+        }
+        let Some(field) = &mut self.field else {
+            return;
+        };
+        let tab = field.tab;
+        match field.press(key) {
+            FieldStep::StaysOpen => {}
+            FieldStep::Closes => self.close_the_field(),
+            FieldStep::Saves(name) => {
+                self.close_the_field();
+                if let Some(change) = self.change_for(&TabRequest::Name { tab, name }) {
+                    self.ask_for_a_change(change, Asked::ForAName);
+                }
+            }
+        }
+    }
+
+    pub(super) fn paste(&mut self) {
+        let taker = self.taker_of_new_text();
+        self.end_the_composition();
+        let can_take_it = match taker {
+            Taker::Terminal(terminal) => {
+                self.note_what_is_dropped(terminal);
+                self.runs(terminal) && self.link.takes_input()
+            }
+            Taker::Panel => self.elsewhere.has_a_field(),
+            Taker::Field => true,
+            Taker::Nobody => false,
+        };
+        if !can_take_it {
+            return;
+        }
+        let question = self.next_number_for_the_window();
+        self.typing.pastes.push(PasteOnItsWay {
+            question,
+            taker,
+            typed_after_it: Vec::new(),
+        });
+        self.orders.push(Order::ReadTheClipboard {
+            question,
+            most_bytes: u32::try_from(MOST_BYTES_OF_A_PASTE).unwrap_or(u32::MAX),
+        });
+    }
+
+    pub(super) fn take_the_clipboard(&mut self, question: u32, holds: Clipboard) {
+        let mut pastes = self.typing.pastes.iter();
+        let Some(place) = pastes.position(|paste| paste.question == question) else {
+            return;
+        };
+        let paste = self.typing.pastes.remove(place);
+        let text = match holds {
+            Clipboard::Text(text) => Some(text),
+            Clipboard::Files(files) => Some(paths_in_quotes(&files)),
+            Clipboard::NeitherTextNorFiles => None,
+            Clipboard::MoreThanAskedFor => {
+                self.tell_of_a_large_paste();
+                None
+            }
+        };
+        let text = text.filter(|text| {
+            let fits = text.len() <= MOST_BYTES_OF_A_PASTE;
+            if !fits {
+                self.tell_of_a_large_paste();
+            }
+            fits
+        });
+        match (paste.taker, text) {
+            (Taker::Terminal(terminal), Some(text)) => {
+                self.paste_or_ask(PasteInQuestion {
+                    question,
+                    terminal,
+                    paste: Paste::of(&text),
+                    typed_after_it: paste.typed_after_it,
+                });
+            }
+            (Taker::Terminal(terminal), None) => {
+                self.send_what_was_typed_after(terminal, paste.typed_after_it);
+            }
+            (Taker::Field, Some(text)) => {
+                if let Some(field) = &mut self.field {
+                    field.insert(&text);
+                }
+            }
+            (Taker::Panel, Some(text)) => self.elsewhere.insert(&text),
+            (Taker::Field | Taker::Panel, None) | (Taker::Nobody, _) => {}
+        }
+    }
+
+    fn tell_of_a_large_paste(&mut self) {
+        self.app
+            .notices
+            .tell_what_happened(SENTENCE_ABOUT_A_LARGE_PASTE.to_owned(), self.now);
+    }
+
+    fn is_marked(&self, terminal: TerminalNumber) -> bool {
+        self.forms_of(terminal).modes.set.hold(Mode::PasteIsMarked)
+    }
+
+    fn paste_or_ask(&mut self, held: PasteInQuestion) {
+        let asks_first = held.paste.asks_first(self.is_marked(held.terminal));
+        if asks_first && self.typing.paste_in_question.is_none() {
+            self.typing.paste_in_question = Some(held);
+            return;
+        }
+        self.send_a_paste(held.terminal, &held.paste);
+        self.send_what_was_typed_after(held.terminal, held.typed_after_it);
+    }
+
+    fn send_a_paste(&mut self, terminal: TerminalNumber, paste: &Paste) {
+        if !paste.is_empty() {
+            let bytes = paste.bytes(self.is_marked(terminal));
+            self.bring_the_view_back(terminal);
+            self.send_input_at_once(terminal, (InputSource::Typed, bytes));
+        }
+    }
+
+    fn send_what_was_typed_after(
+        &mut self,
+        terminal: TerminalNumber,
+        inputs: Vec<InputOfATerminal>,
+    ) {
+        for input in inputs {
+            self.send_input_at_once(terminal, input);
+        }
+    }
+
+    pub(super) fn answer_the_question_of_a_paste(&mut self, is_confirmed: bool) {
+        let Some(held) = self.typing.paste_in_question.take() else {
+            return;
+        };
+        if is_confirmed {
+            self.send_a_paste(held.terminal, &held.paste);
+        }
+        self.send_what_was_typed_after(held.terminal, held.typed_after_it);
+    }
+}

@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { basename, join } from "node:path";
+import { test } from "node:test";
+
+import {
+  commandsThatVerify,
+  refuseProgramsOfAnotherBuild,
+} from "hanji-bundle/checks";
+import type { Command } from "hanji-bundle/command";
+import { placeOfAProgram } from "hanji-bundle/layout";
+import { PROGRAMS, type Program } from "hanji-bundle/programs";
+import { COMMIT, folderOf, VERSION, write } from "hanji-bundle/world-of-a-test";
+
+const facts = { version: VERSION, commit: COMMIT };
+
+function bundleWith(programs: readonly Program[], folder: string) {
+  const bundle = join(folder, "Hanji.app");
+  for (const program of programs) {
+    write(placeOfAProgram(bundle, program), "");
+  }
+  return bundle;
+}
+
+function lineOf({ program }: Command) {
+  return `${basename(program)} ${VERSION} ${COMMIT}\n`;
+}
+
+test("four programs of one build pass", (context) => {
+  const bundle = bundleWith(PROGRAMS, folderOf(context));
+  refuseProgramsOfAnotherBuild(bundle, facts, lineOf);
+});
+
+for (const missing of PROGRAMS) {
+  test(`a bundle without ${missing} is refused`, (context) => {
+    const others = PROGRAMS.filter((program) => program !== missing);
+    const bundle = bundleWith(others, folderOf(context));
+    assert.throws(
+      () => {
+        refuseProgramsOfAnotherBuild(bundle, facts, lineOf);
+      },
+      new RegExp(`the bundle lacks ${missing}$`),
+    );
+  });
+}
+
+for (const [difference, line] of [
+  ["version", `hanji-holder 1.0.0 ${COMMIT}`],
+  ["commit", `hanji-holder ${VERSION} unbuilt`],
+] as const) {
+  test(`a program with another ${difference} is refused`, (context) => {
+    const bundle = bundleWith(PROGRAMS, folderOf(context));
+    assert.throws(() => {
+      refuseProgramsOfAnotherBuild(bundle, facts, (command) =>
+        command.program.endsWith("hanji-holder") ? line : lineOf(command),
+      );
+    }, /hanji-holder is of another build/);
+  });
+}
+
+test("the property list, each program and the bundle are verified", () => {
+  assert.deepEqual(
+    commandsThatVerify("/Hanji.app").map(({ words }) => words.join(" ")),
+    [
+      "-lint /Hanji.app/Contents/Info.plist",
+      "--verify --strict /Hanji.app/Contents/MacOS/hanji",
+      "--verify --strict /Hanji.app/Contents/MacOS/hanji-app",
+      "--verify --strict /Hanji.app/Contents/MacOS/hanji-holder",
+      "--verify --strict /Hanji.app/Contents/MacOS/hanji-enclave",
+      "--verify --strict /Hanji.app",
+    ],
+  );
+});

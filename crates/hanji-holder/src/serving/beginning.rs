@@ -1,0 +1,189 @@
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io;
+use std::mem;
+use std::os::fd::AsFd;
+use std::os::unix::net::UnixStream;
+use std::path::Path;
+use std::process;
+
+use hanji_protocol::first::{BYTES_OF_THE_NUMBER_OF_A_HOLDER, HolderNumber};
+use rustix::process::getuid;
+use signal_hook::consts::{SIGCHLD, SIGTERM};
+use signal_hook::low_level::pipe;
+
+use super::acts_on_trust::Acts;
+use super::awake::Awake;
+use super::channels::Channels;
+use super::doors::{
+    Door, lock_in, no_path_is_too_long_in, socket_for_acts_in, socket_for_viewers_in,
+};
+use super::engine::Engine;
+use super::failure::Failure;
+use super::handover::HandingOn;
+use super::holder::{Holder, Signals};
+use super::output::Rooms;
+use super::processes::{Processes, end_those_that_outlived_their_holder};
+use super::saving::Saves;
+use super::settings::Settings;
+use super::terminals::Terminals;
+use super::waiting::Waiting;
+use crate::log::{Entry, Event, LogFile};
+use crate::programs::{self, MOST_OPEN_FILES, OpenFiles, Programs};
+use crate::records::{Disk, Keeping, Opening, Shelf, keep_folder_for};
+use crate::tabs::Tabs;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[derive(Debug)]
+struct Ears {
+    number: HolderNumber,
+    number_before_the_first_engine: u64,
+    waiting: Waiting,
+    signals: Signals,
+    input_of_its_life: Option<File>,
+    door_for_viewers: Door,
+    door_for_acts: Door,
+}
+
+fn heard(signal: i32) -> io::Result<UnixStream> {
+    let (heard, told) = UnixStream::pair()?;
+    heard.set_nonblocking(true)?;
+    pipe::register(signal, told)?;
+    Ok(heard)
+}
+
+pub fn signals() -> io::Result<Signals> {
+    Ok(Signals {
+        to_end: heard(SIGTERM)?,
+        of_a_child: heard(SIGCHLD)?,
+    })
+}
+
+fn number_of_a_holder() -> Result<HolderNumber, getrandom::Error> {
+    let mut number = [0; BYTES_OF_THE_NUMBER_OF_A_HOLDER];
+    getrandom::fill(&mut number)?;
+    Ok(HolderNumber(number))
+}
+
+fn standard_input() -> io::Result<File> {
+    io::stdin().as_fd().try_clone_to_owned().map(File::from)
+}
+
+fn only_holder_in(folder: &Path) -> Result<File, Failure> {
+    no_path_is_too_long_in(folder)?;
+    keep_folder_for(getuid().as_raw(), folder).map_err(Failure::Folder)?;
+    lock_in(folder)
+}
+
+impl Ears {
+    fn open(settings: &Settings) -> Result<Self, Failure> {
+        let door_at = |path| Door::open(path, settings.user).map_err(Failure::NoSocket);
+        Ok(Self {
+            number: number_of_a_holder().map_err(Failure::NoNumber)?,
+            number_before_the_first_engine: getrandom::u64().map_err(Failure::NoNumber)?,
+            waiting: Waiting::new().map_err(Failure::NoWait)?,
+            signals: signals().map_err(Failure::NoSignals)?,
+            input_of_its_life: settings
+                .ends_with_its_input
+                .then(standard_input)
+                .transpose()
+                .map_err(Failure::NoInput)?,
+            door_for_acts: door_at(socket_for_acts_in(&settings.folder))?,
+            door_for_viewers: door_at(socket_for_viewers_in(&settings.folder))?,
+        })
+    }
+}
+
+impl<E: Engine> Holder<E> {
+    pub fn begin<D: Disk + Send + 'static>(
+        settings: Settings,
+        mut disk: D,
+    ) -> Result<Self, Failure> {
+        let lock = only_holder_in(&settings.folder).inspect_err(|failure| {
+            if let Some(event) = failure.event() {
+                LogFile::at(&settings.log).write(&mut disk, Entry::of_now(event));
+            }
+        })?;
+        Self::begin_alone(settings, (lock, disk))
+    }
+
+    fn begin_alone<D: Disk + Send + 'static>(
+        settings: Settings,
+        held: (File, D),
+    ) -> Result<Self, Failure> {
+        let (lock, disk) = held;
+        let limit_before = OpenFiles::of_this_process();
+        let raised = limit_before.raised_to(MOST_OPEN_FILES).set();
+        let mut shelf = Shelf::in_folder(&settings.folder, disk);
+        let mut found = shelf.read_records();
+        let trust = shelf.read_trust().ok().flatten().unwrap_or_default();
+        let outlived = mem::take(&mut found.records.programs);
+        let tabs = Tabs::after_the_last_holder(found.records.clone());
+        let opening = Opening::of_what_was_found(found, trust);
+        let keeping =
+            Keeping::start(shelf, &settings.log, opening).map_err(Failure::NoThreadForTheDisk)?;
+        let mut log = keeping.log();
+        log.take_the_panics_of_the_program();
+        log.write(Event::HolderStarted {
+            version: VERSION,
+            process: process::id(),
+        });
+        if let Err(cause) = raised {
+            log.write(Event::RequestFailed {
+                result: "open-files-not-raised",
+                error: Some((&cause).into()),
+            });
+        }
+        let outlived_a_kill = end_those_that_outlived_their_holder(outlived, &settings.ps);
+        let ears = Ears::open(&settings).inspect_err(|failure| {
+            if let Some(event) = failure.event() {
+                log.write(event);
+            }
+        })?;
+        let acts = Acts::of_this_computer(
+            (&settings.folder, &settings.log),
+            keeping.as_an_opening().trust,
+            &mut log,
+        );
+        Ok(Self {
+            now: (settings.clock)(),
+            clock: settings.clock,
+            number: ears.number,
+            spoken: settings.spoken,
+            limits: settings.limits,
+            lock,
+            door_for_viewers: ears.door_for_viewers,
+            door_for_acts: ears.door_for_acts,
+            waiting: ears.waiting,
+            signals: ears.signals,
+            input_of_its_life: ears.input_of_its_life,
+            programs: Programs::new(programs::Settings {
+                helper: settings.helper,
+                socket: socket_for_viewers_in(&settings.folder),
+                environment: settings.environment,
+                open_files: limit_before,
+                most_terminals: settings.limits.terminals,
+            }),
+            rooms: Rooms::default(),
+            processes: Processes::beside(outlived_a_kill, settings.ps),
+            tabs,
+            terminals: Terminals::whose_engines_are_numbered_after(
+                ears.number_before_the_first_engine,
+            ),
+            sizes_tried: BTreeMap::new(),
+            handing_on: HandingOn::from_the_folder(&settings.folder, settings.words),
+            keeping,
+            saves: Saves::default(),
+            log,
+            awake: Awake::kept_by(settings.caffeinate),
+            connections: BTreeMap::new(),
+            connections_made: 0,
+            moments: 0,
+            leaving: Vec::new(),
+            acts,
+            channels: Channels::default(),
+            ends_by: None,
+        })
+    }
+}

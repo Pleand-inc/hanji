@@ -1,0 +1,41 @@
+ub[m count: [32mu32[m,
+    [38;5;130mpub[m price: [32mu32[m,[1;1H[?25h[?25l[27m[23m[29m[m[H[2J[1;5H[38;5;130mpub[m count: [32mu32[m,
+    [38;5;130mpub[m price: [32mu32[m,
+}
+
+[38;5;130mimpl[m Eraser {
+    [38;5;130mpub[m [32mconst[m LABEL: [32m&[m[35m'static[m [32mstr[m [38;5;130m=[m [31m"지우개"[m;[8;5H[38;5;130mpub[m [38;5;130mfn[m [36mtotal[m([32m&[m[31mself[m) [38;5;130m->[m [32mu32[m {[9;9H[31mself[m.count.[36msaturating_mul[m([31mself[m.price).[36msaturating_add[m([31m100[m)
+    }[12;5H[38;5;130mpub[m [38;5;130mfn[m [36mline[m([32m&[m[31mself[m) [38;5;130m->[m [32mString[m {[13;9H[35mformat![m([31m"{:>4} x {:<8} = {:>9}"[m, [31mself[m.count, [32mSelf[m[35m::[mLABEL, [31mself[m.[36mtotal[m())
+    }
+}
+
+[35m#[derive([m[32mClone[m[35m, [m[32mCopy[m[35m, [m[32mPartialEq[m[35m, [m[32mEq[m[35m, [m[32mDebug[m[35m)][m
+[38;5;130mpub[m [38;5;130mstruct[m [36mFern[m {
+    [38;5;130mpub[m count: [32mu32[m,
+    [38;5;130mpub[m price: [32mu32[m,
+}
+
+[38;5;130mimpl[m Fern {
+    [38;5;130mpub[m [32mconst[m LABEL: [32m&[m[35m'static[m [32mstr[m [38;5;130m=[m [31m"고사리"[m;[26;5H[38;5;130mpub[m [38;5;130mfn[m [36mtotal[m([32m&[m[31mself[m) [38;5;130m->[m [32mu32[m {[27;9H[31mself[m.count.[36msaturating_mul[m([31mself[m.price).[36msaturating_add[m([31m125[m)
+    }[30;5H[38;5;130mpub[m [38;5;130mfn[m [36mline[m([32m&[m[31mself[m) [38;5;130m->[m [32mString[m {[31;9H[35mformat![m([31m"{:>4} x {:<8} = {:>9}"[m, [31mself[m.count, [32mSelf[m[35m::[mLABEL, [31mself[m.[36mtotal[m())
+    }
+}
+
+[35m#[derive([m[32mClone[m[35m, [m[32mCopy[m[35m, [m[32mPartialEq[m[35m, [m[32mEq[m[35m, [m[32mDebug[m[35m)][m
+[38;5;130mpub[m [38;5;130mstruct[m [36mGuitar[m {
+    [38;5;130mpub[m count: [32mu32[m,
+    [38;5;130mpub[m price: [32mu32[m,
+}[1;5H[?25h[?25l[38;5;130mpub[m [38;5;130mstruct[m [36mCandle[m {[2;9Hcount
+    [38;5;130mpub[m price: [32mu32[m,
+}[5;1H[K[6;1H[38;5;130mimpl[m Candle {[6;15H[K[7;5H[38;5;130mpub[m [32mconst[m LABEL: [32m&[m[35m'static[m [32mstr[m [38;5;130m=[m [31m"양초"[m;[8;5H[K[9;5H[38;5;130mpub[m [38;5;130mfn[m [36mtotal[m([32m&[m[31mself[m) [38;5;130m->[m [32mu32[m {[9;33H[K[10;5H    [31mself[m.count.[36msaturating_mul[m([31mself[m.price).[36msaturating_add[m([31m50[m)
+    }[12;5H[K[13;5H[38;5;130mpub[m [38;5;130mfn[m [36mline[m([32m&[m[31mself[m) [38;5;130m->[m [32mString[m {[13;35H[K[14;5H    [35mformat![m([31m"{:>4} x {:<8} = {:>9}"[m, [31mself[m.count, [32mSelf[m[35m::[mLABEL, [31mself[m.[36mtotal[m())
+    }
+}[17;1H[K[18;1H[35m#[derive([m[32mClone[m[35m, [m[32mCopy[m[35m, [m[32mPartialEq[m[35m, [m[32mEq[m[35m, [m[32mDebug[m[35m)][m
+[38;5;130mpub[m [38;5;130mstruct[m [36mDrum[m {[19;18H[K[20;9Hcount
+    [38;5;130mpub[m price: [32mu32[m,
+}[23;1H[K[24;1H[38;5;130mimpl[m Drum {[24;12H[K[25;5H[38;5;130mpub[m [32mconst[m LABEL: [32m&[m[35m'static[m [32mstr[m [38;5;130m=[m [31m"북"[m;[26;5H[K[27;5H[38;5;130mpub[m [38;5;130mfn[m [36mtotal[m([32m&[m[31mself[m) [38;5;130m->[m [32mu32[m {[27;33H[K[28;5H    [31mself[m.count.[36msaturating_mul[m([31mself[m.price).[36msaturating_add[m([31m75[m)
+    }[30;5H[K[31;5H[38;5;130mpub[m [38;5;130mfn[m [36mline[m([32m&[m[31mself[m) [38;5;130m->[m [32mString[m {[31;35H[K[32;5H    [35mformat![m([31m"{:>4} x {:<8} = {:>9}"[m, [31mself[m.count, [32mSelf[m[35m::[mLABEL, [31mself[m.[36mtotal[m())
+    }
+}[35;1H[K[36;1H[35m#[derive([m[32mClone[m[35m, [m[32mCopy[m[35m, [m[32mPartialEq[m[35m, [m[32mEq[m[35m, [m[32mDebug[m[35m)][m
+[38;5;130mpub[m [38;5;130mstruct[m [36mEraser[m {[38;9Hcount
+    [38;5;130mpub[m price: [32mu32[m,    [?25h[?25l[1;39r[1;1H[19M[1;40r[21;

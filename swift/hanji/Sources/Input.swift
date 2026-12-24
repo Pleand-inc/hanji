@@ -1,0 +1,223 @@
+import AppKit
+
+private let widthForALongComposition: CGFloat = 2000
+
+final class Input: NSTextView {
+  private var talk: Talk?
+  private var settings = KeySettings(everyKeyGoesToTheApp: false, optionIsAlt: true, bound: [])
+  private var sentLetters = 0
+  private var toldComposition = ""
+  private var isVisitedByAKey = false
+  private var isEndingAComposition = false
+  private var isLeftToTheProgram = false
+  private var place = CGRect.zero
+  private let blankBeforeTheText = NSTextContainer().lineFragmentPadding
+
+  func join(_ talk: Talk) {
+    self.talk = talk
+    delegate = self
+    alphaValue = 0
+    drawsBackground = false
+    isRichText = false
+    importsGraphics = false
+    allowsUndo = false
+    textContainerInset = .zero
+    leaveTextAsItIsTyped()
+    unregisterDraggedTypes()
+    setAccessibilityElement(false)
+  }
+
+  private func leaveTextAsItIsTyped() {
+    isAutomaticQuoteSubstitutionEnabled = false
+    isAutomaticDashSubstitutionEnabled = false
+    isAutomaticTextReplacementEnabled = false
+    isAutomaticSpellingCorrectionEnabled = false
+    isAutomaticLinkDetectionEnabled = false
+    isAutomaticDataDetectionEnabled = false
+    isAutomaticTextCompletionEnabled = false
+    isContinuousSpellCheckingEnabled = false
+    isGrammarCheckingEnabled = false
+    smartInsertDeleteEnabled = false
+    inlinePredictionType = .no
+    if #available(macOS 15.0, *) {
+      writingToolsBehavior = .none
+    }
+  }
+
+  func use(_ settings: KeySettings) {
+    self.settings = settings
+  }
+
+  func stand(at place: CGRect, font: NSFont) {
+    self.font = font
+    self.place = place
+    setFrameSize(NSSize(width: widthForALongComposition, height: place.height))
+    moveToThePlace()
+  }
+
+  private func moveToThePlace() {
+    let sent = (string as NSString).substring(to: min(sentLetters, string.utf16.count))
+    let before = sent.isEmpty ? 0 : (sent as NSString).size(withAttributes: typingAttributes).width
+    setFrameOrigin(NSPoint(x: place.minX - before - blankBeforeTheText, y: place.minY))
+    inputContext?.invalidateCharacterCoordinates()
+  }
+
+  override var shouldDrawInsertionPoint: Bool { false }
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    let flags = event.modifierFlags
+    guard
+      talk != nil, event.type == .keyDown, flags.contains(.command) || flags.contains(.control)
+    else {
+      return super.performKeyEquivalent(with: event)
+    }
+    passToTheApp(event)
+    return true
+  }
+
+  override func keyDown(with event: NSEvent) {
+    if settings.everyKeyGoesToTheApp || event.modifierFlags.contains(.control)
+      || settings.bind(KeyFacts(event, .press, text: "")) || isAltWithoutAComposition(event)
+    {
+      passToTheApp(event)
+    } else {
+      visitTheInputMethod(with: event)
+    }
+  }
+
+  override func keyUp(with event: NSEvent) {
+    talk?.tell(.key(KeyFacts(event, .release, text: "")))
+  }
+
+  override func flagsChanged(with event: NSEvent) {
+    talk?.tell(.modifiers(ModifierFacts(code: event.keyCode, flags: event.modifierFlags.told)))
+  }
+
+  private func isAltWithoutAComposition(_ event: NSEvent) -> Bool {
+    settings.optionIsAlt && event.modifierFlags.contains(.option) && !hasMarkedText()
+  }
+
+  private func passToTheApp(_ event: NSEvent) {
+    endTheComposition()
+    talk?.tell(.key(KeyFacts(event, event.isARepeat ? .again : .press, text: "")))
+  }
+
+  private func visitTheInputMethod(with event: NSEvent) {
+    let wasComposing = hasMarkedText()
+    isVisitedByAKey = true
+    isLeftToTheProgram = false
+    super.keyDown(with: event)
+    isVisitedByAKey = false
+    let typed = takeWhatWasTyped()
+    let answer = KeyAnswer(
+      KeyVisit(
+        own: event.characters ?? "", wasComposing: wasComposing,
+        isLeftToTheProgram: isLeftToTheProgram, typed: typed))
+    tell(TypedText(confirmed: answer.text, composition: typed.composition))
+    if let text = answer.keyText {
+      talk?.tell(.key(KeyFacts(event, event.isARepeat ? .again : .press, text: text)))
+    }
+  }
+
+  func endTheComposition() {
+    let text = markedText()
+    guard !text.isEmpty else {
+      return
+    }
+    isEndingAComposition = true
+    inputContext?.discardMarkedText()
+    unmarkText()
+    isEndingAComposition = false
+    empty()
+    tell(TypedText(confirmed: text, composition: ""))
+  }
+
+  private func markedText() -> String {
+    let marked = markedRange()
+    return marked.location == NSNotFound ? "" : (string as NSString).substring(with: marked)
+  }
+
+  private func empty() {
+    string = ""
+    sentLetters = 0
+    moveToThePlace()
+  }
+
+  private func takeWhatWasTyped() -> TypedText {
+    let all = string as NSString
+    let composition = markedText()
+    let end = composition.isEmpty ? all.length : markedRange().location
+    let confirmed =
+      end > sentLetters
+      ? all.substring(with: NSRange(location: sentLetters, length: end - sentLetters)) : ""
+    if composition.isEmpty {
+      empty()
+    } else {
+      sentLetters = end
+      moveToThePlace()
+    }
+    return TypedText(confirmed: confirmed, composition: composition)
+  }
+
+  func tell(_ typed: TypedText) {
+    if !typed.confirmed.isEmpty {
+      talk?.tell(.text(typed.confirmed))
+    }
+    let beginsAnew = !typed.confirmed.isEmpty && !typed.composition.isEmpty
+    if beginsAnew || typed.composition != toldComposition {
+      toldComposition = typed.composition
+      talk?.tell(.composition(typed.composition))
+    }
+  }
+}
+
+extension Input: NSTextViewDelegate {
+  func textDidChange(_ notification: Notification) {
+    if !isVisitedByAKey && !isEndingAComposition {
+      tell(takeWhatWasTyped())
+    }
+  }
+
+  func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+    isLeftToTheProgram = true
+    return true
+  }
+}
+
+extension KeySettings {
+  func bind(_ key: KeyFacts) -> Bool {
+    let flags = NSEvent.ModifierFlags(rawValue: UInt(key.flags))
+    return bound.contains { bound in
+      guard
+        bound.withShift == flags.contains(.shift), bound.withOption == flags.contains(.option)
+      else {
+        return false
+      }
+      return switch bound.key {
+      case .code(let code): code == key.code
+      case .sign(let sign): sign == key.letters.latin
+      }
+    }
+  }
+}
+
+extension KeyLetters {
+  fileprivate var latin: String {
+    let isLatin = !withoutModifiers.isEmpty && withoutModifiers.allSatisfy(\.isASCII)
+    return (isLatin || withCommand.isEmpty ? withoutModifiers : withCommand).lowercased()
+  }
+}
+
+extension KeyFacts {
+  init(_ event: NSEvent, _ phase: KeyPhase, text: String) {
+    self.init(
+      phase: phase, code: event.keyCode, flags: event.modifierFlags.told, text: text,
+      letters: KeyLetters(
+        given: event.characters ?? "",
+        withoutModifiers: event.characters(byApplyingModifiers: []) ?? "",
+        withShift: event.characters(byApplyingModifiers: .shift) ?? "",
+        withCommand: event.characters(byApplyingModifiers: .command) ?? ""))
+  }
+}

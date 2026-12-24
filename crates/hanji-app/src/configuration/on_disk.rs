@@ -1,0 +1,151 @@
+use std::mem;
+use std::path::Path;
+use std::time::{Instant, SystemTime};
+
+use hanji_lisp::NotALanguage;
+
+use crate::configuration::copy::KeptCopy;
+use crate::configuration::folder::Folder;
+use crate::configuration::loading::ReadFiles;
+use crate::configuration::log::ConfigurationLog;
+use crate::configuration::offers;
+use crate::configuration::request::{Effect, Origin};
+use crate::configuration::runtime::{Runtime, Start};
+use crate::configuration::shipped::Shipped;
+use crate::configuration::view::View;
+use crate::configuration::watching::Watching;
+
+#[derive(Debug)]
+pub struct ConfigurationOnDisk {
+    pub runtime: Runtime,
+    folder: Folder,
+    copy: KeptCopy,
+    log: ConfigurationLog,
+    watching: Option<Watching>,
+    failures: Vec<String>,
+}
+
+impl ConfigurationOnDisk {
+    pub fn start(
+        (shipped, view): (Shipped, View),
+        (home, uses_the_default): (&Path, bool),
+        now: Instant,
+    ) -> Result<Self, NotALanguage> {
+        let language = offers::language()?;
+        let folder = Folder::of_the_user(home);
+        let copy = KeptCopy::in_the_home(home);
+        let read_at = SystemTime::now();
+        let user = if uses_the_default {
+            None
+        } else {
+            folder.read(&language)
+        };
+        let asked = asked_in(user.as_ref());
+        let start = if uses_the_default {
+            Start::WithTheDefault
+        } else {
+            let copy = user.as_ref().and_then(|_| copy.read(&language));
+            Start::With { user, copy }
+        };
+        let (watching, failures) = match Watching::start() {
+            Ok(watching) => (Some(watching), Vec::new()),
+            Err(cause) => (None, vec![cause.to_string()]),
+        };
+        let mut started = Self {
+            runtime: Runtime::of((language, shipped), view, start),
+            folder,
+            copy,
+            log: ConfigurationLog::in_the_home(home),
+            watching,
+            failures,
+        };
+        started.follow(&asked, (read_at, now));
+        Ok(started)
+    }
+
+    #[must_use]
+    pub fn watching(&self) -> Option<&Watching> {
+        self.watching.as_ref()
+    }
+
+    pub fn failures(&mut self) -> Vec<String> {
+        mem::take(&mut self.failures)
+    }
+
+    #[must_use]
+    pub fn next_change(&self) -> Option<Instant> {
+        let reading = self
+            .watching
+            .as_ref()
+            .and_then(|held| held.quiet.reads_at());
+        reading.into_iter().chain(self.runtime.next_change()).min()
+    }
+
+    fn follow(&mut self, asked: &[String], times: (SystemTime, Instant)) {
+        if let Some(watching) = &mut self.watching {
+            let failures = watching.follow((&self.folder, asked), times);
+            let texts = failures.iter().map(ToString::to_string);
+            self.failures.extend(texts);
+        }
+    }
+
+    fn read(&mut self, now: Instant) {
+        let read_at = SystemTime::now();
+        let user = self.folder.read(self.runtime.language());
+        let asked = asked_in(user.as_ref());
+        self.runtime.take_the_files(user);
+        self.follow(&asked, (read_at, now));
+    }
+
+    fn is_time_to_read(&mut self, now: Instant) -> bool {
+        let Some(watching) = &mut self.watching else {
+            return false;
+        };
+        if let Err(cause) = watching.take_the_changes(now) {
+            self.failures.push(format!(
+                "the changes of the configuration were not read: {cause}"
+            ));
+        }
+        watching.quiet.is_time_to_read(now)
+    }
+
+    pub fn advance(&mut self, now: Instant) -> Vec<Effect> {
+        if self.is_time_to_read(now) && !self.runtime.is_the_default_chosen() {
+            self.read(now);
+        }
+        self.runtime.advance(now);
+        let mut for_the_window = Vec::new();
+        for effect in self.runtime.effects() {
+            match effect {
+                Effect::Log(text) => {
+                    if let Err(cause) = self.log.write(SystemTime::now(), &text) {
+                        self.failures.push(format!(
+                            "the log of the configuration was not written: {cause}"
+                        ));
+                    }
+                }
+                Effect::ReadTheConfigurationAgain => self.read(now),
+                Effect::CameIntoForce {
+                    origin: Origin::User,
+                    ref files,
+                } => {
+                    if let Err(cause) = self.copy.keep(files) {
+                        self.failures.push(format!(
+                            "the copy of the configuration was not kept: {cause}"
+                        ));
+                    }
+                    for_the_window.push(effect);
+                }
+                Effect::CameIntoForce { .. }
+                | Effect::Ask { .. }
+                | Effect::Do(_)
+                | Effect::Tell(_) => for_the_window.push(effect),
+            }
+        }
+        for_the_window
+    }
+}
+
+fn asked_in(read: Option<&ReadFiles>) -> Vec<String> {
+    read.map_or_default(|read| read.asked.clone())
+}

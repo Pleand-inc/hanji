@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "compilation": {
+    "source_root": "../../src",
+    "crate_root": "numbers.rs",
+    "crate_name": "rules",
+    "edition": "2024",
+    "source_files": [
+      "numbers.rs"
+    ]
+  },
+  "scope": {
+    "kind": "selected_unit",
+    "roots": [
+      "parameter_after",
+      "forward_within",
+      "back_within",
+      "fits",
+      "changed_since"
+    ]
+  },
+  "proof": {
+    "source_root": "../../../..",
+    "sources": [
+      {
+        "module": "Rules",
+        "path": "crates/hanji-engine-rules/proof/shared/Rules.lean",
+        "role": "specification"
+      },
+      {
+        "module": "Spec",
+        "path": "crates/hanji-engine-rules/proof/numbers/Spec.lean",
+        "role": "specification"
+      },
+      {
+        "module": "Bodies",
+        "path": "crates/hanji-engine-rules/proof/shared/Bodies.lean",
+        "role": "proof"
+      },
+      {
+        "module": "Numbers",
+        "path": "crates/hanji-engine-rules/proof/shared/Numbers.lean",
+        "role": "proof"
+      },
+      {
+        "module": "Proof",
+        "path": "crates/hanji-engine-rules/proof/numbers/Proof.lean",
+        "role": "proof"
+      }
+    ]
+  }
+}

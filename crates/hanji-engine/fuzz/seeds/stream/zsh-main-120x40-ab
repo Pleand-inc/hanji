@@ -1,0 +1,145 @@
+ Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Fern {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Fern {
+    pub const LABEL: &'static str = "고사리";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(125)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Guitar {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Guitar {
+    pub const LABEL: &'static str = "기타";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(150)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Hammer {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Hammer {
+    pub const LABEL: &'static str = "망치";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(175)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Inkwell {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Inkwell {
+    pub const LABEL: &'static str = "잉크병";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(200)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Jar {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Jar {
+    pub const LABEL: &'static str = "항아리";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(225)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Kettle {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Kettle {
+    pub const LABEL: &'static str = "주전자";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(250)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Lantern {
+    pub count: u32,
+    pub price: u32,
+}
+
+impl Lantern {
+    pub const LABEL: &'static str = "등불";
+
+    pub fn total(&self) -> u32 {
+        self.count.saturating_mul(self.price).saturating_add(275)
+    }
+
+    pub fn line(&self) -> String {
+        format!("{:>4} x {:<8} = {:>9}", self.count, Self::LABEL, self.total())
+    }
+}
+[1m[7m%[27m[1m[0m                                                                                                                        [0m[27m[24m[J% [K[?2004hggrep --color=always -n price example.rs[?2004l
+4:    pub [01;31m[Kprice[m[K: u32,
+11:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(0)
+22:    pub [01;31m[Kprice[m[K: u32,
+29:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(25)
+40:    pub [01;31m[Kprice[m[K: u32,
+47:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(50)
+58:    pub [01;31m[Kprice[m[K: u32,
+65:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(75)
+76:    pub [01;31m[Kprice[m[K: u32,
+83:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(100)
+94:    pub [01;31m[Kprice[m[K: u32,
+101:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(125)
+112:    pub [01;31m[Kprice[m[K: u32,
+119:        self.count.saturating_mul(self.[01;31m[Kprice[m[K).saturating_add(150)
+130:    pub 

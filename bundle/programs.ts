@@ -1,0 +1,23 @@
+export const PROGRAM_OF_THE_WINDOW = "hanji";
+
+export const PROGRAM_OF_THE_ENCLAVE = "hanji-enclave";
+
+export const PROGRAMS = [
+  PROGRAM_OF_THE_WINDOW,
+  "hanji-app",
+  "hanji-holder",
+  PROGRAM_OF_THE_ENCLAVE,
+] as const;
+
+export type Program = (typeof PROGRAMS)[number];
+
+export const OLDEST_MACOS = "14.0";
+
+export const IDENTIFIER = "kr.co.salesmaker.hanji";
+
+export function identifierOf(program: Program) {
+  if (program === PROGRAM_OF_THE_WINDOW) {
+    return IDENTIFIER;
+  }
+  return `${IDENTIFIER}.${program.replace("hanji-", "")}` as const;
+}

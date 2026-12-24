@@ -1,0 +1,218 @@
+#![cfg(test)]
+
+use hanji_app::pipe::elements::ElementKind;
+use hanji_app::pipe::order::Order;
+use hanji_app::pipe::picture::Item;
+use hanji_app::pipe::shape::{Area, Point};
+use hanji_app::pipe::told::{Key, Modifier};
+use hanji_protocol::answer::Refusal;
+use hanji_protocol::numbers::TabNumber;
+use hanji_protocol::screen::Modes;
+use hanji_protocol::tabs::{Tab, TabChange};
+
+use crate::holder_of_a_test::HolderOfATest;
+use crate::names::field;
+use crate::pressed_keys::{ESCAPE, UP, command, letter, letter_key, named, with};
+use crate::typing::{NO_CHANGE, changes};
+use crate::world::{World, no_modes, tab, tabs, with_a_drawer};
+
+const DOWN: u16 = 0x7D;
+const LEFT_BRACKET: u16 = 33;
+const RIGHT_BRACKET: u16 = 30;
+const DIGITS: [(u16, &str); 9] = [
+    (18, "1"),
+    (19, "2"),
+    (20, "3"),
+    (21, "4"),
+    (23, "5"),
+    (22, "6"),
+    (26, "7"),
+    (28, "8"),
+    (25, "9"),
+];
+const EVERY_FLAG_OF_THE_KITTY_PROTOCOL: u8 = 31;
+
+fn rows(world: &World) -> Vec<(&str, Area)> {
+    let elements = world.elements().iter();
+    elements
+        .filter(|held| matches!(held.kind, ElementKind::EntryOfAList { .. }))
+        .map(|held| (held.label.as_str(), held.area))
+        .collect()
+}
+
+fn area_of_the_row(world: &World, label: &str) -> Area {
+    let mut rows = rows(world).into_iter();
+    rows.find(|(held, _)| *held == label).unwrap().1
+}
+
+pub fn middle_of_the_row(world: &World, label: &str) -> Point {
+    let row = area_of_the_row(world, label);
+    Point {
+        x: row.x + row.width / 2.0,
+        y: row.y + row.height / 2.0,
+    }
+}
+
+fn rows_of_the_list(world: &World) -> Vec<&str> {
+    rows(world).into_iter().map(|(label, _)| label).collect()
+}
+
+fn texts_in_the_row(world: &World, label: &str) -> Vec<String> {
+    let row = area_of_the_row(world, label);
+    let picture = world.orders.iter().rev().find_map(|order| {
+        if let Order::Draw { picture, .. } = order {
+            Some(picture)
+        } else {
+            None
+        }
+    });
+    let items = picture.unwrap().items.iter();
+    items
+        .filter_map(|item| {
+            if let Item::Label { area, text, .. } = item {
+                let corner = Point {
+                    x: area.x,
+                    y: area.y,
+                };
+                (row.holds(corner) && !text.is_empty()).then(|| text.clone())
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+fn with_command_and_shift(key: Key) -> Key {
+    with(key, &[Modifier::Command, Modifier::Shift])
+}
+
+fn keys_of_the_table() -> Vec<Key> {
+    let of_the_places = DIGITS.map(|(code, digit)| {
+        let key = letter_key(code, (digit, digit));
+        with(key, &[Modifier::Command])
+    });
+    let with_shift = [
+        letter_key(LEFT_BRACKET, ("[", "[")),
+        letter_key(RIGHT_BRACKET, ("]", "]")),
+        named(UP),
+        named(DOWN),
+        letter("r"),
+        letter("j"),
+    ];
+    ["t", "j", "w"]
+        .map(command)
+        .into_iter()
+        .chain(of_the_places)
+        .chain(with_shift.map(with_command_and_shift))
+        .collect()
+}
+
+fn asks_for_every_key() -> Modes {
+    Modes {
+        keyboard_flags: EVERY_FLAG_OF_THE_KITTY_PROTOCOL,
+        ..no_modes()
+    }
+}
+
+fn refuses_what_was_asked(world: &mut World) {
+    if !changes(world).is_empty() {
+        world.holder.refuse_the_last(Refusal::TooManyTabs);
+        world.settle();
+    }
+}
+
+fn press_and_leave_what_it_began(world: &mut World, key: Key) {
+    world.press_and_let_go(key);
+    refuses_what_was_asked(world);
+    if field(world).is_some() {
+        world.press_and_let_go(named(ESCAPE));
+    }
+}
+
+fn input_of_both(world: &World) -> [Vec<u8>; 2] {
+    [10, 11].map(|terminal| world.holder.typed_into(terminal))
+}
+
+#[test]
+fn the_key_for_the_keyboard_moves_it_and_leaves_the_drawer_open() {
+    let mut world = World::as_shipped(HolderOfATest::with(vec![with_a_drawer(tab(1))]));
+    let in_the_drawer = world.in_the_drawer(1, 1);
+    world.click(1, (in_the_drawer, &[]));
+    world.forget();
+    world.type_text("a");
+    assert_eq!(world.typed(11), "a");
+    for (terminal, letter_after_the_key) in [(10, "b"), (11, "c")] {
+        world.press_and_let_go(with_command_and_shift(letter("j")));
+        assert_eq!(changes(&world), NO_CHANGE);
+        assert_eq!(world.session.app.scene.terminals.len(), 2);
+        world.type_text(letter_after_the_key);
+        assert_eq!(world.typed(terminal), letter_after_the_key);
+    }
+}
+
+#[test]
+fn a_tab_that_a_key_moves_goes_on_being_shown() {
+    for (key, place_from_1, order) in [(named(UP), 1, [2, 1, 3]), (named(DOWN), 3, [1, 3, 2])] {
+        let mut world = World::as_shipped(HolderOfATest::with(tabs(3)));
+        world.press_and_let_go(command("2"));
+        world.forget();
+        world.press_and_let_go(with_command_and_shift(key));
+        let tab_number = TabNumber(2);
+        let moves = TabChange::Move {
+            tab: tab_number,
+            place_from_1,
+        };
+        assert_eq!(changes(&world), [&moves]);
+        world.tell_the_tabs(order.map(tab).into());
+        world.holder.accept_the_last();
+        world.settle();
+        assert_eq!(world.session.shown_tab(), Some(tab_number));
+        assert_eq!(
+            rows_of_the_list(&world),
+            order.map(|number| format!("탭 {number}"))
+        );
+    }
+}
+
+#[test]
+fn no_key_of_the_table_reaches_a_program_that_asks_for_every_key() {
+    let open = with_a_drawer(tab(1));
+    let closed = Tab {
+        drawer_is_open: false,
+        ..open.clone()
+    };
+    for shown in [closed, open] {
+        let mut world = World::as_shipped(HolderOfATest::with(vec![shown]));
+        for terminal in [10, 11] {
+            world.use_modes(terminal, asks_for_every_key());
+        }
+        let once_from_each_terminal = [keys_of_the_table(), keys_of_the_table()].concat();
+        for key in once_from_each_terminal {
+            world.forget_the_messages();
+            press_and_leave_what_it_began(&mut world, key.clone());
+            assert_eq!(input_of_both(&world), [b"", b""], "{key:?}");
+        }
+        world.type_text("a");
+        assert_ne!(input_of_both(&world), [b"", b""]);
+    }
+}
+
+#[test]
+fn a_row_without_a_report_shows_its_name_alone_whatever_the_agent_asks_on_its_screen() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(1)));
+    world.show(10, &["Do you want to proceed?"]);
+    assert_eq!(world.rows_shown(0)[0], "Do you want to proceed?");
+    assert_eq!(rows_of_the_list(&world), ["탭 1"]);
+    assert_eq!(texts_in_the_row(&world, "탭 1"), ["탭 1"]);
+}
+
+#[test]
+fn a_click_on_the_third_row_shows_its_tab_and_gives_it_the_keyboard() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(3)));
+    assert_eq!(world.shown_tab(), Some(1));
+    let third = middle_of_the_row(&world, "탭 3");
+    world.click(1, (third, &[]));
+    world.type_text("y");
+    assert_eq!(world.shown_tab(), Some(3));
+    assert_eq!(world.typed(30), "y");
+}

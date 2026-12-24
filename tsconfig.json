@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "nodenext",
+    "types": ["node"],
+    "strict": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": ["commitlint.config.ts", "crates/**/*.ts", "swift/**/*.ts"],
+  "exclude": ["**/node_modules", "**/target", "**/.build"]
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hanji-relay",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "logpush": false,
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false, "persist": false },
+    "traces": { "enabled": false, "persist": false }
+  },
+  "vars": { "LISTED_GROUPS": [] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "GROUPS", "class_name": "Group" },
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "ENTRANCES", "class_name": "Entrance" }
+    ]
+  },
+  "exports": {
+    "Group": { "type": "durable-object", "storage": "sqlite" },
+    "Room": { "type": "durable-object", "storage": "sqlite" },
+    "Entrance": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

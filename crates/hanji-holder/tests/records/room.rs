@@ -1,0 +1,44 @@
+#![cfg(test)]
+
+use std::fs;
+use std::io::ErrorKind;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::process;
+
+pub struct Room(PathBuf);
+
+impl Room {
+    pub fn for_the_test(name: &str) -> Self {
+        let path = std::env::temp_dir().join(format!("hanji-{}-{name}", process::id()));
+        if let Err(cause) = fs::remove_dir_all(&path) {
+            assert_eq!(cause.kind(), ErrorKind::NotFound);
+        }
+        fs::create_dir_all(&path).unwrap();
+        Self(path)
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+
+    pub fn at(&self, name: &str) -> PathBuf {
+        self.0.join(name)
+    }
+}
+
+impl Drop for Room {
+    fn drop(&mut self) {
+        if let Err(cause) = fs::remove_dir_all(&self.0) {
+            eprintln!("{} was left: {cause}", self.0.display());
+        }
+    }
+}
+
+pub fn mode_of(path: &Path) -> u32 {
+    fs::symlink_metadata(path).unwrap().permissions().mode() & 0o7777
+}
+
+pub fn set_mode(path: &Path, mode: u32) {
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+}

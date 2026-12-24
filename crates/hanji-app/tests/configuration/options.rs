@@ -1,0 +1,369 @@
+#![cfg(test)]
+
+use hanji_app::configuration::color::color_in;
+use hanji_app::configuration::layers::Layers;
+use hanji_app::configuration::options::{OptionKey, StartAgents};
+use hanji_app::configuration::request::TabRequest;
+use hanji_app::drawing::colors::{Colors, Rgb};
+use hanji_app::drawing::screen::CursorShape;
+use hanji_app::pipe::shape::Color;
+use hanji_app::pipe::told::Appearance;
+use hanji_lisp::Kind;
+use hanji_protocol::tabs::Command;
+
+use crate::world::{World, claude, failure_of, fault_of, node_of, text, works};
+
+fn command(words: &[&str]) -> Command {
+    Command {
+        program: words[0].to_owned(),
+        arguments: words[1..].iter().map(|word| (*word).to_owned()).collect(),
+    }
+}
+
+fn shipped(words: &[String]) -> Command {
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    command(&words)
+}
+
+fn new_tab_with(options: &str) -> TabRequest {
+    let mut world = World::with(&format!("(set-options! {options})"));
+    world.run("new-tab");
+    world.requests().remove(0)
+}
+
+fn layers_with(options: &str) -> Box<Layers> {
+    works(&format!("(set-options! {options})")).layers
+}
+
+fn colors_with(options: &str, appearance: Appearance) -> Colors {
+    let description = layers_with(options).options.description();
+    *description.appearances.of(appearance)
+}
+
+#[test]
+fn a_new_tab_has_the_folder_and_the_command_of_the_options() {
+    assert_eq!(
+        new_tab_with(":new-tab-folder \"~/work\" :new-tab-command '(\"claude\")"),
+        TabRequest::Open {
+            folder: "~/work".to_owned(),
+            start: command(&["claude"]),
+            resume: None,
+        }
+    );
+}
+
+#[test]
+fn the_commands_for_claude_code_are_set_by_their_names() {
+    let request = new_tab_with(
+        ":new-tab-command (claude-command) :new-tab-resume-command (claude-resume-command)",
+    );
+
+    assert_eq!(
+        request,
+        TabRequest::Open {
+            folder: "~/".to_owned(),
+            start: shipped(&claude().start),
+            resume: Some(shipped(&claude().resume)),
+        }
+    );
+}
+
+#[test]
+fn a_property_that_does_not_exist_fails_at_its_name() {
+    let failure = failure_of("(set-options! :font-sise 14)");
+
+    assert_eq!((failure.place.line, failure.place.column), (1, 15));
+}
+
+#[test]
+fn a_word_that_is_not_among_those_of_the_option_fails_with_them() {
+    let failure = failure_of("(set-options! :start-agents #t)");
+
+    assert_eq!((failure.place.line, failure.place.column), (1, 29));
+    for word in [":when-shown", ":at-once"] {
+        assert!(failure.expected.contains(word), "{failure}");
+    }
+}
+
+#[test]
+fn a_command_that_is_one_string_is_shown_as_a_list() {
+    let failure = failure_of("(set-options! :new-tab-command \"claude --resume\")");
+
+    assert!(failure.expected.contains("a list of strings"), "{failure}");
+    assert!(
+        failure.expected.contains("'(\"claude\" \"--resume\")"),
+        "{failure}"
+    );
+}
+
+#[test]
+fn a_command_takes_as_many_arguments_as_the_holder_takes() {
+    let with_arguments = |count: usize| format!("'(\"claude\" {})", "\"a\" ".repeat(count));
+    for option in [":new-tab-command", ":new-tab-resume-command"] {
+        let options = layers_with(&format!("{option} {}", with_arguments(1_024))).options;
+        let resumes = options.new_tab_resume_command.and_then(|it| it.command());
+        let taken = resumes.or(options.new_tab_command).unwrap();
+        assert_eq!(taken.arguments.len(), 1_024);
+
+        let failure = failure_of(&format!(
+            "(set-options! {option} {})",
+            with_arguments(1_025)
+        ));
+
+        assert_eq!(failure.kind, Kind::Value);
+        assert!(
+            failure.expected.contains("at most 1,024 arguments"),
+            "{failure}"
+        );
+        let after_the_name = 16 + option.len();
+        assert_eq!(
+            failure.place.column,
+            u32::try_from(after_the_name).unwrap(),
+            "{option}"
+        );
+    }
+}
+
+#[test]
+fn a_tab_with_more_arguments_than_the_holder_takes_is_not_asked_for() {
+    let too_many = "\"a\" ".repeat(1_025);
+    let mut world =
+        World::with_the_command(&format!("(open-tab :command '(\"claude\" {too_many}))"));
+
+    world.run("go");
+
+    assert_eq!(world.requests(), []);
+    assert!(world.failure().contains("at most 1,024 arguments"));
+}
+
+#[test]
+fn each_other_option_refuses_a_value_that_it_does_not_take() {
+    let palette = "\"#000000\" ".repeat(15);
+    let colors = format!(":dark-colors (table :palette (list {palette}))");
+    let cases = [
+        (":new-tab-folder \"work\"", "`~/`"),
+        (":new-tab-resume-command \"claude\"", "a list of strings"),
+        (":font-families \"Menlo\"", "a list of strings"),
+        (":font-size 5", "6 to 72"),
+        (":light-colors (table :text \"#000000\")", ":foreground"),
+        (colors.as_str(), "a list of 16 colours"),
+        (":opacity 0.1", "0.2 to 1"),
+        (":cursor-shape :box", ":underline"),
+        (":cursor-blink 1", "#t or #f"),
+        (":copy-on-select 1", "#t or #f"),
+        (":option-key :meta", ":characters"),
+    ];
+    for (option, expected) in cases {
+        let failure = failure_of(&format!("(set-options! {option})"));
+
+        assert!(failure.expected.contains(expected), "{option}: {failure}");
+        let after_the_name = 16 + option.find(' ').unwrap();
+        assert_eq!(
+            failure.place.column,
+            u32::try_from(after_the_name).unwrap(),
+            "{option}"
+        );
+    }
+}
+
+#[test]
+fn a_new_tab_has_an_absolute_folder_and_the_resume_command_of_the_user() {
+    let of_codex = ":new-tab-folder \"/usr/share\" :new-tab-command '(\"codex\")";
+    let request = |resume: Option<Command>| TabRequest::Open {
+        folder: "/usr/share".to_owned(),
+        start: command(&["codex"]),
+        resume,
+    };
+
+    assert_eq!(
+        new_tab_with(&format!(
+            "{of_codex} :new-tab-resume-command '(\"codex\" \"resume\" \"{{session}}\")"
+        )),
+        request(Some(command(&["codex", "resume", "{session}"])))
+    );
+    assert_eq!(
+        new_tab_with(&format!("{of_codex} :new-tab-resume-command #f")),
+        request(None)
+    );
+}
+
+#[test]
+fn the_time_when_the_agents_start_is_an_option() {
+    for (word, expected) in [
+        (":when-shown", StartAgents::WhenShown),
+        (":at-once", StartAgents::AtOnce),
+    ] {
+        let layers = layers_with(&format!(":start-agents {word}"));
+
+        assert_eq!(layers.options.start_agents, Some(expected));
+    }
+}
+
+#[test]
+fn the_look_of_the_terminals_is_that_of_the_options() {
+    let palette = "\"#0a0b0c\" ".repeat(16);
+    let description = layers_with(&format!(
+        ":font-families '(\"Hack\" \"Menlo\") :font-size 16 :opacity 0.8
+         :light-colors (table :foreground \"#010101\" :background \"#020202\" :cursor \"#030303\"
+                              :selection \"#040404\" :palette (list {palette}))"
+    ))
+    .options
+    .description();
+
+    assert_eq!(description.fonts.families, ["Hack", "Menlo"]);
+    assert_eq!(description.fonts.size, Some(16.0));
+    assert_eq!(description.appearances.opacity.to_string(), "0.8");
+    assert_eq!(
+        description.appearances.light,
+        Colors {
+            text: Rgb::new(1, 1, 1),
+            background: Rgb::new(2, 2, 2),
+            cursor: Rgb::new(3, 3, 3),
+            selection: Rgb::new(4, 4, 4),
+            named: [Rgb::new(10, 11, 12); 16],
+        }
+    );
+}
+
+#[test]
+fn the_cursor_the_copy_and_the_option_key_are_set() {
+    let options = layers_with(
+        ":cursor-shape :bar :cursor-blink #t :copy-on-select #f :option-key :characters",
+    )
+    .options;
+
+    let cursor = options.description().cursor;
+    assert_eq!((cursor.shape, cursor.blinks), (CursorShape::Bar, true));
+    assert_eq!(options.copies_on_select, Some(false));
+    assert_eq!(options.option_key, Some(OptionKey::Characters));
+}
+
+#[test]
+fn the_cursor_the_copy_and_the_option_key_take_their_other_values() {
+    for (word, shape) in [
+        (":block", CursorShape::Block),
+        (":underline", CursorShape::Underline),
+    ] {
+        let options = layers_with(&format!(
+            ":cursor-shape {word} :cursor-blink #f :copy-on-select #t :option-key :alt"
+        ))
+        .options;
+
+        let cursor = options.description().cursor;
+        assert_eq!((cursor.shape, cursor.blinks), (shape, false));
+        assert_eq!(options.copies_on_select, Some(true));
+        assert_eq!(options.option_key, Some(OptionKey::Alt));
+    }
+}
+
+#[test]
+fn a_start_command_of_the_user_alone_has_no_resume_command() {
+    assert_eq!(
+        new_tab_with(":new-tab-command '(\"codex\")"),
+        TabRequest::Open {
+            folder: "~/".to_owned(),
+            start: command(&["codex"]),
+            resume: None,
+        }
+    );
+}
+
+const BOTH: &str = ":light-colors (table :background \"#aaaaaa\")
+                    :dark-colors (table :background \"#222222\")";
+
+#[test]
+fn each_appearance_has_its_own_colours() {
+    let light = colors_with(BOTH, Appearance::Light);
+    let dark = colors_with(BOTH, Appearance::Dark);
+
+    assert_eq!(light.background, Rgb::new(0xAA, 0xAA, 0xAA));
+    assert_eq!(dark.background, Rgb::new(0x22, 0x22, 0x22));
+}
+
+#[test]
+fn a_table_that_is_left_out_keeps_the_default_colours() {
+    let dark_alone = ":dark-colors (table :background \"#222222\")";
+
+    assert_eq!(
+        colors_with(dark_alone, Appearance::Light),
+        colors_with("", Appearance::Light)
+    );
+}
+
+#[test]
+fn an_entry_that_is_left_out_keeps_the_default_colour() {
+    let default = colors_with("", Appearance::Dark);
+
+    assert_eq!(default.text, Rgb::new(0xEE, 0xEE, 0xEE));
+    assert_eq!(
+        colors_with(BOTH, Appearance::Dark),
+        Colors {
+            background: Rgb::new(0x22, 0x22, 0x22),
+            ..default
+        }
+    );
+}
+
+fn assert_gives_the_forms(failure: &hanji_lisp::Failure) {
+    for form in ["#rrggbb", "#rrggbbaa"] {
+        assert!(failure.expected.contains(form), "{failure}");
+    }
+}
+
+#[test]
+fn a_colour_that_is_none_fails_with_the_two_forms() {
+    let failure = failure_of("(set-options! :dark-colors (table :background \"dark\"))");
+
+    assert_gives_the_forms(&failure);
+    assert_eq!((failure.place.line, failure.place.column), (1, 47));
+}
+
+#[test]
+fn a_colour_of_a_palette_that_is_none_fails_at_its_value() {
+    let others = "\"#0a0b0c\" ".repeat(14);
+    let options = format!(
+        "(set-options! :light-colors (table :cursor \"#030303\"
+  :palette (list \"#0a0b0c\"
+    \"dark\" {others})))"
+    );
+
+    let failure = failure_of(&options);
+
+    assert_gives_the_forms(&failure);
+    assert_eq!((failure.place.line, failure.place.column), (3, 5));
+}
+
+#[test]
+fn a_colour_of_a_node_that_is_none_fails_with_the_two_forms() {
+    for written in ["#33669", "#33669g"] {
+        let failure = fault_of(&format!("\n(row :background \"{written}\")"));
+
+        assert_gives_the_forms(&failure);
+        assert_eq!((failure.place.line, failure.place.column), (2, 18));
+    }
+}
+
+#[test]
+fn a_colour_of_a_terminal_that_is_not_opaque_names_the_opacity() {
+    let failure = failure_of("(set-options! :dark-colors (table :background \"#00000080\"))");
+
+    assert_eq!(failure.kind, Kind::Value);
+    assert_eq!((failure.place.line, failure.place.column), (1, 47));
+    assert!(failure.to_string().contains("`:opacity`"), "{failure}");
+}
+
+#[test]
+fn both_forms_of_a_colour_are_drawn() {
+    for (written, alpha) in [("#336699", 0xFF), ("#33669980", 0x80)] {
+        let color = Color {
+            red: 0x33,
+            green: 0x66,
+            blue: 0x99,
+            alpha,
+        };
+
+        assert_eq!(color_in(&text(written)).unwrap(), color);
+        let node = node_of(&format!("(row :background \"{written}\")"));
+        assert_eq!(node.style.background, Some(color));
+    }
+}

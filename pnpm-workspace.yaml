@@ -1,5 +1,8 @@
 packages:
+  - bundle
   - code-checks
+  - relay
 allowBuilds:
   esbuild: false
   protobufjs: false
+  workerd: false

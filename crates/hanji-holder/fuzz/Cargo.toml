@@ -1,0 +1,31 @@
+[package]
+name = "hanji-holder-fuzz"
+description = "Fuzz targets of what the relay, a viewer and the app say"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+cap = "0.1.2"
+hanji-holder = { path = ".." }
+hanji-protocol = { path = "../../hanji-protocol" }
+libfuzzer-sys = "0.4.13"
+
+[[bin]]
+name = "messages"
+path = "fuzz_targets/messages.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "relay"
+path = "fuzz_targets/relay.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

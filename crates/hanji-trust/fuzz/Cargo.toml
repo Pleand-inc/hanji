@@ -1,0 +1,29 @@
+[package]
+name = "hanji-trust-fuzz"
+description = "Fuzz targets of what comes from other devices"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+hanji-trust = { path = ".." }
+libfuzzer-sys = "0.4.13"
+
+[[bin]]
+name = "card"
+path = "fuzz_targets/card.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "statement"
+path = "fuzz_targets/statement.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

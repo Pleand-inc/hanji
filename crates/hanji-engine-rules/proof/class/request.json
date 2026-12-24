@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "compilation": {
+    "source_root": "../../src",
+    "crate_root": "parser.rs",
+    "crate_name": "rules",
+    "edition": "2024",
+    "source_files": [
+      "parser.rs"
+    ]
+  },
+  "scope": {
+    "kind": "selected_unit",
+    "roots": [
+      "class_of"
+    ]
+  },
+  "proof": {
+    "source_root": "../../../..",
+    "sources": [
+      {
+        "module": "Rules",
+        "path": "crates/hanji-engine-rules/proof/shared/Rules.lean",
+        "role": "specification"
+      },
+      {
+        "module": "RulesInV2",
+        "path": "crates/hanji-engine-rules/proof/shared/RulesInV2.lean",
+        "role": "specification"
+      },
+      {
+        "module": "Spec",
+        "path": "crates/hanji-engine-rules/proof/class/Spec.lean",
+        "role": "specification"
+      },
+      {
+        "module": "Bodies",
+        "path": "crates/hanji-engine-rules/proof/shared/Bodies.lean",
+        "role": "proof"
+      },
+      {
+        "module": "Cases",
+        "path": "crates/hanji-engine-rules/proof/shared/Cases.lean",
+        "role": "proof"
+      },
+      {
+        "module": "CasesInV2",
+        "path": "crates/hanji-engine-rules/proof/shared/CasesInV2.lean",
+        "role": "proof"
+      },
+      {
+        "module": "Proof",
+        "path": "crates/hanji-engine-rules/proof/class/Proof.lean",
+        "role": "proof"
+      }
+    ]
+  }
+}

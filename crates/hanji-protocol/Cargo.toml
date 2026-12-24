@@ -1,0 +1,13 @@
+[package]
+name = "hanji-protocol"
+description = "The messages that the holder and a viewer, and the holder and the app, send each other, as bytes and as types"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+postcard = { version = "1.2.0", default-features = false, features = ["alloc"] }
+serde = { version = "1.0.230", features = ["derive"] }
+
+[dev-dependencies]
+cap = "0.1.2"

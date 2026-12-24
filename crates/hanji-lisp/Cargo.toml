@@ -1,0 +1,12 @@
+[package]
+name = "hanji-lisp"
+description = "Reads, checks, evaluates and formats the Lisp of a configuration within the limits of an evaluation"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+hanji-lisp-rules = { path = "../hanji-lisp-rules" }
+
+[dev-dependencies]
+cap = { version = "0.1.2", features = ["stats"] }
