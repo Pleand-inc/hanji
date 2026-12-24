@@ -1,9 +1,13 @@
 use crate::reader::LIMIT_OF_A_STRING;
 use crate::refusal::Refusal;
-use crate::state::{PartOfTheState, StateWriter, line_of_at_most};
+use crate::state::{PartOfTheState, StateWriter, demand, line_of_at_most};
 
 const START_OF_AN_ADDRESS: &[u8] = b"file://";
+const START_OF_A_PATH: char = '/';
 const MOST_BYTES_OF_A_PATH: usize = 1_024;
+const SHORTEST_SEQUENCE_AROUND_A_HOST_AND_A_PATH: &[u8] = b"\x1B]7;file://\x07";
+const MOST_BYTES_OF_A_HOST_AND_A_PATH: usize =
+    LIMIT_OF_A_STRING - SHORTEST_SEQUENCE_AROUND_A_HOST_AND_A_PATH.len();
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Directory {
@@ -30,10 +34,11 @@ impl PartOfTheState for Directory {
     }
 
     fn read_from(state: &mut &[u8]) -> Result<Self, Refusal> {
-        Ok(Self {
-            host: line_of_at_most(state, LIMIT_OF_A_STRING)?,
-            path: line_of_at_most(state, MOST_BYTES_OF_A_PATH)?,
-        })
+        let host = line_of_at_most(state, MOST_BYTES_OF_A_HOST_AND_A_PATH)?;
+        let path = line_of_at_most(state, MOST_BYTES_OF_A_PATH)?;
+        demand(host.len() + path.len() <= MOST_BYTES_OF_A_HOST_AND_A_PATH)?;
+        demand(path.starts_with(START_OF_A_PATH))?;
+        Ok(Self { host, path })
     }
 }
 

@@ -222,6 +222,14 @@ impl StatusRecords {
                 .iter()
                 .any(|other| other.is_named(&record.report.id))
     }
+
+    fn has_the_right_app(&self, record: &StatusRecord) -> bool {
+        if record.app_is_from_above {
+            record.report.app == self.app_from_above(&record.report.id)
+        } else {
+            record.report.app.is_some()
+        }
+    }
 }
 
 impl PartOfTheState for StatusRecord {
@@ -265,6 +273,12 @@ impl PartOfTheState for StatusRecords {
             demand(records.takes_back(&record))?;
             records.in_the_order_of_their_last_report.push(record);
         }
+        demand(
+            records
+                .all()
+                .iter()
+                .all(|record| records.has_the_right_app(record)),
+        )?;
         Ok(records)
     }
 }

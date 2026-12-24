@@ -16,10 +16,9 @@ impl PartOfTheState for Link {
     fn read_from(state: &mut &[u8]) -> Result<Self, Refusal> {
         let id = bytes_of_at_most(state, MOST_BYTES_OF_AN_ID)?;
         demand(!holds_a_control_character(&id))?;
-        Ok(Self {
-            id,
-            address: line_of_at_most(state, MOST_BYTES_OF_AN_ADDRESS)?,
-        })
+        let address = line_of_at_most(state, MOST_BYTES_OF_AN_ADDRESS)?;
+        demand(!address.is_empty())?;
+        Ok(Self { id, address })
     }
 }
 

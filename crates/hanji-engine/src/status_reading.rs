@@ -78,6 +78,22 @@ pub fn request_in(text: &[u8]) -> Result<Request, Refusal> {
     }
 }
 
+impl Status {
+    fn may_have_a_kind(self) -> bool {
+        match self {
+            Self::Idle | Self::Working | Self::Done | Self::Error => false,
+            Self::Blocked => true,
+        }
+    }
+
+    fn may_have_a_progress(self) -> bool {
+        match self {
+            Self::Idle | Self::Done | Self::Error => false,
+            Self::Working | Self::Blocked => true,
+        }
+    }
+}
+
 impl Pairs {
     fn take(&mut self, key: &[u8], value: &[u8]) -> Result<(), Refusal> {
         if key.len() > MOST_BYTES_OF_A_KEY {
@@ -102,16 +118,11 @@ impl Pairs {
     }
 
     fn report(self, status: Status) -> Report {
-        let (may_be_blocked_on, may_have_a_progress) = match status {
-            Status::Idle | Status::Done | Status::Error => (false, false),
-            Status::Working => (false, true),
-            Status::Blocked => (true, true),
-        };
         Report {
             id: self.id,
             status,
-            blocked_on: self.blocked_on.filter(|_| may_be_blocked_on),
-            progress: self.progress.filter(|_| may_have_a_progress),
+            blocked_on: self.blocked_on.filter(|_| status.may_have_a_kind()),
+            progress: self.progress.filter(|_| status.may_have_a_progress()),
             app: self.app,
             title: self.title,
             message: self.message,
@@ -172,6 +183,8 @@ impl PartOfTheState for Report {
         };
         demand(report.id.is_empty() || is_an_id(report.id.as_bytes()))?;
         demand(report.progress.is_none_or(|part| part <= WHOLE_PROGRESS))?;
+        demand(report.blocked_on.is_none() || report.status.may_have_a_kind())?;
+        demand(report.progress.is_none() || report.status.may_have_a_progress())?;
         Ok(report)
     }
 }

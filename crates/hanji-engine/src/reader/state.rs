@@ -92,10 +92,12 @@ impl Reader {
             usize::try_from(u64::read_from(state)?).unwrap_or(usize::MAX);
         self.string = bytes_of_at_most(state, LIMIT_OF_A_CLIPBOARD)?;
         self.string_is_whole = true;
+        let bytes_with_the_opening = self.string.len() + BYTES_THAT_OPEN_A_STRING;
         demand(
             self.is_inside_a_string()
-                && self.string.len() <= self.limit_of_the_open_string()
-                && self.string.len() + BYTES_THAT_OPEN_A_STRING <= self.bytes_since_a_string_began,
+                && bytes_with_the_opening <= self.limit_of_the_open_string()
+                && bytes_with_the_opening <= self.bytes_since_a_string_began
+                && !self.string.iter().any(u8::is_ascii_control),
         )
     }
 }

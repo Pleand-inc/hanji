@@ -73,6 +73,7 @@ impl Terminal {
 
     fn keeps_its_rules(&self) -> bool {
         self.size.holds(self.cursor)
+            && (self.modes.wraps || self.cursor.stand != Stand::WrapPending)
             && self.size.holds(self.cursor_left_on_the_main_screen)
             && are_margins_in(self.size, self.margins)
             && self.names_only_what_there_is()
@@ -138,15 +139,19 @@ fn terminal_in(state: &mut &[u8]) -> Result<Terminal, Refusal> {
         replies: PartOfTheState::read_from(state)?,
         title: line_of_at_most(state, MOST_BYTES_OF_A_TITLE)?,
         directory: PartOfTheState::read_from(state)?,
-        copied_text: when_it_is_there(state, |state| {
-            text_of_at_most(state, MOST_BYTES_OF_A_COPIED_TEXT)
-        })?,
+        copied_text: when_it_is_there(state, copied_text_in)?,
         bell_rang: PartOfTheState::read_from(state)?,
         statuses: PartOfTheState::read_from(state)?,
         lacked_memory: PartOfTheState::read_from(state)?,
     };
     demand(state.is_empty() && terminal.keeps_its_rules())?;
     Ok(terminal)
+}
+
+fn copied_text_in(state: &mut &[u8]) -> Result<String, Refusal> {
+    let text = text_of_at_most(state, MOST_BYTES_OF_A_COPIED_TEXT)?;
+    demand(!text.is_empty())?;
+    Ok(text)
 }
 
 impl Size {

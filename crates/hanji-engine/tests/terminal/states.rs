@@ -4,16 +4,17 @@ use hanji_engine::terminal::{Failure, Kind, Size, Terminal};
 
 use crate::reading::{after, row_of, terminal_of};
 use crate::readings::reading_of;
+use crate::state_parts::{FORM, as_4_bytes, is_refused, state_of_one_letter, state_with};
 
 const CUTS: usize = 1_000;
-const FORM: [u8; 4] = [1, 0, 0, 0];
 const MOST_RECORDS: usize = 64;
 const MOST_LINES: usize = 10_000;
 const MOST_BYTES_OF_THE_HISTORY: usize = 4_194_304;
-const MOST_PLACES_THAT_FIT_INTO_THE_BYTES: u32 = 4_194_304 / 12;
-const BYTES_OF_A_BLOCK: usize = 65_536;
-const MOST_BLOCKS_THAT_FIT_INTO_THE_BYTES: usize = 63;
-const GAP: u8 = 2;
+const CURSOR_SAVED_IN_THE_FIRST_PLACE: [u8; 25] = {
+    let mut saved = [0; 25];
+    saved[0] = 1;
+    saved
+};
 
 pub const RECORDING: [&str; 26] = [
     "\x1B]0;the first title\x07\x1B]7;file://host/a/folder\x1B\\\x1B[>1u",
@@ -43,167 +44,6 @@ pub const RECORDING: [&str; 26] = [
     "\x1B[2;3r\x1B[3;1Ha\r\nb\r\nc\r\nd\x1B[r\x1B[6;1H",
     "the end of the recording, which wraps once more\x1B[1",
 ];
-
-type Part = (&'static str, &'static [u8]);
-
-const NO_SAVED_CURSOR: [u8; 1] = [0];
-const CURSOR_SAVED_IN_THE_FIRST_PLACE: [u8; 25] = {
-    let mut saved = [0; 25];
-    saved[0] = 1;
-    saved
-};
-const STOPS_AT_EACH_8TH_COLUMN: [u8; 125] = {
-    let mut stops = [1; 125];
-    stops[0] = 0;
-    stops
-};
-
-const ONE_LETTER: [Part; 45] = [
-    ("form", &FORM),
-    ("size", &[2, 0, 1, 0]),
-    ("looks", &[0; 8]),
-    ("links", &[0; 12]),
-    ("history: numbering", &[0; 8]),
-    ("history: number after the last row", &[0; 8]),
-    ("history: goes on", &[0]),
-    ("history: blocks", &[0; 5]),
-    ("history: bytes before", &[0; 4]),
-    ("history: places of lines", &[0; 4]),
-    ("history: lines", &[0; 4]),
-    ("main: prompt", &[0]),
-    ("main: change", &[1, 0, 0, 0, 0, 0, 0, 0]),
-    ("main: end of the row", &[0, 0]),
-    ("main: cells", &[1, 0, b'a', 0, 0, 1, 0, 0]),
-    ("main: links", &[0]),
-    ("main: held", &[0]),
-    ("main: saved", &NO_SAVED_CURSOR),
-    ("main: keyboard", &[0; 4]),
-    ("alternate: prompt and change", &[0; 9]),
-    ("alternate: row", &[0; 5]),
-    ("alternate: held", &[0]),
-    ("alternate: saved", &NO_SAVED_CURSOR),
-    ("alternate: keyboard", &[0; 4]),
-    ("in use", &[0]),
-    ("cursor", &[0, 0, 1, 0, 0, 0]),
-    ("cursor left on the main screen", &[0; 6]),
-    ("pen", &[0; 14]),
-    ("sets", &[0; 3]),
-    ("modes", &[1, 0, 0]),
-    ("margins", &[0, 0, 1, 0]),
-    ("tab stops", &STOPS_AT_EACH_8TH_COLUMN),
-    ("last character", &[1, 1, 0, 0, 0, b'a', 0, 0, 0, 1, 0]),
-    ("joining", &[0]),
-    ("open link", &[0]),
-    ("reader", &[0; 18]),
-    ("input modes", &[0, 0, 0, 0, 1, 0, 0, 0]),
-    ("look of the cursor", &[1, 0, 0]),
-    ("last change", &[1, 0, 0, 0, 0, 0, 0, 0]),
-    ("picture", &[0]),
-    ("command, colors, replies, title and directory", &[0; 14]),
-    ("copied text", &[0]),
-    ("bell", &[0]),
-    ("statuses", &[0; 12]),
-    ("lacked memory", &[0]),
-];
-
-fn state_with_each(changed: &[(&str, &[u8])]) -> Vec<u8> {
-    for (name, _) in changed {
-        assert!(ONE_LETTER.iter().any(|(part, _)| part == name), "{name}");
-    }
-    ONE_LETTER
-        .iter()
-        .flat_map(|(part, usual)| {
-            changed
-                .iter()
-                .find(|(name, _)| part == name)
-                .map_or(*usual, |(_, bytes)| *bytes)
-        })
-        .copied()
-        .collect()
-}
-
-fn state_with(name: &str, bytes: &[u8]) -> Vec<u8> {
-    state_with_each(&[(name, bytes)])
-}
-
-fn state_with_places_for_lines(count: u32) -> Vec<u8> {
-    state_with("history: places of lines", &count.to_le_bytes())
-}
-
-fn state_with_a_line_that_goes_on(text: &[u8]) -> Vec<u8> {
-    let count_of_blocks = u8::try_from(text.len().div_ceil(BYTES_OF_A_BLOCK)).unwrap();
-    let mut line = vec![1, 0, 0, 0, 2, 0, 0];
-    line.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
-    line.extend(text);
-    state_with_each(&[
-        (
-            "history: number after the last row",
-            &[1, 0, 0, 0, 0, 0, 0, 0],
-        ),
-        ("history: goes on", &[1]),
-        ("history: blocks", &[1, count_of_blocks, 0, 0, 0]),
-        ("history: places of lines", &[1, 0, 0, 0]),
-        ("history: lines", &line),
-    ])
-}
-
-fn bytes_of_the_history_after_a_row_left(state: &[u8]) -> Option<usize> {
-    let mut terminal = match Terminal::read_the_state(state) {
-        Ok(terminal) => terminal,
-        Err(failure) => {
-            assert_eq!(failure, Failure::StateNotRead);
-            return None;
-        }
-    };
-    terminal.take(b"\r\nb");
-    Some(terminal.bytes_of_the_history())
-}
-
-fn state_of_one_letter() -> Vec<u8> {
-    state_with("form", &FORM)
-}
-
-fn records(count: u8) -> Vec<u8> {
-    let count_as_8_bytes = u64::from(count).to_le_bytes();
-    let mut bytes = count_as_8_bytes.to_vec();
-    bytes.extend(u32::from(count).to_le_bytes());
-    for number in 1..=count {
-        let id = format!("{number:03}");
-        bytes.extend([3, 0, 0, 0]);
-        bytes.extend(id.as_bytes());
-        bytes.extend([0; 6]);
-        bytes.push(1);
-        bytes.extend(u64::from(number).to_le_bytes());
-        bytes.extend(u64::from(number).to_le_bytes());
-    }
-    bytes
-}
-
-fn state_with_a_record_of(title: &str, message: &str) -> Vec<u8> {
-    let mut bytes = vec![1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
-    bytes.extend([0; 8]);
-    for text in [title, message] {
-        bytes.push(1);
-        bytes.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
-        bytes.extend(text.as_bytes());
-    }
-    bytes.push(1);
-    bytes.extend([1, 0, 0, 0, 0, 0, 0, 0].repeat(2));
-    state_with("statuses", &bytes)
-}
-
-fn table_of_one_link(id: &str, address: &str) -> Vec<u8> {
-    let mut bytes = vec![0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
-    for text in [id, address] {
-        bytes.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
-        bytes.extend(text.as_bytes());
-    }
-    bytes
-}
-
-fn is_refused(state: &[u8]) -> bool {
-    matches!(Terminal::read_the_state(state), Err(Failure::StateNotRead))
-}
 
 fn read_back(terminal: &Terminal) -> Terminal {
     Terminal::read_the_state(&terminal.write_the_state().unwrap()).unwrap()
@@ -293,7 +133,7 @@ fn the_first_form_is_read_and_is_what_is_written() {
 
 #[test]
 fn a_saved_cursor_is_written_and_read_as_saved_in_the_first_place_too() {
-    let state = state_with("main: saved", &CURSOR_SAVED_IN_THE_FIRST_PLACE);
+    let state = state_with(&[("main: saved", CURSOR_SAVED_IN_THE_FIRST_PLACE.to_vec())]);
     let mut terminal = Terminal::read_the_state(&state).unwrap();
     assert_eq!(terminal.write_the_state().unwrap(), state);
     terminal.take(b"\x1B[?1048$p");
@@ -340,7 +180,7 @@ fn a_prompt_with_rows_in_the_history_and_a_gap_with_a_look_are_read_back() {
 
 #[test]
 fn a_later_form_is_refused() {
-    assert!(is_refused(&state_with("form", &[2, 0, 0, 0])));
+    assert!(is_refused(&state_with(&[("form", vec![2, 0, 0, 0])])));
 }
 
 #[test]
@@ -363,104 +203,32 @@ fn a_state_with_bytes_behind_its_end_is_refused() {
 }
 
 #[test]
-fn a_state_that_breaks_a_rule_is_refused() {
-    for (name, bytes) in [
-        ("size", &[0xE9, 3, 1, 0][..]),
-        ("cursor", &[0, 0, 2, 0, 0, 0]),
-        ("cursor", &[1, 0, 0, 0, 0, 0]),
-        ("cursor", &[0, 0, 0, 0, 2, 0]),
-        ("margins", &[1, 0, 0, 0]),
-        ("margins", &[0, 0, 2, 0]),
-        ("main: cells", &[1, 0, 0x5C, 0xD5, 0, 2, 0, 0]),
-        ("main: cells", &[1, 0, 0, 0, 0, 3, 0, 0]),
-        ("main: cells", &[1, 0, 0x1B, 0, 0, 1, 0, 0]),
-        ("main: cells", &[1, 0, b'a', 0, 0, 1, 1, 0]),
-        ("main: change", &[2, 0, 0, 0, 0, 0, 0, 0]),
-        ("main: held", &[1, 0]),
-        ("history: goes on", &[1]),
-        ("open link", &[1, 1, 0, 0, 0, 0, 0, 0, 0]),
-        ("modes", &[2, 0, 0]),
-    ] {
-        assert!(is_refused(&state_with(name, bytes)), "{name} {bytes:?}");
-    }
-}
-
-#[test]
-fn a_state_with_a_control_character_in_a_link_is_refused() {
-    let state_with_the_link =
-        |id: &str, address: &str| state_with("links", &table_of_one_link(id, address));
-    assert!(!is_refused(&state_with_the_link("1", "https://a")));
-    for control in ['\u{1}', '\u{7F}', '\u{85}'] {
-        let id = format!("1{control}");
-        assert!(is_refused(&state_with_the_link(&id, "https://a")), "{id:?}");
-        let address = format!("https://a{control}");
-        assert!(
-            is_refused(&state_with_the_link("1", &address)),
-            "{address:?}"
-        );
-    }
-}
-
-#[test]
-fn a_state_has_at_most_64_records() {
-    let read = Terminal::read_the_state(&state_with("statuses", &records(64))).unwrap();
-    assert_eq!(read.status_records().len(), MOST_RECORDS);
-    assert!(is_refused(&state_with("statuses", &records(65))));
-}
-
-#[test]
-fn a_state_with_a_longer_title_or_message_than_a_report_can_send_is_refused() {
-    let base64_of_the_title = "YWFh".repeat(256 / 4);
-    let base64_of_the_message = "YWFh".repeat(2_732 / 4);
-    let sent = after(
-        (2, 1),
-        &format!(
-            "\x1B]7501;state=idle:title={base64_of_the_title}:msg={base64_of_the_message}\x1B\\"
-        ),
-    );
-    let record = &sent.status_records()[0];
-    let (title, message) = (record.title().unwrap(), record.message().unwrap());
-    let longer_title = format!("{title}a");
-    let longer_message = format!("{message}a");
-    let are_refused = [
-        (title, message),
-        (&longer_title, message),
-        (title, &longer_message),
-    ]
-    .map(|(title, message)| is_refused(&state_with_a_record_of(title, message)));
-    assert_eq!(are_refused, [false, true, true]);
-}
-
-#[test]
-fn a_state_with_a_longer_copied_text_than_a_program_can_send_is_refused() {
-    let are_refused = [1_000_000_u32, 1_000_001].map(|count| {
-        let mut bytes = vec![1];
-        bytes.extend(count.to_le_bytes());
-        bytes.extend((0..count).map(|_| b'a'));
-        is_refused(&state_with("copied text", &bytes))
-    });
-    assert_eq!(are_refused, [false, true]);
-}
-
-#[test]
-fn a_state_with_places_for_more_lines_than_the_history_reserves_is_refused() {
-    let state = state_with_places_for_lines(MOST_PLACES_THAT_FIT_INTO_THE_BYTES);
-    assert_eq!(bytes_of_the_history_after_a_row_left(&state), None);
-}
-
-#[test]
-fn a_state_with_places_for_every_line_of_the_history_is_read() {
-    let state = state_with_places_for_lines(u32::try_from(MOST_LINES).unwrap());
-    let bytes = bytes_of_the_history_after_a_row_left(&state).unwrap();
+fn a_history_that_is_read_with_a_place_for_each_line_keeps_its_limit_when_a_row_comes() {
+    let places = as_4_bytes(MOST_LINES).to_vec();
+    let mut terminal =
+        Terminal::read_the_state(&state_with(&[("history: places of lines", places)])).unwrap();
+    terminal.take(b"\r\nb");
+    let bytes = terminal.bytes_of_the_history();
     assert!(bytes <= MOST_BYTES_OF_THE_HISTORY, "{bytes}");
 }
 
 #[test]
-fn a_state_with_a_line_of_more_bytes_than_its_cells_take_is_refused() {
-    let mut text = vec![GAP; MOST_BLOCKS_THAT_FIT_INTO_THE_BYTES * BYTES_OF_A_BLOCK - 2];
-    text.extend(b"xy");
-    let state = state_with_a_line_that_goes_on(&text);
-    assert_eq!(bytes_of_the_history_after_a_row_left(&state), None);
+fn a_state_at_its_limits_is_read_back() {
+    let title = "YWFh".repeat(192 / 3);
+    let message = "YWFh".repeat(2_049 / 3);
+    let text = "YWFh".repeat(1_000_000 / 3);
+    let mut written = after((80, 24), &"line\r\n".repeat(MOST_LINES + 24));
+    written.take(format!("\x1B]7501;state=idle:title={title}:msg={message}\x1B\\").as_bytes());
+    written.take(format!("\x1B]52;c;{text}YQ==\x1B\\").as_bytes());
+    assert_eq!(written.count_of_lines_of_the_history(), MOST_LINES);
+    let record = &written.status_records()[0];
+    let lengths = [record.title(), record.message()].map(|text| text.map(str::len));
+    assert_eq!(lengths, [Some(192), Some(2_049)]);
+    let mut read = read_back(&written);
+    assert_eq!(reading_of(&written), reading_of(&read));
+    let copied = written.take_the_copied_text();
+    assert_eq!(copied.as_ref().map(String::len), Some(1_000_000));
+    assert_eq!(read.take_the_copied_text(), copied);
 }
 
 #[test]

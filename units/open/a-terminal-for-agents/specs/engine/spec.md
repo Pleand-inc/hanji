@@ -333,6 +333,16 @@ A string that passes its limit is dropped as a whole, and what follows its end i
 - **WHEN** a program sends a clipboard with a text of 1,000,000 bytes, and a title and a `DCS $ q` of 4,096 bytes each, and then a clipboard with a text of 1,000,001 bytes, and a title and a `DCS $ q` of 4,097 bytes each
 - **THEN** the first three take effect, and the other three have none
 
+#### Scenario: What follows a dropped clipboard or DCS
+
+- **WHEN** a program sends an `OSC 52` of 1,400,001 bytes that ends with `BEL`, or a `DCS $ q` of 4,097 bytes that ends with `ST`, and then `x`
+- **THEN** nothing is copied, no reply waits, and the screen shows `x`
+
+#### Scenario: Another OSC and another DCS at their limits
+
+- **WHEN** a program sends an `OSC 8` with a link and an `OSC 7501` with a status, of 4,096 bytes each, then one of each of 4,097 bytes, then a `DCS` that the engine does not know of 4,097 bytes with its end, and then `x`
+- **THEN** the first two take effect, the next two have none, and the screen shows `x`
+
 #### Scenario: A string that is only read to its end
 
 - **WHEN** a program sends `ESC _`, `ESC ^` or `ESC X`, and then 100,000,000 letters, `ST` and `x`
@@ -2385,7 +2395,7 @@ Replies are given in the order of their queries. At most 65,536 bytes of them wa
 
 ### Requirement: The clipboard is written and never read
 
-`OSC 52 ; c ; data ST` hands the text of the data, which is base64 of UTF-8 with or without its padding, to the caller, and so does an empty first part. Another first part, `?`, empty data, data that do not decode to UTF-8 and data that give a text of more than 1,000,000 bytes have no effect. Of several texts that wait for the caller, the last one is kept.
+`OSC 52 ; c ; data ST` hands the text of the data, which is base64 of UTF-8 with or without its padding, to the caller, and so does an empty first part. Control characters in the data are taken out before the data are decoded. Another first part, `?`, empty data, data that do not decode to UTF-8 and data that give a text of more than 1,000,000 bytes have no effect, and leave a text that waits for the caller as it is. Of several texts that wait for the caller, the last one is kept.
 
 #### Scenario: A program copies
 
@@ -2404,8 +2414,18 @@ Replies are given in the order of their queries. At most 65,536 bytes of them wa
 
 #### Scenario: Nothing is copied
 
-- **WHEN** a program sends `OSC 52 ; p ; 7ZWc ST`, `OSC 52 ; c ; ? ST`, `OSC 52 ; c ; ST`, `OSC 52 ; c ; *** ST`, and `OSC 52 ; c ; /w== ST`, whose data are the byte `FF`
+- **WHEN** a program sends `OSC 52 ; p ; 7ZWc ST`, `OSC 52 ; s ; 7ZWc ST`, `OSC 52 ; pc ; 7ZWc ST`, `OSC 52 ; c ; ? ST`, `OSC 52 ; c ; ST`, `OSC 52 ; c ; *** ST`, `OSC 52 ; c ; /w== ST`, whose data are the byte `FF`, and an `OSC 52 ; c ;` whose data give a text of 1,000,001 bytes
 - **THEN** the caller gets nothing
+
+#### Scenario: What copies nothing leaves the text that waits
+
+- **WHEN** a program sends `OSC 52 ; c ; 7ZWc ST`, and then each sequence of the scenario "Nothing is copied"
+- **THEN** the caller gets `한`
+
+#### Scenario: The data are wrapped
+
+- **WHEN** a program sends `OSC 52 ; c ; 7Z`, a carriage return, a line feed and `Wc ST`
+- **THEN** the caller gets `한`
 
 ### Requirement: The bell
 
@@ -2769,6 +2789,12 @@ The engine gives its whole state as bytes that begin with the version of their f
 - **WHEN** an engine reads each of them
 - **THEN** it answers each read as a terminal of the same size that got the same output
 
+#### Scenario: A state at its limits
+
+- **GIVEN** a terminal whose history holds 10,000 lines, with a status whose title has 192 bytes and whose message has 2,049 bytes, and a copied text of 1,000,000 bytes that waits for the caller
+- **WHEN** its state is written and read by another engine
+- **THEN** the second engine is made, and answers each read as the first
+
 ### Requirement: The written state of a terminal has a ceiling
 
 The written state of a terminal of at most 200 columns and 50 rows takes at most 16,777,216 bytes, and that of a larger one, up to 1,000 columns and 500 rows, at most 201,326,592 bytes, whatever bytes the terminal got.
@@ -2790,22 +2816,22 @@ Bytes with a later form, bytes that are cut off, bytes that break a rule of this
 #### Scenario: A later form
 
 - **WHEN** an engine reads a state whose version is one above its own
-- **THEN** it gives `state-not-read`
+- **THEN** it gives `state-not-read` and no engine
 
 #### Scenario: A state that is cut off
 
 - **WHEN** a written state is cut off before each one of its bytes in turn and read
-- **THEN** each read gives `state-not-read`
+- **THEN** each read gives `state-not-read` and no engine
 
 #### Scenario: A state that breaks a rule
 
-- **WHEN** an engine reads states that are whole and of its own form, of which one has its cursor outside the screen, one half of a wide character, one a top margin below the bottom one, one 65 status records and one 1,001 columns
-- **THEN** each read gives `state-not-read`
+- **WHEN** an engine reads states that are whole and of its own form, one for each rule on what a state holds that is no limit, each breaking that rule alone: the fewest columns, the cursor, the one that was left on the main screen and the margins, a wrap that is pending in another column than the last or while the wrap is off, a value that is none of its kind, the numbers of the changes, the marked prompt, the halves of a wide character, an empty cell, a row that ends hard, the last character, the numbers of the looks, a look or a link that there is not, a link that comes twice or has no address, the places, the rows, the text and the cells of the lines of the history, a line that goes on, a held picture and its rows, a character and a string that arrived in part, the start of a path, an empty copied text, the signs of an `id` and of an app, a kind and a progress in a state that has none, the order and the counts of the records, an `id` that two records have, an app that is not that of the record above, a text that is not UTF-8, and a control character in a cell, in a line of the history, in a link, in an open string, in the title, in the directory or in a record
+- **THEN** each read gives `state-not-read` and no engine
 
 #### Scenario: A state that holds more than output can make
 
-- **WHEN** an engine reads states that are whole and of its own form, of which one reserves places for 349,525 lines of the history, one holds a line of 2 cells that takes 4,128,768 bytes, one a status with a title of 193 bytes, one a status with a message of 2,050 bytes, and one a copied text of 1,000,001 bytes
-- **THEN** each read gives `state-not-read`
+- **WHEN** an engine reads states that are whole and of its own form, one for each limit on what output can make a terminal hold, each with one more than that limit: the columns and the rows, the cells of a row, the end of the margins, the place of the saved cursor, the lines of the history, the places that are reserved for them, the bytes of the history and those before its oldest line, the cells and the bytes of one line, the code points of a character, the looks, the links, their bytes together and those of one address and of one `id`, the waiting replies, the bytes of an open clipboard, of another open OSC and of an open DCS, the parameters and the intermediate bytes of a sequence, each with the one that was too many, the title, the path of the directory and the path with its host, the status records, the bytes and the parts of their `id` and the signs of a part, their app, progress, title and message, the keyboard stack of each screen and the one from the start of a command, the keyboard flags, and the copied text
+- **THEN** each read gives `state-not-read` and no engine
 
 #### Scenario: A damaged state
 

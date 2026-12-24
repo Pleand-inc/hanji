@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_engine::terminal::{Place, Rgb, Terminal, ViewerColors};
+use hanji_engine::terminal::{Place, Rgb, Status, StatusRecord, Terminal, ViewerColors};
 
 use crate::reading::{after, row_of, terminal_of};
 
@@ -16,6 +16,29 @@ fn directory_of(terminal: &Terminal) -> Option<(&str, &str)> {
 
 fn copied_after(text: &str) -> Option<String> {
     after((80, 24), text).take_the_copied_text()
+}
+
+fn sequences_that_copy_nothing() -> Vec<String> {
+    let text_of_a_byte_too_many = format!("c;{}YWE=", "YWFh".repeat(333_333));
+    [
+        "p;7ZWc",
+        "s;7ZWc",
+        "pc;7ZWc",
+        "c;?",
+        "c;",
+        "c;\u{85}",
+        "c;***",
+        "c;/w==",
+        "7ZWc",
+        &text_of_a_byte_too_many,
+    ]
+    .map(|text| format!("\x1B]52;{text}\x1B\\"))
+    .to_vec()
+}
+
+fn string_of(opening: &str, bytes_from_its_opening_to_its_end: usize, end: &str) -> String {
+    let filling = bytes_from_its_opening_to_its_end - opening.len() - end.len();
+    format!("{opening}{}{end}", "a".repeat(filling))
 }
 
 #[test]
@@ -164,23 +187,74 @@ fn the_last_copied_text_is_handed_out_once() {
 }
 
 #[test]
-fn what_is_no_text_for_the_clipboard_copies_nothing() {
-    for text in ["p;7ZWc", "c;?", "c;", "c;***", "c;/w==", "7ZWc"] {
-        assert_eq!(
-            copied_after(&format!("\x1B]52;{text}\x1B\\")),
-            None,
-            "{text}"
-        );
+fn what_is_no_text_for_the_clipboard_copies_nothing_and_leaves_the_text_that_waits() {
+    for sequence in sequences_that_copy_nothing() {
+        let start: String = sequence.chars().take(20).collect();
+        let copied = copied_after(&sequence);
+        assert_eq!(copied.map(|text| text.len()), None, "{start:?}");
+        let copied = copied_after(&format!("\x1B]52;c;7ZWc\x1B\\{sequence}"));
+        assert!(copied.as_deref() == Some("한"), "{start:?}");
     }
 }
 
 #[test]
-fn a_text_of_a_million_bytes_is_copied_and_one_of_a_byte_more_is_not() {
+fn a_text_of_a_million_bytes_is_copied() {
     let first_letters = "YWFh".repeat(333_333);
     let text = copied_after(&format!("\x1B]52;c;{first_letters}YQ==\x1B\\")).unwrap();
     assert!(text.len() == 1_000_000 && text.chars().all(|letter| letter == 'a'));
-    let after_a_byte_more = copied_after(&format!("\x1B]52;c;{first_letters}YWE=\x1B\\"));
-    assert_eq!(after_a_byte_more.map(|text| text.len()), None);
+}
+
+#[test]
+fn control_characters_are_taken_out_of_the_data_of_a_copied_text() {
+    for controls in ["\r\n", "\0", "\x7F", "\u{85}"] {
+        let copied = copied_after(&format!("\x1B]52;c;7Z{controls}Wc\x1B\\"));
+        assert_eq!(copied.as_deref(), Some("한"), "{controls:?}");
+    }
+}
+
+#[test]
+fn a_clipboard_and_a_dcs_that_are_too_long_do_nothing_and_what_follows_is_shown() {
+    let clipboard = string_of("\x1B]52;c;", 1_400_001, "\x07");
+    let request_for_a_setting = string_of("\x1BP$q", 4_097, "\x1B\\");
+    for string in [clipboard, request_for_a_setting] {
+        let mut terminal = after((80, 24), &format!("{string}x"));
+        assert!(terminal.take_the_copied_text().is_none());
+        assert_eq!(terminal.take_the_replies(), b"");
+        assert_eq!(row_of(&terminal, 1), "x");
+    }
+}
+
+#[test]
+fn a_link_and_a_status_of_4096_bytes_are_taken_and_longer_ones_and_an_unknown_dcs_are_not() {
+    let link = |address: &str, bytes: usize| {
+        string_of("\x1B]8;unknown=", bytes, &format!(";{address}\x1B\\"))
+    };
+    let status = |status: &str, bytes: usize| {
+        string_of(
+            &format!("\x1B]7501;state={status}:unknown="),
+            bytes,
+            "\x1B\\",
+        )
+    };
+    let text = [
+        link("https://one", 4_096),
+        status("working", 4_096),
+        link("https://two", 4_097),
+        status("done", 4_097),
+        string_of("\x1BP+q", 4_097, "\x1B\\"),
+        "x".to_owned(),
+    ]
+    .concat();
+    let terminal = after((80, 24), &text);
+    assert_eq!(row_of(&terminal, 1), "x");
+    let link = terminal.link_at(Place { row: 0, column: 0 }).unwrap();
+    assert_eq!(terminal.address_of_the_link(link), Some("https://one"));
+    let statuses: Vec<Status> = terminal
+        .status_records()
+        .iter()
+        .map(StatusRecord::status)
+        .collect();
+    assert_eq!(statuses, [Status::Working]);
 }
 
 #[test]

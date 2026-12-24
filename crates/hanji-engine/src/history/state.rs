@@ -17,7 +17,7 @@ use crate::state::{PartOfTheState, StateWriter, count_of_at_most, demand};
 
 const MOST_PLACES_OF_LINES: usize = MOST_LINES + LINES_RESERVED_AT_ONCE;
 const MOST_CELLS_THAT_A_ROW_ADDS: u16 = 1_001;
-const MOST_CELLS_OF_A_LINE: u16 = CELLS_AT_WHICH_A_LINE_IS_FULL + MOST_CELLS_THAT_A_ROW_ADDS;
+const MOST_CELLS_OF_A_LINE: u16 = CELLS_AT_WHICH_A_LINE_IS_FULL - 1 + MOST_CELLS_THAT_A_ROW_ADDS;
 
 #[derive(Debug, Default)]
 struct ReadText {

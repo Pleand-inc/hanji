@@ -1,3 +1,5 @@
+use std::str;
+
 use super::Terminal;
 use crate::base64::text_in;
 use crate::directory::directory_in;
@@ -52,9 +54,6 @@ impl Terminal {
         let Some((b"c" | b"", data)) = split_once(text, b';') else {
             return;
         };
-        if data.is_empty() {
-            return;
-        }
         if let Some(text) = self.with_room(|_| copied_text_in(data)) {
             self.copied_text = Some(text);
         }
@@ -74,7 +73,14 @@ impl Terminal {
 }
 
 fn copied_text_in(data: &[u8]) -> Result<String, Refusal> {
-    let text = text_in(data)?;
+    let Ok(data) = str::from_utf8(data) else {
+        return Err(Refusal::NotTaken);
+    };
+    let mut signs = String::new();
+    signs.try_reserve_exact(data.len())?;
+    signs.extend(data.chars().filter(|sign| !sign.is_control()));
+    demand(!signs.is_empty())?;
+    let text = text_in(signs.as_bytes())?;
     demand(text.len() <= MOST_BYTES_OF_A_COPIED_TEXT)?;
     Ok(text)
 }
