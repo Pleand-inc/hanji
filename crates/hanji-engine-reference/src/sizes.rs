@@ -1,7 +1,10 @@
-use hanji_engine::terminal::{Color, Kind, Place, ScreenInUse, Size, Span, Terminal};
+use hanji_engine::terminal::{Color, Kind, Look, Place, ScreenInUse, Size, Span, Terminal};
 use libghostty_vt::screen::RowSemanticPrompt;
 
-use crate::engine_side::{ends_softly, rows_of};
+use crate::allowed::FIRST_PLACE;
+use crate::engine_side::{
+    cells_of_the_line_before_the_cursor, ends_softly, rows_of, rows_with_the_history_of,
+};
 use crate::failure::Failure;
 use crate::moment::{MarkedPrompt, Moment, Standing, Writer};
 use crate::reference_side::Reference;
@@ -252,11 +255,11 @@ pub fn place_the_rows_as_the_engine_does(
         reference.take(format!("\x1B[{};{end}r", first + 1).as_bytes());
     }
     let stays_in_its_row = came_from_the_alternate_screen && there.cursor.row == row_of_the_cursor;
-    let had_left_the_screen = row_of_the_cursor == 0
-        && there.cursor == (Place { row: 0, column: 0 })
-        && matches!(way, Way::Down(_));
-    let place = if stays_in_its_row || had_left_the_screen {
+    let had_left_the_screen = there.cursor == FIRST_PLACE && matches!(way, Way::Down(_));
+    let place = if stays_in_its_row || had_left_the_screen && row_of_the_cursor == 0 {
         there.cursor
+    } else if had_left_the_screen && stands_at_the_same_character(engine, moment) {
+        engine.cursor()
     } else {
         Place {
             row: way.row_after(there.cursor.row).unwrap_or(0),
@@ -269,6 +272,15 @@ pub fn place_the_rows_as_the_engine_does(
         reference.take(written.as_bytes());
     }
     Ok(true)
+}
+
+fn stands_at_the_same_character(engine: &Terminal, moment: &Moment) -> bool {
+    let character = moment.before.under_the_cursor.filter(|cell| {
+        cell.kind != Kind::Empty
+            || moment.cells_of_the_line_before_the_size
+                == cells_of_the_line_before_the_cursor(engine)
+    });
+    moment.step().is_none() && character.is_some() && character == engine.cell(engine.cursor())
 }
 
 pub fn shows_other_rows(
@@ -332,7 +344,19 @@ pub fn differs_in_rows_with_a_background(
         || more
             .windows(fewer.len())
             .any(|rows| rows == fewer.as_slice());
-    Ok(holds_a_background && holds_the_same_text && stands_in_other_rows)
+    let has_no_text = more.is_empty();
+    Ok(holds_a_background
+        && (holds_the_same_text && stands_in_other_rows
+            || has_no_text && lets_the_row_of_the_cursor_leave(engine, reference)?))
+}
+
+fn lets_the_row_of_the_cursor_leave(
+    engine: &Terminal,
+    reference: &Reference,
+) -> Result<bool, Failure> {
+    Ok(engine.cursor() != FIRST_PLACE
+        && reference.cursor()? == FIRST_PLACE
+        && reference.count_of_rows_of_the_history()? > engine.count_of_rows_of_the_history())
 }
 
 fn has_text(row: &[ShownCell]) -> bool {
@@ -356,10 +380,72 @@ pub fn holds_other_lines(engine: &Terminal, reference: &Reference) -> Result<boo
             return Ok(true);
         }
     }
-    if engine.count_of_rows_of_the_history() != reference.count_of_rows_of_the_history()? {
+    let count = engine.count_of_rows_of_the_history();
+    if count != reference.count_of_rows_of_the_history()? {
         return Ok(true);
     }
-    Ok(engine.last_row_of_the_history_goes_on() != reference.last_row_of_the_history_goes_on()?)
+    let history = engine
+        .rows_of_the_history(0, count)
+        .map_err(Failure::Engine)?;
+    for (index, row) in history.iter().enumerate() {
+        if row.ends_softly() != reference.row_of_the_history_goes_on(index)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn screen_with_the_history_of(reference: &Reference) -> Result<Shown, Failure> {
+    let mut shown = reference.screen()?;
+    let history = (0..reference.count_of_rows_of_the_history()?)
+        .map(|row| reference.row_of_the_history(row))
+        .collect::<Result<Vec<_>, _>>()?;
+    shown.rows.splice(0..0, history);
+    Ok(shown)
+}
+
+pub fn keeps_a_row_for_a_look_alone(
+    engine: &Terminal,
+    reference: &Reference,
+) -> Result<bool, Failure> {
+    let here = rows_with_the_history_of(engine)?;
+    let there = screen_with_the_history_of(reference)?;
+    Ok(there.rows.iter().any(|row| is_a_row_with_a_look_alone(row))
+        && !here.iter().any(|row| is_a_row_with_a_look_alone(row)))
+}
+
+fn is_a_row_with_a_look_alone(row: &[ShownCell]) -> bool {
+    !has_text(row)
+        && !is_a_row_with_a_background_alone(row)
+        && row.iter().any(|cell| cell.look != Look::default())
+}
+
+pub fn has_fewer_empty_rows_in_the_history(
+    engine: &Terminal,
+    reference: &Reference,
+    moment: &Moment,
+) -> Result<bool, Failure> {
+    if engine.screen_in_use() == ScreenInUse::Alternate
+        || engine.count_of_rows_of_the_history() <= reference.count_of_rows_of_the_history()?
+    {
+        return Ok(false);
+    }
+    let mut there = screen_with_the_history_of(reference)?;
+    moment.stand_ins.show_what_they_stand_for(&mut there);
+    let here = rows_with_the_history_of(engine)?;
+    Ok(text_up_to_the_last_row_with_text(&here) == text_up_to_the_last_row_with_text(&there.rows))
+}
+
+fn text_up_to_the_last_row_with_text(rows: &[Vec<ShownCell>]) -> Vec<(Kind, &[char])> {
+    let count = rows
+        .iter()
+        .rposition(|row| has_text(row))
+        .map_or(0, |last| last + 1);
+    rows.iter()
+        .take(count)
+        .flatten()
+        .map(|cell| (cell.kind, cell.points.as_slice()))
+        .collect()
 }
 
 pub fn has_further_empty_lines_in_the_history(
@@ -522,14 +608,80 @@ pub fn keep_the_column_of_a_cursor_whose_row_left(
         row: 0,
         column: u16::from(moment.before.is_a_wrap_pending),
     };
-    let first = Place { row: 0, column: 0 };
     let place = engine.cursor();
     let there = reference.screen()?.cursor;
     let left = place.row == 0
         && place.column > there.column
-        && [first, behind_the_pending_wrap].contains(&there);
+        && [FIRST_PLACE, behind_the_pending_wrap].contains(&there);
     if left {
         reference.take(to_the_place(place).as_bytes());
     }
     Ok(left)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        has_fewer_empty_rows_in_the_history, lets_the_row_of_the_cursor_leave,
+        stands_at_the_same_character,
+    };
+    use crate::moment::Moment;
+    use crate::reference_side::Reference;
+    use hanji_engine::terminal::{Size, Terminal};
+
+    const SIZE: Size = Size {
+        columns: 4,
+        rows: 2,
+    };
+
+    fn engine_after(output: &[u8]) -> Terminal {
+        let mut engine = Terminal::new(SIZE).unwrap();
+        engine.take(output);
+        engine
+    }
+
+    fn reference_after(output: &[u8]) -> Reference {
+        let mut reference = Reference::new(SIZE).unwrap();
+        reference.take(output);
+        reference
+    }
+
+    #[test]
+    fn an_empty_cell_is_the_same_when_as_many_cells_stand_before_it() {
+        let mut engine = engine_after(b"\x1B[1;3H");
+        let mut moment = Moment::at_the_start_of(&engine).unwrap();
+        moment.cells_of_the_line_before_the_size = 2;
+        assert!(stands_at_the_same_character(&engine, &moment));
+        engine.take(b"\x1B[1;2H");
+        assert!(!stands_at_the_same_character(&engine, &moment));
+    }
+
+    #[test]
+    fn another_count_of_rows_is_one_of_empty_rows_when_the_text_is_the_same() {
+        let engine = engine_after(b"a\r\n\n\n");
+        let moment = Moment::at_the_start_of(&engine).unwrap();
+        for (output, is_the_same) in [(b"a\r\n\n", true), (b"b\r\n\n", false)] {
+            let reference = reference_after(output);
+            assert_eq!(
+                has_fewer_empty_rows_in_the_history(&engine, &reference, &moment).unwrap(),
+                is_the_same
+            );
+        }
+    }
+
+    #[test]
+    fn a_cursor_whose_row_left_stands_in_the_first_place() {
+        let engine = engine_after(b"\x1B[2;1H");
+        for (output, left) in [
+            ("\n\n\n\x1B[1;1H", true),
+            ("\n\n\n\x1B[1;2H", false),
+            ("\x1B[1;1H", false),
+        ] {
+            let reference = reference_after(output.as_bytes());
+            assert_eq!(
+                lets_the_row_of_the_cursor_leave(&engine, &reference).unwrap(),
+                left
+            );
+        }
+    }
 }
