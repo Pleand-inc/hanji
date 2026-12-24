@@ -116,6 +116,15 @@ impl Reference {
             .map_err(Failure::Reference)
     }
 
+    pub fn ends_with_a_gap_before_a_wide_character(&self, row: u16) -> Result<bool, Failure> {
+        let column = self.size.columns.saturating_sub(1);
+        self.reference_to(Place { row, column })
+            .and_then(|place| place.cell())
+            .and_then(|cell| cell.wide())
+            .map(|wide| wide == CellWide::SpacerHead)
+            .map_err(Failure::Reference)
+    }
+
     pub fn last_row_of_the_history_ends_with_the_background_of_a_look(
         &self,
     ) -> Result<bool, Failure> {

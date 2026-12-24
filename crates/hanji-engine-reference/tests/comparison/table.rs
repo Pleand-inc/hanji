@@ -899,6 +899,17 @@ fn a_gap_before_a_narrower_character_whose_rows_came_back_from_the_history() {
 }
 
 #[test]
+fn a_gap_before_a_narrower_character_that_pushed_the_wide_one_away() {
+    let row = Row::GapBeforeANarrowerCharacter;
+    let inserted = "\x1B[3;1Hab\u{D55C}\x1B[2;1Hxyz\x1B[S\x1B[4hq";
+    let on_the_screen = then(stream_of((3, 4), inserted.as_bytes()), (9, 4), b"");
+    assert_that_the_comparison_is_left_at(row, &on_the_screen, 28);
+    let that_left = [inserted, "\x1B[4;1H\n\n\n"].concat();
+    let in_the_history = then(stream_of((3, 4), that_left.as_bytes()), (9, 9), b"");
+    assert_that_the_comparison_is_left_at(row, &in_the_history, 37);
+}
+
+#[test]
 fn a_character_that_gets_narrower_on_a_background_in_a_row_that_goes_on() {
     let stream = then(
         stream_of((3, 3), "xxxx\x1B[44m\x1B[H\u{231A}\u{FE0E}".as_bytes()),

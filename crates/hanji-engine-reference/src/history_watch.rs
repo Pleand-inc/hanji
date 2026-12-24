@@ -16,6 +16,7 @@ struct LastLook {
     joined_empty_row: Option<usize>,
     kind_at_the_top: Option<Kind>,
     last_row_goes_on: bool,
+    has_a_gap_before_a_narrower_character: bool,
 }
 
 #[derive(Debug, Default)]
@@ -43,6 +44,9 @@ impl HistoryWatch {
     pub fn row_that_parts_the_lines(&self) -> Option<Row> {
         if self.before.joined_empty_row.is_some() {
             return Some(Row::RowWithoutItsContinuation);
+        }
+        if self.before.has_a_gap_before_a_narrower_character {
+            return Some(Row::GapBeforeANarrowerCharacter);
         }
         [
             Row::RowWithoutItsContinuation,
@@ -78,7 +82,10 @@ impl HistoryWatch {
         if an_empty_row_left || !last_row_goes_on && reference.last_row_of_the_history_goes_on()? {
             self.part_the_lines_at(Row::RowWithoutItsContinuation);
         }
-        if got_narrower_at_the_top && has_a_gap_at_the_end_of_the_history(engine) {
+        let such_a_gap_left =
+            rows_that_left > 0 && self.before.has_a_gap_before_a_narrower_character;
+        if such_a_gap_left || got_narrower_at_the_top && has_a_gap_at_the_end_of_the_history(engine)
+        {
             self.part_the_lines_at(Row::GapBeforeANarrowerCharacter);
         }
         if self.before.last_row_goes_on && !last_row_goes_on {
@@ -108,6 +115,9 @@ impl HistoryWatch {
             joined_empty_row: empty_row_that_is_joined(engine, reference)?,
             kind_at_the_top,
             last_row_goes_on,
+            has_a_gap_before_a_narrower_character: has_a_gap_before_a_narrower_character(
+                engine, reference,
+            )?,
         };
         Ok(())
     }
@@ -147,6 +157,25 @@ fn holds_a_line_that_ends_in_an_empty_row(
     for row in first..reference.count_of_rows_of_the_history()? {
         let was_going_on = mem::replace(&mut goes_on, reference.row_of_the_history_goes_on(row)?);
         if was_going_on && !goes_on && reference.row_of_the_history_is_empty(row)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn has_a_gap_before_a_narrower_character(
+    engine: &Terminal,
+    reference: &Reference,
+) -> Result<bool, Failure> {
+    for row in 1..engine.size().rows {
+        let above = row - 1;
+        let begins_with_a_wide_character = engine
+            .cell(Place { row, column: 0 })
+            .is_some_and(|cell| cell.kind == Kind::FirstOfTwo);
+        if !begins_with_a_wide_character
+            && ends_softly(engine, above)
+            && reference.ends_with_a_gap_before_a_wide_character(above)?
+        {
             return Ok(true);
         }
     }
