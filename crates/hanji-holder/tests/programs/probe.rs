@@ -21,6 +21,7 @@ const PERSON: &str = "PROBE_PERSON";
 const ACCEPTED: u8 = b'+';
 const QUESTION_FOR_THE_CURSOR: &[u8] = b"\x1b[6n";
 const LENGTH_OF_A_REPLY: usize = 6;
+const LAST_KEY: u8 = 4;
 const PAUSE: Duration = Duration::from_micros(200);
 const LIFE_OF_A_DETACHED_PROGRAM: Duration = Duration::from_mins(1);
 const MOST_DESCRIPTORS_TO_SPARE: usize = 4;
@@ -148,6 +149,21 @@ fn ask_and_read() -> Result<(), Failure> {
     Ok(())
 }
 
+fn ask_and_read_slowly_until_the_last_key() -> Result<(), Failure> {
+    let mut file = File::create(argument(2)?)?;
+    read_without_line_editing()?;
+    let mut was_told_to_end = false;
+    while !was_told_to_end {
+        io::stdout().write_all(QUESTION_FOR_THE_CURSOR)?;
+        io::stdout().flush()?;
+        let piece = read_some(100)?;
+        file.write_all(&piece)?;
+        was_told_to_end = piece.contains(&LAST_KEY);
+        thread::sleep(PAUSE);
+    }
+    Ok(())
+}
+
 fn ask_after_the_first_byte() -> Result<(), Failure> {
     let mut file = File::create(argument(2)?)?;
     read_without_line_editing()?;
@@ -252,6 +268,7 @@ fn act() -> Result<(), Failure> {
         "size" => print_the_size(),
         "slowly" => read_slowly(),
         "ask" => ask_and_read(),
+        "ask-slowly" => ask_and_read_slowly_until_the_last_key(),
         "turns" => ask_after_the_first_byte(),
         "detach" => detach(),
         "detached" => live_on_detached(),

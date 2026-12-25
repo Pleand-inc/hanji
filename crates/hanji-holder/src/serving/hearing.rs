@@ -129,14 +129,16 @@ impl<E: Engine> Holder<E> {
             .filter(|connection| connection.is_heard())?;
         match connection.stand {
             Stand::BeforeItsFirstMessage { .. } => self.take_a_first_message_of(came, from),
-            Stand::Reporting { .. } => {
-                let left = self.take_a_message_of(came, (from, Purpose::Report))?;
+            Stand::Reporting { version, .. } => {
+                let left = self.take_a_message_of(came, (from, Purpose::Report, version))?;
                 if let Some(connection) = self.connections.get_mut(&from) {
-                    connection.stand = Stand::reports_from(self.now);
+                    connection.stand = Stand::reports_from(self.now, version);
                 }
                 Some(left)
             }
-            Stand::Attached => self.take_a_message_of(came, (from, Purpose::Attach)),
+            Stand::Attached { version } => {
+                self.take_a_message_of(came, (from, Purpose::Attach, version))
+            }
         }
     }
 
@@ -161,13 +163,15 @@ impl<E: Engine> Holder<E> {
     fn take_a_message_of(
         &mut self,
         came: &[u8],
-        sender: (ConnectionNumber, Purpose),
+        sender: (ConnectionNumber, Purpose, u16),
     ) -> Option<usize> {
-        let (from, purpose) = sender;
+        let (from, purpose, version) = sender;
         let read = message_at_the_start(came).and_then(|found| {
             found
                 .map(|(message, rest)| {
-                    FromViewer::read(message, purpose).map(|message| (message, rest.len()))
+                    FromViewer::read(message, purpose)
+                        .and_then(|message| message.under(version))
+                        .map(|message| (message, rest.len()))
                 })
                 .transpose()
         });
@@ -224,7 +228,7 @@ impl<E: Engine> Holder<E> {
                     Some(version) => {
                         self.greet(number, version);
                         if let Some(connection) = self.connections.get_mut(&number) {
-                            connection.stand = Stand::reports_from(self.now);
+                            connection.stand = Stand::reports_from(self.now, version);
                         }
                     }
                 }
@@ -262,7 +266,7 @@ impl<E: Engine> Holder<E> {
         let Some(connection) = self.connections.get_mut(&number) else {
             return;
         };
-        connection.stand = Stand::Attached;
+        connection.stand = Stand::Attached { version };
         connection.pending.list(MadeBy::TheHolder);
         for (terminal, _) in terminals {
             connection.pending.terminal(terminal, MadeBy::TheHolder);

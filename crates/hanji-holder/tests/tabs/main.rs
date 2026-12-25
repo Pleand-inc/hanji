@@ -13,4 +13,5 @@ mod opening;
 mod prompts;
 mod sessions;
 mod statuses;
+mod texts_from_outside;
 mod told_texts;

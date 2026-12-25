@@ -312,6 +312,14 @@ fn each_refusal_has_its_name_and_carries_what_belongs_to_it() {
         (Refusal::TooManyTabs, b"\x10", "too-many-tabs"),
         (Refusal::SessionRefused, b"\x11", "session-refused"),
         (Refusal::TellRefused, b"\x12", "tell-refused"),
+        (Refusal::TextTooLong, b"\x13", "text-too-long"),
+        (Refusal::TextEmpty, b"\x14", "text-empty"),
+        (Refusal::SessionUnknown, b"\x15", "session-unknown"),
+        (Refusal::NotRunning, b"\x16", "not-running"),
+        (Refusal::StatusMissing, b"\x17", "status-missing"),
+        (Refusal::AgentBlocked, b"\x18", "agent-blocked"),
+        (Refusal::PasteNotMarked, b"\x19", "paste-not-marked"),
+        (Refusal::InputFull, b"\x1A", "input-full"),
     ] {
         assert_eq!(refusal.to_string(), name);
         let answer = FromHolder::Answer(Answer {

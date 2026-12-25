@@ -66,7 +66,15 @@ pub fn why_it_did_not_start(refusal: &Refusal) -> Option<String> {
         | Refusal::NameTooLong
         | Refusal::TooManyTabs
         | Refusal::SessionRefused
-        | Refusal::TellRefused => return None,
+        | Refusal::TellRefused
+        | Refusal::TextTooLong
+        | Refusal::TextEmpty
+        | Refusal::SessionUnknown
+        | Refusal::NotRunning
+        | Refusal::StatusMissing
+        | Refusal::AgentBlocked
+        | Refusal::PasteNotMarked
+        | Refusal::InputFull => return None,
     };
     Some(text.to_owned())
 }

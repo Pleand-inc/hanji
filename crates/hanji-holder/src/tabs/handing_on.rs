@@ -1,3 +1,4 @@
+mod without_reported_sessions;
 mod without_texts;
 
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
@@ -15,6 +16,7 @@ use super::terminal::{Life, Terminal};
 use crate::moments::{Moment, Moments};
 use crate::records::Texts;
 
+pub use self::without_reported_sessions::WrittenTabsWithoutReportedSessions;
 pub use self::without_texts::WrittenTabsWithoutTexts;
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -64,6 +66,7 @@ struct WrittenTab {
     agent: WrittenAgent,
     drawer: Option<WrittenDrawer>,
     texts: Texts,
+    agent_has_reported_its_session: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -129,6 +132,7 @@ impl WrittenTab {
                 is_open: drawer.is_open,
             }),
             texts: tab.texts.clone(),
+            agent_has_reported_its_session: tab.agent.has_reported_its_session,
         }
     }
 
@@ -154,6 +158,7 @@ impl WrittenTab {
                 title: self.agent.title,
                 status: self.agent.status,
                 final_report: self.agent.final_report,
+                has_reported_its_session: self.agent_has_reported_its_session,
             },
             drawer: self.drawer.map(|drawer| Drawer {
                 terminal: drawer.terminal.read(moments),

@@ -44,6 +44,10 @@ pub enum Event {
     LimitReached {
         limit: &'static str,
     },
+    TextTaken {
+        session: String,
+        bytes: usize,
+    },
     EngineFailed {
         terminal: u64,
     },

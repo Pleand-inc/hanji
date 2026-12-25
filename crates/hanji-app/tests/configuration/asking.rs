@@ -344,6 +344,14 @@ fn each_reason_is_read_as_a_symbol() {
         Refusal::TooManyTabs,
         Refusal::SessionRefused,
         Refusal::TellRefused,
+        Refusal::TextTooLong,
+        Refusal::TextEmpty,
+        Refusal::SessionUnknown,
+        Refusal::NotRunning,
+        Refusal::StatusMissing,
+        Refusal::AgentBlocked,
+        Refusal::PasteNotMarked,
+        Refusal::InputFull,
     ];
     for refusal in refusals {
         let reason = refusal.to_string();

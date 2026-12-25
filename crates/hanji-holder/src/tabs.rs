@@ -17,9 +17,10 @@ mod tab;
 mod table;
 mod terminal;
 mod texts;
+mod texts_from_outside;
 
 pub use handing_on::WrittenTabs;
-pub(crate) use handing_on::WrittenTabsWithoutTexts;
+pub(crate) use handing_on::{WrittenTabsWithoutReportedSessions, WrittenTabsWithoutTexts};
 pub use reaction::{Act, Answered, ConnectionNumber, Reaction, Saving, Sent};
 pub use starts::StartFailure;
 pub use table::Tabs;

@@ -41,6 +41,7 @@ mod showing;
 mod shown;
 mod telling;
 mod terminals;
+mod texts_from_outside;
 mod translating;
 mod trust_in_force;
 mod waiting;

@@ -21,6 +21,7 @@ use crate::tabs::StartFailure;
 const LONGEST_HOLD_OF_A_PICTURE: Duration = Duration::from_secs(1);
 const UNTIL_THE_NEXT_READING_WITHOUT_MEMORY: Duration = Duration::from_secs(1);
 const BETWEEN_TWO_FAULTS_THAT_ARE_APART: Duration = Duration::from_secs(10);
+const FLAG_OF_EACH_KEY_AS_A_SEQUENCE: u8 = 8;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Fault;
@@ -100,6 +101,12 @@ struct Heard {
 pub struct Held {
     pub number: u64,
     pub until: Instant,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct AskedForms {
+    pub paste_is_marked: bool,
+    pub each_key_is_a_sequence: bool,
 }
 
 #[derive(Debug)]
@@ -196,6 +203,17 @@ impl<E: Engine> KeptEngine<E> {
         self.engine
             .as_ref()
             .map(|engine| size_of(engine.terminal().size()))
+    }
+
+    pub fn asked_forms(&self) -> AskedForms {
+        self.engine
+            .as_ref()
+            .map(Engine::terminal)
+            .map_or_default(|terminal| AskedForms {
+                paste_is_marked: terminal.input_modes().paste_is_marked,
+                each_key_is_a_sequence: terminal.keyboard_flags() & FLAG_OF_EACH_KEY_AS_A_SEQUENCE
+                    != 0,
+            })
     }
 
     pub fn title(&self) -> &str {

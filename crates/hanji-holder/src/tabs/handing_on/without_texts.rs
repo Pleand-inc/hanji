@@ -2,6 +2,7 @@ use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::Command;
 use serde::Deserialize;
 
+use super::without_reported_sessions::WrittenTabWithoutReportedSessions;
 use super::{WrittenAgent, WrittenDrawer, WrittenLeftByThePerson, WrittenTab, WrittenTabs};
 use crate::records::Texts;
 
@@ -28,7 +29,7 @@ pub struct WrittenTabsWithoutTexts {
 
 impl From<WrittenTabWithoutTexts> for WrittenTab {
     fn from(tab: WrittenTabWithoutTexts) -> Self {
-        Self {
+        WrittenTabWithoutReportedSessions {
             number: tab.number,
             given_name: tab.given_name,
             name_of_its_title: tab.name_of_its_title,
@@ -41,6 +42,7 @@ impl From<WrittenTabWithoutTexts> for WrittenTab {
             drawer: tab.drawer,
             texts: Texts::default(),
         }
+        .into()
     }
 }
 

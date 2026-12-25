@@ -26,6 +26,7 @@ fn tells_the_state_of_the_viewer(message: &FromViewer) -> bool {
         | KindFromViewer::ReadHistory
         | KindFromViewer::Session
         | KindFromViewer::Tell
+        | KindFromViewer::SendText
         | KindFromViewer::StartReport => false,
     }
 }

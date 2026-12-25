@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pasting::Paste;
+use hanji_protocol::paste::Paste;
 use libghostty_vt::paste;
 
 use crate::comparison::{Compared, Comparison, KnownDifference};

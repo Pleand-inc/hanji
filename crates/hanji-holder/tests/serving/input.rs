@@ -10,7 +10,7 @@ use crate::connections::{
 use crate::viewer::{Viewer, room};
 use crate::world::{LogLine, World, wait_until};
 
-const PIECES: [usize; 3] = [64 * 1024, 1024, 10];
+const PIECES: [usize; 4] = [64 * 1024, 1024, 10, 1];
 const TEN_BYTES: &str = "0123456789";
 const ANSWER_FOR_THE_BACKGROUND: &str = "\u{1b}]11;rgb:1010/2020/3030";
 const ANSWER_FOR_THE_CURSOR: &str = "\u{1b}[1;1R";
@@ -40,7 +40,7 @@ pub fn program_that_reads_when_told(
     agent
 }
 
-fn fills_its_input(viewer: &mut Viewer, terminal: TerminalNumber) -> usize {
+pub fn fills_its_input(viewer: &mut Viewer, terminal: TerminalNumber) -> usize {
     let mut given = 0;
     for piece in PIECES {
         loop {
@@ -154,14 +154,7 @@ fn a_reply_of_the_engine_that_finds_no_room_is_dropped_and_logged() {
         .agent;
     viewer.shows(&[agent]);
     viewer.until_it_shows(agent, "ready");
-    let mut given = fills_its_input(&mut viewer, agent);
-    let refusals = viewer.input_refusals.len();
-    while viewer.input_refusals.len() == refusals {
-        viewer.types(agent, "a");
-        viewer.ping();
-        given += 1;
-    }
-    given -= 1;
+    let given = fills_its_input(&mut viewer, agent);
     wait_until_the_log_holds_what_happened(&world);
     let before = times_that_the_input_was_full(&world);
     world.holds("asks");

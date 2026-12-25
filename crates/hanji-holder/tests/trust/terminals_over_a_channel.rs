@@ -5,6 +5,7 @@ use std::fs;
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{Numbering, RequestNumber, Room, Size, TabNumber, TerminalNumber};
 use hanji_protocol::tabs::{ChangeTabs, Opening, TabChange};
+use hanji_protocol::versions::{SPOKEN, Versions};
 use hanji_protocol::viewer::{FromViewer, ReadHistory, Show, Shown};
 
 use crate::desk::{Desk, Line, OverAChannel, ROOM, opening};
@@ -16,12 +17,38 @@ const NO_TAB: TabNumber = TabNumber(9_999);
 const NO_TERMINAL: TerminalNumber = TerminalNumber(9_999);
 
 fn attached_from_elsewhere(name: &str, laptop: &Device) -> (World, Desk<OverAChannel>) {
+    attached_from_elsewhere_that_speaks(SPOKEN, name, laptop)
+}
+
+fn attached_from_elsewhere_that_speaks(
+    versions: Versions,
+    name: &str,
+    laptop: &Device,
+) -> (World, Desk<OverAChannel>) {
     let mut world = World::planned(name);
     fs::write(world.base.join(".zshrc"), "").unwrap();
     world.start();
     let mut visited = Visited::in_the_world_of_an_app(world, &[laptop]);
     let visit = visited.is_asked_by(laptop).opened();
-    (visited.world, Desk::elsewhere(visit, visited.relay))
+    let desk = Desk::elsewhere_that_speaks(versions, visit, visited.relay);
+    (visited.world, desk)
+}
+
+#[test]
+fn a_viewer_of_the_version_before_opens_a_tab_over_a_channel() {
+    let laptop = Device::named("집 맥북", 182);
+    let speaks_two = Versions {
+        lowest: 2,
+        highest: 2,
+    };
+    let (_world, mut elsewhere) =
+        attached_from_elsewhere_that_speaks(speaks_two, "before-from-elsewhere", &laptop);
+    assert_eq!(elsewhere.agreed_version, Some(2));
+    let tab = elsewhere.opens(opening("read line; echo got $line; exec cat"));
+    elsewhere.looks_at(&[tab.agent]);
+    elsewhere.types(tab.agent, "a line\n");
+    elsewhere.until_it_shows(tab.agent, "got a line");
+    assert_eq!(elsewhere.closing, None);
 }
 
 #[test]

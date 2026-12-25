@@ -159,6 +159,13 @@ pub struct Tell {
     pub place: Option<String>,
 }
 
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct SendText {
+    pub request: RequestNumber,
+    pub session: String,
+    pub text: String,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum StartResult {
     Runs,
@@ -187,10 +194,20 @@ pub enum FromViewer {
     Colours(Colours),
     Session(Session),
     Tell(Tell),
+    SendText(SendText),
     StartReport(StartReport),
 }
 
 impl FromViewer {
+    pub fn under(self, version: u16) -> Result<Self, Fault> {
+        let kind = self.kind();
+        if kind.is_spoken_in(version) {
+            Ok(self)
+        } else {
+            Err(Fault::UnknownKind(kind.byte()))
+        }
+    }
+
     pub fn read(message: &[u8], purpose: Purpose) -> Result<Self, Fault> {
         let (byte, body) = kind_and_body(message)?;
         let kind = KindFromViewer::of(byte).ok_or(Fault::UnknownKind(byte))?;
@@ -209,6 +226,7 @@ impl FromViewer {
             KindFromViewer::Colours => read(body).map(Self::Colours),
             KindFromViewer::Session => read(body).map(Self::Session),
             KindFromViewer::Tell => read(body).map(Self::Tell),
+            KindFromViewer::SendText => read(body).map(Self::SendText),
             KindFromViewer::StartReport => read(body).map(Self::StartReport),
         }
     }
@@ -227,6 +245,7 @@ impl FromViewer {
             Self::Colours(_) => KindFromViewer::Colours,
             Self::Session(_) => KindFromViewer::Session,
             Self::Tell(_) => KindFromViewer::Tell,
+            Self::SendText(_) => KindFromViewer::SendText,
             Self::StartReport(_) => KindFromViewer::StartReport,
         }
     }
@@ -240,6 +259,7 @@ impl FromViewer {
             Self::ReadHistory(message) => Some(message.request),
             Self::Session(message) => Some(message.request),
             Self::Tell(message) => Some(message.request),
+            Self::SendText(message) => Some(message.request),
             Self::StartReport(message) => Some(message.request),
             Self::Looking(_)
             | Self::Size(_)
@@ -263,6 +283,7 @@ impl FromViewer {
             Self::Colours(body) => written(kind, body),
             Self::Session(body) => written(kind, body),
             Self::Tell(body) => written(kind, body),
+            Self::SendText(body) => written(kind, body),
             Self::StartReport(body) => written(kind, body),
         }
     }

@@ -3,6 +3,7 @@
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{Room, TerminalNumber};
 use hanji_protocol::tabs::Opening;
+use hanji_protocol::terminal::Status;
 use hanji_protocol::viewer::{InputSource, Shown};
 
 use crate::viewer::{NO_SCREEN, ROOM, Viewer, opening, room};
@@ -14,6 +15,10 @@ const LINES_THAT_TELL_SIZES_AND_INPUT: &str =
     "trap 'stty size >> $0' WINCH; trap 'echo hang-up >> $0' HUP; stty raw -echo
      printf '\\033[?1003h\\033[?1004hready'
      exec 3<&0; cat <&3 >> $0 & while :; do sleep 0.02; done";
+const LINES_OF_AN_IDLE_AGENT_THAT_TELLS_SIZES: &str =
+    "echo $HANJI_AGENT_SECRET > $0-secret; trap 'stty size >> $0' WINCH; stty raw -echo
+     exec 3<&0; cat <&3 >> $0 & printf '\\033]7501;state=idle\\033\\\\ready'
+     while :; do sleep 0.02; done";
 const LINES_THAT_TELL_THE_SIZE_AT_EACH_KEY: &str = "stty raw -echo; echo ready
      while dd bs=1 count=1 2> /dev/null > /dev/null; do stty size >> $0; done";
 const MOTION: &str = "\u{1b}[<35;1;1M";
@@ -129,6 +134,37 @@ fn a_new_room_counts_when_its_viewer_decides_and_not_otherwise() {
     two.first.until_its_size_is(two.agent, new.size);
     world.wait_for_the_file("told", "40 120\n");
     tells_a_key_after(&world, &mut two.first, (two.agent, "140 120\n"));
+}
+
+#[test]
+fn a_text_from_outside_changes_no_size_and_not_who_decides_it() {
+    let world = World::named("text-beside-two");
+    let mut two = two_viewers_of(&world, LINES_OF_AN_IDLE_AGENT_THAT_TELLS_SIZES);
+    world.agent_reports_the_session("told-secret", "s1");
+    two.first.types(two.agent, "1");
+    world.wait_for_the_file("told", "1");
+    assert_eq!(world.sends_a_text("s1", "a"), Outcome::Accepted);
+    world.wait_for_the_file("told", "1a\r");
+    let new = room(120, 40);
+    two.first.has_room(two.agent, new);
+    two.first.until_its_size_is(two.agent, new.size);
+    world.wait_for_the_file("told", "40 120\n");
+    tells_a_key_after(&world, &mut two.first, (two.agent, "1a\r40 120\n"));
+}
+
+#[test]
+fn a_text_from_outside_changes_no_size_of_a_terminal_that_nobody_shows() {
+    let world = World::named("text-beside-none");
+    let mut viewer = world.viewer();
+    let told = world.path("told");
+    let lines = LINES_OF_AN_IDLE_AGENT_THAT_TELLS_SIZES;
+    let agent = viewer.opens(&["/bin/sh", "-c", lines, &told]).agent;
+    viewer.until_it_reports(agent, Status::Idle);
+    world.agent_reports_the_session("told-secret", "s1");
+    assert_eq!(world.sends_a_text("s1", "a"), Outcome::Accepted);
+    tells_a_key_after(&world, &mut viewer, (agent, "a\r"));
+    viewer.ping();
+    assert_eq!(viewer.terminals[&agent].size, Some(ROOM.size));
 }
 
 #[test]

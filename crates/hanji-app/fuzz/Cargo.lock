@@ -527,7 +527,7 @@ dependencies = [
 
 [[package]]
 name = "hanji-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "hanji-channel",
  "hanji-configuration",
@@ -557,7 +557,7 @@ dependencies = [
 
 [[package]]
 name = "hanji-channel"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "getrandom 0.4.4",
  "hanji-trust",
@@ -578,18 +578,18 @@ dependencies = [
 
 [[package]]
 name = "hanji-engine"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "hanji-engine-rules",
 ]
 
 [[package]]
 name = "hanji-engine-rules"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "hanji-holder"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "getrandom 0.4.4",
  "hanji-channel",
@@ -610,18 +610,18 @@ dependencies = [
 
 [[package]]
 name = "hanji-lisp"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "hanji-lisp-rules",
 ]
 
 [[package]]
 name = "hanji-lisp-rules"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "hanji-protocol"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "postcard",
  "serde",
@@ -629,7 +629,7 @@ dependencies = [
 
 [[package]]
 name = "hanji-trust"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "p256",
  "sha2 0.11.3",

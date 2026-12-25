@@ -9,6 +9,7 @@ use hanji_protocol::tabs::{Opening, TabChange};
 use hanji_protocol::terminal::End;
 use hanji_protocol::viewer::{FromViewer, Prompt, Secret, Session, Tell};
 
+use crate::agents::{ASKS_FOR_MARKS, Agent, IS_IDLE};
 use crate::commands_of_an_agent::opens_with_its_secret_in;
 use crate::plan::LOG_FINDS_NO_ROOM;
 use crate::viewer::{Viewer, opening};
@@ -153,6 +154,49 @@ fn nothing_of_a_prompt_and_of_the_told_texts_is_in_the_log() {
         })
     });
     assert_eq!(told, Outcome::Refused(Refusal::TellRefused));
+    world.end();
+    assert!(!world.text_of_the_log().contains(SECRET));
+}
+
+#[test]
+fn a_text_that_was_taken_is_in_the_log_with_its_session_and_its_count_and_a_refused_one_is_not() {
+    let session = "5f1c7a52-8d0e-4b7e-9a63-2f0d4c1b6e98";
+    let of_no_tab = "0e6d3b18-94fc-4a25-b7d1-68c2f5a0e937";
+    let mut world = World::named("taken-texts");
+    let mut viewer = world.viewer();
+    let said = format!("{ASKS_FOR_MARKS}{IS_IDLE}");
+    Agent::that_says((&world, &mut viewer), session, &said);
+    for text in ["aaaaaaaaaaaa\u{3}\n", "한글"] {
+        assert_eq!(world.sends_a_text(session, text), Outcome::Accepted);
+    }
+    assert_eq!(
+        world.sends_a_text(of_no_tab, "한글"),
+        Outcome::Refused(Refusal::SessionUnknown)
+    );
+    world.end();
+    let taken = world
+        .log()
+        .into_iter()
+        .filter(|line| line.kind == "text-taken")
+        .map(|line| (line.session, line.bytes))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        taken,
+        [12, 6].map(|bytes| (Some(session.to_owned()), Some(bytes)))
+    );
+    assert!(!world.text_of_the_log().contains(of_no_tab));
+}
+
+#[test]
+fn nothing_of_a_sent_text_is_in_the_log() {
+    let mut world = World::named("secret-sent-text");
+    let mut viewer = world.viewer();
+    Agent::that_says((&world, &mut viewer), "s1", IS_IDLE);
+    assert_eq!(world.sends_a_text("s1", SECRET), Outcome::Accepted);
+    assert_eq!(
+        world.sends_a_text("s2", SECRET),
+        Outcome::Refused(Refusal::SessionUnknown)
+    );
     world.end();
     assert!(!world.text_of_the_log().contains(SECRET));
 }

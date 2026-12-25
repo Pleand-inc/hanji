@@ -138,7 +138,15 @@ fn of_a_start(refusal: &Refusal) -> Option<&'static str> {
         | Refusal::NameTooLong
         | Refusal::TooManyTabs
         | Refusal::SessionRefused
-        | Refusal::TellRefused => None,
+        | Refusal::TellRefused
+        | Refusal::TextTooLong
+        | Refusal::TextEmpty
+        | Refusal::SessionUnknown
+        | Refusal::NotRunning
+        | Refusal::StatusMissing
+        | Refusal::AgentBlocked
+        | Refusal::PasteNotMarked
+        | Refusal::InputFull => None,
     }
 }
 

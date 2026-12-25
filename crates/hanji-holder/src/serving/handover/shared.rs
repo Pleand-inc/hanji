@@ -5,6 +5,7 @@ use hanji_protocol::terminal::StatusRecord;
 use serde::{Deserialize, Serialize};
 
 use super::form::Form;
+use super::without_reported_sessions::SharedWithoutReportedSessions;
 use super::without_texts::SharedWithoutTexts;
 use crate::moments::{Moment, Moments, WrittenAt};
 use crate::programs::{Room, WrittenPrograms};
@@ -139,6 +140,10 @@ impl Shared {
         match form {
             Form::WithoutTexts => {
                 let shared: SharedWithoutTexts = postcard::from_bytes(bytes)?;
+                Ok(shared.into())
+            }
+            Form::WithoutReportedSessions => {
+                let shared: SharedWithoutReportedSessions = postcard::from_bytes(bytes)?;
                 Ok(shared.into())
             }
             Form::Present => postcard::from_bytes(bytes),

@@ -12,6 +12,7 @@ pub mod kind;
 pub mod look;
 pub mod numbers;
 pub mod parts;
+pub mod paste;
 pub mod purpose;
 pub mod row;
 mod rules;

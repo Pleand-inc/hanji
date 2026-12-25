@@ -1,4 +1,5 @@
 mod acts;
+mod agents;
 mod alone;
 mod awake;
 mod broken_handovers;
@@ -47,9 +48,12 @@ mod sizes;
 mod starting;
 mod tabs;
 mod tabs_and_programs;
+mod texts_beside_input;
+mod texts_from_outside;
 mod the_program;
 mod the_real_caffeinate;
 mod traces_of_handovers;
+mod versions_of_the_protocol;
 mod viewer;
 mod what_a_program_has;
 mod world;

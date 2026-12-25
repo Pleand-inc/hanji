@@ -5,6 +5,7 @@ use hanji_configuration::pipe::order::Order;
 use hanji_configuration::pipe::told::{Clipboard, Key, KeyPhase, Modifier, ModifierKey};
 use hanji_configuration::request::TabRequest;
 use hanji_protocol::numbers::TerminalNumber;
+use hanji_protocol::paste::{MOST_BYTES_OF_A_PASTE, Paste};
 use hanji_protocol::screen::Mode;
 use hanji_protocol::viewer::{FromViewer, Input, InputSource};
 
@@ -14,7 +15,7 @@ use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE
 use crate::keys::{Forms, bytes_of, bytes_of_a_modifier, bytes_of_a_text};
 use crate::menus::MenuItem;
 use crate::name_field::FieldStep;
-use crate::pasting::{MOST_BYTES_OF_A_PASTE, Paste, SENTENCE_ABOUT_A_LARGE_PASTE, paths_in_quotes};
+use crate::pasting::{SENTENCE_ABOUT_A_LARGE_PASTE, paths_in_quotes};
 use crate::session::{Asked, Session};
 
 const CODES_OF_SHIFT: [u16; 2] = [56, 60];
@@ -637,7 +638,7 @@ impl Session {
     }
 
     fn paste_or_ask(&mut self, held: PasteInQuestion) {
-        let asks_first = held.paste.asks_first(self.is_marked(held.terminal));
+        let asks_first = held.paste.needs_marks() && !self.is_marked(held.terminal);
         if asks_first && self.typing.paste_in_question.is_none() {
             self.typing.paste_in_question = Some(held);
             return;

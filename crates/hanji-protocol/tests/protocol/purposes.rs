@@ -22,6 +22,7 @@ fn each_purpose_takes_its_kinds_alone() {
     let reported = [
         KindFromViewer::Session,
         KindFromViewer::Tell,
+        KindFromViewer::SendText,
         KindFromViewer::StartReport,
     ];
     for kind in KindFromViewer::ALL {
