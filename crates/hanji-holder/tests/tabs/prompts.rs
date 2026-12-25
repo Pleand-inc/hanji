@@ -116,6 +116,15 @@ fn a_report_that_is_refused_changes_no_text() {
 }
 
 #[test]
+fn a_request_in_english_gives_both_texts_as_the_person_wrote_them() {
+    let (mut holder, tab) = Holder::with_a_tab();
+    let asked_in_english = prompt_in("/work/fix-login", "Fix the login");
+    holder.agent_reports_the_prompt(tab.agent, ("s1", asked_in_english));
+    assert_eq!(holder.name_of(tab.number), "Fix the login");
+    assert_eq!(holder.tab(tab.number).place, "fix-login");
+}
+
+#[test]
 fn the_place_text_is_the_last_part_of_the_folder_of_a_prompt() {
     let (holder, tab) = holder_with_a_request_in("/work/fix-login");
     assert_eq!(holder.tab(tab.number).place, "fix-login");
