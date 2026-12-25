@@ -14,16 +14,16 @@ The words of this spec:
 
 ### Requirement: A token is written once, in `tokens.scm`
 
-The file `tokens.scm` of the default configuration holds every token, in three tables: the colours of the light appearance, the colours of the dark appearance, which have the same names, and the sizes. Each value of a table is written there as a colour, a number or a `(percent n)`, and none is computed. No other file of the default configuration holds a string that is a colour, but `options.scm`: the colours of the terminals are options, as the spec `lisp` says, and no tokens. The files that build nodes hold no `(percent n)`, no number but a value of `:grow`, and no call of a function of arithmetic: a value of a node is a token, read by its name. The file of the examples holds a number only as the width or the height of an example and in the view of a window example. The check of the tokens fails on each such thing and names the file and the line.
+The file `tokens.scm` of the default configuration holds every token, in three tables: the colours of the light appearance, the colours of the dark appearance, which have the same names, and the sizes. Each value of a table is written there as a colour, a number or a quoted `(percent n)`, and none is computed. A percentage is made only while a part is built, as the spec `lisp` says, so the file that builds the node makes it from the quoted form. No other file of the default configuration holds a string that is a colour, but `options.scm`: the colours of the terminals are options, as the spec `lisp` says, and no tokens. The files that build nodes hold no `(percent n)` with a written number, no number but a value of `:grow`, and no call of a function of arithmetic: a value of a node is a token, read by its name. The file of the examples holds a number only as the width or the height of an example and in the view of a window example. The check of the tokens fails on each such thing and names the file and the line, and it names a name that one table of colours lacks.
 
 #### Scenario: The default configuration as committed
 
 - **WHEN** the check of the tokens reads the files of the default configuration
-- **THEN** it passes: `tokens.scm` holds three tables of written values, the two tables of colours hold the same names and colours alone, and the table of sizes holds numbers and one `(percent n)`
+- **THEN** it passes: `tokens.scm` holds three tables of written values, the two tables of colours hold the same names and colours alone, and the table of sizes holds numbers and one quoted `(percent n)`
 
 #### Scenario: A file that builds nodes writes or computes a value
 
-- **WHEN** the check reads, one at a time, a `components.scm` that holds `:padding 6`, one that holds `:color "#1d1d1f"`, a `window.scm` that holds `(percent 40)`, and an `agent-list.scm` that holds `(+ (get sizes :spacing-row) (get sizes :spacing-in-row))`
+- **WHEN** the check reads, one at a time, a `components.scm` that holds `:padding 6`, one that holds `:color "#1d1d1f"`, a `tab-bar.scm` that holds `:gap 4`, a `window.scm` that holds `(percent 40)`, and an `agent-list.scm` that calls, one for each, a function of arithmetic of the spec `lisp` with two values of the table of sizes, as in `(+ (get sizes :spacing-row) (get sizes :spacing-in-row))`
 - **THEN** it fails on each and names the file and the line
 
 #### Scenario: A value of `:grow`
@@ -38,18 +38,37 @@ The file `tokens.scm` of the default configuration holds every token, in three t
 
 #### Scenario: A value that is computed in `tokens.scm`
 
-- **WHEN** the check reads a `tokens.scm` whose table of sizes holds `:size-row (+ 24 6)`
-- **THEN** it fails and names the line
+- **WHEN** the check reads, one at a time, a `tokens.scm` whose table of sizes holds `:size-row (+ 24 6)`, and one whose table of the dark appearance holds `:color-text-done (get light-colors :color-text-done)`
+- **THEN** it fails on each and names the file and the line
+
+#### Scenario: A value in the table of another kind
+
+- **WHEN** the check reads, one at a time, a `tokens.scm` whose table of the light appearance holds `:color-text-done 12`, and one whose table of sizes holds `:size-row "#ffffff"`
+- **THEN** it fails on each and names the file and the line
 
 #### Scenario: The file of the examples
 
 - **WHEN** the check reads the `examples.scm` as committed, and then one that calls a component with `:padding 4`, and one that holds a colour
-- **THEN** it passes on the first, in which each number is the width or the height of an example or stands in the view of a window example, and fails on the other two
+- **THEN** it passes on the first, in which each number is the width or the height of an example or stands in the view of a window example, and fails on the other two and names the file and the line
 
 #### Scenario: A name in one table of colours alone
 
-- **WHEN** the check reads a `tokens.scm` whose table of the dark appearance lacks `color-text-done`
-- **THEN** it fails and names `color-text-done`
+- **WHEN** the check reads, one at a time, a `tokens.scm` whose table of the dark appearance lacks `color-text-done`, and one whose table of the light appearance lacks it
+- **THEN** it fails on each and names `color-text-done`
+
+### Requirement: Each value of the look of a node comes from a token
+
+Each value of the look that a node of an example has changes when the value of one token changes. The values of the look are the size and the colour of a text and of a turning sign, and the width, the height, the padding, the gap, the radius, the background, the background under the pointer and the borders of a node. A text and a turning sign have a colour. The check of the tokens fails on a value that no token changes and on a text or a turning sign without a colour, and names the example and the property.
+
+#### Scenario: Each value of the look as committed
+
+- **WHEN** the check reads the default configuration as committed
+- **THEN** it passes: each value of the look of each node of each example changes with one token, and each text and each turning sign has a colour
+
+#### Scenario: A value of a node that no token gives
+
+- **WHEN** the check reads, one at a time, a default configuration in which `tabs.scm` defines `row-gap` as 6 and the row of the list takes it as its `:gap`, one in which the name of the row is a text without `:size`, and one in which it is a text without `:color`
+- **THEN** it fails on each and names an example of the row and `:gap`, `:size` or `:color`
 
 ### Requirement: The name of a token starts with the words of its kind
 
@@ -94,7 +113,7 @@ The name of a token is lowercase letters and digits in words that single hyphens
 | `size-state` | 64 |
 | `size-control` | 24 |
 | `size-button` | 44 |
-| `size-drawer` | `(percent 40)` |
+| `size-drawer` | `'(percent 40)` |
 | `spacing-list` | 8 |
 | `spacing-rows` | 2 |
 | `spacing-row` | 6 |

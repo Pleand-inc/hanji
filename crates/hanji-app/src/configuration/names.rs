@@ -50,6 +50,14 @@ fn letters_that_differ(one: &str, another: &str) -> usize {
 }
 
 #[must_use]
+pub fn nearest_however_far(word: &str, known: &[String]) -> Option<String> {
+    let known = known.iter();
+    known
+        .min_by_key(|name| letters_that_differ(word, name))
+        .cloned()
+}
+
+#[must_use]
 pub fn nearest_to(word: &str, known: &[String]) -> Option<String> {
     let length = word.chars().count();
     known

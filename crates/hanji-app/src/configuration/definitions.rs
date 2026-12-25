@@ -1,6 +1,7 @@
 use hanji_lisp::{Call, Data, Function, Kind, Place, Span};
 
 use crate::configuration::complaint::Complaint;
+use crate::configuration::declared_example::DeclaredExample;
 use crate::configuration::keys::Combination;
 use crate::configuration::names::PartName;
 use crate::configuration::options::Options;
@@ -45,6 +46,7 @@ pub struct Definitions {
     pub parts: Vec<(PartName, Defined)>,
     pub values: Vec<DeclaredValue>,
     pub bindings: Vec<Binding>,
+    pub examples: Vec<DeclaredExample>,
     pub options: Options,
     options_at: Vec<(String, Span)>,
 }
@@ -58,7 +60,7 @@ fn duplicate(what: &str, [first, second]: [Place; 2]) -> Complaint {
     .finding("two places")
 }
 
-fn lost(call: &Call) -> Complaint {
+pub(super) fn lost(call: &Call) -> Complaint {
     Complaint::new(
         Kind::Internal,
         format!(
@@ -142,10 +144,28 @@ impl Definitions {
                 self.parts.push((name, function_in(call)?));
             }
             "define-value" => self.declare(call, both)?,
+            "define-example" => self.keep_an_example(DeclaredExample::of_a_node(call)?, both)?,
+            "define-window-example" => {
+                self.keep_an_example(DeclaredExample::of_the_window(call)?, both)?;
+            }
             "bind-key" | "unbind-key" => self.bind(call, both)?,
             "set-options!" => self.set_options(call, both)?,
             _ => return Err(lost(call)),
         }
+        Ok(())
+    }
+
+    fn keep_an_example(
+        &mut self,
+        example: DeclaredExample,
+        both: impl Fn(Span) -> [Place; 2],
+    ) -> Result<(), Complaint> {
+        let mut held = self.examples.iter();
+        if let Some(first) = held.find(|held| held.name == example.name) {
+            let what = format!("the example `{}`", example.name);
+            return Err(duplicate(&what, both(first.span)).at(example.named_at));
+        }
+        self.examples.push(example);
         Ok(())
     }
 

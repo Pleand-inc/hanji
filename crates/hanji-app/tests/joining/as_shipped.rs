@@ -31,8 +31,17 @@ const DIGITS: [(u16, &str); 9] = [
     (25, "9"),
 ];
 const EVERY_FLAG_OF_THE_KITTY_PROTOCOL: u8 = 31;
+const NEW_TAB: &str = "새 탭";
+const MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW: u64 = 6_000;
+const WINDOW_WITH_THE_TAB_BAR: &str = "
+(define-part :window
+  (lambda (view)
+    (column
+      (tab-bar :height 32)
+      (agent-terminal :grow 1)
+      (drawer :height 200))))";
 
-fn rows(world: &World) -> Vec<(&str, Area)> {
+fn entries(world: &World) -> Vec<(&str, Area)> {
     let elements = world.elements().iter();
     elements
         .filter(|held| matches!(held.kind, ElementKind::EntryOfAList { .. }))
@@ -40,17 +49,36 @@ fn rows(world: &World) -> Vec<(&str, Area)> {
         .collect()
 }
 
+fn rows(world: &World) -> Vec<(&str, Area)> {
+    let entries = entries(world).into_iter();
+    entries.filter(|(label, _)| *label != NEW_TAB).collect()
+}
+
+fn click_the_button(world: &mut World, label: &str) {
+    let mut elements = world.elements().iter();
+    let button = elements.find(|held| held.label == label).unwrap();
+    let middle = middle_of(button.area);
+    world.click(1, (middle, &[]));
+}
+
+fn asks_for_a_new_tab_alone(world: &World) -> bool {
+    matches!(changes(world)[..], [TabChange::Open(_)])
+}
+
 fn area_of_the_row(world: &World, label: &str) -> Area {
     let mut rows = rows(world).into_iter();
     rows.find(|(held, _)| *held == label).unwrap().1
 }
 
-pub fn middle_of_the_row(world: &World, label: &str) -> Point {
-    let row = area_of_the_row(world, label);
+fn middle_of(area: Area) -> Point {
     Point {
-        x: row.x + row.width / 2.0,
-        y: row.y + row.height / 2.0,
+        x: area.x + area.width / 2.0,
+        y: area.y + area.height / 2.0,
     }
+}
+
+pub fn middle_of_the_row(world: &World, label: &str) -> Point {
+    middle_of(area_of_the_row(world, label))
 }
 
 fn rows_of_the_list(world: &World) -> Vec<&str> {
@@ -215,4 +243,72 @@ fn a_click_on_the_third_row_shows_its_tab_and_gives_it_the_keyboard() {
     world.type_text("y");
     assert_eq!(world.shown_tab(), Some(3));
     assert_eq!(world.typed(30), "y");
+}
+
+#[test]
+fn the_button_at_the_foot_of_the_list_opens_a_tab() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(2)));
+    let labels = entries(&world).into_iter().map(|(label, _)| label);
+    assert_eq!(labels.collect::<Vec<_>>(), ["탭 1", "탭 2", NEW_TAB]);
+    world.wait(MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW);
+    world.forget();
+    click_the_button(&mut world, NEW_TAB);
+    assert!(asks_for_a_new_tab_alone(&world), "{:?}", changes(&world));
+    world.tell_the_tabs(tabs(3));
+    assert_eq!(rows_of_the_list(&world), ["탭 1", "탭 2", "탭 3"]);
+}
+
+fn area_of_the_button(world: &World) -> Area {
+    let mut entries = entries(world).into_iter();
+    entries.find(|(label, _)| *label == NEW_TAB).unwrap().1
+}
+
+#[test]
+fn the_rows_of_64_tabs_scroll_to_the_last_above_the_button_which_stays() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(64)));
+    let button = area_of_the_button(&world);
+    let over_the_rows = middle_of(rows(&world)[0].1);
+
+    world.turn_the_wheel(-100.0, (over_the_rows, &[]));
+
+    let (label, last) = *rows(&world).last().unwrap();
+    assert_eq!(label, "탭 64");
+    assert!(last.y + last.height <= button.y, "{last:?} {button:?}");
+    assert_eq!(area_of_the_button(&world), button);
+}
+
+#[test]
+fn a_tab_bar_of_the_user_without_a_window_of_the_user_is_not_shown() {
+    let mut world = World::unattached_as_shipped(HolderOfATest::with(tabs(1)));
+    world.write_the_configuration_of_the_user(
+        "(bind-key \"cmd+u\" 'new-tab)
+         (define-part :tab-bar (lambda (view) (row :label \"내 탭 줄\")))",
+    );
+    world.begin_the_holder();
+    world.start_the_app_again();
+    world.wait(MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW);
+    assert_eq!(world.notice(), None);
+    assert!(
+        !world.labels().contains(&"내 탭 줄"),
+        "{:?}",
+        world.labels()
+    );
+    world.forget();
+    world.press_and_let_go(command("u"));
+    assert!(asks_for_a_new_tab_alone(&world), "{:?}", changes(&world));
+}
+
+#[test]
+fn a_click_in_the_tab_bar_of_a_window_of_the_user_shows_a_tab_and_opens_one() {
+    let mut world = World::unattached_as_shipped(HolderOfATest::with(tabs(2)));
+    world.write_the_configuration_of_the_user(WINDOW_WITH_THE_TAB_BAR);
+    world.begin_the_holder();
+    world.start_the_app_again();
+    assert_eq!(world.shown_tab(), Some(1));
+    world.forget();
+    click_the_button(&mut world, "탭 2");
+    assert_eq!(world.shown_tab(), Some(2));
+    assert_eq!(changes(&world), NO_CHANGE);
+    click_the_button(&mut world, NEW_TAB);
+    assert!(asks_for_a_new_tab_alone(&world), "{:?}", changes(&world));
 }

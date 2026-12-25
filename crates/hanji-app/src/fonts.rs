@@ -2,7 +2,7 @@ use crate::drawing::grid::Grid;
 use crate::pipe::order::{FontOrder, Order};
 use crate::pipe::told::Metrics;
 
-const POINTS_WITHOUT_A_SETTING: f32 = 14.0;
+pub const POINTS_WITHOUT_A_SETTING: f32 = 14.0;
 const POINTS_OF_A_STEP: f32 = 1.0;
 const FEWEST_POINTS: f32 = 6.0;
 const MOST_POINTS: f32 = 72.0;

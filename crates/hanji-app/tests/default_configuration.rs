@@ -177,6 +177,19 @@ fn the_app_holds_each_file_of_the_folder() {
 }
 
 #[test]
+fn one_file_of_the_default_is_replaced_by_another_text() {
+    let other = "(define tokens 1)";
+
+    let changed = shipped().with_the_text("tokens.scm", other).unwrap();
+
+    let is_the_other = |file: &SourceFile| file.text == other;
+    let replaced: Vec<SourceFile> = changed.files.into_iter().filter(is_the_other).collect();
+    assert_eq!(replaced.len(), 1);
+    assert_eq!(replaced[0].name, "tokens.scm");
+    assert_eq!(shipped().with_the_text("no-such-file.scm", other), None);
+}
+
+#[test]
 fn the_default_loads_and_reads_each_file_that_the_app_holds() {
     let read = ReadFiles::of_the_default(&language(), &shipped());
 

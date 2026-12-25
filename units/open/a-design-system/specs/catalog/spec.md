@@ -147,22 +147,42 @@ The `standsOn` of a token names tokens by their names, as the spec `design-token
 
 ### Requirement: A sentence points to entries by their numbers
 
-A sentence is an object with a `text` that holds a letter and with `points`, the numbers of the entries that the text speaks of, of any list. Each number of an entry that stands in the text is among its points. The summary and each face of a pattern and of a component, `who`, `what`, `where` and `wants`, the `text` of a shared rule and of a joining rule are sentences or lists of sentences. The check of entries fails on a text without a letter, on a pointer that names no entry, and on a number in a text that its points lack, and names the entry and the pointer or the number.
+A sentence is an object with a `text` that holds a letter and with `points`, the numbers of the entries that the text speaks of, of any list. Each word of the text that has the form of the number of an entry is among its points. The summary of a pattern and of a component, `who`, `what`, `where` and `wants`, and the `text` of a shared rule and of a joining rule are one sentence each, and no list. Each face of a pattern and of a component, and each part of its checks, is a list of sentences. A sentence may point to an entry that its text speaks of without its number. The `use` of a token is a text and no sentence: it holds no word of the form of the number of an entry, since the entries that read a token name it in their `tokens`. The check of entries fails on a sentence without `text` or without `points`, on a text without a letter, on a pointer that names no entry, on a number in a text that its points lack, on a list where one sentence is asked, on one sentence where a list is asked, and on a number in the `use` of a token, and names the entry and the pointer or the number.
 
 #### Scenario: A pointer without an entry
 
-- **WHEN** the check reads a catalogue in which a sentence of the face `use` of `C-3` points to `C-12`, which is no entry
-- **THEN** it returns a fault that names `C-3` and `C-12`
+- **WHEN** the check reads catalogues in which, one at a time, `C-12`, which is no entry, is among the points of a sentence of the face `use` of `C-3`, of a sentence of the part `alone` of its checks, of the summary of `P-1`, of the `who` of `G-1`, of the `where` of `V-1`, of the `wants` of `S-1`, of the `text` of `R-4` and of the `text` of `J-1`
+- **THEN** it returns a fault for each that names the entry and `C-12`
 
 #### Scenario: A number in a text that its points lack
 
-- **WHEN** the check reads a catalogue in which a sentence of `C-4` has the text `Each row is a C-1.` and no point
-- **THEN** it returns a fault that names `C-4` and `C-1`
+- **WHEN** the check reads catalogues in which, one at a time, a sentence of `C-4` has the text `Each row is a C-1.` and no point, a sentence of `C-1` has the text `It is T-size-row high.` and no point, and the `wants` of `S-1` has the text `They read R-4.` and no point
+- **THEN** it returns a fault for each that names the entry and the number
+
+#### Scenario: A pointer that the text does not write
+
+- **WHEN** the check reads a catalogue in which a sentence of `C-4` has the text `Each row shows one tab.` and points to `C-1`
+- **THEN** it returns no fault
 
 #### Scenario: Each kind of sentence without a text
 
-- **WHEN** the check reads catalogues in which, one at a time, the `text` is `" "` in the summary of `C-3`, in a sentence of a face of `C-3`, in the `who` and the `what` of `G-1`, in the `where` of `V-1`, in the `wants` of `S-1`, in the `text` of `R-4` and in the `text` of `J-1`
+- **WHEN** the check reads catalogues in which, one at a time, the `text` is `" "` in the summary of `C-3`, in the summary of `P-1`, in a sentence of a face of `C-3`, in a sentence of a face of `P-1`, in a sentence of each part of the checks of `C-3`, in the `who` and the `what` of `G-1`, in the `where` of `V-1`, in the `wants` of `S-1`, in the `text` of `R-4` and in the `text` of `J-1`, and one in which the `text` of a sentence of `C-3` is `12 - 3.`
 - **THEN** it returns a fault for each that names the entry
+
+#### Scenario: A sentence without one of its two keys
+
+- **WHEN** the check reads catalogues in which, one at a time, a sentence of a face of `C-3` has no `points`, and one has no `text`
+- **THEN** it returns a fault for each that names `C-3` and the key
+
+#### Scenario: A list where one sentence is asked, and the other way round
+
+- **WHEN** the check reads catalogues in which, one at a time, the `who` of `G-1`, the `wants` of `S-1` and the `text` of `R-4` are a list of one sentence, and the face `use` of `C-3` and the part `alone` of its checks are one sentence and no list
+- **THEN** it returns a fault for each that names the entry
+
+#### Scenario: A number in the use of a token
+
+- **WHEN** the check reads a catalogue in which the `use` of the token `size-row` is `The height of C-12.`, and one in which it is `The height of C-1.`
+- **THEN** it returns a fault for each that names the token and the number
 
 ### Requirement: A pattern and a component are written in eight faces
 

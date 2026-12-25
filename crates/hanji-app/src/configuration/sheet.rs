@@ -29,7 +29,7 @@ struct Sketch {
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Sheet {
-    part: PartName,
+    part: Option<PartName>,
     sketches: Vec<Sketch>,
     percentages: Vec<f32>,
 }
@@ -148,7 +148,15 @@ impl Sheet {
     #[must_use]
     pub fn for_the_part(part: PartName) -> Self {
         Self {
-            part,
+            part: Some(part),
+            ..Self::for_an_example()
+        }
+    }
+
+    #[must_use]
+    pub fn for_an_example() -> Self {
+        Self {
+            part: None,
             sketches: Vec::new(),
             percentages: Vec::new(),
         }
@@ -201,16 +209,19 @@ impl Sheet {
             .ok_or_else(|| {
                 Complaint::new(Kind::Internal, format!("`{name}` makes no node of hanji"))
             })?;
-        if self.part == PartName::Window {
-            return Ok(place);
-        }
-        let part = self.part.word();
+        let elsewhere = match self.part {
+            Some(PartName::Window) => return Ok(place),
+            Some(part @ (PartName::TabBar | PartName::AgentList)) => {
+                format!("the part `{}`", part.word())
+            }
+            None => "the function of an example".to_owned(),
+        };
         Err(Complaint::new(
             Kind::NotAllowedHere,
-            format!("`{name}` is called in the part `:window`, not in `{part}`"),
+            format!("`{name}` is called in the part `:window`, not in {elsewhere}"),
         )
         .expecting("a call in the part `:window`")
-        .finding(format!("a call in the part `{part}`")))
+        .finding(format!("a call in {elsewhere}")))
     }
 
     fn percentage(&mut self, call: &Call) -> Result<Reply, Complaint> {

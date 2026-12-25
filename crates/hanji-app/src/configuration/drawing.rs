@@ -37,7 +37,7 @@ pub struct Drawing {
     pub faults: Vec<Fault>,
     is_a_trial: bool,
     left: VecDeque<PartName>,
-    building: Option<Building>,
+    building: Option<(PartName, Building)>,
 }
 
 impl Drawing {
@@ -68,14 +68,14 @@ impl Drawing {
     }
 
     pub fn advance(&mut self, (layers, steps): (&mut Layers, usize), said: &mut Vec<Said>) -> bool {
-        let Some(mut building) = self.building.take().or_else(|| self.next(layers)) else {
+        let Some((part, mut building)) = self.building.take().or_else(|| self.next(layers)) else {
             return true;
         };
         match building.advance((layers, steps), said) {
-            None => self.building = Some(building),
-            Some(Ok(tree)) => self.put(building.part, Some(tree)),
+            None => self.building = Some((part, building)),
+            Some(Ok(tree)) => self.put(part, Some(tree)),
             Some(Err((_, failure))) => {
-                let Building { part, layer, .. } = building;
+                let layer = building.layer;
                 self.faults.push(Fault { layer, failure });
                 self.broken.parts.push((part, layer));
                 if self.is_a_trial && layers.user.is_some() {
@@ -92,7 +92,7 @@ impl Drawing {
         self.trees.put(part, tree);
     }
 
-    fn next(&mut self, layers: &Layers) -> Option<Building> {
+    fn next(&mut self, layers: &Layers) -> Option<(PartName, Building)> {
         while let Some(part) = self.left.pop_front() {
             if !self.is_a_trial && !self.trees.is_shown(part) {
                 continue;
@@ -101,8 +101,8 @@ impl Drawing {
                 .broken
                 .layer_for(part, layers)
                 .and_then(|layer| Building::of((part, layer), layers, &self.view));
-            if building.is_some() {
-                return building;
+            if let Some(building) = building {
+                return Some((part, building));
             }
             self.put(part, None);
         }

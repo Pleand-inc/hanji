@@ -75,7 +75,7 @@ fn run_with(tool: Tool, (home, arguments): (&Home, &[&str]), input: &str) -> Out
     )
 }
 
-fn check(home: &Home, arguments: &[&str]) -> Output {
+pub fn check(home: &Home, arguments: &[&str]) -> Output {
     run_with(Tool::Check, (home, arguments), "")
 }
 
@@ -100,7 +100,7 @@ fn words_of_the_evaluations(allowed: Group) -> Vec<String> {
         .collect()
 }
 
-fn printed(output: &Output) -> String {
+pub fn printed(output: &Output) -> String {
     String::from_utf8(output.out.clone()).unwrap()
 }
 
@@ -108,7 +108,7 @@ fn json<Read: DeserializeOwned>(output: &Output) -> Read {
     serde_json::from_slice(&output.out).unwrap()
 }
 
-fn checked(name: &str, init: &str) -> (Output, String) {
+pub fn checked(name: &str, init: &str) -> (Output, String) {
     let home = Home::named(name);
     home.write("init.scm", init);
     let output = check(&home, &[]);
@@ -120,6 +120,7 @@ fn checked(name: &str, init: &str) -> (Output, String) {
 fn each_word_of_the_program_has_its_tool() {
     for (word, tool) in [
         ("check", Some(Tool::Check)),
+        ("draw", Some(Tool::Draw)),
         ("names", Some(Tool::Names)),
         ("format", Some(Tool::Format)),
         ("write-default", Some(Tool::WriteDefault)),

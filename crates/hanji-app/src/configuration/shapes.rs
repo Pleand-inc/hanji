@@ -65,10 +65,16 @@ fn shapes_of(node: &Node, area: Area, (is_under_the_pointer, color): (bool, Colo
     let style = &node.style;
     let hovered = style.hover_background.filter(|_| is_under_the_pointer);
     let background = hovered.or(style.background);
-    let mut shapes: Vec<Shape> = background
+    background
         .map(|color| fill(area, style.radius, color))
         .into_iter()
-        .collect();
+        .chain(shapes_on_the_ground(node, area, color))
+        .collect()
+}
+
+pub(super) fn shapes_on_the_ground(node: &Node, area: Area, color: Color) -> Vec<Shape> {
+    let style = &node.style;
+    let mut shapes = Vec::new();
     match &node.kind {
         NodeKind::Text(text) => shapes.push(Shape::Text {
             area,

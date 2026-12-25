@@ -1,3 +1,5 @@
+(define places-of-most-tabs (iota 64 1))
+
 (define (is-shown tab view)
   (equal? (get tab :id) (get view :selected)))
 

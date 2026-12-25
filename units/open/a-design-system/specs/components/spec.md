@@ -124,7 +124,7 @@ In each example, each target has a box of 24 points or more in its width and in 
 
 ### Requirement: Each target has a name
 
-In each example, each target has a `:label` that holds a letter, or holds a text that holds one, so that the app reads it with a name, as the spec `window` says of a node. The check of the components fails on a target with neither and names the example and the command of the target.
+In each example, each target has a `:label` that holds a letter, or has no `:label` and holds a text that holds a letter, so that the app reads it with a name, as the spec `window` says of a node: the app takes the label of a node that has one, and leaves out a node whose name is empty. The check of the components fails on any other target and names the example and the command of the target.
 
 #### Scenario: The names as committed
 
@@ -133,12 +133,17 @@ In each example, each target has a `:label` that holds a letter, or holds a text
 
 #### Scenario: A target without a name
 
-- **WHEN** the check runs on a default configuration in which the button holds no text and has no label, and on one in which it holds no text and has the label `""`
+- **WHEN** the check runs on a default configuration in which the button holds no text and has no label, on one in which it holds no text and has the label `""`, and on one in which it holds its words and has the label `""`
 - **THEN** it fails on each and names `단추/새 탭` with the command `new-tab`
+
+#### Scenario: A label or a text without a letter
+
+- **WHEN** the check runs on an example of a row with a command for a click that has no label and holds the text `+`, on one that holds the text `닫기` and has the label `1`, and on one that holds that text and has the label of one space
+- **THEN** it fails on each and names the example with the command
 
 ### Requirement: A component in a slot is the component of its example
 
-For each slot of the catalogue that holds a component, the check of joined components compares, in the light and in the dark appearance, what an example of the entry of the slot draws in that slot with an example of the held component: the nodes have the same sizes, backgrounds, texts, signs, colours and labels, and the same commands for a click and a double click, and differ in their place alone. The pairs are these:
+For each slot of a ready entry of the catalogue that holds a component, the check of joined components compares, in the light and in the dark appearance, what an example of the entry of the slot draws in that slot with an example of the held component: the nodes have the same properties, which are each value that the function of a node takes, the radius and the weight of a text among them, the texts, the signs, the labels and the commands for a click and a double click. Where a slot holds its component more than once, as the rows of the agent list, each further one has the sizes of the first: as many children at each node, the size of each text, and the width, the height, the padding, the gap and the radius of each node. The check compares the properties of the nodes and not where the layout puts them, because the region around a component differs from one example to the other. The pairs are these:
 
 | Slot | In the example | The example of the component |
 | --- | --- | --- |
@@ -148,7 +153,7 @@ For each slot of the catalogue that holds a component, the check of joined compo
 | `end` of `C-5` | the button of `탭 줄/탭 셋` | `단추/새 탭` |
 | `list` of `P-1` | the agent list of `창/탭 여럿` | `에이전트 목록/탭 여럿` |
 
-The check fails on a difference and names the two examples and the appearance, and it fails on a slot of the catalogue that holds a component and has no pair, and names the entry and the slot.
+The check fails on a difference and names the two examples and the appearance, and it fails on a slot of a ready entry that holds a component and has no pair, and names the entry and the slot. A proposed entry has no example to compare.
 
 #### Scenario: The joined components as committed
 
@@ -157,23 +162,33 @@ The check fails on a difference and names the two examples and the appearance, a
 
 #### Scenario: A list that draws its rows by itself
 
-- **WHEN** the check runs on a default configuration in which the agent list writes its rows itself and they differ from the row of the list, one at a time, in the size of the name, in the height, in the background, in the words of the state, in the sign, in the colour of the words, in the label, and in having no command for a double click
+- **WHEN** the check runs on a default configuration in which the agent list writes its rows itself and they differ from the row of the list, one at a time, in the size of the name, in the weight of the name, in the height, in the radius, in the background, in the words of the state, in the sign, in the colour of the words, in the label, in the command for a click, and in having no command for a double click
 - **THEN** it fails on each and names `에이전트 목록/탭 여럿` and `목록의 줄/작업 중`
+
+#### Scenario: A further row that is not the row of the list
+
+- **WHEN** the check runs on a default configuration in which the agent list builds its first row with the row of the list and writes each further row itself, one at a time, with another height and with another size of the name
+- **THEN** it fails on each and names `에이전트 목록/탭 여럿`
 
 #### Scenario: Each other pair
 
 - **WHEN** the check runs on a default configuration in which, one at a time, the row puts a button into the place of its mark, the agent list and the tab bar write a `새 탭` of their own with another padding, and the window draws a list without the button
 - **THEN** it fails on each and names the two examples of the pair
 
-#### Scenario: A difference in the dark appearance alone
+#### Scenario: A difference in one appearance alone
 
-- **WHEN** the check runs on a default configuration in which the agent list gives its rows another colour of the name when the appearance is dark
-- **THEN** it fails and names the two examples and the dark appearance
+- **WHEN** the check runs, one at a time, on a default configuration in which the agent list gives its rows another colour of the name when the appearance is dark, and on one in which it does so when the appearance is light
+- **THEN** it fails on each and names the two examples and that appearance, and not the other
 
 #### Scenario: A slot without a pair
 
 - **WHEN** the check runs with a catalogue in which `C-1` has a second slot, `end`, that holds `C-3`
 - **THEN** it fails and names `C-1` and `end`
+
+#### Scenario: A slot of a proposed entry
+
+- **WHEN** the check runs with a catalogue in which `C-1` stands as proposed and has a second slot, `end`, that holds `C-3`
+- **THEN** it does not fail on that slot
 
 ### Requirement: The mark of a state is one sign in a place of a fixed width
 

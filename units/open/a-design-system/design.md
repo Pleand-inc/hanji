@@ -52,7 +52,7 @@ The tab bar is a component though the default window does not place it: it is co
 
 ### The catalogue is a JSON file, and a crate reads and checks it
 
-`catalog/catalog.json` holds the entries. The crate `hanji-catalog` reads it into types that `serde` fills and holds the check of entries, which returns every fault. The checks that build examples are tests of `hanji-app`, which reads the catalogue through that crate.
+`catalog/catalog.json` holds the entries. The crate `hanji-catalog` reads it into types that `serde` fills and holds the check of entries, which returns every fault, and the checks of the tokens and of the components, which build the examples through `hanji-app`. `hanji-catalog` depends on `hanji-app`, and `hanji-app` knows nothing of the catalogue, so the app that a person runs holds no code of it.
 
 Reason: the entries are read by three kinds of reader: a person, an agent that changes a component, and a site that shows the design. JSON is read by each without hanji, and `serde_json` is in the workspace already. The check is a function that returns faults, so that a test gives it a faulty catalogue for each fault.
 
@@ -106,7 +106,7 @@ Rejected: the views of `hanji check`. They are the awkward ones, such as 64 tabs
 
 ### `hanji draw` writes the shapes of the app as one HTML document
 
-The command builds the example, lays it out with `Plan::layout`, takes the shapes of `Plan::shapes`, and writes each shape as an element at its rectangle, with the styles inside the document.
+The command builds the example, lays it out with `Plan::layout`, takes with `Plan::drawn_node` the nodes with the shapes that the app would draw for each, and writes each node and each shape as an element at its rectangle, with the styles inside the document.
 
 Reason: the place and the size of everything in the document are those that the app computes. A page that shows the document needs no file beside it, and the texts in it can be read, searched and pointed at.
 
@@ -125,7 +125,7 @@ Reason: with a list that is asked for by leaving the name out, one word after th
 - A part `:tab-bar` of the user without a part `:window` of the user is not shown, without a notice. The sentence on a part that the window does not place holds for it. Refused: a notice, which no other part that is not placed gets.
 - The name of an example holds no line end and no other control character, so that each line of the list is one name.
 - The `:window` of a written view takes each of its three names by itself. Its width is from 480 and its height from 320 points, the least window of the app, to 10,000.
-- The list of a configuration that does not work prints the error of `hanji check` and no name.
+- The list of a configuration that does not load prints the error of `hanji check` and no name.
 - The body of a document has the default background of the terminal colours, which is what the window shows behind a node without a background. An example of the mark and of the button stands on the panel.
 - A document shows a list from its first row. The move of the list to the row of the shown tab belongs to the app.
 - The check builds a window example in both appearances, the light one first.
@@ -139,7 +139,7 @@ Reason: with a list that is asked for by leaving the name out, one word after th
 - A text stands on the background under the pointer too, so a colour of text names `color-background-hover`.
 - Each two examples of one entry differ in more than colour, and not each from the default one alone. No example is the default one.
 - A target that a region which scrolls cuts counts by its whole box.
-- A label without a letter is no name.
+- A label without a letter is no name, also on a target that holds a text: the app takes the label of a node that has one and leaves out a node whose name is empty.
 - The check of joined components has one pair for each slot of the catalogue that holds a component, compares the commands of the clicks too, and fails on a slot without a pair. This is what holds the code to the slots of the entries.
 - The button has one width. Words that do not fit are cut, and the entry of the button says that its user gives it words that fit. A wider button comes as a token and a state of its own when a feature needs one.
 - No two entries of the patterns and the components share a Korean name.
@@ -150,9 +150,37 @@ Reason: with a list that is asked for by leaving the name out, one word after th
 - The lists of the catalogue hold the entries of the specs and no other. A unit that adds an entry changes the requirement that lists them.
 - A shared rule is a statement of the catalogue. `R-7` to `R-10` are held by the checks of the specs `design-tokens` and `components`, `R-3` and `R-12` by requirements of the specs `window` and `tabs`, and `R-11` by `The product speaks Korean` of the spec `tabs`. Nothing checks `R-1` and `R-2`.
 
+### Details that the building settled
+
+- `size-drawer` is written in `tokens.scm` as the quoted form `'(percent 40)`, and `window.scm` makes the percentage from it. `percent` is a function of the nodes, which a file may not call while it is loaded. Rejected: the number 40, which hides the unit in the name, and `percent` while loading, for which the language would have to hold a percentage that no node carries.
+- `hanji draw` and its list fail on a configuration that does not load: a file that is not read, a name that is not known, an error of the loading. The command has no view of a running app, so it builds no part to try the configuration, as the app does before a configuration comes into force.
+- The name of an example does not begin with `-`. `hanji draw` reads a word that begins with `-` as an option.
+- `load` in the function of an example fails when the file is loaded, because the loading reads which files a file loads before any function runs.
+- The check of joined components compares the properties of the nodes, and not their places and their laid-out sizes: the region around a component differs from one example to the other. It asks a pair of a ready entry alone, since a proposed entry has no example.
+- The check of more than colour compares the places and the sizes of the nodes, their texts, the weight of a text and the sign that turns. A label alone is no difference that a person sees.
+- A target is a node with a command for a click.
+- The probe changes a number and a percentage by 1 and a colour to its inverse.
+- A terminal region of a document has the size that the layout gives it. The app cuts it to whole cells of its font, which the document does not have.
+- The line heights of a document are those of the system font and of Menlo at one point, measured once and written as constants. The layout of the app takes them from the window program.
+- The check of the tokens and the check of the components live in `hanji-catalog`, which builds the examples through `hanji-app`.
+
+### Details that the third review of the scenarios settled
+
+- A value of the look that a component takes from a number outside `tokens.scm`, or leaves to the default of the app, is a fault. The probe knows which values each token changes, so a value that none changes has no token. Rejected: reading the files for a number that a component takes from another file, which a name between the two hides. A written `:padding 0`, `:gap 0` or `:radius 0` is the default and is not seen by this check; the check of the files finds it in a file that builds nodes.
+- Where a slot holds its component more than once, each further one has the sizes of the first. The states of a row differ in colours, texts and signs, so the sizes are what every row shares.
+- The `use` of a token holds no number of an entry. Which entries read a token is in their `tokens`, and a text without points has nothing that the check of pointers reads.
+- An example of a node may not call a place, as a part that is not `:window` may not.
+- A sentence may point to an entry whose number its text does not write.
+
+### Details that the reading of the built work settled
+
+- A word of `hanji draw` that begins with `-` and is no option is a wrong call, which ends with 2.
+- A label may differ from the words that its target shows, and no check compares the two. Each label of the default configuration holds the words that its target shows: the name of the tab, and for a row the name with the words of its state. A check of it comes with the first component whose label is written apart from its words.
+- A document holds no child of a `scroll` that lies wholly past its edge, and nothing in a document scrolls. The rows past the edge are shown by the app alone.
+
 ### What the document does not show
 
-The field in which a name is edited, a notice, the question before closing, and the text of the terminals. The first three are drawn by the app outside the trees of the parts, and the terminals are no part of the configuration. In a window example the two terminal regions are filled with the background of the terminal colours.
+The field in which a name is edited, a notice, the question before closing, and the text of the terminals. The first three are drawn by the app outside the trees of the parts, and the terminals are no part of the configuration. In a window example the two terminal regions are filled with the background of the terminal colours, also where the place has a `:background` of its own: the region stands for the screen of a terminal, which has the colours of the options.
 
 ### The screens that show the design are not in this repository
 
@@ -205,7 +233,7 @@ The document is read in a browser. It has no script, its texts are text, a label
 
 ## How it is checked
 
-- Each scenario of the delta `lisp` gets a test in `crates/hanji-app/tests`, beside the tests of the tools and of the default configuration. Each scenario of the delta `catalog` on the check of entries gets a test in `hanji-catalog`, with a faulty catalogue for each fault. The scenarios of `design-tokens` and of `components` are tests of `hanji-app` that build the examples.
+- Each scenario of the delta `lisp` gets a test in `crates/hanji-app/tests`, beside the tests of the tools and of the default configuration. Each scenario of the delta `catalog` on the check of entries gets a test in `hanji-catalog`, with a faulty catalogue for each fault. The scenarios of `design-tokens` and of `components` are tests of `hanji-catalog` too, which build the examples.
 - A check that fails on a faulty default configuration is tested with the files of the default configuration and one of them replaced by the text of the scenario.
 - That the window looks as it did is held by the values of `The tokens have these values` and by the places and the sizes that the scenarios of the components give in points.
 - The scenario `The pointer over a row` is carried out by a person or with a browser: the document is opened and the pointer moved over the row. The test of the document checks the style that the scenario rests on.
@@ -214,7 +242,7 @@ The document is read in a browser. It has no script, its texts are text, a label
 ## Risks
 
 - The rows scroll inside a column of the part now, and not as the root of the part. The reading of the list by VoiceOver and the move of the list to the row of the shown tab are specified for the list, and their tests run against the new tree.
-- A reader of a document takes it for the app. The catalogue says what the document does not show.
+- A reader of a document takes it for the app. "What the document does not show" lists what is missing, and the catalogue says it of the name that is being edited.
 
 ## Scenario review
 
@@ -225,6 +253,14 @@ Ended: 2026-12-24T23:21:24Z
 The delta `design-system` was then replaced by the deltas `design-tokens`, `components` and `catalog`, for a reason outside the review: the components have to rest on specs. A second run searched the 36 requirements and 83 scenarios of those three. It returned 192 clauses, 61 of them not shown or shown in part, and 15 behaviors. It read and ran nothing. The delta `lisp` was not searched again.
 
 Ended: 2026-12-24T23:57:33Z
+
+The building then changed sentences of eight requirements, for reasons outside the review, which "Details that the building settled" gives. A third run searched those eight: "A token is written once, in `tokens.scm`" of `design-tokens`, "A component in a slot is the component of its example" of `components`, "A sentence points to entries by their numbers" of `catalog`, and "Each kind of evaluation may call its own functions only", "An example is a node with a name that no window shows", "`hanji draw` writes an example as one document", "`hanji draw --list` lists the examples" and "A document shows what the app would draw" of `lisp`. It returned 77 clauses, 25 of them not shown or shown in part, and 6 behaviors.
+
+Ended: 2026-12-25T01:39:24Z
+
+The reading of the built work against the specs then changed a sentence of two requirements, which "Details that the reading of the built work settled" and the Decisions give. A fourth run searched those two: "Each target has a name" of `components` and "A document shows what the app would draw" of `lisp`. It returned 19 clauses, 4 of them shown in part, and 2 behaviors.
+
+Ended: 2026-12-25T01:51:34Z
 
 Cut:
 
@@ -311,9 +347,33 @@ In `catalog`:
 | A component whose `takes` leave out what its slot holds; the code against the slots | "each meaning that a component in one of its slots takes is among them", "That the code puts into a slot what the entry says is checked by the check of joined components" | "A component that leaves out what its slot takes", and "Each other pair" of the spec `components` |
 | A thirteenth entry or shared rule in the committed catalogue; the drawer; the text of `J-1`; the standing of the rules | "hold these entries and no other", "holds these rules and no other" | "The entries as committed", "What the faces and the joining rule say", "The shared rules as committed" |
 
+Added from the third run:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| The light table that lacks a name, a computed colour, a value in the table of another kind, `tab-bar.scm`, each function of arithmetic, and the file and the line of three faults | "it names a name that one table of colours lacks" | "A name in one table of colours alone", "A value that is computed in `tokens.scm`", "A value in the table of another kind", "A file that builds nodes writes or computes a value", "The file of the examples" |
+| A number that another file defines and a component takes, and a text without a size or a colour, which takes those of the app | The requirement "Each value of the look of a node comes from a token", for "The default configuration writes each value of the look of its nodes once" of the proposal | "A value of a node that no token gives", "Each value of the look as committed" |
+| A difference in the light appearance alone, in the command for a click, in the radius and in the weight | "each value that the function of a node takes, the radius and the weight of a text among them" | "A difference in one appearance alone", "A list that draws its rows by itself" |
+| A list whose first row is the row of the list and whose further rows are not | "each further one has the sizes of the first" | "A further row that is not the row of the list" |
+| A pointer without an entry outside a face, a number of another list, a text of digits, a sentence without a key, a list for one sentence and one sentence for a list, a pointer that the text does not write | "fails on a sentence without `text` or without `points`", "on a list where one sentence is asked, on one sentence where a list is asked", "A sentence may point to an entry that its text speaks of without its number" | "A pointer without an entry", "A number in a text that its points lack", "Each kind of sentence without a text", "A sentence without one of its two keys", "A list where one sentence is asked, and the other way round", "A pointer that the text does not write" |
+| The `use` of a token that speaks of an entry | "it holds no word of the form of the number of an entry" | "A number in the use of a token" |
+| A place in an example of a node | "a call of `(tab-bar)`, `(agent-list)`, `(agent-terminal)` or `(drawer)` in it is an error of the kind `not-allowed-here`", for "in the part `:window` only" of the main spec | "An example of a node calls a place" |
+| A name that is no string, a control character that is no line end, and the ends of the ranges | | "A name or a size outside its range", "A name and a size at the ends of their ranges" |
+| `--appearance light` over a dark view, a request to the app, and a file outside the two folders | | "The appearance is given", "Nothing outside is touched", "Neither a holder nor an app runs" |
+| A file that is not read, a loading that ends with an error, and a configuration whose example fails to build | | "The list of a configuration that does not load", "The list of a configuration whose example fails to build" |
+| A child larger than its node, the background of the light appearance, and a terminal region that is not rounded | | "A child that is larger than its node", "A node without a background in the light appearance", "A terminal region that no whole cells fill" |
+
+Added from the fourth run:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| A label that holds characters and no letter, and a text without a letter in a target without a label | | "A label or a text without a letter" |
+| A drawer with a `:background` of its own, and the size of the drawer | | "A terminal with a background of its own", "The terminals of a window" |
+| A document whose `scroll` moves under the wheel of the reader | "it holds no child that lies wholly past the edge of the `scroll`, so nothing in it scrolls" | "A list that is longer than its region" |
+
 Asked:
 
-- none. Each behavior of which nothing written spoke is a detail of a command, of a document or of a check, and the two entries "Details that the review of the scenarios settled" and "Details that the second review of the scenarios settled" of the Decisions hold what was settled for each.
+- none. Each behavior of which nothing written spoke is a detail of a command, of a document or of a check, and the three entries "Details that the review of the scenarios settled", "Details that the second review of the scenarios settled" and "Details that the third review of the scenarios settled" of the Decisions hold what was settled for each.
 
 Dropped:
 
@@ -324,7 +384,11 @@ Dropped:
 - "each with a text that names the requirement of a spec that holds it": the clause is gone. A shared rule is a statement of the catalogue, and the Decisions say what holds each.
 - "the keys … in this order": the order of the keys of the file is no longer required.
 
-Not searched: the two requirements that the first sorting changed in the main spec, "Three parts describe the window" and "A configuration works when it loads and draws", and each sentence and scenario of the tables above.
+- From the third run, "the text of a `log-message` goes to the standard error output" in "`hanji draw` writes an example as one document": "The check and the drawing call the function" of "The app builds no example" shows it.
+- From the fourth run, a target whose label is other words than those that it shows: "Details that the reading of the built work settled" allows it and says when a check of it comes.
+- From the third run, a `window.scm` that holds `:grow 1`, against "The files that build nodes hold no colour and no number" of the proposal: the requirement allows it, and the sentence of the proposal says so now.
+
+Not searched: the two requirements that the first sorting changed in the main spec, "Three parts describe the window" and "A configuration works when it loads and draws", the requirement "Each value of the look of a node comes from a token", which the third sorting wrote, and each sentence and scenario of the tables above.
 
 ## Domains read
 

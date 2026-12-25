@@ -1,3 +1,4 @@
+use std::fmt::{self, Display, Formatter};
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Read};
 use std::path::{Path, PathBuf};
@@ -37,12 +38,44 @@ fn bytes_of(path: &Path) -> io::Result<Content> {
     })
 }
 
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum NoFolder {
+    IsMissing(PathBuf),
+}
+
+impl Display for NoFolder {
+    fn fmt(&self, out: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::IsMissing(root) => write!(out, "the folder {} does not exist", root.display()),
+        }
+    }
+}
+
 impl Folder {
     #[must_use]
     pub fn of_the_user(home: &Path) -> Self {
         Self {
             root: home.join(FOLDER_IN_THE_HOME),
         }
+    }
+
+    pub fn given_or_of_the_user(given: Option<&String>, home: &Path) -> Result<Self, NoFolder> {
+        let Some(root) = given.map(PathBuf::from) else {
+            return Ok(Self::of_the_user(home));
+        };
+        if root.is_dir() {
+            Ok(Self { root })
+        } else {
+            Err(NoFolder::IsMissing(root))
+        }
+    }
+
+    #[must_use]
+    pub fn told_without_a_configuration(&self) -> String {
+        format!(
+            "{} holds no {FIRST_FILE}, so the default configuration is used",
+            self.root.display()
+        )
     }
 
     #[must_use]

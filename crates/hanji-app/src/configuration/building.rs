@@ -1,18 +1,40 @@
+use std::fmt::{self, Display, Formatter};
+
 use hanji_lisp::{Call, Data, Evaluation, Failure, Kind, Purpose, Reply, Span, Turn};
 
 use crate::configuration::complaint::{Complaint, found};
+use crate::configuration::definitions::Defined;
+use crate::configuration::drawing::Fault;
 use crate::configuration::layers::Layers;
 use crate::configuration::loading::{Said, text_said_in};
 use crate::configuration::names::{LayerName, PartName};
 use crate::configuration::offers::NODE;
 use crate::configuration::sheet::Sheet;
 use crate::configuration::tree::{PlaceName, Tree};
-use crate::configuration::view::View;
+use crate::configuration::view::{View, word, word_of_an_appearance};
+use crate::pipe::told::Appearance;
+
+pub(super) const STEPS_AT_A_TIME: usize = 100_000;
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+enum Built {
+    Part(PartName),
+    Example(String),
+}
+
+impl Display for Built {
+    fn fmt(&self, out: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Part(part) => write!(out, "the part `{}`", part.word()),
+            Self::Example(name) => write!(out, "the example `{name}`"),
+        }
+    }
+}
 
 #[derive(Debug)]
 pub struct Building {
-    pub part: PartName,
     pub layer: LayerName,
+    built: Built,
     evaluation: Evaluation,
     sheet: Sheet,
     defined_at: Span,
@@ -22,17 +44,56 @@ pub struct Building {
 
 impl Building {
     #[must_use]
-    pub fn of((part, layer): (PartName, LayerName), layers: &Layers, view: &View) -> Option<Self> {
+    pub fn of(named: (PartName, LayerName), layers: &Layers, view: &View) -> Option<Self> {
+        Self::of_a_part(named, layers, (view.data(), view.is_the_drawer_open()))
+    }
+
+    #[must_use]
+    pub fn of_a_part(
+        (part, layer): (PartName, LayerName),
+        layers: &Layers,
+        (view, is_the_drawer_open): (Data, bool),
+    ) -> Option<Self> {
         let defined = layers.part(part, layer)?;
         Some(Self {
-            part,
             layer,
-            evaluation: Evaluation::of(defined.function, Purpose::Building, vec![view.data()]),
+            built: Built::Part(part),
+            evaluation: Evaluation::of(defined.function, Purpose::Building, vec![view]),
             sheet: Sheet::for_the_part(part),
             defined_at: defined.span,
-            is_the_drawer_open: view.is_the_drawer_open(),
+            is_the_drawer_open,
             fault_of_the_user: None,
         })
+    }
+
+    #[must_use]
+    pub fn of_an_example(
+        (name, layer): (&str, LayerName),
+        defined: Defined,
+        appearance: Appearance,
+    ) -> Self {
+        let appearance = word(word_of_an_appearance(appearance));
+        Self {
+            layer,
+            built: Built::Example(name.to_owned()),
+            evaluation: Evaluation::of(defined.function, Purpose::Building, vec![appearance]),
+            sheet: Sheet::for_an_example(),
+            defined_at: defined.span,
+            is_the_drawer_open: false,
+            fault_of_the_user: None,
+        }
+    }
+
+    pub fn to_its_end(
+        mut self,
+        layers: &mut Layers,
+        said: &mut Vec<Said>,
+    ) -> Result<Tree, Box<Fault>> {
+        loop {
+            if let Some(result) = self.advance((&mut *layers, STEPS_AT_A_TIME), said) {
+                return result.map_err(|(layer, failure)| Box::new(Fault { layer, failure }));
+            }
+        }
     }
 
     pub fn advance(
@@ -95,7 +156,7 @@ impl Building {
             }
             "value" => value_named_in(call, layers).map(Reply::Value),
             _ => {
-                let giver = format!("the part `{}`", self.part.word());
+                let giver = self.built.to_string();
                 let layer = self.layer;
                 let fault = &mut self.fault_of_the_user;
                 self.sheet.make(call, |order| {
@@ -117,16 +178,16 @@ impl Building {
         } else {
             None
         };
-        let part = self.part.word();
+        let built = &self.built;
         let tree = tree.ok_or_else(|| {
             Complaint::new(
                 Kind::Type,
-                format!("the function of the part `{part}` returned no node"),
+                format!("the function of {built} returned no node"),
             )
             .expecting("a node, which is made by a function such as `row`")
             .finding(found(data))
         })?;
-        if self.part == PartName::Window {
+        if self.built == Built::Part(PartName::Window) {
             self.check_the_places(&tree)?;
         }
         Ok(tree)

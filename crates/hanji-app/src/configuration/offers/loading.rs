@@ -55,6 +55,40 @@ fn definitions() -> Vec<Offer> {
     ]
 }
 
+fn examples() -> Vec<Offer> {
+    let name = || Parameter::new("name", Takes::Anything);
+    vec![
+        offer(
+            ("define-example", Group::Loading),
+            Shape {
+                rest: Some(Parameter::new(
+                    ":width points :height points function",
+                    Takes::Anything,
+                )),
+                ..at_the_argument(vec![name()])
+            },
+            &Texts {
+                gives: "#t",
+                sentence: "Declares an example, which no window shows: the node that a function \
+                           returns for `:light` or `:dark`.",
+                example: "(define-example \"줄\" :width 240 :height 30 \
+                          (lambda (appearance) (row (text \"결제\"))))",
+            },
+        ),
+        offer(
+            ("define-window-example", Group::Loading),
+            at_the_argument(vec![name(), Parameter::new("view", Takes::Table)]),
+            &Texts {
+                gives: "#t",
+                sentence: "Declares an example that is the part `:window` with a written view, in \
+                           which each name may be left out.",
+                example: "(define-window-example \"창\" \
+                          (table :tabs (list (table :name \"로그인\"))))",
+            },
+        ),
+    ]
+}
+
 fn keys() -> Vec<Offer> {
     vec![
         offer(
@@ -117,6 +151,7 @@ fn options() -> Offer {
 
 pub fn offers() -> Vec<Offer> {
     let mut offers = definitions();
+    offers.extend(examples());
     offers.extend(keys());
     offers.push(options());
     offers.extend([

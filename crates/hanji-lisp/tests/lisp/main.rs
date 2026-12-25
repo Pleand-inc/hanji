@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 mod arguments;
+mod defined;
 mod drawing;
 mod errors;
 mod files;
@@ -14,6 +15,7 @@ mod names;
 mod notation;
 mod offers;
 mod outside;
+mod read_forms;
 mod robustness;
 mod scope;
 mod steps;

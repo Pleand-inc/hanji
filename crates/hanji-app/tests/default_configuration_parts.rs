@@ -5,6 +5,7 @@ use std::time::Instant;
 use hanji_app::configuration::definitions::Order;
 use hanji_app::configuration::layers::Layers;
 use hanji_app::configuration::layout::{LinesOfOnePoint, NodePlace, Plan, Scrolls};
+use hanji_app::configuration::loaded::layers_of;
 use hanji_app::configuration::loading::{LoadingLayer, LoadingStep, ReadFiles};
 use hanji_app::configuration::names::{LayerName, PartName};
 use hanji_app::configuration::offers;
@@ -14,9 +15,9 @@ use hanji_app::configuration::shipped::{ClaudeCommands, Shipped};
 use hanji_app::configuration::tree::{Length, Node, NodeKind, PlaceName, TextOfANode, Tree};
 use hanji_app::configuration::view::{Condition, StatusOfATab, View, ViewedTab};
 use hanji_app::pipe::elements::ElementKind;
-use hanji_app::pipe::shape::{Area, Color, Size};
+use hanji_app::pipe::shape::{Area, Color, Point, Size};
 use hanji_app::pipe::told::Appearance;
-use hanji_lisp::{Data, Evaluation, Purpose, Spent, Turn};
+use hanji_lisp::{Content, Data, Evaluation, Purpose, Spent, Turn};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{BlockedBy, Status};
@@ -25,6 +26,21 @@ const MOST_SLICES: usize = 100_000;
 const STEPS_AT_A_TIME: usize = 10_000;
 const KIBIBYTE: usize = 1_024;
 const TURNING: &str = "the sign that turns";
+const NEW_TAB: &str = "새 탭";
+const WINDOW_WITH_THE_TAB_BAR: &str = "
+(define-part :window
+  (lambda (view)
+    (column
+      (tab-bar :height 32)
+      (row :grow 1
+        (agent-list :width 240)
+        (agent-terminal :grow 1)))))";
+const WINDOW_WITH_THREE_TABS: &str = "
+(define-window-example \"창\"
+  (table :tabs (list
+    (table :name \"로그인\")
+    (table :name \"결제\" :status :blocked :kind :permission)
+    (table :name \"정산\"))))";
 const NAMES: [(u64, &str); 3] = [(11, "로그인"), (12, "결제"), (13, "정산")];
 const LINES: LinesOfOnePoint = LinesOfOnePoint {
     of_macos: 1.25,
@@ -110,11 +126,11 @@ fn view_that_shows(number: u64) -> View {
     }
 }
 
-fn started(view: View) -> Runtime {
+fn started(view: View, start: Start) -> Runtime {
     let language = offers::language().unwrap();
     let claude = ClaudeCommands::reporting_through("/hanji-holder report");
     let shipped = Shipped::with_the_default(claude);
-    let mut runtime = Runtime::of((language, shipped), view, Start::WithTheDefault);
+    let mut runtime = Runtime::of((language, shipped), view, start);
     let now = Instant::now();
     for _ in 0..MOST_SLICES {
         if !runtime.has_work() && !runtime.wants_a_frame() {
@@ -126,8 +142,7 @@ fn started(view: View) -> Runtime {
     panic!("the runtime does not come to rest");
 }
 
-fn plan_of(view: View) -> Plan {
-    let runtime = started(view);
+fn plan_in(runtime: &Runtime) -> Plan {
     let view = runtime.view();
     Plan {
         trees: runtime.trees().clone(),
@@ -135,6 +150,26 @@ fn plan_of(view: View) -> Plan {
         is_the_drawer_open: view.is_the_drawer_open(),
         lines: LINES,
     }
+}
+
+fn plan_of(view: View) -> Plan {
+    plan_in(&started(view, Start::WithTheDefault))
+}
+
+fn plan_with_the_tab_bar(view: View) -> Plan {
+    let user = ReadFiles::read(&offers::language().unwrap(), |_| {
+        Content::Bytes(WINDOW_WITH_THE_TAB_BAR.as_bytes().to_vec())
+    });
+    let start = Start::With {
+        user: Some(user),
+        copy: None,
+    };
+    plan_in(&started(view, start))
+}
+
+fn numbers_of_the_rows(list: &Tree) -> &[usize] {
+    let scroll = list.node(Tree::ROOT).unwrap().children[0];
+    &list.node(scroll).unwrap().children
 }
 
 fn children_of(tree: &Tree, number: usize) -> Vec<Node> {
@@ -171,10 +206,13 @@ impl Row {
 }
 
 fn rows_in(view: View) -> Vec<Row> {
-    let plan = plan_of(view);
+    rows_of(&plan_of(view))
+}
+
+fn rows_of(plan: &Plan) -> Vec<Row> {
     let list = plan.tree(PartName::AgentList).unwrap();
-    let rows = &list.node(Tree::ROOT).unwrap().children;
-    rows.iter()
+    numbers_of_the_rows(list)
+        .iter()
         .map(|number| {
             let children = children_of(list, *number);
             let [mark, name, state] = <[Node; 3]>::try_from(children).unwrap();
@@ -216,8 +254,8 @@ fn areas_of_the_rows_the_names_and_the_texts(plan: &Plan) -> Vec<Area> {
         let mut placed = layout.placed.iter();
         placed.find(|placed| placed.node == place).unwrap().area
     };
-    let rows = &tree.node(Tree::ROOT).unwrap().children;
-    rows.iter()
+    numbers_of_the_rows(tree)
+        .iter()
         .flat_map(|row| {
             let of_the_row = &tree.node(*row).unwrap().children;
             [*row, of_the_row[1], of_the_row[2]]
@@ -293,7 +331,7 @@ fn view_of_64_long_tabs() -> View {
 }
 
 #[test]
-fn the_window_has_the_tab_bar_above_and_the_list_at_the_left_of_the_terminals() {
+fn the_window_has_the_list_at_the_left_of_the_terminals_and_no_tab_bar() {
     let mut view = view_that_shows(12);
     for held in &mut view.tabs {
         held.tab.drawer_is_open = true;
@@ -302,15 +340,45 @@ fn the_window_has_the_tab_bar_above_and_the_list_at_the_left_of_the_terminals() 
     let plan = plan_of(view);
 
     let layout = plan.layout(&Scrolls::default());
-    let [bar, list, agent, drawer] = PlaceName::ALL.map(|name| {
-        let area = plan.place_of(&layout, name);
-        area.unwrap()
-    });
-    assert_eq!((bar.x, bar.y, bar.width), (0.0, 0.0, 1_200.0));
-    assert_eq!((list.x, list.y), (0.0, bar.height));
-    assert_eq!((agent.x, agent.y), (list.width, bar.height));
+    let [bar, list, agent, drawer] = PlaceName::ALL.map(|name| plan.place_of(&layout, name));
+    assert_eq!(bar, None);
+    let [list, agent, drawer] = [list, agent, drawer].map(Option::unwrap);
+    assert_eq!((list.x, list.y, list.height), (0.0, 0.0, 800.0));
+    assert_eq!((agent.x, agent.y), (list.width, 0.0));
     assert_eq!((drawer.x, drawer.width), (agent.x, agent.width));
     assert_eq!(drawer.y, agent.y + agent.height);
+    assert_eq!(drawer.y + drawer.height, 800.0);
+}
+
+#[test]
+fn the_button_stays_under_the_rows_at_both_ends_of_a_long_list() {
+    let plan = plan_of(view_of_64_long_tabs());
+    let list = plan.tree(PartName::AgentList).unwrap();
+    let foot = list.node(Tree::ROOT).unwrap().children[1];
+    let of_the_list = |number| NodePlace {
+        part: PartName::AgentList,
+        number,
+    };
+    let rows = numbers_of_the_rows(list);
+    let mut scrolls = Scrolls::default();
+    for (down, seen_whole) in [(-100_000.0, rows[0]), (100_000.0, rows[63])] {
+        let in_the_list = Point { x: 100.0, y: 100.0 };
+        scrolls.turn(&plan.layout(&scrolls), (in_the_list, down));
+
+        let layout = plan.layout(&scrolls);
+
+        let placed = |number| {
+            let mut all = layout.placed.iter();
+            all.find(|held| held.node == of_the_list(number)).unwrap()
+        };
+        let foot = placed(foot).area;
+        assert_eq!(foot.y + foot.height, 800.0);
+        assert_eq!(placed(seen_whole).seen, Some(placed(seen_whole).area));
+        for row in rows {
+            let seen = placed(*row).seen;
+            assert!(seen.is_none_or(|seen| seen.y + seen.height <= foot.y));
+        }
+    }
 }
 
 #[test]
@@ -351,7 +419,7 @@ fn the_row_of_the_shown_tab_alone_is_marked() {
 #[test]
 fn the_tab_bar_marks_the_shown_tab_alone() {
     for (number, name) in NAMES {
-        let plan = plan_of(view_that_shows(number));
+        let plan = plan_with_the_tab_bar(view_that_shows(number));
 
         assert_eq!(names_in_bold(&plan, PartName::TabBar), [name]);
     }
@@ -430,7 +498,12 @@ fn the_list_is_read_as_a_list_with_the_shown_tab_selected() {
             }
         })
         .collect();
-    let wanted = [("로그인", false), ("결제", true), ("정산", false)];
+    let wanted = [
+        ("로그인", false),
+        ("결제", true),
+        ("정산", false),
+        (NEW_TAB, false),
+    ];
     assert_eq!(entries, wanted.map(|(name, is)| (name.to_owned(), is)));
 }
 
@@ -454,10 +527,10 @@ fn neither_a_status_nor_a_name_moves_a_box_of_the_list() {
 
 fn boxes_but_the_mark_of_the_first_row(plan: &Plan) -> Vec<(PartName, Area)> {
     let list = plan.tree(PartName::AgentList).unwrap();
-    let first_child = |number: usize| list.node(number).unwrap().children[0];
+    let first_row = numbers_of_the_rows(list)[0];
     let mark = NodePlace {
         part: PartName::AgentList,
-        number: first_child(first_child(Tree::ROOT)),
+        number: list.node(first_row).unwrap().children[0],
     };
     let placed = plan.layout(&Scrolls::default()).placed.into_iter();
     placed
@@ -470,7 +543,8 @@ fn boxes_but_the_mark_of_the_first_row(plan: &Plan) -> Vec<(PartName, Area)> {
 fn neither_a_status_nor_a_longer_name_moves_a_box_of_the_window() {
     let boxes_with = |name: &str, report: Report| {
         let first = that_reported(tab((11, name)), report);
-        let plan = plan_of(view_of(vec![first, tab((12, "결제")), tab((13, "정산"))]));
+        let view = view_of(vec![first, tab((12, "결제")), tab((13, "정산"))]);
+        let plan = plan_with_the_tab_bar(view);
         boxes_but_the_mark_of_the_first_row(&plan)
     };
     let before = boxes_with("로그인", WORKING);
@@ -497,7 +571,7 @@ fn the_tab_bar_has_a_button_for_each_tab_and_one_for_a_new_tab() {
     for (held, folder) in view.tabs.iter_mut().zip(["~/a", "~/b", "~/a"]) {
         folder.clone_into(&mut held.tab.folder);
     }
-    let plan = plan_of(view);
+    let plan = plan_with_the_tab_bar(view);
 
     let bar = plan.tree(PartName::TabBar).unwrap();
     let buttons = &bar.node(Tree::ROOT).unwrap().children;
@@ -516,25 +590,51 @@ fn the_tab_bar_has_a_button_for_each_tab_and_one_for_a_new_tab() {
             (name.to_owned(), shows_it)
         })
         .collect();
-    wanted.push(("새 탭".to_owned(), order("new-tab", Vec::new())));
+    wanted.push((NEW_TAB.to_owned(), order("new-tab", Vec::new())));
     assert_eq!(texts_and_orders, wanted);
 }
 
 #[test]
-fn the_list_and_the_tab_bar_have_an_opaque_colour_for_each_appearance() {
-    let plan_in = |appearance: Appearance| {
-        plan_of(View {
+fn the_list_has_an_opaque_colour_for_each_appearance() {
+    let grounds = [Appearance::Light, Appearance::Dark].map(|appearance| {
+        let plan = plan_of(View {
             appearance,
             ..view_that_shows(12)
-        })
-    };
-    let [light, dark] = [Appearance::Light, Appearance::Dark].map(plan_in);
+        });
+        background_of(&plan, PlaceName::AgentList)
+    });
 
-    for name in [PlaceName::AgentList, PlaceName::TabBar] {
-        let grounds = [&light, &dark].map(|plan| background_of(plan, name));
-        assert_ne!(grounds[0], grounds[1], "{name:?}");
-        assert_eq!(grounds.map(|ground| ground.alpha), [u8::MAX; 2]);
-    }
+    assert_ne!(grounds[0], grounds[1]);
+    assert_eq!(grounds.map(|ground| ground.alpha), [u8::MAX; 2]);
+}
+
+#[test]
+fn a_window_example_of_the_user_shows_the_default_list_with_its_tabs() {
+    let language = offers::language().unwrap();
+    let claude = ClaudeCommands::reporting_through("/hanji-holder report");
+    let shipped = Shipped::with_the_default(claude);
+    let user = ReadFiles::read(&language, |_| {
+        Content::Bytes(WINDOW_WITH_THREE_TABS.as_bytes().to_vec())
+    });
+    let said = &mut Vec::new();
+    let mut layers = layers_of(Some(user), (&language, &shipped), said).unwrap();
+    let example = layers.examples().pop().unwrap();
+    assert_eq!(example.name, "창");
+    let built = layers.build_the_example((&example.name, example.appearance), said);
+
+    let plan = built.unwrap().unwrap().plan(LINES);
+
+    let rows = rows_of(&plan).into_iter();
+    let texts: Vec<(String, String)> = rows.map(|row| (row.name.text, row.state.text)).collect();
+    let wanted = [("로그인", ""), ("결제", "허락 필요"), ("정산", "")];
+    assert_eq!(
+        texts,
+        wanted.map(|(name, state)| (name.into(), state.into()))
+    );
+    assert_eq!(names_in_bold(&plan, PartName::AgentList), ["로그인"]);
+    assert_eq!((plan.size.width, plan.size.height), (1_200.0, 800.0));
+    let light = background_of(&plan_of(view_that_shows(11)), PlaceName::AgentList);
+    assert_eq!(background_of(&plan, PlaceName::AgentList), light);
 }
 
 #[test]

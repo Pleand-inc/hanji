@@ -1,33 +1,30 @@
 use std::path::Path;
 
-use hanji_lisp::{Failure, Language, Loading};
+use hanji_lisp::{Failure, Language};
 use serde::Serialize;
 
-use crate::configuration::awkward_views::{AwkwardView, awkward_views};
+use crate::configuration::awkward_views::awkward_views;
 use crate::configuration::building::Building;
+use crate::configuration::drawing::Fault;
+use crate::configuration::examples::Example;
 use crate::configuration::folder::Folder;
-use crate::configuration::layers::{Layer, Layers};
-use crate::configuration::loading::{LoadingLayer, LoadingStep, ReadFiles, Said};
-use crate::configuration::names::{LayerName, PartName};
-use crate::configuration::output::{
-    IT_DID_NOT_WORK, Output, PrintedFailure, VERSION_OF_THE_JSON, failure_with_its_line,
-};
-use crate::configuration::shipped::{ClaudeCommands, Shipped};
+use crate::configuration::layers::Layers;
+use crate::configuration::loaded::{fault_with_its_line, layers_of};
+use crate::configuration::loading::Said;
+use crate::configuration::names::PartName;
+use crate::configuration::output::{IT_DID_NOT_WORK, Output, PrintedFailure, VERSION_OF_THE_JSON};
+use crate::configuration::shipped::Shipped;
+use crate::pipe::told::Appearance;
 
-const STEPS_AT_A_TIME: usize = 100_000;
 const AS_JSON: &str = "--json";
 const USAGE: &str = "hanji check [--json] [folder]";
-
-#[derive(Clone, PartialEq, Eq, Debug)]
-struct Found {
-    layer: LayerName,
-    failure: Failure,
-}
+pub(super) const APPEARANCES: [(Appearance, &str); 2] =
+    [(Appearance::Light, "light"), (Appearance::Dark, "dark")];
 
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 struct Checked {
     files: Vec<(String, Vec<u8>)>,
-    found: Vec<Found>,
+    found: Vec<Fault>,
     said: Vec<Said>,
 }
 
@@ -65,21 +62,8 @@ impl Checked {
             output.print_as_json(&self.printed());
             return output;
         }
-        for Found { layer, failure } in &self.found {
-            let file = &failure.place.file;
-            let source = match layer {
-                LayerName::User => self
-                    .files
-                    .iter()
-                    .find(|(name, _)| name == file)
-                    .map(|(_, bytes)| bytes.as_slice()),
-                LayerName::Default => shipped
-                    .files
-                    .iter()
-                    .find(|held| held.name == *file)
-                    .map(|held| held.text.as_bytes()),
-            };
-            output.print(&failure_with_its_line(failure, source));
+        for fault in &self.found {
+            output.print(&fault_with_its_line(fault, (&self.files, shipped)));
         }
         if self.found.is_empty() {
             for (name, _) in &self.files {
@@ -89,96 +73,52 @@ impl Checked {
         output
     }
 
-    fn loaded(
-        &mut self,
-        layer: LayerName,
-        (loading, claude): (Box<Loading>, &ClaudeCommands),
-    ) -> Result<Layer, Box<Found>> {
-        let mut loading = Box::new(LoadingLayer::of(loading, claude.clone()));
-        loop {
-            match loading.advance(STEPS_AT_A_TIME, &mut self.said) {
-                LoadingStep::GoesOn(further) => loading = further,
-                LoadingStep::Loaded(loaded) => return Ok(*loaded),
-                LoadingStep::Failed(failure) => return Err(Box::new(Found { layer, failure })),
-            }
-        }
-    }
-
-    fn layers(
-        &mut self,
-        read: ReadFiles,
-        (language, shipped): (&Language, &Shipped),
-    ) -> Result<Layers, Vec<Found>> {
-        let all_of = |layer: LayerName, failures: Vec<Failure>| {
-            failures
-                .into_iter()
-                .map(|failure| Found { layer, failure })
-                .collect::<Vec<_>>()
-        };
-        let user = read
-            .loading
-            .map_err(|failures| all_of(LayerName::User, failures))?;
-        let default = ReadFiles::of_the_default(language, shipped)
-            .loading
-            .map_err(|failures| all_of(LayerName::Default, failures))?;
-        let claude = &shipped.claude;
-        let default = self
-            .loaded(LayerName::Default, (default, claude))
-            .map_err(|found| vec![*found])?;
-        self.said.clear();
-        let user = self
-            .loaded(LayerName::User, (user, claude))
-            .map_err(|found| vec![*found])?;
-        Layers::of((default, Some(user)), claude.clone())
-            .map_err(|failure| all_of(LayerName::User, vec![*failure]))
-    }
-
-    fn draw(&mut self, layers: &mut Layers) {
+    fn build_the_parts(&mut self, layers: &mut Layers) {
         let views = awkward_views();
         for part in PartName::ALL {
-            let layer = layers
-                .from_the_user_down()
-                .into_iter()
-                .map(|(layer, _)| layer)
-                .find(|layer| layers.part(part, *layer).is_some());
-            if let Some(layer) = layer {
-                let mut faults = views
-                    .iter()
-                    .filter_map(|awkward| self.fault_with(awkward, ((part, layer), &mut *layers)));
-                let first = faults.next();
+            if let Some(layer) = layers.layer_of_the_part(part) {
+                let first = views.iter().find_map(|awkward| {
+                    let building = Building::of((part, layer), layers, &awkward.view)?;
+                    let fault = building.to_its_end(layers, &mut self.said).err()?;
+                    Some(with_the_ending(*fault, &format!("with {}", awkward.name)))
+                });
                 self.found.extend(first);
             }
         }
     }
 
-    fn fault_with(
-        &mut self,
-        awkward: &AwkwardView,
-        (named, layers): ((PartName, LayerName), &mut Layers),
-    ) -> Option<Found> {
-        let mut building = Building::of(named, layers, &awkward.view)?;
-        loop {
-            let built = building.advance((&mut *layers, STEPS_AT_A_TIME), &mut self.said);
-            if let Some(result) = built {
-                let (layer, failure) = result.err()?;
-                let message = format!("{}, with {}", failure.message, awkward.name);
-                return Some(Found {
-                    layer,
-                    failure: Failure { message, ..failure },
-                });
-            }
+    fn build_the_examples(&mut self, layers: &mut Layers) {
+        for Example { name, .. } in layers.examples() {
+            let first = APPEARANCES.into_iter().find_map(|(appearance, word)| {
+                let built = layers.build_the_example((&name, appearance), &mut self.said)?;
+                let place = format!("in the example `{name}` in the {word} appearance");
+                Some(with_the_ending(*built.err()?, &place))
+            });
+            self.found.extend(first);
         }
     }
 }
 
-fn checked(folder: &Folder, (language, shipped): (&Language, &Shipped)) -> Option<Checked> {
-    let read = folder.read(language)?;
+fn with_the_ending(fault: Fault, ending: &str) -> Fault {
+    let Fault { layer, failure } = fault;
+    let message = format!("{}, {ending}", failure.message);
+    Fault {
+        layer,
+        failure: Failure { message, ..failure },
+    }
+}
+
+fn checked(folder: &Folder, known: (&Language, &Shipped)) -> Option<Checked> {
+    let read = folder.read(known.0)?;
     let mut checked = Checked {
         files: read.held.clone(),
         ..Checked::default()
     };
-    match checked.layers(read, (language, shipped)) {
-        Ok(mut layers) => checked.draw(&mut layers),
+    match layers_of(Some(read), known, &mut checked.said) {
+        Ok(mut layers) => {
+            checked.build_the_parts(&mut layers);
+            checked.build_the_examples(&mut layers);
+        }
         Err(found) => checked.found = found,
     }
     Some(checked)
@@ -195,24 +135,15 @@ pub fn check(arguments: &[String], home: &Path, known: (&Language, &Shipped)) ->
     if let Some(unknown) = unknown {
         return Output::called_wrongly(&format!("`{unknown}` is not known; {USAGE}"));
     }
-    let given = folder.map(|root| Folder { root: root.into() });
-    if let Some(folder) = &given
-        && !folder.root.is_dir()
-    {
-        return Output::called_wrongly(&format!(
-            "the folder {} does not exist",
-            folder.root.display()
-        ));
-    }
-    let folder = given.unwrap_or_else(|| Folder::of_the_user(home));
+    let folder = match Folder::given_or_of_the_user(folder, home) {
+        Ok(folder) => folder,
+        Err(missing) => return Output::called_wrongly(&missing.to_string()),
+    };
     if let Some(checked) = checked(&folder, known) {
         return checked.output((is_as_json, known.1));
     }
     let mut output = Output::default();
-    let text = format!(
-        "{} holds no init.scm, so the default configuration is used",
-        folder.root.display()
-    );
+    let text = folder.told_without_a_configuration();
     if is_as_json {
         output.complain(&text);
         output.print_as_json(&Checked::default().printed());

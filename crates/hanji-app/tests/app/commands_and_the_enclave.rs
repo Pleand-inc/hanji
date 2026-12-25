@@ -25,9 +25,10 @@ fn no_command_of_hanji_calls_the_enclave() {
     puts_the_enclave(&enclave);
     let calls = folder.join("hanji-enclave.calls");
     let written = folder.join("written");
-    let commands: [&[&str]; 5] = [
+    let commands: [&[&str]; 6] = [
         &["--version"],
         &["check"],
+        &["draw", "--list"],
         &["names"],
         &["format"],
         &["write-default", written.to_str().unwrap()],

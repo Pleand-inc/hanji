@@ -99,7 +99,7 @@ A configuration works when its files are read, its names are known, its loading 
 
 ### Requirement: Each kind of evaluation may call its own functions only
 
-A call in another kind of evaluation is an error of the kind `not-allowed-here` that names the kind in which the call is allowed. The functions on values and `log-message` are allowed in all three. The function of an example is called as a part is built: what building a part allows is allowed in it, and nothing else.
+A call in another kind of evaluation is an error of the kind `not-allowed-here` that names the kind in which the call is allowed. The functions on values and `log-message` are allowed in all three. The function of an example is called as a part is built that is not `:window`: what building such a part allows is allowed in it, and nothing else, so the four places `tab-bar`, `agent-list`, `agent-terminal` and `drawer` are not.
 
 | Functions | Loading | Building a part | Running a command |
 | --- | --- | --- | --- |
@@ -149,11 +149,11 @@ A definition at the top of a file may hold a function whose body calls what a la
 #### Scenario: The function of an example calls what a part may not
 
 - **WHEN** the function of an example calls each function of the table that has a no for building a part, one in each run of `hanji check`
-- **THEN** the building of the example ends with an error of the kind `not-allowed-here` each time, and nothing changes
+- **THEN** the check ends with an error of the kind `not-allowed-here` each time, for `load` when the file is loaded and for each other when the example is built
 
 #### Scenario: The function of an example calls what a part may
 
-- **WHEN** the function of an example calls each function of the table that has a yes for building a part, a function on values and `log-message`
+- **WHEN** the function of an example calls each function of the table that has a yes for building a part but the four places, a function on values and `log-message`
 - **THEN** no call is an error of the kind `not-allowed-here`
 
 ### Requirement: The configuration sets each thing once
@@ -189,7 +189,7 @@ A name, a command, a part, an example, a value of the configuration, a key or an
 
 ### Requirement: An example is a node with a name that no window shows
 
-`(define-example name :width points :height points function)` declares an example. The name is a string of 1 to 80 characters, none of them a line end or another control character. The width and the height are points from 1 to 10,000, and both have to be there. A wrong name or size is an error of the kind `value` at that argument. The function takes the appearance, `:light` or `:dark`, and returns one node. Another value is an error of the kind `type` that says that a node was expected, when the example is built. The node is laid out in a rectangle of that width and height as the tree of a part is laid out in its region, so that it fills the rectangle. An example of the user takes the place of one of the default configuration that has its name.
+`(define-example name :width points :height points function)` declares an example. The name is a string of 1 to 80 characters, none of them a line end or another control character, and does not begin with `-`, so that `hanji draw` takes no name for an option. The width and the height are points from 1 to 10,000, and both have to be there. A wrong name or size is an error of the kind `value` at that argument. The function takes the appearance, `:light` or `:dark`, and returns one node. Another value is an error of the kind `type` that says that a node was expected, when the example is built. The function is no part `:window`, so a call of `(tab-bar)`, `(agent-list)`, `(agent-terminal)` or `(drawer)` in it is an error of the kind `not-allowed-here`, as in a part that is not `:window`. The node is laid out in a rectangle of that width and height as the tree of a part is laid out in its region, so that it fills the rectangle. An example of the user takes the place of one of the default configuration that has its name.
 
 #### Scenario: An example of a row
 
@@ -203,8 +203,18 @@ A name, a command, a part, an example, a value of the configuration, a key or an
 
 #### Scenario: A name or a size outside its range
 
-- **WHEN** a file declares an example with the name `""`, with a name of 81 characters, with the name `"줄\n단추"`, or with 0 or 10,001 as its `:width` or as its `:height`
+- **WHEN** a file declares an example with the name `""`, with a name of 81 characters, with the name `"줄\n단추"`, with the name `"줄\t단추"`, with the name `"--list"`, with the number 1 as its name, or with 0 or 10,001 as its `:width` or as its `:height`
 - **THEN** loading ends with an error of the kind `value` at that argument
+
+#### Scenario: A name and a size at the ends of their ranges
+
+- **WHEN** a file declares an example with a name of 80 characters, `:width 1` and `:height 10000`, and one with a name of one character, `:width 10000` and `:height 1`
+- **THEN** loading accepts both
+
+#### Scenario: An example of a node calls a place
+
+- **WHEN** the function of an example returns, one in each example, `(tab-bar)`, `(agent-list)`, `(agent-terminal)` or `(drawer)`, and `hanji check` runs
+- **THEN** the check prints an error of the kind `not-allowed-here` for each that names the example
 
 #### Scenario: The example gets the appearance
 
@@ -319,7 +329,7 @@ A name that the view does not have, a value outside what the requirement or this
 
 ### Requirement: `hanji draw` writes an example as one document
 
-`hanji draw [--appearance light|dark] <name> [folder]` reads the configuration of `~/.config/hanji/`, or of the folder that is given, as `hanji check` does, builds the example of that name, and writes one HTML document to the standard output. Without `--appearance` an example of a node is drawn light, and one of the window in the appearance of its view. With it, both are drawn in the appearance that it gives. The command opens no window, asks nothing of a holder or of a running app, runs no command of the configuration, and writes no file: the text of a `log-message` goes to the standard error output. It ends with 0 when the document was written, with 1 and nothing on the standard output when the configuration does not work, when no example has the name or when the example fails to build, and with 2 when it was called wrongly, which a call without a name is. An error names its place as that of `hanji check` does, and a name that no example has is answered with the nearest name.
+`hanji draw [--appearance light|dark] <name> [folder]` reads the configuration of `~/.config/hanji/`, or of the folder that is given, as `hanji check` does, builds the example of that name, and writes one HTML document to the standard output. Without `--appearance` an example of a node is drawn light, and one of the window in the appearance of its view. With it, both are drawn in the appearance that it gives. The command opens no window, asks nothing of a holder or of a running app, runs no command of the configuration, and writes no file: the text of a `log-message` goes to the standard error output. It ends with 0 when the document was written, with 1 and nothing on the standard output when the configuration does not load, when no example has the name or when the example fails to build, and with 2 when it was called wrongly, which a call without a name is. An error names its place as that of `hanji check` does, and a name that no example has is answered with the nearest name.
 
 #### Scenario: An example is drawn
 
@@ -353,22 +363,27 @@ A name that the view does not have, a value outside what the requirement or this
 
 #### Scenario: The appearance is given
 
-- **WHEN** `hanji draw --appearance dark` writes that example of a node, and an example of the window whose view holds `:appearance :light`
-- **THEN** the first document holds `dark`, and the second is drawn in the dark colours
+- **WHEN** `hanji draw --appearance dark` writes that example of a node, and an example of the window whose view holds `:appearance :light`, and `hanji draw --appearance light` writes an example of the window whose view holds `:appearance :dark`
+- **THEN** the first document holds `dark`, the second is drawn in the dark colours, and the third in the light colours
 
 #### Scenario: A wrong call
 
-- **WHEN** `hanji draw` runs without a name, or `hanji draw --appearance sepia 줄`, or `hanji draw 줄 folder more`
+- **WHEN** `hanji draw` runs without a name, or `hanji draw --appearance sepia 줄`, or `hanji draw --every 줄`, or `hanji draw --appearance dark -줄`, or `hanji draw 줄 folder more`
 - **THEN** the command writes how it is called to the standard error output and ends with 2
 
 #### Scenario: Nothing outside is touched
 
-- **WHEN** `hanji draw 창` runs while the app shows two tabs, and a node of the example has a command for a click
-- **THEN** no window opens, the holder gets no request, the command of the node does not run, the app, its tabs and its log are as they were, and no file of the folder of the configuration and of the present folder changed
+- **WHEN** `hanji draw 창` runs while the app and a holder run, and a node of the example has a command for a click
+- **THEN** the holder gets no connection and no request from the app, the command of the node does not run, the app goes on running, and the folder of the configuration, the home folder with the log of the app, and the present folder hold the files that they held, unchanged
+
+#### Scenario: Neither a holder nor an app runs
+
+- **WHEN** `hanji draw 창` runs while no holder and no app run
+- **THEN** the document is written, the command ends with 0, and no holder and no app was started
 
 ### Requirement: `hanji draw --list` lists the examples
 
-`hanji draw --list [folder]` prints the name of each example of the configuration, one on a line, those of the default configuration first, each group in the order in which the files declare them, and ends with 0. An example of the user that takes the place of a default one stands at the place of the default one. Each line is a name that `hanji draw <name>` takes. When the configuration does not work, the command prints the error that `hanji check` prints, nothing on the standard output, and ends with 1.
+`hanji draw --list [folder]` prints the name of each example of the configuration, one on a line, those of the default configuration first, each group in the order in which the files declare them, and ends with 0. An example of the user that takes the place of a default one stands at the place of the default one. Each line is a name that `hanji draw <name>` takes. When the configuration does not load, which is when a file is not read, a name is not known or the loading ends with an error, the command prints the error that `hanji check` prints, nothing on the standard output, and ends with 1.
 
 #### Scenario: The list of a configuration of the user
 
@@ -392,14 +407,19 @@ A name that the view does not have, a value outside what the requirement or this
 
 #### Scenario: The list of a configuration that does not load
 
-- **WHEN** `init.scm` of the folder holds an unknown name, and `hanji draw --list <folder>` runs
+- **WHEN** `hanji draw --list <folder>` runs, one at a time, on a folder whose `init.scm` holds an unknown name, on one whose `init.scm` loads a file that is not there, and on one whose `init.scm` calls `(open-tab)` at its top
 - **THEN** the standard output is empty, the error is the one that `hanji check` prints for the folder, and the command ends with 1
+
+#### Scenario: The list of a configuration whose example fails to build
+
+- **WHEN** the files of the user load, the function of their example `줄` reads a name that its table does not have, and `hanji draw --list` runs
+- **THEN** the output holds `줄` among the names, and the command ends with 0
 
 ### Requirement: A document shows what the app would draw
 
-The document shows the tree of the example with the layout that the app gives a tree, one point as one CSS pixel. Each node stands at the place and with the size that the layout gives it, with its background, its borders and its radius. A text has its string, its size, its weight and its colour, in the font of macOS for `:interface` and in the families of the option `:font-families` for `:terminal`. What the app cuts at the edge of a node is cut there, and a text that the app closes with an ellipsis closes with one. A `scroll` shows its children from the first: the document does not move a list to the row of the shown tab, as the app does. A node with a `:hover-background` shows it while the pointer of the reader is over it. A node with a `:label` carries the label as its accessible name. A turning sign stands still. The body of the document has the width and the height of the example, no margin, and the `:background` of the terminal colours of the appearance, which is what the window shows behind a node without a background.
+The document shows the tree of the example with the layout that the app gives a tree, one point as one CSS pixel. Each node stands at the place and with the size that the layout gives it, with its background, its borders and its radius. A text has its string, its size, its weight and its colour, in the font of macOS for `:interface` and in the families of the option `:font-families` for `:terminal`. What the app cuts at the edge of a node is cut there, and a text that the app closes with an ellipsis closes with one. A `scroll` shows its children from the first: the document does not move a list to the row of the shown tab, as the app does, and it holds no child that lies wholly past the edge of the `scroll`, so nothing in it scrolls. A node with a `:hover-background` shows it while the pointer of the reader is over it. A node with a `:label` carries the label as its accessible name. A turning sign stands still. The body of the document has the width and the height of the example, no margin, and the `:background` of the terminal colours of the appearance, which is what the window shows behind a node without a background.
 
-In an example of the window, the regions of the agent terminal and of the drawer are filled with that `:background` too and hold no text.
+In an example of the window, the regions of the agent terminal and of the drawer are filled with that `:background` too, whatever `:background` the place has, and hold no text. They have the size that the layout gives them: the document does not round them to whole cells of the terminal font, as the app does.
 
 #### Scenario: A row at its place
 
@@ -441,6 +461,16 @@ In an example of the window, the regions of the agent terminal and of the drawer
 - **WHEN** an example returns a text in a light colour and no node with a background, the option `:dark-colors` gives the `:background` `#1c1c1e`, and `hanji draw --appearance dark` writes it
 - **THEN** the text stands on `#1c1c1e`
 
+#### Scenario: A node without a background in the light appearance
+
+- **WHEN** an example returns a text and no node with a background, the option `:light-colors` gives the `:background` `#fafafa`, and `hanji draw --appearance light` writes it
+- **THEN** the text stands on `#fafafa`
+
+#### Scenario: A child that is larger than its node
+
+- **WHEN** an example of 240 by 60 points returns a column that holds a row of `:width 100` and `:height 30`, which holds a row of `:width 300` with a background
+- **THEN** the inner row is 300 CSS pixels wide, and the document cuts it at the edge of the outer one, 100 CSS pixels from the left
+
 #### Scenario: The pointer over a row
 
 - **WHEN** a row has `:background "#f3f3f5"` and `:hover-background "#e8e8ec"`, and a reader moves the pointer over it in a browser
@@ -459,12 +489,22 @@ In an example of the window, the regions of the agent terminal and of the drawer
 #### Scenario: The terminals of a window
 
 - **WHEN** an example of the window with an open drawer is drawn in each appearance, and the options give the `:background` `#ffffff` for the light and `#1c1c1e` for the dark one
-- **THEN** the regions of the agent terminal and of the drawer are filled with the background of that appearance, and neither holds text
+- **THEN** the regions of the agent terminal and of the drawer are filled with the background of that appearance, neither holds text, and at 1,200 by 800 points the agent terminal is 1,000 by 462 and the drawer 1,000 by 308 CSS pixels
+
+#### Scenario: A terminal with a background of its own
+
+- **WHEN** an example of the window with an open drawer is drawn whose `(agent-terminal)` and `(drawer)` each have the `:background` `#dcdce2`, and the options give the `:background` `#ffffff`
+- **THEN** both regions are filled with `#ffffff`
+
+#### Scenario: A terminal region that no whole cells fill
+
+- **WHEN** an example of the window of 1,201 by 801 points, without a drawer, is drawn with the default configuration
+- **THEN** the region of the agent terminal is 961 CSS pixels wide and 801 high, 240 from the left
 
 #### Scenario: A list that is longer than its region
 
 - **WHEN** an example of the window holds 64 tabs, `:selected 64` and a window of 320 points height
-- **THEN** the document shows the rows from the first on as far as they fit and cuts the list at the edge of its region, and the row of the shown tab is not in it
+- **THEN** the document shows the rows from the first on as far as they fit and cuts the list at the edge of its region, and neither a later row nor the row of the shown tab is in it
 
 ### Requirement: A document loads nothing
 

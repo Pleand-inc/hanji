@@ -5,6 +5,7 @@ use std::path::Path;
 use hanji_lisp::Language;
 
 use crate::configuration::check::check;
+use crate::configuration::draw::draw;
 use crate::configuration::format::format;
 use crate::configuration::output::{IT_DID_NOT_WORK, Output};
 use crate::configuration::reference::names;
@@ -13,6 +14,7 @@ use crate::configuration::shipped::Shipped;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tool {
     Check,
+    Draw,
     Names,
     Format,
     WriteDefault,
@@ -23,6 +25,7 @@ impl Tool {
     pub fn of(word: &str) -> Option<Self> {
         match word {
             "check" => Some(Self::Check),
+            "draw" => Some(Self::Draw),
             "names" => Some(Self::Names),
             "format" => Some(Self::Format),
             "write-default" => Some(Self::WriteDefault),
@@ -37,6 +40,7 @@ impl Tool {
     ) -> Output {
         match self {
             Self::Check => check(arguments, home, (language, shipped)),
+            Self::Draw => draw(arguments, home, (language, shipped)),
             Self::Names => names(arguments, language),
             Self::Format => format(arguments, home, input),
             Self::WriteDefault => write_default(arguments, shipped),
