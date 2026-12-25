@@ -1184,4 +1184,4 @@ When the connection to the holder ends while a command waits, by a `closing` wit
 #### Scenario: The written files are used as a configuration
 
 - **WHEN** `hanji write-default ~/.config/hanji` wrote the files and the app reads them
-- **THEN** the configuration works, and the keys, the commands and the options are the same as without them, and so is the tree that each of the five parts builds from one view, and `:settings` from one list of the options as well
+- **THEN** the configuration works, and the keys, the commands, the options and the names of the examples are the same as without them, and so is the tree that each of the five parts builds from one view, and `:settings` from one list of the options as well

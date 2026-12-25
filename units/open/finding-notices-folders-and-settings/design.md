@@ -280,6 +280,7 @@ Each follows a rule that the specs hold already. The rule stands first, and what
   - A button of a row of a setting is read with the name of the setting first.
 - The memory is compared in the state that is described. The command fails when Ghostty or herdr has more processes than that state has.
 - The gap between two nodes marks the place between them in a drag.
+- The box and the count of the find bar are centred in the height of the bar, as the things in the row of the list, in the button and in the row of a setting are.
 
 ## How far the tests go
 
@@ -350,6 +351,10 @@ No code of this unit was written or run. Apple's behavior was read in its docume
 Three runs searched the 127 requirements of the ten deltas, by reading. They returned 554 clauses, 85 of them not shown or shown in part, 44 behaviors, and 4 clauses that a sentence of another spec contradicts. The scenarios that the deltas held then were not counted.
 
 Ended: 2026-12-25T07:15:38Z
+
+A fourth run searched the two requirements that changed while the unit was built, "`hanji write-default` writes the default configuration as files" of `lisp` and "The find bar holds the text that is looked for and its count" of `components`. It returned 23 clauses, 3 of them shown in part, and 1 behavior.
+
+Ended: 2026-12-25T12:29:09Z
 
 Cut:
 
@@ -653,6 +658,10 @@ Added:
 | `finding`, "New output leaves the count and the view until the next step": a new occurrence of the searched text in view, written after the count | Text that was written since the count gets no mark before the next step. | `The program writes the word into the view` |
 | `lisp`, "`choose-folder` lets the user choose a folder in the panel of macOS": how the home folder itself is given | a folder in the home folder as one that starts with `~/` and the home folder itself as `~/` | `The home folder itself is chosen` |
 | `settings`, "A value that a file of the person sets is not chosen in the settings": the size that the row `글자 크기` shows after `cmd+=` while a file of the person sets it | The row of an option that a file of the person sets shows the value that the file sets and the name of that file. In `lisp`: `:value` is the size that the window draws for a `:font-size` that can be chosen in the settings. | the scenario on an `init.scm` that sets the size while a key changed it for now |
+| `lisp`, "`hanji write-default` writes the default configuration as files": the examples, which the default configuration declares too | | `The written files are used as a configuration` names the examples |
+| `components`, "The find bar holds the text that is looked for and its count": nothing while the number is not known, for a text that is not empty | | `What the count shows` names such a text |
+| `components`, the same requirement: three parts and two, whatever they hold, for a long text in the field | | `A long text in the field` |
+| `components`, the same requirement: the count stands higher than the words in the box | The box and the count are centred in the height of the bar. | `The box and the count at one height` |
 
 Asked:
 
@@ -667,4 +676,4 @@ Dropped:
 - `window`, "A key goes to one place": an open menu of a command. Shown by `Keys under an open menu` of `An open menu takes the keys and holds up nothing else`
 - `window`, "A key goes to one place": a key with Option while a composition is open. Shown by `An Option key that the input method takes` of `Option is Alt unless the description says otherwise` in the main spec `window`
 
-Not searched: each sentence and each scenario of the table Added. The deltas hold 131 requirements and 617 scenarios after it.
+Not searched: each sentence and each scenario of the table Added. The deltas hold 131 requirements and 619 scenarios after it.

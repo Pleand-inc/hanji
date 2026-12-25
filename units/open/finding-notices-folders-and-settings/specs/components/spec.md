@@ -9,22 +9,32 @@
 
 ### Requirement: The find bar holds the text that is looked for and its count
 
-The find bar takes the view and the table of the search that the spec `lisp` gives. It is a row as wide as its place on `color-background-panel`, with `color-border-edge` on each side and a padding of `spacing-control`, which makes it 32 points high. It holds, `spacing-in-row` apart, a box of `size-control` with `color-background-shown`, corners of `radius-control` and a padding of `spacing-control`, in which the field stands at `text-small` in `color-text-primary`, and the count at `text-small` in `color-text-quiet`, at the right edge. The box takes three parts of the width and the count two, whatever they hold. The count shows the place of the current match, `/` and the number of the matches, with `+` after it when there are more, `없음` without a match, and nothing while the number is not known. The field is read as `찾을 글`. The bar holds no target.
+The find bar takes the view and the table of the search that the spec `lisp` gives. It is a row as wide as its place on `color-background-panel`, with `color-border-edge` on each side and a padding of `spacing-control`, which makes it 32 points high. It holds, `spacing-in-row` apart, a box of `size-control` with `color-background-shown`, corners of `radius-control` and a padding of `spacing-control`, in which the field stands at `text-small` in `color-text-primary`, and the count at `text-small` in `color-text-quiet`, in a place that reaches to the padding at the right edge. The box and the count are centred in the height of the bar. The box takes three parts of the width and the count two, whatever they hold. The count shows the place of the current match, `/` and the number of the matches, with `+` after it when there are more, `없음` without a match, and nothing while the number is not known. The field is read as `찾을 글`. The bar holds no target.
 
 #### Scenario: The bar with a match
 
 - **WHEN** the find bar is built in a place 480 points wide for `error` with the second of three matches, in the light appearance
-- **THEN** it is 480 by 32 on `#f3f3f5` with a line of `#cfcfd6` on each side, and shows `error` at 12 points in `#1d1d1f` in a box with `#dcdce2` and corners of 6, and `2/3` at 12 points in `#55555c`, which ends 4 points from the right edge
+- **THEN** it is 480 by 32 on `#f3f3f5` with a line of `#cfcfd6` on each side, and shows `error` at 12 points in `#1d1d1f` in a box with `#dcdce2` and corners of 6, and `2/3` at 12 points in `#55555c`, in a place that ends 4 points from the right edge
 
 #### Scenario: The shares of the box and of the count
 
 - **WHEN** the find bar is built in a place 476 points wide
 - **THEN** the box is 276 by 24 and starts 4 points from the left and from the upper edge of the bar, the place of its words starts 4 points from the left edge of the box and ends 4 points from its right edge, and the place of the count starts 8 points after the box and is 184 wide
 
+#### Scenario: The box and the count at one height
+
+- **WHEN** the find bar is built for `error` with the second of three matches
+- **THEN** the middle of the box and the middle of the place of the count are both 16 points under the upper edge of the bar
+
+#### Scenario: A long text in the field
+
+- **WHEN** the find bar is built in a place 476 points wide with a text of 200 letters in the field
+- **THEN** the box is 276 wide and the place of the count 184, as with a short text
+
 #### Scenario: What the count shows
 
-- **WHEN** the find bar is built with an empty field, with no match, with the first of three, and with the first of 10,000 when there are more
-- **THEN** the count shows nothing, `없음`, `1/3` and `1/10000+`
+- **WHEN** the find bar is built with an empty field, with `e` while the number of its matches is not known yet, with no match, with the first of three, and with the first of 10,000 when there are more
+- **THEN** the count shows nothing, nothing, `없음`, `1/3` and `1/10000+`
 
 #### Scenario: A longer count
 

@@ -48,6 +48,23 @@ fn the_box_takes_three_parts_of_the_width_and_the_count_two() {
 }
 
 #[test]
+fn the_box_and_the_count_are_centred_in_the_height_of_the_bar() {
+    let [_, field_box, _, count] = bar(480, ("error", SECOND_OF_THREE));
+
+    for drawn in [field_box, count] {
+        assert_near(drawn.area.y + drawn.area.height / 2.0, 16.0);
+    }
+}
+
+#[test]
+fn a_long_text_leaves_the_shares_of_the_box_and_of_the_count() {
+    let [_, field_box, _, count] = bar(476, (&"e".repeat(200), SECOND_OF_THREE));
+
+    assert_near(field_box.area.width, 276.0);
+    assert_near(count.area.width, 184.0);
+}
+
+#[test]
 fn the_longest_count_has_room_beside_the_narrowest_terminal() {
     let [.., count] = bar(
         NARROWEST_TERMINAL,
@@ -60,15 +77,16 @@ fn the_longest_count_has_room_beside_the_narrowest_terminal() {
 
 #[test]
 fn the_count_shows_the_place_the_number_and_whether_there_are_more() {
-    for (count, wanted) in [
-        (":count #f :place #f :more #f", ""),
-        (":count 0 :place #f :more #f", "없음"),
-        (":count 3 :place 1 :more #f", "1/3"),
-        (":count 10000 :place 1 :more #t", "1/10000+"),
+    for (text, count, wanted) in [
+        ("", ":count #f :place #f :more #f", ""),
+        ("e", ":count #f :place #f :more #f", ""),
+        ("e", ":count 0 :place #f :more #f", "없음"),
+        ("e", ":count 3 :place 1 :more #f", "1/3"),
+        ("e", ":count 10000 :place 1 :more #t", "1/10000+"),
     ] {
-        let [.., shown] = bar(480, ("e", count));
+        let [.., shown] = bar(480, (text, count));
 
-        assert_eq!(shown.text().text, wanted, "{count}");
+        assert_eq!(shown.text().text, wanted, "{text} {count}");
     }
 }
 

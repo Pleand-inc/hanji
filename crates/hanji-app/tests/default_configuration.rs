@@ -159,6 +159,11 @@ fn names_of_the_commands(layer: &Layer) -> Vec<String> {
     commands.iter().map(|(name, _)| name.clone()).collect()
 }
 
+fn names_of_the_examples(layers: &Layers) -> Vec<String> {
+    let examples = layers.examples().into_iter();
+    examples.map(|example| example.name).collect()
+}
+
 fn orders_of_the_keys(layer: &Layer, layers: &Layers) -> Vec<(Combination, Order)> {
     let bindings = &layer.definitions.bindings;
     bindings
@@ -379,6 +384,9 @@ fn the_files_of_write_default_give_what_the_app_has_without_them() {
         orders_of_the_keys(default, without.layers())
     );
     assert_eq!(user.definitions.options, default.definitions.options);
+    let examples = names_of_the_examples(with_them.layers());
+    assert_ne!(examples.len(), 0);
+    assert_eq!(examples, names_of_the_examples(without.layers()));
     let trees = trees_of_the_five_parts(Some(written.read()));
     assert_eq!(trees, trees_of_the_five_parts(None));
     for part in PartName::ALL {
