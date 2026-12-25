@@ -194,15 +194,11 @@ fn a_drawing_beside_the_app_and_the_holder_touches_nothing() {
 #[test]
 fn a_drawing_without_a_holder_and_an_app_starts_neither() {
     let folder = PathBuf::from(format!("/tmp/hanji-draw-alone-{}", process::id()));
-    let [home, programs] = ["home", "programs"].map(|name| folder.join(name));
+    let home = folder.join("home");
     declares_the_window_with_a_click(&home);
-    fs::create_dir_all(&programs).unwrap();
-    let program = programs.join("hanji-app");
-    fs::copy(PROGRAM, &program).unwrap();
-    fs::write(programs.join("hanji-holder"), "").unwrap();
     let held = all_below(&home);
 
-    let drawn = Command::new(&program)
+    let drawn = Command::new(PROGRAM)
         .args(["draw", "창"])
         .env("HOME", &home)
         .current_dir(&folder)
