@@ -76,9 +76,9 @@ impl fmt::Display for Fault {
 }
 
 fn every_protocol_is_listed(programs: Programs, list: &[Brought]) -> Result<(), Fault> {
-    let last = list.last().map_or(FIRST_LISTED, |brought| brought.protocol);
+    let newest = list.last().map_or(FIRST_LISTED, |brought| brought.protocol);
     let listed = list.iter().map(|brought| Some(brought.protocol));
-    (FIRST_LISTED..=last.max(programs.highest_protocol))
+    (FIRST_LISTED..=newest.max(programs.highest_protocol))
         .zip(listed.chain(iter::repeat(None)))
         .find(|(expected, listed)| *listed != Some(*expected))
         .map_or(Ok(()), |(protocol, _)| {
@@ -102,17 +102,17 @@ fn each_entry_is_newer(list: &[Brought]) -> Result<(), Fault> {
 }
 
 fn programs_fit_the_last_entry(programs: Programs, list: &[Brought]) -> Result<(), Fault> {
-    let Some(last) = list.last() else {
+    let Some(newest) = list.last() else {
         return Ok(());
     };
-    let (protocol, version) = (last.protocol, programs.version);
+    let (protocol, version) = (newest.protocol, programs.version);
     if protocol > programs.highest_protocol {
         return Err(Fault::NotSpoken {
             protocol,
             programs: version,
         });
     }
-    if version < last.programs {
+    if version < newest.programs {
         return Err(Fault::ProgramsOlderThanTheirEntry {
             protocol,
             programs: version,

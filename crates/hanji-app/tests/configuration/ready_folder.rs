@@ -131,8 +131,8 @@ fn the_folder_is_ready_when_the_tab_is_asked_for() {
 
     let app = app_after(&home, "ask");
 
-    let mut asked = app.effects.iter().filter_map(|effect| match effect {
-        Effect::Ask {
+    let mut asked = app.effects.iter().filter_map(|effect| {
+        if let Effect::Ask {
             request:
                 TabRequest::Open {
                     folder,
@@ -140,8 +140,12 @@ fn the_folder_is_ready_when_the_tab_is_asked_for() {
                     ..
                 },
             ..
-        } => Some((folder.as_str(), *folder_source)),
-        _ => None,
+        } = effect
+        {
+            Some((folder.as_str(), *folder_source))
+        } else {
+            None
+        }
     });
     assert_eq!(
         asked.next(),

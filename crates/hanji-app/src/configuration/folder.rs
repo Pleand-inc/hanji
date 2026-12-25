@@ -120,7 +120,7 @@ impl Folder {
         let text = chosen.with(option).text().ok_or(NotKept::NotRead)?;
         fs::create_dir_all(&self.root)
             .and_then(|()| write_whole(&self.path_of(FILE_OF_THE_SETTINGS), &text))
-            .map_err(|_| NotKept::NotSaved)
+            .map_err(|cause| NotKept::NotSaved(cause.kind()))
     }
 
     fn write_if_missing(&self, (file, text): (&str, &str)) -> io::Result<()> {

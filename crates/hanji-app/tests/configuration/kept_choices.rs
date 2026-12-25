@@ -1,9 +1,10 @@
 #![cfg(test)]
 
 use std::fs::{self, Permissions};
+use std::io::ErrorKind;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{TryRecvError, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -129,13 +130,14 @@ fn a_choice_beside_a_broken_file_comes_into_force_with_the_repaired_one() {
 
 fn is_whole_at_each_reading(home: &Home, read: &Path) {
     let texts = [15, 16].map(with_the_size);
-    let is_done = AtomicBool::new(false);
+    let (done, is_done) = channel::<()>();
+    let allowed = &texts;
     thread::scope(|scope| {
-        let reader = scope.spawn(|| {
+        let reader = scope.spawn(move || {
             let mut readings = 0_usize;
-            while !is_done.load(Ordering::Relaxed) {
+            while is_done.try_recv() == Err(TryRecvError::Empty) {
                 let text = fs::read_to_string(read).unwrap();
-                assert!(texts.contains(&text), "{text}");
+                assert!(allowed.contains(&text), "{text}");
                 readings += 1;
             }
             readings
@@ -143,7 +145,7 @@ fn is_whole_at_each_reading(home: &Home, read: &Path) {
         for size in [16, 15].into_iter().cycle().take(100).chain([16]) {
             keep_the_size(home, size).unwrap();
         }
-        is_done.store(true, Ordering::Relaxed);
+        done.send(()).unwrap();
         assert!(reader.join().unwrap() > 0);
     });
     assert_eq!(fs::read_to_string(read).unwrap(), texts[1]);
@@ -229,6 +231,6 @@ fn a_file_whose_new_bytes_cannot_be_written_keeps_the_old_ones() {
 
     let answer = keep_the_size(&home, 15);
 
-    assert_eq!(answer, Err(NotKept::NotSaved));
+    assert_eq!(answer, Err(NotKept::NotSaved(ErrorKind::IsADirectory)));
     assert_eq!(home.text_of(FILE), with_the_size(14));
 }

@@ -63,9 +63,9 @@ pub fn write_over_the_row(world: &mut World, (place, text): (u16, &str)) {
     world.show_the_screen(screen);
 }
 
-pub fn find(world: &mut World, word: &str) {
+pub fn find(world: &mut World, sought: &str) {
     world.press_and_let_go(command("f"));
-    world.tell(Told::Text(word.to_owned()));
+    world.tell(Told::Text(sought.to_owned()));
 }
 
 pub fn enter() -> Key {

@@ -5,6 +5,7 @@ use hanji_protocol::screen::History;
 use hanji_protocol::viewer::FromViewer;
 
 use crate::configuration::keys::Combination;
+use crate::configuration::layout::Plan;
 use crate::configuration::search::Search;
 use crate::contents::finding::{FindStep, Finding, Marks, Step};
 use crate::contents::text::Span;
@@ -282,7 +283,7 @@ impl Session {
             .laid_out
             .plan
             .as_ref()
-            .map_or(0.0, |plan| plan.height_of_the_find_bar());
+            .map_or(0.0, Plan::height_of_the_find_bar);
         let rows = self
             .cell()
             .map_or(0.0, |cell| (height / cell.height).ceil());
@@ -342,7 +343,6 @@ impl Session {
             .as_ref()
             .filter(|bar| bar.terminal == terminal);
         bar.zip(self.computer.terminal(terminal))
-            .map(|(bar, known)| bar.finding.marks_in(&known.contents))
-            .unwrap_or_default()
+            .map_or_default(|(bar, known)| bar.finding.marks_in(&known.contents))
     }
 }

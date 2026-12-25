@@ -18,8 +18,8 @@ const MOST_TURNS: usize = 2_000;
 const MILLISECONDS_UNTIL_THE_APP_GIVES_UP: u64 = 5_000;
 const NOT_FOUND: &str = "글을 모두 불러오지 못해서 찾지 못했어요. 다시 시도해 주세요";
 
-fn count_of(world: &mut World, word: &str) -> String {
-    find(world, word);
+fn count_of(world: &mut World, sought: &str) -> String {
+    find(world, sought);
     count(world)
 }
 

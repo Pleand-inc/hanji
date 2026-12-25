@@ -33,9 +33,9 @@ fn decomposed(syllables: &[&[char]], after: &str) -> Row {
     row
 }
 
-fn count_in(rows: Vec<Row>, word: &str) -> String {
+fn count_in(rows: Vec<Row>, sought: &str) -> String {
     let mut world = with_the_rows(rows);
-    find(&mut world, word);
+    find(&mut world, sought);
     count(&world)
 }
 

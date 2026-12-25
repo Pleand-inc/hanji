@@ -1,3 +1,5 @@
+use std::io;
+
 use hanji_lisp::Data;
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Command;
@@ -60,7 +62,7 @@ pub enum FolderRequest {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum NotKept {
-    NotSaved,
+    NotSaved(io::ErrorKind),
     NotRead,
 }
 
@@ -68,7 +70,7 @@ impl NotKept {
     #[must_use]
     pub fn word(self) -> &'static str {
         match self {
-            Self::NotSaved => "not-saved",
+            Self::NotSaved(_) => "not-saved",
             Self::NotRead => "not-read",
         }
     }

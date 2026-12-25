@@ -132,7 +132,7 @@ impl ConfigurationOnDisk {
                     self.failures.push(format!(
                         "the folder of the configuration was not made ready: {cause}"
                     ));
-                    NotKept::NotSaved
+                    NotKept::NotSaved(cause.kind())
                 }),
         }
     }

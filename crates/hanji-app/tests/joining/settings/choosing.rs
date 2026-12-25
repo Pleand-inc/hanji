@@ -10,7 +10,9 @@ use crate::drawn::{labels, last_picture};
 use crate::pressed_keys::{ESCAPE, named};
 use crate::world::{CELL, World, tabs};
 
-const EACH_VALUE_OF_EACH_ROW: [(&str, &str, &[(&str, &str)]); 7] = [
+type WordsAndWritten = (&'static str, &'static str);
+
+const EACH_VALUE_OF_EACH_ROW: [(&str, &str, &[WordsAndWritten]); 7] = [
     (
         "에이전트 시작",
         ":start-agents",

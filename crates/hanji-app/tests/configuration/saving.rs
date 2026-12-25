@@ -1,5 +1,7 @@
 #![cfg(test)]
 
+use std::io::ErrorKind;
+
 use hanji_app::configuration::chosen_options::ChosenOptions;
 use hanji_app::configuration::definitions::Order;
 use hanji_app::configuration::request::{
@@ -22,6 +24,7 @@ const THE_FILE_WAS_NOT_READ: &str =
 const THE_CONFIGURATION_IS_ON_THIS_COMPUTER: &str =
     "설정은 이 컴퓨터에 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요";
 const SIZE: &str = "(save-option :font-size 16)";
+const NOT_SAVED: NotKept = NotKept::NotSaved(ErrorKind::StorageFull);
 
 fn reason_of(call: &str) -> String {
     format!("(set-value! 'seen (refusal-reason {call}))")
@@ -143,7 +146,7 @@ fn a_value_is_refused_while_the_default_configuration_is_chosen() {
 #[test]
 fn a_value_that_the_folder_did_not_keep_is_refused_with_its_reason_and_told() {
     for (not_kept, reason, sentence) in [
-        (NotKept::NotSaved, "not-saved", THE_SETTINGS_WERE_NOT_SAVED),
+        (NOT_SAVED, "not-saved", THE_SETTINGS_WERE_NOT_SAVED),
         (NotKept::NotRead, "not-read", THE_FILE_WAS_NOT_READ),
     ] {
         let world = told_when_the_folder_answers(not_kept, &reason_of(SIZE));
@@ -193,13 +196,13 @@ fn the_first_file_is_opened_once_the_folder_is_ready() {
 #[test]
 fn an_operation_whose_folder_cannot_be_made_is_refused_and_opens_nothing() {
     for call in ["(edit-configuration)", "(open-tab-in-configuration)"] {
-        let world = told_when_the_folder_answers(NotKept::NotSaved, &reason_of(call));
+        let world = told_when_the_folder_answers(NOT_SAVED, &reason_of(call));
 
         assert_eq!(world.seen(), word("not-saved"), "{call}");
         assert_eq!(world.acts(), [], "{call}");
         assert_eq!(world.requests(), [], "{call}");
 
-        let world = told_when_the_folder_answers(NotKept::NotSaved, call);
+        let world = told_when_the_folder_answers(NOT_SAVED, call);
         assert_eq!(world.notices(), [THE_SETTINGS_WERE_NOT_SAVED], "{call}");
     }
 }

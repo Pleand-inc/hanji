@@ -97,7 +97,7 @@ function iconNamedIn(bundle: string) {
 test("the property list names the icon, which shows the picture that the repository holds at the build", (context) => {
   const { computer, order, place } = worldOf(context);
   const picture = join(order.repository, "bundle", "icon.png");
-  for (const colour of ["red", "blue"] as const) {
+  for (const colour of ["red", "green"] as const) {
     writeAPicture(picture, colour);
     makeTheBundle(order, computer.start);
     assert.deepEqual(

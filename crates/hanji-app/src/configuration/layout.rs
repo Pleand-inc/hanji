@@ -236,6 +236,17 @@ pub(super) fn axis_of(kind: &NodeKind) -> Axis {
     }
 }
 
+fn root_of(part: PartName, whole: Area) -> Placed {
+    Placed {
+        node: NodePlace {
+            part,
+            number: Tree::ROOT,
+        },
+        area: whole,
+        seen: Some(whole),
+    }
+}
+
 fn gaps_between(children: usize, gap: f32) -> f32 {
     let gaps = u16::try_from(children.saturating_sub(1)).unwrap_or(u16::MAX);
     f32::from(gaps) * gap
@@ -504,8 +515,8 @@ impl Plan {
     #[must_use]
     pub fn layout_with_the_cells(&self, scrolls: &Scrolls, cell: Option<Size>) -> Layout {
         let mut layout = Layout::default();
-        let whole = Area::at_the_origin(self.size);
-        self.lay_out_the_part((&mut layout, PartName::Window), whole, (scrolls, cell));
+        let window = root_of(PartName::Window, Area::at_the_origin(self.size));
+        self.lay_out_from((&mut layout, window), (scrolls, cell));
         layout
     }
 
@@ -515,7 +526,7 @@ impl Plan {
         (scrolls, area): (&Scrolls, Area),
     ) {
         if self.tree(part).is_some() {
-            self.lay_out_the_part((layout, part), area, (scrolls, None));
+            self.lay_out_from((layout, root_of(part, area)), (scrolls, None));
         }
     }
 
@@ -528,20 +539,11 @@ impl Plan {
         self.wanted(root, Axis::Down).unwrap_or_default()
     }
 
-    fn lay_out_the_part(
+    fn lay_out_from(
         &self,
-        (layout, part): (&mut Layout, PartName),
-        whole: Area,
+        (layout, root): (&mut Layout, Placed),
         (scrolls, cell): (&Scrolls, Option<Size>),
     ) {
-        let root = Placed {
-            node: NodePlace {
-                part,
-                number: Tree::ROOT,
-            },
-            area: whole,
-            seen: Some(whole),
-        };
         let mut left = vec![(root, FitsItsChildren::default())];
         while let Some((placed, fits)) = left.pop() {
             layout.placed.push(placed);

@@ -245,11 +245,12 @@ fn bytes_of_a_press(key: &Key) -> Vec<u8> {
 }
 
 fn answer_to(message: &FromViewer) -> Outcome {
-    match message {
-        FromViewer::ChangeTabs(asked) if matches!(asked.change, TabChange::Open(_)) => {
-            Outcome::AcceptedWithTab(TabNumber(1))
-        }
-        _ => Outcome::Accepted,
+    if let FromViewer::ChangeTabs(asked) = message
+        && matches!(asked.change, TabChange::Open(_))
+    {
+        Outcome::AcceptedWithTab(TabNumber(1))
+    } else {
+        Outcome::Accepted
     }
 }
 

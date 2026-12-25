@@ -95,7 +95,7 @@ pub fn of_a_refused_call(operation: &str, reason: &str) -> Option<String> {
 #[must_use]
 pub fn of_what_was_not_kept(not_kept: NotKept) -> String {
     match not_kept {
-        NotKept::NotSaved => THE_SETTINGS_WERE_NOT_SAVED,
+        NotKept::NotSaved(_) => THE_SETTINGS_WERE_NOT_SAVED,
         NotKept::NotRead => THE_FILE_OF_THE_SETTINGS_WAS_NOT_READ,
     }
     .to_owned()

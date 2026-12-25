@@ -223,7 +223,7 @@ fn a_click_elsewhere_ends_the_wait_for_the_rows_of_a_word_and_of_an_address() {
     for (clicks, held) in [(2, [].as_slice()), (1, COMMAND)] {
         let mut world = click_without_an_answer(rows.clone(), (clicks, held));
         let waits_for = reads(&world);
-        assert!(!waits_for.is_empty());
+        assert_ne!(waits_for, []);
         world.wait(1_000);
         world.click(1, (cell(1, 5), &[]));
         world.wait(2_000);

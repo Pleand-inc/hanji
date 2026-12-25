@@ -7,7 +7,7 @@ import { write } from "hanji-bundle/world-of-a-test";
 
 const COLOURS = {
   red: "#ff0000",
-  blue: "#0000ff",
+  green: "#00ff00",
 } as const;
 
 export type Colour = keyof typeof COLOURS;
@@ -52,7 +52,7 @@ function whatIsSeenIn(picture: string) {
     (height / 2) * bytesOfARow +
     (width / 2) * bytesOfAPixel;
   const bytes = bitmap.subarray(middle, middle + 3).toReversed();
-  return { width, height, colour: `#${Buffer.from(bytes).toString("hex")}` };
+  return { width, height, colour: `#${Buffer.from(bytes).toString("hex")}` as const };
 }
 
 export function picturesIn(icon: string, scratch: string) {

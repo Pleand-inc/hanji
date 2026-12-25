@@ -12,9 +12,9 @@ use crate::world::{World, cell, row_of, tabs};
 
 const MOST_CHARACTERS: usize = 200;
 
-fn with_an_open_bar(word: &str) -> World {
+fn with_an_open_bar(sought: &str) -> World {
     let mut world = World::of(tabs(1));
-    find(&mut world, word);
+    find(&mut world, sought);
     world.forget_the_messages();
     world
 }
