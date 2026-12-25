@@ -44,7 +44,10 @@ fn a_component_in_a_slot_that_does_not_allow_it_is_named_with_the_slot_and_the_m
 
 #[test]
 fn a_component_that_leaves_out_what_its_slot_takes_is_named_with_the_slot_and_the_meaning() {
-    let faults = faults_with("components/C-4/behavior/takes", r#"["R-4", "R-6"]"#);
+    let faults = faults_with(
+        "components/C-4/behavior/takes",
+        r#"["R-4", "R-6", "R-13", "R-14"]"#,
+    );
 
     assert_eq!(
         faults,

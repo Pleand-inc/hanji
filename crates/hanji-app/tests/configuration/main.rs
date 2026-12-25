@@ -18,6 +18,7 @@ mod layouts_of_generated_trees;
 mod limits;
 mod loading;
 mod log;
+mod menus_and_folders;
 mod names;
 mod names_of_nodes;
 mod nodes;

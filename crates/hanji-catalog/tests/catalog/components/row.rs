@@ -161,10 +161,14 @@ fn the_label_holds_the_place_text_before_the_state_of_a_tab_that_has_one() {
 fn the_clicks_of_a_row_name_its_tab() {
     let row = row_not_shown("plain-tab", ("정산", "settle"));
 
-    let clicked = row.whole.node.on_click;
-    let clicked_twice = row.whole.node.on_double_click;
-    assert_eq!(clicked, Some(order("select-tab", Some(3))));
-    assert_eq!(clicked_twice, Some(order("rename-tab", Some(3))));
+    let whole = row.whole.node;
+    assert_eq!(whole.on_click, Some(order("select-tab", Some(3))));
+    assert_eq!(whole.on_double_click, Some(order("rename-tab", Some(3))));
+    assert_eq!(
+        whole.on_secondary_click,
+        Some(order("open-tab-menu", Some(3)))
+    );
+    assert_eq!(whole.moves_tab.map(|tab| tab.0), Some(3));
     assert_eq!(row.name.node.name_of().map(|tab| tab.0), Some(3));
 }
 

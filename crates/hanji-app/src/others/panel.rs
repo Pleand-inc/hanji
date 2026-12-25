@@ -194,6 +194,7 @@ impl Placing {
             list,
             area,
             label,
+            has_a_menu: false,
             kind,
         });
         number
@@ -507,6 +508,7 @@ impl PlacedPanel {
             list: None,
             area: self.whole,
             label: String::new(),
+            has_a_menu: false,
             kind: ElementKind::List,
         };
         let is_seen = |element: &&Element| {

@@ -19,10 +19,10 @@ const LAST_SIZE: &str = ":radius-control 6";
 const CLICK_OF_THE_BUTTON: &str = ":on-click (list command)";
 const HEIGHT_OF_THE_BUTTON: &str = ":height (get sizes :size-control)";
 const PADDING_OF_THE_BUTTON: &str = ":padding (get sizes :spacing-control)";
-const RADIUS_OF_THE_BUTTON: &str = ":radius (get sizes :radius-control)\n   :align :center\n   \
+const RADIUS_OF_THE_BUTTON: &str = ":radius (get sizes :radius-control)\n     :align :center\n     \
                                     :hover-background (get look :color-background-hover)";
 const TEXT_OF_THE_BUTTON: &str =
-    ":size (get sizes :text-small)\n    :color (get look :color-text-primary)\n    words";
+    ":size (get sizes :text-small)\n      :color (get look :color-text-primary)\n      words";
 const BACKGROUND_OF_THE_ROW: &str = ":background (background-of shown look)";
 const MARK_OF_A_TAB_THAT_WAITS: &str = "◆";
 
@@ -119,7 +119,7 @@ fn a_token_that_nothing_reads_is_named() {
 #[test]
 fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
     let text_with = |size: &str, color: &str| {
-        format!(":size (get sizes :{size})\n    :color (get look :{color})\n    words")
+        format!(":size (get sizes :{size})\n      :color (get look :{color})\n      words")
     };
     let before_the_click = |added: &str| format!("{added}\n   {CLICK_OF_THE_BUTTON}");
     for (before, after, (token, property)) in [

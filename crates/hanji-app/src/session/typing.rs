@@ -20,7 +20,7 @@ use crate::session::{Asked, Session};
 const CODES_OF_SHIFT: [u16; 2] = [56, 60];
 const CODES_OF_CONTROL: [u16; 2] = [59, 62];
 const CODES_OF_OPTION: [u16; 2] = [58, 61];
-const MODIFIERS_THAT_CHANGE_ENTER: [Modifier; 4] = [
+const MODIFIERS_THAT_CHANGE_A_KEY: [Modifier; 4] = [
     Modifier::Shift,
     Modifier::Control,
     Modifier::Option,
@@ -100,11 +100,18 @@ impl Typing {
     }
 }
 
+fn has_no_modifier(key: &Key) -> bool {
+    !MODIFIERS_THAT_CHANGE_A_KEY
+        .iter()
+        .any(|modifier| key.modifiers.hold(*modifier))
+}
+
 fn is_a_plain_enter(key: &Key) -> bool {
-    [CODE_OF_ENTER, CODE_OF_THE_ENTER_OF_THE_KEYPAD].contains(&key.code)
-        && !MODIFIERS_THAT_CHANGE_ENTER
-            .iter()
-            .any(|modifier| key.modifiers.hold(*modifier))
+    [CODE_OF_ENTER, CODE_OF_THE_ENTER_OF_THE_KEYPAD].contains(&key.code) && has_no_modifier(key)
+}
+
+fn is_a_plain_escape(key: &Key) -> bool {
+    key.code == CODE_OF_ESCAPE && has_no_modifier(key)
 }
 
 fn ends_what_is_typed(key: &Key) -> bool {
@@ -227,6 +234,13 @@ impl Session {
             self.press_in_the_question(key);
             return Taker::Nobody;
         }
+        if self.pointing.dragged().is_some() && is_a_plain_escape(key) {
+            self.end_the_drag_of_a_tab();
+            return Taker::Nobody;
+        }
+        if self.opened.is_some() {
+            return Taker::Nobody;
+        }
         if self.elsewhere.has_an_open_panel() {
             self.press_a_key_in_the_panel(key);
             return Taker::Panel;
@@ -325,8 +339,10 @@ impl Session {
         if !key.modifiers_after_it.hold(modifier) || !self.app.takes_input() {
             return;
         }
-        let is_taken_by_the_app =
-            self.has_a_question() || self.field.is_some() || self.elsewhere.has_an_open_panel();
+        let is_taken_by_the_app = self.has_a_question()
+            || self.opened.is_some()
+            || self.field.is_some()
+            || self.elsewhere.has_an_open_panel();
         let taker = self
             .focused_terminal()
             .filter(|_| !is_taken_by_the_app)
@@ -341,7 +357,7 @@ impl Session {
     }
 
     fn taker_of_new_text(&self) -> Taker {
-        if self.has_a_question() || !self.app.takes_input() {
+        if self.has_a_question() || self.opened.is_some() || !self.app.takes_input() {
             Taker::Nobody
         } else if self.elsewhere.has_an_open_panel() {
             Taker::Panel

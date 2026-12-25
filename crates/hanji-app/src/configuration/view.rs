@@ -226,6 +226,8 @@ pub struct View {
     pub connection: Connection,
     pub device: String,
     pub font_size: f32,
+    pub used_folders: Vec<String>,
+    pub shows_another_computer: bool,
 }
 
 impl View {

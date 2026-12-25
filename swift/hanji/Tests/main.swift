@@ -20,7 +20,7 @@ signal(SIGPIPE, SIG_IGN)
 let tests =
   testsOfGlyphs + testsOfKeptGlyphs + testsOfStyles + testsOfThePicture + testsOfShapes
   + testsOfMessages + testsOfInput + testsOfCompositions + testsOfTheWindow
-  + testsOfTheShownWindow + testsOfTheMemory + testsOfAccessibility
+  + testsOfTheShownWindow + testsOfTheMemory + testsOfAccessibility + testsOfWhatOpens
   + testsOfTheProgram(URL(filePath: hanji))
 var failures = 0
 for test in tests {

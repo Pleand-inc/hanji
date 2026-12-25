@@ -335,6 +335,7 @@ impl ShownTerminal {
             list: None,
             area: self.area,
             label: self.label.clone(),
+            has_a_menu: false,
             kind: ElementKind::Terminal(TextOfATerminal {
                 cell: situation.grid.cell,
                 is_focused: self.is_focused,

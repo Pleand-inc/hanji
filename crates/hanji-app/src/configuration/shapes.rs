@@ -16,6 +16,24 @@ const SQUARE_CORNERS: f32 = 0.0;
 pub struct ReadAloud {
     pub element: Element,
     pub order: Option<Order>,
+    pub order_for_the_menu: Option<Order>,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum LooksPointedAt {
+    Nothing,
+    WhatIsAt(Point),
+    Alone(NodePlace),
+}
+
+impl LooksPointedAt {
+    fn holds(self, (place, seen): (NodePlace, Area)) -> bool {
+        match self {
+            Self::Nothing => false,
+            Self::WhatIsAt(point) => seen.holds(point),
+            Self::Alone(node) => node == place,
+        }
+    }
 }
 
 fn fill(area: Area, radius: f32, color: Color) -> Shape {
@@ -99,21 +117,22 @@ pub(super) fn shapes_on_the_ground(node: &Node, area: Area, color: Color) -> Vec
 impl Plan {
     #[must_use]
     pub fn shapes(&self, layout: &Layout, (pointer, color): (Option<Point>, Color)) -> Vec<Shape> {
-        self.shapes_with_a_field((layout, None), (pointer, color))
+        let pointed_at = pointer.map_or(LooksPointedAt::Nothing, LooksPointedAt::WhatIsAt);
+        self.shapes_with_a_field((layout, None), (pointed_at, color))
     }
 
     #[must_use]
     pub fn shapes_with_a_field(
         &self,
         (layout, field): (&Layout, Option<&(NodePlace, Field)>),
-        (pointer, color): (Option<Point>, Color),
+        (pointed_at, color): (LooksPointedAt, Color),
     ) -> Vec<Shape> {
         let mut all = Vec::new();
         for placed in &layout.placed {
             let (Some(seen), Some(node)) = (placed.seen, self.node(placed.node)) else {
                 continue;
             };
-            let is_under_the_pointer = pointer.is_some_and(|point| seen.holds(point));
+            let is_under_the_pointer = pointed_at.holds((placed.node, seen));
             let shapes = match field {
                 Some((place, field)) if *place == placed.node => vec![Shape::Field(field.clone())],
                 Some(_) | None => shapes_of(node, placed.area, (is_under_the_pointer, color)),
@@ -150,7 +169,7 @@ impl Plan {
             return label.clone();
         }
         let texts = self.texts_below(place).join(" ");
-        match &node.on_click {
+        match node.on_click.as_ref().or(node.on_secondary_click.as_ref()) {
             Some(order) if texts.is_empty() => order.command.clone(),
             Some(_) | None => texts,
         }
@@ -164,8 +183,12 @@ impl Plan {
         })
     }
 
+    fn runs_a_command(node: &Node) -> bool {
+        node.on_click.is_some() || node.on_secondary_click.is_some()
+    }
+
     fn is_read(node: &Node) -> bool {
-        node.on_click.is_some() || node.label.is_some() || matches!(node.kind, NodeKind::Text(_))
+        Self::runs_a_command(node) || node.label.is_some() || matches!(node.kind, NodeKind::Text(_))
     }
 
     #[must_use]
@@ -190,9 +213,11 @@ impl Plan {
                         list: None,
                         area,
                         label: String::new(),
+                        has_a_menu: false,
                         kind: ElementKind::List,
                     },
                     order: None,
+                    order_for_the_menu: None,
                 });
                 continue;
             }
@@ -203,7 +228,7 @@ impl Plan {
                 PartName::AgentList => of_the_list,
             };
             let is_covered = covered.binary_search(&place.number).is_ok();
-            if !Self::is_read(node) || (is_covered && node.on_click.is_none()) {
+            if !Self::is_read(node) || (is_covered && !Self::runs_a_command(node)) {
                 continue;
             }
             if !is_covered && let Some(tree) = self.tree(place.part) {
@@ -225,9 +250,11 @@ impl Plan {
                         list,
                         area,
                         label,
+                        has_a_menu: node.on_secondary_click.is_some(),
                         kind,
                     },
                     order: node.on_click.clone(),
+                    order_for_the_menu: node.on_secondary_click.clone(),
                 });
             }
         }
@@ -235,16 +262,29 @@ impl Plan {
     }
 
     #[must_use]
-    pub fn takes_the_click_at(&self, layout: &Layout, point: Point) -> Option<Placed> {
+    pub fn innermost_at(
+        &self,
+        (layout, point): (&Layout, Point),
+        is_wanted: impl Fn(&Node) -> bool,
+    ) -> Option<Placed> {
         layout
             .placed
             .iter()
             .rfind(|placed| {
-                placed.is_seen_at(point)
-                    && self
-                        .node(placed.node)
-                        .is_some_and(|node| node.on_click.is_some())
+                placed.is_seen_at(point) && self.node(placed.node).is_some_and(&is_wanted)
             })
             .copied()
+    }
+
+    #[must_use]
+    pub fn takes_the_click_at(&self, layout: &Layout, point: Point) -> Option<Placed> {
+        self.innermost_at((layout, point), |node| node.on_click.is_some())
+    }
+
+    #[must_use]
+    pub fn takes_the_secondary_click_at(&self, layout: &Layout, point: Point) -> Option<&Order> {
+        let placed =
+            self.innermost_at((layout, point), |node| node.on_secondary_click.is_some())?;
+        self.node(placed.node)?.on_secondary_click.as_ref()
     }
 }

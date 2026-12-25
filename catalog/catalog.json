@@ -65,6 +65,42 @@
       },
       "steps": [{ "target": "C-1", "input": "R-6" }],
       "patterns": ["P-1"]
+    },
+    {
+      "number": "S-4",
+      "name": "Open a tab in another folder",
+      "koreanName": "다른 폴더에 탭 열기",
+      "standing": "ready",
+      "wants": {
+        "text": "The person wants one more agent, in a folder that is not the one of the configuration.",
+        "points": []
+      },
+      "steps": [{ "target": "C-3", "input": "R-5" }],
+      "patterns": ["P-1"]
+    },
+    {
+      "number": "S-5",
+      "name": "Move a tab",
+      "koreanName": "탭 옮기기",
+      "standing": "ready",
+      "wants": {
+        "text": "The person wants the tabs in the order in which they look at them.",
+        "points": []
+      },
+      "steps": [{ "target": "C-1", "input": "R-13" }],
+      "patterns": ["P-1"]
+    },
+    {
+      "number": "S-6",
+      "name": "Choose an act for a tab",
+      "koreanName": "탭에 할 일 고르기",
+      "standing": "ready",
+      "wants": {
+        "text": "The person wants to rename or to close a tab without showing it and without knowing the keys for it.",
+        "points": []
+      },
+      "steps": [{ "target": "C-1", "input": "R-14" }],
+      "patterns": ["P-1"]
     }
   ],
   "patterns": [
@@ -116,7 +152,11 @@
           "T-radius-control"
         ],
         "slots": [
-          { "name": "list", "holds": ["C-4"], "allows": ["R-4", "R-5", "R-6"] },
+          {
+            "name": "list",
+            "holds": ["C-4"],
+            "allows": ["R-4", "R-5", "R-6", "R-13", "R-14"]
+          },
           { "name": "terminal", "holds": [], "allows": [] },
           { "name": "drawer", "holds": [], "allows": [] }
         ]
@@ -135,7 +175,7 @@
       ],
       "states": [
         {
-          "text": "With tabs, the terminal region shows the agent of the shown tab. Without a tab, the list holds its button alone and the terminal region is empty.",
+          "text": "With tabs, the terminal region shows the agent of the shown tab. Without a tab, the list holds its buttons alone and the terminal region is empty.",
           "points": []
         },
         {
@@ -258,6 +298,10 @@
         {
           "text": "While the name is being edited, the app draws a field over the place of the name. No example shows that row.",
           "points": ["R-6"]
+        },
+        {
+          "text": "While the row is dragged, it keeps its place and the background that it has under the pointer, and the app draws a line where its tab would go. No example shows the row that is dragged.",
+          "points": ["R-13"]
         }
       ],
       "behavior": {
@@ -265,9 +309,13 @@
           {
             "text": "A click shows the tab of the row. A double click starts the editing of its name, which a key does too.",
             "points": ["R-4", "R-6", "R-2"]
+          },
+          {
+            "text": "A drag moves the tab of the row among the other tabs, and a secondary click opens a menu that renames or closes it. Keys do each of the three for the shown tab.",
+            "points": ["R-13", "R-14", "R-2"]
           }
         ],
-        "takes": ["R-4", "R-6"]
+        "takes": ["R-4", "R-6", "R-13", "R-14"]
       },
       "accessibility": [
         {
@@ -465,7 +513,7 @@
         ],
         "joined": [
           {
-            "text": "It is compared with the button at the foot of the agent list and with the one at the end of the tab bar.",
+            "text": "It is compared with the first button at the foot of the agent list and with the one at the end of the tab bar.",
             "points": ["C-4", "C-5"]
           }
         ]
@@ -479,13 +527,13 @@
       "function": "agent-list-of",
       "examples": ["탭 여럿", "탭 없음", "넘치는 목록"],
       "summary": {
-        "text": "Every tab of the window as one row each, above the button that opens a tab.",
+        "text": "Every tab of the window as one row each, above the two buttons that open a tab.",
         "points": ["C-1", "C-3"]
       },
       "structure": {
         "sentences": [
           {
-            "text": "A column: a region that scrolls and holds one row for each tab, in the order of the tabs, and under it the button, which does not scroll.",
+            "text": "A column: a region that scrolls and holds one row for each tab, in the order of the tabs, and under it a row of the two buttons, which does not scroll.",
             "points": ["C-1", "C-3"]
           }
         ],
@@ -512,7 +560,7 @@
           "T-color-background-hover"
         ],
         "slots": [
-          { "name": "rows", "holds": ["C-1"], "allows": ["R-4", "R-6"] },
+          { "name": "rows", "holds": ["C-1"], "allows": ["R-4", "R-6", "R-13", "R-14"] },
           { "name": "foot", "holds": ["C-3"], "allows": ["R-5"] }
         ]
       },
@@ -524,28 +572,32 @@
       ],
       "content": [
         {
-          "text": "The rows stand in the order of the tabs. The button carries the words for a new tab.",
+          "text": "The rows stand in the order of the tabs. The first button carries the words for a new tab, and the second those for opening one in a folder.",
           "points": ["R-11"]
         }
       ],
       "states": [
         {
-          "text": "Without a tab the list holds its button alone. With more rows than fit, the rows scroll and the button stays in view.",
+          "text": "Without a tab the list holds its buttons alone. With more rows than fit, the rows scroll and the buttons stay in view.",
           "points": ["R-12"]
         }
       ],
       "behavior": {
         "sentences": [
           {
-            "text": "The rows scroll under the pointer. A click on a row shows its tab, a double click starts the editing of its name, and a click on the button opens a tab.",
-            "points": ["R-4", "R-6", "R-5", "R-1"]
+            "text": "The rows scroll under the pointer, and while a row is dragged at an edge of theirs. A click on a row shows its tab, a double click starts the editing of its name, a drag moves its tab, and a secondary click opens the menu of its tab.",
+            "points": ["R-4", "R-6", "R-13", "R-14", "R-1"]
+          },
+          {
+            "text": "A click on the first button opens a tab, and one on the second opens a menu of folders, each of which opens a tab there.",
+            "points": ["R-5"]
           }
         ],
-        "takes": ["R-4", "R-5", "R-6"]
+        "takes": ["R-4", "R-5", "R-6", "R-13", "R-14"]
       },
       "accessibility": [
         {
-          "text": "The list is read as a list whose entries are its rows and its button, and the row of the shown tab as the chosen entry.",
+          "text": "The list is read as a list whose entries are its rows and its buttons, and the row of the shown tab as the chosen entry.",
           "points": ["R-10"]
         }
       ],
@@ -564,7 +616,7 @@
         ],
         "joined": [
           {
-            "text": "The first row of the list is the row of its own example, and the button at its foot is the button of its own example, apart from their places.",
+            "text": "The first row of the list is the row of its own example, and the first button at its foot is the button of its own example, apart from their places.",
             "points": ["C-1", "C-3", "J-1"]
           }
         ]
@@ -665,7 +717,7 @@
       "standing": "ready",
       "about": "input",
       "text": {
-        "text": "A part takes a click, a double click and the pointer over it, and it takes keys through the commands that the keys are bound to.",
+        "text": "A part takes a click, a double click, a secondary click, a drag and the pointer over it, and it takes keys through the commands that the keys are bound to.",
         "points": []
       }
     },
@@ -676,7 +728,7 @@
       "standing": "ready",
       "about": "input",
       "text": {
-        "text": "What a double click does, a key or a click does too, and the pointer over a node shows nothing that is told in no other way.",
+        "text": "What a double click, a secondary click and a drag do, a key or a click does too, and the pointer over a node shows nothing that is told in no other way.",
         "points": []
       }
     },
@@ -793,6 +845,28 @@
         "text": "A change of a state changes no place and no size of a node.",
         "points": []
       }
+    },
+    {
+      "number": "R-13",
+      "name": "Move",
+      "koreanName": "옮기기",
+      "standing": "ready",
+      "about": "meaning",
+      "text": {
+        "text": "A drag puts a thing at another place among its neighbours.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-14",
+      "name": "Open a menu",
+      "koreanName": "메뉴 열기",
+      "standing": "ready",
+      "about": "meaning",
+      "text": {
+        "text": "A secondary click opens a menu of what can be done with a thing.",
+        "points": []
+      }
     }
   ],
   "tokens": [
@@ -848,10 +922,13 @@
     { "name": "size-control", "use": "The height of a button and of a box of the tab bar." },
     { "name": "size-button", "use": "The width of a button." },
     { "name": "size-drawer", "use": "The share of the height of the terminals that an open drawer takes." },
-    { "name": "spacing-list", "use": "The space around the rows of the list and around its button." },
+    { "name": "spacing-list", "use": "The space around the rows of the list and around its buttons." },
     { "name": "spacing-rows", "use": "The space between two rows of the list." },
     { "name": "spacing-row", "use": "The space inside a row, around what it holds." },
-    { "name": "spacing-in-row", "use": "The space between the mark of a row and its two lines." },
+    {
+      "name": "spacing-in-row",
+      "use": "The space between the mark of a row and its two lines, and between the two buttons of the list."
+    },
     { "name": "spacing-lines", "use": "The space between the name and the place text of a row." },
     { "name": "spacing-control", "use": "The space inside a button and inside a box of the tab bar." },
     { "name": "spacing-bar", "use": "The space around and between the boxes of the tab bar." },

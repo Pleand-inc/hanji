@@ -16,6 +16,7 @@ fn elements_of(label: &str) -> Vec<Element> {
         list: None,
         area: Area::default(),
         label: label.to_owned(),
+        has_a_menu: false,
         kind: ElementKind::Text,
     }]
 }
@@ -24,6 +25,7 @@ fn acts_of(numbers: &[(u32, ActOfAPress)]) -> ActsOfPresses {
     ActsOfPresses {
         computer: Some(Chosen::ThisComputer),
         of_the_numbers: numbers.to_vec(),
+        of_the_menus: Vec::new(),
     }
 }
 

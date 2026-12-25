@@ -233,6 +233,53 @@ fn on_the_window() -> Vec<Offer> {
     ]
 }
 
+fn in_menus_and_panels() -> Vec<Offer> {
+    vec![
+        offer(
+            ("show-menu", Group::Running),
+            needing(vec![Parameter::new("entries", Takes::Anything)]),
+            &Texts {
+                gives: "#t",
+                sentence: "Opens a menu of macOS, whose items run commands. An entry is `:line` \
+                           or a list of a text, the name of a command and its arguments.",
+                example: "(show-menu (list (list \"창 닫기\" 'close-window)))",
+            },
+        ),
+        offer(
+            ("used-folders", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: "a list of strings or a refusal",
+                sentence: "Gives the folders in which this app opened a tab, the last one first.",
+                example: "(used-folders)",
+            },
+        ),
+        offer(
+            ("choose-folder", Group::Running),
+            Shape {
+                rest: Some(Parameter::new("argument", data())),
+                ..needing(vec![
+                    Parameter::new("text", text(MOST_BYTES_OF_DATA)),
+                    Parameter::new("command", Takes::Symbol),
+                ])
+            },
+            &Texts {
+                gives: ANSWER,
+                sentence: "Lets the user choose a folder, and runs a command with the arguments \
+                           and the folder.",
+                example: "(choose-folder \"폴더를 골라 주세요\" 'open-tab-in)",
+            },
+        ),
+    ]
+}
+
 pub fn offers() -> Vec<Offer> {
-    [on_values(), on_tabs(), on_the_terminals(), on_the_window()].concat()
+    [
+        on_values(),
+        on_tabs(),
+        on_the_terminals(),
+        on_the_window(),
+        in_menus_and_panels(),
+    ]
+    .concat()
 }

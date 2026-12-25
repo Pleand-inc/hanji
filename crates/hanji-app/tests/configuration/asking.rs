@@ -2,7 +2,9 @@
 
 use std::time::Duration;
 
-use hanji_app::configuration::request::{Act, Effect, EndOfTheRows, TabRequest, Typed};
+use hanji_app::configuration::request::{
+    Act, Effect, EndOfTheRows, FolderSource, TabRequest, Typed,
+};
 use hanji_app::configuration::runtime::Start;
 use hanji_app::configuration::view::{Condition, Connection, TerminalOfATab, View, ViewedTab};
 use hanji_lisp::Data;
@@ -43,6 +45,7 @@ fn a_tab_is_opened_and_named() {
         vec![
             TabRequest::Open {
                 folder: "~/".to_owned(),
+                folder_source: FolderSource::TheConfiguration,
                 start: shipped(&claude().start),
                 resume: Some(shipped(&claude().resume)),
             },
@@ -84,6 +87,7 @@ fn a_tab_with_a_command_of_its_own_has_no_resume_command_and_is_shown() {
         world.requests(),
         vec![TabRequest::Open {
             folder: "~/".to_owned(),
+            folder_source: FolderSource::TheConfiguration,
             start: command(&["codex"]),
             resume: None,
         }]
@@ -102,6 +106,7 @@ fn a_tab_has_the_folder_and_the_resume_command_that_the_call_gives() {
         world.requests(),
         vec![TabRequest::Open {
             folder: "~/b".to_owned(),
+            folder_source: FolderSource::TheCall,
             start: command(&["codex"]),
             resume: Some(command(&["codex", "resume", "{session}"])),
         }]

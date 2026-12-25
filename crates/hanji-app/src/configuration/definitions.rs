@@ -14,6 +14,14 @@ pub struct Order {
     pub arguments: Vec<Data>,
 }
 
+impl Order {
+    #[must_use]
+    pub fn with(self, last: Data) -> Self {
+        let arguments = self.arguments.into_iter().chain([last]).collect();
+        Self { arguments, ..self }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Defined {
     pub function: Function,

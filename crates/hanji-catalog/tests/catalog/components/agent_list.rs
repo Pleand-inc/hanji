@@ -17,6 +17,7 @@ struct List {
     region: Drawn,
     rows: Vec<Drawn>,
     button: Drawn,
+    second_button: Drawn,
 }
 
 fn list_of(tabs: &str, height: u16) -> List {
@@ -31,12 +32,14 @@ fn list_of(tabs: &str, height: u16) -> List {
     let mut targets: Vec<Drawn> = targets
         .filter(|drawn| drawn.node.on_click.is_some())
         .collect();
+    let second_button = targets.pop().unwrap();
     let button = targets.pop().unwrap();
     List {
         plan,
         region,
         rows: targets,
         button,
+        second_button,
     }
 }
 
@@ -69,8 +72,22 @@ fn a_list_with_two_tabs_has_two_rows_above_its_button() {
     );
     assert_eq!(list.button.area, area((8.0, 768.0), (44.0, 24.0)));
     assert_eq!(list.button.node.on_click, Some(order("new-tab", None)));
-    let lowest = drawn_in(&list.plan).pop().unwrap();
-    assert_eq!(lowest.text().text, "새 탭");
+    let from_the_lowest = drawn_in(&list.plan).into_iter().rev();
+    let words: Vec<String> = from_the_lowest
+        .filter(|drawn| matches!(drawn.node.kind, NodeKind::Text(_)))
+        .map(|drawn| drawn.text().text)
+        .take(2)
+        .collect();
+    assert_eq!(words, ["열기", "새 탭"]);
+}
+
+#[test]
+fn the_second_button_stands_beside_the_first_and_opens_the_folders() {
+    let list = list_of(TWO_TABS, 800);
+
+    let button = list.second_button;
+    assert_eq!(button.area, area((60.0, 768.0), (44.0, 24.0)));
+    assert_eq!(button.node.on_click, Some(order("open-folders", None)));
 }
 
 #[test]
@@ -86,7 +103,7 @@ fn a_list_with_more_rows_than_fit_cuts_them_above_its_button() {
         seen.unwrap_or_default()
     });
     let heights: Vec<f32> = heights.collect();
-    let wanted = [vec![46.0; 5], vec![32.0], vec![0.0; 58], vec![24.0]].concat();
+    let wanted = [vec![46.0; 5], vec![32.0], vec![0.0; 58], vec![24.0; 2]].concat();
     assert_eq!(heights, wanted);
 }
 
@@ -107,9 +124,13 @@ fn the_rows_scroll_to_the_last_and_the_button_stays() {
 }
 
 #[test]
-fn a_list_without_a_tab_holds_its_button_and_no_row() {
+fn a_list_without_a_tab_holds_its_two_buttons_and_no_row() {
     let list = list_of("'()", 800);
 
     assert_eq!(list.rows, []);
-    assert_eq!(list.button.node.on_click, Some(order("new-tab", None)));
+    let clicks = [list.button, list.second_button].map(|button| button.node.on_click);
+    assert_eq!(
+        clicks,
+        ["new-tab", "open-folders"].map(|command| Some(order(command, None)))
+    );
 }

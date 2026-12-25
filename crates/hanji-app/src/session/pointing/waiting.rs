@@ -181,7 +181,8 @@ impl Session {
                     | HeldBy::Panel(_)
                     | HeldBy::Program(_)
                     | HeldBy::Link(..)
-                    | HeldBy::Node,
+                    | HeldBy::Node(_)
+                    | HeldBy::Tab(_),
                 )
                 | None => Reach::default(),
             },

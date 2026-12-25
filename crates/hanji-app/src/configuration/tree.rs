@@ -104,6 +104,8 @@ pub struct Node {
     pub style: Style,
     pub on_click: Option<Order>,
     pub on_double_click: Option<Order>,
+    pub on_secondary_click: Option<Order>,
+    pub moves_tab: Option<TabNumber>,
     pub label: Option<String>,
     pub children: Vec<usize>,
 }
@@ -116,6 +118,8 @@ impl Node {
             style: Style::default(),
             on_click: None,
             on_double_click: None,
+            on_secondary_click: None,
+            moves_tab: None,
             label: None,
             children: Vec::new(),
         }

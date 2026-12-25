@@ -316,7 +316,11 @@ impl Replayed {
                     self.runtime.take_the_files(files);
                 }
                 Effect::CameIntoForce { origin, files } => self.note_what_works(origin, &files),
-                Effect::Do(_) | Effect::Tell(_) | Effect::Log(_) => {}
+                Effect::Do(_)
+                | Effect::OpenAMenu { .. }
+                | Effect::OpenTheFolderPanel { .. }
+                | Effect::Tell(_)
+                | Effect::Log(_) => {}
             }
         }
     }

@@ -16,6 +16,7 @@ const CALL_OF_A_ROW: &str = "(row-of tab (is-shown tab view) look)";
 const IS_THE_FIRST: &str = "(equal? (get tab :id) (id-at 1 (get view :tabs)))";
 const IS_NOT_THE_LAST: &str = "(not (equal? (get tab :id) (id-at 5 (get view :tabs))))";
 const CALL_OF_THE_BUTTON: &str = "(button-of \"새 탭\" 'new-tab look)";
+const CALL_OF_A_BUTTON_OF_ITS_OWN: &str = "((own-one \"새 탭\") \"새 탭\" 'new-tab look)";
 const LIST_IN_THE_WINDOW: &str = "(agent-list
       :width (get sizes :size-list)
       :background (get look :color-background-panel)
@@ -45,20 +46,21 @@ fn definition_of(function: &str) -> String {
 
 fn with_a_function_of_its_own(
     (file, call): (&str, &str),
-    function: &str,
+    (function, own_call): (&str, &str),
     (before, after): (&str, &str),
 ) -> Shipped {
     let own = definition_of(function).replace(function, "own-one");
     assert_eq!(own.matches(before).count(), 1, "`{before}` in {own}");
     let own = own.replace(before, after);
-    let shipped = shipped_with((file, call), &call.replace(function, "own-one"));
+    let shipped = shipped_with((file, call), own_call);
     let text = format!("{own}\n\n{}", text_of(&shipped, file));
     shipped.with_the_text(file, &text).unwrap()
 }
 
 fn list_with_rows_of_its_own(before: &str, after: &str) -> Shipped {
     let place = ("agent-list.scm", CALL_OF_A_ROW);
-    with_a_function_of_its_own(place, "row-of", (before, after))
+    let own_call = CALL_OF_A_ROW.replace("row-of", "own-one");
+    with_a_function_of_its_own(place, ("row-of", &own_call), (before, after))
 }
 
 fn told_of(faults: &[ComponentFault], pair: [&str; 2]) -> Vec<(Appearance, Option<Property>)> {
@@ -151,6 +153,12 @@ fn a_list_that_draws_other_rows_by_itself_is_named_with_the_row() {
             "",
             Property::OnDoubleClick,
         ),
+        (
+            "\n     :on-secondary-click (list 'open-tab-menu id)",
+            "",
+            Property::OnSecondaryClick,
+        ),
+        ("\n     :moves-tab id", "", Property::MovesTab),
     ] {
         let shipped = list_with_rows_of_its_own(before, after);
 
@@ -251,7 +259,8 @@ fn each_other_pair_is_compared() {
     let another_padding = (":spacing-control", ":spacing-row");
     let button_in = |file: &str| {
         let place = (file, CALL_OF_THE_BUTTON);
-        with_a_function_of_its_own(place, "button-of", another_padding)
+        let own = ("button-read-as", CALL_OF_A_BUTTON_OF_ITS_OWN);
+        with_a_function_of_its_own(place, own, another_padding)
     };
     let mark = ("components.scm", "(mark-of state name-of-state look)");
     for (shipped, pair) in [

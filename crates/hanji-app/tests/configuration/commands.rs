@@ -9,6 +9,7 @@ use hanji_protocol::numbers::TabNumber;
 use crate::world::{Answer, World, failure_of, fault_of, order, part_with};
 
 const REVIEW: &str = "(define-command 'review (lambda () (open-tab :folder \"~/review\")))";
+const CLICKS: [&str; 2] = [":on-click", ":on-secondary-click"];
 
 #[test]
 fn a_key_runs_a_command_of_the_user() {
@@ -58,19 +59,23 @@ fn a_key_with_an_argument_too_many_fails_at_its_form() {
 
 #[test]
 fn a_click_that_names_no_command_fails_at_its_text() {
-    let part = part_with("\n(text :on-click '(reveiw) \"a\")");
-    let failure = failure_of(&format!("{REVIEW}{part}"));
+    for click in CLICKS {
+        let part = part_with(&format!("\n(text {click} '(reveiw) \"a\")"));
+        let failure = failure_of(&format!("{REVIEW}{part}"));
 
-    assert_eq!((failure.place.line, failure.place.column), (2, 1));
-    assert!(failure.to_string().contains("`review`"), "{failure}");
+        assert_eq!((failure.place.line, failure.place.column), (2, 1));
+        assert!(failure.to_string().contains("`review`"), "{failure}");
+    }
 }
 
 #[test]
 fn a_click_with_an_argument_too_many_fails_at_its_text() {
-    let failure = fault_of("\n(text :on-click '(new-tab 1) \"a\")");
+    for click in CLICKS {
+        let failure = fault_of(&format!("\n(text {click} '(new-tab 1) \"a\")"));
 
-    assert_eq!(failure.kind, Kind::Arguments);
-    assert_eq!((failure.place.line, failure.place.column), (2, 1));
+        assert_eq!(failure.kind, Kind::Arguments, "{click}");
+        assert_eq!((failure.place.line, failure.place.column), (2, 1));
+    }
 }
 
 #[test]

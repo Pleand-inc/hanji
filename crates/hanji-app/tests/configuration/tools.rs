@@ -693,15 +693,17 @@ fn the_names_are_given_to_a_program() {
     }
 }
 
+const COMMANDS_OF_THE_EXAMPLES: &str = "
+(define-command 'close-window (lambda () #t))
+(define-command 'open-tab-in (lambda (folder) folder))";
+
 #[test]
 fn the_example_of_each_name_of_the_app_works() {
     for offer in offers::all() {
         let example = &offer.example;
         let [loading, building, running] = evaluations_with_a_yes(offer.allowed);
         if loading {
-            works(&format!(
-                "(define-command 'close-window (lambda () #t)) {example}"
-            ));
+            works(&format!("{COMMANDS_OF_THE_EXAMPLES} {example}"));
         }
         if building {
             works(&format!(
@@ -710,7 +712,8 @@ fn the_example_of_each_name_of_the_app_works() {
             ));
         }
         if running {
-            let mut world = World::with(&command_with(example));
+            let command = command_with(example);
+            let mut world = World::with(&format!("{COMMANDS_OF_THE_EXAMPLES} {command}"));
             world.run("go");
             let failed = Failed::Command.sentence();
             let notices = world.notices();

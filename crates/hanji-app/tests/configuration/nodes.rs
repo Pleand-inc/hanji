@@ -112,6 +112,7 @@ fn a_property_that_the_node_does_not_have_fails_with_those_that_it_has() {
             ":on-click",
             [":gap", ":align"],
         ),
+        ("(scroll :moves-tab 3)", ":moves-tab", [":gap", ":align"]),
         ("(row :color \"#ffffff\")", ":color", [":gap", ":radius"]),
         (
             "(turning-sign :weight :bold)",
@@ -154,6 +155,7 @@ fn each_other_property_refuses_a_value_that_it_does_not_take() {
         ("(row :align :left)", ":stretch"),
         ("(text :weight :heavy \"a\")", ":bold"),
         ("(text :font :serif \"a\")", ":terminal"),
+        ("(row :moves-tab \"결제\")", "the `:id` of a tab"),
     ] {
         let failure = fault_of(&format!("\n{call}"));
 
@@ -342,8 +344,12 @@ fn a_string_of_a_tree_holds_at_most_4_kib() {
 
 #[test]
 fn a_function_in_place_of_a_command_fails() {
-    for order in ["(lambda () 1)", "(list 'show car)"] {
-        let failure = fault_of(&format!("(row :on-click {order})"));
+    for order in [
+        ":on-click (lambda () 1)",
+        ":on-click (list 'show car)",
+        ":on-secondary-click (lambda () 1)",
+    ] {
+        let failure = fault_of(&format!("(row {order})"));
 
         assert_eq!(failure.kind, Kind::Type, "{order}");
         assert!(

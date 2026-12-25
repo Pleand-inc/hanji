@@ -14,6 +14,7 @@ mod day;
 mod device;
 mod enclave_of_a_test;
 mod far_computer;
+mod folders;
 mod invited;
 mod late_confirmations;
 mod late_frames;

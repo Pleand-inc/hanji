@@ -56,6 +56,7 @@ final class Desk: NSObject {
   private var talk: Talk?
   private(set) var frames: Frames?
   private var elements: Elements?
+  private(set) var opened: Opened?
   private var told: WindowState?
   private var missingApp: NSView?
   private var isMoving = false
@@ -142,6 +143,7 @@ final class Desk: NSObject {
     input.join(talk)
     frames = Frames(content: content, canvas: canvas, talk: talk)
     elements = Elements(talk: talk, view: content)
+    opened = Opened(talk: talk, view: content)
     talk.begin(with: self)
     window.makeFirstResponder(input)
     tellTheState()
@@ -207,17 +209,13 @@ final class Desk: NSObject {
     talk = nil
     window.orderOut(nil)
     NSApplication.shared.mainMenu?.cancelTracking()
-    NSApplication.shared.stop(nil)
-    wakeTheApplication()
+    opened?.closeEverything()
+    perform(#selector(stopTheApplication), with: nil, afterDelay: 0)
   }
 
-  private func wakeTheApplication() {
-    let nothing = NSEvent.otherEvent(
-      with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
-      windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)
-    if let nothing {
-      NSApplication.shared.postEvent(nothing, atStart: true)
-    }
+  @objc private func stopTheApplication() {
+    NSApplication.shared.stop(nil)
+    wakeTheApplication()
   }
 }
 
@@ -247,6 +245,9 @@ extension Desk {
       NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
     case .act(let act): carryOut(act)
     case .end: end(.appEnded)
+    case .openMenu(let menu): opened?.open(menu)
+    case .openFolderPanel(let panel): opened?.open(panel)
+    case .closeWhatIsOpen(let number): opened?.close(number)
     }
   }
 

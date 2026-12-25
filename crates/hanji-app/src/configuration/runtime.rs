@@ -15,7 +15,7 @@ use crate::configuration::layers::Layers;
 use crate::configuration::loading::{ReadFiles, Said};
 use crate::configuration::names::LayerName;
 use crate::configuration::request::{
-    Act, Effect, LastingNotice, Notice, Origin, QuestionNumber, TabRequest,
+    Act, CameFrom, Effect, LastingNotice, Notice, Origin, QuestionNumber, TabRequest,
 };
 use crate::configuration::sentences::{self, Failed};
 use crate::configuration::shipped::Shipped;
@@ -227,7 +227,15 @@ impl Runtime {
     }
 
     pub fn run(&mut self, order: Order) {
-        if !self.commands.add(order) {
+        self.run_what_came_from(CameFrom::Elsewhere, order);
+    }
+
+    pub fn run_a_click(&mut self, order: Order) {
+        self.run_what_came_from(CameFrom::AClick, order);
+    }
+
+    fn run_what_came_from(&mut self, came_from: CameFrom, order: Order) {
+        if !self.commands.add(order, came_from) {
             self.tell(Notice::Happened(sentences::TOO_MANY_WAIT.to_owned()));
         }
     }
@@ -445,9 +453,9 @@ impl Runtime {
         if self.commands.running.is_some() {
             return self.commands.running.take();
         }
-        let order = self.commands.take_the_next()?;
-        let command = order.command.clone();
-        let running = Running::of(order, &self.layers);
+        let next = self.commands.take_the_next()?;
+        let command = next.0.command.clone();
+        let running = Running::of(next, &self.layers);
         if running.is_none() {
             self.log(format!(
                 "the command {command} waited and is gone after a reload"

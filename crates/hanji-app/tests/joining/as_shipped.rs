@@ -12,6 +12,7 @@ use hanji_protocol::tabs::{Tab, TabChange};
 use hanji_protocol::terminal::State;
 
 use crate::holder_of_a_test::{HolderOfATest, terminal};
+use crate::menus_of_commands::leave_the_menu;
 use crate::names::field;
 use crate::pressed_keys::{ESCAPE, UP, command, letter, letter_key, named, with};
 use crate::typing::{NO_CHANGE, changes};
@@ -33,6 +34,7 @@ const DIGITS: [(u16, &str); 9] = [
 ];
 const EVERY_FLAG_OF_THE_KITTY_PROTOCOL: u8 = 31;
 const NEW_TAB: &str = "새 탭";
+const OPEN: &str = "열기";
 const MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW: u64 = 6_000;
 const WINDOW_WITH_THE_TAB_BAR: &str = "
 (define-part :window
@@ -52,10 +54,12 @@ fn entries(world: &World) -> Vec<(&str, Area)> {
 
 fn rows(world: &World) -> Vec<(&str, Area)> {
     let entries = entries(world).into_iter();
-    entries.filter(|(label, _)| *label != NEW_TAB).collect()
+    entries
+        .filter(|(label, _)| ![NEW_TAB, OPEN].contains(label))
+        .collect()
 }
 
-fn click_the_button(world: &mut World, label: &str) {
+pub fn click_the_button(world: &mut World, label: &str) {
     let mut elements = world.elements().iter();
     let button = elements.find(|held| held.label == label).unwrap();
     let middle = middle_of(button.area);
@@ -128,7 +132,7 @@ fn keys_of_the_table() -> Vec<Key> {
         letter("r"),
         letter("j"),
     ];
-    ["t", "j", "w"]
+    ["t", "o", "j", "w"]
         .map(command)
         .into_iter()
         .chain(of_the_places)
@@ -153,6 +157,7 @@ fn refuses_what_was_asked(world: &mut World) {
 fn press_and_leave_what_it_began(world: &mut World, key: Key) {
     world.press_and_let_go(key);
     refuses_what_was_asked(world);
+    leave_the_menu(world);
     if field(world).is_some() {
         world.press_and_let_go(named(ESCAPE));
     }
@@ -293,7 +298,7 @@ fn a_click_on_the_third_row_shows_its_tab_and_gives_it_the_keyboard() {
 fn the_button_at_the_foot_of_the_list_opens_a_tab() {
     let mut world = World::as_shipped(HolderOfATest::with(tabs(2)));
     let labels = entries(&world).into_iter().map(|(label, _)| label);
-    assert_eq!(labels.collect::<Vec<_>>(), ["탭 1", "탭 2", NEW_TAB]);
+    assert_eq!(labels.collect::<Vec<_>>(), ["탭 1", "탭 2", NEW_TAB, OPEN]);
     world.wait(MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW);
     world.forget();
     click_the_button(&mut world, NEW_TAB);

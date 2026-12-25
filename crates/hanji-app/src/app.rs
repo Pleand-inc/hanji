@@ -1,6 +1,7 @@
 use std::time::Instant;
 
 use crate::accessibility::{ActOfAPress, ToldElements};
+use crate::configuration::definitions::Order as Command;
 use crate::drawing::colors::{Appearances, Colors};
 use crate::drawing::scene::{CursorOptions, Movement, Scene, Situation, place_of_the_notice};
 use crate::fonts::{FontOptions, Fonts};
@@ -162,13 +163,21 @@ impl App {
             | Told::Pressed(_)
             | Told::Opened(_)
             | Told::ClipboardWritten(_)
-            | Told::TheWindowWasClosed => Vec::new(),
+            | Told::TheWindowWasClosed
+            | Told::TheMenuEnded { .. }
+            | Told::TheFolderPanelEnded { .. }
+            | Told::AskedForTheMenuOf(_) => Vec::new(),
         }
     }
 
     #[must_use]
     pub fn told_act_of(&self, number: u32) -> Option<ActOfAPress> {
         self.told_elements.act_of(number)
+    }
+
+    #[must_use]
+    pub fn told_menu_of(&self, number: u32) -> Option<Command> {
+        self.told_elements.menu_of(number)
     }
 
     #[must_use]
@@ -296,6 +305,7 @@ impl App {
             list: None,
             area: place_of_the_notice(situation.size, &situation.grid),
             label: text.to_owned(),
+            has_a_menu: false,
             kind: ElementKind::Text,
         });
         let of_the_panels = self.scene.elements_of_the_panels.iter().cloned();

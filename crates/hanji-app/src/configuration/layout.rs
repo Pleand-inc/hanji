@@ -134,27 +134,27 @@ impl Scrolls {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Axis {
+pub(super) enum Axis {
     Across,
     Down,
 }
 
 impl Axis {
-    fn turned(self) -> Self {
+    pub(super) fn turned(self) -> Self {
         match self {
             Self::Across => Self::Down,
             Self::Down => Self::Across,
         }
     }
 
-    fn start_of(self, area: Area) -> f32 {
+    pub(super) fn start_of(self, area: Area) -> f32 {
         match self {
             Self::Across => area.x,
             Self::Down => area.y,
         }
     }
 
-    fn extent_of(self, area: Area) -> f32 {
+    pub(super) fn extent_of(self, area: Area) -> f32 {
         match self {
             Self::Across => area.width,
             Self::Down => area.height,
@@ -168,7 +168,7 @@ impl Axis {
         }
     }
 
-    fn area(self, along: (f32, f32), beside: (f32, f32)) -> Area {
+    pub(super) fn area(self, along: (f32, f32), beside: (f32, f32)) -> Area {
         let ((x, width), (y, height)) = match self {
             Self::Across => (along, beside),
             Self::Down => (beside, along),
@@ -211,7 +211,7 @@ impl Room {
     }
 }
 
-fn axis_of(kind: &NodeKind) -> Axis {
+pub(super) fn axis_of(kind: &NodeKind) -> Axis {
     if *kind == NodeKind::Row {
         Axis::Across
     } else {
@@ -233,7 +233,7 @@ fn inside(area: Area, blank: f32) -> Area {
     }
 }
 
-fn common(one: Area, other: Area) -> Option<Area> {
+pub(super) fn common(one: Area, other: Area) -> Option<Area> {
     let x = one.x.max(other.x);
     let y = one.y.max(other.y);
     let width = (one.x + one.width).min(other.x + other.width) - x;

@@ -2,6 +2,7 @@
 
 use hanji_app::configuration::clicks::Clicks;
 use hanji_app::configuration::definitions::Order;
+use hanji_app::configuration::dragging::Beside;
 use hanji_app::configuration::layout::Scrolls;
 use hanji_app::configuration::names::PartName;
 use hanji_app::configuration::request::Act;
@@ -21,6 +22,7 @@ const DARK: Color = Color {
 };
 const LONGEST: u32 = 500;
 const IN_THE_LIST: Point = Point { x: 10.0, y: 35.0 };
+const UNDER_THE_SECOND_ROW: Point = Point { x: 10.0, y: 90.0 };
 
 #[test]
 fn a_click_on_a_tab_shows_that_tab() {
@@ -119,6 +121,26 @@ fn a_column_and_a_text_are_read_hovered_and_clicked_as_a_row_is() {
         assert_eq!(under_the_pointer, [DARK], "{kind}");
         let orders = orders_after_two_clicks_at_once(&world);
         assert_eq!(orders, [order("new-tab"), with_the_tab_3("rename-tab")]);
+    }
+}
+
+#[test]
+fn a_row_a_column_and_a_text_take_a_secondary_click_and_a_drag() {
+    for (kind, string) in [("row", ""), ("column", ""), ("text", "\"a\"")] {
+        let world = World::with(&part_with(&format!(
+            "(column ({kind} :height 20 :on-secondary-click '(new-tab) :moves-tab 3 {string})
+                     (row :height 20 :moves-tab 1))"
+        )));
+        let plan = world.plan();
+        let layout = plan.layout(&Scrolls::default());
+
+        let command = plan.takes_the_secondary_click_at(&layout, IN_THE_LIST);
+        assert_eq!(command, Some(&order("new-tab")), "{kind}");
+        let grabbed = plan.grabbed_at(&layout, IN_THE_LIST).unwrap();
+        assert_eq!(grabbed.tab, TabNumber(3), "{kind}");
+        let mark = plan.mark_of_the(grabbed, (&layout, UNDER_THE_SECOND_ROW));
+        let beside = mark.map(|mark| mark.beside);
+        assert_eq!(beside, Some(Beside::After(TabNumber(1))), "{kind}");
     }
 }
 

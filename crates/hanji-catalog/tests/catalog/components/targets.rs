@@ -11,13 +11,14 @@ use hanji_catalog::components::targets::{
 use hanji_catalog::examples::BuiltExamples;
 
 use crate::components::drawn::{assert_near, shipped_with_the_node};
-use crate::world::{shipped, shipped_with};
+use crate::world::{changed, shipped, shipped_with};
 
 const BUTTON: &str = "단추/새 탭";
-const WORDS_OF_THE_BUTTON: &str = "(text
-    :size (get sizes :text-small)
-    :color (get look :color-text-primary)
-    words)";
+const LABEL_OF_THE_BUTTON: &str = "\n     :label label";
+const WORDS_OF_THE_BUTTON: &str = "\n     (text
+      :size (get sizes :text-small)
+      :color (get look :color-text-primary)
+      words)";
 
 fn examples(shipped: &Shipped) -> BuiltExamples {
     BuiltExamples::of(shipped).unwrap()
@@ -33,7 +34,7 @@ fn small_button(width: f32, height: f32) -> ComponentFault {
 
 fn has_the_size_of_its_component(target: &Target) -> bool {
     let Size { width, height } = target.size;
-    if target.command == "new-tab" {
+    if ["new-tab", "open-folders"].contains(&target.command.as_str()) {
         (width, height) == (44.0, 24.0)
     } else if target.example.starts_with("탭 줄/") {
         width > 24.0 && (height - 24.0).abs() < f32::EPSILON
@@ -48,7 +49,7 @@ fn each_committed_target_has_the_size_of_its_component() {
 
     let targets = targets_in(&examples);
 
-    assert_eq!(targets.len(), 208);
+    assert_eq!(targets.len(), 222);
     for target in &targets {
         assert!(has_the_size_of_its_component(target), "{target:?}");
     }
@@ -127,12 +128,17 @@ fn a_target_without_a_letter_in_its_label_and_in_its_texts_is_named() {
 
 #[test]
 fn a_button_that_the_app_reads_without_a_name_is_named() {
-    let with_words_and_an_empty_label = format!(":label \"\" {WORDS_OF_THE_BUTTON}");
-    let instead_of_the_words = ["", ":label \"\"", &with_words_and_an_empty_label];
+    let an_empty_label = "\n     :label \"\"";
 
-    for shipped in
-        instead_of_the_words.map(|to| shipped_with(("components.scm", WORDS_OF_THE_BUTTON), to))
-    {
+    for (label, words) in [
+        ("", ""),
+        (an_empty_label, ""),
+        (an_empty_label, WORDS_OF_THE_BUTTON),
+    ] {
+        let with_the_label = shipped_with(("components.scm", LABEL_OF_THE_BUTTON), label);
+        let place_of_the_words = ("components.scm", WORDS_OF_THE_BUTTON);
+        let shipped = changed(with_the_label, place_of_the_words, words);
+
         let faults = faults_in_the_names(&examples(&shipped));
 
         let of_the_button = ComponentFault::TargetWithoutAName {

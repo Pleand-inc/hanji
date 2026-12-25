@@ -40,6 +40,7 @@ pub struct Element {
     pub list: Option<u32>,
     pub area: Area,
     pub label: String,
+    pub has_a_menu: bool,
     pub kind: ElementKind,
 }
 
@@ -51,6 +52,7 @@ impl Element {
         writer.number_of_4_bytes(self.list.unwrap_or(NO_LIST));
         writer.area(self.area);
         writer.text(&self.label)?;
+        writer.flag(self.has_a_menu);
         match &self.kind {
             ElementKind::List => writer.byte(1),
             ElementKind::EntryOfAList { is_selected } => {

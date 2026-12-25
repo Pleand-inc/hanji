@@ -7,12 +7,16 @@ use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use crate::configuration::building::value_named_in;
 use crate::configuration::command::{Running, Waiting};
 use crate::configuration::complaint::Complaint;
+use crate::configuration::definitions::Order;
 use crate::configuration::loading::{Said, list_of, text_said_in};
+use crate::configuration::menu::{MenuEntry, entries_in};
 use crate::configuration::numbers::length_in;
 use crate::configuration::options::{ResumeCommand, command_in, folder_in, resume_command_in};
-use crate::configuration::request::{Act, Effect, EndOfTheRows, TabRequest, typed};
+use crate::configuration::request::{
+    Act, CameFrom, Effect, EndOfTheRows, FolderSource, TabRequest, typed,
+};
 use crate::configuration::runtime::Runtime;
-use crate::configuration::sentences::{self, DISCONNECTED};
+use crate::configuration::sentences::{self, DISCONNECTED, OTHER_COMPUTER};
 use crate::configuration::view::{Condition, Connection, TerminalOfATab};
 
 const DRAWER_CLOSED: &str = "drawer-closed";
@@ -103,7 +107,7 @@ impl Runtime {
             Ok(Answer::Gives(data)) => Reply::Value(data),
             Ok(Answer::Refuses(reason)) => {
                 self.log(format!("{place}: {} was refused: {reason}", call.name));
-                running.refuse(&reason, sentences::of_a_refusal(&reason))
+                running.refuse(&reason, sentences::of_a_refused_call(&call.name, &reason))
             }
             Ok(Answer::Asks(request)) => {
                 let question = self.commands.next_question();
@@ -152,6 +156,12 @@ impl Runtime {
                 Ok(request.map_or_else(no_such_tab, Answer::Asks))
             }
             "send-text" => Ok(self.send_a_text(call)),
+            "show-menu" => self.show_a_menu(call, running.came_from),
+            "used-folders" | "choose-folder" if self.view.shows_another_computer => {
+                Ok(Answer::Refuses(OTHER_COMPUTER.to_owned()))
+            }
+            "used-folders" => Ok(Answer::Gives(list_of(&self.view.used_folders))),
+            "choose-folder" => self.let_a_folder_be_chosen(call),
             _ => Ok(self.act_on_the_window(call)),
         }
     }
@@ -167,14 +177,48 @@ impl Runtime {
         Ok(accepted())
     }
 
+    fn show_a_menu(&mut self, call: &Call, came_from: CameFrom) -> Result<Answer, Complaint> {
+        let entries = entries_in(data_at(call, 0).unwrap_or(&Data::Boolean(false)))?;
+        for entry in &entries {
+            match entry {
+                MenuEntry::Item { order, .. } => self.layers.check_an_order(order)?,
+                MenuEntry::Line => {}
+            }
+        }
+        self.effects.push(Effect::OpenAMenu { entries, came_from });
+        Ok(accepted())
+    }
+
+    fn let_a_folder_be_chosen(&mut self, call: &Call) -> Result<Answer, Complaint> {
+        let command = match data_at(call, 1) {
+            Some(Data::Symbol(command)) => command.clone(),
+            Some(_) | None => String::new(),
+        };
+        let given = call.arguments.iter().skip(2);
+        let order = Order {
+            command,
+            arguments: given.map(|argument| argument.data.clone()).collect(),
+        };
+        self.layers
+            .check_an_order(&order.clone().with(Data::Text(String::new())))?;
+        self.effects.push(Effect::OpenTheFolderPanel {
+            text: text_at(call, 0),
+            order,
+        });
+        Ok(accepted())
+    }
+
     fn request_of_a_tab(&self, call: &Call) -> Result<TabRequest, Complaint> {
         let options = &self.layers.options;
-        let folder = match property(call, ":folder") {
-            Some(folder) => folder_in(&folder)?,
-            None => options
-                .new_tab_folder
-                .clone()
-                .ok_or_else(|| not_set(":new-tab-folder"))?,
+        let (folder, folder_source) = match property(call, ":folder") {
+            Some(folder) => (folder_in(&folder)?, FolderSource::TheCall),
+            None => (
+                options
+                    .new_tab_folder
+                    .clone()
+                    .ok_or_else(|| not_set(":new-tab-folder"))?,
+                FolderSource::TheConfiguration,
+            ),
         };
         let own_command = property(call, ":command");
         let resume = match property(call, ":resume-command") {
@@ -194,6 +238,7 @@ impl Runtime {
         };
         Ok(TabRequest::Open {
             folder,
+            folder_source,
             start,
             resume,
         })
@@ -303,7 +348,9 @@ impl Runtime {
                 let reason = refusal.to_string();
                 self.log(format!("{place}: the holder refused: {reason}"));
                 let text = match &request {
-                    TabRequest::Open { .. } => sentences::of_a_new_tab(&refusal),
+                    TabRequest::Open { folder_source, .. } => {
+                        sentences::of_a_new_tab(&refusal, *folder_source)
+                    }
                     TabRequest::OpenDrawer(_) => sentences::of_a_drawer(&refusal),
                     TabRequest::Close { tab, .. } => {
                         self.ask_before_closing(*tab, &refusal);

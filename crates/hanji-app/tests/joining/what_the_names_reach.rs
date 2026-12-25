@@ -13,6 +13,8 @@ use hanji_app::configuration::offers;
 use hanji_app::pipe::told::Key;
 use hanji_lisp::{Described, Group};
 use hanji_protocol::answer::Outcome;
+use hanji_protocol::numbers::TabNumber;
+use hanji_protocol::tabs::TabChange;
 use hanji_protocol::viewer::FromViewer;
 
 use crate::english_system::{AppOnAnEnglishSystem, PICTURE};
@@ -101,7 +103,9 @@ impl Home {
   (subpath "{home}/Library/Application Support/hanji/configuration.old")
   (subpath "{home}/Library/Logs/hanji")
   (literal "{home}/holder/shown-tab")
-  (literal "{home}/holder/shown-tab.new"))
+  (literal "{home}/holder/shown-tab.new")
+  (literal "{home}/holder/folders")
+  (literal "{home}/holder/folders.new"))
 "#
         );
         let path = self.path.join("rules.sb");
@@ -231,6 +235,15 @@ fn bytes_of_a_press(key: &Key) -> Vec<u8> {
     .concat()
 }
 
+fn answer_to(message: &FromViewer) -> Outcome {
+    match message {
+        FromViewer::ChangeTabs(asked) if matches!(asked.change, TabChange::Open(_)) => {
+            Outcome::AcceptedWithTab(TabNumber(1))
+        }
+        _ => Outcome::Accepted,
+    }
+}
+
 struct Session {
     app: AppOnAnEnglishSystem,
     answered: usize,
@@ -242,11 +255,11 @@ impl Session {
         let asked: Vec<_> = self.app.holder.heard[self.answered..]
             .iter()
             .filter(|message| matches!(message, FromViewer::ChangeTabs(_) | FromViewer::Start(_)))
-            .filter_map(FromViewer::request)
+            .filter_map(|message| Some((message.request()?, answer_to(message))))
             .collect();
         self.answered = self.app.holder.heard.len();
-        for request in asked {
-            self.app.holder.answer(request, Outcome::Accepted);
+        for (request, outcome) in asked {
+            self.app.holder.answer(request, outcome);
         }
     }
 
@@ -356,6 +369,8 @@ fn each_name_reaches_the_files_of_the_configuration_and_the_holder_alone() {
         .collect();
     assert_eq!(refused.len(), 1, "{refused:?}");
     assert!(refused[0].contains("select-tab"), "{refused:?}");
+    let folders = fs::read_to_string(home.path.join("holder/folders"));
+    assert_eq!(folders.unwrap(), r#"["~/work"]"#);
     let opens = |message: &&Vec<u8>| [OPEN_AN_ADDRESS, SHOW_IN_THE_FINDER].contains(&message[0]);
     assert_eq!(session.app.heard.iter().find(opens), None);
 }

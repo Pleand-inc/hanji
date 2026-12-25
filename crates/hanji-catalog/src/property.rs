@@ -30,6 +30,8 @@ pub enum Property {
     Label,
     OnClick,
     OnDoubleClick,
+    OnSecondaryClick,
+    MovesTab,
     Children,
 }
 
@@ -66,7 +68,7 @@ fn differs<T: PartialEq>(nodes: [&Node; 2], value_of: impl Fn(&Node) -> T) -> bo
 }
 
 impl Property {
-    pub const ALL: [Self; 25] = [
+    pub const ALL: [Self; 27] = [
         Self::Kind,
         Self::Text,
         Self::Color,
@@ -91,6 +93,8 @@ impl Property {
         Self::Label,
         Self::OnClick,
         Self::OnDoubleClick,
+        Self::OnSecondaryClick,
+        Self::MovesTab,
         Self::Children,
     ];
 
@@ -121,6 +125,8 @@ impl Property {
             Self::Label => ":label",
             Self::OnClick => ":on-click",
             Self::OnDoubleClick => ":on-double-click",
+            Self::OnSecondaryClick => ":on-secondary-click",
+            Self::MovesTab => ":moves-tab",
             Self::Children => "the count of the children",
         }
     }
@@ -154,6 +160,8 @@ impl Property {
             Self::Label => differs(nodes, |node| node.label.clone()),
             Self::OnClick => differs(nodes, |node| node.on_click.clone()),
             Self::OnDoubleClick => differs(nodes, |node| node.on_double_click.clone()),
+            Self::OnSecondaryClick => differs(nodes, |node| node.on_secondary_click.clone()),
+            Self::MovesTab => differs(nodes, |node| node.moves_tab),
             Self::Children => differs(nodes, |node| node.children.len()),
         }
     }
@@ -184,7 +192,9 @@ impl fmt::Display for Property {
             | Self::Radius
             | Self::Label
             | Self::OnClick
-            | Self::OnDoubleClick => write!(formatter, "`{}`", self.word()),
+            | Self::OnDoubleClick
+            | Self::OnSecondaryClick
+            | Self::MovesTab => write!(formatter, "`{}`", self.word()),
         }
     }
 }

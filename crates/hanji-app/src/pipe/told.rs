@@ -120,6 +120,22 @@ pub struct Mouse {
     pub milliseconds: u64,
 }
 
+impl Mouse {
+    #[must_use]
+    pub fn is_of_the_left_button_without_control(&self) -> bool {
+        self.button == Button::Left && !self.modifiers.hold(Modifier::Control)
+    }
+
+    #[must_use]
+    pub fn asks_for_a_menu(&self) -> bool {
+        match self.button {
+            Button::Left => self.modifiers.hold(Modifier::Control),
+            Button::Right => true,
+            Button::Middle | Button::Other(_) => false,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum WheelUnit {
     Points,
@@ -184,6 +200,15 @@ pub enum Told {
     Opened(Answer),
     ClipboardWritten(Answer),
     TheWindowWasClosed,
+    TheMenuEnded {
+        number: u32,
+        chosen_line: Option<u32>,
+    },
+    TheFolderPanelEnded {
+        number: u32,
+        folder: Option<String>,
+    },
+    AskedForTheMenuOf(u32),
 }
 
 impl Told {
@@ -215,6 +240,15 @@ impl Told {
             15 => Self::Opened(answer(rest)?),
             16 => Self::ClipboardWritten(answer(rest)?),
             17 => Self::TheWindowWasClosed,
+            18 => Self::TheMenuEnded {
+                number: number_of_4_bytes(rest)?,
+                chosen_line: if_flagged(rest, number_of_4_bytes)?,
+            },
+            19 => Self::TheFolderPanelEnded {
+                number: number_of_4_bytes(rest)?,
+                folder: if_flagged(rest, text)?,
+            },
+            20 => Self::AskedForTheMenuOf(number_of_4_bytes(rest)?),
             other => return Err(Fault::UnknownKind(other)),
         };
         if rest.is_empty() {
@@ -222,6 +256,17 @@ impl Told {
         } else {
             Err(Fault::GoesOn(rest.len()))
         }
+    }
+}
+
+fn if_flagged<Value>(
+    rest: &mut &[u8],
+    read: impl Fn(&mut &[u8]) -> Result<Value, Fault>,
+) -> Result<Option<Value>, Fault> {
+    if flag(rest)? {
+        read(rest).map(Some)
+    } else {
+        Ok(None)
     }
 }
 

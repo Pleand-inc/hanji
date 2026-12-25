@@ -211,13 +211,13 @@ impl Session {
             return;
         };
         let change = TabChange::Open(Opening {
-            folder,
+            folder: folder.clone(),
             start,
             resume,
             room,
             only_when_there_is_none,
         });
-        self.ask_for_a_change(change, Asked::ForANewTab);
+        self.ask_for_a_change(change, Asked::ForANewTab(folder));
     }
 
     pub(super) fn ask_for_a_change(&mut self, change: TabChange, asked: Asked) {

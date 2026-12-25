@@ -123,8 +123,11 @@ impl Session {
         let layout = &self.laid_out.layout;
         let field = self.field_in_its_place();
         let panels = if self.has_a_configuration {
-            let look = (self.pointing.point, colors.text.opaque());
-            plan.shapes_with_a_field((layout, field.as_ref()), look)
+            let color = colors.text.opaque();
+            let look = (self.what_looks_pointed_at(), color);
+            let mut panels = plan.shapes_with_a_field((layout, field.as_ref()), look);
+            panels.extend(self.line_of_the_drag(color));
+            panels
         } else {
             Vec::new()
         };
@@ -154,6 +157,10 @@ impl Session {
             .into_iter()
             .map(|shown| self.terminal_to_draw(shown))
             .collect();
+        let of_the_menus = read
+            .iter()
+            .filter_map(|read| Some((read.element.number, read.order_for_the_menu.clone()?)))
+            .collect();
         let of_the_nodes = read
             .into_iter()
             .filter_map(|read| Some((read.element.number, ActOfAPress::Runs(read.order?))));
@@ -163,6 +170,7 @@ impl Session {
                 .chain(panel.iter().flat_map(PlacedPanel::acts))
                 .chain(self.acts_of_the_question())
                 .collect(),
+            of_the_menus,
         };
         self.app.scene = Scene {
             panels,

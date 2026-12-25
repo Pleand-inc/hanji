@@ -52,6 +52,8 @@ fn programs_asked_for(world: &World) -> Vec<Program> {
 fn with_the_command(holder: HolderOfATest, body: &str) -> World {
     let commands = format!(
         "(define-value 'list-shown #t)
+         (define-command 'close-window (lambda () (close-window)))
+         (define-command 'open-tab-in (lambda (folder) (open-tab :folder folder)))
          (define-command 'called (lambda () {body}))
          (bind-key \"cmd+g\" 'called)"
     );

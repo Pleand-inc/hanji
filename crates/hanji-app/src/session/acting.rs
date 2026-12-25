@@ -46,8 +46,11 @@ impl Session {
         match effect {
             Effect::Ask { question, request } => self.ask_the_holder(question, request),
             Effect::Do(act) => self.act(act),
+            Effect::OpenAMenu { entries, came_from } => self.open_a_menu(entries, came_from),
+            Effect::OpenTheFolderPanel { text, order } => self.open_the_folder_panel(text, order),
             Effect::Tell(notice) => self.tell_of(notice),
             Effect::CameIntoForce { .. } => {
+                self.close_what_is_open();
                 let description = self.configuration.runtime.layers().options.description();
                 self.app.describe(description);
                 self.has_a_configuration = true;
@@ -69,6 +72,7 @@ impl Session {
         Some(match request.clone() {
             TabRequest::Open {
                 folder,
+                folder_source: _,
                 start,
                 resume,
             } => TabChange::Open(Opening {

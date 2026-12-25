@@ -26,6 +26,7 @@ pub enum ActOfAPress {
 pub struct ActsOfPresses {
     pub computer: Option<Chosen>,
     pub of_the_numbers: Vec<(u32, ActOfAPress)>,
+    pub of_the_menus: Vec<(u32, Command)>,
 }
 
 #[derive(Debug, Default)]
@@ -61,6 +62,13 @@ impl ToldElements {
         let mut acts = self.acts.of_the_numbers.iter();
         let (_, act) = acts.find(|(told, _)| *told == number)?;
         Some(act.clone())
+    }
+
+    #[must_use]
+    pub fn menu_of(&self, number: u32) -> Option<Command> {
+        let mut commands = self.acts.of_the_menus.iter();
+        let (_, command) = commands.find(|(told, _)| *told == number)?;
+        Some(command.clone())
     }
 
     #[must_use]

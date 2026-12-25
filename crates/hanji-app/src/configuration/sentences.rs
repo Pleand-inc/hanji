@@ -1,9 +1,14 @@
 use hanji_lisp::Failure;
 use hanji_protocol::answer::{Refusal, WouldStop};
 
+use crate::configuration::request::FolderSource;
+
 pub const DISCONNECTED: &str = "disconnected";
 const NEEDS_CONFIRMATION: &str = "needs-confirmation";
+pub const OTHER_COMPUTER: &str = "other-computer";
 const REFUSED: &str = "명령이 거절됐어요";
+const FOLDERS_ARE_OF_THIS_COMPUTER: &str =
+    "다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요";
 pub const TOO_MANY_WAIT: &str = "앞의 명령이 끝나지 않았어요. 잠시 뒤에 다시 눌러 주세요";
 pub const GONE_AFTER_A_RELOAD: &str = "설정이 바뀌어서 명령을 실행하지 못했어요";
 
@@ -68,6 +73,15 @@ pub fn of_a_refusal(reason: &str) -> Option<String> {
     }
 }
 
+#[must_use]
+pub fn of_a_refused_call(operation: &str, reason: &str) -> Option<String> {
+    if ["used-folders", "choose-folder"].contains(&operation) && reason == OTHER_COMPUTER {
+        Some(FOLDERS_ARE_OF_THIS_COMPUTER.to_owned())
+    } else {
+        of_a_refusal(reason)
+    }
+}
+
 fn of_a_start(refusal: &Refusal) -> Option<&'static str> {
     match refusal {
         Refusal::NoTerminal => {
@@ -101,11 +115,13 @@ fn of_a_start(refusal: &Refusal) -> Option<&'static str> {
 }
 
 #[must_use]
-pub fn of_a_new_tab(refusal: &Refusal) -> Option<String> {
+pub fn of_a_new_tab(refusal: &Refusal, source: FolderSource) -> Option<String> {
     if let Refusal::FolderMissing { folder } = refusal {
-        Some(format!(
-            "폴더를 열 수 없어요: {folder}. 설정에서 새 탭의 폴더를 바꿔 주세요"
-        ))
+        let what_to_do = match source {
+            FolderSource::TheConfiguration => "설정에서 새 탭의 폴더를 바꿔 주세요",
+            FolderSource::TheCall => "다른 폴더를 골라 주세요",
+        };
+        Some(format!("폴더를 열 수 없어요: {folder}. {what_to_do}"))
     } else if let Refusal::CommandMissing { program } = refusal {
         Some(format!(
             "명령을 찾지 못했어요: {program}. 설치하거나 설정에서 새 탭의 명령을 바꿔 주세요"

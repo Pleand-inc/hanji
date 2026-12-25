@@ -40,7 +40,20 @@
       (close-what-has-keyboard)
       (close-tab (car ids))))
 
+(define (show-menu-of-folders)
+  (let ((folders (used-folders)))
+    (if (refused? folders)
+        folders
+        (show-menu (entries-of-folders folders)))))
+
+(define (choose-folder-of-tab)
+  (choose-folder "새 탭을 열 폴더를 골라 주세요" 'open-tab-in))
+
 (define-command 'new-tab (lambda () (open-tab)))
+(define-command 'open-folders show-menu-of-folders)
+(define-command 'open-tab-in (lambda (folder) (open-tab :folder folder)))
+(define-command 'choose-tab-folder choose-folder-of-tab)
+(define-command 'open-tab-menu (lambda (id) (show-menu (entries-of-tab id))))
 (define-command 'select-tab show-tab)
 (define-command 'select-tab-at show-tab-at)
 (define-command 'select-tab-before (lambda () (show-tab-after-steps -1)))

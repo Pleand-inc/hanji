@@ -1,5 +1,5 @@
 use std::mem;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime};
 
 use hanji_lisp::NotALanguage;
@@ -18,6 +18,7 @@ use crate::configuration::watching::Watching;
 #[derive(Debug)]
 pub struct ConfigurationOnDisk {
     pub runtime: Runtime,
+    home: PathBuf,
     folder: Folder,
     copy: KeptCopy,
     log: ConfigurationLog,
@@ -53,6 +54,7 @@ impl ConfigurationOnDisk {
         };
         let mut started = Self {
             runtime: Runtime::of((language, shipped), view, start),
+            home: home.to_owned(),
             folder,
             copy,
             log: ConfigurationLog::in_the_home(home),
@@ -61,6 +63,11 @@ impl ConfigurationOnDisk {
         };
         started.follow(&asked, (read_at, now));
         Ok(started)
+    }
+
+    #[must_use]
+    pub fn home(&self) -> &Path {
+        &self.home
     }
 
     #[must_use]
@@ -139,6 +146,8 @@ impl ConfigurationOnDisk {
                 Effect::CameIntoForce { .. }
                 | Effect::Ask { .. }
                 | Effect::Do(_)
+                | Effect::OpenAMenu { .. }
+                | Effect::OpenTheFolderPanel { .. }
                 | Effect::Tell(_) => for_the_window.push(effect),
             }
         }

@@ -1,3 +1,4 @@
+mod dragging;
 mod waiting;
 
 use std::collections::VecDeque;
@@ -10,6 +11,7 @@ use hanji_protocol::viewer::{FromViewer, InputSource, ReadHistory};
 use crate::accessibility::ActOfAPress;
 use crate::addresses::{Opening, opening_of, opening_of_what_another_computer_shows};
 use crate::configuration::clicks::Clicks;
+use crate::configuration::dragging::Grabbed;
 use crate::configuration::view::TerminalOfATab;
 use crate::contents::beyond::Run;
 use crate::contents::copying::{CopyStep, Copying, Failure};
@@ -27,6 +29,7 @@ use crate::pipe::told::{Button, Modifier, Modifiers, Mouse, MousePhase, Wheel, W
 use crate::selecting::Selecting;
 use crate::session::Session;
 use crate::session::asking::NUMBER_OF_THE_BUTTON_FOR_A_NEW_TAB;
+use crate::session::pointing::dragging::ListInMotion;
 use crate::session::pointing::waiting::WaitForRows;
 
 const TIME_BETWEEN_TWO_ROWS_OF_A_HELD_DRAG: Duration = Duration::from_millis(50);
@@ -41,7 +44,8 @@ enum HeldBy {
     Program(TerminalNumber),
     Selecting(Selecting),
     Link(TerminalNumber, Link),
-    Node,
+    Node(Option<Grabbed>),
+    Tab(Grabbed),
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -61,6 +65,7 @@ pub(super) struct Pointing {
     turned: Option<Turned>,
     last_report: Option<(TerminalNumber, CellPlace)>,
     drag_goes_on_at: Option<Instant>,
+    list_in_motion: Option<ListInMotion>,
     link: Option<(TerminalNumber, Link)>,
 }
 
@@ -79,6 +84,14 @@ impl Pointing {
         self.turned = None;
         self.last_report = None;
         self.drag_goes_on_at = None;
+        self.list_in_motion = None;
+    }
+
+    pub(super) fn lose_the_releases(&mut self) {
+        self.held
+            .retain(|(_, held)| matches!(held, HeldBy::Program(_)));
+        self.drag_goes_on_at = None;
+        self.list_in_motion = None;
     }
 
     pub(super) fn forget_the_pointer(&mut self) {
@@ -91,9 +104,11 @@ impl Pointing {
 
     pub(super) fn next_change(&self) -> Option<Instant> {
         let end_of_the_wait = self.wait_for_rows.map(|wait| wait.ends_at);
+        let next_row_of_the_list = self.list_in_motion.map(|moving| moving.goes_on_at);
         self.drag_goes_on_at
             .into_iter()
             .chain(end_of_the_wait)
+            .chain(next_row_of_the_list)
             .min()
     }
 
@@ -140,7 +155,8 @@ impl Pointing {
             | HeldBy::Program(_)
             | HeldBy::Selecting(_)
             | HeldBy::Link(..)
-            | HeldBy::Node => None,
+            | HeldBy::Node(_)
+            | HeldBy::Tab(_) => None,
         })
     }
 
@@ -306,7 +322,8 @@ impl Session {
             return self.press_in_a_terminal(mouse, (which, terminal));
         }
         self.click_the_nodes(mouse);
-        HeldBy::Node
+        self.click_the_nodes_secondarily(mouse);
+        HeldBy::Node(self.grabbed_by(mouse))
     }
 
     fn pressed_in_the_panel(&self, mouse: Mouse) -> Option<u32> {
@@ -335,7 +352,19 @@ impl Session {
         let longest = window.milliseconds_of_a_double_click;
         let shown = (plan, &self.laid_out.layout);
         if let Some(order) = self.pointing.clicks.take((mouse, longest), shown) {
-            self.configuration.runtime.run(order);
+            self.configuration.runtime.run_a_click(order);
+        }
+    }
+
+    fn click_the_nodes_secondarily(&mut self, mouse: Mouse) {
+        let order = self
+            .laid_out
+            .plan
+            .as_ref()
+            .filter(|_| mouse.asks_for_a_menu())
+            .and_then(|plan| plan.takes_the_secondary_click_at(&self.laid_out.layout, mouse.point));
+        if let Some(order) = order {
+            self.configuration.runtime.run_a_click(order.clone());
         }
     }
 
@@ -412,12 +441,14 @@ impl Session {
         match self.pointing.held_by(mouse.button).cloned() {
             Some(HeldBy::Program(terminal)) => self.report_the_button(terminal, mouse),
             Some(HeldBy::Selecting(selecting)) => self.drag_the_selection(selecting, mouse),
+            Some(HeldBy::Node(Some(grabbed))) => self.begin_to_drag_a_tab(grabbed, mouse),
             Some(
                 HeldBy::App
                 | HeldBy::Button(_)
                 | HeldBy::Panel(_)
                 | HeldBy::Link(..)
-                | HeldBy::Node,
+                | HeldBy::Node(None)
+                | HeldBy::Tab(_),
             )
             | None => {}
         }
@@ -527,7 +558,8 @@ impl Session {
                     self.open(&link.address);
                 }
             }
-            HeldBy::Node => self.click_the_nodes(mouse),
+            HeldBy::Node(_) => self.click_the_nodes(mouse),
+            HeldBy::Tab(grabbed) => self.drop_the_tab(grabbed),
         }
     }
 

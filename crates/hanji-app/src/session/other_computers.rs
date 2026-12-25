@@ -460,6 +460,7 @@ impl Session {
     }
 
     fn change_to(&mut self, arriving: Arriving) {
+        self.close_what_is_open();
         self.close_every_question();
         self.close_the_field();
         self.end_the_composition();

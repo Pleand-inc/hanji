@@ -56,10 +56,15 @@ private let told: [(message: ToApp, bytes: [UInt8])] = [
   (.opened(Answer(number: 7, done: false)), [15, 7, 0, 0, 0, 0]),
   (.clipboardWritten(Answer(number: 7, done: true)), [16, 7, 0, 0, 0, 1]),
   (.windowClosed, [17]),
+  (.menuEnded(7, line: nil), [18, 7, 0, 0, 0, 0]),
+  (.menuEnded(7, line: 2), [18, 7, 0, 0, 0, 1, 2, 0, 0, 0]),
+  (.folderPanelEnded(7, folder: nil), [19, 7, 0, 0, 0, 0]),
+  (.folderPanelEnded(7, folder: "한"), [19, 7, 0, 0, 0, 1] + hangulInUTF8),
+  (.askedForMenu(7), [20, 7, 0, 0, 0]),
 ]
 
 private let refused: [(message: [UInt8], why: Malformed)] = [
-  ([1, 0, 0, 0, 14], .kind(14)),
+  ([1, 0, 0, 0, 255], .kind(255)),
   ([2, 0, 0, 0, 13, 0], .goesOn(1)),
   ([2, 0, 0, 0, 12, 5], .value(5)),
   ([5, 0, 0, 0, 7, 1, 0, 0, 0], .endsEarly),

@@ -49,7 +49,7 @@ fn has_a_long_text(data: &Data) -> bool {
     }
 }
 
-fn order_in(data: &Data) -> Result<Order, Complaint> {
+pub fn order_in(data: &Data) -> Result<Order, Complaint> {
     let wrong = || {
         Complaint::new(Kind::Type, "a click takes no such value")
             .expecting(AN_ORDER)
@@ -129,6 +129,18 @@ fn tab_in(data: &Data) -> Option<TabNumber> {
     }
 }
 
+fn tab_moved_by(data: &Data) -> Result<Option<TabNumber>, Complaint> {
+    if let Data::Integer(_) = data {
+        Ok(tab_in(data))
+    } else {
+        Err(
+            Complaint::new(Kind::Value, "`:moves-tab` takes no such value")
+                .expecting("the `:id` of a tab, an integer")
+                .finding(found(data)),
+        )
+    }
+}
+
 fn set_the_edges(style: &mut Style, name: &str, argument: &Argument) -> Result<(), Complaint> {
     let edge = match name {
         ":background" => &mut style.background,
@@ -191,7 +203,8 @@ impl Sheet {
         for (name, argument) in &call.properties {
             self.set(&mut node, (name, argument))?;
         }
-        for order in node.on_click.iter().chain(&node.on_double_click) {
+        let orders = node.on_click.iter().chain(&node.on_double_click);
+        for order in orders.chain(&node.on_secondary_click) {
             check_an_order(order)?;
         }
         if is_among_children(&node.kind) {
@@ -264,6 +277,8 @@ impl Sheet {
             }
             ":on-click" => node.on_click = Some(order_in(data)?),
             ":on-double-click" => node.on_double_click = Some(order_in(data)?),
+            ":on-secondary-click" => node.on_secondary_click = Some(order_in(data)?),
+            ":moves-tab" => node.moves_tab = tab_moved_by(data)?,
             ":label" => {
                 if let Data::Text(label) = data {
                     node.label = Some(label.clone());

@@ -1,15 +1,30 @@
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Command;
 
+use crate::configuration::definitions::Order;
+use crate::configuration::menu::MenuEntry;
 use crate::configuration::view::TerminalOfATab;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct QuestionNumber(pub u64);
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FolderSource {
+    TheConfiguration,
+    TheCall,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CameFrom {
+    AClick,
+    Elsewhere,
+}
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum TabRequest {
     Open {
         folder: String,
+        folder_source: FolderSource,
         start: Command,
         resume: Option<Command>,
     },
@@ -100,6 +115,14 @@ pub enum Effect {
         request: TabRequest,
     },
     Do(Act),
+    OpenAMenu {
+        entries: Vec<MenuEntry>,
+        came_from: CameFrom,
+    },
+    OpenTheFolderPanel {
+        text: String,
+        order: Order,
+    },
     Tell(Notice),
     Log(String),
     ReadTheConfigurationAgain,

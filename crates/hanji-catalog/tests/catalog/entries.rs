@@ -76,6 +76,15 @@ fn the_committed_lists_hold_the_service_the_screen_and_the_scenarios() {
             ("S-1 / Show another tab / 다른 탭 보기", "C-1 R-4"),
             ("S-2 / Open a tab / 새 탭 열기", "C-3 R-5"),
             ("S-3 / Rename a tab / 탭 이름 바꾸기", "C-1 R-6"),
+            (
+                "S-4 / Open a tab in another folder / 다른 폴더에 탭 열기",
+                "C-3 R-5",
+            ),
+            ("S-5 / Move a tab / 탭 옮기기", "C-1 R-13"),
+            (
+                "S-6 / Choose an act for a tab / 탭에 할 일 고르기",
+                "C-1 R-14",
+            ),
         ]
         .map(|(head, steps)| (head.into(), steps.into(), "P-1".into()))
     );
@@ -98,7 +107,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         (
             "P-1 / Window frame / 창",
             &[
-                "list: [C-4] [R-4 R-5 R-6]",
+                "list: [C-4] [R-4 R-5 R-6 R-13 R-14]",
                 "terminal: [] []",
                 "drawer: [] []",
             ],
@@ -107,14 +116,14 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         (
             "C-1 / Row of the list / 목록의 줄",
             &["mark: [C-2] []"],
-            "R-4 R-6",
+            "R-4 R-6 R-13 R-14",
         ),
         ("C-2 / Mark of a state / 상태의 표시", &[], ""),
         ("C-3 / Button / 단추", &[], "R-5"),
         (
             "C-4 / Agent list / 에이전트 목록",
-            &["rows: [C-1] [R-4 R-6]", "foot: [C-3] [R-5]"],
-            "R-4 R-5 R-6",
+            &["rows: [C-1] [R-4 R-6 R-13 R-14]", "foot: [C-3] [R-5]"],
+            "R-4 R-5 R-6 R-13 R-14",
         ),
         ("C-5 / Tab bar / 탭 줄", &["end: [C-3] [R-5]"], "R-4 R-5"),
     ];
@@ -159,10 +168,12 @@ fn the_faces_and_the_joining_rule_say_what_the_requirement_asks() {
         &component("C-5").usage,
         &["the default window does not place it"],
     );
-    assert_a_text_says(
-        &component("C-1").states,
-        &["the name is being edited", "no example shows that row"],
-    );
+    for words in [
+        ["the name is being edited", "no example shows that row"],
+        ["the row is dragged", "no example shows the row"],
+    ] {
+        assert_a_text_says(&component("C-1").states, &words);
+    }
     assert_a_text_says(
         &component("C-3").user_must_keep,
         &["words", "have to fit its width"],
@@ -253,6 +264,8 @@ fn the_committed_shared_rules_are_those_of_the_requirement() {
             About::Look,
             "",
         ),
+        ("R-13 / Move / 옮기기", About::Meaning, ""),
+        ("R-14 / Open a menu / 메뉴 열기", About::Meaning, ""),
     ];
     assert_eq!(
         rules,

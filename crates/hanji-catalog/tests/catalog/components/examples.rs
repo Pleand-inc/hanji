@@ -32,7 +32,7 @@ const STATES_OF_A_MARK: [&str; 8] = [
     "꺼짐",
     "끝남",
 ];
-const SEVERAL_TABS: [&str; 17] = [
+const SEVERAL_TABS: [&str; 18] = [
     TURNING,
     "로그인",
     "fix-login",
@@ -50,6 +50,7 @@ const SEVERAL_TABS: [&str; 17] = [
     "문서",
     "write-docs",
     "새 탭",
+    "열기",
 ];
 
 type ListedExample = (String, KindOfExample, (f32, f32));
@@ -222,20 +223,23 @@ fn each_example_of_a_mark_shows_its_sign() {
 }
 
 #[test]
-fn the_examples_of_the_list_show_the_rows_that_fit_above_the_button() {
+fn the_examples_of_the_list_show_the_rows_that_fit_above_the_buttons() {
     assert_eq!(Document::of("에이전트 목록/탭 여럿").tells(), SEVERAL_TABS);
-    assert_eq!(Document::of("에이전트 목록/탭 없음").tells(), ["새 탭"]);
+    assert_eq!(
+        Document::of("에이전트 목록/탭 없음").tells(),
+        ["새 탭", "열기"]
+    );
 
     let name = "에이전트 목록/넘치는 목록";
     let rows = drawn_in(&plan_in(&shipped(), name, Appearance::Light));
-    let rows = rows.iter().filter(|drawn| drawn.node.label.is_some());
-    let rows = rows.filter(|drawn| drawn.node.on_click.is_some());
+    let rows = rows.iter();
+    let rows = rows.filter(|drawn| drawn.node.on_double_click.is_some());
     assert_eq!(rows.count(), 64);
     let those_that_fit = (1..=6).flat_map(|place| [format!("탭 {place}"), "fix-login".to_owned()]);
     let wanted: Vec<String> = [SHOWN.to_owned()]
         .into_iter()
         .chain(those_that_fit)
-        .chain(["새 탭".to_owned()])
+        .chain(["새 탭", "열기"].map(str::to_owned))
         .collect();
     assert_eq!(Document::of(name).tells(), wanted);
 }
@@ -250,10 +254,10 @@ fn the_example_of_the_tab_bar_shows_three_tabs_and_the_button() {
 #[test]
 fn the_examples_of_the_window_show_their_tabs_and_regions() {
     assert_eq!(Document::of("창/탭 여럿").tells(), SEVERAL_TABS);
-    assert_eq!(Document::of("창/탭 없음").tells(), ["새 탭"]);
+    assert_eq!(Document::of("창/탭 없음").tells(), ["새 탭", "열기"]);
     assert_eq!(
         Document::of("창/서랍 열림").tells(),
-        [SHOWN, "로그인", "fix-login", "결제", "새 탭"]
+        [SHOWN, "로그인", "fix-login", "결제", "새 탭", "열기"]
     );
     let narrow = Document::of("창/좁은 창");
     assert_eq!(narrow.tells(), SEVERAL_TABS);

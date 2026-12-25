@@ -3,6 +3,7 @@ mod arriving;
 mod asking;
 mod hearing;
 mod laying_out;
+mod opened;
 mod other_computers;
 mod picturing;
 mod pointing;
@@ -34,19 +35,22 @@ use crate::pipe::told::{Answer, MousePhase, Told};
 use crate::pipe::waiting::Interest;
 use crate::selecting::Selected;
 use crate::session::laying_out::LaidOut;
+use crate::session::opened::Opened;
 use crate::session::other_computers::OtherComputers;
 use crate::session::pointing::Pointing;
 use crate::session::reporting::Reported;
 use crate::session::typing::Typing;
+use crate::used_folders::UsedFolders;
 
 const MOST_SLICES_OF_A_TURN: usize = 20;
 
 #[derive(Clone, PartialEq, Debug)]
 enum Asked {
     ByACommand(QuestionNumber, TabRequest),
-    ForANewTab,
+    ForANewTab(String),
     ToStart(TerminalNumber),
     ForAName,
+    ForAPlace,
     ToShow,
 }
 
@@ -64,6 +68,7 @@ pub struct Session {
     elsewhere: OtherComputers,
     computer: Computer,
     last_tab: LastTab,
+    used_folders: UsedFolders,
     name_of_this_computer: String,
     now: Instant,
     orders: Vec<Order>,
@@ -76,6 +81,7 @@ pub struct Session {
     typing: Typing,
     pointing: Pointing,
     field: Option<NameField>,
+    opened: Option<Opened>,
     selection: Option<Selected>,
     copying: Option<Copying>,
     reported: Reported,
@@ -97,6 +103,7 @@ impl Session {
         app.holder_is_tried_for_the_first_time();
         Self {
             app,
+            used_folders: UsedFolders::in_the_folder(folder, configuration.home()),
             configuration,
             elsewhere: OtherComputers::beside(link.anew()),
             link: ShownHolder::OfThisComputer(Box::new(link)),
@@ -114,6 +121,7 @@ impl Session {
             typing: Typing::default(),
             pointing: Pointing::default(),
             field: None,
+            opened: None,
             selection: None,
             copying: None,
             reported: Reported::default(),
@@ -197,6 +205,14 @@ impl Session {
                 eprintln!("hanji-app: the clipboard was not written");
             }
             Told::TheWindowWasClosed => self.end_the_channel_of_the_closed_window(),
+            Told::TheMenuEnded {
+                number,
+                chosen_line,
+            } => self.end_the_menu(number, chosen_line),
+            Told::TheFolderPanelEnded { number, folder } => {
+                self.end_the_folder_panel(number, folder);
+            }
+            Told::AskedForTheMenuOf(number) => self.open_the_menu_of(number),
             Told::StartedAgain {
                 with_the_default_configuration: false,
             }
@@ -267,6 +283,8 @@ impl Session {
             },
             device: self.name_of_the_shown_computer(),
             font_size: self.app.fonts.size(),
+            used_folders: self.used_folders.last_first().to_vec(),
+            shows_another_computer: !self.shows_this_computer(),
         }
     }
 
@@ -276,9 +294,11 @@ impl Session {
         self.lay_out();
         self.keep_the_field();
         self.end_the_composition_before_a_question();
+        self.give_way_to_a_question();
         self.start_what_is_due();
         self.act_on_the_mouse_that_waits();
         self.advance_a_held_drag();
+        self.move_the_list_under_a_drag();
         self.show_the_address_under_the_pointer();
         self.tell_the_holder();
         self.read_the_history();
