@@ -286,7 +286,7 @@ Each follows a rule that the specs hold already. The rule stands first, and what
 
 Tests call the rules in `hanji-app` with a holder of the tests: finding, the calls, the folders, the settings, the drag and the refusals. They read the orders that go to `hanji`, and tests of `hanji` read what it does with an order where that needs no permission of macOS. The checks of the catalogue, the components and the tokens build the examples.
 
-A person looks at these, once before the unit is filed and again when the part changes:
+A person looks at these at the first install of a build of this unit, and again when the part changes:
 
 | Step | What has to be seen |
 | --- | --- |
@@ -329,7 +329,7 @@ A person looks at these, once before the unit is filed and again when the part c
 
 ## Not verified
 
-No code of this unit was written or run. Apple's behavior was read in its documentation and not tried.
+The tests of the repository ran. The window of a build of this unit was not opened: no person and no run looked at the real menus, the folder panel, the find bar, the settings, a notification or the icon in the Dock, and the examples of the find bar and of the settings were looked at as `hanji draw` draws them. Apple's behavior was read in its documentation and not tried. After the last changes, of three files of tests and of one line of `bundle`, the tests of those files ran and no run of every test.
 
 | What is not known | What shows it |
 | --- | --- |

@@ -131,7 +131,7 @@ function resultOf({ ours, replaced }: Comparison, footprints: Footprint[]) {
   const relation = relationOf(sum, other);
   return {
     holds: relation === "less than",
-    line: `${ours.name} takes ${relation} ${replaced.name}: ${inMegabytes(sum)} beside ${inMegabytes(other)}` as const,
+    line: `${ours.name} takes ${relation} ${replaced.name}: ${inMegabytes(sum)} beside ${inMegabytes(other)}` satisfies string,
   };
 }
 
