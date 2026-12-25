@@ -5,6 +5,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use hanji_protocol::answer::Outcome as OutcomeOfARequest;
+use hanji_protocol::fault::NotWritten;
 use hanji_protocol::first::FirstMessage;
 use hanji_protocol::frame::{BYTES_OF_THE_LENGTH, length_in};
 use hanji_protocol::holder::FromHolder;
@@ -17,7 +18,7 @@ use crate::closed_ends::unless_the_other_end_has_closed;
 use crate::programs::{Outcome, Reason, Report};
 
 const LONGEST_REPORT: Duration = Duration::from_secs(10);
-const UNTIL_THE_NEXT_TRY: Duration = Duration::from_millis(50);
+pub(super) const UNTIL_THE_NEXT_TRY: Duration = Duration::from_millis(50);
 const SHORTEST_WAIT: Duration = Duration::from_millis(1);
 const REQUEST: RequestNumber = RequestNumber(1);
 
@@ -32,19 +33,23 @@ fn result_of(outcome: Outcome) -> StartResult {
     }
 }
 
-fn messages_of(report: &FromViewer, spoken: Versions) -> io::Result<Vec<u8>> {
+pub(super) fn first_message_of(spoken: Versions) -> Result<Vec<u8>, NotWritten> {
     let first = FirstMessage {
         versions: spoken,
         purpose: Purpose::Report,
         version_of_the_program: env!("CARGO_PKG_VERSION").to_owned(),
     };
-    match (first.to_bytes(), report.to_bytes()) {
+    first.to_bytes()
+}
+
+fn messages_of(report: &FromViewer, spoken: Versions) -> io::Result<Vec<u8>> {
+    match (first_message_of(spoken), report.to_bytes()) {
         (Ok(first), Ok(report)) => Ok([first, report].concat()),
         (Err(cause), _) | (_, Err(cause)) => Err(io::Error::other(cause.to_string())),
     }
 }
 
-fn message_from(stream: &mut UnixStream) -> io::Result<FromHolder> {
+pub(super) fn message_from(stream: &mut impl Read) -> io::Result<FromHolder> {
     let mut length = [0; BYTES_OF_THE_LENGTH];
     stream.read_exact(&mut length)?;
     let length = length_in(length).map_err(|fault| io::Error::other(fault.to_string()))?;
@@ -72,7 +77,7 @@ fn answer_over_one_connection(
     }
 }
 
-fn may_be_tried_again(cause: &io::Error) -> bool {
+pub(super) fn may_be_tried_again(cause: &io::Error) -> bool {
     [
         ErrorKind::UnexpectedEof,
         ErrorKind::BrokenPipe,

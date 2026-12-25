@@ -15,6 +15,7 @@ use hanji_holder::log::log_in;
 use hanji_holder::programs::helper::{self, Step};
 use hanji_holder::programs::{AGENT_SECRET, Person};
 use hanji_holder::records::{SystemDisk, folder_in};
+use hanji_holder::send_text::{self, SEND_TEXT, send_the_input};
 use hanji_holder::serving::{
     self, Holder, Limits, Reach, Settings, TAKE_OVER, TRIAL, socket_for_viewers_in,
     tell_the_holder, try_the_state,
@@ -24,6 +25,7 @@ use rustix::process::getuid;
 
 const VERSION: &str = "--version";
 const FOLDER: &str = "--folder";
+const SESSION: &str = "--session";
 const ENDS_WITH_ITS_INPUT: &str = "--ends-with-its-input";
 const COMMIT_OF_A_BUILD_WITHOUT_ONE: &str = "unbuilt";
 const CAFFEINATE: &str = "/usr/bin/caffeinate";
@@ -34,12 +36,14 @@ const PROGRAM_OF_THE_ENCLAVE: &str = "hanji-enclave";
 enum Failure {
     UnknownWord(OsString),
     FolderNotNamed,
+    SessionNotNamed,
     NoPerson(io::Error),
     NoProgram(io::Error),
     NoAnswer(io::Error),
     Helper(helper::Failure),
     Holder(serving::Failure),
     Agent(agent_commands::Failure),
+    Text(send_text::Failure),
 }
 
 impl fmt::Display for Failure {
@@ -47,12 +51,14 @@ impl fmt::Display for Failure {
         match self {
             Self::UnknownWord(word) => write!(formatter, "{} is no word", word.display()),
             Self::FolderNotNamed => write!(formatter, "{FOLDER} names no folder"),
+            Self::SessionNotNamed => write!(formatter, "no {SESSION} names a session"),
             Self::NoPerson(cause) => write!(formatter, "the user was not found: {cause}"),
             Self::NoProgram(cause) => write!(formatter, "the program was not found: {cause}"),
             Self::NoAnswer(cause) => write!(formatter, "the trial gave no answer: {cause}"),
             Self::Helper(cause) => write!(formatter, "{cause}"),
             Self::Holder(cause) => write!(formatter, "{cause}"),
             Self::Agent(cause) => write!(formatter, "nothing was told: {cause}"),
+            Self::Text(cause) => write!(formatter, "{cause}"),
         }
     }
 }
@@ -94,6 +100,8 @@ fn main() -> ExitCode {
         )))
     } else if let Some(command) = word.and_then(AgentCommand::named) {
         run_for_an_agent(command)
+    } else if word == Some(SEND_TEXT) {
+        send_a_text(env::args_os().skip(2).collect())
     } else if word == Some(TRIAL) {
         tell_whether_the_state_is_read().map_err(Failure::NoAnswer)
     } else if word == Some(TAKE_OVER) {
@@ -132,14 +140,36 @@ fn tell_whether_the_state_is_read() -> io::Result<()> {
     writeln!(io::stdout(), "{}", answer.word())
 }
 
-fn run_for_an_agent(command: AgentCommand) -> Result<(), Failure> {
-    let wishes = Wishes::in_words(env::args_os().skip(2))?;
+fn socket_named_in(words: impl Iterator<Item = OsString>) -> Result<PathBuf, Failure> {
+    let wishes = Wishes::in_words(words)?;
     let person = Person::of_the_user_database().map_err(Failure::NoPerson)?;
     let folder = wishes.folder.unwrap_or_else(|| folder_in(&person.home));
-    let socket = socket_for_viewers_in(&folder);
+    Ok(socket_for_viewers_in(&folder))
+}
+
+fn run_for_an_agent(command: AgentCommand) -> Result<(), Failure> {
+    let socket = socket_named_in(env::args_os().skip(2))?;
     command
         .run(env::var_os(AGENT_SECRET).as_deref(), socket)
         .map_err(Failure::Agent)
+}
+
+fn session_taken_out_of(words: &mut Vec<OsString>) -> Result<OsString, Failure> {
+    let place = words
+        .iter()
+        .position(|word| word == SESSION)
+        .ok_or(Failure::SessionNotNamed)?;
+    let mut behind_it = words.split_off(place).into_iter().skip(1);
+    let session = behind_it.next().ok_or(Failure::SessionNotNamed)?;
+    words.extend(behind_it);
+    Ok(session)
+}
+
+fn send_a_text(mut words: Vec<OsString>) -> Result<(), Failure> {
+    let began = Instant::now();
+    let session = session_taken_out_of(&mut words)?;
+    let socket = socket_named_in(words.into_iter())?;
+    send_the_input(&session, &socket, began).map_err(Failure::Text)
 }
 
 fn enclave_beside_this_program() -> Result<Enclave, Failure> {

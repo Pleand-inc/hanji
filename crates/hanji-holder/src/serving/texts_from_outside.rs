@@ -11,7 +11,7 @@ use crate::tabs::ConnectionNumber;
 const ENTER: &[u8] = b"\r";
 const ENTER_AS_A_SEQUENCE: &[u8] = b"\x1B[13u";
 
-fn paste_that_holds_something(text: &str) -> Result<Paste, Refusal> {
+pub fn paste_that_holds_something(text: &str) -> Result<Paste, Refusal> {
     if text.len() > MOST_BYTES_OF_A_PASTE {
         return Err(Refusal::TextTooLong);
     }

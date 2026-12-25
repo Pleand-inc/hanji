@@ -14,7 +14,7 @@ const START_REPORT: u8 = 12;
 const TELL: u8 = 13;
 const SEND_TEXT: u8 = 14;
 
-const FIRST_VERSION_WITH_SENT_TEXTS: u16 = 3;
+pub const FIRST_VERSION_WITH_SENT_TEXTS: u16 = 3;
 
 pub const FIRST_ANSWER: u8 = 33;
 pub const TABS: u8 = 34;
