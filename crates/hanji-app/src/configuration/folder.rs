@@ -3,9 +3,16 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
-use hanji_lisp::{Content, Language, MOST_BYTES_IN_A_FILE};
+use hanji_lisp::{Content, Data, Language, MOST_BYTES_IN_A_FILE};
 
-use crate::configuration::loading::{FIRST_FILE, ReadFiles};
+use crate::configuration::chosen_options::ChosenOptions;
+use crate::configuration::guide::{
+    FILE_OF_THE_GUIDE, FILE_THAT_POINTS_TO_THE_GUIDE, POINTS_TO_THE_GUIDE, guide_naming,
+    is_the_guide_of_some_path,
+};
+use crate::configuration::loading::{FILE_OF_THE_SETTINGS, FIRST_FILE, ReadFiles};
+use crate::configuration::request::NotKept;
+use crate::configuration::whole_files::write_whole;
 
 const FOLDER_IN_THE_HOME: &str = ".config/hanji";
 
@@ -73,7 +80,8 @@ impl Folder {
     #[must_use]
     pub fn told_without_a_configuration(&self) -> String {
         format!(
-            "{} holds no {FIRST_FILE}, so the default configuration is used",
+            "{} holds no {FIRST_FILE} and no {FILE_OF_THE_SETTINGS}, so the default configuration \
+             is used",
             self.root.display()
         )
     }
@@ -95,14 +103,55 @@ impl Folder {
     }
 
     #[must_use]
-    pub fn has_a_configuration(&self) -> bool {
-        fs::symlink_metadata(self.path_of(FIRST_FILE))
-            .map_or_else(|cause| !is_missing(&cause), |_| true)
+    pub fn holds(&self, file: &str) -> bool {
+        fs::symlink_metadata(self.path_of(file)).map_or_else(|cause| !is_missing(&cause), |_| true)
+    }
+
+    fn chosen_options(&self) -> Option<ChosenOptions> {
+        match self.content_of(FILE_OF_THE_SETTINGS) {
+            Content::Bytes(bytes) => ChosenOptions::read(str::from_utf8(&bytes).ok()?),
+            Content::Missing => Some(ChosenOptions::default()),
+            Content::TooLarge | Content::NotRead(_) => None,
+        }
+    }
+
+    pub fn keep_an_option(&self, option: (&str, &Data)) -> Result<(), NotKept> {
+        let chosen = self.chosen_options().ok_or(NotKept::NotRead)?;
+        let text = chosen.with(option).text().ok_or(NotKept::NotRead)?;
+        fs::create_dir_all(&self.root)
+            .and_then(|()| write_whole(&self.path_of(FILE_OF_THE_SETTINGS), &text))
+            .map_err(|_| NotKept::NotSaved)
+    }
+
+    fn write_if_missing(&self, (file, text): (&str, &str)) -> io::Result<()> {
+        if self.holds(file) {
+            Ok(())
+        } else {
+            write_whole(&self.path_of(file), text)
+        }
+    }
+
+    pub fn make_ready_for(&self, program: &Path) -> io::Result<()> {
+        fs::create_dir_all(&self.root)?;
+        self.write_if_missing((FIRST_FILE, ""))?;
+        self.write_if_missing((FILE_THAT_POINTS_TO_THE_GUIDE, POINTS_TO_THE_GUIDE))?;
+        let guide = guide_naming(program);
+        self.write_if_missing((FILE_OF_THE_GUIDE, &guide))?;
+        let place = self.path_of(FILE_OF_THE_GUIDE);
+        match fs::read_to_string(&place) {
+            Ok(held) if held != guide && is_the_guide_of_some_path(&held) => {
+                write_whole(&place, &guide)
+            }
+            Ok(_) | Err(_) => Ok(()),
+        }
     }
 
     #[must_use]
     pub fn read(&self, language: &Language) -> Option<ReadFiles> {
-        self.has_a_configuration()
-            .then(|| ReadFiles::read(language, |file| self.content_of(file)))
+        ReadFiles::of_the_user(
+            language,
+            |file| self.holds(file),
+            |file| self.content_of(file),
+        )
     }
 }

@@ -22,11 +22,17 @@ struct Drawn {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum SlotInside {
+    IsTheNode(&'static [Step]),
+    HoldsWhatIsBelow(&'static [Step]),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 struct Pair {
     entry: &'static str,
     slot: &'static str,
     component: &'static str,
-    is_repeated: bool,
+    repeated_with: Option<SlotInside>,
     in_the_slot: Drawn,
     alone: Drawn,
 }
@@ -46,12 +52,12 @@ const BUTTON_ALONE: Drawn = Drawn {
     at: &[Step::First, Step::First],
 };
 
-const PAIRS: [Pair; 5] = [
+const PAIRS: [Pair; 9] = [
     Pair {
         entry: "C-1",
         slot: "mark",
         component: "C-2",
-        is_repeated: false,
+        repeated_with: None,
         in_the_slot: Drawn {
             example: "목록의 줄/오류",
             at: &[Step::First],
@@ -65,7 +71,7 @@ const PAIRS: [Pair; 5] = [
         entry: "C-4",
         slot: "rows",
         component: "C-1",
-        is_repeated: true,
+        repeated_with: Some(SlotInside::IsTheNode(&[Step::First])),
         in_the_slot: Drawn {
             example: "에이전트 목록/탭 여럿",
             at: &[Step::First, Step::First, Step::First],
@@ -79,7 +85,7 @@ const PAIRS: [Pair; 5] = [
         entry: "C-4",
         slot: "foot",
         component: "C-3",
-        is_repeated: false,
+        repeated_with: None,
         in_the_slot: Drawn {
             example: "에이전트 목록/탭 없음",
             at: &[Step::First, Step::Last, Step::First],
@@ -90,7 +96,7 @@ const PAIRS: [Pair; 5] = [
         entry: "C-5",
         slot: "end",
         component: "C-3",
-        is_repeated: false,
+        repeated_with: None,
         in_the_slot: Drawn {
             example: "탭 줄/탭 셋",
             at: &[Step::First, Step::Last],
@@ -98,10 +104,66 @@ const PAIRS: [Pair; 5] = [
         alone: BUTTON_ALONE,
     },
     Pair {
+        entry: "C-8",
+        slot: "control",
+        component: "C-7",
+        repeated_with: None,
+        in_the_slot: Drawn {
+            example: "설정의 줄/여럿 중 하나",
+            at: &[Step::First, Step::Last, Step::First],
+        },
+        alone: Drawn {
+            example: "고르는 칸/고른 것",
+            at: &[Step::First, Step::First],
+        },
+    },
+    Pair {
+        entry: "C-8",
+        slot: "control",
+        component: "C-3",
+        repeated_with: None,
+        in_the_slot: Drawn {
+            example: "설정의 줄/고르는 창",
+            at: &[Step::First, Step::Last, Step::First],
+        },
+        alone: Drawn {
+            example: "단추/고르기",
+            at: &[Step::First, Step::First],
+        },
+    },
+    Pair {
+        entry: "C-9",
+        slot: "head",
+        component: "C-3",
+        repeated_with: None,
+        in_the_slot: Drawn {
+            example: "설정 화면/고를 수 있음",
+            at: &[Step::First, Step::Last],
+        },
+        alone: Drawn {
+            example: "단추/닫기",
+            at: &[Step::First, Step::First],
+        },
+    },
+    Pair {
+        entry: "C-9",
+        slot: "rows",
+        component: "C-8",
+        repeated_with: Some(SlotInside::HoldsWhatIsBelow(&[Step::Last])),
+        in_the_slot: Drawn {
+            example: "설정 화면/고를 수 있음",
+            at: &[Step::Last, Step::First],
+        },
+        alone: Drawn {
+            example: "설정의 줄/고르는 창",
+            at: &[Step::First],
+        },
+    },
+    Pair {
         entry: "P-1",
         slot: "list",
         component: "C-4",
-        is_repeated: false,
+        repeated_with: None,
         in_the_slot: Drawn {
             example: "창/탭 여럿",
             at: &[Step::First],
@@ -129,13 +191,39 @@ fn node_after(trees: &Trees, place: NodePlace, step: Step) -> Option<NodePlace> 
     Some(root.unwrap_or(NodePlace { number, ..place }))
 }
 
+fn node_from(trees: &Trees, place: NodePlace, steps: &[Step]) -> Option<NodePlace> {
+    let mut steps = steps.iter();
+    steps.try_fold(place, |place, step| node_after(trees, place, *step))
+}
+
 fn node_at(trees: &Trees, steps: &[Step]) -> Option<NodePlace> {
     let root = NodePlace {
         part: PartName::Window,
         number: Tree::ROOT,
     };
-    let mut steps = steps.iter();
-    steps.try_fold(root, |place, step| node_after(trees, place, *step))
+    node_from(trees, root, steps)
+}
+
+impl SlotInside {
+    fn sizes_in(self, trees: &Trees, component: NodePlace) -> Vec<(usize, Property)> {
+        let (steps, is_held_by_the_node) = match self {
+            Self::IsTheNode(steps) => (steps, false),
+            Self::HoldsWhatIsBelow(steps) => (steps, true),
+        };
+        let Some(slot) = node_from(trees, component, steps) else {
+            return Vec::new();
+        };
+        let Some(tree) = trees.of(slot.part) else {
+            return Vec::new();
+        };
+        let numbers = tree.with_all_below(slot.number).into_iter();
+        numbers
+            .flat_map(|number| SIZES.map(|size| (number, size)))
+            .filter(|(number, size)| {
+                !is_held_by_the_node || *number != slot.number || *size == Property::Children
+            })
+            .collect()
+    }
 }
 
 fn drawn_in(
@@ -175,15 +263,22 @@ impl Pair {
         appearance: Appearance,
     ) -> Option<ComponentFault> {
         let Drawn { example, at } = self.in_the_slot;
-        let (_, above) = at.split_last().filter(|_| self.is_repeated)?;
+        let slot = self.repeated_with?;
+        let (_, above) = at.split_last()?;
         let trees = &examples.named(example, appearance)?.plan.trees;
         let around = node_at(trees, above)?;
         let tree = trees.of(around.part)?;
         let (first, further) = tree.node(around.number)?.children.split_first()?;
+        let first_one = NodePlace {
+            number: *first,
+            ..around
+        };
+        let left_out = slot.sizes_in(trees, first_one);
         let mut found = further
             .iter()
             .flat_map(|one| differences([(tree, *first), (tree, *one)]));
-        let (_, property) = found.find(|(_, property)| SIZES.contains(property))?;
+        let (_, property) =
+            found.find(|found| SIZES.contains(&found.1) && !left_out.contains(found))?;
         Some(ComponentFault::FurtherOneOfAnotherSize {
             example: example.to_owned(),
             appearance,

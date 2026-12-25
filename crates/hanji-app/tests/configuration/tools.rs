@@ -295,6 +295,32 @@ fn without_a_configuration_the_check_names_the_default_one() {
 }
 
 #[test]
+fn the_file_of_the_settings_alone_is_checked() {
+    let home = Home::named("check-settings");
+    home.write("settings.scm", "(set-options! :font-size 16)");
+
+    let output = check(&home, &[]);
+
+    assert_eq!(printed(&output), "settings.scm\n");
+    assert_eq!(output.status, 0);
+}
+
+#[test]
+fn an_option_that_two_files_set_is_found_with_both_places() {
+    let home = Home::named("check-twice");
+    home.write("init.scm", "(set-options! :font-size 15)");
+    home.write("settings.scm", "(set-options! :font-size 16)");
+
+    let output = check(&home, &[]);
+
+    let text = printed(&output);
+    for part in [": duplicate: ", "init.scm:1:", "settings.scm:1:"] {
+        assert!(text.contains(part), "{text}");
+    }
+    assert_eq!(output.status, 1);
+}
+
+#[test]
 fn a_given_folder_without_a_configuration_is_checked_as_the_default_one() {
     let home = Home::named("check-empty");
     home.write("init.scm", "(car '())");
@@ -699,7 +725,8 @@ fn the_names_are_given_to_a_program() {
 
 const COMMANDS_OF_THE_EXAMPLES: &str = "
 (define-command 'close-window (lambda () #t))
-(define-command 'open-tab-in (lambda (folder) folder))";
+(define-command 'open-tab-in (lambda (folder) folder))
+(define-command 'use-font-family (lambda (family) family))";
 
 #[test]
 fn the_example_of_each_name_of_the_app_works() {

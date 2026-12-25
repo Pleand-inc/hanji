@@ -1,0 +1,43 @@
+#![cfg(test)]
+
+use hanji_app::menus::MenuItem;
+use hanji_app::pipe::told::Told;
+use hanji_protocol::viewer::FromViewer;
+
+use super::shown::{are_open, press_the_key_of_the_settings, started_with};
+use crate::as_shipped::middle_of_the_row;
+use crate::drawn::{fills_of, last_picture};
+use crate::pressed_keys::{ESCAPE, named};
+use crate::world::{tab, with_a_drawer};
+
+fn is_told_of_a_room(message: &FromViewer) -> bool {
+    matches!(message, FromViewer::Show(_) | FromViewer::Size(_))
+}
+
+#[test]
+fn the_settings_take_the_place_of_both_terminals_and_the_agent_goes_on() {
+    let mut world = started_with(vec![with_a_drawer(tab(1)), tab(2)], &[]);
+    world.show(10, &["before"]);
+    world.forget();
+    let row = middle_of_the_row(&world, "탭 2");
+    let place_of_both = world.session.app.place_of_the_terminals.unwrap();
+
+    press_the_key_of_the_settings(&mut world);
+    world.show(10, &["after"]);
+
+    assert!(are_open(&world));
+    assert_ne!(fills_of(last_picture(&world), place_of_both), []);
+    assert_eq!(world.session.app.scene.terminals.len(), 0);
+    assert_eq!(middle_of_the_row(&world, "탭 2"), row);
+    assert!(!world.holder.heard.iter().any(is_told_of_a_room));
+    world.press_and_let_go(named(ESCAPE));
+    assert_eq!(world.rows_shown(0)[0], "after");
+}
+
+#[test]
+fn the_item_opens_the_settings_without_a_tab() {
+    let mut world = started_with(Vec::new(), &[]);
+    world.tell(Told::Chosen(MenuItem::OpenTheSettings.number()));
+    assert_eq!(world.shown_tab(), None);
+    assert!(are_open(&world));
+}

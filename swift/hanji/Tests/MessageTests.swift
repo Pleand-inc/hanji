@@ -67,6 +67,7 @@ private let told: [(message: ToApp, bytes: [UInt8])] = [
   (.allowed(.notificationsAndMarks), [21, 3]),
   (.notificationClicked(7), [22, 7, 0, 0, 0]),
   (.notificationGiven(Answer(number: 7, done: true)), [23, 7, 0, 0, 0, 1]),
+  (.fontsOfOneWidth(["한"]), [24, 1, 0] + hangulInUTF8),
 ]
 
 private let refused: [(message: [UInt8], why: Malformed)] = [

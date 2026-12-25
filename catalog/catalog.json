@@ -113,6 +113,18 @@
       },
       "steps": [{ "target": "C-6", "input": "R-15" }],
       "patterns": ["P-1"]
+    },
+    {
+      "number": "S-8",
+      "name": "Change a setting",
+      "koreanName": "설정 바꾸기",
+      "standing": "ready",
+      "wants": {
+        "text": "The person wants to change how hanji looks and works without writing a file.",
+        "points": []
+      },
+      "steps": [{ "target": "C-7", "input": "R-5" }],
+      "patterns": ["P-1"]
     }
   ],
   "patterns": [
@@ -204,6 +216,10 @@
           {
             "text": "While the person finds a word, the app lays the find bar over the terminal that is searched, whose region keeps its size.",
             "points": ["C-6"]
+          },
+          {
+            "text": "While the settings are open, the app lays them in the place of the terminals, whose regions keep their sizes.",
+            "points": ["C-9"]
           },
           {
             "text": "A change of the width of the window changes the width of the terminal region alone, and a change of its height changes the height of the agent list and of the terminal region.",
@@ -452,8 +468,8 @@
       "name": "Button",
       "koreanName": "단추",
       "standing": "ready",
-      "function": "button-of",
-      "examples": ["새 탭"],
+      "function": "button-read-as",
+      "examples": ["새 탭", "고르기", "닫기"],
       "summary": {
         "text": "Words that run one command when they are pressed.",
         "points": []
@@ -479,8 +495,8 @@
       },
       "use": [
         {
-          "text": "For a command that changes more than what the window shows, such as opening a tab. A thing that only changes the view is a row or a tab.",
-          "points": ["R-5", "R-4"]
+          "text": "For a command that changes more than what the window shows, such as opening a tab. A thing that only changes the view is a row or a tab, and one of a few values is chosen with a choice.",
+          "points": ["R-5", "R-4", "C-7"]
         }
       ],
       "content": [
@@ -508,6 +524,10 @@
         {
           "text": "The button is read with its words as its name, as a button and in the agent list as an entry of the list, and it is a target of the least size or more.",
           "points": ["R-10", "R-9"]
+        },
+        {
+          "text": "In the row of a setting it is read with the name of the setting before its words, because several rows hold a button with the same words.",
+          "points": ["C-8", "R-10"]
         }
       ],
       "userMustKeep": [
@@ -529,8 +549,8 @@
         ],
         "joined": [
           {
-            "text": "It is compared with the first button at the foot of the agent list and with the one at the end of the tab bar.",
-            "points": ["C-4", "C-5"]
+            "text": "It is compared with the first button at the foot of the agent list, with the one at the end of the tab bar, with the one in the row of a setting and with the one at the top of the settings.",
+            "points": ["C-4", "C-5", "C-8", "C-9"]
           }
         ]
       }
@@ -809,6 +829,315 @@
           }
         ]
       }
+    },
+    {
+      "number": "C-7",
+      "name": "Choice",
+      "koreanName": "고르는 칸",
+      "standing": "ready",
+      "function": "choice-of-setting",
+      "examples": ["고른 것", "고르지 않은 것"],
+      "summary": {
+        "text": "One of a few values of a setting, which shows whether it is the chosen one.",
+        "points": []
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A box of a fixed width and height with round corners and the words of its value in the middle.",
+            "points": []
+          }
+        ],
+        "tokens": [
+          "T-size-button",
+          "T-size-control",
+          "T-spacing-control",
+          "T-radius-control",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-background-panel",
+          "T-color-background-shown",
+          "T-color-background-hover"
+        ],
+        "slots": []
+      },
+      "use": [
+        {
+          "text": "For a setting whose value is one of a few, one choice beside the other in the row of the setting. An act without a value is a button.",
+          "points": ["C-8", "C-3"]
+        }
+      ],
+      "content": [
+        {
+          "text": "Its words are those of the value, in Korean, but for a share in percent and for the name of a key.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "The chosen one has a background of its own, under the pointer too, and bold words. Each other one has the background of the panel and, under the pointer, the background for that.",
+          "points": ["R-8", "R-2"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "A click keeps the value of the choice as the value of the setting, and on the chosen one it changes nothing that the person sees.",
+            "points": ["R-5"]
+          }
+        ],
+        "takes": ["R-5"]
+      },
+      "accessibility": [
+        {
+          "text": "The choice is read with the name of the setting, its words and, when it is the chosen one, the Korean word for that, with a comma between two of them. It is a target of the least size or more.",
+          "points": ["R-10", "R-11", "R-9"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "The words that a user of the choice gives it have to fit its width, also when they are bold. Words that do not fit are cut.",
+          "points": []
+        },
+        {
+          "text": "Of the choices of one setting one is the chosen one, or none when the value in force is not offered.",
+          "points": []
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "The chosen choice and the other one differ in more than colour, each is a target of the least size or more with a name, and its words reach the contrast on each of its three backgrounds.",
+            "points": ["R-8", "R-9", "R-10", "R-7"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "It is compared with the first choice in the row of a setting.",
+            "points": ["C-8"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-8",
+      "name": "Row of a setting",
+      "koreanName": "설정의 줄",
+      "standing": "ready",
+      "function": "row-of-setting",
+      "examples": [
+        "여럿 중 하나",
+        "고르는 창",
+        "올리고 내림",
+        "파일이 정한 값",
+        "macOS가 막은 알림",
+        "긴 값"
+      ],
+      "summary": {
+        "text": "One setting: its name, what holds for it now, and its choices or its buttons.",
+        "points": ["C-7", "C-3"]
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A row of a fixed height with a line at its lower edge that holds, from the left, a column of two lines, which takes the width that is left, and the choices or the buttons beside each other. The lines are the name and under it what holds, and the second keeps its height without words.",
+            "points": ["C-7", "C-3"]
+          }
+        ],
+        "tokens": [
+          "T-size-row",
+          "T-size-control",
+          "T-size-button",
+          "T-spacing-row",
+          "T-spacing-in-row",
+          "T-spacing-lines",
+          "T-spacing-control",
+          "T-radius-control",
+          "T-text-name",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-text-quiet",
+          "T-color-background-panel",
+          "T-color-background-shown",
+          "T-color-background-hover",
+          "T-color-border-edge"
+        ],
+        "slots": [{ "name": "control", "holds": ["C-3", "C-7"], "allows": ["R-5"] }]
+      },
+      "use": [
+        {
+          "text": "One row for each setting, and one for each other way to change the configuration, in the settings.",
+          "points": ["C-9"]
+        }
+      ],
+      "content": [
+        {
+          "text": "The second line shows the value when no choice of the row stands for it, and which file or which configuration set the value when the row offers nothing.",
+          "points": ["C-7"]
+        },
+        {
+          "text": "For notifications that are on and that macOS does not allow, the second line says where the person allows them.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "A setting that can be changed here has its choices or its buttons. One that a file or the default configuration sets has none, and its two lines take the width.",
+          "points": []
+        },
+        {
+          "text": "A name or a second line that does not fit is cut at the end of its line, and the choices and the buttons keep their places.",
+          "points": ["R-12"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "A click on a choice or on a button runs its command. The row itself takes no click.",
+            "points": ["R-5", "C-7", "C-3"]
+          }
+        ],
+        "takes": ["R-5"]
+      },
+      "accessibility": [
+        {
+          "text": "The two lines are read as texts, and each choice and each button with the name of the setting before its words.",
+          "points": ["R-10"]
+        },
+        {
+          "text": "Both lines reach the contrast on the background of the panel.",
+          "points": ["R-7"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "The thing that holds the row gives it the whole width of its column and the background of the panel, so that the choices and the buttons end under each other from row to row.",
+          "points": []
+        },
+        {
+          "text": "The choices and the buttons of a row are built with the name of its setting.",
+          "points": ["C-7", "C-3"]
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each two of its examples differ in more than colour, each target in them has the least size or more and a name, and a name or a second line of 80 characters moves nothing.",
+            "points": ["R-8", "R-9", "R-10", "R-12"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "The first choice of a row is the choice of its own example, and the button of a row the button of its own example, apart from their places.",
+            "points": ["C-7", "C-3", "J-1"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-9",
+      "name": "Settings",
+      "koreanName": "설정 화면",
+      "standing": "ready",
+      "function": "settings-of",
+      "examples": ["고를 수 있음", "파일이 정한 값", "기본 설정을 쓰는 중", "좁은 화면"],
+      "summary": {
+        "text": "Every setting that can be chosen in the window as one row each, under a head that closes them.",
+        "points": ["C-8", "C-3"]
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A column: the head, which holds the title and at its right the button that closes the settings, and under it a region that scrolls and holds the rows.",
+            "points": ["C-3", "C-8"]
+          }
+        ],
+        "tokens": [
+          "T-spacing-list",
+          "T-spacing-rows",
+          "T-size-row",
+          "T-size-control",
+          "T-size-button",
+          "T-spacing-row",
+          "T-spacing-in-row",
+          "T-spacing-lines",
+          "T-spacing-control",
+          "T-radius-control",
+          "T-text-name",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-text-quiet",
+          "T-color-background-panel",
+          "T-color-background-shown",
+          "T-color-background-hover",
+          "T-color-border-edge"
+        ],
+        "slots": [
+          { "name": "head", "holds": ["C-3"], "allows": ["R-5"] },
+          { "name": "rows", "holds": ["C-8"], "allows": ["R-5"] }
+        ]
+      },
+      "use": [
+        {
+          "text": "In the place of the terminals, while the person changes a setting. The agent list stays beside it.",
+          "points": ["P-1", "C-4"]
+        }
+      ],
+      "content": [
+        {
+          "text": "The rows of the settings stand in a fixed order, and after them one that opens the file of the configuration and one that opens an agent for it.",
+          "points": ["C-8"]
+        }
+      ],
+      "states": [
+        {
+          "text": "While the person uses the default configuration in place of their own, each row of a setting says so and offers nothing, and the last two rows keep their buttons.",
+          "points": ["C-8"]
+        },
+        {
+          "text": "In a low window the head stays in view, and the rows scroll under it.",
+          "points": ["R-12"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "The rows scroll under the pointer. A choice is in force within two seconds, and the settings stay open.",
+            "points": ["R-1", "R-5", "C-7"]
+          },
+          {
+            "text": "The button of the head, the keys that close a thing and each act that shows a tab close the settings.",
+            "points": ["C-3", "R-3"]
+          }
+        ],
+        "takes": ["R-5"]
+      },
+      "accessibility": [
+        {
+          "text": "The title and the lines of the rows are read as texts, and each choice and each button as a button with the name of its setting.",
+          "points": ["R-10"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "A part of a user that draws the settings in its place keeps a way to close them in view.",
+          "points": []
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each example is built in both appearances, each two differ in more than colour, and each target in them has the least size or more and a name.",
+            "points": ["R-8", "R-9", "R-10"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "The first row is the row of its own example, and the button of the head is the button of its own example, apart from their places. Each further row has the sizes of the first.",
+            "points": ["C-8", "C-3", "J-1"]
+          }
+        ]
+      }
     }
   ],
   "sharedRules": [
@@ -985,12 +1314,12 @@
   "tokens": [
     {
       "name": "color-text-primary",
-      "use": "The names of the tabs, the words of a button and the text of the field of the find bar.",
+      "use": "The names of the tabs and of the settings, the title of the settings, the words of a button and of a choice, and the text of the field of the find bar.",
       "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
     },
     {
       "name": "color-text-quiet",
-      "use": "The place text of a tab, the count of the find bar, and the mark of a state that asks nothing of the person: working, resting, off and ended.",
+      "use": "The place text of a tab, the second line of a setting, the count of the find bar, and the mark of a state that asks nothing of the person: working, resting, off and ended.",
       "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
     },
     {
@@ -1010,50 +1339,65 @@
     },
     {
       "name": "color-background-panel",
-      "use": "The background of the agent list, of the tab bar and of the find bar, and of a row that is not shown."
+      "use": "The background of the agent list, of the tab bar, of the find bar and of the settings, of a row that is not shown and of a choice that is not the chosen one."
     },
     {
       "name": "color-background-shown",
-      "use": "The background of the row and of the box of the shown tab, and of the box around the field of the find bar."
+      "use": "The background of the row and of the box of the shown tab, of the chosen choice of a setting, and of the box around the field of the find bar."
     },
     {
       "name": "color-background-hover",
-      "use": "The background of a row, a box or a button under the pointer."
+      "use": "The background of a row, a box, a button or a choice under the pointer."
     },
     {
       "name": "color-border-edge",
-      "use": "The line between the agent list and the terminals, the line above the drawer, and the line around the find bar."
+      "use": "The line between the agent list and the terminals, the line above the drawer, the line under a setting, and the line around the find bar."
     },
-    { "name": "text-name", "use": "The size of the name of a tab in its row." },
+    {
+      "name": "text-name",
+      "use": "The size of the name of a tab in its row, of the name of a setting and of the title of the settings."
+    },
     {
       "name": "text-small",
-      "use": "The size of a mark, of a place text, of the words of a button, of a name in the tab bar and of the words of the find bar."
+      "use": "The size of a mark, of a place text, of the second line of a setting, of the words of a button and of a choice, of a name in the tab bar and of the words of the find bar."
     },
     { "name": "size-list", "use": "The width of the agent list in the window." },
-    { "name": "size-row", "use": "The height of a row of the list." },
+    { "name": "size-row", "use": "The height of a row of the list and of a row of a setting." },
     { "name": "size-mark", "use": "The width of the place of a mark." },
     {
       "name": "size-control",
-      "use": "The height of a button, of a box of the tab bar and of the box around the field of the find bar."
+      "use": "The height of a button, of a choice, of a box of the tab bar and of the box around the field of the find bar."
     },
-    { "name": "size-button", "use": "The width of a button." },
+    { "name": "size-button", "use": "The width of a button and of a choice." },
     { "name": "size-drawer", "use": "The share of the height of the terminals that an open drawer takes." },
-    { "name": "spacing-list", "use": "The space around the rows of the list and around its buttons." },
-    { "name": "spacing-rows", "use": "The space between two rows of the list." },
-    { "name": "spacing-row", "use": "The space inside a row, around what it holds." },
+    {
+      "name": "spacing-list",
+      "use": "The space around the rows of the list and around its buttons, and around the head and the rows of the settings."
+    },
+    {
+      "name": "spacing-rows",
+      "use": "The space between two rows of the list and between two rows of settings."
+    },
+    {
+      "name": "spacing-row",
+      "use": "The space inside a row of the list and inside a row of a setting, around what it holds."
+    },
     {
       "name": "spacing-in-row",
-      "use": "The space between the mark of a row and its two lines, between the two buttons of the list, and between the box and the count of the find bar."
+      "use": "The space between the mark of a row and its two lines, between the two lines of a setting and what can be pressed, between the two buttons of the list, and between the box and the count of the find bar."
     },
-    { "name": "spacing-lines", "use": "The space between the name and the place text of a row." },
+    {
+      "name": "spacing-lines",
+      "use": "The space between the name and the place text of a row, and between the two lines of a setting."
+    },
     {
       "name": "spacing-control",
-      "use": "The space inside a button, inside a box of the tab bar, inside the find bar and inside its box."
+      "use": "The space inside a button, inside a choice, between two of them in the row of a setting, inside a box of the tab bar, inside the find bar and inside its box."
     },
     { "name": "spacing-bar", "use": "The space around and between the boxes of the tab bar." },
     {
       "name": "radius-control",
-      "use": "The round corners of a row, of a button, of a box of the tab bar and of the box around the field of the find bar."
+      "use": "The round corners of a row of the list, of a button, of a choice, of a box of the tab bar and of the box around the field of the find bar."
     }
   ],
   "joiningRules": [
@@ -1066,7 +1410,7 @@
         "text": "A component goes into a slot only when the slot allows each meaning that the component takes.",
         "points": []
       },
-      "joins": ["P-1", "C-1", "C-4", "C-5"]
+      "joins": ["P-1", "C-1", "C-4", "C-5", "C-8", "C-9"]
     }
   ]
 }

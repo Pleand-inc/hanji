@@ -15,6 +15,7 @@ use hanji_protocol::viewer::FromViewer;
 
 use crate::english_system::{AppOnAnEnglishSystem, PICTURE};
 use crate::pressed_keys::command;
+use crate::what_the_names_reach::is_in_force_with_the_saved_option;
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -192,7 +193,7 @@ fn results_in(environment: &str, names: &[Described]) -> BTreeSet<String> {
     wait_for_the_log((&mut app, &home), |log| log.contains("is in force"));
     press_command_g(&mut app);
     let log = wait_for_the_log((&mut app, &home), |log| {
-        log.contains("each name was called") && log.matches("is in force").count() == 2
+        log.contains("each name was called") && is_in_force_with_the_saved_option(log)
     });
 
     log.lines()

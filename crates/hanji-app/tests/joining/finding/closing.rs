@@ -83,6 +83,19 @@ fn another_tab_and_the_one_before_are_shown_without_the_bar() {
 }
 
 #[test]
+fn the_settings_open_over_the_bar_and_close_it() {
+    let mut world = World::of(tabs(1));
+    find(&mut world, "error");
+
+    world.press_and_let_go(command(","));
+
+    assert_eq!(bar(&world), None);
+    assert!(world.labels().contains(&"설정"));
+    world.press_and_let_go(named(ESCAPE));
+    assert_eq!(bar(&world), None);
+}
+
+#[test]
 fn another_computer_is_shown_without_the_bar_and_gets_the_keys() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
     find(&mut others.world, "error");

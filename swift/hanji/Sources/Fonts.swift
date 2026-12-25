@@ -3,6 +3,7 @@ import AppKit
 private let familiesWithoutASetting = ["Menlo", "Apple SD Gothic Neo"]
 let sizeWithoutASetting: CGFloat = 14
 private let leastRegularWeight = 5
+private let lettersThatDifferMostInWidth = ["i", "l", "M", "W", "0"]
 private let conjoiningLetters: ClosedRange<Unicode.Scalar> = "\u{1100}"..."\u{11FF}"
 
 struct CellSize: Equatable {
@@ -57,6 +58,29 @@ func widthOf(_ line: CTLine) -> CGFloat {
 
 func heightOfALine(of font: NSFont) -> CGFloat {
   font.ascender - font.descender + font.leading
+}
+
+private func hasLettersOfOneWidth(_ font: NSFont) -> Bool {
+  let letters = CharacterSet(charactersIn: lettersThatDifferMostInWidth.joined())
+  guard font.coveredCharacterSet.isSuperset(of: letters) else {
+    return false
+  }
+  let widths = lettersThatDifferMostInWidth.map { letter in
+    widthOf(
+      CTLineCreateWithAttributedString(
+        NSAttributedString(string: letter, attributes: [.font: font])))
+  }
+  return Set(widths).count == 1
+}
+
+@MainActor
+func familiesOfOneWidth() -> [String] {
+  let manager = NSFontManager.shared
+  return manager.availableFontFamilies.filter { name in
+    let font = manager.font(
+      withFamily: name, traits: [], weight: leastRegularWeight, size: sizeWithoutASetting)
+    return font.map(hasLettersOfOneWidth) == true
+  }
 }
 
 @MainActor

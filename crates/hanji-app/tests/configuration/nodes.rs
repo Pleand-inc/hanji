@@ -52,6 +52,21 @@ fn a_tab_bar_without_a_place_is_neither_shown_nor_built() {
 }
 
 #[test]
+fn an_agent_list_without_a_place_is_neither_shown_nor_built() {
+    let mut world = World::with(&format!(
+        "{} {}",
+        part_with("(begin (log-message \"built\") (row))"),
+        window_with("(column (agent-terminal :grow 1))")
+    ));
+    world.forget();
+
+    world.change_the_view(|view| "review".clone_into(&mut view.tabs[0].tab.name));
+
+    assert!(!world.runtime.trees().is_shown(PartName::AgentList));
+    assert_eq!(world.count_in_the_log("built"), 0);
+}
+
+#[test]
 fn a_part_that_returns_a_string_fails() {
     let failure = fault_of("\"claude\"");
 

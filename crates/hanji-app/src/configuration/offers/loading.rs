@@ -38,9 +38,10 @@ fn definitions() -> Vec<Offer> {
             ]),
             &Texts {
                 gives: "#t",
-                sentence: "Sets the part `:window`, `:tab-bar`, `:agent-list` or `:find-bar` to \
-                           a function that returns one node. It takes the view, and that of \
-                           `:find-bar` the view and the table of the search.",
+                sentence: "Sets the part `:window`, `:tab-bar`, `:agent-list`, `:find-bar` or \
+                           `:settings` to a function that returns one node. It takes the view, \
+                           that of `:find-bar` the view and the table of the search, and that \
+                           of `:settings` the view and a list with a table for each option.",
                 example: "(define-part :tab-bar (lambda (view) (text (get view :device))))",
             },
         ),
@@ -116,8 +117,8 @@ fn keys() -> Vec<Offer> {
     ]
 }
 
-fn options() -> Offer {
-    let properties = [
+pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 14] {
+    [
         (":new-tab-folder", Takes::Anything),
         (":new-tab-command", Takes::Anything),
         (":new-tab-resume-command", Takes::Anything),
@@ -132,11 +133,14 @@ fn options() -> Offer {
         (":cursor-blink", Takes::Boolean),
         (":copy-on-select", Takes::Boolean),
         (":option-key", one_of(&[":alt", ":characters"])),
-    ];
+    ]
+}
+
+fn options() -> Offer {
     offer(
         ("set-options!", Group::Loading),
         Shape {
-            properties: properties
+            properties: properties_of_the_options()
                 .into_iter()
                 .map(|(name, takes)| Parameter::new(name, takes))
                 .collect(),

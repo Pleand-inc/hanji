@@ -11,7 +11,9 @@ use hanji_protocol::viewer::{FromViewer, InputSource, ReadHistory};
 use crate::accessibility::ActOfAPress;
 use crate::addresses::{Opening, opening_of, opening_of_what_another_computer_shows};
 use crate::configuration::clicks::Clicks;
+use crate::configuration::definitions::Order as Command;
 use crate::configuration::dragging::Grabbed;
+use crate::configuration::names::PartName;
 use crate::configuration::view::TerminalOfATab;
 use crate::contents::beyond::Run;
 use crate::contents::copying::{CopyStep, Copying, Failure};
@@ -33,6 +35,8 @@ use crate::session::pointing::dragging::ListInMotion;
 use crate::session::pointing::waiting::WaitForRows;
 
 const TIME_BETWEEN_TWO_ROWS_OF_A_HELD_DRAG: Duration = Duration::from_millis(50);
+const OPENS_THE_FILE_OF_THE_CONFIGURATION: &str = "open-settings-file";
+const ASKS_AN_AGENT_FOR_THE_SETTINGS: &str = "open-settings-agent";
 const UP: char = 'A';
 const DOWN: char = 'B';
 
@@ -190,8 +194,8 @@ fn way_beyond(area: Area, point: Point) -> i64 {
 
 impl Session {
     fn terminal_under(&self, point: Point) -> Option<(TerminalOfATab, TerminalNumber)> {
-        let find_bar = self.laid_out.layout.find_bar();
-        if find_bar.is_some_and(|area| area.holds(point)) {
+        let find_bar = self.laid_out.layout.area_of_the_part(PartName::FindBar);
+        if self.are_the_settings_open || find_bar.is_some_and(|area| area.holds(point)) {
             return None;
         }
         self.terminals_in_the_window()
@@ -705,7 +709,18 @@ impl Session {
 
     pub(super) fn choose(&mut self, item: MenuItem) {
         let runtime = &mut self.configuration.runtime;
+        let of_the_app = |command: &str| Command {
+            command: command.to_owned(),
+            arguments: Vec::new(),
+        };
         match item {
+            MenuItem::OpenTheSettings => self.open_or_close_the_settings(),
+            MenuItem::OpenTheFileOfTheConfiguration => {
+                runtime.run_for_the_menu_bar(of_the_app(OPENS_THE_FILE_OF_THE_CONFIGURATION));
+            }
+            MenuItem::AskAnAgentForTheSettings => {
+                runtime.run_for_the_menu_bar(of_the_app(ASKS_AN_AGENT_FOR_THE_SETTINGS));
+            }
             MenuItem::UseTheDefaultConfiguration => {
                 runtime.choose_the_default(!runtime.is_the_default_chosen());
             }
@@ -728,6 +743,7 @@ impl Session {
         let selected = match (&self.field, &self.find_bar) {
             (Some(field), _) => field.selected_text(),
             (None, Some(bar)) => bar.selected_text(),
+            (None, None) if self.are_the_settings_open => return,
             (None, None) => return self.copy_the_selection(),
         };
         let text = selected.to_owned();

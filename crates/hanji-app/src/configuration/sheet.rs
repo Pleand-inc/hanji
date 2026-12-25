@@ -238,9 +238,12 @@ impl Sheet {
             })?;
         let elsewhere = match self.part {
             Some(PartName::Window) => return Ok(place),
-            Some(part @ (PartName::TabBar | PartName::AgentList | PartName::FindBar)) => {
-                format!("the part `{}`", part.word())
-            }
+            Some(
+                part @ (PartName::TabBar
+                | PartName::AgentList
+                | PartName::FindBar
+                | PartName::Settings),
+            ) => format!("the part `{}`", part.word()),
             None => "the function of an example".to_owned(),
         };
         Err(Complaint::new(

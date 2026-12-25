@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::configuration::awkward_views::{AwkwardView, awkward_views, view_with_one_tab};
 use crate::configuration::building::Building;
-use crate::configuration::drawing::Fault;
+use crate::configuration::drawing::{Beside, Fault};
 use crate::configuration::examples::Example;
 use crate::configuration::folder::Folder;
 use crate::configuration::layers::Layers;
@@ -13,7 +13,8 @@ use crate::configuration::loaded::{fault_with_its_line, layers_of};
 use crate::configuration::loading::Said;
 use crate::configuration::names::PartName;
 use crate::configuration::output::{IT_DID_NOT_WORK, Output, PrintedFailure, VERSION_OF_THE_JSON};
-use crate::configuration::search::{AwkwardSearch, Search, awkward_searches_for_a_word};
+use crate::configuration::search::{AwkwardSearch, awkward_searches_for_a_word};
+use crate::configuration::settings::{AwkwardSettings, OptionsAreSet, Settings, awkward_settings};
 use crate::configuration::shipped::Shipped;
 use crate::configuration::view::View;
 use crate::pipe::told::Appearance;
@@ -79,7 +80,7 @@ impl Checked {
         for part in PartName::ALL {
             if let Some(layer) = layers.layer_of_the_part(part) {
                 let first = shown_in_the_check(part).into_iter().find_map(|shown| {
-                    let shows = (&shown.view, &shown.search);
+                    let shows = (&shown.view, &shown.beside);
                     let building = Building::of((part, layer), layers, shows)?;
                     let fault = building.to_its_end(layers, &mut self.said).err()?;
                     Some(with_the_ending(*fault, &format!("with {}", shown.name)))
@@ -104,32 +105,61 @@ impl Checked {
 struct ShownInTheCheck {
     name: String,
     view: View,
-    search: Search,
+    beside: Beside,
+}
+
+fn with_one_tab_and(name: &str, beside: Beside) -> ShownInTheCheck {
+    ShownInTheCheck {
+        name: name.to_owned(),
+        view: view_with_one_tab(),
+        beside,
+    }
 }
 
 fn shown_in_the_check(part: PartName) -> Vec<ShownInTheCheck> {
-    let with_each_view = |ending: &str| -> Vec<ShownInTheCheck> {
+    let with_each_view = |ending: &str| {
         let views = awkward_views().into_iter();
-        views
-            .map(|AwkwardView { name, view }| ShownInTheCheck {
-                name: format!("{name}{ending}"),
-                view,
-                search: Search::default(),
-            })
-            .collect()
+        let shown = views.map(|AwkwardView { name, view }| ShownInTheCheck {
+            name: format!("{name}{ending}"),
+            view,
+            beside: Beside {
+                search: None,
+                settings: Some(Settings {
+                    options_are_set: OptionsAreSet::InNoFile,
+                    ..Settings::default()
+                }),
+            },
+        });
+        shown.collect::<Vec<_>>()
     };
     match part {
         PartName::Window | PartName::TabBar | PartName::AgentList => with_each_view(""),
         PartName::FindBar => {
             let searches = awkward_searches_for_a_word().into_iter();
-            let with_a_word = searches.map(|AwkwardSearch { name, search }| ShownInTheCheck {
-                name: name.to_owned(),
-                view: view_with_one_tab(),
-                search,
+            let with_a_word = searches.map(|AwkwardSearch { name, search }| {
+                let beside = Beside {
+                    search: Some(search),
+                    settings: None,
+                };
+                with_one_tab_and(name, beside)
             });
             with_each_view(" and the empty field")
                 .into_iter()
                 .chain(with_a_word)
+                .collect()
+        }
+        PartName::Settings => {
+            let settings = awkward_settings().into_iter();
+            let with_other_options = settings.map(|AwkwardSettings { name, settings }| {
+                let beside = Beside {
+                    search: None,
+                    settings: Some(settings),
+                };
+                with_one_tab_and(name, beside)
+            });
+            with_each_view(" and every option free")
+                .into_iter()
+                .chain(with_other_options)
                 .collect()
         }
     }

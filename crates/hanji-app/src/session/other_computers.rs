@@ -465,6 +465,7 @@ impl Session {
         self.close_every_question();
         self.close_the_field();
         self.close_the_find_bar();
+        self.close_the_settings();
         self.end_the_composition();
         self.release_every_key();
         self.take_the_focus_from_the_programs();

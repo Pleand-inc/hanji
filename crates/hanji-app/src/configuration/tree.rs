@@ -261,6 +261,7 @@ pub struct Trees {
     pub tab_bar: Option<Tree>,
     pub agent_list: Option<Tree>,
     pub find_bar: Option<Tree>,
+    pub settings: Option<Tree>,
 }
 
 impl Default for Trees {
@@ -270,6 +271,7 @@ impl Default for Trees {
             tab_bar: None,
             agent_list: None,
             find_bar: None,
+            settings: None,
         }
     }
 }
@@ -282,6 +284,7 @@ impl Trees {
             PartName::TabBar => self.tab_bar.as_ref(),
             PartName::AgentList => self.agent_list.as_ref(),
             PartName::FindBar => self.find_bar.as_ref(),
+            PartName::Settings => self.settings.as_ref(),
         }
     }
 
@@ -291,6 +294,7 @@ impl Trees {
             PartName::TabBar => self.tab_bar = tree,
             PartName::AgentList => self.agent_list = tree,
             PartName::FindBar => self.find_bar = tree,
+            PartName::Settings => self.settings = tree,
         }
     }
 
@@ -301,6 +305,7 @@ impl Trees {
             PartName::TabBar => self.window.count_of(PlaceName::TabBar) > 0,
             PartName::AgentList => self.window.count_of(PlaceName::AgentList) > 0,
             PartName::FindBar => self.find_bar.is_some(),
+            PartName::Settings => self.settings.is_some(),
         }
     }
 

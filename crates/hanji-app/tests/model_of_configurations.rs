@@ -317,7 +317,9 @@ impl Replayed {
                 }
                 Effect::CameIntoForce { origin, files } => self.note_what_works(origin, &files),
                 Effect::Do(_)
+                | Effect::AskTheFolder { .. }
                 | Effect::OpenAMenu { .. }
+                | Effect::OpenTheMenuOfTheFonts { .. }
                 | Effect::OpenTheFolderPanel { .. }
                 | Effect::Tell(_)
                 | Effect::Log(_) => {}

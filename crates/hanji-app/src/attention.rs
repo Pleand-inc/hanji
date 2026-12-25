@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 use hanji_protocol::numbers::TabNumber;
 
 use crate::announcing::BeginsToAsk;
+use crate::configuration::runtime::Notifications;
 use crate::pipe::order::{Notification, Order};
 use crate::pipe::told::Allowed;
 
@@ -30,6 +31,7 @@ pub struct Attention {
     mark: u32,
     has_asked_the_person: bool,
     has_changed: bool,
+    is_refused: bool,
     orders: Vec<Order>,
 }
 
@@ -104,7 +106,17 @@ impl Attention {
         self.look = None;
     }
 
+    #[must_use]
+    pub fn notifications(&self) -> Notifications {
+        if self.is_refused {
+            Notifications::AreRefused
+        } else {
+            Notifications::AreAllowed
+        }
+    }
+
     pub fn take_what_macos_allows(&mut self, allowed: Allowed) {
+        self.is_refused = allowed == Allowed::Nothing;
         match allowed {
             Allowed::NotDecided => {
                 if !self.calls.is_empty() && !self.has_asked_the_person {

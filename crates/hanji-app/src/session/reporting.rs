@@ -184,7 +184,7 @@ impl Session {
         };
         let now = self
             .focused_terminal()
-            .filter(|terminal| self.app.takes_input() && knows_its_modes(terminal));
+            .filter(|terminal| self.may_look_at_the_shown_tab() && knows_its_modes(terminal));
         self.move_the_focus_of_the_programs(now);
     }
 
@@ -229,7 +229,9 @@ impl Session {
             layers.order_of(key).is_some()
         });
         let has_a_panel = self.elsewhere.has_an_open_panel();
-        let takes_every_key = self.has_a_question() || has_a_panel && !self.elsewhere.has_a_field();
+        let takes_every_key = self.has_a_question()
+            || has_a_panel && !self.elsewhere.has_a_field()
+            || self.are_the_settings_open && !has_a_panel && self.field.is_none();
         let option_is_alt = layers.options.option_key != Some(OptionKey::Characters);
         let mut bound = if self.field.is_some() || has_a_panel {
             Vec::new()

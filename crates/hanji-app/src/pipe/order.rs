@@ -230,6 +230,8 @@ pub enum Order {
         number: u32,
     },
     MarkTheIcon(u32),
+    AskForTheFontsOfOneWidth,
+    OpenAsPlainText(String),
 }
 
 impl Order {
@@ -256,6 +258,8 @@ impl Order {
             Self::GiveTheNotification(_) => 19,
             Self::TakeAwayTheNotification { .. } => 20,
             Self::MarkTheIcon(_) => 21,
+            Self::AskForTheFontsOfOneWidth => 22,
+            Self::OpenAsPlainText(_) => 23,
         }
     }
 
@@ -277,7 +281,9 @@ impl Order {
             Self::ShowElements(elements) => {
                 writer.list(elements, |writer, element| element.write(writer))
             }
-            Self::Announce(text) | Self::ShowInTheFinder(text) => writer.text(text),
+            Self::Announce(text) | Self::ShowInTheFinder(text) | Self::OpenAsPlainText(text) => {
+                writer.text(text)
+            }
             Self::WriteTheClipboard { number, text }
             | Self::Open {
                 number,
@@ -318,7 +324,8 @@ impl Order {
             Self::EndTheComposition
             | Self::End
             | Self::AskWhatMacosAllows
-            | Self::AskForThePermission => Ok(()),
+            | Self::AskForThePermission
+            | Self::AskForTheFontsOfOneWidth => Ok(()),
         }
     }
 }

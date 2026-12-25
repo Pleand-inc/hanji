@@ -49,6 +49,20 @@
 (define (choose-folder-of-tab)
   (choose-folder "새 탭을 열 폴더를 골라 주세요" 'open-tab-in))
 
+(define (save-setting option value)
+  (save-option option value))
+
+(define (choose-folder-of-new-tabs)
+  (choose-folder "새 탭을 열 폴더를 골라 주세요"
+                 'save-setting
+                 :new-tab-folder))
+
+(define (use-font-family family)
+  (save-option :font-families (list family font-of-hangul)))
+
+(define (step-font-size steps)
+  (save-option :font-size (size-after-steps steps (view))))
+
 (define-command 'new-tab (lambda () (open-tab)))
 (define-command 'open-folders show-menu-of-folders)
 (define-command 'open-tab-in (lambda (folder) (open-tab :folder folder)))
@@ -64,3 +78,12 @@
 (define-command 'toggle-drawer toggle-drawer)
 (define-command 'move-keyboard move-keyboard)
 (define-command 'close-tab (lambda ids (close-tab-of ids)))
+(define-command 'save-setting save-setting)
+(define-command 'choose-new-tab-folder choose-folder-of-new-tabs)
+(define-command 'choose-font-family (lambda () (choose-font 'use-font-family)))
+(define-command 'use-font-family use-font-family)
+(define-command 'make-font-smaller (lambda () (step-font-size -1)))
+(define-command 'make-font-larger (lambda () (step-font-size 1)))
+(define-command 'close-settings (lambda () (close-settings)))
+(define-command 'open-settings-file (lambda () (edit-configuration)))
+(define-command 'open-settings-agent (lambda () (open-tab-in-configuration)))

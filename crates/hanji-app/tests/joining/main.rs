@@ -55,6 +55,7 @@ mod rooms;
 mod rows_in_use;
 mod secondary_clicks;
 mod selecting;
+mod settings;
 mod sizes_of_the_text;
 mod sources_of_input;
 mod starting;

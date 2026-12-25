@@ -51,4 +51,19 @@ let testsOfWhatOpens = [
     try expect([panel.message, panel.prompt], is: ["탭을 열 폴더를 고르세요", "열기"])
     try expect(panel.directoryURL?.lastPathComponent, is: "Applications")
   },
+  Test("A font is chosen") { () throws(TestFailure) in
+    let families = familiesOfOneWidth()
+    try expect(families.contains("Menlo") && families.contains("Monaco"), "both are offered")
+    try expect(!families.contains("Helvetica"), "a font of several widths is not")
+    let side = try OtherSide()
+    side.desk.carryOut(try order(22) { _ in })
+    try side.expectTold([.fontsOfOneWidth(families)])
+  },
+  Test("The file of the configuration") { () throws(TestFailure) in
+    let opening = try order(23) { $0.put("/Users/person/.config/hanji/init.scm") }
+    guard case .openAsPlainText(let path) = opening else {
+      throw .missing("the file of the order")
+    }
+    try expect(path, is: "/Users/person/.config/hanji/init.scm")
+  },
 ]

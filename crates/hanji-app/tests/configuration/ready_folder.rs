@@ -1,0 +1,174 @@
+#![cfg(test)]
+
+use std::fs::{self, Permissions};
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+
+use hanji_app::configuration::folder::Folder;
+use hanji_app::configuration::guide::guide_naming;
+use hanji_app::configuration::request::{Act, Effect, FolderSource, TabRequest};
+
+use crate::disk::App;
+use crate::world::{DEFAULT, Home, order};
+
+const PROGRAM: &str = "/Applications/Hanji.app/Contents/MacOS/hanji-app";
+const EARLIER_PROGRAM: &str = "/Users/person/Old Apps/Hanji.app/Contents/MacOS/hanji-app";
+const FILES: [&str; 3] = ["AGENTS.md", "CLAUDE.md", "init.scm"];
+const COMMANDS: &str = "
+(define-command 'edit (lambda () (edit-configuration)))
+(define-command 'ask (lambda () (open-tab-in-configuration)))";
+
+fn made_ready(home: &Home) {
+    let folder = Folder::of_the_user(&home.path);
+    folder.make_ready_for(Path::new(PROGRAM)).unwrap();
+}
+
+fn names_in_the_folder(home: &Home) -> Vec<String> {
+    let entries = fs::read_dir(home.configuration()).unwrap();
+    let mut names: Vec<String> = entries
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+fn app_after(home: &Home, command: &str) -> App {
+    let default = format!("{DEFAULT} {COMMANDS}");
+    let mut app = App::started_with(home, (&default, false));
+    app.on_disk.runtime.run(order(command));
+    app.settle();
+    app
+}
+
+#[test]
+fn a_missing_folder_gets_an_empty_first_file_and_the_guide() {
+    let home = Home::named("ready-first");
+
+    made_ready(&home);
+
+    assert_eq!(names_in_the_folder(&home), FILES);
+    assert_eq!(home.text_of("init.scm"), "");
+    assert_eq!(home.text_of("CLAUDE.md"), "@AGENTS.md\n");
+}
+
+#[test]
+fn the_guide_says_how_the_configuration_is_changed() {
+    let guide = guide_naming(Path::new(PROGRAM));
+
+    for part in [
+        "이 폴더에는 터미널 앱 hanji의 설정이 있어요",
+        "바꿀 내용은 `init.scm`이나 `init.scm`이 `(load \"파일.scm\")`으로 읽는 파일에",
+        "`settings.scm`은 창의 설정 화면이 쓰는 파일이에요",
+        "저장한 파일은 바로 적용돼요",
+        &format!("`'{PROGRAM}' names`"),
+        &format!("`'{PROGRAM}' check`"),
+    ] {
+        assert!(guide.contains(part), "{part}: {guide}");
+    }
+}
+
+#[test]
+fn files_that_are_there_keep_their_bytes() {
+    let home = Home::named("ready-there");
+    let held = [
+        ("init.scm", "(bind-key \"cmd+r\" 'new-tab)"),
+        ("AGENTS.md", "내 안내\n"),
+    ];
+    for (file, text) in held {
+        home.write(file, text);
+    }
+
+    made_ready(&home);
+
+    for (file, text) in held {
+        assert_eq!(home.text_of(file), text, "{file}");
+    }
+    assert_eq!(names_in_the_folder(&home), FILES);
+}
+
+#[test]
+fn a_guide_of_an_earlier_place_names_the_new_one_and_one_that_was_changed_stays() {
+    let earlier = guide_naming(Path::new(EARLIER_PROGRAM));
+    let with_a_line = format!("{earlier}- 글꼴은 Monaco로 두기\n");
+    let with_one_path_changed = earlier.replacen(EARLIER_PROGRAM, "/usr/local/bin/hanji-app", 1);
+    for (name, held, wanted) in [
+        ("moved", &earlier, &guide_naming(Path::new(PROGRAM))),
+        ("moved-with-a-line", &with_a_line, &with_a_line),
+        (
+            "moved-with-another-path",
+            &with_one_path_changed,
+            &with_one_path_changed,
+        ),
+    ] {
+        let home = Home::named(name);
+        home.write("AGENTS.md", held);
+
+        made_ready(&home);
+
+        assert_eq!(&home.text_of("AGENTS.md"), wanted, "{name}");
+    }
+}
+
+#[test]
+fn the_folder_is_ready_when_the_file_is_to_be_opened() {
+    let home = Home::named("ready-for-the-file");
+
+    let app = app_after(&home, "edit");
+
+    let opens = Effect::Do(Act::OpenTheFirstFile);
+    assert!(app.effects.contains(&opens), "{:?}", app.effects);
+    assert_eq!(names_in_the_folder(&home), FILES);
+    assert_eq!(
+        app.on_disk.path_of_the_first_file(),
+        home.configuration().join("init.scm")
+    );
+    assert_eq!(app.notices(), 0);
+}
+
+#[test]
+fn the_folder_is_ready_when_the_tab_is_asked_for() {
+    let home = Home::named("ready-for-the-tab");
+
+    let app = app_after(&home, "ask");
+
+    let mut asked = app.effects.iter().filter_map(|effect| match effect {
+        Effect::Ask {
+            request:
+                TabRequest::Open {
+                    folder,
+                    folder_source,
+                    ..
+                },
+            ..
+        } => Some((folder.as_str(), *folder_source)),
+        _ => None,
+    });
+    assert_eq!(
+        asked.next(),
+        Some(("~/.config/hanji", FolderSource::TheCall))
+    );
+    assert_eq!(names_in_the_folder(&home), FILES);
+}
+
+#[test]
+fn a_folder_that_cannot_be_made_opens_nothing() {
+    let home = Home::named("ready-not-allowed");
+    let above = home.path.join(".config");
+    fs::create_dir_all(&above).unwrap();
+    fs::set_permissions(&above, Permissions::from_mode(0o555)).unwrap();
+
+    for command in ["edit", "ask"] {
+        let app = app_after(&home, command);
+
+        let mut opens = app.effects.iter().filter(|effect| {
+            matches!(
+                effect,
+                Effect::Ask { .. } | Effect::Do(Act::OpenTheFirstFile)
+            )
+        });
+        assert_eq!(opens.next(), None, "{command}");
+        assert_eq!(app.notices(), 1, "{command}");
+        assert!(!home.configuration().exists());
+    }
+    fs::set_permissions(&above, Permissions::from_mode(0o755)).unwrap();
+}

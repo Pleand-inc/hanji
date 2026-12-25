@@ -155,6 +155,7 @@ impl Session {
         };
         self.close_the_field();
         self.close_the_find_bar();
+        self.close_the_settings();
         self.end_the_composition();
         self.pointing.drop_what_waits();
         self.pointing.lose_the_releases();

@@ -91,9 +91,9 @@ impl Layout {
     }
 
     #[must_use]
-    pub fn find_bar(&self) -> Option<Area> {
-        let bar = self.placed_in(|part| part == PartName::FindBar);
-        bar.first().map(|root| root.area)
+    pub fn area_of_the_part(&self, wanted: PartName) -> Option<Area> {
+        let placed = self.placed_in(|part| part == wanted);
+        placed.first().map(|root| root.area)
     }
 }
 
@@ -509,9 +509,13 @@ impl Plan {
         layout
     }
 
-    pub fn lay_out_the_find_bar(&self, layout: &mut Layout, (scrolls, area): (&Scrolls, Area)) {
-        if self.trees.find_bar.is_some() {
-            self.lay_out_the_part((layout, PartName::FindBar), area, (scrolls, None));
+    pub fn lay_out_over_the_window(
+        &self,
+        (layout, part): (&mut Layout, PartName),
+        (scrolls, area): (&Scrolls, Area),
+    ) {
+        if self.tree(part).is_some() {
+            self.lay_out_the_part((layout, part), area, (scrolls, None));
         }
     }
 

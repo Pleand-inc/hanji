@@ -72,9 +72,14 @@ impl Session {
         }
     }
 
+    pub(super) fn go_to_the_tab(&mut self, tab: TabNumber) {
+        self.close_the_settings();
+        self.show_the_tab(tab);
+    }
+
     pub(super) fn show_the_new_tab(&mut self, tab: TabNumber) {
         self.tabs_with_the_keys_in_the_drawer.remove(&tab);
-        self.show_the_tab(tab);
+        self.go_to_the_tab(tab);
     }
 
     pub(super) fn give_the_keys_to(&mut self, which: TerminalOfATab) {

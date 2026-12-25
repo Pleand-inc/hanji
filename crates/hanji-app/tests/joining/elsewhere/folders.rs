@@ -37,7 +37,7 @@ const COMMANDS: &str = r#"
              (row :height 20 :on-click (list 'show (get tab :id)) :moves-tab (get tab :id)
                (text (get tab :name))))
            (get view :tabs)))))"#;
-const FOLDERS_ARE_OF_THIS_COMPUTER: &str =
+pub const FOLDERS_ARE_OF_THIS_COMPUTER: &str =
     "다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요";
 const STEPS_OF_AN_ACT: usize = 50;
 
@@ -49,7 +49,7 @@ fn with_the_commands() -> WorldWithOthers {
     others
 }
 
-fn changes_to_the_computer_at_work(others: &mut WorldWithOthers) {
+pub fn changes_to_the_computer_at_work(others: &mut WorldWithOthers) {
     others.puts_a_screen(AT_WORK, (10, &[AT_WORK]));
     let at_work = Chosen::Another(others.device(AT_WORK));
     others.world.session.choose_the_computer(at_work);
@@ -66,7 +66,7 @@ fn count_of_the_changes(others: &WorldWithOthers) -> usize {
         .count()
 }
 
-fn no_computer_is_asked_for_a_change(others: &mut WorldWithOthers) {
+pub fn no_computer_is_asked_for_a_change(others: &mut WorldWithOthers) {
     others.steps(STEPS_OF_AN_ACT);
     assert_eq!(count_of_the_changes(others), 0);
 }

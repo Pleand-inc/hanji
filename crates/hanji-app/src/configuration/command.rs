@@ -9,7 +9,7 @@ use crate::configuration::complaint::Complaint;
 use crate::configuration::definitions::Order;
 use crate::configuration::layers::Layers;
 use crate::configuration::names::LayerName;
-use crate::configuration::request::{CameFrom, QuestionNumber, TabRequest};
+use crate::configuration::request::{CameFrom, QuestionNumber, Request};
 
 const MOST_THAT_WAIT: usize = 64;
 const LONGEST_WAIT: Duration = Duration::from_secs(15);
@@ -17,7 +17,7 @@ const LONGEST_WAIT: Duration = Duration::from_secs(15);
 #[derive(Clone, PartialEq, Debug)]
 pub struct Waiting {
     pub question: QuestionNumber,
-    pub request: TabRequest,
+    pub request: Request,
     pub place: Place,
     since: Instant,
 }
@@ -43,7 +43,13 @@ pub struct Running {
 impl Running {
     #[must_use]
     pub fn of((order, came_from): (Order, CameFrom), layers: &Layers) -> Option<Self> {
-        let (layer, defined) = layers.command(&order.command)?;
+        let (layer, defined) = match came_from {
+            CameFrom::TheMenuBar => {
+                let shipped = &layers.default.definitions;
+                (LayerName::Default, shipped.command(&order.command)?)
+            }
+            CameFrom::AClick | CameFrom::Elsewhere => layers.command(&order.command)?,
+        };
         Some(Self {
             name: order.command,
             layer,
@@ -63,7 +69,7 @@ impl Running {
 
     pub fn wait_for(
         &mut self,
-        (question, request): (QuestionNumber, TabRequest),
+        (question, request): (QuestionNumber, Request),
         (place, since): (Place, Instant),
     ) {
         self.waiting = Some(Waiting {

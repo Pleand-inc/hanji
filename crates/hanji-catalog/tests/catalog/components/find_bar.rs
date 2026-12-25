@@ -49,7 +49,10 @@ fn the_box_takes_three_parts_of_the_width_and_the_count_two() {
 
 #[test]
 fn the_longest_count_has_room_beside_the_narrowest_terminal() {
-    let [.., count] = bar(NARROWEST_TERMINAL, ("e", ":count 10000 :place 10000 :more #t"));
+    let [.., count] = bar(
+        NARROWEST_TERMINAL,
+        ("e", ":count 10000 :place 10000 :more #t"),
+    );
 
     assert_eq!(count.text().text, "10000/10000+");
     assert!(count.area.width > POINTS_OF_THE_LONGEST_COUNT);

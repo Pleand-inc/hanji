@@ -235,6 +235,7 @@ The spec promises two comparisons. All of hanji stands against Ghostty and herdr
 - The settings have no entry as a screen in the catalogue. They take a region of the one window, and a screen is made of patterns, whose examples are whole windows.
 - The options and their words stand in `setting-values.scm`, because the files that build nodes hold no number.
 - The menus, the panel and the notifications are drawn by macOS, so they have no component and no example.
+- The `options.scm` that `hanji write-default` writes is a file of the person, so the settings name it in the row of each option that it sets and offer nothing there. A person who wants the choices back takes the option out of that file. The written files give the same trees as the default configuration for the same view and the same list of the options, and that list is what differs in the app.
 
 ## Details that the review of the scenarios settled
 

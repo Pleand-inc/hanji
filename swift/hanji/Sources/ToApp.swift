@@ -105,6 +105,7 @@ enum ToApp: Equatable {
   case allowed(Allowed)
   case notificationClicked(UInt32)
   case notificationGiven(Answer)
+  case fontsOfOneWidth([String])
 
   var message: Message {
     var writer = Writer()
@@ -137,6 +138,7 @@ enum ToApp: Equatable {
     case .allowed: 21
     case .notificationClicked: 22
     case .notificationGiven: 23
+    case .fontsOfOneWidth: 24
     }
   }
 
@@ -176,6 +178,7 @@ enum ToApp: Equatable {
       if let folder {
         writer.put(folder)
       }
+    case .fontsOfOneWidth(let families): writer.put(families)
     }
   }
 }
@@ -249,7 +252,7 @@ extension Writer {
     put(metrics.families)
   }
 
-  private mutating func put(_ texts: [String]) {
+  fileprivate mutating func put(_ texts: [String]) {
     put(UInt16(clamping: texts.count))
     for text in texts.prefix(Int(UInt16.max)) {
       put(text)

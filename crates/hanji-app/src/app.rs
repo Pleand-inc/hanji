@@ -39,6 +39,7 @@ pub struct App {
     pub motion: Motion,
     pub a_question_or_field_takes_the_keys: bool,
     pub place_of_the_terminals: Option<Area>,
+    pub the_settings_cover_the_terminals: bool,
     pub holds_its_picture: bool,
     appearances: Appearances,
     cursor: CursorOptions,
@@ -58,6 +59,7 @@ impl App {
             motion: Motion::from(now),
             a_question_or_field_takes_the_keys: false,
             place_of_the_terminals: None,
+            the_settings_cover_the_terminals: false,
             holds_its_picture: false,
             appearances: Appearances::default(),
             cursor: CursorOptions::default(),
@@ -114,7 +116,7 @@ impl App {
     #[must_use]
     pub fn takes_the_mouse(&self, mouse: Mouse, now: Instant) -> bool {
         self.is_on_a_notice(mouse, now)
-            || self.without_a_holder.is_some()
+            || self.what_stands_without_a_holder().is_some()
                 && self
                     .place_of_the_terminals
                     .is_none_or(|area| area.holds(mouse.point))
@@ -170,6 +172,7 @@ impl App {
             | Told::TheFolderPanelEnded { .. }
             | Told::AskedForTheMenuOf(_)
             | Told::WhatMacosAllows(_)
+            | Told::TheFontsOfOneWidth(_)
             | Told::TheNotificationWasGiven(_) => Vec::new(),
         }
     }
@@ -222,7 +225,13 @@ impl App {
             })
     }
 
+    fn what_stands_without_a_holder(&self) -> Option<WithoutAHolder> {
+        self.without_a_holder
+            .filter(|_| !self.the_settings_cover_the_terminals)
+    }
+
     fn places_without_a_holder(&self) -> Option<Places> {
+        self.what_stands_without_a_holder()?;
         let window = self.window?;
         let line = self.fonts.height_of_a_line_of_macos(1.0)?;
         let area = self
@@ -279,7 +288,7 @@ impl App {
     }
 
     fn scene_without_a_holder(&self, situation: &Situation) -> Option<Scene> {
-        let without = self.without_a_holder?;
+        let without = self.what_stands_without_a_holder()?;
         let places = self.places_without_a_holder()?;
         let beside = if self.place_of_the_terminals.is_some() {
             self.scene.panels.as_slice()
@@ -295,7 +304,8 @@ impl App {
     }
 
     fn elements(&self, situation: &Situation, notice: Option<&str>) -> Vec<Element> {
-        let shown = match (self.without_a_holder, self.places_without_a_holder()) {
+        let stands = self.what_stands_without_a_holder();
+        let shown = match (stands, self.places_without_a_holder()) {
             (Some(without), Some(places)) => without.elements(&places),
             (Some(_), None) | (None, _) => self
                 .scene

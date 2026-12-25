@@ -4,7 +4,7 @@ use crate::session::Session;
 
 impl Session {
     pub(super) fn may_look_at_the_shown_tab(&self) -> bool {
-        self.app.takes_input()
+        self.app.takes_input() && !self.are_the_settings_open
     }
 
     pub(super) fn call_for_the_person(&mut self) {
@@ -45,7 +45,7 @@ impl Session {
         if let Some(others) = self.elsewhere.others_mut() {
             others.close();
         }
-        self.show_the_tab(tab);
+        self.go_to_the_tab(tab);
         self.give_the_keys_to(TerminalOfATab::Agent);
     }
 }

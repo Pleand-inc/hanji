@@ -32,6 +32,18 @@ const STATES_OF_A_MARK: [&str; 8] = [
     "꺼짐",
     "끝남",
 ];
+const STATES_OF_A_ROW_OF_A_SETTING: [&str; 6] = [
+    "여럿 중 하나",
+    "고르는 창",
+    "올리고 내림",
+    "파일이 정한 값",
+    "macOS가 막은 알림",
+    "긴 값",
+];
+const LONG_FOLDER: &str =
+    "~/work/reconcile-the-payments-of-last-month-and-send-the-settlement-report-to-us";
+const BUTTONS_AND_THEIR_BOLD_WIDTHS: [(&str, f32); 3] =
+    [("새 탭", 23.86), ("고르기", 31.14), ("닫기", 20.76)];
 const SEVERAL_TABS: [&str; 18] = [
     TURNING,
     "로그인",
@@ -71,7 +83,7 @@ fn wanted_examples() -> Vec<ListedExample> {
     [
         named("목록의 줄", &STATES_OF_A_ROW, (224.0, 46.0)),
         named("상태의 표시", &STATES_OF_A_MARK, (30.0, 30.0)),
-        named("단추", &["새 탭"], (60.0, 40.0)),
+        named("단추", &["새 탭", "고르기", "닫기"], (60.0, 40.0)),
         named("에이전트 목록", &["탭 여럿", "탭 없음"], (240.0, 480.0)),
         named("에이전트 목록", &["넘치는 목록"], (240.0, 320.0)),
         named("탭 줄", &["탭 셋"], (480.0, 32.0)),
@@ -80,6 +92,14 @@ fn wanted_examples() -> Vec<ListedExample> {
             &["빈 칸", "맞은 곳", "없음", "너무 많음"],
             (480.0, 32.0),
         ),
+        named("고르는 칸", &["고른 것", "고르지 않은 것"], (60.0, 40.0)),
+        named("설정의 줄", &STATES_OF_A_ROW_OF_A_SETTING, (464.0, 46.0)),
+        named(
+            "설정 화면",
+            &["고를 수 있음", "파일이 정한 값", "기본 설정을 쓰는 중"],
+            (960.0, 800.0),
+        ),
+        named("설정 화면", &["좁은 화면"], (240.0, 320.0)),
         named("창", &["탭 여럿", "탭 없음", "서랍 열림"], (1_200.0, 800.0)),
         named("창", &["좁은 창"], (480.0, 320.0)),
     ]
@@ -87,12 +107,12 @@ fn wanted_examples() -> Vec<ListedExample> {
 }
 
 #[test]
-fn the_list_of_hanji_draw_holds_the_32_examples_in_their_order() {
+fn the_list_of_hanji_draw_holds_the_46_examples_in_their_order() {
     let list = printed(&shipped(), &["--list"]);
 
     let wanted = wanted_examples().into_iter();
     let wanted: Vec<String> = wanted.map(|(name, _, _)| name).collect();
-    assert_eq!(wanted.len(), 32);
+    assert_eq!(wanted.len(), 46);
     assert_eq!(list.lines().collect::<Vec<_>>(), wanted);
 }
 
@@ -267,6 +287,97 @@ fn the_examples_of_the_find_bar_show_the_word_and_its_count() {
 }
 
 #[test]
+fn the_examples_of_the_button_show_their_words_whole() {
+    for (words, points) in BUTTONS_AND_THEIR_BOLD_WIDTHS {
+        let document = Document::of(&format!("단추/{words}"));
+
+        assert_eq!(document.tells(), [words]);
+        assert!(document.width_of(words) >= points, "{words}");
+    }
+}
+
+#[test]
+fn the_examples_of_the_choice_show_the_chosen_value_in_bold() {
+    for (state, words, weight) in [("고른 것", "켬", "700"), ("고르지 않은 것", "끔", "400")]
+    {
+        let document = Document::of(&format!("고르는 칸/{state}"));
+
+        let mut elements = document.elements.iter();
+        let shown = elements.find(|element| !element.text.is_empty()).unwrap();
+        assert_eq!(shown.text, words);
+        assert_eq!(shown.styled("font-weight"), weight, "{state}");
+    }
+}
+
+fn words_in(name: &str) -> Vec<String> {
+    let told = Document::of(name).tells().into_iter();
+    told.filter(|words| words != SHOWN).collect()
+}
+
+#[test]
+fn the_examples_of_the_row_of_a_setting_show_a_name_and_what_can_be_done() {
+    let wanted: [&[&str]; 6] = [
+        &["알림", "켬", "끔"],
+        &["새 탭의 폴더", "~/", "고르기"],
+        &["글자 크기", "14", "작게", "크게"],
+        &["글자 크기", "init.scm에서 정한 값이에요: 15"],
+        &[
+            "알림",
+            "시스템 설정의 알림에서 hanji를 켜 주세요",
+            "켬",
+            "끔",
+        ],
+        &["새 탭의 폴더", LONG_FOLDER, "고르기"],
+    ];
+    for (state, wanted) in STATES_OF_A_ROW_OF_A_SETTING.into_iter().zip(wanted) {
+        assert_eq!(words_in(&format!("설정의 줄/{state}")), wanted, "{state}");
+    }
+    assert_eq!(LONG_FOLDER.chars().count(), 80);
+    assert!(Document::of("설정의 줄/긴 값").ends_with_an_ellipsis(LONG_FOLDER));
+}
+
+fn rows_and_commands_in(state: &str) -> Vec<usize> {
+    let name = format!("설정 화면/{state}");
+    let drawn = drawn_in(&plan_in(&shipped(), &name, Appearance::Light));
+    let of_each = drawn.chunk_by(|_, next| next.node.style.borders.bottom.is_none());
+    let counts = of_each.skip(1).map(|row| {
+        let targets = row.iter().filter(|drawn| drawn.node.on_click.is_some());
+        targets.count()
+    });
+    counts.collect()
+}
+
+#[test]
+fn the_examples_of_the_settings_show_what_each_row_offers() {
+    for (state, wanted) in [
+        ("고를 수 있음", [1, 2, 2, 1, 2, 3, 3, 2, 2, 2, 1, 1]),
+        ("파일이 정한 값", [1, 2, 2, 0, 0, 3, 3, 2, 2, 2, 1, 1]),
+        ("기본 설정을 쓰는 중", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1]),
+    ] {
+        assert_eq!(rows_and_commands_in(state), wanted, "{state}");
+    }
+    let set_by_a_file = words_in("설정 화면/파일이 정한 값").into_iter();
+    let naming_the_file = set_by_a_file.filter(|words| words.starts_with("init.scm에서"));
+    assert_eq!(
+        naming_the_file.collect::<Vec<_>>(),
+        [
+            "init.scm에서 정한 값이에요: Menlo",
+            "init.scm에서 정한 값이에요: 14",
+        ]
+    );
+}
+
+#[test]
+fn the_narrow_settings_show_the_head_and_the_rows_that_fit_under_it() {
+    let shown = words_in("설정 화면/좁은 화면");
+
+    assert_eq!(shown[..2], ["설정", "닫기"]);
+    let names = ["새 탭의 폴더", "글자 크기", "배경의 진하기", "커서 모양"];
+    let are_shown = names.map(|name| shown.iter().any(|words| words == name));
+    assert_eq!(are_shown, [true, true, true, false]);
+}
+
+#[test]
 fn the_examples_of_the_window_show_their_tabs_and_regions() {
     assert_eq!(Document::of("창/탭 여럿").tells(), SEVERAL_TABS);
     assert_eq!(Document::of("창/탭 없음").tells(), ["새 탭", "열기"]);
@@ -323,6 +434,8 @@ fn an_example_without_a_background_of_its_own_stands_on_the_panel() {
         ("단추/새 탭", (60, 40)),
         ("에이전트 목록/탭 없음", (240, 480)),
         ("탭 줄/탭 셋", (480, 32)),
+        ("고르는 칸/고른 것", (60, 40)),
+        ("설정의 줄/여럿 중 하나", (464, 46)),
     ] {
         let document = Document::drawn_with(&shipped(), &["--appearance", "dark", name]);
 

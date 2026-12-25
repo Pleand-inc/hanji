@@ -170,6 +170,23 @@ fn each_other_option_refuses_a_value_that_it_does_not_take() {
 }
 
 #[test]
+fn the_size_and_the_opacity_take_each_end_of_their_range() {
+    for size in [6.0, 72.0] {
+        let layers = layers_with(&format!(":font-size {size}"));
+        assert_eq!(layers.options.description().fonts.size, Some(size));
+    }
+    for opacity in ["0.2", "1"] {
+        let layers = layers_with(&format!(":opacity {opacity}"));
+        let description = layers.options.description();
+        assert_eq!(description.appearances.opacity.to_string(), opacity);
+    }
+    for (option, expected) in [(":font-size 73", "6 to 72"), (":opacity 1.1", "0.2 to 1")] {
+        let failure = failure_of(&format!("(set-options! {option})"));
+        assert!(failure.expected.contains(expected), "{option}: {failure}");
+    }
+}
+
+#[test]
 fn a_new_tab_has_an_absolute_folder_and_the_resume_command_of_the_user() {
     let of_codex = ":new-tab-folder \"/usr/share\" :new-tab-command '(\"codex\")";
     let request = |resume: Option<Command>| TabRequest::Open {

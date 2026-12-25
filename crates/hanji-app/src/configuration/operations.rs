@@ -3,8 +3,10 @@ use std::time::Instant;
 use hanji_lisp::{Call, Data, Kind, Place, Reply};
 use hanji_protocol::answer::{InputRefusal, Outcome, Refusal};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
+use hanji_protocol::tabs::Command;
 
 use crate::configuration::building::value_named_in;
+use crate::configuration::chosen_options::check_that_the_options_take;
 use crate::configuration::command::{Running, Waiting};
 use crate::configuration::complaint::Complaint;
 use crate::configuration::definitions::Order;
@@ -13,20 +15,26 @@ use crate::configuration::menu::{MenuEntry, entries_in};
 use crate::configuration::numbers::length_in;
 use crate::configuration::options::{ResumeCommand, command_in, folder_in, resume_command_in};
 use crate::configuration::request::{
-    Act, CameFrom, Effect, EndOfTheRows, FolderSource, TabRequest, typed,
+    Act, CameFrom, Effect, EndOfTheRows, FolderRequest, FolderSource, NotKept,
+    OnceTheFolderIsReady, Request, TabRequest, typed,
 };
 use crate::configuration::runtime::Runtime;
 use crate::configuration::sentences::{self, DISCONNECTED, OTHER_COMPUTER};
 use crate::configuration::view::{Condition, Connection, TerminalOfATab};
 
+const FOLDER_OF_THE_CONFIGURATION: &str = "~/.config/hanji";
 const DRAWER_CLOSED: &str = "drawer-closed";
 const NO_NAME_SHOWN: &str = "no-name-shown";
 const NO_TAB_SHOWN: &str = "no-tab-shown";
+
+const SET_IN_A_FILE: &str = "set-in-a-file";
+const DEFAULT_CONFIGURATION: &str = "default-configuration";
 
 enum Answer {
     Gives(Data),
     Refuses(String),
     Asks(TabRequest),
+    AsksTheFolder(FolderRequest),
 }
 
 fn accepted() -> Answer {
@@ -66,6 +74,25 @@ fn text_at(call: &Call, place: usize) -> String {
 
 fn is_the_word_at(call: &Call, place: usize, word: &str) -> bool {
     matches!(data_at(call, place), Some(Data::Symbol(held)) if held == word)
+}
+
+fn symbol_at(call: &Call, place: usize) -> String {
+    if let Some(Data::Symbol(word)) = data_at(call, place) {
+        word.clone()
+    } else {
+        String::new()
+    }
+}
+
+fn tab_in_a(
+    ((folder, folder_source), start, resume): ((String, FolderSource), Command, Option<Command>),
+) -> TabRequest {
+    TabRequest::Open {
+        folder,
+        folder_source,
+        start,
+        resume,
+    }
 }
 
 fn terminal_at(call: &Call, place: usize) -> TerminalOfATab {
@@ -116,7 +143,16 @@ impl Runtime {
                     question,
                     request: request.clone(),
                 });
-                running.wait_for((question, request), (place, now));
+                running.wait_for((question, Request::OfTheHolder(request)), (place, now));
+                return;
+            }
+            Ok(Answer::AsksTheFolder(request)) => {
+                let question = self.commands.next_question();
+                self.effects.push(Effect::AskTheFolder {
+                    question,
+                    request: request.clone(),
+                });
+                running.wait_for((question, Request::OfTheFolder(request)), (place, now));
                 return;
             }
         };
@@ -158,11 +194,32 @@ impl Runtime {
             }
             "send-text" => Ok(self.send_a_text(call)),
             "show-menu" => self.show_a_menu(call, running.came_from),
-            "used-folders" | "choose-folder" if self.view.shows_another_computer => {
+            "used-folders" | "choose-folder" | "open-tab-in-configuration"
+                if self.view.shows_another_computer =>
+            {
                 Ok(Answer::Refuses(OTHER_COMPUTER.to_owned()))
             }
             "used-folders" => Ok(Answer::Gives(list_of(&self.view.used_folders))),
             "choose-folder" => self.let_a_folder_be_chosen(call),
+            "choose-font" => self.let_a_font_be_chosen(call, running.came_from),
+            "save-option" => self.save_an_option(call),
+            "edit-configuration" => Ok(Answer::AsksTheFolder(FolderRequest::MakeReady(
+                OnceTheFolderIsReady::OpensTheFirstFile,
+            ))),
+            "open-tab-in-configuration" if self.view.connection == Connection::Lost => {
+                Ok(Answer::Refuses(DISCONNECTED.to_owned()))
+            }
+            "open-tab-in-configuration" => {
+                let folder = (
+                    FOLDER_OF_THE_CONFIGURATION.to_owned(),
+                    FolderSource::TheCall,
+                );
+                let (start, resume) = self.commands_of_a_new_tab((None, None))?;
+                let request = tab_in_a((folder, start, resume));
+                Ok(Answer::AsksTheFolder(FolderRequest::MakeReady(
+                    OnceTheFolderIsReady::AsksForATab(request),
+                )))
+            }
             _ => Ok(self.act_on_the_window(call)),
         }
     }
@@ -190,18 +247,23 @@ impl Runtime {
         Ok(accepted())
     }
 
-    fn let_a_folder_be_chosen(&mut self, call: &Call) -> Result<Answer, Complaint> {
-        let command = match data_at(call, 1) {
-            Some(Data::Symbol(command)) => command.clone(),
-            Some(_) | None => String::new(),
-        };
-        let given = call.arguments.iter().skip(2);
+    fn order_that_takes_what_is_chosen(
+        &self,
+        call: &Call,
+        place: usize,
+    ) -> Result<Order, Complaint> {
+        let given = call.arguments.iter().skip(place + 1);
         let order = Order {
-            command,
+            command: symbol_at(call, place),
             arguments: given.map(|argument| argument.data.clone()).collect(),
         };
         self.layers
             .check_an_order(&order.clone().with(Data::Text(String::new())))?;
+        Ok(order)
+    }
+
+    fn let_a_folder_be_chosen(&mut self, call: &Call) -> Result<Answer, Complaint> {
+        let order = self.order_that_takes_what_is_chosen(call, 1)?;
         self.effects.push(Effect::OpenTheFolderPanel {
             text: text_at(call, 0),
             order,
@@ -209,20 +271,37 @@ impl Runtime {
         Ok(accepted())
     }
 
-    fn request_of_a_tab(&self, call: &Call) -> Result<TabRequest, Complaint> {
+    fn let_a_font_be_chosen(
+        &mut self,
+        call: &Call,
+        came_from: CameFrom,
+    ) -> Result<Answer, Complaint> {
+        let order = self.order_that_takes_what_is_chosen(call, 0)?;
+        self.effects
+            .push(Effect::OpenTheMenuOfTheFonts { order, came_from });
+        Ok(accepted())
+    }
+
+    fn save_an_option(&mut self, call: &Call) -> Result<Answer, Complaint> {
+        let option = symbol_at(call, 0);
+        let value = data_at(call, 1).cloned().unwrap_or(Data::Boolean(false));
+        let around = (self.language(), &self.layers.claude);
+        check_that_the_options_take((&option, &value), around)?;
+        if self.is_the_default_chosen() {
+            return Ok(Answer::Refuses(DEFAULT_CONFIGURATION.to_owned()));
+        }
+        if self.layers.file_of_the_person_that_sets(&option).is_some() {
+            return Ok(Answer::Refuses(SET_IN_A_FILE.to_owned()));
+        }
+        Ok(Answer::AsksTheFolder(FolderRequest::Keep { option, value }))
+    }
+
+    fn commands_of_a_new_tab(
+        &self,
+        (own_command, own_resume): (Option<Data>, Option<Data>),
+    ) -> Result<(Command, Option<Command>), Complaint> {
         let options = &self.layers.options;
-        let (folder, folder_source) = match property(call, ":folder") {
-            Some(folder) => (folder_in(&folder)?, FolderSource::TheCall),
-            None => (
-                options
-                    .new_tab_folder
-                    .clone()
-                    .ok_or_else(|| not_set(":new-tab-folder"))?,
-                FolderSource::TheConfiguration,
-            ),
-        };
-        let own_command = property(call, ":command");
-        let resume = match property(call, ":resume-command") {
+        let resume = match own_resume {
             Some(resume) => resume_command_in(&resume)?.command(),
             None if own_command.is_some() => None,
             None => options
@@ -237,12 +316,27 @@ impl Runtime {
                 .clone()
                 .ok_or_else(|| not_set(":new-tab-command"))?,
         };
-        Ok(TabRequest::Open {
-            folder,
-            folder_source,
-            start,
-            resume,
-        })
+        Ok((start, resume))
+    }
+
+    fn request_of_a_tab(&self, call: &Call) -> Result<TabRequest, Complaint> {
+        let options = &self.layers.options;
+        let folder = match property(call, ":folder") {
+            Some(folder) => (folder_in(&folder)?, FolderSource::TheCall),
+            None => (
+                options
+                    .new_tab_folder
+                    .clone()
+                    .ok_or_else(|| not_set(":new-tab-folder"))?,
+                FolderSource::TheConfiguration,
+            ),
+        };
+        let own = (
+            property(call, ":command"),
+            property(call, ":resume-command"),
+        );
+        let (start, resume) = self.commands_of_a_new_tab(own)?;
+        Ok(tab_in_a((folder, start, resume)))
     }
 
     fn terminal_that_runs(
@@ -305,6 +399,8 @@ impl Runtime {
                 return Answer::Refuses(NO_TAB_SHOWN.to_owned());
             }
             "open-find" => Act::OpenTheFindBar,
+            "open-settings" => Act::OpenOrCloseTheSettings,
+            "close-settings" => Act::CloseTheSettings,
             _ if self.view.shown_tab().is_none() => return no_such_tab(),
             "focus" => {
                 let terminal = terminal_at(call, 0);
@@ -353,21 +449,72 @@ impl Runtime {
                 let reason = refusal.to_string();
                 self.log(format!("{place}: the holder refused: {reason}"));
                 let text = match &request {
-                    TabRequest::Open { folder_source, .. } => {
+                    Request::OfTheHolder(TabRequest::Open { folder_source, .. }) => {
                         sentences::of_a_new_tab(&refusal, *folder_source)
                     }
-                    TabRequest::OpenDrawer(_) => sentences::of_a_drawer(&refusal),
-                    TabRequest::Close { tab, .. } => {
+                    Request::OfTheHolder(TabRequest::OpenDrawer(_)) => {
+                        sentences::of_a_drawer(&refusal)
+                    }
+                    Request::OfTheHolder(TabRequest::Close { tab, .. }) => {
                         self.ask_before_closing(*tab, &refusal);
                         None
                     }
-                    TabRequest::Move { .. }
-                    | TabRequest::Name { .. }
-                    | TabRequest::CloseDrawer(_) => None,
+                    Request::OfTheHolder(
+                        TabRequest::Move { .. }
+                        | TabRequest::Name { .. }
+                        | TabRequest::CloseDrawer(_),
+                    )
+                    | Request::OfTheFolder(_) => None,
                 };
                 let text = text.or_else(|| sentences::of_a_refusal(&reason));
                 running.refuse(&reason, text)
             }
+        };
+        running.evaluation.reply(reply);
+    }
+
+    pub(super) fn go_on_with_the_folder(
+        &mut self,
+        running: &mut Running,
+        ((waiting, done), now): ((Waiting, Result<(), NotKept>), Instant),
+    ) {
+        let Waiting { request, place, .. } = waiting;
+        let reply = match (done, request) {
+            (Err(not_kept), _) => {
+                let reason = not_kept.word();
+                self.log(format!(
+                    "{place}: the folder of the configuration was not written: {reason}"
+                ));
+                running.refuse(reason, Some(sentences::of_what_was_not_kept(not_kept)))
+            }
+            (Ok(()), Request::OfTheFolder(FolderRequest::Keep { option, .. })) => {
+                self.an_option_was_saved(&option);
+                Reply::Value(Data::Boolean(true))
+            }
+            (
+                Ok(()),
+                Request::OfTheFolder(FolderRequest::MakeReady(OnceTheFolderIsReady::AsksForATab(
+                    request,
+                ))),
+            ) => {
+                let question = self.commands.next_question();
+                self.effects.push(Effect::Ask {
+                    question,
+                    request: request.clone(),
+                });
+                running.wait_for((question, Request::OfTheHolder(request)), (place, now));
+                return;
+            }
+            (
+                Ok(()),
+                Request::OfTheFolder(FolderRequest::MakeReady(
+                    OnceTheFolderIsReady::OpensTheFirstFile,
+                )),
+            ) => {
+                self.effects.push(Effect::Do(Act::OpenTheFirstFile));
+                Reply::Value(Data::Boolean(true))
+            }
+            (Ok(()), Request::OfTheHolder(_)) => Reply::Value(Data::Boolean(true)),
         };
         running.evaluation.reply(reply);
     }

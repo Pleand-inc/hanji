@@ -93,6 +93,25 @@ fn the_key_in_an_open_bar_begins_with_another_word() {
 }
 
 #[test]
+fn the_bar_takes_the_place_of_the_settings_over_the_drawer_that_had_the_keyboard() {
+    for open in WAYS_TO_OPEN {
+        let mut world = World::of(vec![with_a_drawer(tab(1))]);
+        let in_the_drawer = world.in_the_drawer(1, 1);
+        world.click(1, (in_the_drawer, &[]));
+        world.press_and_let_go(command(","));
+        assert!(world.labels().contains(&"설정"));
+
+        open(&mut world);
+        world.type_text("error");
+
+        assert!(!world.labels().contains(&"설정"));
+        let of_the_drawer = world.area_of_the_terminal(1);
+        assert_eq!(bar(&world), Some(over_the_first_rows_of(of_the_drawer)));
+        assert_eq!(word(&world), "error");
+    }
+}
+
+#[test]
 fn no_bar_opens_without_a_tab() {
     for open in WAYS_TO_OPEN {
         let mut world = World::of(Vec::new());
@@ -100,5 +119,18 @@ fn no_bar_opens_without_a_tab() {
         open(&mut world);
 
         assert_eq!(bar(&world), None);
+    }
+}
+
+#[test]
+fn settings_without_a_tab_stay_where_no_bar_can_open() {
+    for open in WAYS_TO_OPEN {
+        let mut world = World::of(Vec::new());
+        world.press_and_let_go(command(","));
+
+        open(&mut world);
+
+        assert_eq!(bar(&world), None);
+        assert!(world.labels().contains(&"설정"));
     }
 }

@@ -31,7 +31,9 @@ const CLIPBOARD: u8 = 10;
 const READ_THE_CLIPBOARD: u8 = 9;
 const OPEN_AN_ADDRESS: u8 = 10;
 const SHOW_IN_THE_FINDER: u8 = 11;
+const OPEN_AS_PLAIN_TEXT: u8 = 23;
 
+const FILES_THAT_ARE_WRITTEN_WHOLE: [&str; 3] = ["settings.scm", "AGENTS.md", "CLAUDE.md"];
 const GIVE_INPUT: [&str; 2] = ["send-text", "paste"];
 const DEFINE_AT_THE_TOP_ALONE: [&str; 2] = ["define", "refusal-reason"];
 
@@ -76,6 +78,12 @@ impl Home {
             .map(|folder| format!("(literal \"{}\")", folder.display()))
             .collect();
         let folders_that_are_watched = folders_that_are_watched.join(" ");
+        let files_that_are_written = FILES_THAT_ARE_WRITTEN_WHOLE
+            .map(|file| {
+                let file = format!("{home}/.config/hanji/{file}");
+                format!("(literal \"{file}\") (literal \"{file}.hanji-new\")")
+            })
+            .join(" ");
         let rules = format!(
             r#"(version 1)
 (allow default)
@@ -106,6 +114,7 @@ impl Home {
   (literal "{home}/holder/shown-tab.new")
   (literal "{home}/holder/folders")
   (literal "{home}/holder/folders.new"))
+(allow file-write* (literal "{home}/.config/hanji") {files_that_are_written})
 "#
         );
         let path = self.path.join("rules.sb");
@@ -305,6 +314,25 @@ impl Session {
             .filter(|message| matches!(message, FromViewer::Input(_)))
             .count()
     }
+
+    fn asked_of_macos_to_open(&self) -> Vec<&Vec<u8>> {
+        let opens = [OPEN_AN_ADDRESS, SHOW_IN_THE_FINDER, OPEN_AS_PLAIN_TEXT];
+        let heard = self.app.heard.iter();
+        heard
+            .filter(|message| opens.contains(&message[0]))
+            .collect()
+    }
+}
+
+fn opens_the_first_file(home: &Home) -> Vec<u8> {
+    let first_file = home.path.join(".config/hanji/init.scm");
+    let path = bytes_of(first_file.to_str().unwrap());
+    [vec![OPEN_AS_PLAIN_TEXT], path].concat()
+}
+
+pub fn is_in_force_with_the_saved_option(log: &str) -> bool {
+    log.lines()
+        .any(|line| line.contains("is in force") && line.contains("settings.scm"))
 }
 
 #[test]
@@ -358,7 +386,7 @@ fn each_name_reaches_the_files_of_the_configuration_and_the_holder_alone() {
 
     session.press("e");
     session.go_on_until(&home, |_, log| {
-        log.contains("each other name") && log.matches("is in force").count() == 2
+        log.contains("each other name") && is_in_force_with_the_saved_option(log)
     });
     assert_eq!(session.count_of_the_inputs(), given);
     assert_eq!(session.app.how_it_ended(), None);
@@ -370,7 +398,9 @@ fn each_name_reaches_the_files_of_the_configuration_and_the_holder_alone() {
     assert_eq!(refused.len(), 1, "{refused:?}");
     assert!(refused[0].contains("select-tab"), "{refused:?}");
     let folders = fs::read_to_string(home.path.join("holder/folders"));
-    assert_eq!(folders.unwrap(), r#"["~/work"]"#);
-    let opens = |message: &&Vec<u8>| [OPEN_AN_ADDRESS, SHOW_IN_THE_FINDER].contains(&message[0]);
-    assert_eq!(session.app.heard.iter().find(opens), None);
+    assert_eq!(folders.unwrap(), r#"["~/.config/hanji","~/work"]"#);
+    assert_eq!(
+        session.asked_of_macos_to_open(),
+        [&opens_the_first_file(&home)]
+    );
 }

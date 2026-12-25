@@ -5,13 +5,15 @@ use hanji_catalog::tokens::outside::faults_of;
 
 use crate::world::{shipped, shipped_with, shipped_with_more, text_of};
 
-const PADDING_OF_THE_ROW: &str = ":padding (get sizes :spacing-row)";
+const PADDING_OF_THE_ROW: &str =
+    ":padding (get sizes :spacing-row)\n     :gap (get sizes :spacing-in-row)\n     :radius";
 const COLOR_OF_THE_NAME: &str = ":color (get look :color-text-primary)\n       :name-of id";
-const FILES_THAT_BUILD_NODES: [&str; 5] = [
+const FILES_THAT_BUILD_NODES: [&str; 6] = [
     "components.scm",
     "agent-list.scm",
     "tab-bar.scm",
     "find-bar.scm",
+    "settings-part.scm",
     "window.scm",
 ];
 
@@ -54,7 +56,10 @@ fn a_written_value_in_a_file_that_builds_nodes_is_named_with_its_line() {
     for ((file, before), (after, written), stray) in [
         (
             ("components.scm", PADDING_OF_THE_ROW),
-            (":padding 6", ":padding 6"),
+            (
+                ":padding 6\n     :gap (get sizes :spacing-in-row)\n     :radius",
+                ":padding 6",
+            ),
             "a number",
         ),
         (

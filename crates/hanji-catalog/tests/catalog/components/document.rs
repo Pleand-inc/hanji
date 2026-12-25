@@ -133,6 +133,12 @@ impl Document {
             && least_width > element.points("width")
     }
 
+    pub fn width_of(&self, text: &str) -> f32 {
+        let mut elements = self.elements.iter();
+        let element = elements.find(|element| element.text == text).unwrap();
+        element.points("width")
+    }
+
     pub fn shows_whole(&self, text: &str) -> bool {
         let mut elements = self.elements.iter();
         let element = elements.find(|element| element.text == text).unwrap();

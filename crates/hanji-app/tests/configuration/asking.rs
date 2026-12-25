@@ -299,6 +299,13 @@ fn a_command_goes_on_with_its_branch_for_a_refusal() {
 }
 
 #[test]
+fn a_command_goes_on_with_its_branch_for_an_opened_tab() {
+    let world = World::after("(set-value! 'seen (if (refused? (open-tab)) 'refused 'opened))");
+
+    assert_eq!(world.seen(), word("opened"));
+}
+
+#[test]
 fn without_the_holder_a_request_is_refused_at_once() {
     let view = View {
         connection: Connection::Lost,

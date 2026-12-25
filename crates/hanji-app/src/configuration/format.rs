@@ -1,18 +1,18 @@
 use std::collections::BTreeSet;
-use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Write};
+use std::fs;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use hanji_lisp::{Content, Failure, Language, Reading, formatted};
 
 use crate::configuration::folder::Folder;
 use crate::configuration::output::{IT_DID_NOT_WORK, Output, failure_with_its_line};
+use crate::configuration::whole_files::write_whole;
 
 const ONLY_LOOKS: &str = "--check";
 const STANDARD_INPUT: &str = "-";
 const NAME_OF_THE_STANDARD_INPUT: &str = "standard-input";
 const ENDING: &str = "scm";
-const ENDING_OF_A_NEW_FILE: &str = ".hanji-new";
 const USAGE: &str = "hanji format [--check] [path ...], or hanji format [--check] -";
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -63,28 +63,6 @@ fn sources_in(folder: &Folder) -> io::Result<Vec<Source>> {
     Ok(sources)
 }
 
-fn put_in_place((file, new): (&Path, &Path), text: &str) -> io::Result<()> {
-    fs::copy(file, new)?;
-    let mut written = File::create(new)?;
-    written.write_all(text.as_bytes())?;
-    written.sync_all()?;
-    fs::rename(new, file)
-}
-
-fn replace_the_text_of(path: &Path, text: &str) -> io::Result<()> {
-    let file = path.canonicalize()?;
-    OpenOptions::new().write(true).open(&file)?;
-    let mut new = file.clone().into_os_string();
-    new.push(ENDING_OF_A_NEW_FILE);
-    let new = PathBuf::from(new);
-    put_in_place((&file, &new), text).or_else(|cause| {
-        if new.exists() {
-            fs::remove_file(&new)?;
-        }
-        Err(cause)
-    })
-}
-
 fn format_one(source: &Source, (only_looks, output): (bool, &mut Output)) -> io::Result<()> {
     let bytes = fs::read(&source.path)?;
     match text_of(&source.name, &bytes) {
@@ -93,7 +71,7 @@ fn format_one(source: &Source, (only_looks, output): (bool, &mut Output)) -> io:
             output.print(&source.name);
             output.status = IT_DID_NOT_WORK;
         }
-        Ok(text) => replace_the_text_of(&source.path, &text)?,
+        Ok(text) => write_whole(&source.path, &text)?,
         Err(failures) => {
             output.print(&printed(&failures, &bytes));
             output.status = IT_DID_NOT_WORK;

@@ -127,6 +127,14 @@ impl Definitions {
     }
 
     #[must_use]
+    pub fn place_of_the_option(&self, name: &str) -> Option<Span> {
+        self.options_at
+            .iter()
+            .find(|(held, _)| held == name)
+            .map(|(_, span)| *span)
+    }
+
+    #[must_use]
     pub fn binding(&self, key: Combination) -> Option<&Binding> {
         self.bindings.iter().find(|binding| binding.key == key)
     }
@@ -235,9 +243,9 @@ impl Definitions {
         both: impl Fn(Span) -> [Place; 2],
     ) -> Result<(), Complaint> {
         for (name, argument) in &call.properties {
-            if let Some((_, first)) = self.options_at.iter().find(|(held, _)| held == name) {
+            if let Some(first) = self.place_of_the_option(name) {
                 let what = format!("the option `{name}`");
-                return Err(duplicate(&what, both(*first)).at(argument.span));
+                return Err(duplicate(&what, both(first)).at(argument.span));
             }
             self.options.take(name, argument)?;
             self.options_at.push((name.clone(), call.span));

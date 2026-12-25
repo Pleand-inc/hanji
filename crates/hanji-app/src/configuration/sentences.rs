@@ -1,7 +1,7 @@
 use hanji_lisp::Failure;
 use hanji_protocol::answer::{Refusal, WouldStop};
 
-use crate::configuration::request::FolderSource;
+use crate::configuration::request::{FolderSource, NotKept};
 
 pub const DISCONNECTED: &str = "disconnected";
 const NEEDS_CONFIRMATION: &str = "needs-confirmation";
@@ -9,6 +9,12 @@ pub const OTHER_COMPUTER: &str = "other-computer";
 const REFUSED: &str = "명령이 거절됐어요";
 const FOLDERS_ARE_OF_THIS_COMPUTER: &str =
     "다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요";
+const THE_CONFIGURATION_IS_ON_THIS_COMPUTER: &str =
+    "설정은 이 컴퓨터에 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요";
+const THE_SETTINGS_WERE_NOT_SAVED: &str =
+    "설정을 저장하지 못했어요. 디스크의 빈 공간과 폴더의 권한을 확인해 주세요";
+const THE_FILE_OF_THE_SETTINGS_WAS_NOT_READ: &str =
+    "settings.scm을 읽지 못해서 저장하지 못했어요. 파일을 지우고 다시 시도해 주세요";
 pub const TOO_MANY_WAIT: &str = "앞의 명령이 끝나지 않았어요. 잠시 뒤에 다시 눌러 주세요";
 pub const GONE_AFTER_A_RELOAD: &str = "설정이 바뀌어서 명령을 실행하지 못했어요";
 
@@ -75,11 +81,24 @@ pub fn of_a_refusal(reason: &str) -> Option<String> {
 
 #[must_use]
 pub fn of_a_refused_call(operation: &str, reason: &str) -> Option<String> {
-    if ["used-folders", "choose-folder"].contains(&operation) && reason == OTHER_COMPUTER {
-        Some(FOLDERS_ARE_OF_THIS_COMPUTER.to_owned())
-    } else {
-        of_a_refusal(reason)
+    match operation {
+        "used-folders" | "choose-folder" if reason == OTHER_COMPUTER => {
+            Some(FOLDERS_ARE_OF_THIS_COMPUTER.to_owned())
+        }
+        "open-tab-in-configuration" if reason == OTHER_COMPUTER => {
+            Some(THE_CONFIGURATION_IS_ON_THIS_COMPUTER.to_owned())
+        }
+        _ => of_a_refusal(reason),
     }
+}
+
+#[must_use]
+pub fn of_what_was_not_kept(not_kept: NotKept) -> String {
+    match not_kept {
+        NotKept::NotSaved => THE_SETTINGS_WERE_NOT_SAVED,
+        NotKept::NotRead => THE_FILE_OF_THE_SETTINGS_WAS_NOT_READ,
+    }
+    .to_owned()
 }
 
 fn of_a_start(refusal: &Refusal) -> Option<&'static str> {

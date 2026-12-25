@@ -34,7 +34,7 @@ fn small_button(width: f32, height: f32) -> ComponentFault {
 
 fn has_the_size_of_its_component(target: &Target) -> bool {
     let Size { width, height } = target.size;
-    if ["new-tab", "open-folders"].contains(&target.command.as_str()) {
+    if target.command != "select-tab" {
         (width, height) == (44.0, 24.0)
     } else if target.example.starts_with("탭 줄/") {
         width > 24.0 && (height - 24.0).abs() < f32::EPSILON
@@ -49,7 +49,7 @@ fn each_committed_target_has_the_size_of_its_component() {
 
     let targets = targets_in(&examples);
 
-    assert_eq!(targets.len(), 222);
+    assert_eq!(targets.len(), 384);
     for target in &targets {
         assert!(has_the_size_of_its_component(target), "{target:?}");
     }

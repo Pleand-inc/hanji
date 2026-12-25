@@ -1,5 +1,6 @@
 (load "options.scm")
 (load "tabs.scm")
+(load "setting-values.scm")
 (load "commands.scm")
 (load "keys.scm")
 (load "tokens.scm")
@@ -7,5 +8,6 @@
 (load "window.scm")
 (load "tab-bar.scm")
 (load "find-bar.scm")
+(load "settings-part.scm")
 (load "agent-list.scm")
 (load "examples.scm")

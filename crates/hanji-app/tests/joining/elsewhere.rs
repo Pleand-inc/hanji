@@ -30,6 +30,7 @@ mod presses_in_the_told_panel;
 mod relay_of_a_test;
 mod renewing;
 mod same_numbers;
+mod settings;
 mod tampered_frames;
 mod tampering;
 mod trust_of_a_test;

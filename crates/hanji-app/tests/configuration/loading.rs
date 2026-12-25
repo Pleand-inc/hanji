@@ -10,8 +10,8 @@ use hanji_app::configuration::tree::Trees;
 use hanji_lisp::{Content, Kind};
 
 use crate::world::{
-    DEFAULT, World, failure_of, fault_of, key, language, part_with, read, tab, three_tabs, tree_of,
-    view_of, works,
+    DEFAULT, World, failure_of, fault_of, key, language, part_with, read, read_of_the_user, tab,
+    three_tabs, tree_of, view_of, works,
 };
 
 const BROKEN: &str = "(define-command 'review";
@@ -175,6 +175,61 @@ fn a_file_that_cannot_be_read_is_named() {
         "{:?}",
         world.notices()
     );
+}
+
+#[test]
+fn the_file_of_the_settings_works_without_a_first_file() {
+    let user = read_of_the_user(&[("settings.scm", "(set-options! :font-size 16)")]);
+
+    let world = starting_with(user, None);
+
+    assert_eq!(origins(&world), [Origin::User]);
+    let options = &world.runtime.layers().options;
+    assert_eq!(options.font_size, Some(16.0));
+    assert_eq!(options.new_tab_folder.as_deref(), Some("~/"));
+}
+
+#[test]
+fn the_file_of_the_settings_is_read_after_the_first_file() {
+    let user = read_of_the_user(&[
+        ("init.scm", &format!("{REVIEW} (define text-size 16)")),
+        ("settings.scm", "(set-options! :font-size text-size)"),
+    ]);
+
+    let world = starting_with(user, None);
+
+    assert_eq!(world.runtime.layers().options.font_size, Some(16.0));
+    assert!(world.runtime.binds(&key("cmd+r")));
+}
+
+#[test]
+fn a_file_of_the_settings_that_the_first_file_loads_is_evaluated_once() {
+    let user = read_of_the_user(&[
+        ("init.scm", "(load \"settings.scm\")"),
+        (
+            "settings.scm",
+            "(set-options! :font-size 16) (log-message \"evaluated\")",
+        ),
+    ]);
+
+    let world = starting_with(user, None);
+
+    assert_eq!(world.runtime.layers().options.font_size, Some(16.0));
+    assert_eq!(world.count_in_the_log("evaluated"), 1);
+}
+
+#[test]
+fn an_error_in_the_file_of_the_settings_is_told_with_its_line() {
+    let user = read_of_the_user(&[
+        ("init.scm", REVIEW),
+        ("settings.scm", "\n(set-options! :font-sise 16)"),
+    ]);
+
+    let world = starting_with(user, None);
+
+    assert_eq!(origins(&world), [Origin::Default]);
+    let notice = world.notices().remove(0);
+    assert!(notice.contains("settings.scm:2:"), "{notice}");
 }
 
 #[test]

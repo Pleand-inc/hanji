@@ -23,6 +23,12 @@ pub(super) struct Opened {
     what: WhatIsOpen,
 }
 
+#[derive(Clone, PartialEq, Debug)]
+pub(super) struct WaitsForTheFonts {
+    command: Command,
+    came_from: CameFrom,
+}
+
 fn line_of(entry: &MenuEntry) -> LineToChoose {
     match entry {
         MenuEntry::Item { text, .. } => LineToChoose::Item(text.clone()),
@@ -47,7 +53,7 @@ impl Session {
         }
         let at_the_pointer = match came_from {
             CameFrom::AClick => self.pointing.point,
-            CameFrom::Elsewhere => None,
+            CameFrom::TheMenuBar | CameFrom::Elsewhere => None,
         };
         let corner_of = |area: Area| Point {
             x: area.x,
@@ -63,6 +69,23 @@ impl Session {
             point,
             lines,
         });
+    }
+
+    pub(super) fn ask_for_the_fonts(&mut self, command: Command, came_from: CameFrom) {
+        self.close_what_is_open();
+        self.waits_for_the_fonts = Some(WaitsForTheFonts { command, came_from });
+        self.orders.push(Order::AskForTheFontsOfOneWidth);
+    }
+
+    pub(super) fn open_the_menu_of_the_fonts(&mut self, families: Vec<String>) {
+        let Some(WaitsForTheFonts { command, came_from }) = self.waits_for_the_fonts.take() else {
+            return;
+        };
+        let entries = families.into_iter().map(|family| MenuEntry::Item {
+            text: family.clone(),
+            order: command.clone().with(Data::Text(family)),
+        });
+        self.open_a_menu(entries.collect(), came_from);
     }
 
     pub(super) fn open_the_folder_panel(&mut self, text: String, command: Command) {
@@ -85,6 +108,7 @@ impl Session {
     }
 
     pub(super) fn close_what_is_open(&mut self) {
+        self.waits_for_the_fonts = None;
         if let Some(Opened { number, .. }) = self.opened.take() {
             self.orders.push(Order::CloseWhatIsOpen { number });
         }

@@ -20,6 +20,11 @@ pub fn all() -> Vec<Offer> {
     [loading::offers(), building::offers(), running::offers()].concat()
 }
 
+#[must_use]
+pub fn names_of_the_options() -> [&'static str; 14] {
+    loading::properties_of_the_options().map(|(name, _)| name)
+}
+
 struct Texts {
     gives: &'static str,
     sentence: &'static str,

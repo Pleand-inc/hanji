@@ -29,6 +29,13 @@ fn number_of(which: TerminalOfATab) -> u32 {
     }
 }
 
+fn stands_over_the_window(part: PartName) -> bool {
+    match part {
+        PartName::FindBar | PartName::Settings => true,
+        PartName::Window | PartName::TabBar | PartName::AgentList => false,
+    }
+}
+
 #[must_use]
 pub(super) fn composition_of(text: &str) -> Composition {
     let mut composition = Composition::default();
@@ -116,7 +123,10 @@ impl Session {
         self.app.a_question_or_field_takes_the_keys = self.has_a_question()
             || self.field.is_some()
             || self.find_bar.is_some()
+            || self.are_the_settings_open
             || self.elsewhere.has_an_open_panel();
+        let the_settings_cover_the_terminals = self.the_settings_cover_the_terminals();
+        self.app.the_settings_cover_the_terminals = the_settings_cover_the_terminals;
         let runtime = &self.configuration.runtime;
         self.elsewhere.waits_for_the_trees &= runtime.draws() || runtime.wants_a_frame();
         self.app.holds_its_picture = self.elsewhere.waits_for_the_trees
@@ -136,13 +146,13 @@ impl Session {
             plan.shapes_with_a_field((&placed, field.as_ref()), look)
         };
         let panels = if self.has_a_configuration {
-            let mut panels = shapes_in(|part| part != PartName::FindBar);
+            let mut panels = shapes_in(|part| !stands_over_the_window(part));
             panels.extend(self.line_of_the_drag(color));
             panels
         } else {
             Vec::new()
         };
-        let find_bar = shapes_in(|part| part == PartName::FindBar);
+        let over_the_window = shapes_in(stands_over_the_window);
         let read = plan.read_aloud(layout, (FIRST_NUMBER_OF_OTHER_ELEMENTS, self.shown));
         let question = self.placed_question();
         let panel = self.placed_panel();
@@ -151,7 +161,7 @@ impl Session {
         } else {
             self.placed_blocks_of_the_terminals()
         };
-        let above_the_terminals: Vec<Shape> = find_bar
+        let above_the_terminals: Vec<Shape> = over_the_window
             .into_iter()
             .chain(blocks.iter().flat_map(|block| block.shapes(&colors)))
             .chain(panel.iter().flat_map(|panel| panel.shapes(&colors)))
@@ -167,6 +177,7 @@ impl Session {
         let terminals = self
             .terminals_in_the_window()
             .into_iter()
+            .filter(|_| !the_settings_cover_the_terminals)
             .map(|shown| self.terminal_to_draw(shown))
             .collect();
         let of_the_menus = read

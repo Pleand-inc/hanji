@@ -4,12 +4,11 @@ use hanji_lisp::{Call, Data, Evaluation, Failure, Kind, Purpose, Reply, Span, Tu
 
 use crate::configuration::complaint::{Complaint, found};
 use crate::configuration::definitions::Defined;
-use crate::configuration::drawing::Fault;
+use crate::configuration::drawing::{Beside, Fault};
 use crate::configuration::layers::Layers;
 use crate::configuration::loading::{Said, text_said_in};
 use crate::configuration::names::{LayerName, PartName};
 use crate::configuration::offers::NODE;
-use crate::configuration::search::Search;
 use crate::configuration::sheet::Sheet;
 use crate::configuration::tree::{PlaceName, Tree};
 use crate::configuration::view::{View, word, word_of_an_appearance};
@@ -48,12 +47,14 @@ impl Building {
     pub fn of(
         named: (PartName, LayerName),
         layers: &Layers,
-        (view, search): (&View, &Search),
+        (view, beside): (&View, &Beside),
     ) -> Option<Self> {
-        let arguments = match named.0 {
-            PartName::FindBar => vec![view.data(), search.data()],
-            PartName::Window | PartName::TabBar | PartName::AgentList => vec![view.data()],
+        let of_the_part = match named.0 {
+            PartName::FindBar => Some(beside.search.clone().unwrap_or_default().data()),
+            PartName::Settings => Some(beside.settings.unwrap_or_default().data(layers)),
+            PartName::Window | PartName::TabBar | PartName::AgentList => None,
         };
+        let arguments = [view.data()].into_iter().chain(of_the_part).collect();
         Self::of_a_part(named, layers, (arguments, view.is_the_drawer_open()))
     }
 
@@ -199,7 +200,8 @@ impl Building {
         match &self.built {
             Built::Part(PartName::Window) => self.check_the_places(&tree)?,
             Built::Part(PartName::FindBar) => check_the_find_field(&tree)?,
-            Built::Part(PartName::TabBar | PartName::AgentList) | Built::Example(_) => {}
+            Built::Part(PartName::TabBar | PartName::AgentList | PartName::Settings)
+            | Built::Example(_) => {}
         }
         Ok(tree)
     }

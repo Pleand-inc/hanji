@@ -5,18 +5,23 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process;
+use std::thread;
 use std::time::Instant;
 
 use hanji_app::configuration::definitions::Order;
+use hanji_app::configuration::drawing::Drawing;
 use hanji_app::configuration::keys::Combination;
 use hanji_app::configuration::layers::{Layer, Layers};
+use hanji_app::configuration::loaded::layers_of;
 use hanji_app::configuration::loading::{ReadFiles, list_of};
 use hanji_app::configuration::names::PartName;
 use hanji_app::configuration::offers;
 use hanji_app::configuration::options::{OptionKey, Options, StartAgents, TerminalColors};
 use hanji_app::configuration::runtime::{Runtime, Start};
+use hanji_app::configuration::settings::{OptionsAreSet, Settings};
 use hanji_app::configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
 use hanji_app::configuration::tools::Tool;
+use hanji_app::configuration::tree::Trees;
 use hanji_app::configuration::view::{Condition, View, ViewedTab};
 use hanji_app::drawing::colors::Appearances;
 use hanji_app::drawing::screen::CursorShape;
@@ -166,9 +171,34 @@ struct Written {
     folder: PathBuf,
 }
 
+fn trees_of_the_five_parts(user: Option<ReadFiles>) -> Trees {
+    let mut said = Vec::new();
+    let mut layers = layers_of(user, (&language(), &shipped()), &mut said).unwrap();
+    let mut drawing = Drawing::on_trial(view_with_two_tabs());
+    drawing.beside.settings = Some(Settings {
+        options_are_set: OptionsAreSet::InNoFile,
+        ..Settings::default()
+    });
+    while !drawing.advance((&mut layers, STEPS_AT_A_TIME), &mut said) {}
+    assert_eq!(drawing.faults, []);
+    drawing.trees
+}
+
 impl Written {
     fn by_the_tool() -> Self {
-        let folder = env::temp_dir().join(format!("hanji-default-{}", process::id()));
+        Self::into_a_folder(false)
+    }
+
+    fn into_a_folder(is_there: bool) -> Self {
+        let name = format!(
+            "hanji-default-{}-{:?}",
+            process::id(),
+            thread::current().id()
+        );
+        let folder = env::temp_dir().join(name);
+        if is_there {
+            fs::create_dir_all(&folder).unwrap();
+        }
         let arguments = [folder.to_str().unwrap().to_owned()];
         let output = Tool::WriteDefault.run(
             (&arguments, &mut "".as_bytes()),
@@ -349,5 +379,19 @@ fn the_files_of_write_default_give_what_the_app_has_without_them() {
         orders_of_the_keys(default, without.layers())
     );
     assert_eq!(user.definitions.options, default.definitions.options);
-    assert_eq!(with_them.trees(), without.trees());
+    let trees = trees_of_the_five_parts(Some(written.read()));
+    assert_eq!(trees, trees_of_the_five_parts(None));
+    for part in PartName::ALL {
+        assert!(trees.of(part).is_some(), "{part:?}");
+    }
+}
+
+#[test]
+fn write_default_fills_a_missing_and_an_empty_folder_without_a_file_of_the_settings() {
+    for makes_the_folder in [false, true] {
+        let written = Written::into_a_folder(makes_the_folder);
+
+        assert!(written.folder.join("init.scm").exists());
+        assert!(!written.folder.join("settings.scm").exists());
+    }
 }

@@ -171,6 +171,9 @@ impl Session {
         else {
             return Vec::new();
         };
+        if self.the_settings_cover_the_terminals() {
+            return Vec::new();
+        }
         if self.shown.is_none() {
             let place = self.app.place_of_the_terminals;
             let shown = place.filter(|_| self.computer.has_told_its_tabs());

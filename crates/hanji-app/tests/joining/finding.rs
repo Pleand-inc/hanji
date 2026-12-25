@@ -7,7 +7,7 @@ mod marks;
 mod matching;
 mod new_output;
 mod opening;
-mod searched;
+pub mod searched;
 mod stepping;
 mod view;
 mod written_by_the_user;

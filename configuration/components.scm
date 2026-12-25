@@ -155,3 +155,49 @@
 (define (button-of-setting name)
   (lambda (words command look)
     ((button-read-as (string-append name " " words)) words command look)))
+
+(define (accessible-name-of-choice name words is-chosen)
+  (string-join
+   (append (list name words) (if is-chosen (list "고름") '()))
+   ", "))
+
+(define (choice-of-setting name look)
+  (lambda (words is-chosen command)
+    (row
+     :width (get sizes :size-button)
+     :height (get sizes :size-control)
+     :padding (get sizes :spacing-control)
+     :radius (get sizes :radius-control)
+     :align :center
+     :background (background-of is-chosen look)
+     :hover-background (hover-background-of is-chosen look)
+     :label (accessible-name-of-choice name words is-chosen)
+     :on-click command
+     (text
+      :size (get sizes :text-small)
+      :weight (name-weight is-chosen)
+      :color (get look :color-text-primary)
+      words))))
+
+(define (row-of-setting name look)
+  (lambda (words controls)
+    (row
+     :height (get sizes :size-row)
+     :padding (get sizes :spacing-row)
+     :gap (get sizes :spacing-in-row)
+     :align :center
+     :border-bottom (get look :color-border-edge)
+     (column
+      :grow 1
+      :gap (get sizes :spacing-lines)
+      (text
+       :size (get sizes :text-name)
+       :color (get look :color-text-primary)
+       name)
+      (text
+       :size (get sizes :text-small)
+       :color (get look :color-text-quiet)
+       words))
+     (row
+      :gap (get sizes :spacing-control)
+      controls))))

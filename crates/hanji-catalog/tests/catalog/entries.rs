@@ -86,6 +86,7 @@ fn the_committed_lists_hold_the_service_the_screen_and_the_scenarios() {
                 "C-1 R-14",
             ),
             ("S-7 / Find a word / 글 찾기", "C-6 R-15"),
+            ("S-8 / Change a setting / 설정 바꾸기", "C-7 R-5"),
         ]
         .map(|(head, steps)| (head.into(), steps.into(), "P-1".into()))
     );
@@ -104,7 +105,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         .map(|rule| (told(&rule.head), rule.joins.items().join(" ")))
         .collect();
 
-    let wanted: [(&str, &[&str], &str); 7] = [
+    let wanted: [(&str, &[&str], &str); 10] = [
         (
             "P-1 / Window frame / 창",
             &[
@@ -128,6 +129,17 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         ),
         ("C-5 / Tab bar / 탭 줄", &["end: [C-3] [R-5]"], "R-4 R-5"),
         ("C-6 / Find bar / 찾기 줄", &[], "R-15"),
+        ("C-7 / Choice / 고르는 칸", &[], "R-5"),
+        (
+            "C-8 / Row of a setting / 설정의 줄",
+            &["control: [C-3 C-7] [R-5]"],
+            "R-5",
+        ),
+        (
+            "C-9 / Settings / 설정 화면",
+            &["head: [C-3] [R-5]", "rows: [C-8] [R-5]"],
+            "R-5",
+        ),
     ];
     let wanted = wanted.map(|(head, slots, takes)| {
         let slots = slots.iter().map(|slot| (*slot).to_owned()).collect();
@@ -138,7 +150,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         joining,
         [(
             "J-1 / Slot and meaning / 자리와 입력의 뜻".into(),
-            "P-1 C-1 C-4 C-5".into()
+            "P-1 C-1 C-4 C-5 C-8 C-9".into()
         )]
     );
 }
@@ -180,10 +192,12 @@ fn the_faces_and_the_joining_rule_say_what_the_requirement_asks() {
     ] {
         assert_a_text_says(&component("C-1").states, &words);
     }
-    assert_a_text_says(
-        &component("C-3").user_must_keep,
-        &["words", "have to fit its width"],
-    );
+    for number in ["C-3", "C-7"] {
+        assert_a_text_says(
+            &component(number).user_must_keep,
+            &["words", "have to fit its width"],
+        );
+    }
     assert_eq!(
         joining.text.value().unwrap().text.value().unwrap(),
         "A component goes into a slot only when the slot allows each meaning that the component \
@@ -197,16 +211,18 @@ fn the_frame_points_to_what_the_app_lays_over_it() {
     let frame = catalogue.patterns.first().unwrap();
     let behavior = &frame.behavior.value().unwrap().sentences;
 
-    let mut sentences = behavior.items().iter();
-    let of_the_bar = sentences.find(|sentence| {
-        let mut points = sentence.points.items().iter();
-        points.any(|point| point == "C-6")
-    });
-    let text = of_the_bar.unwrap().text.value().unwrap();
-    assert!(
-        text.contains("the app lays the find bar over the terminal"),
-        "{text}"
-    );
+    for (number, words) in [
+        ("C-6", "the app lays the find bar over the terminal"),
+        ("C-9", "the app lays them in the place of the terminals"),
+    ] {
+        let mut sentences = behavior.items().iter();
+        let of_the_component = sentences.find(|sentence| {
+            let mut points = sentence.points.items().iter();
+            points.any(|point| point == number)
+        });
+        let text = of_the_component.unwrap().text.value().unwrap();
+        assert!(text.contains(words), "{text}");
+    }
 }
 
 #[test]

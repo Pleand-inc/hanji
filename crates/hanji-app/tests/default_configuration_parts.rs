@@ -12,6 +12,7 @@ use hanji_app::configuration::names::{LayerName, PartName};
 use hanji_app::configuration::offers;
 use hanji_app::configuration::runtime::{Runtime, Start};
 use hanji_app::configuration::search::Search;
+use hanji_app::configuration::settings::Settings;
 use hanji_app::configuration::sheet::Sheet;
 use hanji_app::configuration::shipped::{ClaudeCommands, Shipped};
 use hanji_app::configuration::tree::{Length, Node, NodeKind, PlaceName, TextOfANode, Tree};
@@ -322,6 +323,7 @@ fn spent_on(part: PartName, view: &View) -> (Spent, Tree) {
     let arguments = match part {
         PartName::Window | PartName::TabBar | PartName::AgentList => vec![view.data()],
         PartName::FindBar => vec![view.data(), Search::default().data()],
+        PartName::Settings => vec![view.data(), Settings::default().data(&layers)],
     };
     let mut evaluation = Evaluation::of(function, Purpose::Building, arguments);
     let mut sheet = Sheet::for_the_part(part);

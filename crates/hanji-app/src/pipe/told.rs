@@ -220,6 +220,7 @@ pub enum Told {
     WhatMacosAllows(Allowed),
     TheNotificationWasClicked(u32),
     TheNotificationWasGiven(Answer),
+    TheFontsOfOneWidth(Vec<String>),
 }
 
 impl Told {
@@ -263,6 +264,7 @@ impl Told {
             21 => Self::WhatMacosAllows(allowed(rest)?),
             22 => Self::TheNotificationWasClicked(number_of_4_bytes(rest)?),
             23 => Self::TheNotificationWasGiven(answer(rest)?),
+            24 => Self::TheFontsOfOneWidth(texts(rest)?),
             other => return Err(Fault::UnknownKind(other)),
         };
         if rest.is_empty() {

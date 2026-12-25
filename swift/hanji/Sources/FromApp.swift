@@ -162,6 +162,8 @@ enum FromApp {
   case giveNotification(NotificationToGive)
   case takeAwayNotification(UInt32)
   case markIcon(UInt32)
+  case askForFontsOfOneWidth
+  case openAsPlainText(String)
 
   init(_ message: Message) throws(Malformed) {
     var reader = Reader(message.body)
@@ -187,6 +189,8 @@ enum FromApp {
     case 19: self = .giveNotification(try NotificationToGive(from: &reader))
     case 20: self = .takeAwayNotification(try reader.number(UInt32.self))
     case 21: self = .markIcon(try reader.number(UInt32.self))
+    case 22: self = .askForFontsOfOneWidth
+    case 23: self = .openAsPlainText(try reader.text())
     default: throw .kind(message.kind)
     }
     try reader.end()

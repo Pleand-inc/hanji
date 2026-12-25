@@ -7,6 +7,7 @@ use crate::configuration::layers::Layers;
 use crate::configuration::loading::Said;
 use crate::configuration::names::{LayerName, PartName};
 use crate::configuration::search::Search;
+use crate::configuration::settings::Settings;
 use crate::configuration::tree::{Tree, Trees};
 use crate::configuration::view::View;
 
@@ -30,10 +31,16 @@ pub struct Fault {
     pub failure: Failure,
 }
 
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Beside {
+    pub search: Option<Search>,
+    pub settings: Option<Settings>,
+}
+
 #[derive(Debug)]
 pub struct Drawing {
     pub view: View,
-    pub search: Option<Search>,
+    pub beside: Beside,
     pub trees: Trees,
     pub broken: Broken,
     pub faults: Vec<Fault>,
@@ -45,17 +52,21 @@ pub struct Drawing {
 impl Drawing {
     #[must_use]
     pub fn on_trial(view: View) -> Self {
+        let beside = Beside {
+            search: Some(Search::default()),
+            settings: Some(Settings::default()),
+        };
         Self {
             is_a_trial: true,
-            ..Self::for_a_frame((view, Some(Search::default())), Broken::default())
+            ..Self::for_a_frame((view, beside), Broken::default())
         }
     }
 
     #[must_use]
-    pub fn for_a_frame((view, search): (View, Option<Search>), broken: Broken) -> Self {
+    pub fn for_a_frame((view, beside): (View, Beside), broken: Broken) -> Self {
         Self {
             view,
-            search,
+            beside,
             trees: Trees::default(),
             broken,
             faults: Vec::new(),
@@ -100,17 +111,17 @@ impl Drawing {
             PartName::Window | PartName::TabBar | PartName::AgentList => {
                 self.is_a_trial || self.trees.is_shown(part)
             }
-            PartName::FindBar => self.search.is_some(),
+            PartName::FindBar => self.beside.search.is_some(),
+            PartName::Settings => self.beside.settings.is_some(),
         }
     }
 
     fn next(&mut self, layers: &Layers) -> Option<(PartName, Building)> {
-        let empty = Search::default();
         while let Some(part) = self.left.pop_front() {
             if !self.builds(part) {
                 continue;
             }
-            let shown = (&self.view, self.search.as_ref().unwrap_or(&empty));
+            let shown = (&self.view, &self.beside);
             let building = self
                 .broken
                 .layer_for(part, layers)

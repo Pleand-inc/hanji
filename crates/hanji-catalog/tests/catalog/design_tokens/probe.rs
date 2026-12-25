@@ -17,8 +17,11 @@ use crate::world::{shipped, shipped_with};
 
 const LAST_SIZE: &str = ":radius-control 6";
 const CLICK_OF_THE_BUTTON: &str = ":on-click (list command)";
-const HEIGHT_OF_THE_BUTTON: &str = ":height (get sizes :size-control)";
-const PADDING_OF_THE_BUTTON: &str = ":padding (get sizes :spacing-control)";
+const SIZES_OF_THE_BUTTON: &str = "(lambda (words command look)
+    (row
+     :width (get sizes :size-button)
+     :height (get sizes :size-control)
+     :padding (get sizes :spacing-control)";
 const RADIUS_OF_THE_BUTTON: &str = ":radius (get sizes :radius-control)\n     :align :center\n     \
                                     :hover-background (get look :color-background-hover)";
 const TEXT_OF_THE_BUTTON: &str =
@@ -139,8 +142,8 @@ fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
             ("color-border-edge", Property::Background),
         ),
         (
-            PADDING_OF_THE_BUTTON,
-            ":padding (get sizes :text-small)".to_owned(),
+            SIZES_OF_THE_BUTTON,
+            SIZES_OF_THE_BUTTON.replace("spacing-control", "text-small"),
             ("text-small", Property::Padding),
         ),
         (
@@ -149,8 +152,8 @@ fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
             ("size-mark", Property::Size),
         ),
         (
-            ":width (get sizes :size-button)",
-            ":width (get sizes :spacing-row)".to_owned(),
+            SIZES_OF_THE_BUTTON,
+            SIZES_OF_THE_BUTTON.replace("size-button", "spacing-row"),
             ("spacing-row", Property::Width),
         ),
         (
@@ -164,8 +167,8 @@ fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
             ("spacing-control", Property::Radius),
         ),
         (
-            HEIGHT_OF_THE_BUTTON,
-            ":height (get sizes :radius-control)".to_owned(),
+            SIZES_OF_THE_BUTTON,
+            SIZES_OF_THE_BUTTON.replace("size-control", "radius-control"),
             ("radius-control", Property::Height),
         ),
         (
@@ -208,28 +211,35 @@ fn each_side_with_a_border_is_a_property_of_its_own() {
 }
 
 #[test]
-fn a_token_used_for_another_kind_in_the_dark_appearance_alone_is_named() {
-    let in_the_dark = ":background (if (eq? look dark-colors)
+fn a_token_used_for_another_kind_in_one_appearance_alone_is_named() {
+    for (colors, in_the_appearance) in [
+        ("dark-colors", Appearance::Dark),
+        ("light-colors", Appearance::Light),
+    ] {
+        let in_one = format!(
+            ":background (if (eq? look {colors})
                       (get look :color-text-quiet)
-                      (background-of shown look))";
-    let shipped = shipped_with(("components.scm", BACKGROUND_OF_THE_ROW), in_the_dark);
-
-    let faults = faults_of_the_token(&shipped, "color-text-quiet");
-
-    assert_ne!(faults, []);
-    for fault in &faults {
-        let TokenFault::ChangesAnotherKind {
-            appearance,
-            property,
-            ..
-        } = fault
-        else {
-            panic!("{fault}");
-        };
-        assert_eq!(
-            (*appearance, *property),
-            (Appearance::Dark, Property::Background)
+                      (background-of shown look))"
         );
+        let shipped = shipped_with(("components.scm", BACKGROUND_OF_THE_ROW), &in_one);
+
+        let faults = faults_of_the_token(&shipped, "color-text-quiet");
+
+        assert_ne!(faults, [], "{colors}");
+        for fault in &faults {
+            let TokenFault::ChangesAnotherKind {
+                appearance,
+                property,
+                ..
+            } = fault
+            else {
+                panic!("{fault}");
+            };
+            assert_eq!(
+                (*appearance, *property),
+                (in_the_appearance, Property::Background)
+            );
+        }
     }
 }
 
@@ -261,13 +271,28 @@ fn is_a_row_of_the_list(node: &Node) -> bool {
     node.on_double_click.is_some()
 }
 
+fn is_a_row_of_a_setting(node: &Node) -> bool {
+    node.style.borders.bottom.is_some()
+}
+
+fn column_of_the_lines(node: &Node) -> Option<usize> {
+    if is_a_row_of_the_list(node) {
+        node.children.last().copied()
+    } else if is_a_row_of_a_setting(node) {
+        node.children.first().copied()
+    } else {
+        None
+    }
+}
+
 #[test]
 fn a_padding_changes_the_rows_and_no_other_property() {
     let changes = changes_with("spacing-row", "9");
 
     let mut properties = changes.iter().map(|change| change.property);
     assert!(properties.all(|property| property == Property::Padding));
-    assert_eq!(places_of(&changes), places_where(is_a_row_of_the_list));
+    let rows = places_where(|node| is_a_row_of_the_list(node) || is_a_row_of_a_setting(node));
+    assert_eq!(places_of(&changes), rows);
 }
 
 #[test]
@@ -278,7 +303,7 @@ fn the_space_between_the_lines_changes_the_gap_in_each_row_and_no_other_property
     assert!(properties.all(|property| property == Property::Gap));
     let below_the_rows = places_where_in_a_tree(|(tree, number)| {
         let mut nodes = tree.nodes().iter();
-        nodes.any(|node| is_a_row_of_the_list(node) && node.children.last() == Some(&number))
+        nodes.any(|node| column_of_the_lines(node) == Some(number))
     });
     assert_eq!(places_of(&changes), below_the_rows);
 }

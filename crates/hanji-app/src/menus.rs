@@ -9,6 +9,9 @@ const NAME_OF_THE_MENU_FOR_THE_WINDOW: &str = "윈도우";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MenuItem {
+    OpenTheSettings,
+    OpenTheFileOfTheConfiguration,
+    AskAnAgentForTheSettings,
     UseTheDefaultConfiguration,
     ChooseTheComputer,
     Quit,
@@ -23,7 +26,10 @@ pub enum MenuItem {
     CloseTheWindow,
 }
 
-const ALL: [MenuItem; 12] = [
+const ALL: [MenuItem; 15] = [
+    MenuItem::OpenTheSettings,
+    MenuItem::OpenTheFileOfTheConfiguration,
+    MenuItem::AskAnAgentForTheSettings,
     MenuItem::UseTheDefaultConfiguration,
     MenuItem::ChooseTheComputer,
     MenuItem::Quit,
@@ -54,6 +60,9 @@ impl MenuItem {
             Self::MinimiseTheWindow => 10,
             Self::CloseTheWindow => 11,
             Self::Find => 12,
+            Self::OpenTheSettings => 13,
+            Self::OpenTheFileOfTheConfiguration => 14,
+            Self::AskAnAgentForTheSettings => 15,
         }
     }
 
@@ -64,6 +73,9 @@ impl MenuItem {
 
     fn title(self) -> &'static str {
         match self {
+            Self::OpenTheSettings => "설정…",
+            Self::OpenTheFileOfTheConfiguration => "설정 파일 열기",
+            Self::AskAnAgentForTheSettings => "에이전트에게 설정 맡기기",
             Self::UseTheDefaultConfiguration => "기본 설정 사용",
             Self::ChooseTheComputer => "컴퓨터 선택",
             Self::Quit => "종료",
@@ -81,10 +93,13 @@ impl MenuItem {
 
     fn written_key(self) -> Option<&'static str> {
         match self {
-            Self::UseTheDefaultConfiguration
+            Self::OpenTheFileOfTheConfiguration
+            | Self::AskAnAgentForTheSettings
+            | Self::UseTheDefaultConfiguration
             | Self::ChooseTheComputer
             | Self::Quit
             | Self::CloseTheWindow => None,
+            Self::OpenTheSettings => Some("cmd+,"),
             Self::Copy => Some("cmd+c"),
             Self::Paste => Some("cmd+v"),
             Self::Find => Some("cmd+f"),
@@ -146,6 +161,10 @@ pub fn menus(is_the_default_chosen: bool, is_bound: impl Fn(Combination) -> bool
         menu(
             NAME_OF_THE_APP,
             vec![
+                entry(MenuItem::OpenTheSettings),
+                entry(MenuItem::OpenTheFileOfTheConfiguration),
+                entry(MenuItem::AskAnAgentForTheSettings),
+                MenuLine::Separator,
                 entry(MenuItem::UseTheDefaultConfiguration),
                 entry(MenuItem::ChooseTheComputer),
                 MenuLine::Separator,

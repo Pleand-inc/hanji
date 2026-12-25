@@ -254,12 +254,20 @@ impl Session {
             return Taker::FindBar;
         }
         if let Some(order) = self.configuration.runtime.order_of(key) {
-            self.configuration.runtime.run(order);
+            if !self.closes_the_settings_by(&order) {
+                self.configuration.runtime.run(order);
+            }
             return Taker::Nobody;
         }
         if key.modifiers.hold(Modifier::Command) {
             if let Some(item) = MenuItem::at(key) {
                 self.choose(item);
+            }
+            return Taker::Nobody;
+        }
+        if self.are_the_settings_open {
+            if is_a_plain_escape(key) {
+                self.close_the_settings();
             }
             return Taker::Nobody;
         }
@@ -353,6 +361,7 @@ impl Session {
             || self.opened.is_some()
             || self.field.is_some()
             || self.find_bar.is_some()
+            || self.are_the_settings_open
             || self.elsewhere.has_an_open_panel();
         let taker = self
             .focused_terminal()
@@ -376,6 +385,8 @@ impl Session {
             Taker::Field
         } else if self.find_bar.is_some() {
             Taker::FindBar
+        } else if self.are_the_settings_open {
+            Taker::Nobody
         } else {
             self.focused_terminal()
                 .map_or(Taker::Nobody, Taker::Terminal)

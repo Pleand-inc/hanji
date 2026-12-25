@@ -23,7 +23,17 @@ fn each_committed_slot_allows_what_its_components_take() {
 
     assert_eq!(
         held,
-        ["list C-4", "mark C-2", "rows C-1", "foot C-3", "end C-3"]
+        [
+            "list C-4",
+            "mark C-2",
+            "rows C-1",
+            "foot C-3",
+            "end C-3",
+            "control C-3",
+            "control C-7",
+            "head C-3",
+            "rows C-8",
+        ]
     );
 }
 

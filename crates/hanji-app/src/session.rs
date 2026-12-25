@@ -10,6 +10,7 @@ mod other_computers;
 mod picturing;
 mod pointing;
 mod reporting;
+mod settings;
 mod showing;
 mod typing;
 
@@ -39,7 +40,7 @@ use crate::pipe::waiting::Interest;
 use crate::selecting::Selected;
 use crate::session::finding::FindBar;
 use crate::session::laying_out::LaidOut;
-use crate::session::opened::Opened;
+use crate::session::opened::{Opened, WaitsForTheFonts};
 use crate::session::other_computers::OtherComputers;
 use crate::session::pointing::Pointing;
 use crate::session::reporting::Reported;
@@ -86,7 +87,9 @@ pub struct Session {
     pointing: Pointing,
     field: Option<NameField>,
     find_bar: Option<FindBar>,
+    are_the_settings_open: bool,
     opened: Option<Opened>,
+    waits_for_the_fonts: Option<WaitsForTheFonts>,
     selection: Option<Selected>,
     copying: Option<Copying>,
     reported: Reported,
@@ -128,7 +131,9 @@ impl Session {
             pointing: Pointing::default(),
             field: None,
             find_bar: None,
+            are_the_settings_open: false,
             opened: None,
+            waits_for_the_fonts: None,
             selection: None,
             copying: None,
             reported: Reported::default(),
@@ -182,11 +187,11 @@ impl Session {
             }
         }
         match told {
-            Told::Window(_) => {
-                if took_input && !self.app.takes_input() {
-                    self.release_every_key();
-                }
-            }
+            Told::Window(_) => match (took_input, self.app.takes_input()) {
+                (true, false) => self.release_every_key(),
+                (false, true) => self.ask_what_macos_allows_for_the_settings(),
+                (true, true) | (false, false) => {}
+            },
             Told::Key(key) => self.take_a_key(&key),
             Told::ModifierKey(key) => self.take_a_modifier_key(key),
             Told::Text(text) => self.take_a_text(&text),
@@ -223,6 +228,7 @@ impl Session {
             }
             Told::AskedForTheMenuOf(number) => self.open_the_menu_of(number),
             Told::WhatMacosAllows(allowed) => self.attention.take_what_macos_allows(allowed),
+            Told::TheFontsOfOneWidth(families) => self.open_the_menu_of_the_fonts(families),
             Told::TheNotificationWasClicked(number) => self.go_to_the_tab_that_called(number),
             Told::TheNotificationWasGiven(Answer { is_done: false, .. }) => {
                 eprintln!("hanji-app: macOS did not take a notification");
@@ -280,6 +286,8 @@ impl Session {
         }
         let search = self.search();
         self.configuration.runtime.set_the_search(search);
+        let notifications = self.notifications_for_the_settings();
+        self.configuration.runtime.set_the_settings(notifications);
     }
 
     #[must_use]

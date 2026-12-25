@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 private let firstSize = NSSize(width: 1200, height: 800)
 private let leastSize = NSSize(width: 480, height: 320)
@@ -275,7 +276,17 @@ extension Desk {
     case .giveNotification(let notification): notifier?.give(notification)
     case .takeAwayNotification(let number): notifier?.takeAway(number)
     case .markIcon(let count): markTheIcon(count)
+    case .askForFontsOfOneWidth: talk.tell(.fontsOfOneWidth(familiesOfOneWidth()))
+    case .openAsPlainText(let path): openAsPlainText(URL(filePath: path))
     }
+  }
+
+  private func openAsPlainText(_ file: URL) {
+    guard let app = NSWorkspace.shared.urlForApplication(toOpen: .plainText) else {
+      return
+    }
+    NSWorkspace.shared.open(
+      [file], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
   }
 
   private func show(_ picture: Picture) {

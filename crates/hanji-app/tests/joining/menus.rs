@@ -52,6 +52,9 @@ fn the_menus_hold_what_the_app_does_itself() {
     assert_eq!(names, ["hanji", "편집", "보기", "윈도우"]);
     let titles: Vec<String> = entries(&world).into_iter().map(|held| held.title).collect();
     for title in [
+        "설정…",
+        "설정 파일 열기",
+        "에이전트에게 설정 맡기기",
         "종료",
         "복사",
         "붙여넣기",
@@ -108,9 +111,26 @@ fn the_menu_for_editing_holds_the_item_for_finding() {
 }
 
 #[test]
-fn the_items_for_finding_and_for_the_size_leave_their_keys_to_the_bindings() {
+fn the_menu_of_the_app_holds_the_items_for_the_settings() {
+    let world = World::of(tabs(1));
+    let of_the_app = menus(&world).iter().find(|menu| menu.title == "hanji");
+    let with_command = Modifiers::of(&[Modifier::Command]);
+    for (title, key, modifiers) in [
+        ("설정…", ",", with_command),
+        ("설정 파일 열기", "", Modifiers::default()),
+        ("에이전트에게 설정 맡기기", "", Modifiers::default()),
+    ] {
+        let held = entry(&world, title);
+        assert_eq!((held.key.as_str(), held.modifiers), (key, modifiers));
+        assert!(of_the_app.unwrap().lines.contains(&MenuLine::Entry(held)));
+    }
+}
+
+#[test]
+fn the_items_for_the_settings_finding_and_the_size_leave_their_keys_to_the_bindings() {
     let with_command = Modifiers::of(&[Modifier::Command]);
     let of_the_items = [
+        ("설정…", ","),
         ("찾기", "f"),
         ("글자 크게", "="),
         ("글자 작게", "-"),
@@ -130,6 +150,7 @@ fn the_items_for_finding_and_for_the_size_leave_their_keys_to_the_bindings() {
         assert_eq!(shown_taken, (String::new(), Modifiers::default()));
         assert_eq!(taken.shown_tab(), Some(2), "{title}");
         assert_eq!(field(&taken), None);
+        assert!(!taken.session.app.the_settings_cover_the_terminals);
         assert!((taken.session.app.fonts.size() - size).abs() < f32::EPSILON);
     }
 }
