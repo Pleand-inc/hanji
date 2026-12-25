@@ -83,7 +83,8 @@ fn a_window_example_shows_the_rows_of_its_tabs_in_the_default_list() {
     );
     assert_eq!(document.ruled("body", "background"), "#ffffff");
     let texts = document.texts();
-    assert_eq!(texts, ["로그인", "fix-login", "◆", "결제", "정산", "새 탭"]);
+    let of_the_rows = ["로그인", "fix-login", "◆", "결제", "정산"];
+    assert_eq!(texts, [&of_the_rows[..], &["새 탭", "열기"]].concat());
     let bold = document.styled("font-weight", "700").into_iter();
     let bold: Vec<&str> = bold.map(|element| element.text.as_str()).collect();
     assert_eq!(bold, ["로그인"]);

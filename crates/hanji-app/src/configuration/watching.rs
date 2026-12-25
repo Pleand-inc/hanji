@@ -12,7 +12,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher, recommended_watcher};
 
 use crate::configuration::folder::Folder;
-use crate::configuration::loading::FIRST_FILE;
+use crate::configuration::loading::{FILE_OF_THE_SETTINGS, FIRST_FILE};
 use crate::configuration::quiet::Quiet;
 
 const MOST_LINKS_IN_A_ROW: usize = 32;
@@ -150,10 +150,11 @@ impl Watching {
         (folder, asked): (&Folder, &[String]),
         (read_at, now): (SystemTime, Instant),
     ) -> Vec<NotWatched> {
-        let first = FIRST_FILE.to_owned();
+        let always = [FIRST_FILE, FILE_OF_THE_SETTINGS];
         let files = asked
             .iter()
-            .chain([&first])
+            .map(String::as_str)
+            .chain(always)
             .map(|file| folder.path_of(file));
         self.paths = files
             .chain([folder.root.clone()])

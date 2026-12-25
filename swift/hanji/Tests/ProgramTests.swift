@@ -61,6 +61,11 @@ private struct Installed {
   func leave(_ started: Started) throws(TestFailure) {
     started.process.terminate()
     started.process.waitUntilExit()
+    if stage.holds(stage.parent), !stage.holds(stage.leaves) {
+      try expect(
+        waitUntil(secondsForAnEnd) { stage.holds(stage.ended) },
+        "hanji-app ends before its folder is removed")
+    }
     do {
       try FileManager.default.removeItem(at: folder)
     } catch {

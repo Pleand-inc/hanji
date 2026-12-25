@@ -49,7 +49,7 @@ fn has_a_long_text(data: &Data) -> bool {
     }
 }
 
-fn order_in(data: &Data) -> Result<Order, Complaint> {
+pub fn order_in(data: &Data) -> Result<Order, Complaint> {
     let wrong = || {
         Complaint::new(Kind::Type, "a click takes no such value")
             .expecting(AN_ORDER)
@@ -109,6 +109,7 @@ fn set_the_drawing(kind: &mut NodeKind, name: &str, argument: &Argument) -> Resu
             ":weight" => text.is_bold = is_the_word(data, ":bold"),
             ":font" => text.is_in_the_font_of_the_terminal = is_the_word(data, ":terminal"),
             ":name-of" => text.name_of = tab_in(data),
+            ":find-field" => text.is_the_find_field = truth_of_the_find_field(data)?,
             _ => {}
         },
         NodeKind::TurningSign { size, color } => match name {
@@ -126,6 +127,30 @@ fn tab_in(data: &Data) -> Option<TabNumber> {
         u64::try_from(*number).ok().map(TabNumber)
     } else {
         None
+    }
+}
+
+fn truth_of_the_find_field(data: &Data) -> Result<bool, Complaint> {
+    if let Data::Boolean(is_the_field) = data {
+        Ok(*is_the_field)
+    } else {
+        Err(
+            Complaint::new(Kind::Value, "`:find-field` takes no such value")
+                .expecting("#t or #f")
+                .finding(found(data)),
+        )
+    }
+}
+
+fn tab_moved_by(data: &Data) -> Result<Option<TabNumber>, Complaint> {
+    if let Data::Integer(_) = data {
+        Ok(tab_in(data))
+    } else {
+        Err(
+            Complaint::new(Kind::Value, "`:moves-tab` takes no such value")
+                .expecting("the `:id` of a tab, an integer")
+                .finding(found(data)),
+        )
     }
 }
 
@@ -180,6 +205,7 @@ impl Sheet {
                 is_bold: false,
                 is_in_the_font_of_the_terminal: false,
                 name_of: None,
+                is_the_find_field: false,
             }),
             "turning-sign" => NodeKind::TurningSign {
                 size: without_a_size,
@@ -191,7 +217,8 @@ impl Sheet {
         for (name, argument) in &call.properties {
             self.set(&mut node, (name, argument))?;
         }
-        for order in node.on_click.iter().chain(&node.on_double_click) {
+        let orders = node.on_click.iter().chain(&node.on_double_click);
+        for order in orders.chain(&node.on_secondary_click) {
             check_an_order(order)?;
         }
         if is_among_children(&node.kind) {
@@ -211,9 +238,12 @@ impl Sheet {
             })?;
         let elsewhere = match self.part {
             Some(PartName::Window) => return Ok(place),
-            Some(part @ (PartName::TabBar | PartName::AgentList)) => {
-                format!("the part `{}`", part.word())
-            }
+            Some(
+                part @ (PartName::TabBar
+                | PartName::AgentList
+                | PartName::FindBar
+                | PartName::Settings),
+            ) => format!("the part `{}`", part.word()),
             None => "the function of an example".to_owned(),
         };
         Err(Complaint::new(
@@ -264,6 +294,8 @@ impl Sheet {
             }
             ":on-click" => node.on_click = Some(order_in(data)?),
             ":on-double-click" => node.on_double_click = Some(order_in(data)?),
+            ":on-secondary-click" => node.on_secondary_click = Some(order_in(data)?),
+            ":moves-tab" => node.moves_tab = tab_moved_by(data)?,
             ":label" => {
                 if let Data::Text(label) = data {
                     node.label = Some(label.clone());

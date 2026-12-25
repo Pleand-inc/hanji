@@ -213,7 +213,29 @@
  :height 40
  (lambda (appearance)
    (let ((look (look-in appearance)))
-     (centred-on-panel (button-of "새 탭" 'new-tab look) look))))
+     (centred-on-panel
+      ((button-read-as "새 탭") "새 탭" 'new-tab look)
+      look))))
+
+(define-example
+ "단추/고르기"
+ :width 60
+ :height 40
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (centred-on-panel
+      ((button-read-as "새 탭의 폴더 고르기") "고르기" 'choose-new-tab-folder look)
+      look))))
+
+(define-example
+ "단추/닫기"
+ :width 60
+ :height 40
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (centred-on-panel
+      ((button-read-as "닫기") "닫기" 'close-settings look)
+      look))))
 
 (define-example
  "에이전트 목록/탭 여럿"
@@ -251,6 +273,165 @@
     (tab-bar-of
      (view-of three-tabs (id-of-second three-tabs) appearance))
     appearance)))
+
+(define-example
+ "찾기 줄/빈 칸"
+ :width 480
+ :height 32
+ (lambda (appearance)
+   (find-bar-of (view-of '() #f appearance) search-without-a-text)))
+
+(define-example
+ "찾기 줄/맞은 곳"
+ :width 480
+ :height 32
+ (lambda (appearance)
+   (find-bar-of (view-of '() #f appearance) search-with-matches)))
+
+(define-example
+ "찾기 줄/없음"
+ :width 480
+ :height 32
+ (lambda (appearance)
+   (find-bar-of (view-of '() #f appearance) search-without-a-match)))
+
+(define-example
+ "찾기 줄/너무 많음"
+ :width 480
+ :height 32
+ (lambda (appearance)
+   (find-bar-of
+    (view-of '() #f appearance)
+    search-with-too-many-matches)))
+
+(define-example
+ "고르는 칸/고른 것"
+ :width 60
+ :height 40
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (centred-on-panel
+      ((choice-of-setting "알림" look)
+       "켬"
+       #t
+       (list 'save-setting :notifications #t))
+      look))))
+
+(define-example
+ "고르는 칸/고르지 않은 것"
+ :width 60
+ :height 40
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (centred-on-panel
+      ((choice-of-setting "알림" look)
+       "끔"
+       #f
+       (list 'save-setting :notifications #f))
+      look))))
+
+(define-example
+ "설정의 줄/여럿 중 하나"
+ :width 464
+ :height 46
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (on-panel
+      ((row-of-setting "알림" look)
+       (second-line setting-of-notifications free-notifications)
+       (controls-of setting-of-notifications free-notifications look))
+      appearance))))
+
+(define-example
+ "설정의 줄/고르는 창"
+ :width 464
+ :height 46
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (on-panel
+      ((row-of-setting "새 탭의 폴더" look)
+       (second-line setting-of-folder free-folder)
+       (controls-of setting-of-folder free-folder look))
+      appearance))))
+
+(define-example
+ "설정의 줄/올리고 내림"
+ :width 464
+ :height 46
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (on-panel
+      ((row-of-setting "글자 크기" look)
+       (second-line setting-of-size free-size)
+       (controls-of setting-of-size free-size look))
+      appearance))))
+
+(define-example
+ "설정의 줄/파일이 정한 값"
+ :width 464
+ :height 46
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (on-panel
+      ((row-of-setting "글자 크기" look)
+       (second-line setting-of-size size-of-a-file)
+       (controls-of setting-of-size size-of-a-file look))
+      appearance))))
+
+(define-example
+ "설정의 줄/macOS가 막은 알림"
+ :width 464
+ :height 46
+ (lambda (appearance)
+   (let ((look (look-in appearance))
+         (option (put free-notifications :refused #t)))
+     (on-panel
+      ((row-of-setting "알림" look)
+       (second-line setting-of-notifications option)
+       (controls-of setting-of-notifications option look))
+      appearance))))
+
+(define-example
+ "설정의 줄/긴 값"
+ :width 464
+ :height 46
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (on-panel
+      ((row-of-setting "새 탭의 폴더" look)
+       (second-line setting-of-folder folder-with-a-long-name)
+       (controls-of setting-of-folder folder-with-a-long-name look))
+      appearance))))
+
+(define-example
+ "설정 화면/고를 수 있음"
+ :width 960
+ :height 800
+ (lambda (appearance)
+   (settings-of (view-of '() #f appearance) free-options)))
+
+(define-example
+ "설정 화면/파일이 정한 값"
+ :width 960
+ :height 800
+ (lambda (appearance)
+   (settings-of
+    (view-of '() #f appearance)
+    options-with-a-font-of-a-file)))
+
+(define-example
+ "설정 화면/기본 설정을 쓰는 중"
+ :width 960
+ :height 800
+ (lambda (appearance)
+   (settings-of (view-of '() #f appearance) options-of-the-default)))
+
+(define-example
+ "설정 화면/좁은 화면"
+ :width 240
+ :height 320
+ (lambda (appearance)
+   (settings-of (view-of '() #f appearance) free-options)))
 
 (define-window-example
  "창/탭 여럿"

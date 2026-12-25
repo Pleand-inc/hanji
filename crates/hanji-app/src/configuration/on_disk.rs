@@ -1,15 +1,17 @@
+use std::collections::VecDeque;
+use std::env;
 use std::mem;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime};
 
 use hanji_lisp::NotALanguage;
 
 use crate::configuration::copy::KeptCopy;
 use crate::configuration::folder::Folder;
-use crate::configuration::loading::ReadFiles;
+use crate::configuration::loading::{FIRST_FILE, ReadFiles};
 use crate::configuration::log::ConfigurationLog;
 use crate::configuration::offers;
-use crate::configuration::request::{Effect, Origin};
+use crate::configuration::request::{Effect, FolderRequest, NotKept, Origin};
 use crate::configuration::runtime::{Runtime, Start};
 use crate::configuration::shipped::Shipped;
 use crate::configuration::view::View;
@@ -18,6 +20,7 @@ use crate::configuration::watching::Watching;
 #[derive(Debug)]
 pub struct ConfigurationOnDisk {
     pub runtime: Runtime,
+    home: PathBuf,
     folder: Folder,
     copy: KeptCopy,
     log: ConfigurationLog,
@@ -53,6 +56,7 @@ impl ConfigurationOnDisk {
         };
         let mut started = Self {
             runtime: Runtime::of((language, shipped), view, start),
+            home: home.to_owned(),
             folder,
             copy,
             log: ConfigurationLog::in_the_home(home),
@@ -61,6 +65,11 @@ impl ConfigurationOnDisk {
         };
         started.follow(&asked, (read_at, now));
         Ok(started)
+    }
+
+    #[must_use]
+    pub fn home(&self) -> &Path {
+        &self.home
     }
 
     #[must_use]
@@ -109,14 +118,39 @@ impl ConfigurationOnDisk {
         watching.quiet.is_time_to_read(now)
     }
 
+    #[must_use]
+    pub fn path_of_the_first_file(&self) -> PathBuf {
+        self.folder.path_of(FIRST_FILE)
+    }
+
+    fn answer_of_the_folder(&mut self, request: &FolderRequest) -> Result<(), NotKept> {
+        match request {
+            FolderRequest::Keep { option, value } => self.folder.keep_an_option((option, value)),
+            FolderRequest::MakeReady(_) => env::current_exe()
+                .and_then(|program| self.folder.make_ready_for(&program))
+                .map_err(|cause| {
+                    self.failures.push(format!(
+                        "the folder of the configuration was not made ready: {cause}"
+                    ));
+                    NotKept::NotSaved(cause.kind())
+                }),
+        }
+    }
+
     pub fn advance(&mut self, now: Instant) -> Vec<Effect> {
         if self.is_time_to_read(now) && !self.runtime.is_the_default_chosen() {
             self.read(now);
         }
         self.runtime.advance(now);
         let mut for_the_window = Vec::new();
-        for effect in self.runtime.effects() {
+        let mut left = VecDeque::from(self.runtime.effects());
+        while let Some(effect) = left.pop_front() {
             match effect {
+                Effect::AskTheFolder { question, request } => {
+                    let answer = (question, self.answer_of_the_folder(&request));
+                    self.runtime.take_the_answer_of_the_folder(answer, now);
+                    left.extend(self.runtime.effects());
+                }
                 Effect::Log(text) => {
                     if let Err(cause) = self.log.write(SystemTime::now(), &text) {
                         self.failures.push(format!(
@@ -139,6 +173,9 @@ impl ConfigurationOnDisk {
                 Effect::CameIntoForce { .. }
                 | Effect::Ask { .. }
                 | Effect::Do(_)
+                | Effect::OpenAMenu { .. }
+                | Effect::OpenTheFolderPanel { .. }
+                | Effect::OpenTheMenuOfTheFonts { .. }
                 | Effect::Tell(_) => for_the_window.push(effect),
             }
         }

@@ -9,7 +9,7 @@ use crate::configuration::complaint::Complaint;
 use crate::configuration::definitions::Order;
 use crate::configuration::layers::Layers;
 use crate::configuration::names::LayerName;
-use crate::configuration::request::{QuestionNumber, TabRequest};
+use crate::configuration::request::{CameFrom, QuestionNumber, Request};
 
 const MOST_THAT_WAIT: usize = 64;
 const LONGEST_WAIT: Duration = Duration::from_secs(15);
@@ -17,7 +17,7 @@ const LONGEST_WAIT: Duration = Duration::from_secs(15);
 #[derive(Clone, PartialEq, Debug)]
 pub struct Waiting {
     pub question: QuestionNumber,
-    pub request: TabRequest,
+    pub request: Request,
     pub place: Place,
     since: Instant,
 }
@@ -32,6 +32,7 @@ pub struct Refused {
 pub struct Running {
     pub name: String,
     pub layer: LayerName,
+    pub came_from: CameFrom,
     pub evaluation: Evaluation,
     pub refused: Vec<Refused>,
     pub reads_the_files_after_it: bool,
@@ -41,11 +42,18 @@ pub struct Running {
 
 impl Running {
     #[must_use]
-    pub fn of(order: Order, layers: &Layers) -> Option<Self> {
-        let (layer, defined) = layers.command(&order.command)?;
+    pub fn of((order, came_from): (Order, CameFrom), layers: &Layers) -> Option<Self> {
+        let (layer, defined) = match came_from {
+            CameFrom::TheMenuBar => {
+                let shipped = &layers.default.definitions;
+                (LayerName::Default, shipped.command(&order.command)?)
+            }
+            CameFrom::AClick | CameFrom::Elsewhere => layers.command(&order.command)?,
+        };
         Some(Self {
             name: order.command,
             layer,
+            came_from,
             evaluation: Evaluation::of(defined.function, Purpose::Running, order.arguments),
             refused: Vec::new(),
             reads_the_files_after_it: false,
@@ -61,7 +69,7 @@ impl Running {
 
     pub fn wait_for(
         &mut self,
-        (question, request): (QuestionNumber, TabRequest),
+        (question, request): (QuestionNumber, Request),
         (place, since): (Place, Instant),
     ) {
         self.waiting = Some(Waiting {
@@ -135,20 +143,20 @@ pub struct OpenQuestion {
 pub struct Commands {
     pub running: Option<Running>,
     questions: VecDeque<OpenQuestion>,
-    waiting: VecDeque<Order>,
+    waiting: VecDeque<(Order, CameFrom)>,
     last_question: u64,
 }
 
 impl Commands {
-    pub fn add(&mut self, order: Order) -> bool {
+    pub fn add(&mut self, order: Order, came_from: CameFrom) -> bool {
         let is_room_left = self.waiting.len() < MOST_THAT_WAIT;
         if is_room_left {
-            self.waiting.push_back(order);
+            self.waiting.push_back((order, came_from));
         }
         is_room_left
     }
 
-    pub fn take_the_next(&mut self) -> Option<Order> {
+    pub fn take_the_next(&mut self) -> Option<(Order, CameFrom)> {
         self.waiting.pop_front()
     }
 
@@ -185,7 +193,7 @@ impl Commands {
     pub fn end_all(&mut self) -> Vec<String> {
         self.questions.clear();
         let running = self.running.take().map(|running| running.name);
-        let waiting = self.waiting.drain(..).map(|order| order.command);
+        let waiting = self.waiting.drain(..).map(|(order, _)| order.command);
         running.into_iter().chain(waiting).collect()
     }
 }

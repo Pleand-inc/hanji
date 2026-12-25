@@ -99,6 +99,11 @@ impl Fonts {
     }
 
     #[must_use]
+    pub fn are_measured(&self) -> bool {
+        self.metrics_of_the_last_order().is_some()
+    }
+
+    #[must_use]
     pub fn grid(&self, scale: f32) -> Option<Grid> {
         Grid::at_the_scale(scale, self.metrics_of_the_last_order()?)
     }

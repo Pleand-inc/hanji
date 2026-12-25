@@ -52,6 +52,21 @@ fn a_tab_bar_without_a_place_is_neither_shown_nor_built() {
 }
 
 #[test]
+fn an_agent_list_without_a_place_is_neither_shown_nor_built() {
+    let mut world = World::with(&format!(
+        "{} {}",
+        part_with("(begin (log-message \"built\") (row))"),
+        window_with("(column (agent-terminal :grow 1))")
+    ));
+    world.forget();
+
+    world.change_the_view(|view| "review".clone_into(&mut view.tabs[0].tab.name));
+
+    assert!(!world.runtime.trees().is_shown(PartName::AgentList));
+    assert_eq!(world.count_in_the_log("built"), 0);
+}
+
+#[test]
 fn a_part_that_returns_a_string_fails() {
     let failure = fault_of("\"claude\"");
 
@@ -112,6 +127,8 @@ fn a_property_that_the_node_does_not_have_fails_with_those_that_it_has() {
             ":on-click",
             [":gap", ":align"],
         ),
+        ("(scroll :moves-tab 3)", ":moves-tab", [":gap", ":align"]),
+        ("(row :find-field #t)", ":find-field", [":gap", ":radius"]),
         ("(row :color \"#ffffff\")", ":color", [":gap", ":radius"]),
         (
             "(turning-sign :weight :bold)",
@@ -154,6 +171,8 @@ fn each_other_property_refuses_a_value_that_it_does_not_take() {
         ("(row :align :left)", ":stretch"),
         ("(text :weight :heavy \"a\")", ":bold"),
         ("(text :font :serif \"a\")", ":terminal"),
+        ("(row :moves-tab \"결제\")", "the `:id` of a tab"),
+        ("(text :find-field 1 \"a\")", "#t or #f"),
     ] {
         let failure = fault_of(&format!("\n{call}"));
 
@@ -342,8 +361,12 @@ fn a_string_of_a_tree_holds_at_most_4_kib() {
 
 #[test]
 fn a_function_in_place_of_a_command_fails() {
-    for order in ["(lambda () 1)", "(list 'show car)"] {
-        let failure = fault_of(&format!("(row :on-click {order})"));
+    for order in [
+        ":on-click (lambda () 1)",
+        ":on-click (list 'show car)",
+        ":on-secondary-click (lambda () 1)",
+    ] {
+        let failure = fault_of(&format!("(row {order})"));
 
         assert_eq!(failure.kind, Kind::Type, "{order}");
         assert!(

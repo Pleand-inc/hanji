@@ -13,7 +13,7 @@ fn all_of(layer: LayerName, failures: Vec<Failure>) -> Vec<Fault> {
     failures.map(|failure| Fault { layer, failure }).collect()
 }
 
-fn loaded(
+pub(super) fn loaded(
     loading: Box<Loading>,
     claude: &ClaudeCommands,
     said: &mut Vec<Said>,

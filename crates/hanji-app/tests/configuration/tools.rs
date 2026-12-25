@@ -295,6 +295,32 @@ fn without_a_configuration_the_check_names_the_default_one() {
 }
 
 #[test]
+fn the_file_of_the_settings_alone_is_checked() {
+    let home = Home::named("check-settings");
+    home.write("settings.scm", "(set-options! :font-size 16)");
+
+    let output = check(&home, &[]);
+
+    assert_eq!(printed(&output), "settings.scm\n");
+    assert_eq!(output.status, 0);
+}
+
+#[test]
+fn an_option_that_two_files_set_is_found_with_both_places() {
+    let home = Home::named("check-twice");
+    home.write("init.scm", "(set-options! :font-size 15)");
+    home.write("settings.scm", "(set-options! :font-size 16)");
+
+    let output = check(&home, &[]);
+
+    let text = printed(&output);
+    for part in [": duplicate: ", "init.scm:1:", "settings.scm:1:"] {
+        assert!(text.contains(part), "{text}");
+    }
+    assert_eq!(output.status, 1);
+}
+
+#[test]
 fn a_given_folder_without_a_configuration_is_checked_as_the_default_one() {
     let home = Home::named("check-empty");
     home.write("init.scm", "(car '())");
@@ -342,12 +368,11 @@ fn is_found_with(condition: &str, view: &str) {
     assert_eq!(output.status, 1);
 }
 
-#[test]
-fn a_part_that_fails_with_one_of_the_other_views_is_found() {
+pub fn conditions_of_the_other_views() -> [(String, &'static str); 8] {
     let count = "(length (get view :tabs))";
     let first = "(get (car (get view :tabs)) ";
     let has_a_tab = format!("(> {count} 0)");
-    for (condition, view) in [
+    [
         (format!("(= {count} 1)"), "with one tab"),
         (format!("(= {count} 64)"), "with 64 tabs"),
         (
@@ -374,7 +399,12 @@ fn a_part_that_fails_with_one_of_the_other_views_is_found() {
             "(eq? (get view :connection) ':lost)".to_owned(),
             "with a lost connection",
         ),
-    ] {
+    ]
+}
+
+#[test]
+fn a_part_that_fails_with_one_of_the_other_views_is_found() {
+    for (condition, view) in conditions_of_the_other_views() {
         is_found_with(&condition, view);
     }
 }
@@ -693,15 +723,18 @@ fn the_names_are_given_to_a_program() {
     }
 }
 
+const COMMANDS_OF_THE_EXAMPLES: &str = "
+(define-command 'close-window (lambda () #t))
+(define-command 'open-tab-in (lambda (folder) folder))
+(define-command 'use-font-family (lambda (family) family))";
+
 #[test]
 fn the_example_of_each_name_of_the_app_works() {
     for offer in offers::all() {
         let example = &offer.example;
         let [loading, building, running] = evaluations_with_a_yes(offer.allowed);
         if loading {
-            works(&format!(
-                "(define-command 'close-window (lambda () #t)) {example}"
-            ));
+            works(&format!("{COMMANDS_OF_THE_EXAMPLES} {example}"));
         }
         if building {
             works(&format!(
@@ -710,7 +743,8 @@ fn the_example_of_each_name_of_the_app_works() {
             ));
         }
         if running {
-            let mut world = World::with(&command_with(example));
+            let command = command_with(example);
+            let mut world = World::with(&format!("{COMMANDS_OF_THE_EXAMPLES} {command}"));
             world.run("go");
             let failed = Failed::Command.sentence();
             let notices = world.notices();

@@ -50,7 +50,7 @@ impl WaitForRows {
 }
 
 impl Pointing {
-    pub(super) fn drop_what_waits(&mut self) {
+    pub(in crate::session) fn drop_what_waits(&mut self) {
         self.wait_for_rows = None;
         for mouse in std::mem::take(&mut self.waiting) {
             self.give_up(mouse);
@@ -181,7 +181,8 @@ impl Session {
                     | HeldBy::Panel(_)
                     | HeldBy::Program(_)
                     | HeldBy::Link(..)
-                    | HeldBy::Node,
+                    | HeldBy::Node(_)
+                    | HeldBy::Tab(_),
                 )
                 | None => Reach::default(),
             },

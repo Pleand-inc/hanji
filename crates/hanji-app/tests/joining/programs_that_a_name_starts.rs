@@ -52,6 +52,9 @@ fn programs_asked_for(world: &World) -> Vec<Program> {
 fn with_the_command(holder: HolderOfATest, body: &str) -> World {
     let commands = format!(
         "(define-value 'list-shown #t)
+         (define-command 'close-window (lambda () (close-window)))
+         (define-command 'open-tab-in (lambda (folder) (open-tab :folder folder)))
+         (define-command 'use-font-family (lambda (family) family))
          (define-command 'called (lambda () {body}))
          (bind-key \"cmd+g\" 'called)"
     );
@@ -128,7 +131,7 @@ fn each_other_name_of_the_app_starts_no_program_but_a_new_tab_and_a_drawer() {
         let log = fs::read_to_string(log).unwrap();
         assert!(log.contains("after the call"), "{name}: {log}");
         let wanted = match name.as_str() {
-            "open-tab" => vec![Program::OfANewTab],
+            "open-tab" | "open-tab-in-configuration" => vec![Program::OfANewTab],
             "open-drawer" => vec![Program::OfADrawer],
             _ => Vec::new(),
         };

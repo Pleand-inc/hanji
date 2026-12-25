@@ -14,20 +14,20 @@ use crate::world::{DEFAULT, Home, key, shipped_with, three_tabs};
 const LONGEST_WAIT: Duration = Duration::from_secs(5);
 const BINDS: &str = "(bind-key \"cmd+r\" 'new-tab)";
 
-struct App {
-    on_disk: ConfigurationOnDisk,
-    effects: Vec<Effect>,
+pub struct App {
+    pub on_disk: ConfigurationOnDisk,
+    pub effects: Vec<Effect>,
 }
 
 impl App {
-    fn started(home: &Home) -> Self {
-        Self::started_with(home, false)
+    pub fn started(home: &Home) -> Self {
+        Self::started_with(home, (DEFAULT, false))
     }
 
-    fn started_with(home: &Home, uses_the_default: bool) -> Self {
+    pub fn started_with(home: &Home, (default, uses_it): (&str, bool)) -> Self {
         let on_disk = ConfigurationOnDisk::start(
-            (shipped_with(DEFAULT), three_tabs()),
-            (&home.path, uses_the_default),
+            (shipped_with(default), three_tabs()),
+            (&home.path, uses_it),
             Instant::now(),
         )
         .unwrap();
@@ -40,7 +40,7 @@ impl App {
         app
     }
 
-    fn settle(&mut self) {
+    pub fn settle(&mut self) {
         loop {
             self.on_disk.runtime.a_frame_is_due();
             self.effects.extend(self.on_disk.advance(Instant::now()));
@@ -50,11 +50,11 @@ impl App {
         }
     }
 
-    fn binds(&self) -> bool {
+    pub fn binds(&self) -> bool {
         self.on_disk.runtime.binds(&key("cmd+r"))
     }
 
-    fn waits_until(&mut self, is_done: impl Fn(&Self) -> bool) {
+    pub fn waits_until(&mut self, is_done: impl Fn(&Self) -> bool) {
         let end = Instant::now() + LONGEST_WAIT;
         while !is_done(self) {
             assert!(Instant::now() < end, "nothing happened: {:?}", self.effects);
@@ -76,7 +76,7 @@ impl App {
             .collect()
     }
 
-    fn notices(&self) -> usize {
+    pub fn notices(&self) -> usize {
         let is_shown = |effect: &&Effect| {
             matches!(
                 effect,
@@ -136,7 +136,7 @@ fn the_argument_for_the_default_configuration_reads_no_file() {
     let home = Home::named("default-by-argument");
     home.write("init.scm", "(bind-key");
 
-    let app = App::started_with(&home, true);
+    let app = App::started_with(&home, (DEFAULT, true));
 
     assert_eq!(app.origins(), [Origin::Default]);
     assert_eq!(app.notices(), 0);

@@ -23,7 +23,7 @@ pub use keys::{
 pub use list::List;
 pub use names::{
     MOST_BYTES_OF_A_NAME, MOST_CHARACTERS_OF_A_NAME, are_the_same as are_the_same_names,
-    is_allowed as is_an_allowed_name, shown as shown_name,
+    in_composed_form, is_allowed as is_an_allowed_name, shown as shown_name,
 };
 pub use record::{
     MOST_STATEMENTS, MOST_STATEMENTS_THAT_REMOVE_NOTHING, Member, NameOfANewDevice, NewerVersion,

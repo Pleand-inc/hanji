@@ -11,6 +11,8 @@ use hanji_app::configuration::loading::{LoadingLayer, LoadingStep, ReadFiles};
 use hanji_app::configuration::names::{LayerName, PartName};
 use hanji_app::configuration::offers;
 use hanji_app::configuration::runtime::{Runtime, Start};
+use hanji_app::configuration::search::Search;
+use hanji_app::configuration::settings::Settings;
 use hanji_app::configuration::sheet::Sheet;
 use hanji_app::configuration::shipped::{ClaudeCommands, Shipped};
 use hanji_app::configuration::tree::{Length, Node, NodeKind, PlaceName, TextOfANode, Tree};
@@ -318,7 +320,12 @@ fn layers_of_the_default() -> Layers {
 fn spent_on(part: PartName, view: &View) -> (Spent, Tree) {
     let mut layers = layers_of_the_default();
     let function = layers.part(part, LayerName::Default).unwrap().function;
-    let mut evaluation = Evaluation::of(function, Purpose::Building, vec![view.data()]);
+    let arguments = match part {
+        PartName::Window | PartName::TabBar | PartName::AgentList => vec![view.data()],
+        PartName::FindBar => vec![view.data(), Search::default().data()],
+        PartName::Settings => vec![view.data(), Settings::default().data(&layers)],
+    };
+    let mut evaluation = Evaluation::of(function, Purpose::Building, arguments);
     let mut sheet = Sheet::for_the_part(part);
     loop {
         let turn = layers.advance((LayerName::Default, &mut evaluation), STEPS_AT_A_TIME);
@@ -551,6 +558,7 @@ fn the_list_is_read_as_a_list_with_the_shown_tab_selected() {
         ("결제", true),
         ("정산", false),
         (NEW_TAB, false),
+        ("열기", false),
     ];
     assert_eq!(entries, wanted.map(|(name, is)| (name.to_owned(), is)));
 }
@@ -619,7 +627,7 @@ fn neither_a_status_nor_a_longer_text_moves_a_box_of_the_window() {
     };
     let before = boxes_with(("로그인", ""), WORKING);
 
-    for part in PartName::ALL {
+    for part in [PartName::Window, PartName::TabBar, PartName::AgentList] {
         assert!(before.iter().any(|(held, _)| *held == part), "{part:?}");
     }
     assert_eq!(boxes_with(("로그인", ""), BLOCKED), before);

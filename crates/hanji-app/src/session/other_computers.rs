@@ -175,6 +175,7 @@ impl Session {
     pub(super) fn open_the_list_of_computers(&mut self) {
         self.end_the_composition();
         self.close_the_field();
+        self.close_the_find_bar();
         if let Some(others) = self.elsewhere.others_mut() {
             others.open_the_list();
         }
@@ -460,8 +461,11 @@ impl Session {
     }
 
     fn change_to(&mut self, arriving: Arriving) {
+        self.close_what_is_open();
         self.close_every_question();
         self.close_the_field();
+        self.close_the_find_bar();
+        self.close_the_settings();
         self.end_the_composition();
         self.release_every_key();
         self.take_the_focus_from_the_programs();
@@ -489,6 +493,7 @@ impl Session {
             (arriving.has_to_take, self.now),
         );
         self.announcing = Announcing::default();
+        self.attention.begin_with_other_tabs();
         self.is_lost = false;
         self.left_to_begin.starts_every_agent = self.shows_this_computer();
         self.is_no_longer_cut();

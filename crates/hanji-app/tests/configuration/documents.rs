@@ -366,7 +366,8 @@ fn a_list_that_is_longer_than_its_region_is_shown_from_its_first_row() {
             name.starts_with("탭 ")
         })
         .collect();
-    let names: Vec<&str> = document.names();
+    let names = rows.iter().filter_map(|row| row.name.as_deref());
+    let names: Vec<&str> = names.collect();
     assert_eq!(names, ["탭 1", "탭 2", "탭 3", "탭 4", "탭 5", "탭 6"]);
     let last = rows.last().unwrap();
     assert_eq!(last.area.height, 46.0);

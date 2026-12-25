@@ -3,6 +3,7 @@
  :new-tab-command (claude-command)
  :new-tab-resume-command (claude-resume-command)
  :start-agents :when-shown
+ :notifications #t
  :font-families '("Menlo" "Apple SD Gothic Neo")
  :font-size 14
  :opacity 1

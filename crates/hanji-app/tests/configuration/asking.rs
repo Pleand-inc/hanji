@@ -2,7 +2,9 @@
 
 use std::time::Duration;
 
-use hanji_app::configuration::request::{Act, Effect, EndOfTheRows, TabRequest, Typed};
+use hanji_app::configuration::request::{
+    Act, Effect, EndOfTheRows, FolderSource, TabRequest, Typed,
+};
 use hanji_app::configuration::runtime::Start;
 use hanji_app::configuration::view::{Condition, Connection, TerminalOfATab, View, ViewedTab};
 use hanji_lisp::Data;
@@ -43,6 +45,7 @@ fn a_tab_is_opened_and_named() {
         vec![
             TabRequest::Open {
                 folder: "~/".to_owned(),
+                folder_source: FolderSource::TheConfiguration,
                 start: shipped(&claude().start),
                 resume: Some(shipped(&claude().resume)),
             },
@@ -84,6 +87,7 @@ fn a_tab_with_a_command_of_its_own_has_no_resume_command_and_is_shown() {
         world.requests(),
         vec![TabRequest::Open {
             folder: "~/".to_owned(),
+            folder_source: FolderSource::TheConfiguration,
             start: command(&["codex"]),
             resume: None,
         }]
@@ -102,6 +106,7 @@ fn a_tab_has_the_folder_and_the_resume_command_that_the_call_gives() {
         world.requests(),
         vec![TabRequest::Open {
             folder: "~/b".to_owned(),
+            folder_source: FolderSource::TheCall,
             start: command(&["codex"]),
             resume: Some(command(&["codex", "resume", "{session}"])),
         }]
@@ -291,6 +296,13 @@ fn a_command_goes_on_with_its_branch_for_a_refusal() {
     );
 
     assert_eq!(world.seen(), word("refused"));
+}
+
+#[test]
+fn a_command_goes_on_with_its_branch_for_an_opened_tab() {
+    let world = World::after("(set-value! 'seen (if (refused? (open-tab)) 'refused 'opened))");
+
+    assert_eq!(world.seen(), word("opened"));
 }
 
 #[test]
@@ -484,11 +496,30 @@ fn no_operation_on_the_app_asks_the_holder() {
     let world = world_with_a_drawer(
         "(set-value! 'seen
            (list (select-tab 1) (focus :drawer) (copy) (paste) (scroll-by 1) (scroll-to :end)
-                 (set-font-size! 16) (edit-name 1) (close-window) (reload-configuration)))",
+                 (set-font-size! 16) (edit-name 1) (close-window) (reload-configuration)
+                 (open-find)))",
     );
 
-    assert_eq!(world.seen(), Data::List(vec![Data::Boolean(true); 10]));
+    assert_eq!(world.seen(), Data::List(vec![Data::Boolean(true); 11]));
     assert_eq!(world.requests(), []);
+}
+
+#[test]
+fn the_find_bar_is_opened_over_a_tab_alone() {
+    let with_a_tab = view_of(vec![tab(1, "하나")]);
+    let cases = [
+        (with_a_tab, Data::Boolean(false), vec![Act::OpenTheFindBar]),
+        (view_of(Vec::new()), word("no-tab-shown"), Vec::new()),
+    ];
+    for (view, refusal, acts) in cases {
+        let call = "(let ((given (open-find)))
+                      (set-value! 'seen (and (refused? given) (refusal-reason given))))";
+        let mut world = World::seeing(&command_with(call), view);
+
+        world.run("go");
+
+        assert_eq!((world.seen(), world.acts()), (refusal, acts));
+    }
 }
 
 #[test]

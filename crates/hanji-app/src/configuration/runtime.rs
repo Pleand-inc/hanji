@@ -9,15 +9,17 @@ use hanji_protocol::numbers::TabNumber;
 use crate::configuration::candidate::{Candidate, CandidateStep, Settled};
 use crate::configuration::command::{Commands, OpenQuestion, Running};
 use crate::configuration::definitions::Order;
-use crate::configuration::drawing::{Broken, Drawing, Fault};
+use crate::configuration::drawing::{Beside, Broken, Drawing, Fault};
 use crate::configuration::keys::Combination;
 use crate::configuration::layers::Layers;
 use crate::configuration::loading::{ReadFiles, Said};
 use crate::configuration::names::LayerName;
 use crate::configuration::request::{
-    Act, Effect, LastingNotice, Notice, Origin, QuestionNumber, TabRequest,
+    Act, CameFrom, Effect, LastingNotice, NotKept, Notice, Origin, QuestionNumber, TabRequest,
 };
+use crate::configuration::search::Search;
 use crate::configuration::sentences::{self, Failed};
+use crate::configuration::settings::{FONT_SIZE, OptionsAreSet, Settings};
 use crate::configuration::shipped::Shipped;
 use crate::configuration::tree::Trees;
 use crate::configuration::view::View;
@@ -47,11 +49,26 @@ enum Turns {
     FilesFirst,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Notifications {
+    AreAllowed,
+    AreRefused,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+struct Saved {
+    an_option: bool,
+    a_size: bool,
+}
+
 #[derive(Debug)]
 pub struct Runtime {
     pub(super) layers: Layers,
     pub(super) trees: Trees,
     pub(super) view: View,
+    search: Option<Search>,
+    settings: Option<Notifications>,
+    saved: Saved,
     pub(super) commands: Commands,
     pub(super) effects: Vec<Effect>,
     language: Language,
@@ -100,6 +117,9 @@ impl Runtime {
             layers,
             trees: Trees::default(),
             view,
+            search: None,
+            settings: None,
+            saved: Saved::default(),
             commands: Commands::default(),
             effects: Vec::new(),
             language,
@@ -158,6 +178,45 @@ impl Runtime {
         self.view = view;
     }
 
+    pub fn set_the_search(&mut self, search: Option<Search>) {
+        if search.is_none() {
+            self.trees.find_bar = None;
+        }
+        self.are_the_parts_out_of_date |= search.is_some() && search != self.search;
+        self.search = search;
+    }
+
+    pub fn set_the_settings(&mut self, settings: Option<Notifications>) {
+        if settings.is_none() {
+            self.trees.settings = None;
+        }
+        self.are_the_parts_out_of_date |= settings.is_some() && settings != self.settings;
+        self.settings = settings;
+    }
+
+    fn settings(&self) -> Option<Settings> {
+        let notifications = self.settings?;
+        Some(Settings {
+            options_are_set: if self.is_the_default_chosen {
+                OptionsAreSet::ByTheDefaultConfiguration
+            } else {
+                OptionsAreSet::AsTheFilesSay
+            },
+            size_of_the_text: Some(self.view.font_size),
+            refuses_the_notifications: notifications == Notifications::AreRefused,
+        })
+    }
+
+    pub(super) fn an_option_was_saved(&mut self, option: &str) {
+        self.saved.an_option = true;
+        self.saved.a_size |= option == FONT_SIZE;
+        self.effects.push(Effect::ReadTheConfigurationAgain);
+    }
+
+    fn has_a_saved_option_to_try(&self) -> bool {
+        self.saved.an_option && self.commands.running.is_none()
+    }
+
     pub fn window_changed_the_computer(&mut self, view: View) {
         for command in self.commands.end_all() {
             let sentence = sentences::stopped_by_another_computer(&command);
@@ -205,6 +264,7 @@ impl Runtime {
             return;
         }
         self.is_the_default_chosen = is_chosen;
+        self.are_the_parts_out_of_date |= self.settings.is_some();
         if is_chosen {
             self.attempts.clear();
             self.candidate = None;
@@ -227,7 +287,19 @@ impl Runtime {
     }
 
     pub fn run(&mut self, order: Order) {
-        if !self.commands.add(order) {
+        self.run_what_came_from(CameFrom::Elsewhere, order);
+    }
+
+    pub fn run_a_click(&mut self, order: Order) {
+        self.run_what_came_from(CameFrom::AClick, order);
+    }
+
+    pub fn run_for_the_menu_bar(&mut self, order: Order) {
+        self.run_what_came_from(CameFrom::TheMenuBar, order);
+    }
+
+    fn run_what_came_from(&mut self, came_from: CameFrom, order: Order) {
+        if !self.commands.add(order, came_from) {
             self.tell(Notice::Happened(sentences::TOO_MANY_WAIT.to_owned()));
         }
     }
@@ -235,7 +307,12 @@ impl Runtime {
     pub fn a_frame_is_due(&mut self) {
         if self.are_the_parts_out_of_date && self.drawing.is_none() {
             self.are_the_parts_out_of_date = false;
-            self.drawing = Some(Drawing::for_a_frame(self.view.clone(), self.broken.clone()));
+            let beside = Beside {
+                search: self.search.clone(),
+                settings: self.settings(),
+            };
+            let shown = (self.view.clone(), beside);
+            self.drawing = Some(Drawing::for_a_frame(shown, self.broken.clone()));
         }
     }
 
@@ -287,7 +364,9 @@ impl Runtime {
         } else if self.draws() {
             self.advance_the_drawing();
         } else if self.has_files_to_try()
-            && (self.turns == Turns::FilesFirst || !self.commands.can_go_on())
+            && (self.turns == Turns::FilesFirst
+                || !self.commands.can_go_on()
+                || self.has_a_saved_option_to_try())
         {
             self.turns = Turns::CommandsFirst;
             self.advance_the_files();
@@ -323,9 +402,17 @@ impl Runtime {
             self.drawing = Some(drawing);
             return;
         }
-        self.trees = drawing.trees;
+        self.show(drawing.trees);
         self.broken = drawing.broken;
         self.tell_of_the_parts(drawing.faults);
+    }
+
+    fn show(&mut self, trees: Trees) {
+        self.trees = Trees {
+            find_bar: trees.find_bar.filter(|_| self.search.is_some()),
+            settings: trees.settings.filter(|_| self.settings.is_some()),
+            ..trees
+        };
     }
 
     fn tell_of_the_parts(&mut self, faults: Vec<Fault>) {
@@ -378,6 +465,7 @@ impl Runtime {
         for failure in &failures {
             self.log(failure.to_string());
         }
+        self.saved.an_option = false;
         let first = failures.into_iter().next();
         if !is_of_the_start {
             if let Some(failure) = first {
@@ -406,10 +494,12 @@ impl Runtime {
         } = settled;
         let values_of_the_trial = layers.values.clone();
         layers.values.keep_what_was_set_in(&self.layers.values);
-        self.are_the_parts_out_of_date =
-            layers.values != values_of_the_trial || drawing.view.data() != self.view.data();
+        self.are_the_parts_out_of_date = layers.values != values_of_the_trial
+            || drawing.view.data() != self.view.data()
+            || self.search.is_some() && self.search != drawing.beside.search
+            || self.settings.is_some();
         self.layers = *layers;
-        self.trees = drawing.trees;
+        self.show(drawing.trees);
         self.broken = drawing.broken;
         self.drawing = None;
         self.tell(Notice::Ended(LastingNotice::ConfigurationFailed));
@@ -427,6 +517,11 @@ impl Runtime {
             origin,
             files: held,
         });
+        self.saved.an_option = false;
+        if origin == Origin::User && self.saved.a_size {
+            self.saved.a_size = false;
+            self.effects.push(Effect::Do(Act::GoBackToTheDescribedSize));
+        }
     }
 
     fn sentence_on_what_is_in_force(&self, origin: Origin) -> String {
@@ -445,9 +540,9 @@ impl Runtime {
         if self.commands.running.is_some() {
             return self.commands.running.take();
         }
-        let order = self.commands.take_the_next()?;
-        let command = order.command.clone();
-        let running = Running::of(order, &self.layers);
+        let next = self.commands.take_the_next()?;
+        let command = next.0.command.clone();
+        let running = Running::of(next, &self.layers);
         if running.is_none() {
             self.log(format!(
                 "the command {command} waited and is gone after a reload"
@@ -509,6 +604,20 @@ impl Runtime {
         };
         if let Some(waiting) = running.take_what_was_awaited(question, now) {
             self.reply_with_the_outcome(&mut running, (waiting, outcome));
+        }
+        self.commands.running = Some(running);
+    }
+
+    pub fn take_the_answer_of_the_folder(
+        &mut self,
+        (question, done): (QuestionNumber, Result<(), NotKept>),
+        now: Instant,
+    ) {
+        let Some(mut running) = self.commands.running.take() else {
+            return;
+        };
+        if let Some(waiting) = running.take_what_was_awaited(question, now) {
+            self.go_on_with_the_folder(&mut running, ((waiting, done), now));
         }
         self.commands.running = Some(running);
     }

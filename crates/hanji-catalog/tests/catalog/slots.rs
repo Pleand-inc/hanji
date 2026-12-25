@@ -23,7 +23,17 @@ fn each_committed_slot_allows_what_its_components_take() {
 
     assert_eq!(
         held,
-        ["list C-4", "mark C-2", "rows C-1", "foot C-3", "end C-3"]
+        [
+            "list C-4",
+            "mark C-2",
+            "rows C-1",
+            "foot C-3",
+            "end C-3",
+            "control C-3",
+            "control C-7",
+            "head C-3",
+            "rows C-8",
+        ]
     );
 }
 
@@ -44,7 +54,10 @@ fn a_component_in_a_slot_that_does_not_allow_it_is_named_with_the_slot_and_the_m
 
 #[test]
 fn a_component_that_leaves_out_what_its_slot_takes_is_named_with_the_slot_and_the_meaning() {
-    let faults = faults_with("components/C-4/behavior/takes", r#"["R-4", "R-6"]"#);
+    let faults = faults_with(
+        "components/C-4/behavior/takes",
+        r#"["R-4", "R-6", "R-13", "R-14"]"#,
+    );
 
     assert_eq!(
         faults,

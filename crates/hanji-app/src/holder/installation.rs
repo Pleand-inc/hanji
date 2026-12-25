@@ -68,7 +68,8 @@ fn written_for_xml(text: &str) -> String {
         .replace('>', "&gt;")
 }
 
-fn quoted_for_the_shell(path: &Path) -> String {
+#[must_use]
+pub fn quoted_for_the_shell(path: &Path) -> String {
     format!("'{}'", path.to_string_lossy().replace('\'', r"'\''"))
 }
 

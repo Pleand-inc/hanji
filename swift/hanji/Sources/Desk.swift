@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 private let firstSize = NSSize(width: 1200, height: 800)
 private let leastSize = NSSize(width: 480, height: 320)
@@ -56,6 +57,8 @@ final class Desk: NSObject {
   private var talk: Talk?
   private(set) var frames: Frames?
   private var elements: Elements?
+  private(set) var opened: Opened?
+  private var notifier: (any Notifier)?
   private var told: WindowState?
   private var missingApp: NSView?
   private var isMoving = false
@@ -90,6 +93,11 @@ final class Desk: NSObject {
     content.join(self)
     window.initialFirstResponder = input
     window.center()
+  }
+
+  func notify(through notifier: any Notifier) {
+    self.notifier = notifier
+    notifier.takeEverythingAway()
   }
 
   func open() {
@@ -142,6 +150,8 @@ final class Desk: NSObject {
     input.join(talk)
     frames = Frames(content: content, canvas: canvas, talk: talk)
     elements = Elements(talk: talk, view: content)
+    opened = Opened(talk: talk, view: content)
+    notifier?.join(talk)
     talk.begin(with: self)
     window.makeFirstResponder(input)
     tellTheState()
@@ -207,17 +217,23 @@ final class Desk: NSObject {
     talk = nil
     window.orderOut(nil)
     NSApplication.shared.mainMenu?.cancelTracking()
-    NSApplication.shared.stop(nil)
-    wakeTheApplication()
+    opened?.closeEverything()
+    endEveryCall()
+    perform(#selector(stopTheApplication), with: nil, afterDelay: 0)
   }
 
-  private func wakeTheApplication() {
-    let nothing = NSEvent.otherEvent(
-      with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
-      windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)
-    if let nothing {
-      NSApplication.shared.postEvent(nothing, atStart: true)
-    }
+  private func endEveryCall() {
+    notifier?.takeEverythingAway()
+    markTheIcon(0)
+  }
+
+  private func markTheIcon(_ count: UInt32) {
+    NSApplication.shared.dockTile.badgeLabel = count == 0 ? nil : String(count)
+  }
+
+  @objc private func stopTheApplication() {
+    NSApplication.shared.stop(nil)
+    wakeTheApplication()
   }
 }
 
@@ -247,7 +263,30 @@ extension Desk {
       NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
     case .act(let act): carryOut(act)
     case .end: end(.appEnded)
+    case .openMenu(let menu): opened?.open(menu)
+    case .openFolderPanel(let panel): opened?.open(panel)
+    case .closeWhatIsOpen(let number): opened?.close(number)
+    case .askWhatIsAllowed:
+      if let notifier {
+        notifier.tellWhatIsAllowed()
+      } else {
+        talk.tell(.allowed(.nothing))
+      }
+    case .askForPermission: notifier?.askForPermission()
+    case .giveNotification(let notification): notifier?.give(notification)
+    case .takeAwayNotification(let number): notifier?.takeAway(number)
+    case .markIcon(let count): markTheIcon(count)
+    case .askForFontsOfOneWidth: talk.tell(.fontsOfOneWidth(familiesOfOneWidth()))
+    case .openAsPlainText(let path): openAsPlainText(URL(filePath: path))
     }
+  }
+
+  private func openAsPlainText(_ file: URL) {
+    guard let app = NSWorkspace.shared.urlForApplication(toOpen: .plainText) else {
+      return
+    }
+    NSWorkspace.shared.open(
+      [file], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
   }
 
   private func show(_ picture: Picture) {
@@ -325,7 +364,7 @@ extension Desk: NSWindowDelegate {
     isLeaving = true
     tellTheState()
     giveBackTheSurface()
-    CATransaction.flush()
+    showTheChangesOfTheLayers(in: content)
   }
 
   private func haveLeft() {
@@ -417,6 +456,10 @@ extension Desk: NSApplicationDelegate {
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
     talk?.tell(.startedAgain(withDefaultConfiguration: false))
     return false
+  }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    endEveryCall()
   }
 
   func applicationDidBecomeActive(_ notification: Notification) {

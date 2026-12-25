@@ -1,6 +1,7 @@
 use crate::pipe::elements::Element;
 use crate::pipe::fault::NotWritten;
 use crate::pipe::picture::Picture;
+use crate::pipe::shape::Point;
 use crate::pipe::told::Modifiers;
 use crate::pipe::writer::Writer;
 
@@ -131,21 +132,106 @@ impl Act {
     }
 }
 
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum LineToChoose {
+    Separator,
+    Item(String),
+}
+
+impl LineToChoose {
+    fn write(&self, writer: &mut Writer) -> Result<(), NotWritten> {
+        match self {
+            Self::Separator => {
+                writer.flag(false);
+                Ok(())
+            }
+            Self::Item(text) => {
+                writer.flag(true);
+                writer.text(text)
+            }
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct FolderPanel {
+    pub number: u32,
+    pub text: String,
+    pub button: String,
+    pub begins_at: String,
+}
+
+impl FolderPanel {
+    fn write(&self, writer: &mut Writer) -> Result<(), NotWritten> {
+        writer.number_of_4_bytes(self.number);
+        writer.text(&self.text)?;
+        writer.text(&self.button)?;
+        writer.text(&self.begins_at)
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Notification {
+    pub number: u32,
+    pub title: String,
+    pub subtitle: String,
+    pub text: String,
+}
+
+impl Notification {
+    fn write(&self, writer: &mut Writer) -> Result<(), NotWritten> {
+        writer.number_of_4_bytes(self.number);
+        writer.text(&self.title)?;
+        writer.text(&self.subtitle)?;
+        writer.text(&self.text)
+    }
+}
+
 #[derive(Clone, PartialEq, Debug)]
 pub enum Order {
-    Draw { number: u32, picture: Picture },
+    Draw {
+        number: u32,
+        picture: Picture,
+    },
     UseFonts(FontOrder),
     UseKeyRules(KeyRules),
     EndTheComposition,
     ShowMenus(Vec<Menu>),
     ShowElements(Vec<Element>),
     Announce(String),
-    WriteTheClipboard { number: u32, text: String },
-    ReadTheClipboard { question: u32, most_bytes: u32 },
-    Open { number: u32, address: String },
+    WriteTheClipboard {
+        number: u32,
+        text: String,
+    },
+    ReadTheClipboard {
+        question: u32,
+        most_bytes: u32,
+    },
+    Open {
+        number: u32,
+        address: String,
+    },
     ShowInTheFinder(String),
     Act(Act),
     End,
+    OpenAMenu {
+        number: u32,
+        point: Point,
+        lines: Vec<LineToChoose>,
+    },
+    OpenTheFolderPanel(FolderPanel),
+    CloseWhatIsOpen {
+        number: u32,
+    },
+    AskWhatMacosAllows,
+    AskForThePermission,
+    GiveTheNotification(Notification),
+    TakeAwayTheNotification {
+        number: u32,
+    },
+    MarkTheIcon(u32),
+    AskForTheFontsOfOneWidth,
+    OpenAsPlainText(String),
 }
 
 impl Order {
@@ -164,6 +250,16 @@ impl Order {
             Self::ShowInTheFinder(_) => 11,
             Self::Act(_) => 12,
             Self::End => 13,
+            Self::OpenAMenu { .. } => 14,
+            Self::OpenTheFolderPanel(_) => 15,
+            Self::CloseWhatIsOpen { .. } => 16,
+            Self::AskWhatMacosAllows => 17,
+            Self::AskForThePermission => 18,
+            Self::GiveTheNotification(_) => 19,
+            Self::TakeAwayTheNotification { .. } => 20,
+            Self::MarkTheIcon(_) => 21,
+            Self::AskForTheFontsOfOneWidth => 22,
+            Self::OpenAsPlainText(_) => 23,
         }
     }
 
@@ -185,7 +281,9 @@ impl Order {
             Self::ShowElements(elements) => {
                 writer.list(elements, |writer, element| element.write(writer))
             }
-            Self::Announce(text) | Self::ShowInTheFinder(text) => writer.text(text),
+            Self::Announce(text) | Self::ShowInTheFinder(text) | Self::OpenAsPlainText(text) => {
+                writer.text(text)
+            }
             Self::WriteTheClipboard { number, text }
             | Self::Open {
                 number,
@@ -206,7 +304,28 @@ impl Order {
                 writer.byte(act.number());
                 Ok(())
             }
-            Self::EndTheComposition | Self::End => Ok(()),
+            Self::OpenAMenu {
+                number,
+                point,
+                lines,
+            } => {
+                writer.number_of_4_bytes(*number);
+                writer.point(*point);
+                writer.list(lines, |writer, line| line.write(writer))
+            }
+            Self::OpenTheFolderPanel(panel) => panel.write(writer),
+            Self::GiveTheNotification(notification) => notification.write(writer),
+            Self::CloseWhatIsOpen { number }
+            | Self::TakeAwayTheNotification { number }
+            | Self::MarkTheIcon(number) => {
+                writer.number_of_4_bytes(*number);
+                Ok(())
+            }
+            Self::EndTheComposition
+            | Self::End
+            | Self::AskWhatMacosAllows
+            | Self::AskForThePermission
+            | Self::AskForTheFontsOfOneWidth => Ok(()),
         }
     }
 }

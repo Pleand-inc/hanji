@@ -154,6 +154,16 @@ enum FromApp {
   case showInFinder(String)
   case act(Act)
   case end
+  case openMenu(MenuToOpen)
+  case openFolderPanel(FolderPanelToOpen)
+  case closeWhatIsOpen(UInt32)
+  case askWhatIsAllowed
+  case askForPermission
+  case giveNotification(NotificationToGive)
+  case takeAwayNotification(UInt32)
+  case markIcon(UInt32)
+  case askForFontsOfOneWidth
+  case openAsPlainText(String)
 
   init(_ message: Message) throws(Malformed) {
     var reader = Reader(message.body)
@@ -171,6 +181,16 @@ enum FromApp {
     case 11: self = .showInFinder(try reader.text())
     case 12: self = .act(try FromApp.act(from: &reader))
     case 13: self = .end
+    case 14: self = .openMenu(try MenuToOpen(from: &reader))
+    case 15: self = .openFolderPanel(try FolderPanelToOpen(from: &reader))
+    case 16: self = .closeWhatIsOpen(try reader.number(UInt32.self))
+    case 17: self = .askWhatIsAllowed
+    case 18: self = .askForPermission
+    case 19: self = .giveNotification(try NotificationToGive(from: &reader))
+    case 20: self = .takeAwayNotification(try reader.number(UInt32.self))
+    case 21: self = .markIcon(try reader.number(UInt32.self))
+    case 22: self = .askForFontsOfOneWidth
+    case 23: self = .openAsPlainText(try reader.text())
     default: throw .kind(message.kind)
     }
     try reader.end()

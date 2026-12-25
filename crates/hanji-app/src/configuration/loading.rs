@@ -8,6 +8,7 @@ use crate::configuration::layers::Layer;
 use crate::configuration::shipped::{ClaudeCommands, Shipped};
 
 pub const FIRST_FILE: &str = "init.scm";
+pub const FILE_OF_THE_SETTINGS: &str = "settings.scm";
 
 #[derive(Debug)]
 pub struct ReadFiles {
@@ -17,8 +18,26 @@ pub struct ReadFiles {
 }
 
 impl ReadFiles {
-    pub fn read(language: &Language, mut content_of: impl FnMut(&str) -> Content) -> Self {
-        let mut reading = Reading::starting_at(language, FIRST_FILE);
+    pub fn read(language: &Language, content_of: impl FnMut(&str) -> Content) -> Self {
+        Self::read_from(Reading::starting_at(language, FIRST_FILE), content_of)
+    }
+
+    pub fn of_the_user(
+        language: &Language,
+        is_there: impl Fn(&str) -> bool,
+        content_of: impl FnMut(&str) -> Content,
+    ) -> Option<Self> {
+        let starting_at = |file: &str| Reading::starting_at(language, file);
+        let reading = match (is_there(FIRST_FILE), is_there(FILE_OF_THE_SETTINGS)) {
+            (true, true) => starting_at(FIRST_FILE).ending_with(FILE_OF_THE_SETTINGS),
+            (true, false) => starting_at(FIRST_FILE),
+            (false, true) => starting_at(FILE_OF_THE_SETTINGS),
+            (false, false) => return None,
+        };
+        Some(Self::read_from(reading, content_of))
+    }
+
+    fn read_from(mut reading: Reading, mut content_of: impl FnMut(&str) -> Content) -> Self {
         let mut held = Vec::new();
         while let Some(name) = reading.wanted().map(str::to_owned) {
             let content = content_of(&name);
@@ -64,6 +83,7 @@ pub struct LoadingLayer {
     loading: Box<Loading>,
     definitions: Definitions,
     claude: ClaudeCommands,
+    first_place_of_a_duplicate: Option<Place>,
 }
 
 #[derive(Debug)]
@@ -80,6 +100,15 @@ impl LoadingLayer {
             loading,
             definitions: Definitions::default(),
             claude,
+            first_place_of_a_duplicate: None,
+        }
+    }
+
+    fn with_the_first_place(self, failure: Failure) -> Failure {
+        let first = self.first_place_of_a_duplicate;
+        Failure {
+            first_set_at: first.filter(|_| failure.kind == Kind::Duplicate),
+            ..failure
         }
     }
 
@@ -101,7 +130,9 @@ impl LoadingLayer {
                     let reply = self.reply_to(&call, said);
                     self.loading.reply(reply);
                 }
-                Turn::Ended(Err(failure)) => return LoadingStep::Failed(failure),
+                Turn::Ended(Err(failure)) => {
+                    return LoadingStep::Failed(self.with_the_first_place(failure));
+                }
                 Turn::Ended(Ok(_)) => return self.end(),
             }
         }
@@ -133,6 +164,7 @@ impl LoadingLayer {
                     .definitions
                     .take(call, |span| self.loading.place_of(span));
                 if let Err(complaint) = taken {
+                    self.first_place_of_a_duplicate = complaint.place_of_the_first().cloned();
                     return Reply::Fails(complaint.into());
                 }
             }

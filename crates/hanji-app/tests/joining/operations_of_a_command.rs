@@ -10,14 +10,14 @@ use hanji_app::pipe::told::{Clipboard, Told};
 use hanji_protocol::closing::Reason;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::screen::Mode;
-use hanji_protocol::tabs::Tab;
+use hanji_protocol::tabs::{Tab, TabChange};
 use hanji_protocol::terminal::{Status, StatusRecord};
 use hanji_protocol::viewer::FromViewer;
 
 use crate::holder_of_a_test::HolderOfATest;
 use crate::pressed_keys::command;
 use crate::typing::{NO_CHANGE, changes};
-use crate::world::{World, cell, modes, tab, tabs, with_a_drawer};
+use crate::world::{COLUMNS, World, cell, modes, tab, tabs, with_a_drawer};
 
 const TURNS_OF_TWO_WINDOWS: usize = 50;
 
@@ -251,6 +251,27 @@ fn a_command_moves_the_shown_rows_to_an_end_and_by_a_count() {
         run_the_second(&mut world);
         assert_eq!(world.rows_shown(0)[0], first_rows[1], "{calls:?}");
     }
+}
+
+#[test]
+fn a_tab_that_a_command_opens_after_a_new_size_is_asked_for_with_the_room_at_that_size() {
+    let mut world = with_the_command(
+        tabs(1),
+        "(begin (set-font-size! 28) (open-tab :folder \"~/work\"))",
+    );
+    world.cell_of_the_font = Size {
+        width: 20.0,
+        height: 40.0,
+    };
+
+    run_the_first(&mut world);
+
+    let asked = changes(&world);
+    let [TabChange::Open(opening)] = asked.as_slice() else {
+        panic!("{asked:?}; {}", world.log_of_the_configuration());
+    };
+    assert_eq!(opening.folder, "~/work");
+    assert_eq!(opening.room.size.columns, COLUMNS / 2);
 }
 
 #[test]

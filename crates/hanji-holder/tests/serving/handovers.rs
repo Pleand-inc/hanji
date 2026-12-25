@@ -8,13 +8,14 @@ use hanji_protocol::numbers::{Room, Size, TerminalNumber};
 use hanji_protocol::screen::{Mode, MouseReports, ScreenInUse};
 use hanji_protocol::tabs::{Opening, TabChange};
 use hanji_protocol::terminal::{End, Status};
-use hanji_protocol::versions::Versions;
+use hanji_protocol::versions::{SPOKEN, Versions};
 use hanji_protocol::viewer::{Colours, FromViewer, Rgb, Shown};
 
 use crate::newer::{
     a_new_version_takes_over, begins_to_count, counted_without_a_gap, lies_ready,
     lies_ready_and_acts, quiet_program, rows_of_all, steps_in_the_log, takes_over,
 };
+use crate::plan::PLAN;
 use crate::viewer::{ROOM, Viewer, command, opening, room};
 use crate::world::{HandoverStep, World, is_there, wait_until};
 
@@ -319,6 +320,36 @@ fn a_handover_needs_no_common_version() {
     viewer.ping();
     viewer.opens_lines("exec cat");
     a_new_version_takes_over(&world);
+    assert!(is_there(world.programs_that_ran()[0]));
+}
+
+fn a_version_that_speaks_every_protocol_takes_over(world: &World) {
+    let mut plan = world.plan.clone();
+    (plan.lowest_version, plan.highest_version) = (SPOKEN.lowest, SPOKEN.highest);
+    let plan = serde_json::to_string(&plan).unwrap();
+    lies_ready_and_acts(world, ":", &format!("export {PLAN}='{plan}'"));
+    takes_over(world);
+}
+
+#[test]
+fn the_holder_of_this_version_keeps_the_tabs_of_one_that_speaks_the_first_protocol_alone() {
+    let mut world = World::planned("first-protocol");
+    (world.plan.lowest_version, world.plan.highest_version) = (1, 1);
+    world.start();
+    let speaks_the_first = Versions {
+        lowest: 1,
+        highest: 1,
+    };
+    let mut before = Viewer::that_speaks(world.connection(), speaks_the_first);
+    before.ping();
+    let kept = before.opens_lines("echo kept; exec cat");
+    a_version_that_speaks_every_protocol_takes_over(&world);
+    let mut viewer = world.viewer();
+    assert_eq!(viewer.tab(kept.number).number, kept.number);
+    viewer.shows(&[kept.agent]);
+    viewer.until_it_shows(kept.agent, "kept");
+    viewer.types(kept.agent, "goes on\n");
+    viewer.until_it_shows(kept.agent, "goes on");
     assert!(is_there(world.programs_that_ran()[0]));
 }
 

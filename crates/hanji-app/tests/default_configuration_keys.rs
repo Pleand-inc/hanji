@@ -5,8 +5,9 @@ use std::time::Instant;
 use hanji_app::configuration::definitions::Order;
 use hanji_app::configuration::keys::Combination;
 use hanji_app::configuration::loading::ReadFiles;
+use hanji_app::configuration::menu::MenuEntry;
 use hanji_app::configuration::offers;
-use hanji_app::configuration::request::{Act, Effect, Notice, TabRequest};
+use hanji_app::configuration::request::{Act, CameFrom, Effect, FolderSource, Notice, TabRequest};
 use hanji_app::configuration::runtime::{Runtime, Start};
 use hanji_app::configuration::shipped::{ClaudeCommands, Shipped};
 use hanji_app::configuration::view::{Condition, Connection, TerminalOfATab, View, ViewedTab};
@@ -221,7 +222,7 @@ fn after(view: View, key: &str) -> World {
 fn each_key_of_the_table_is_bound_and_no_other() {
     let world = World::seeing(view_without_a_tab());
 
-    let mut wanted = vec!["cmd+t".to_owned(), "cmd+w".to_owned()];
+    let mut wanted = ["cmd+t", "cmd+o", "cmd+w"].map(str::to_owned).to_vec();
     wanted.extend(KEYS_THAT_ACT_ON_THE_SHOWN_TAB.map(str::to_owned));
     wanted.extend((2..=9).map(|place| format!("cmd+{place}")));
     let bindings = &world.runtime.layers().default.definitions.bindings;
@@ -241,6 +242,7 @@ fn a_new_tab_runs_claude_code_in_the_home_folder() {
         world.requests(),
         vec![TabRequest::Open {
             folder: "~/".to_owned(),
+            folder_source: FolderSource::TheConfiguration,
             start: command_of(&start),
             resume: Some(command_of(&resume)),
         }]
@@ -266,10 +268,118 @@ fn a_new_tab_runs_claude_code_in_the_folder_that_the_user_names() {
         world.requests(),
         vec![TabRequest::Open {
             folder: "~/work".to_owned(),
+            folder_source: FolderSource::TheConfiguration,
             start: command_of(&start),
             resume: Some(command_of(&resume)),
         }]
     );
+}
+
+fn item(text: &str, (command, argument): (&str, Option<Data>)) -> MenuEntry {
+    MenuEntry::Item {
+        text: text.to_owned(),
+        order: Order {
+            command: command.to_owned(),
+            arguments: argument.into_iter().collect(),
+        },
+    }
+}
+
+fn folder(path: &str) -> MenuEntry {
+    item(path, ("open-tab-in", Some(Data::Text(path.to_owned()))))
+}
+
+fn view_after_tabs_in(folders: &[&str]) -> View {
+    View {
+        used_folders: folders.iter().map(|path| (*path).to_owned()).collect(),
+        ..view_without_a_tab()
+    }
+}
+
+#[test]
+fn the_key_for_the_folders_opens_a_menu_of_those_used_before() {
+    let another = || item("폴더 고르기…", ("choose-tab-folder", None));
+    for (used, entries) in [
+        (vec![], vec![another()]),
+        (
+            vec!["~/blog", "~/shop"],
+            vec![
+                folder("~/blog"),
+                folder("~/shop"),
+                MenuEntry::Line,
+                another(),
+            ],
+        ),
+    ] {
+        let world = after(view_after_tabs_in(&used), "cmd+o");
+
+        let menu = Effect::OpenAMenu {
+            entries,
+            came_from: CameFrom::Elsewhere,
+        };
+        assert_eq!(world.effects, [menu], "{used:?}");
+    }
+}
+
+#[test]
+fn a_folder_of_the_menu_opens_a_tab_there_with_the_commands_of_the_configuration() {
+    let mut world = World::seeing(view_after_tabs_in(&["~/shop"]));
+
+    world.run(Order {
+        command: "open-tab-in".to_owned(),
+        arguments: vec![Data::Text("~/shop".to_owned())],
+    });
+
+    let ClaudeCommands { start, resume } = claude();
+    assert_eq!(
+        world.requests(),
+        [TabRequest::Open {
+            folder: "~/shop".to_owned(),
+            folder_source: FolderSource::TheCall,
+            start: command_of(&start),
+            resume: Some(command_of(&resume)),
+        }]
+    );
+}
+
+#[test]
+fn another_folder_is_chosen_in_the_panel_and_opens_a_tab() {
+    let mut world = World::seeing(view_without_a_tab());
+
+    world.run(Order {
+        command: "choose-tab-folder".to_owned(),
+        arguments: Vec::new(),
+    });
+
+    let panel = Effect::OpenTheFolderPanel {
+        text: "새 탭을 열 폴더를 골라 주세요".to_owned(),
+        order: Order {
+            command: "open-tab-in".to_owned(),
+            arguments: Vec::new(),
+        },
+    };
+    assert_eq!(world.effects, [panel]);
+}
+
+#[test]
+fn the_menu_of_a_tab_renames_and_closes_that_tab() {
+    let mut world = World::seeing(view_of((3, 1)));
+    let third = || Data::Integer(i64::try_from(at_place(3).0).unwrap());
+
+    world.runtime.run_a_click(Order {
+        command: "open-tab-menu".to_owned(),
+        arguments: vec![third()],
+    });
+    world.settle();
+
+    let menu = Effect::OpenAMenu {
+        entries: vec![
+            item("이름 바꾸기", ("rename-tab", Some(third()))),
+            item("탭 닫기", ("close-tab", Some(third()))),
+        ],
+        came_from: CameFrom::AClick,
+    };
+    assert_eq!(world.effects, [menu]);
 }
 
 #[test]

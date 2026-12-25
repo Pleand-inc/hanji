@@ -46,6 +46,10 @@ pub struct Clicks {
 }
 
 impl Clicks {
+    pub fn give_way_to_a_drag(&mut self) {
+        *self = Self::default();
+    }
+
     pub fn take(
         &mut self,
         (mouse, longest): (Mouse, u32),
@@ -53,7 +57,7 @@ impl Clicks {
     ) -> Option<Order> {
         match mouse.phase {
             MousePhase::Press => {
-                self.pressed = if mouse.button == Button::Left {
+                self.pressed = if mouse.is_of_the_left_button_without_control() {
                     Target::under(mouse, shown)
                 } else {
                     None

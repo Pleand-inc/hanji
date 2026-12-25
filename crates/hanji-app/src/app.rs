@@ -1,6 +1,7 @@
 use std::time::Instant;
 
 use crate::accessibility::{ActOfAPress, ToldElements};
+use crate::configuration::definitions::Order as Command;
 use crate::drawing::colors::{Appearances, Colors};
 use crate::drawing::scene::{CursorOptions, Movement, Scene, Situation, place_of_the_notice};
 use crate::fonts::{FontOptions, Fonts};
@@ -38,6 +39,7 @@ pub struct App {
     pub motion: Motion,
     pub a_question_or_field_takes_the_keys: bool,
     pub place_of_the_terminals: Option<Area>,
+    pub the_settings_cover_the_terminals: bool,
     pub holds_its_picture: bool,
     appearances: Appearances,
     cursor: CursorOptions,
@@ -57,6 +59,7 @@ impl App {
             motion: Motion::from(now),
             a_question_or_field_takes_the_keys: false,
             place_of_the_terminals: None,
+            the_settings_cover_the_terminals: false,
             holds_its_picture: false,
             appearances: Appearances::default(),
             cursor: CursorOptions::default(),
@@ -113,7 +116,7 @@ impl App {
     #[must_use]
     pub fn takes_the_mouse(&self, mouse: Mouse, now: Instant) -> bool {
         self.is_on_a_notice(mouse, now)
-            || self.without_a_holder.is_some()
+            || self.what_stands_without_a_holder().is_some()
                 && self
                     .place_of_the_terminals
                     .is_none_or(|area| area.holds(mouse.point))
@@ -153,7 +156,9 @@ impl App {
                     .is_some_and(WithoutAHolder::begins_a_try);
                 begins.then_some(Deed::TryTheHolder).into_iter().collect()
             }
-            Told::StartedAgain { .. } => vec![Deed::Tell(Order::Act(Act::ShowTheWindow))],
+            Told::StartedAgain { .. } | Told::TheNotificationWasClicked(_) => {
+                vec![Deed::Tell(Order::Act(Act::ShowTheWindow))]
+            }
             Told::ModifierKey(_)
             | Told::Wheel(_)
             | Told::ThePointerLeft
@@ -162,13 +167,24 @@ impl App {
             | Told::Pressed(_)
             | Told::Opened(_)
             | Told::ClipboardWritten(_)
-            | Told::TheWindowWasClosed => Vec::new(),
+            | Told::TheWindowWasClosed
+            | Told::TheMenuEnded { .. }
+            | Told::TheFolderPanelEnded { .. }
+            | Told::AskedForTheMenuOf(_)
+            | Told::WhatMacosAllows(_)
+            | Told::TheFontsOfOneWidth(_)
+            | Told::TheNotificationWasGiven(_) => Vec::new(),
         }
     }
 
     #[must_use]
     pub fn told_act_of(&self, number: u32) -> Option<ActOfAPress> {
         self.told_elements.act_of(number)
+    }
+
+    #[must_use]
+    pub fn told_menu_of(&self, number: u32) -> Option<Command> {
+        self.told_elements.menu_of(number)
     }
 
     #[must_use]
@@ -209,7 +225,13 @@ impl App {
             })
     }
 
+    fn what_stands_without_a_holder(&self) -> Option<WithoutAHolder> {
+        self.without_a_holder
+            .filter(|_| !self.the_settings_cover_the_terminals)
+    }
+
     fn places_without_a_holder(&self) -> Option<Places> {
+        self.what_stands_without_a_holder()?;
         let window = self.window?;
         let line = self.fonts.height_of_a_line_of_macos(1.0)?;
         let area = self
@@ -266,7 +288,7 @@ impl App {
     }
 
     fn scene_without_a_holder(&self, situation: &Situation) -> Option<Scene> {
-        let without = self.without_a_holder?;
+        let without = self.what_stands_without_a_holder()?;
         let places = self.places_without_a_holder()?;
         let beside = if self.place_of_the_terminals.is_some() {
             self.scene.panels.as_slice()
@@ -282,7 +304,8 @@ impl App {
     }
 
     fn elements(&self, situation: &Situation, notice: Option<&str>) -> Vec<Element> {
-        let shown = match (self.without_a_holder, self.places_without_a_holder()) {
+        let stands = self.what_stands_without_a_holder();
+        let shown = match (stands, self.places_without_a_holder()) {
             (Some(without), Some(places)) => without.elements(&places),
             (Some(_), None) | (None, _) => self
                 .scene
@@ -296,6 +319,7 @@ impl App {
             list: None,
             area: place_of_the_notice(situation.size, &situation.grid),
             label: text.to_owned(),
+            has_a_menu: false,
             kind: ElementKind::Text,
         });
         let of_the_panels = self.scene.elements_of_the_panels.iter().cloned();

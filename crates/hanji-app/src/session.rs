@@ -1,12 +1,16 @@
 mod acting;
 mod arriving;
 mod asking;
+mod attention;
+mod finding;
 mod hearing;
 mod laying_out;
+mod opened;
 mod other_computers;
 mod picturing;
 mod pointing;
 mod reporting;
+mod settings;
 mod showing;
 mod typing;
 
@@ -19,6 +23,7 @@ use nix::errno::Errno;
 
 use crate::announcing::Announcing;
 use crate::app::{App, Deed};
+use crate::attention::Attention;
 use crate::computer::Computer;
 use crate::configuration::on_disk::ConfigurationOnDisk;
 use crate::configuration::request::{QuestionNumber, TabRequest};
@@ -33,20 +38,24 @@ use crate::pipe::order::Order;
 use crate::pipe::told::{Answer, MousePhase, Told};
 use crate::pipe::waiting::Interest;
 use crate::selecting::Selected;
+use crate::session::finding::FindBar;
 use crate::session::laying_out::LaidOut;
+use crate::session::opened::{Opened, WaitsForTheFonts};
 use crate::session::other_computers::OtherComputers;
 use crate::session::pointing::Pointing;
 use crate::session::reporting::Reported;
 use crate::session::typing::Typing;
+use crate::used_folders::UsedFolders;
 
 const MOST_SLICES_OF_A_TURN: usize = 20;
 
 #[derive(Clone, PartialEq, Debug)]
 enum Asked {
     ByACommand(QuestionNumber, TabRequest),
-    ForANewTab,
+    ForANewTab(String),
     ToStart(TerminalNumber),
     ForAName,
+    ForAPlace,
     ToShow,
 }
 
@@ -64,10 +73,12 @@ pub struct Session {
     elsewhere: OtherComputers,
     computer: Computer,
     last_tab: LastTab,
+    used_folders: UsedFolders,
     name_of_this_computer: String,
     now: Instant,
     orders: Vec<Order>,
     asked: BTreeMap<RequestNumber, Asked>,
+    waits_for_a_room: Vec<(QuestionNumber, TabRequest)>,
     shown: Option<TabNumber>,
     place_of_the_shown: Option<usize>,
     tabs_with_the_keys_in_the_drawer: BTreeSet<TabNumber>,
@@ -76,10 +87,15 @@ pub struct Session {
     typing: Typing,
     pointing: Pointing,
     field: Option<NameField>,
+    find_bar: Option<FindBar>,
+    are_the_settings_open: bool,
+    opened: Option<Opened>,
+    waits_for_the_fonts: Option<WaitsForTheFonts>,
     selection: Option<Selected>,
     copying: Option<Copying>,
     reported: Reported,
     announcing: Announcing,
+    attention: Attention,
     last_number_for_the_window: u32,
     is_lost: bool,
     has_a_configuration: bool,
@@ -97,6 +113,7 @@ impl Session {
         app.holder_is_tried_for_the_first_time();
         Self {
             app,
+            used_folders: UsedFolders::in_the_folder(folder, configuration.home()),
             configuration,
             elsewhere: OtherComputers::beside(link.anew()),
             link: ShownHolder::OfThisComputer(Box::new(link)),
@@ -106,6 +123,7 @@ impl Session {
             now,
             orders: Vec::new(),
             asked: BTreeMap::new(),
+            waits_for_a_room: Vec::new(),
             shown: None,
             place_of_the_shown: None,
             tabs_with_the_keys_in_the_drawer: BTreeSet::new(),
@@ -114,10 +132,15 @@ impl Session {
             typing: Typing::default(),
             pointing: Pointing::default(),
             field: None,
+            find_bar: None,
+            are_the_settings_open: false,
+            opened: None,
+            waits_for_the_fonts: None,
             selection: None,
             copying: None,
             reported: Reported::default(),
             announcing: Announcing::default(),
+            attention: Attention::default(),
             last_number_for_the_window: 0,
             is_lost: false,
             has_a_configuration: false,
@@ -135,7 +158,8 @@ impl Session {
 
     #[must_use]
     pub fn count_of_kept_rows(&self) -> usize {
-        self.computer.count_of_kept_rows()
+        let searched = self.find_bar.as_ref().map_or(0, FindBar::count_of_rows);
+        self.computer.count_of_kept_rows() + searched
     }
 
     pub fn take(&mut self, told: Told, now: Instant) {
@@ -165,11 +189,11 @@ impl Session {
             }
         }
         match told {
-            Told::Window(_) => {
-                if took_input && !self.app.takes_input() {
-                    self.release_every_key();
-                }
-            }
+            Told::Window(_) => match (took_input, self.app.takes_input()) {
+                (true, false) => self.release_every_key(),
+                (false, true) => self.ask_what_macos_allows_for_the_settings(),
+                (true, true) | (false, false) => {}
+            },
             Told::Key(key) => self.take_a_key(&key),
             Told::ModifierKey(key) => self.take_a_modifier_key(key),
             Told::Text(text) => self.take_a_text(&text),
@@ -197,11 +221,26 @@ impl Session {
                 eprintln!("hanji-app: the clipboard was not written");
             }
             Told::TheWindowWasClosed => self.end_the_channel_of_the_closed_window(),
+            Told::TheMenuEnded {
+                number,
+                chosen_line,
+            } => self.end_the_menu(number, chosen_line),
+            Told::TheFolderPanelEnded { number, folder } => {
+                self.end_the_folder_panel(number, folder);
+            }
+            Told::AskedForTheMenuOf(number) => self.open_the_menu_of(number),
+            Told::WhatMacosAllows(allowed) => self.attention.take_what_macos_allows(allowed),
+            Told::TheFontsOfOneWidth(families) => self.open_the_menu_of_the_fonts(families),
+            Told::TheNotificationWasClicked(number) => self.go_to_the_tab_that_called(number),
+            Told::TheNotificationWasGiven(Answer { is_done: false, .. }) => {
+                eprintln!("hanji-app: macOS did not take a notification");
+            }
             Told::StartedAgain {
                 with_the_default_configuration: false,
             }
             | Told::Opened(_)
             | Told::ClipboardWritten(_)
+            | Told::TheNotificationWasGiven(_)
             | Told::Drawn(_)
             | Told::Metrics(_) => {}
         }
@@ -247,6 +286,10 @@ impl Session {
         if view != *self.configuration.runtime.view() {
             self.configuration.runtime.set_the_view(view);
         }
+        let search = self.search();
+        self.configuration.runtime.set_the_search(search);
+        let notifications = self.notifications_for_the_settings();
+        self.configuration.runtime.set_the_settings(notifications);
     }
 
     #[must_use]
@@ -267,22 +310,30 @@ impl Session {
             },
             device: self.name_of_the_shown_computer(),
             font_size: self.app.fonts.size(),
+            used_folders: self.used_folders.last_first().to_vec(),
+            shows_another_computer: !self.shows_this_computer(),
         }
     }
 
     fn settle(&mut self) {
         self.keep_a_tab_shown();
+        self.close_the_find_bar_of_another_terminal();
+        self.advance_the_finding();
         self.show_the_view_to_the_configuration();
         self.lay_out();
         self.keep_the_field();
         self.end_the_composition_before_a_question();
+        self.give_way_to_a_question();
+        self.ask_what_waited_for_a_room();
         self.start_what_is_due();
         self.act_on_the_mouse_that_waits();
         self.advance_a_held_drag();
+        self.move_the_list_under_a_drag();
         self.show_the_address_under_the_pointer();
         self.tell_the_holder();
         self.read_the_history();
         self.tell_the_window();
+        self.call_for_the_person();
         self.draw_the_scene();
     }
 
@@ -344,7 +395,9 @@ impl Session {
             self.elsewhere.next_change(now),
             self.reported.next_change(),
             self.pointing.next_change(),
+            self.attention.next_change(),
             self.end_of_the_wait_for_the_first_rows(),
+            self.end_of_the_wait_for_what_is_searched(),
         ]
         .into_iter()
         .flatten()

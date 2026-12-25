@@ -230,6 +230,7 @@ pub struct Options {
     pub new_tab_command: Option<Command>,
     pub new_tab_resume_command: Option<ResumeCommand>,
     pub start_agents: Option<StartAgents>,
+    pub notifications: Option<bool>,
     pub font_families: Option<Vec<String>>,
     pub font_size: Option<f32>,
     pub light_colors: TerminalColors,
@@ -264,6 +265,7 @@ impl Options {
                     StartAgents::WhenShown
                 });
             }
+            ":notifications" => self.notifications = Some(is_on),
             ":font-families" => self.font_families = Some(texts_in(data)),
             ":font-size" => self.font_size = length_in(data),
             ":light-colors" => self.light_colors = TerminalColors::in_a_table(data, items)?,
@@ -309,6 +311,7 @@ impl Options {
             new_tab_command: self.new_tab_command.or(below.new_tab_command.clone()),
             new_tab_resume_command: self.new_tab_resume_command.or(resume_below),
             start_agents: self.start_agents.or(below.start_agents),
+            notifications: self.notifications.or(below.notifications),
             font_families: self.font_families.or(below.font_families.clone()),
             font_size: self.font_size.or(below.font_size),
             light_colors: self.light_colors.on(&below.light_colors),

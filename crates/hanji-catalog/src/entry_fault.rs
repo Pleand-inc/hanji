@@ -86,7 +86,7 @@ pub enum EntryFault {
         example: String,
         function: String,
     },
-    StatesInAnotherOrder,
+    ExampleOutOfOrder(String),
     MeaningNotAllowed(TakenInASlot),
     MeaningNotTaken(TakenInASlot),
     NoSuchToken,
@@ -131,8 +131,11 @@ impl fmt::Display for EntryFault {
             Self::ExampleWithoutACall { example, function } => {
                 write!(formatter, "`{example}` does not call `{function}`")
             }
-            Self::StatesInAnotherOrder => {
-                formatter.write_str("its examples are not in the order of their declaration")
+            Self::ExampleOutOfOrder(example) => {
+                write!(
+                    formatter,
+                    "`{example}` does not stand in the order of the declaration"
+                )
             }
             Self::MeaningNotAllowed(taken) => {
                 write!(formatter, "{taken}, which the slot does not allow")

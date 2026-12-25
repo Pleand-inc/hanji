@@ -1,10 +1,22 @@
 import assert from "node:assert/strict";
-import { closeSync, openSync, readdirSync, readFileSync } from "node:fs";
+import {
+  closeSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { makeTheBundle } from "hanji-bundle/bundling";
-import { placeOfAProgram } from "hanji-bundle/layout";
+import { outputOf } from "hanji-bundle/command";
+import { placeOfAProgram, placeOfTheInformation } from "hanji-bundle/layout";
+import {
+  picturesIn,
+  tenPicturesOf,
+  writeAPicture,
+} from "hanji-bundle/pictures-of-a-test";
 import {
   COMMIT,
   ComputerOfATest,
@@ -65,6 +77,46 @@ test("a build that fails its check leaves the bundle in place as it was", (conte
   computer.contentOfTheBuild = "second build";
   computer.failsAt = ({ words }) => words.includes("--verify");
   assert.throws(() => makeTheBundle(order, computer.start));
+  assert.equal(programOfTheWindowIn(place), "first build");
+  assert.deepEqual(readdirSync(order.into), ["Hanji.app"]);
+});
+
+function iconNamedIn(bundle: string) {
+  const name = outputOf({
+    program: "/usr/bin/plutil",
+    words: [
+      "-extract",
+      "CFBundleIconFile",
+      "raw",
+      placeOfTheInformation(bundle),
+    ],
+  });
+  return join(bundle, "Contents", "Resources", name.trimEnd());
+}
+
+test("the property list names the icon, which shows the picture that the repository holds at the build", (context) => {
+  const { computer, order, place } = worldOf(context);
+  const picture = join(order.repository, "bundle", "icon.png");
+  for (const colour of ["red", "green"] as const) {
+    writeAPicture(picture, colour);
+    makeTheBundle(order, computer.start);
+    assert.deepEqual(
+      picturesIn(iconNamedIn(place), folderOf(context)),
+      tenPicturesOf(colour),
+    );
+  }
+});
+
+test("a build without the picture of the icon names the file and leaves the bundle in place as it was", (context) => {
+  const { computer, order, place } = worldOf(context);
+  makeTheBundle(order, computer.start);
+  computer.contentOfTheBuild = "second build";
+  const picture = join(order.repository, "bundle", "icon.png");
+  rmSync(picture);
+  assert.throws(
+    () => makeTheBundle(order, computer.start),
+    (error) => error instanceof Error && error.message.includes(picture),
+  );
   assert.equal(programOfTheWindowIn(place), "first build");
   assert.deepEqual(readdirSync(order.into), ["Hanji.app"]);
 });

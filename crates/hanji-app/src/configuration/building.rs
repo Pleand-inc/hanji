@@ -4,7 +4,7 @@ use hanji_lisp::{Call, Data, Evaluation, Failure, Kind, Purpose, Reply, Span, Tu
 
 use crate::configuration::complaint::{Complaint, found};
 use crate::configuration::definitions::Defined;
-use crate::configuration::drawing::Fault;
+use crate::configuration::drawing::{Beside, Fault};
 use crate::configuration::layers::Layers;
 use crate::configuration::loading::{Said, text_said_in};
 use crate::configuration::names::{LayerName, PartName};
@@ -44,21 +44,31 @@ pub struct Building {
 
 impl Building {
     #[must_use]
-    pub fn of(named: (PartName, LayerName), layers: &Layers, view: &View) -> Option<Self> {
-        Self::of_a_part(named, layers, (view.data(), view.is_the_drawer_open()))
+    pub fn of(
+        named: (PartName, LayerName),
+        layers: &Layers,
+        (view, beside): (&View, &Beside),
+    ) -> Option<Self> {
+        let of_the_part = match named.0 {
+            PartName::FindBar => Some(beside.search.clone().unwrap_or_default().data()),
+            PartName::Settings => Some(beside.settings.unwrap_or_default().data(layers)),
+            PartName::Window | PartName::TabBar | PartName::AgentList => None,
+        };
+        let arguments = [view.data()].into_iter().chain(of_the_part).collect();
+        Self::of_a_part(named, layers, (arguments, view.is_the_drawer_open()))
     }
 
     #[must_use]
     pub fn of_a_part(
         (part, layer): (PartName, LayerName),
         layers: &Layers,
-        (view, is_the_drawer_open): (Data, bool),
+        (arguments, is_the_drawer_open): (Vec<Data>, bool),
     ) -> Option<Self> {
         let defined = layers.part(part, layer)?;
         Some(Self {
             layer,
             built: Built::Part(part),
-            evaluation: Evaluation::of(defined.function, Purpose::Building, vec![view]),
+            evaluation: Evaluation::of(defined.function, Purpose::Building, arguments),
             sheet: Sheet::for_the_part(part),
             defined_at: defined.span,
             is_the_drawer_open,
@@ -187,8 +197,11 @@ impl Building {
             .expecting("a node, which is made by a function such as `row`")
             .finding(found(data))
         })?;
-        if self.built == Built::Part(PartName::Window) {
-            self.check_the_places(&tree)?;
+        match &self.built {
+            Built::Part(PartName::Window) => self.check_the_places(&tree)?,
+            Built::Part(PartName::FindBar) => check_the_find_field(&tree)?,
+            Built::Part(PartName::TabBar | PartName::AgentList | PartName::Settings)
+            | Built::Example(_) => {}
         }
         Ok(tree)
     }
@@ -223,6 +236,21 @@ impl Building {
         }
         Ok(())
     }
+}
+
+fn check_the_find_field(tree: &Tree) -> Result<(), Complaint> {
+    let count = tree.count_of_find_fields();
+    if count == 1 {
+        return Ok(());
+    }
+    let complaint = if count == 0 {
+        "a text with `:find-field #t` is missing in the part `:find-bar`".to_owned()
+    } else {
+        format!("a text with `:find-field #t` stands {count} times in the part `:find-bar`")
+    };
+    Err(Complaint::new(Kind::Value, complaint)
+        .expecting("a text with `:find-field #t` once")
+        .finding(count.to_string()))
 }
 
 pub fn value_named_in(call: &Call, layers: &Layers) -> Result<Data, Complaint> {

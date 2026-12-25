@@ -28,12 +28,18 @@ fn faults_of_the_example(
 }
 
 impl DefaultConfiguration {
-    fn are_in_order(&self, names: &[String]) -> bool {
+    fn first_out_of_order(&self, names: &[String]) -> Option<String> {
         let places = names.iter().filter_map(|name| {
             let mut examples = self.examples.iter();
-            examples.position(|example| example.name == *name)
+            let place = examples.position(|example| example.name == *name)?;
+            Some((place, name))
         });
-        places.is_sorted_by(|one, next| one < next)
+        let places: Vec<(usize, &String)> = places.collect();
+        let mut neighbours = places.windows(2);
+        neighbours.find_map(|neighbours| match neighbours {
+            [(before, _), (place, name)] if place <= before => Some((*name).clone()),
+            _ => None,
+        })
     }
 
     fn faults_in(&self, entry: &Entry, piece: &Piece) -> Vec<Fault> {
@@ -50,9 +56,8 @@ impl DefaultConfiguration {
                 None => faults.push(EntryFault::ExampleNotDeclared(name.clone())),
             }
         }
-        if !self.are_in_order(&names) {
-            faults.push(EntryFault::StatesInAnotherOrder);
-        }
+        let misplaced = self.first_out_of_order(&names);
+        faults.extend(misplaced.map(EntryFault::ExampleOutOfOrder));
         in_the_entry(entry, faults)
     }
 }

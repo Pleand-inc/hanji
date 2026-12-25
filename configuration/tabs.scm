@@ -48,3 +48,21 @@
    ((not (shown-tab view)) :window)
    ((eq? (get view :focus) :drawer) :drawer)
    (else :tab)))
+
+(define entries-of-another-folder
+  (list (list "폴더 고르기…" 'choose-tab-folder)))
+
+(define (entry-of-folder folder)
+  (list folder 'open-tab-in folder))
+
+(define (entries-of-folders folders)
+  (if (null? folders)
+      entries-of-another-folder
+      (append (map entry-of-folder folders)
+              (list :line)
+              entries-of-another-folder)))
+
+(define (entries-of-tab id)
+  (list
+   (list "이름 바꾸기" 'rename-tab id)
+   (list "탭 닫기" 'close-tab id)))

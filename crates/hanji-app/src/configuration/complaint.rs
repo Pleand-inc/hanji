@@ -11,6 +11,7 @@ pub struct Complaint {
     expected: String,
     found: String,
     span: Option<Span>,
+    first_set_at: Option<Box<Place>>,
 }
 
 impl Complaint {
@@ -22,7 +23,21 @@ impl Complaint {
             expected: String::new(),
             found: String::new(),
             span: None,
+            first_set_at: None,
         }
+    }
+
+    #[must_use]
+    pub fn first_set_at(self, place: Place) -> Self {
+        Self {
+            first_set_at: Some(Box::new(place)),
+            ..self
+        }
+    }
+
+    #[must_use]
+    pub fn place_of_the_first(&self) -> Option<&Place> {
+        self.first_set_at.as_deref()
     }
 
     #[must_use]
@@ -61,6 +76,7 @@ impl Complaint {
         Failure {
             kind: self.kind,
             place: place_of(self.span.unwrap_or_default()),
+            first_set_at: self.first_set_at.map(|place| *place),
             message: self.message,
             expected: self.expected,
             found: self.found,

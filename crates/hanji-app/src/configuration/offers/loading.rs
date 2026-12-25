@@ -38,8 +38,10 @@ fn definitions() -> Vec<Offer> {
             ]),
             &Texts {
                 gives: "#t",
-                sentence: "Sets the part `:window`, `:tab-bar` or `:agent-list` to a function \
-                           that takes the view and returns one node.",
+                sentence: "Sets the part `:window`, `:tab-bar`, `:agent-list`, `:find-bar` or \
+                           `:settings` to a function that returns one node. It takes the view, \
+                           that of `:find-bar` the view and the table of the search, and that \
+                           of `:settings` the view and a list with a table for each option.",
                 example: "(define-part :tab-bar (lambda (view) (text (get view :device))))",
             },
         ),
@@ -115,12 +117,13 @@ fn keys() -> Vec<Offer> {
     ]
 }
 
-fn options() -> Offer {
-    let properties = [
+pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 14] {
+    [
         (":new-tab-folder", Takes::Anything),
         (":new-tab-command", Takes::Anything),
         (":new-tab-resume-command", Takes::Anything),
         (":start-agents", one_of(&[":when-shown", ":at-once"])),
+        (":notifications", Takes::Boolean),
         (":font-families", Takes::Texts),
         (":font-size", number(6.0, 72.0)),
         (":light-colors", Takes::Anything),
@@ -130,11 +133,14 @@ fn options() -> Offer {
         (":cursor-blink", Takes::Boolean),
         (":copy-on-select", Takes::Boolean),
         (":option-key", one_of(&[":alt", ":characters"])),
-    ];
+    ]
+}
+
+fn options() -> Offer {
     offer(
         ("set-options!", Group::Loading),
         Shape {
-            properties: properties
+            properties: properties_of_the_options()
                 .into_iter()
                 .map(|(name, takes)| Parameter::new(name, takes))
                 .collect(),
@@ -142,8 +148,8 @@ fn options() -> Offer {
         },
         &Texts {
             gives: "#t",
-            sentence: "Sets what no part draws: the new tab, the fonts, the colours, the cursor \
-                       and the Option key.",
+            sentence: "Sets what no part draws: the new tab, the notifications, the fonts, the \
+                       colours, the cursor and the Option key.",
             example: "(set-options! :new-tab-folder \"~/work\" :font-size 13)",
         },
     )

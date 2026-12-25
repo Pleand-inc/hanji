@@ -15,7 +15,9 @@ use hanji_app::configuration::layout::{Layout, LinesOfOnePoint, NodePlace, Plan,
 use hanji_app::configuration::loading::ReadFiles;
 use hanji_app::configuration::names::PartName;
 use hanji_app::configuration::offers;
-use hanji_app::configuration::request::{Act, Effect, Notice, Origin, QuestionNumber, TabRequest};
+use hanji_app::configuration::request::{
+    Act, Effect, NotKept, Notice, Origin, QuestionNumber, TabRequest,
+};
 use hanji_app::configuration::runtime::{Runtime, Start};
 use hanji_app::configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
 use hanji_app::configuration::tree::{Node, NodeKind, Tree};
@@ -89,6 +91,22 @@ pub fn read(files: &[(&str, &str)]) -> ReadFiles {
                 Content::Bytes(text.as_bytes().to_vec())
             })
     })
+}
+
+pub fn read_of_the_user(files: &[(&str, &str)]) -> Option<ReadFiles> {
+    let text_of = |name: &str| {
+        let mut files = files.iter();
+        files.find(|(held, _)| *held == name).map(|(_, text)| *text)
+    };
+    ReadFiles::of_the_user(
+        &language(),
+        |name| text_of(name).is_some(),
+        |name| {
+            text_of(name).map_or(Content::Missing, |text| {
+                Content::Bytes(text.as_bytes().to_vec())
+            })
+        },
+    )
 }
 
 pub fn tab(number: u64, name: &str) -> ViewedTab {
@@ -282,6 +300,7 @@ pub struct World {
     pub effects: Vec<Effect>,
     pub answers: VecDeque<Answer>,
     pub waiting: Option<(QuestionNumber, TabRequest)>,
+    pub answer_of_the_folder: Result<(), NotKept>,
     next_tab: u64,
 }
 
@@ -293,6 +312,7 @@ impl World {
             effects: Vec::new(),
             answers: VecDeque::new(),
             waiting: None,
+            answer_of_the_folder: Ok(()),
             next_tab: 100,
         };
         world.settle();
@@ -343,7 +363,11 @@ impl World {
     fn take_the_effects(&mut self) {
         for effect in self.runtime.effects() {
             self.effects.push(effect.clone());
-            if let Effect::Ask { question, request } = effect {
+            if let Effect::AskTheFolder { question, .. } = effect {
+                let answer = (question, self.answer_of_the_folder);
+                self.runtime.take_the_answer_of_the_folder(answer, self.now);
+                self.take_the_effects();
+            } else if let Effect::Ask { question, request } = effect {
                 match self.answers.pop_front().unwrap_or(Answer::Accepts) {
                     Answer::Accepts => self.accept((question, request)),
                     Answer::Refuses(refusal) => {
@@ -451,6 +475,11 @@ impl World {
     pub fn save(&mut self, user: &str) {
         self.runtime
             .take_the_files(Some(read(&[("init.scm", user)])));
+        self.settle();
+    }
+
+    pub fn save_the_files(&mut self, files: &[(&str, &str)]) {
+        self.runtime.take_the_files(read_of_the_user(files));
         self.settle();
     }
 

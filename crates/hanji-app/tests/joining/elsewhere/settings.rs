@@ -1,0 +1,70 @@
+#![cfg(test)]
+
+use hanji_app::menus::MenuItem;
+use hanji_app::pipe::told::Told;
+
+use super::folders::{
+    FOLDERS_ARE_OF_THIS_COMPUTER, changes_to_the_computer_at_work,
+    no_computer_is_asked_for_a_change,
+};
+use super::world_with_others::{AT_WORK, WorldWithOthers};
+use crate::menus_of_commands::last_panel;
+use crate::settings::shown::{are_open, press_in, press_the_key_of_the_settings, shown_in};
+use crate::world::World;
+
+const THE_CONFIGURATION_IS_HERE: &str =
+    "설정은 이 컴퓨터에 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요";
+const HEIGHT_WITH_ROOM_FOR_EVERY_ROW: f32 = 1_000.0;
+const FOLDER: &str = "새 탭의 폴더";
+
+fn with_room_for_every_row() -> WorldWithOthers {
+    let mut others = WorldWithOthers::as_shipped(&[AT_WORK]);
+    others
+        .world
+        .change_the_window(|window| window.size.height = HEIGHT_WITH_ROOM_FOR_EVERY_ROW);
+    others.world.forget();
+    others
+}
+
+fn opened_at_work() -> WorldWithOthers {
+    let mut others = with_room_for_every_row();
+    changes_to_the_computer_at_work(&mut others);
+    press_the_key_of_the_settings(&mut others.world);
+    assert!(are_open(&others.world));
+    others
+}
+
+#[test]
+fn the_settings_close_when_the_window_changes_to_another_computer() {
+    let mut others = with_room_for_every_row();
+    press_the_key_of_the_settings(&mut others.world);
+    assert!(are_open(&others.world));
+    changes_to_the_computer_at_work(&mut others);
+    assert!(!are_open(&others.world));
+}
+
+#[test]
+fn the_row_of_the_folder_opens_no_panel_while_another_computer_is_shown() {
+    let mut others = opened_at_work();
+    press_in(&mut others.world, FOLDER, "고르기");
+    others.wait_for_the_notice(FOLDERS_ARE_OF_THIS_COMPUTER);
+    assert_eq!(last_panel(&others.world), None);
+    assert_eq!(shown_in(&others.world, FOLDER), ["~/", "고르기"]);
+}
+
+#[test]
+fn no_agent_for_the_settings_opens_while_another_computer_is_shown() {
+    let ways: [fn(&mut World); 2] = [
+        |world| press_in(world, "에이전트에게 맡기기", "열기"),
+        |world| {
+            let item = MenuItem::AskAnAgentForTheSettings.number();
+            world.tell(Told::Chosen(item));
+        },
+    ];
+    for ask in ways {
+        let mut others = opened_at_work();
+        ask(&mut others.world);
+        others.wait_for_the_notice(THE_CONFIGURATION_IS_HERE);
+        no_computer_is_asked_for_a_change(&mut others);
+    }
+}

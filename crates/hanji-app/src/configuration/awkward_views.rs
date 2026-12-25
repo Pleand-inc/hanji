@@ -126,8 +126,13 @@ fn with_an_open_drawer() -> ViewedTab {
 }
 
 #[must_use]
+pub fn view_with_one_tab() -> View {
+    view_of(vec![tab(1)])
+}
+
+#[must_use]
 pub fn awkward_views() -> [AwkwardView; 8] {
-    let with_one_tab = view_of(vec![tab(1)]);
+    let with_one_tab = view_with_one_tab();
     [
         AwkwardView {
             name: "the view that has no tab",

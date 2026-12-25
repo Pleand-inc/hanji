@@ -8,6 +8,7 @@ import {
 } from "hanji-bundle/checks";
 import type { Start } from "hanji-bundle/command";
 import { buildThePrograms, builtFileOf } from "hanji-bundle/compiling";
+import { makeTheIcon, pictureOfTheRepository } from "hanji-bundle/icon";
 import { informationOf } from "hanji-bundle/information";
 import { assemble, NAME_OF_THE_BUNDLE, putInPlace } from "hanji-bundle/layout";
 import {
@@ -27,14 +28,16 @@ function signAndCheck(bundle: string, identity: string, start: Start) {
   }
 }
 
-function assembleFrom(facts: BuildFacts, bundle: string) {
+function assembleFrom(facts: BuildFacts, icon: string, bundle: string) {
   assemble(bundle, {
     builtFileOf: (program) => builtFileOf(program, facts.target),
+    icon,
     information: informationOf(facts),
   });
 }
 
 export function makeTheBundle({ repository, into }: Order, start: Start) {
+  const picture = pictureOfTheRepository(repository);
   const identity = identityThatSigns(start);
   const facts = factsOfTheBuild(repository, start);
   buildThePrograms(repository, facts, start);
@@ -42,7 +45,7 @@ export function makeTheBundle({ repository, into }: Order, start: Start) {
   const scratch = mkdtempSync(join(into, ".hanji-bundle-"));
   try {
     const finished = join(scratch, NAME_OF_THE_BUNDLE);
-    assembleFrom(facts, finished);
+    assembleFrom(facts, makeTheIcon(picture, scratch, start), finished);
     signAndCheck(finished, identity, start);
     refuseProgramsOfAnotherBuild(finished, facts, start);
     const { fingerprint256 } = certificateThatSigned(finished, scratch, start);

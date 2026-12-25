@@ -5,6 +5,21 @@ use hanji_protocol::terminal::{BlockedBy, Status};
 
 use crate::configuration::view::{Condition, ViewedTab};
 
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct BeginsToAsk {
+    pub tab: TabNumber,
+    pub name: String,
+    pub place: String,
+    pub asks_for: &'static str,
+}
+
+impl BeginsToAsk {
+    #[must_use]
+    pub fn sentence(&self) -> String {
+        format!("{}: {}", self.name, self.asks_for)
+    }
+}
+
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Announcing {
     asking: Option<BTreeMap<TabNumber, &'static str>>,
@@ -28,24 +43,36 @@ fn what_it_asks_for(held: &ViewedTab) -> Option<&'static str> {
 }
 
 impl Announcing {
-    pub fn sentences_for(&mut self, tabs: &[ViewedTab]) -> Vec<String> {
+    pub fn what_begins_in(&mut self, tabs: &[ViewedTab]) -> Vec<BeginsToAsk> {
         let asking: BTreeMap<TabNumber, &'static str> = tabs
             .iter()
             .filter_map(|held| Some((held.tab.number, what_it_asks_for(held)?)))
             .collect();
-        let sentences = match &self.asking {
+        let begun = match &self.asking {
             None => Vec::new(),
             Some(before) => tabs
                 .iter()
                 .filter_map(|held| {
-                    let number = held.tab.number;
-                    let asks_for = asking.get(&number)?;
-                    let is_new = before.get(&number) != Some(asks_for);
-                    is_new.then(|| format!("{}: {asks_for}", held.tab.name))
+                    let tab = held.tab.number;
+                    let asks_for = asking.get(&tab)?;
+                    let is_new = before.get(&tab) != Some(asks_for);
+                    is_new.then(|| BeginsToAsk {
+                        tab,
+                        name: held.tab.name.clone(),
+                        place: held.tab.place.clone(),
+                        asks_for,
+                    })
                 })
                 .collect(),
         };
         self.asking = Some(asking);
-        sentences
+        begun
+    }
+
+    #[must_use]
+    pub fn asks(&self, tab: TabNumber) -> bool {
+        self.asking
+            .as_ref()
+            .is_some_and(|asking| asking.contains_key(&tab))
     }
 }

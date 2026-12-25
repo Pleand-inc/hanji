@@ -1,6 +1,7 @@
 use hanji_protocol::numbers::{Room, TabNumber, TerminalNumber};
 
 use crate::configuration::layout::{Layout, LinesOfOnePoint, NodePlace, Placed, Plan, Scrolls};
+use crate::configuration::names::PartName;
 use crate::configuration::tree::{NodeKind, PlaceName};
 use crate::configuration::view::TerminalOfATab;
 use crate::pipe::picture::{Field, TextLook};
@@ -102,6 +103,25 @@ impl LaidOut {
         }
     }
 
+    fn put_over_the_window(&mut self, wanted: Option<(PartName, Area)>) {
+        let held = [PartName::FindBar, PartName::Settings]
+            .into_iter()
+            .find_map(|part| Some((part, self.layout.area_of_the_part(part)?)));
+        let Some(plan) = self.plan.as_ref().filter(|_| held != wanted) else {
+            return;
+        };
+        if held.is_some() {
+            self.layout = plan.layout_with_the_cells(&self.scrolls, self.cell);
+        }
+        if let Some((part, area)) = wanted {
+            plan.lay_out_over_the_window((&mut self.layout, part), (&self.scrolls, area));
+        }
+    }
+
+    fn find_field(&self) -> Option<Placed> {
+        self.plan.as_ref()?.find_field(&self.layout)
+    }
+
     pub(super) fn text_of_the_field(&self, tab: TabNumber) -> Option<Placed> {
         self.plan.as_ref()?.text_with_the_name_of(&self.layout, tab)
     }
@@ -139,6 +159,7 @@ impl Session {
         self.laid_out.take(plan, self.cell());
         let tab_of_the_field = self.field.as_ref().map(|field| field.tab);
         self.laid_out.scroll_to_what_it_follows(tab_of_the_field);
+        self.show_the_current_match();
         let mut areas = EACH_TERMINAL_OF_A_TAB
             .into_iter()
             .filter_map(|which| self.laid_out.area_of(which));
@@ -146,6 +167,13 @@ impl Session {
             .next()
             .map(|first| areas.fold(first, around))
             .filter(|_| self.has_a_configuration);
+        let find_bar = self
+            .area_of_the_find_bar()
+            .map(|area| (PartName::FindBar, area));
+        let settings = self
+            .area_of_the_settings()
+            .map(|area| (PartName::Settings, area));
+        self.laid_out.put_over_the_window(find_bar.or(settings));
     }
 
     pub(super) fn keep_the_field(&mut self) {
@@ -160,14 +188,16 @@ impl Session {
     }
 
     pub(super) fn field_in_its_place(&self) -> Option<(NodePlace, Field)> {
-        let field = self.field.as_ref()?;
-        let placed = self.laid_out.text_of_the_field(field.tab)?;
+        let (placed, parts) = match (&self.field, &self.find_bar) {
+            (Some(field), _) => (self.laid_out.text_of_the_field(field.tab)?, field.parts()),
+            (None, Some(bar)) => (self.laid_out.find_field()?, bar.parts()),
+            (None, None) => return None,
+        };
         let node = self.laid_out.plan.as_ref()?.node(placed.node)?;
         let NodeKind::Text(text) = &node.kind else {
             return None;
         };
         let colors = self.app.colors()?;
-        let parts = field.parts();
         let field = Field {
             area: placed.area,
             look: TextLook {

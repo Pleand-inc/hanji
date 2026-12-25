@@ -213,6 +213,34 @@ fn on_the_window() -> Vec<Offer> {
             },
         ),
         offer(
+            ("open-find", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Opens the find bar over the terminal with the focus.",
+                example: "(open-find)",
+            },
+        ),
+        offer(
+            ("open-settings", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: "#t",
+                sentence: "Opens the settings in the place of the terminals, or closes them when \
+                           they are open.",
+                example: "(open-settings)",
+            },
+        ),
+        offer(
+            ("close-settings", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: "#t",
+                sentence: "Closes the settings.",
+                example: "(close-settings)",
+            },
+        ),
+        offer(
             ("close-window", Group::Running),
             Shape::default(),
             &Texts {
@@ -233,6 +261,105 @@ fn on_the_window() -> Vec<Offer> {
     ]
 }
 
+fn in_menus_and_panels() -> Vec<Offer> {
+    vec![
+        offer(
+            ("show-menu", Group::Running),
+            needing(vec![Parameter::new("entries", Takes::Anything)]),
+            &Texts {
+                gives: "#t",
+                sentence: "Opens a menu of macOS, whose items run commands. An entry is `:line` \
+                           or a list of a text, the name of a command and its arguments.",
+                example: "(show-menu (list (list \"창 닫기\" 'close-window)))",
+            },
+        ),
+        offer(
+            ("used-folders", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: "a list of strings or a refusal",
+                sentence: "Gives the folders in which this app opened a tab, the last one first.",
+                example: "(used-folders)",
+            },
+        ),
+        offer(
+            ("choose-folder", Group::Running),
+            Shape {
+                rest: Some(Parameter::new("argument", data())),
+                ..needing(vec![
+                    Parameter::new("text", text(MOST_BYTES_OF_DATA)),
+                    Parameter::new("command", Takes::Symbol),
+                ])
+            },
+            &Texts {
+                gives: ANSWER,
+                sentence: "Lets the user choose a folder, and runs a command with the arguments \
+                           and the folder.",
+                example: "(choose-folder \"폴더를 골라 주세요\" 'open-tab-in)",
+            },
+        ),
+        offer(
+            ("choose-font", Group::Running),
+            Shape {
+                rest: Some(Parameter::new("argument", data())),
+                ..needing(vec![Parameter::new("command", Takes::Symbol)])
+            },
+            &Texts {
+                gives: ANSWER,
+                sentence: "Opens a menu of the installed fonts whose letters have one width, and \
+                           runs a command with the arguments and the name of the chosen one.",
+                example: "(choose-font 'use-font-family)",
+            },
+        ),
+    ]
+}
+
+fn on_the_files_of_the_user() -> Vec<Offer> {
+    vec![
+        offer(
+            ("save-option", Group::Running),
+            needing(vec![
+                Parameter::new("name", Takes::Symbol),
+                Parameter::new("value", data()),
+            ]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Writes the value of an option of `set-options!` into `settings.scm`. A \
+                           refusal names the file that sets the option already.",
+                example: "(save-option :copy-on-select #f)",
+            },
+        ),
+        offer(
+            ("edit-configuration", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Opens `init.scm` in the app of macOS for plain text, and makes the \
+                           file first when it is missing.",
+                example: "(edit-configuration)",
+            },
+        ),
+        offer(
+            ("open-tab-in-configuration", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: "the `:id` of the tab or a refusal",
+                sentence: "Opens a tab in the folder of the configuration on this computer, with \
+                           the commands of the options.",
+                example: "(open-tab-in-configuration)",
+            },
+        ),
+    ]
+}
+
 pub fn offers() -> Vec<Offer> {
-    [on_values(), on_tabs(), on_the_terminals(), on_the_window()].concat()
+    [
+        on_values(),
+        on_tabs(),
+        on_the_terminals(),
+        on_the_window(),
+        in_menus_and_panels(),
+        on_the_files_of_the_user(),
+    ]
+    .concat()
 }

@@ -63,6 +63,7 @@ pub struct TextOfANode {
     pub is_bold: bool,
     pub is_in_the_font_of_the_terminal: bool,
     pub name_of: Option<TabNumber>,
+    pub is_the_find_field: bool,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -104,6 +105,8 @@ pub struct Node {
     pub style: Style,
     pub on_click: Option<Order>,
     pub on_double_click: Option<Order>,
+    pub on_secondary_click: Option<Order>,
+    pub moves_tab: Option<TabNumber>,
     pub label: Option<String>,
     pub children: Vec<usize>,
 }
@@ -116,6 +119,8 @@ impl Node {
             style: Style::default(),
             on_click: None,
             on_double_click: None,
+            on_secondary_click: None,
+            moves_tab: None,
             label: None,
             children: Vec::new(),
         }
@@ -134,15 +139,25 @@ impl Node {
     }
 
     #[must_use]
-    pub fn name_of(&self) -> Option<TabNumber> {
+    pub fn text(&self) -> Option<&TextOfANode> {
         match &self.kind {
-            NodeKind::Text(text) => text.name_of,
+            NodeKind::Text(text) => Some(text),
             NodeKind::Row
             | NodeKind::Column
             | NodeKind::Scroll
             | NodeKind::TurningSign { .. }
             | NodeKind::Place(_) => None,
         }
+    }
+
+    #[must_use]
+    pub fn name_of(&self) -> Option<TabNumber> {
+        self.text()?.name_of
+    }
+
+    #[must_use]
+    pub fn is_the_find_field(&self) -> bool {
+        self.text().is_some_and(|text| text.is_the_find_field)
     }
 }
 
@@ -181,6 +196,14 @@ impl Tree {
         self.nodes
             .iter()
             .filter(|node| node.place() == Some(place))
+            .count()
+    }
+
+    #[must_use]
+    pub fn count_of_find_fields(&self) -> usize {
+        self.nodes
+            .iter()
+            .filter(|node| node.is_the_find_field())
             .count()
     }
 
@@ -237,6 +260,8 @@ pub struct Trees {
     pub window: Tree,
     pub tab_bar: Option<Tree>,
     pub agent_list: Option<Tree>,
+    pub find_bar: Option<Tree>,
+    pub settings: Option<Tree>,
 }
 
 impl Default for Trees {
@@ -245,6 +270,8 @@ impl Default for Trees {
             window: Tree::of_the_terminals_alone(),
             tab_bar: None,
             agent_list: None,
+            find_bar: None,
+            settings: None,
         }
     }
 }
@@ -256,6 +283,8 @@ impl Trees {
             PartName::Window => Some(&self.window),
             PartName::TabBar => self.tab_bar.as_ref(),
             PartName::AgentList => self.agent_list.as_ref(),
+            PartName::FindBar => self.find_bar.as_ref(),
+            PartName::Settings => self.settings.as_ref(),
         }
     }
 
@@ -264,6 +293,8 @@ impl Trees {
             PartName::Window => self.window = tree.unwrap_or_else(Tree::of_the_terminals_alone),
             PartName::TabBar => self.tab_bar = tree,
             PartName::AgentList => self.agent_list = tree,
+            PartName::FindBar => self.find_bar = tree,
+            PartName::Settings => self.settings = tree,
         }
     }
 
@@ -273,12 +304,14 @@ impl Trees {
             PartName::Window => true,
             PartName::TabBar => self.window.count_of(PlaceName::TabBar) > 0,
             PartName::AgentList => self.window.count_of(PlaceName::AgentList) > 0,
+            PartName::FindBar => self.find_bar.is_some(),
+            PartName::Settings => self.settings.is_some(),
         }
     }
 
     #[must_use]
     pub fn shows_the_name_of(&self, tab: TabNumber) -> bool {
-        PartName::ALL
+        [PartName::Window, PartName::TabBar, PartName::AgentList]
             .into_iter()
             .filter(|part| self.is_shown(*part))
             .filter_map(|part| self.of(part))

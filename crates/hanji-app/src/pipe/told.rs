@@ -120,6 +120,22 @@ pub struct Mouse {
     pub milliseconds: u64,
 }
 
+impl Mouse {
+    #[must_use]
+    pub fn is_of_the_left_button_without_control(&self) -> bool {
+        self.button == Button::Left && !self.modifiers.hold(Modifier::Control)
+    }
+
+    #[must_use]
+    pub fn asks_for_a_menu(&self) -> bool {
+        match self.button {
+            Button::Left => self.modifiers.hold(Modifier::Control),
+            Button::Right => true,
+            Button::Middle | Button::Other(_) => false,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum WheelUnit {
     Points,
@@ -141,6 +157,14 @@ pub enum Clipboard {
     Text(String),
     Files(Vec<String>),
     MoreThanAskedFor,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Allowed {
+    NotDecided,
+    Nothing,
+    Notifications,
+    NotificationsAndMarks,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -184,6 +208,19 @@ pub enum Told {
     Opened(Answer),
     ClipboardWritten(Answer),
     TheWindowWasClosed,
+    TheMenuEnded {
+        number: u32,
+        chosen_line: Option<u32>,
+    },
+    TheFolderPanelEnded {
+        number: u32,
+        folder: Option<String>,
+    },
+    AskedForTheMenuOf(u32),
+    WhatMacosAllows(Allowed),
+    TheNotificationWasClicked(u32),
+    TheNotificationWasGiven(Answer),
+    TheFontsOfOneWidth(Vec<String>),
 }
 
 impl Told {
@@ -215,6 +252,19 @@ impl Told {
             15 => Self::Opened(answer(rest)?),
             16 => Self::ClipboardWritten(answer(rest)?),
             17 => Self::TheWindowWasClosed,
+            18 => Self::TheMenuEnded {
+                number: number_of_4_bytes(rest)?,
+                chosen_line: if_flagged(rest, number_of_4_bytes)?,
+            },
+            19 => Self::TheFolderPanelEnded {
+                number: number_of_4_bytes(rest)?,
+                folder: if_flagged(rest, text)?,
+            },
+            20 => Self::AskedForTheMenuOf(number_of_4_bytes(rest)?),
+            21 => Self::WhatMacosAllows(allowed(rest)?),
+            22 => Self::TheNotificationWasClicked(number_of_4_bytes(rest)?),
+            23 => Self::TheNotificationWasGiven(answer(rest)?),
+            24 => Self::TheFontsOfOneWidth(texts(rest)?),
             other => return Err(Fault::UnknownKind(other)),
         };
         if rest.is_empty() {
@@ -222,6 +272,17 @@ impl Told {
         } else {
             Err(Fault::GoesOn(rest.len()))
         }
+    }
+}
+
+fn if_flagged<Value>(
+    rest: &mut &[u8],
+    read: impl Fn(&mut &[u8]) -> Result<Value, Fault>,
+) -> Result<Option<Value>, Fault> {
+    if flag(rest)? {
+        read(rest).map(Some)
+    } else {
+        Ok(None)
     }
 }
 
@@ -308,6 +369,16 @@ fn clipboard(rest: &mut &[u8]) -> Result<Clipboard, Fault> {
         1 => text(rest).map(Clipboard::Text),
         2 => texts(rest).map(Clipboard::Files),
         3 => Ok(Clipboard::MoreThanAskedFor),
+        other => Err(Fault::NotAValue(other)),
+    }
+}
+
+fn allowed(rest: &mut &[u8]) -> Result<Allowed, Fault> {
+    match byte(rest)? {
+        0 => Ok(Allowed::NotDecided),
+        1 => Ok(Allowed::Nothing),
+        2 => Ok(Allowed::Notifications),
+        3 => Ok(Allowed::NotificationsAndMarks),
         other => Err(Fault::NotAValue(other)),
     }
 }

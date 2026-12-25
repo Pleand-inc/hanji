@@ -24,7 +24,8 @@ use hanji_protocol::terminal::{State, Terminal};
 use hanji_protocol::viewer::{FromViewer, InputSource, ReadHistory, Show, Shown};
 
 const BYTES_READ_AT_ONCE: usize = 65_536;
-pub const VERSION_OF_THE_APP: &str = "0.1.0";
+pub const VERSION_OF_THE_APP: &str = env!("CARGO_PKG_VERSION");
+pub const NEWER_THAN_THE_APP: &str = "99.0.0";
 
 #[derive(Debug)]
 struct Viewer {

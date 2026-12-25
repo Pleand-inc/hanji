@@ -201,6 +201,7 @@ impl PlacedBlock {
             list: None,
             area: self.area_of_the_text(),
             label: self.block.text.clone(),
+            has_a_menu: false,
             kind: ElementKind::Text,
         };
         let buttons = self.buttons.iter().map(|(area, button)| Element {
@@ -208,6 +209,7 @@ impl PlacedBlock {
             list: None,
             area: *area,
             label: button.title.to_owned(),
+            has_a_menu: false,
             kind: ElementKind::Button,
         });
         [text].into_iter().chain(buttons).collect()

@@ -10,7 +10,7 @@ use crate::configuration::options::OptionKey;
 use crate::drawing::colors::{Colors, Rgb};
 use crate::keys::CSI;
 use crate::menus::menus;
-use crate::pipe::order::{KeyRules, Menu, Order};
+use crate::pipe::order::{BoundTo, KeyRules, Menu, Order};
 use crate::rooms::{RoomOfATerminal, Rooms};
 use crate::session::{Asked, Session};
 
@@ -154,12 +154,12 @@ impl Session {
     }
 
     fn tell_where_the_user_looks(&mut self) {
-        let Some(window) = self.app.window() else {
+        if self.app.window().is_none() {
             return;
-        };
+        }
         let looking = Looking {
             tab: self.shown,
-            is_in_front: window.is_visible && window.is_active,
+            is_in_front: self.may_look_at_the_shown_tab(),
         };
         if self.reported.looking != Some(looking) {
             self.reported.looking = Some(looking);
@@ -184,7 +184,7 @@ impl Session {
         };
         let now = self
             .focused_terminal()
-            .filter(|terminal| self.app.takes_input() && knows_its_modes(terminal));
+            .filter(|terminal| self.may_look_at_the_shown_tab() && knows_its_modes(terminal));
         self.move_the_focus_of_the_programs(now);
     }
 
@@ -229,15 +229,22 @@ impl Session {
             layers.order_of(key).is_some()
         });
         let has_a_panel = self.elsewhere.has_an_open_panel();
-        let takes_every_key = self.has_a_question() || has_a_panel && !self.elsewhere.has_a_field();
+        let takes_every_key = self.has_a_question()
+            || has_a_panel && !self.elsewhere.has_a_field()
+            || self.are_the_settings_open && !has_a_panel && self.field.is_none();
+        let option_is_alt = layers.options.option_key != Some(OptionKey::Characters);
+        let mut bound = if self.field.is_some() || has_a_panel {
+            Vec::new()
+        } else {
+            layers.keys_for_the_window()
+        };
+        if self.find_bar.is_some() && !option_is_alt {
+            bound.retain(|key| !(key.is_with_option && matches!(key.key, BoundTo::Sign(_))));
+        }
         let rules = KeyRules {
             every_key_goes_to_the_app: takes_every_key,
-            option_is_alt: layers.options.option_key != Some(OptionKey::Characters),
-            bound: if self.field.is_some() || has_a_panel {
-                Vec::new()
-            } else {
-                layers.keys_for_the_window()
-            },
+            option_is_alt,
+            bound,
         };
         if self.reported.menus.as_ref() != Some(&menus) {
             self.orders.push(Order::ShowMenus(menus.clone()));
@@ -246,11 +253,6 @@ impl Session {
         if self.reported.key_rules.as_ref() != Some(&rules) {
             self.orders.push(Order::UseKeyRules(rules.clone()));
             self.reported.key_rules = Some(rules);
-        }
-        if self.computer.has_told_its_tabs() && self.knows_every_agent() {
-            let sentences = self.announcing.sentences_for(&self.computer.viewed_tabs());
-            self.orders
-                .extend(sentences.into_iter().map(Order::Announce));
         }
     }
 }

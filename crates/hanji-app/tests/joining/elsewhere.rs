@@ -2,6 +2,7 @@
 
 mod answers_of_the_relay;
 mod approving;
+mod calls_of_each_computer;
 #[path = "../../../hanji-holder/tests/trust/certificates.rs"]
 mod certificates;
 mod changes_of_the_computer;
@@ -14,6 +15,7 @@ mod day;
 mod device;
 mod enclave_of_a_test;
 mod far_computer;
+mod folders;
 mod invited;
 mod late_confirmations;
 mod late_frames;
@@ -28,6 +30,7 @@ mod presses_in_the_told_panel;
 mod relay_of_a_test;
 mod renewing;
 mod same_numbers;
+mod settings;
 mod tampered_frames;
 mod tampering;
 mod trust_of_a_test;
@@ -36,4 +39,4 @@ mod using;
 mod while_another_is_shown;
 mod while_another_opens;
 mod who_is_attached;
-mod world_with_others;
+pub mod world_with_others;

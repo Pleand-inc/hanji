@@ -37,12 +37,19 @@ fn the_committed_functions_are_defined_and_called_and_set_the_parts() {
         let owner = owners.find(|(_, function)| part.functions.contains(function));
         owner.unwrap().0.as_str()
     };
-    assert_eq!(functions.len(), 6);
-    assert_eq!(count_of_examples, 24);
-    assert_eq!(default.parts.len(), 3);
+    assert_eq!(functions.len(), 10);
+    assert_eq!(count_of_examples, 42);
+    assert_eq!(default.parts.len(), 5);
     assert_eq!(
-        [PartName::Window, PartName::AgentList, PartName::TabBar].map(set_to),
-        ["P-1", "C-4", "C-5"]
+        [
+            PartName::Window,
+            PartName::AgentList,
+            PartName::TabBar,
+            PartName::FindBar,
+            PartName::Settings,
+        ]
+        .map(set_to),
+        ["P-1", "C-4", "C-5", "C-6", "C-9"]
     );
 }
 
@@ -69,7 +76,7 @@ fn a_function_that_two_entries_name_is_named_with_both() {
 #[test]
 fn two_entries_with_their_functions_exchanged_are_both_named() {
     let faults = faults_after(|catalogue| {
-        catalogue.set("components/C-2/function", r#""button-of""#);
+        catalogue.set("components/C-2/function", r#""button-read-as""#);
         catalogue.set("components/C-3/function", r#""mark-of""#);
     });
 
@@ -83,9 +90,12 @@ fn two_entries_with_their_functions_exchanged_are_both_named() {
         "꺼짐",
         "끝남",
     ]
-    .map(|state| format!("C-2 (Mark of a state): `상태의 표시/{state}` does not call `button-of`"));
-    let of_the_button = "C-3 (Button): `단추/새 탭` does not call `mark-of`".to_owned();
-    let wanted: Vec<String> = of_the_marks.into_iter().chain([of_the_button]).collect();
+    .map(|state| {
+        format!("C-2 (Mark of a state): `상태의 표시/{state}` does not call `button-read-as`")
+    });
+    let of_the_buttons = ["새 탭", "고르기", "닫기"]
+        .map(|state| format!("C-3 (Button): `단추/{state}` does not call `mark-of`"));
+    let wanted: Vec<String> = of_the_marks.into_iter().chain(of_the_buttons).collect();
     assert_eq!(faults, wanted);
 }
 

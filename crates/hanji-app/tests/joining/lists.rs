@@ -126,6 +126,21 @@ fn a_row_that_came_under_a_held_button_runs_nothing() {
     assert_ne!(shown, Some(3));
 }
 
+#[test]
+fn a_row_that_was_built_again_under_a_held_button_shows_its_tab() {
+    let mut world = World::of(tabs(3));
+    world.press_at(1, (row_of_the_list(1), &[]));
+    world.report(
+        30,
+        StatusRecord {
+            status: Status::Working,
+            ..World::record()
+        },
+    );
+    world.let_go_at(1, (row_of_the_list(1), &[]));
+    assert_eq!(world.shown_tab(), Some(2));
+}
+
 pub fn click_at(world: &mut World, (point, milliseconds): (Point, u64)) {
     for phase in [MousePhase::Press, MousePhase::Release] {
         let mouse = world.mouse((phase, 1), point);

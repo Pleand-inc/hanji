@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 
@@ -103,6 +103,45 @@ for (const program of PROGRAMS) {
     const list = whatIsBuiltInto(program);
     assert.ok(list.includes(program));
     assert.doesNotMatch(list, /ghostty|hanji-engine-reference/i);
+  });
+}
+
+function foldersOfTheCratesIn(list: string) {
+  return Array.from(list.matchAll(/ \((\/[^)]+)\)$/gm), ([, folder = ""]) =>
+    join(folder, "src"),
+  );
+}
+
+function filesBelow(folder: string) {
+  return readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
+}
+
+function filesOfTheRepositoryIn(program: Program) {
+  const { program: builder, words } = commandThatBuilds(
+    program,
+    REPOSITORY,
+    facts,
+  );
+  return builder === "cargo"
+    ? [
+        ...foldersOfTheCratesIn(cratesThatCargoBuildsWith(words)),
+        join(REPOSITORY, "configuration"),
+      ].flatMap(filesBelow)
+    : words.filter(
+        (word) => word.startsWith(REPOSITORY) && word.endsWith(".swift"),
+      );
+}
+
+for (const program of PROGRAMS) {
+  test(`${program} is built from no crate and no file that names herdr`, () => {
+    const files = filesOfTheRepositoryIn(program);
+    assert.ok(files.length > 0);
+    assert.doesNotMatch(whatIsBuiltInto(program), /herdr/i);
+    for (const file of files) {
+      assert.doesNotMatch(readFileSync(file, "utf8"), /herdr/i, file);
+    }
   });
 }
 

@@ -44,6 +44,26 @@ fn a_button_with_other_words_runs_its_own_command() {
 }
 
 #[test]
+fn a_button_of_a_setting_is_read_with_the_name_of_the_setting_and_shows_its_words_alone() {
+    for (function, label) in [
+        (
+            "(button-of-setting \"새 탭의 폴더\")",
+            "새 탭의 폴더 고르기",
+        ),
+        ("button-of", "고르기"),
+    ] {
+        let node = format!("(row ({function} \"고르기\" 'choose-new-tab-folder look))");
+        let drawn = drawn(&node, PLACE_AROUND, Appearance::Light);
+        let [_, button, words] = <[Drawn; 3]>::try_from(drawn).unwrap();
+
+        assert_eq!(words.text().text, "고르기", "{function}");
+        assert_eq!(button.node.label.as_deref(), Some(label));
+        let clicked = order("choose-new-tab-folder", None);
+        assert_eq!(button.node.on_click, Some(clicked), "{function}");
+    }
+}
+
+#[test]
 fn words_that_do_not_fit_end_with_an_ellipsis_in_a_button_of_the_same_size() {
     let words = "다시 시작하기";
 

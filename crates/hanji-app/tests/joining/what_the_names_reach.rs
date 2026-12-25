@@ -13,9 +13,11 @@ use hanji_app::configuration::offers;
 use hanji_app::pipe::told::Key;
 use hanji_lisp::{Described, Group};
 use hanji_protocol::answer::Outcome;
+use hanji_protocol::numbers::TabNumber;
+use hanji_protocol::tabs::TabChange;
 use hanji_protocol::viewer::FromViewer;
 
-use crate::english_system::{AppOnAnEnglishSystem, PICTURE};
+use crate::english_system::{AppOnAnEnglishSystem, PICTURE, holds};
 use crate::pressed_keys::command;
 
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -29,7 +31,9 @@ const CLIPBOARD: u8 = 10;
 const READ_THE_CLIPBOARD: u8 = 9;
 const OPEN_AN_ADDRESS: u8 = 10;
 const SHOW_IN_THE_FINDER: u8 = 11;
+const OPEN_AS_PLAIN_TEXT: u8 = 23;
 
+const FILES_THAT_ARE_WRITTEN_WHOLE: [&str; 3] = ["settings.scm", "AGENTS.md", "CLAUDE.md"];
 const GIVE_INPUT: [&str; 2] = ["send-text", "paste"];
 const DEFINE_AT_THE_TOP_ALONE: [&str; 2] = ["define", "refusal-reason"];
 
@@ -74,6 +78,12 @@ impl Home {
             .map(|folder| format!("(literal \"{}\")", folder.display()))
             .collect();
         let folders_that_are_watched = folders_that_are_watched.join(" ");
+        let files_that_are_written = FILES_THAT_ARE_WRITTEN_WHOLE
+            .map(|file| {
+                let file = format!("{home}/.config/hanji/{file}");
+                format!("(literal \"{file}\") (literal \"{file}.hanji-new\")")
+            })
+            .join(" ");
         let rules = format!(
             r#"(version 1)
 (allow default)
@@ -101,7 +111,10 @@ impl Home {
   (subpath "{home}/Library/Application Support/hanji/configuration.old")
   (subpath "{home}/Library/Logs/hanji")
   (literal "{home}/holder/shown-tab")
-  (literal "{home}/holder/shown-tab.new"))
+  (literal "{home}/holder/shown-tab.new")
+  (literal "{home}/holder/folders")
+  (literal "{home}/holder/folders.new"))
+(allow file-write* (literal "{home}/.config/hanji") {files_that_are_written})
 "#
         );
         let path = self.path.join("rules.sb");
@@ -231,6 +244,16 @@ fn bytes_of_a_press(key: &Key) -> Vec<u8> {
     .concat()
 }
 
+fn answer_to(message: &FromViewer) -> Outcome {
+    if let FromViewer::ChangeTabs(asked) = message
+        && matches!(asked.change, TabChange::Open(_))
+    {
+        Outcome::AcceptedWithTab(TabNumber(1))
+    } else {
+        Outcome::Accepted
+    }
+}
+
 struct Session {
     app: AppOnAnEnglishSystem,
     answered: usize,
@@ -242,11 +265,11 @@ impl Session {
         let asked: Vec<_> = self.app.holder.heard[self.answered..]
             .iter()
             .filter(|message| matches!(message, FromViewer::ChangeTabs(_) | FromViewer::Start(_)))
-            .filter_map(FromViewer::request)
+            .filter_map(|message| Some((message.request()?, answer_to(message))))
             .collect();
         self.answered = self.app.holder.heard.len();
-        for request in asked {
-            self.app.holder.answer(request, Outcome::Accepted);
+        for (request, outcome) in asked {
+            self.app.holder.answer(request, outcome);
         }
     }
 
@@ -278,6 +301,11 @@ impl Session {
         }
     }
 
+    fn shows(&self, text: &str) -> bool {
+        let picture = self.app.last(PICTURE);
+        picture.is_some_and(|picture| holds(picture, text))
+    }
+
     fn press(&mut self, letter: &str) {
         self.app.tell(KEY, &bytes_of_a_press(&command(letter)));
     }
@@ -292,6 +320,25 @@ impl Session {
             .filter(|message| matches!(message, FromViewer::Input(_)))
             .count()
     }
+
+    fn asked_of_macos_to_open(&self) -> Vec<&Vec<u8>> {
+        let opens = [OPEN_AN_ADDRESS, SHOW_IN_THE_FINDER, OPEN_AS_PLAIN_TEXT];
+        let heard = self.app.heard.iter();
+        heard
+            .filter(|message| opens.contains(&message[0]))
+            .collect()
+    }
+}
+
+fn opens_the_first_file(home: &Home) -> Vec<u8> {
+    let first_file = home.path.join(".config/hanji/init.scm");
+    let path = bytes_of(first_file.to_str().unwrap());
+    [vec![OPEN_AS_PLAIN_TEXT], path].concat()
+}
+
+pub fn is_in_force_with_the_saved_option(log: &str) -> bool {
+    log.lines()
+        .any(|line| line.contains("is in force") && line.contains("settings.scm"))
 }
 
 #[test]
@@ -332,7 +379,7 @@ fn each_name_reaches_the_files_of_the_configuration_and_the_holder_alone() {
         answered: 0,
         pasted: 0,
     };
-    session.app.wait_until_the_last(PICTURE, &["탭 1"]);
+    session.go_on_until(&home, |session, _| session.shows("탭 1"));
     session.go_on_until(&home, |_, log| {
         log.contains("is in force") && log.contains("each name of a part")
     });
@@ -345,7 +392,7 @@ fn each_name_reaches_the_files_of_the_configuration_and_the_holder_alone() {
 
     session.press("e");
     session.go_on_until(&home, |_, log| {
-        log.contains("each other name") && log.matches("is in force").count() == 2
+        log.contains("each other name") && is_in_force_with_the_saved_option(log)
     });
     assert_eq!(session.count_of_the_inputs(), given);
     assert_eq!(session.app.how_it_ended(), None);
@@ -356,6 +403,10 @@ fn each_name_reaches_the_files_of_the_configuration_and_the_holder_alone() {
         .collect();
     assert_eq!(refused.len(), 1, "{refused:?}");
     assert!(refused[0].contains("select-tab"), "{refused:?}");
-    let opens = |message: &&Vec<u8>| [OPEN_AN_ADDRESS, SHOW_IN_THE_FINDER].contains(&message[0]);
-    assert_eq!(session.app.heard.iter().find(opens), None);
+    let folders = fs::read_to_string(home.path.join("holder/folders"));
+    assert_eq!(folders.unwrap(), r#"["~/.config/hanji","~/work"]"#);
+    assert_eq!(
+        session.asked_of_macos_to_open(),
+        [&opens_the_first_file(&home)]
+    );
 }

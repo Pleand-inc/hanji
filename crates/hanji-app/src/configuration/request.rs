@@ -1,15 +1,34 @@
+use std::io;
+
+use hanji_lisp::Data;
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Command;
 
+use crate::configuration::definitions::Order;
+use crate::configuration::menu::MenuEntry;
 use crate::configuration::view::TerminalOfATab;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct QuestionNumber(pub u64);
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FolderSource {
+    TheConfiguration,
+    TheCall,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CameFrom {
+    AClick,
+    TheMenuBar,
+    Elsewhere,
+}
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum TabRequest {
     Open {
         folder: String,
+        folder_source: FolderSource,
         start: Command,
         resume: Option<Command>,
     },
@@ -27,6 +46,40 @@ pub enum TabRequest {
     },
     OpenDrawer(TabNumber),
     CloseDrawer(TabNumber),
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum OnceTheFolderIsReady {
+    OpensTheFirstFile,
+    AsksForATab(TabRequest),
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum FolderRequest {
+    Keep { option: String, value: Data },
+    MakeReady(OnceTheFolderIsReady),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NotKept {
+    NotSaved(io::ErrorKind),
+    NotRead,
+}
+
+impl NotKept {
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::NotSaved(_) => "not-saved",
+            Self::NotRead => "not-read",
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum Request {
+    OfTheHolder(TabRequest),
+    OfTheFolder(FolderRequest),
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -65,7 +118,12 @@ pub enum Act {
     ScrollBy(i64),
     ScrollTo(EndOfTheRows),
     SetTheSizeOfTheFont(f32),
+    GoBackToTheDescribedSize,
     EditTheNameOf(TabNumber),
+    OpenTheFindBar,
+    OpenOrCloseTheSettings,
+    CloseTheSettings,
+    OpenTheFirstFile,
     CloseTheWindow,
     Type {
         terminal: TerminalNumber,
@@ -99,7 +157,23 @@ pub enum Effect {
         question: QuestionNumber,
         request: TabRequest,
     },
+    AskTheFolder {
+        question: QuestionNumber,
+        request: FolderRequest,
+    },
     Do(Act),
+    OpenAMenu {
+        entries: Vec<MenuEntry>,
+        came_from: CameFrom,
+    },
+    OpenTheFolderPanel {
+        text: String,
+        order: Order,
+    },
+    OpenTheMenuOfTheFonts {
+        order: Order,
+        came_from: CameFrom,
+    },
     Tell(Notice),
     Log(String),
     ReadTheConfigurationAgain,

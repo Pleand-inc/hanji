@@ -216,6 +216,7 @@ impl WithoutAHolder {
                 list: None,
                 area: places.of_the_text(),
                 label: self.text.to_owned(),
+                has_a_menu: false,
                 kind: ElementKind::Text,
             },
             Element {
@@ -223,6 +224,7 @@ impl WithoutAHolder {
                 list: None,
                 area: places.button,
                 label: TRY_AGAIN.to_owned(),
+                has_a_menu: false,
                 kind: match self.state {
                     State::Waits | State::IsPressed => ElementKind::Button,
                     State::Tries => ElementKind::Text,

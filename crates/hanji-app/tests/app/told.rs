@@ -2,8 +2,8 @@ use hanji_app::pipe::fault::Fault;
 use hanji_app::pipe::frame::Incoming;
 use hanji_app::pipe::shape::{Point, Size};
 use hanji_app::pipe::told::{
-    Answer, Appearance, Button, Clipboard, Key, KeyPhase, Letters, Metrics, Modifier, ModifierKey,
-    Modifiers, Mouse, MousePhase, Told, Wheel, WheelUnit, WindowState,
+    Allowed, Answer, Appearance, Button, Clipboard, Key, KeyPhase, Letters, Metrics, Modifier,
+    ModifierKey, Modifiers, Mouse, MousePhase, Told, Wheel, WheelUnit, WindowState,
 };
 
 const TWO: [u8; 4] = [0, 0, 0, 0x40];
@@ -191,7 +191,7 @@ fn the_short_messages_are_read() {
         code: 0x38,
         modifiers_after_it: Modifiers(0x2_0002),
     };
-    let messages: [(&[&[u8]], Told); 12] = [
+    let messages: [(&[&[u8]], Told); 19] = [
         (
             &[&[3, 0x38, 0, 2, 0, 2, 0]],
             Told::ModifierKey(modifier_key),
@@ -218,6 +218,37 @@ fn the_short_messages_are_read() {
             }),
         ),
         (&[&[17]], Told::TheWindowWasClosed),
+        (
+            &[&[18], &SEVEN, &[1, 2, 0, 0, 0]],
+            Told::TheMenuEnded {
+                number: 7,
+                chosen_line: Some(2),
+            },
+        ),
+        (
+            &[&[18], &SEVEN, &[0]],
+            Told::TheMenuEnded {
+                number: 7,
+                chosen_line: None,
+            },
+        ),
+        (
+            &[&[19], &SEVEN, &[1], &HANGUL],
+            Told::TheFolderPanelEnded {
+                number: 7,
+                folder: Some("한".to_owned()),
+            },
+        ),
+        (
+            &[&[19], &SEVEN, &[0]],
+            Told::TheFolderPanelEnded {
+                number: 7,
+                folder: None,
+            },
+        ),
+        (&[&[20], &SEVEN], Told::AskedForTheMenuOf(7)),
+        (&[&[22], &SEVEN], Told::TheNotificationWasClicked(7)),
+        (&[&[23], &SEVEN, &[1]], Told::TheNotificationWasGiven(done)),
     ];
     for (bytes, told) in messages {
         assert_eq!(read(bytes), told);
@@ -225,17 +256,30 @@ fn the_short_messages_are_read() {
 }
 
 #[test]
+fn what_macos_allows_is_read() {
+    for (number, allowed) in [
+        (0, Allowed::NotDecided),
+        (1, Allowed::Nothing),
+        (2, Allowed::Notifications),
+        (3, Allowed::NotificationsAndMarks),
+    ] {
+        assert_eq!(read(&[&[21, number]]), Told::WhatMacosAllows(allowed));
+    }
+}
+
+#[test]
 fn a_message_that_is_not_one_of_the_window_is_refused() {
-    let messages: [(&[u8], Fault); 10] = [
+    let messages: [(&[u8], Fault); 11] = [
         (&[], Fault::EndsEarly),
         (&[0], Fault::UnknownKind(0)),
-        (&[18], Fault::UnknownKind(18)),
+        (&[255], Fault::UnknownKind(255)),
         (&[8, 0], Fault::GoesOn(1)),
         (&[17, 0], Fault::GoesOn(1)),
         (&[13, 2], Fault::NotAValue(2)),
         (&[2, 4], Fault::NotAValue(4)),
         (&[6, 6], Fault::NotAValue(6)),
         (&[10, 7, 0, 0, 0, 4], Fault::NotAValue(4)),
+        (&[21, 4], Fault::NotAValue(4)),
         (&[4, 2, 0, 0, 0, 0x61], Fault::EndsEarly),
     ];
     for (bytes, fault) in messages {

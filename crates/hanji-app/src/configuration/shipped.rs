@@ -33,7 +33,7 @@ pub struct Shipped {
     pub claude: ClaudeCommands,
 }
 
-const FILES_OF_THE_DEFAULT: [(&str, &str); 11] = [
+const FILES_OF_THE_DEFAULT: [(&str, &str); 15] = [
     (
         "init.scm",
         include_str!("../../../../configuration/init.scm"),
@@ -45,6 +45,10 @@ const FILES_OF_THE_DEFAULT: [(&str, &str); 11] = [
     (
         "tabs.scm",
         include_str!("../../../../configuration/tabs.scm"),
+    ),
+    (
+        "setting-values.scm",
+        include_str!("../../../../configuration/setting-values.scm"),
     ),
     (
         "commands.scm",
@@ -71,8 +75,20 @@ const FILES_OF_THE_DEFAULT: [(&str, &str); 11] = [
         include_str!("../../../../configuration/tab-bar.scm"),
     ),
     (
+        "find-bar.scm",
+        include_str!("../../../../configuration/find-bar.scm"),
+    ),
+    (
+        "settings-part.scm",
+        include_str!("../../../../configuration/settings-part.scm"),
+    ),
+    (
         "agent-list.scm",
         include_str!("../../../../configuration/agent-list.scm"),
+    ),
+    (
+        "example-values.scm",
+        include_str!("../../../../configuration/example-values.scm"),
     ),
     (
         "examples.scm",

@@ -18,7 +18,9 @@ use hanji_protocol::tabs::Tab;
 use hanji_protocol::versions::Versions;
 use hanji_protocol::viewer::FromViewer;
 
-use crate::holder_of_a_test::{AnswerToAShow, HolderOfATest};
+use crate::holder_of_a_test::{
+    AnswerToAShow, HolderOfATest, NEWER_THAN_THE_APP, VERSION_OF_THE_APP,
+};
 use crate::names::names_asked_for;
 use crate::pressed_keys::{ENTER, command, named};
 use crate::reports::colours;
@@ -372,7 +374,7 @@ fn a_busy_holder_is_asked_again_without_a_notice() {
 
 #[test]
 fn a_holder_of_the_same_or_a_newer_version_is_not_asked() {
-    for version in ["0.1.0", "0.2.0"] {
+    for version in [VERSION_OF_THE_APP, NEWER_THAN_THE_APP] {
         assert_eq!(attached_to(version).holder.count_of_the_handovers, 0);
     }
 }

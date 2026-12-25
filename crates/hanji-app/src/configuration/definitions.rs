@@ -14,6 +14,14 @@ pub struct Order {
     pub arguments: Vec<Data>,
 }
 
+impl Order {
+    #[must_use]
+    pub fn with(self, last: Data) -> Self {
+        let arguments = self.arguments.into_iter().chain([last]).collect();
+        Self { arguments, ..self }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Defined {
     pub function: Function,
@@ -58,6 +66,7 @@ fn duplicate(what: &str, [first, second]: [Place; 2]) -> Complaint {
     )
     .expecting("one place that sets it")
     .finding("two places")
+    .first_set_at(first)
 }
 
 pub(super) fn lost(call: &Call) -> Complaint {
@@ -116,6 +125,14 @@ impl Definitions {
             .iter()
             .find(|(held, _)| *held == name)
             .map(|(_, defined)| *defined)
+    }
+
+    #[must_use]
+    pub fn place_of_the_option(&self, name: &str) -> Option<Span> {
+        self.options_at
+            .iter()
+            .find(|(held, _)| held == name)
+            .map(|(_, span)| *span)
     }
 
     #[must_use]
@@ -227,9 +244,9 @@ impl Definitions {
         both: impl Fn(Span) -> [Place; 2],
     ) -> Result<(), Complaint> {
         for (name, argument) in &call.properties {
-            if let Some((_, first)) = self.options_at.iter().find(|(held, _)| held == name) {
+            if let Some(first) = self.place_of_the_option(name) {
                 let what = format!("the option `{name}`");
-                return Err(duplicate(&what, both(*first)).at(argument.span));
+                return Err(duplicate(&what, both(first)).at(argument.span));
             }
             self.options.take(name, argument)?;
             self.options_at.push((name.clone(), call.span));

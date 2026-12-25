@@ -43,6 +43,8 @@ fn of_the_pointer() -> Vec<Parameter> {
     parameters(vec![
         (":on-click", Takes::Anything),
         (":on-double-click", Takes::Anything),
+        (":on-secondary-click", Takes::Anything),
+        (":moves-tab", Takes::Anything),
         (":hover-background", Takes::Anything),
     ])
 }
@@ -63,6 +65,7 @@ fn of_a_text() -> Vec<Parameter> {
         (":weight", one_of(&[":regular", ":bold"])),
         (":font", one_of(&[":interface", ":terminal"])),
         (":name-of", any_integer()),
+        (":find-field", Takes::Anything),
     ])
 }
 

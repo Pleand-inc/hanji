@@ -99,6 +99,13 @@ enum ToApp: Equatable {
   case opened(Answer)
   case clipboardWritten(Answer)
   case windowClosed
+  case menuEnded(UInt32, line: UInt32?)
+  case folderPanelEnded(UInt32, folder: String?)
+  case askedForMenu(UInt32)
+  case allowed(Allowed)
+  case notificationClicked(UInt32)
+  case notificationGiven(Answer)
+  case fontsOfOneWidth([String])
 
   var message: Message {
     var writer = Writer()
@@ -125,6 +132,13 @@ enum ToApp: Equatable {
     case .opened: 15
     case .clipboardWritten: 16
     case .windowClosed: 17
+    case .menuEnded: 18
+    case .folderPanelEnded: 19
+    case .askedForMenu: 20
+    case .allowed: 21
+    case .notificationClicked: 22
+    case .notificationGiven: 23
+    case .fontsOfOneWidth: 24
     }
   }
 
@@ -139,15 +153,32 @@ enum ToApp: Equatable {
     case .mouse(let mouse): writer.put(mouse)
     case .wheel(let wheel): writer.put(wheel)
     case .pointerLeft, .windowClosed: break
-    case .chosen(let number), .pressed(let number): writer.put(number)
+    case .chosen(let number), .pressed(let number), .askedForMenu(let number),
+      .notificationClicked(let number):
+      writer.put(number)
+    case .allowed(let allowed): writer.put(allowed.rawValue)
     case .clipboard(let number, let holds):
       writer.put(number)
       writer.put(holds)
-    case .drawn(let answer), .opened(let answer), .clipboardWritten(let answer):
+    case .drawn(let answer), .opened(let answer), .clipboardWritten(let answer),
+      .notificationGiven(let answer):
       writer.put(answer.number)
       writer.put(answer.done)
     case .metrics(let metrics): writer.put(metrics)
     case .startedAgain(let withDefaultConfiguration): writer.put(withDefaultConfiguration)
+    case .menuEnded(let number, let line):
+      writer.put(number)
+      writer.put(line != nil)
+      if let line {
+        writer.put(line)
+      }
+    case .folderPanelEnded(let number, let folder):
+      writer.put(number)
+      writer.put(folder != nil)
+      if let folder {
+        writer.put(folder)
+      }
+    case .fontsOfOneWidth(let families): writer.put(families)
     }
   }
 }
@@ -221,7 +252,7 @@ extension Writer {
     put(metrics.families)
   }
 
-  private mutating func put(_ texts: [String]) {
+  fileprivate mutating func put(_ texts: [String]) {
     put(UInt16(clamping: texts.count))
     for text in texts.prefix(Int(UInt16.max)) {
       put(text)

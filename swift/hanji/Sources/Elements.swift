@@ -13,6 +13,7 @@ struct ElementFacts {
   let list: UInt32
   let box: CGRect
   let label: String
+  let hasAMenu: Bool
   let kind: ElementKind
 
   init(from reader: inout Reader) throws(Malformed) {
@@ -20,6 +21,7 @@ struct ElementFacts {
     list = try reader.number(UInt32.self)
     box = try CGRect(from: &reader)
     label = try reader.text()
+    hasAMenu = try reader.flag()
     let value = try reader.number(UInt8.self)
     switch value {
     case 1: kind = .list
@@ -41,6 +43,7 @@ final class Element: NSAccessibilityElement {
   private(set) var given: GivenText?
   private var number: UInt32 = 0
   private var takesAPress = false
+  private var hasAMenu = false
   private var elements: Elements?
   private var shown = ShownText([])
   private var cell = CGSize.zero
@@ -53,6 +56,7 @@ final class Element: NSAccessibilityElement {
   func show(_ facts: ElementFacts) {
     setAccessibilityLabel(facts.label)
     takesAPress = false
+    hasAMenu = facts.hasAMenu
     given = nil
     switch facts.kind {
     case .list:
@@ -95,6 +99,21 @@ final class Element: NSAccessibilityElement {
       onMainThread: #selector(Elements.press(_:)), with: NSNumber(value: number),
       waitUntilDone: true)
     return true
+  }
+
+  override func accessibilityPerformShowMenu() -> Bool {
+    guard hasAMenu, let elements else {
+      return false
+    }
+    elements.performSelector(
+      onMainThread: #selector(Elements.askForTheMenu(_:)), with: NSNumber(value: number),
+      waitUntilDone: true)
+    return true
+  }
+
+  override func isAccessibilitySelectorAllowed(_ selector: Selector) -> Bool {
+    selector == #selector(accessibilityPerformShowMenu)
+      ? hasAMenu : super.isAccessibilitySelectorAllowed(selector)
   }
 
   override func accessibilityLine(for index: Int) -> Int {
@@ -147,6 +166,10 @@ final class Elements: NSObject {
 
   @objc func press(_ number: NSNumber) {
     talk.tell(.pressed(number.uint32Value))
+  }
+
+  @objc func askForTheMenu(_ number: NSNumber) {
+    talk.tell(.askedForMenu(number.uint32Value))
   }
 
   func noticeOfAChange(by facts: [ElementFacts]) -> AccessibilityNotification.LayoutChanged? {

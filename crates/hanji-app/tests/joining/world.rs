@@ -31,6 +31,7 @@ use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{State, Status, StatusRecord, Terminal};
 
 use crate::holder_of_a_test::{HolderOfATest, VERSION_OF_THE_APP, sequence, terminal};
+use crate::macos_of_a_test::MacosOfATest;
 
 pub const NAME_OF_THIS_COMPUTER: &str = "내 맥";
 pub const COLUMNS: u16 = 60;
@@ -40,6 +41,7 @@ pub const CELL: Size = Size {
     width: 10.0,
     height: 20.0,
 };
+const FONTS_OF_EVERY_MAC: [&str; 2] = ["Menlo", "Apple SD Gothic Neo"];
 const MOST_TURNS: usize = 2_000;
 pub const LONGEST_WAIT_FOR_THE_ELEMENTS: u64 = 1_000;
 
@@ -61,6 +63,20 @@ pub const CONFIGURATION: &str = r##"
   (lambda (view) (row (row :width 100 :on-click '(new-tab) (text "더하기")))))
 (define-part :agent-list
   (lambda (view) (scroll (map row-of (get view :tabs)))))
+(define (words-of-count search)
+  (let ((count (get search :count)))
+    (cond
+      ((not count) "")
+      ((zero? count) "없음")
+      (else
+        (string-append (number->string (get search :place)) "/" (number->string count)
+          (if (get search :more) "+" ""))))))
+(define-part :find-bar
+  (lambda (view search)
+    (row :height 40 :background "#abcdef"
+      (text :grow 1 :find-field #t (get search :text))
+      (text :grow 1 (words-of-count search)))))
+(define-part :settings (lambda (view options) (column (text "설정"))))
 (bind-key "cmd+t" 'new-tab)
 (bind-key "cmd+w" 'close-shown)
 (bind-key "cmd+1" 'show 1)
@@ -73,6 +89,7 @@ pub const CONFIGURATION: &str = r##"
 (set-options!
   :new-tab-folder "~/"
   :new-tab-command '("claude")
+  :notifications #t
   :font-size 14
   :light-colors (table :background "#fefefe" :foreground "#010101")
   :dark-colors (table :background "#101010" :foreground "#eeeeee"))
@@ -101,6 +118,7 @@ pub struct World {
     pub window: WindowState,
     pub orders: Vec<Order>,
     told_elements: Vec<Element>,
+    pub macos: MacosOfATest,
     pub draws: bool,
     pub modes: Modes,
     pub cursor: (u16, u16),
@@ -207,7 +225,7 @@ fn metrics(number: u32, (cell, scale): (Size, f32)) -> Metrics {
         height_in_pixels: pixels(cell.height, scale),
         line_of_macos: 1.25,
         line_of_the_terminal: 1.25,
-        families_in_use: vec!["Menlo".to_owned()],
+        families_in_use: FONTS_OF_EVERY_MAC.map(str::to_owned).to_vec(),
     }
 }
 
@@ -300,6 +318,7 @@ impl World {
 
     pub fn start_the_app_again(&mut self) {
         let with_the_shipped_one = (self.configuration.as_str(), None);
+        self.macos.take_everything_away();
         self.session = session_in(&self.folder, with_the_shipped_one, self.now);
         self.show_the_window();
     }
@@ -368,6 +387,7 @@ impl World {
             },
             orders: Vec::new(),
             told_elements: Vec::new(),
+            macos: MacosOfATest::that_allows_everything(),
             draws: true,
             modes: no_modes(),
             cursor: (0, 0),
@@ -418,6 +438,9 @@ impl World {
                 self.number_of_the_fonts = fonts.number;
                 let metrics = metrics(fonts.number, (self.cell_of_the_font, self.window.scale));
                 self.session.take(Told::Metrics(metrics), self.now);
+            }
+            if let Some(allowed) = self.macos.take(order) {
+                self.session.take(Told::WhatMacosAllows(allowed), self.now);
             }
             if let Order::ShowElements(elements) = order {
                 self.told_elements.clone_from(elements);

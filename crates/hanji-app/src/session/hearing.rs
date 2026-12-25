@@ -5,7 +5,7 @@ use hanji_protocol::screen::{History, Screen};
 use hanji_protocol::tabs::Tab;
 
 use crate::announcing::Announcing;
-use crate::configuration::request::TabRequest;
+use crate::configuration::request::{FolderSource, TabRequest};
 use crate::configuration::sentences;
 use crate::configuration::view::TerminalOfATab;
 use crate::contents::copying;
@@ -56,19 +56,30 @@ impl Session {
         let link = &self.link;
         let without_an_answer = self
             .asked
-            .extract_if(.., |request, _| !link.sends_later(*request));
-        for (_, asked) in without_an_answer {
-            if let Asked::ByACommand(question, _) = asked {
-                self.configuration
-                    .runtime
-                    .no_answer_comes_to(question, self.now);
-            }
+            .extract_if(.., |request, _| !link.sends_later(*request))
+            .filter_map(|(_, asked)| {
+                if let Asked::ByACommand(question, _) = asked {
+                    Some(question)
+                } else {
+                    None
+                }
+            });
+        let never_asked = self
+            .waits_for_a_room
+            .drain(..)
+            .map(|(question, _)| question);
+        for question in without_an_answer.chain(never_asked) {
+            self.configuration
+                .runtime
+                .no_answer_comes_to(question, self.now);
         }
         for (_, known) in self.computer.terminals_mut() {
             known
                 .contents
                 .keep_what_is_sent_later(|request| link.sends_later(request));
         }
+        self.ask_anew_for_what_is_searched();
+        let link = &self.link;
         let given_up = self
             .copying
             .take_if(|copying| !copying.is_sent_later(|request| link.sends_later(request)));
@@ -86,10 +97,14 @@ impl Session {
         self.reported.forget_the_holder();
         self.give_up_what_gets_no_answer();
         if is_another_holder {
+            self.close_the_find_bar();
             self.computer.is_another_one();
             self.close_every_question();
+            self.close_what_is_open();
+            self.end_the_drag_of_a_tab();
             self.selection = None;
             self.announcing = Announcing::default();
+            self.attention.begin_with_other_tabs();
             self.agents_started_as_shown.clear();
             self.left_to_begin.starts_every_agent = self.shows_this_computer();
         } else {
@@ -174,6 +189,9 @@ impl Session {
             self.advance_the_copy();
             return;
         }
+        if self.hear_what_is_searched(history) {
+            return;
+        }
         let taken = self.computer.terminals_mut().find_map(|(number, known)| {
             known
                 .contents
@@ -222,27 +240,54 @@ impl Session {
                 if outcome == Outcome::Accepted {
                     self.move_the_keys_after(&request);
                 }
+                if let TabRequest::Open { folder, .. } = &request {
+                    self.keep_the_folder(folder, &outcome);
+                }
                 self.show_the_view_to_the_configuration();
                 self.configuration
                     .runtime
                     .take_the_answer((question, outcome), self.now);
             }
-            (Asked::ForANewTab, Outcome::AcceptedWithTab(tab)) => self.show_the_new_tab(tab),
-            (Asked::ForANewTab, Outcome::Refused(refusal)) => {
-                let text = sentences::of_a_new_tab(&refusal)
-                    .or_else(|| sentences::of_a_refusal(&refusal.to_string()));
-                self.tell_of_a_refusal(text);
+            (Asked::ForANewTab(folder), outcome) => {
+                self.keep_the_folder(&folder, &outcome);
+                self.hear_of_the_new_tab(outcome);
             }
             (Asked::ToStart(terminal), Outcome::Refused(refusal)) => {
                 self.hear_that_a_start_failed(terminal, &refusal);
             }
-            (Asked::ToShow | Asked::ForAName, Outcome::Refused(refusal)) => {
+            (Asked::ToShow | Asked::ForAName | Asked::ForAPlace, Outcome::Refused(refusal)) => {
                 eprintln!("hanji-app: the holder refused: {refusal}");
             }
             (
-                Asked::ForANewTab | Asked::ToStart(_) | Asked::ToShow | Asked::ForAName,
+                Asked::ToStart(_) | Asked::ToShow | Asked::ForAName | Asked::ForAPlace,
                 Outcome::Accepted | Outcome::AcceptedWithTab(_),
             ) => {}
+        }
+    }
+
+    fn hear_of_the_new_tab(&mut self, outcome: Outcome) {
+        match outcome {
+            Outcome::AcceptedWithTab(tab) => self.show_the_new_tab(tab),
+            Outcome::Refused(refusal) => {
+                let text = sentences::of_a_new_tab(&refusal, FolderSource::TheConfiguration)
+                    .or_else(|| sentences::of_a_refusal(&refusal.to_string()));
+                self.tell_of_a_refusal(text);
+            }
+            Outcome::Accepted => {}
+        }
+    }
+
+    fn keep_the_folder(&mut self, folder: &str, outcome: &Outcome) {
+        if !self.shows_this_computer() {
+            return;
+        }
+        let kept = match outcome {
+            Outcome::AcceptedWithTab(_) => self.used_folders.note_a_tab_in(folder),
+            Outcome::Refused(Refusal::FolderMissing { .. }) => self.used_folders.forget(folder),
+            Outcome::Accepted | Outcome::Refused(_) => Ok(()),
+        };
+        if let Err(cause) = kept {
+            eprintln!("hanji-app: the folders used before were not kept: {cause}");
         }
     }
 

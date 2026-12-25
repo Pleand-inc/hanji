@@ -110,8 +110,16 @@ pub fn record_founded_by(founder: &Device, (kind, others): (GroupKind, &[&Person
 
 impl WorldWithOthers {
     pub fn of(names: &[&str]) -> Self {
+        Self::around(World::unattached(HolderOfATest::with(tabs(2)), ""), names)
+    }
+
+    pub fn as_shipped(names: &[&str]) -> Self {
+        let world = World::unattached_as_shipped(HolderOfATest::with(tabs(2)));
+        Self::around(world, names)
+    }
+
+    fn around(mut world: World, names: &[&str]) -> Self {
         let lead_of_the_clocks = LeadOfTheClocks::begin();
-        let mut world = World::unattached(HolderOfATest::with(tabs(2)), "");
         let folder = world.folder.clone();
         let of_the_holder = folder.join("h");
         let enclave = EnclaveOfATest::in_folder(&folder);
@@ -450,7 +458,10 @@ impl WorldWithOthers {
         let row = labels
             .iter()
             .find(|label| *label == name || label.starts_with(&with_notes));
-        self.press(row.unwrap());
+        let Some(row) = row else {
+            panic!("no {name} in {labels:?}");
+        };
+        self.press(row);
     }
 
     pub fn choose_this_computer(&mut self) {

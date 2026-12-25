@@ -41,6 +41,7 @@ pub struct Reading {
     limits: Limits,
     reader: Reader,
     sources: Vec<Source>,
+    last: Option<String>,
     given: usize,
     bytes: usize,
     lacks_a_file: bool,
@@ -83,9 +84,18 @@ impl Reading {
                 asked_at: Span::start_of_the_file(0),
                 items: Vec::new(),
             }],
+            last: None,
             given: 0,
             bytes: 0,
             lacks_a_file: false,
+        }
+    }
+
+    #[must_use]
+    pub fn ending_with(self, file: &str) -> Self {
+        Self {
+            last: Some(file.to_owned()),
+            ..self
         }
     }
 
@@ -172,9 +182,38 @@ impl Reading {
                 }
             }
         }
+        if let Some(last) = self.last.take() {
+            let span = Span::start_of_the_file(self.sources.len());
+            match self.source_named(last, span) {
+                Ok(file) => items.push(Item::Load { file, span }),
+                Err(problem) => {
+                    self.lacks_a_file = true;
+                    self.report(Problem {
+                        span: asked_at,
+                        ..problem
+                    });
+                }
+            }
+        }
         if let Some(source) = self.sources.get_mut(file) {
             source.items = items;
         }
+    }
+
+    fn source_named(&mut self, name: String, asked_at: Span) -> Result<usize, Problem> {
+        let known = self.sources.iter().position(|source| source.name == name);
+        if let Some(file) = known {
+            return Ok(file);
+        }
+        if self.sources.len() >= MOST_FILES {
+            return Err(too_large("the configuration", "64 files").at(asked_at));
+        }
+        self.sources.push(Source {
+            name,
+            asked_at,
+            items: Vec::new(),
+        });
+        Ok(self.sources.len() - 1)
     }
 
     fn word_at_the_head(&self, form: usize) -> Option<&str> {
@@ -232,22 +271,8 @@ impl Reading {
             .finding(format!("\"{written}\""))
             .at(at_the_path));
         };
-        let known = self.sources.iter().position(|source| source.name == name);
-        if let Some(file) = known {
-            return Ok(Some(Item::Load { file, span }));
-        }
-        if self.sources.len() >= MOST_FILES {
-            return Err(too_large("the configuration", "64 files").at(span));
-        }
-        self.sources.push(Source {
-            name,
-            asked_at: span,
-            items: Vec::new(),
-        });
-        Ok(Some(Item::Load {
-            file: self.sources.len() - 1,
-            span,
-        }))
+        let file = self.source_named(name, span)?;
+        Ok(Some(Item::Load { file, span }))
     }
 
     fn span(&self, form: usize) -> Span {
