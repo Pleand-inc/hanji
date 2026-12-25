@@ -72,7 +72,7 @@ fn at(y: f32) -> Point {
 
 fn listed((count, list): (u64, &str)) -> World {
     let mut world = described((tabs(count), COLORS), [PLAIN_WINDOW, "(row)", list]);
-    world.forget();
+    world.forget_the_messages();
     world
 }
 

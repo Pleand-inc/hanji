@@ -7,7 +7,7 @@ The values of the look of the nodes that the default configuration of hanji buil
 The words of this spec:
 
 - A token is a value of the look of a node with a name: a colour, a size of text, a width, a height, a padding, a gap or a radius.
-- The files that build nodes are `components.scm`, `agent-list.scm`, `tab-bar.scm`, `find-bar.scm`, `settings-part.scm` and `window.scm` of the default configuration. The file of the examples is `examples.scm`. The file `setting-values.scm` holds the names and the values that the settings offer, and builds no node.
+- The files that build nodes are `components.scm`, `agent-list.scm`, `tab-bar.scm`, `find-bar.scm`, `settings-part.scm` and `window.scm` of the default configuration. The file of the examples is `examples.scm`. The file `setting-values.scm` holds the names and the values that the settings offer, and the file `example-values.scm` the made-up options and searches that the examples show. Neither builds a node.
 - An example is what the spec `lisp` declares with `define-example` and `define-window-example`.
 - The catalogue is the file that the spec `catalog` describes.
 - The checks of the tokens are tests of the repository. They read the default configuration and the catalogue, and no configuration of a user.

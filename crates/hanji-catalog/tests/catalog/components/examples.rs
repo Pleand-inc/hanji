@@ -42,6 +42,7 @@ const STATES_OF_A_ROW_OF_A_SETTING: [&str; 6] = [
 ];
 const LONG_FOLDER: &str =
     "~/work/reconcile-the-payments-of-last-month-and-send-the-settlement-report-to-us";
+const WIDTH_OF_THE_LONG_FOLDER: f32 = 487.44;
 const BUTTONS_AND_THEIR_BOLD_WIDTHS: [(&str, f32); 3] =
     [("새 탭", 23.86), ("고르기", 31.14), ("닫기", 20.76)];
 const SEVERAL_TABS: [&str; 18] = [
@@ -333,7 +334,8 @@ fn the_examples_of_the_row_of_a_setting_show_a_name_and_what_can_be_done() {
         assert_eq!(words_in(&format!("설정의 줄/{state}")), wanted, "{state}");
     }
     assert_eq!(LONG_FOLDER.chars().count(), 80);
-    assert!(Document::of("설정의 줄/긴 값").ends_with_an_ellipsis(LONG_FOLDER));
+    let document = Document::of("설정의 줄/긴 값");
+    assert!(document.cuts_with_an_ellipsis((LONG_FOLDER, WIDTH_OF_THE_LONG_FOLDER)));
 }
 
 fn rows_and_commands_in(state: &str) -> Vec<usize> {

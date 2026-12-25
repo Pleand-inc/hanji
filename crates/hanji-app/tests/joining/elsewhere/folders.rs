@@ -122,6 +122,10 @@ fn the_folder_of_a_tab_of_another_computer_is_not_kept() {
     at_work.take_the_tabs(tabs(3));
     at_work.accept_the_last_with(3);
     others.wait_until("the new tab", |others| others.world.shown_tab() == Some(3));
+    others.puts_a_screen(AT_WORK, (30, &["~/blog"]));
+    others.wait_until("the rows of the new tab", |others| {
+        others.world.rows_shown(0).iter().any(|row| row == "~/blog")
+    });
 
     let kept = fs::read_to_string(others.world.folder.join("h/folders")).unwrap();
     assert_eq!(kept, r#"["~/shop"]"#);

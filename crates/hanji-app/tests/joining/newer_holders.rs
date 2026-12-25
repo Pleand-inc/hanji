@@ -12,11 +12,10 @@ use crate::attaching::{
     MILLISECONDS_OF_A_TRY, NOT_STARTED, NUMBER_OF_THE_BUTTON_THAT_TRIES_AGAIN, VERSION_NOT_COMMON,
     told_reason,
 };
-use crate::holder_of_a_test::{HolderOfATest, VERSION_OF_THE_APP};
+use crate::holder_of_a_test::{HolderOfATest, NEWER_THAN_THE_APP, VERSION_OF_THE_APP};
 use crate::world::{World, tabs};
 
 const OLDER: &str = "0.0.9";
-const NEWER: &str = "0.2.0";
 
 fn holder_of_the_version(version: &str) -> HolderOfATest {
     let mut holder = HolderOfATest::with(tabs(1));
@@ -137,7 +136,7 @@ fn the_new_program_of_the_enclave_lies_ready_beside_that_of_the_running_holder()
 
 #[test]
 fn an_app_without_a_newer_version_leaves_the_holder_also_for_its_next_start() {
-    for version in [VERSION_OF_THE_APP, NEWER] {
+    for version in [VERSION_OF_THE_APP, NEWER_THAN_THE_APP] {
         let mut world = World::unattached(holder_of_the_version(version), "");
         world.use_the_launchctl("exit 0");
         let (place, text) = put_in_its_place(&world, version);

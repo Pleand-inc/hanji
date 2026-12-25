@@ -41,6 +41,7 @@ pub const CELL: Size = Size {
     width: 10.0,
     height: 20.0,
 };
+const FONTS_OF_EVERY_MAC: [&str; 2] = ["Menlo", "Apple SD Gothic Neo"];
 const MOST_TURNS: usize = 2_000;
 pub const LONGEST_WAIT_FOR_THE_ELEMENTS: u64 = 1_000;
 
@@ -224,7 +225,7 @@ fn metrics(number: u32, (cell, scale): (Size, f32)) -> Metrics {
         height_in_pixels: pixels(cell.height, scale),
         line_of_macos: 1.25,
         line_of_the_terminal: 1.25,
-        families_in_use: vec!["Menlo".to_owned()],
+        families_in_use: FONTS_OF_EVERY_MAC.map(str::to_owned).to_vec(),
     }
 }
 

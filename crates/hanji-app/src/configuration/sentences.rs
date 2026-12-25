@@ -47,8 +47,17 @@ impl Failed {
 
     #[must_use]
     pub fn because_of(self, failure: &Failure) -> String {
-        let Failure { place, kind, .. } = failure;
-        format!("{} ({place} {kind})", self.sentence())
+        let first = failure.first_set_at.iter();
+        let places: Vec<String> = first
+            .chain([&failure.place])
+            .map(ToString::to_string)
+            .collect();
+        format!(
+            "{} ({} {})",
+            self.sentence(),
+            places.join(", "),
+            failure.kind
+        )
     }
 }
 

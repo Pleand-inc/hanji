@@ -81,13 +81,18 @@
   (find (lambda (offered) (is-in-force offered option))
         (get setting :values)))
 
+(define (digits-before-the-point number)
+  (car (string-split (number->string number) ".")))
+
+(define (in-percent part)
+  (string-append (digits-before-the-point (round (* 100 part))) "%"))
+
 (define (words-without-an-offer option)
   (let ((value (get option :value)))
     (case (get option :option)
       ((:font-families) (if (null? value) "" (car value)))
       ((:font-size) (number->string value))
-      ((:opacity)
-       (string-append (number->string (round (* 100 value))) "%"))
+      ((:opacity) (in-percent value))
       (else value))))
 
 (define (words-in-force setting option)

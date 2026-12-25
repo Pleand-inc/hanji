@@ -66,44 +66,6 @@
    :background (get (look-in appearance) :color-background-panel)
    child))
 
-(define (free-option option value)
-  (table :option option :value value :set-in #f :refused #f))
-
-(define (option-set-in place)
-  (lambda (option) (put option :set-in place)))
-
-(define free-folder (free-option :new-tab-folder "~/"))
-(define free-notifications (free-option :notifications #t))
-(define free-size (free-option :font-size 14))
-
-(define folder-with-a-long-name
-  (put free-folder
-       :value
-       "~/work/reconcile-the-payments-of-last-month-and-send-the-settlement-report-to-us"))
-
-(define free-options
-  (list
-   free-folder
-   (free-option :start-agents :when-shown)
-   free-notifications
-   (free-option :font-families '("Menlo" "Apple SD Gothic Neo"))
-   free-size
-   (free-option :opacity 1)
-   (free-option :cursor-shape :block)
-   (free-option :cursor-blink #f)
-   (free-option :copy-on-select #t)
-   (free-option :option-key :alt)))
-
-(define options-with-a-font-of-a-file
-  (map (lambda (option)
-         (if (memq (get option :option) '(:font-families :font-size))
-             ((option-set-in "init.scm") option)
-             option))
-       free-options))
-
-(define options-of-the-default
-  (map (option-set-in :default-configuration) free-options))
-
 (define-example
  "목록의 줄/상태 없음"
  :width 224
@@ -317,27 +279,21 @@
  :width 480
  :height 32
  (lambda (appearance)
-   (find-bar-of
-    (view-of '() #f appearance)
-    (table :text "" :count #f :place #f :more #f))))
+   (find-bar-of (view-of '() #f appearance) search-without-a-text)))
 
 (define-example
  "찾기 줄/맞은 곳"
  :width 480
  :height 32
  (lambda (appearance)
-   (find-bar-of
-    (view-of '() #f appearance)
-    (table :text "error" :count 3 :place 2 :more #f))))
+   (find-bar-of (view-of '() #f appearance) search-with-matches)))
 
 (define-example
  "찾기 줄/없음"
  :width 480
  :height 32
  (lambda (appearance)
-   (find-bar-of
-    (view-of '() #f appearance)
-    (table :text "zzz" :count 0 :place #f :more #f))))
+   (find-bar-of (view-of '() #f appearance) search-without-a-match)))
 
 (define-example
  "찾기 줄/너무 많음"
@@ -346,7 +302,7 @@
  (lambda (appearance)
    (find-bar-of
     (view-of '() #f appearance)
-    (table :text "e" :count 10000 :place 1 :more #t))))
+    search-with-too-many-matches)))
 
 (define-example
  "고르는 칸/고른 것"
@@ -415,12 +371,11 @@
  :width 464
  :height 46
  (lambda (appearance)
-   (let ((look (look-in appearance))
-         (option ((option-set-in "init.scm") (put free-size :value 15))))
+   (let ((look (look-in appearance)))
      (on-panel
       ((row-of-setting "글자 크기" look)
-       (second-line setting-of-size option)
-       (controls-of setting-of-size option look))
+       (second-line setting-of-size size-of-a-file)
+       (controls-of setting-of-size size-of-a-file look))
       appearance))))
 
 (define-example

@@ -31,7 +31,7 @@ pub fn write_whole(path: &Path, text: &str) -> io::Result<()> {
     new.push(ENDING_OF_A_NEW_FILE);
     let new = PathBuf::from(new);
     put_in_place((&file, &new), text).or_else(|cause| {
-        if new.exists() {
+        if new.is_file() {
             fs::remove_file(&new)?;
         }
         Err(cause)

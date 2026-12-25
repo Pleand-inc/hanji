@@ -66,6 +66,7 @@ fn duplicate(what: &str, [first, second]: [Place; 2]) -> Complaint {
     )
     .expecting("one place that sets it")
     .finding("two places")
+    .first_set_at(first)
 }
 
 pub(super) fn lost(call: &Call) -> Complaint {

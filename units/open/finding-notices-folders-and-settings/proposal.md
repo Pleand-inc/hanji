@@ -72,7 +72,7 @@ hanji runs agents in tabs and shows which of them needs the person. For a day of
 - `crates/hanji-app`: finding, the calls, the settings, the folders, the menus, the drag, and the new orders and answers between it and `hanji`.
 - `swift/hanji`: the notifications, the count in the Dock, the menus, the folder panel, the list of fonts, the opening of a file, and the drawing of the line of a drag and of the matches.
 - `crates/hanji-holder` and `crates/hanji-protocol`: no message changes. The protocol stays at version 2, and finding reads the history with the message that exists.
-- `configuration/`: `find-bar.scm`, `settings-part.scm` and `setting-values.scm` are new, and the components, the commands, the keys, the options and the examples get more. `catalog/catalog.json` changes with them.
+- `configuration/`: `find-bar.scm`, `settings-part.scm`, `setting-values.scm` and `example-values.scm` are new, and the components, the commands, the keys, the options and the examples get more. `catalog/catalog.json` changes with them.
 - `bundle/`: the picture of the icon, the file made from it, and the key of the property list.
 - `Cargo.toml`: version 0.2.0. A holder of 0.1.0 that runs hands over to the holder of 0.2.0 when the new app is opened, and the programs in its tabs run on.
 - `README.md` and `package.json`: the command that compares the memory and how its state is reached.

@@ -232,5 +232,6 @@ fn a_file_whose_new_bytes_cannot_be_written_keeps_the_old_ones() {
     let answer = keep_the_size(&home, 15);
 
     assert_eq!(answer, Err(NotKept::NotSaved(ErrorKind::IsADirectory)));
+    assert!(in_the_way.is_dir());
     assert_eq!(home.text_of(FILE), with_the_size(14));
 }

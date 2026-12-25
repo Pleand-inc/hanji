@@ -78,6 +78,7 @@ pub struct Session {
     now: Instant,
     orders: Vec<Order>,
     asked: BTreeMap<RequestNumber, Asked>,
+    waits_for_a_room: Vec<(QuestionNumber, TabRequest)>,
     shown: Option<TabNumber>,
     place_of_the_shown: Option<usize>,
     tabs_with_the_keys_in_the_drawer: BTreeSet<TabNumber>,
@@ -122,6 +123,7 @@ impl Session {
             now,
             orders: Vec::new(),
             asked: BTreeMap::new(),
+            waits_for_a_room: Vec::new(),
             shown: None,
             place_of_the_shown: None,
             tabs_with_the_keys_in_the_drawer: BTreeSet::new(),
@@ -322,6 +324,7 @@ impl Session {
         self.keep_the_field();
         self.end_the_composition_before_a_question();
         self.give_way_to_a_question();
+        self.ask_what_waited_for_a_room();
         self.start_what_is_due();
         self.act_on_the_mouse_that_waits();
         self.advance_a_held_drag();

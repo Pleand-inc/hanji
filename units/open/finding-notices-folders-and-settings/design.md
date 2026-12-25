@@ -233,9 +233,11 @@ The spec promises two comparisons. All of hanji stands against Ghostty and herdr
 - The words of a choice and of a button stand in a box of 44 points. The words that the settings offer were chosen to fit.
 - A row of a setting has a line under it. On a wide window the choices stand far from the name, and the line leads the eye. A greatest width does not exist in the layout.
 - The settings have no entry as a screen in the catalogue. They take a region of the one window, and a screen is made of patterns, whose examples are whole windows.
-- The options and their words stand in `setting-values.scm`, because the files that build nodes hold no number.
+- The options and their words stand in `setting-values.scm`, because the files that build nodes hold no number. The made-up options and searches of the examples stand in `example-values.scm` for the same reason: `examples.scm` holds a number only as a side of an example or in the view of a window example.
 - The menus, the panel and the notifications are drawn by macOS, so they have no component and no example.
 - The `options.scm` that `hanji write-default` writes is a file of the person, so the settings name it in the row of each option that it sets and offer nothing there. A person who wants the choices back takes the option out of that file. The written files give the same trees as the default configuration for the same view and the same list of the options, and that list is what differs in the app.
+- A command that opens a tab while the app waits for the measures of a new font size waits for them and is asked of the holder then. Before, it was refused with `size-refused` by the app, which the holder alone gives. When the holder is lost in that wait, the command gets no answer, as a request that was sent.
+- The file of the settings is written beside itself and moved into place. When that fails, the app takes away the half-written file that it made, and nothing else that stands at that name.
 
 ## Details that the review of the scenarios settled
 

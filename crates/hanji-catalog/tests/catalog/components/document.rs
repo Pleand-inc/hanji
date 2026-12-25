@@ -128,9 +128,15 @@ impl Document {
             }
         });
         let least_width = parts_of_their_size.sum::<f32>() * element.points("font-size");
+        self.cuts_with_an_ellipsis((text, least_width))
+    }
+
+    pub fn cuts_with_an_ellipsis(&self, (text, whole_width): (&str, f32)) -> bool {
+        let mut elements = self.elements.iter();
+        let element = elements.find(|element| element.text == text).unwrap();
         element.is("text")
             && self.whole.contains(RULE_THAT_ENDS_A_TEXT)
-            && least_width > element.points("width")
+            && whole_width > element.points("width")
     }
 
     pub fn width_of(&self, text: &str) -> f32 {

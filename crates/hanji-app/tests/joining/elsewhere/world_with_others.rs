@@ -458,7 +458,10 @@ impl WorldWithOthers {
         let row = labels
             .iter()
             .find(|label| *label == name || label.starts_with(&with_notes));
-        self.press(row.unwrap());
+        let Some(row) = row else {
+            panic!("no {name} in {labels:?}");
+        };
+        self.press(row);
     }
 
     pub fn choose_this_computer(&mut self) {

@@ -83,6 +83,7 @@ pub struct LoadingLayer {
     loading: Box<Loading>,
     definitions: Definitions,
     claude: ClaudeCommands,
+    first_place_of_a_duplicate: Option<Place>,
 }
 
 #[derive(Debug)]
@@ -99,6 +100,15 @@ impl LoadingLayer {
             loading,
             definitions: Definitions::default(),
             claude,
+            first_place_of_a_duplicate: None,
+        }
+    }
+
+    fn with_the_first_place(self, failure: Failure) -> Failure {
+        let first = self.first_place_of_a_duplicate;
+        Failure {
+            first_set_at: first.filter(|_| failure.kind == Kind::Duplicate),
+            ..failure
         }
     }
 
@@ -120,7 +130,9 @@ impl LoadingLayer {
                     let reply = self.reply_to(&call, said);
                     self.loading.reply(reply);
                 }
-                Turn::Ended(Err(failure)) => return LoadingStep::Failed(failure),
+                Turn::Ended(Err(failure)) => {
+                    return LoadingStep::Failed(self.with_the_first_place(failure));
+                }
                 Turn::Ended(Ok(_)) => return self.end(),
             }
         }
@@ -152,6 +164,7 @@ impl LoadingLayer {
                     .definitions
                     .take(call, |span| self.loading.place_of(span));
                 if let Err(complaint) = taken {
+                    self.first_place_of_a_duplicate = complaint.place_of_the_first().cloned();
                     return Reply::Fails(complaint.into());
                 }
             }

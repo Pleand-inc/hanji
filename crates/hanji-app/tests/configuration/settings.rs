@@ -57,7 +57,11 @@ fn default_that_tells_the_options() -> String {
 
 fn world_that_tells_the_options(files: &[(&str, &str)]) -> World {
     let default = default_that_tells_the_options();
-    let mut world = World::started((&default, three_tabs()), Start::WithTheDefault);
+    let without_files = Start::With {
+        user: None,
+        copy: None,
+    };
+    let mut world = World::started((&default, three_tabs()), without_files);
     world.save_the_files(files);
     world
 }

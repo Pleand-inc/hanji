@@ -84,6 +84,7 @@ pub struct Caller {
 pub struct Failure {
     pub kind: Kind,
     pub place: Place,
+    pub first_set_at: Option<Place>,
     pub message: String,
     pub expected: String,
     pub found: String,
@@ -202,6 +203,7 @@ impl Problem {
         Failure {
             kind: self.kind,
             place: self.span.in_one_of(files),
+            first_set_at: None,
             message: self.message,
             expected: self.expected,
             found: self.found,

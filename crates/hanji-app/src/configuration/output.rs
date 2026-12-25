@@ -110,6 +110,7 @@ pub fn failure_with_its_line(failure: &Failure, source: Option<&[u8]>) -> String
         expected,
         found,
         calls,
+        ..
     } = failure;
     let mut lines = vec![format!("{place}: {kind}: {message}")];
     let text = String::from_utf8_lossy(source.unwrap_or_default());

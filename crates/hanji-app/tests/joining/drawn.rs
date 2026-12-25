@@ -39,6 +39,7 @@ const COMMANDS: &str = r#"
 (set-options!
   :new-tab-folder "~/"
   :new-tab-command '("claude")
+  :notifications #t
   :font-size 14)"#;
 
 pub const fn opaque(red: u8, green: u8, blue: u8) -> Color {

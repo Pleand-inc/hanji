@@ -1,3 +1,5 @@
+use std::mem;
+
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::{Opening, TabChange};
@@ -101,10 +103,20 @@ impl Session {
             self.ask_for_a_change(change, Asked::ByACommand(question, request));
             return;
         }
+        if self.app.window().is_some() && !self.app.fonts.are_measured() {
+            self.waits_for_a_room.push((question, request));
+            return;
+        }
         let refused = Outcome::Refused(Refusal::SizeRefused);
         self.configuration
             .runtime
             .take_the_answer((question, refused), self.now);
+    }
+
+    pub(super) fn ask_what_waited_for_a_room(&mut self) {
+        for (question, request) in mem::take(&mut self.waits_for_a_room) {
+            self.ask_the_holder(question, request);
+        }
     }
 
     fn act(&mut self, act: Act) {

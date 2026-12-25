@@ -56,13 +56,22 @@ impl Session {
         let link = &self.link;
         let without_an_answer = self
             .asked
-            .extract_if(.., |request, _| !link.sends_later(*request));
-        for (_, asked) in without_an_answer {
-            if let Asked::ByACommand(question, _) = asked {
-                self.configuration
-                    .runtime
-                    .no_answer_comes_to(question, self.now);
-            }
+            .extract_if(.., |request, _| !link.sends_later(*request))
+            .filter_map(|(_, asked)| {
+                if let Asked::ByACommand(question, _) = asked {
+                    Some(question)
+                } else {
+                    None
+                }
+            });
+        let never_asked = self
+            .waits_for_a_room
+            .drain(..)
+            .map(|(question, _)| question);
+        for question in without_an_answer.chain(never_asked) {
+            self.configuration
+                .runtime
+                .no_answer_comes_to(question, self.now);
         }
         for (_, known) in self.computer.terminals_mut() {
             known
