@@ -28,10 +28,11 @@ fn the_user_writes_the_agent_list_alone() {
 
 #[test]
 fn a_tab_bar_of_the_user_reads_the_view() {
-    let world = World::seeing(
-        "(define-part :tab-bar (lambda (view) (text (get (car (get view :tabs)) :name))))",
-        view_of(vec![tab(1, "결제")]),
+    let user = format!(
+        "(define-part :tab-bar (lambda (view) (text (get (car (get view :tabs)) :name)))) {}",
+        window_with("(column (tab-bar :height 30) (agent-terminal :grow 1))")
     );
+    let world = World::seeing(&user, view_of(vec![tab(1, "결제")]));
 
     assert_eq!(world.texts(PartName::TabBar), ["결제"]);
 }

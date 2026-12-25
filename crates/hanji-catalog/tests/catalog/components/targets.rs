@@ -1,0 +1,142 @@
+#![cfg(test)]
+
+use hanji_app::configuration::shipped::Shipped;
+use hanji_app::pipe::shape::Size;
+use hanji_catalog::components::fault::ComponentFault;
+use hanji_catalog::components::targets::{
+    Target, faults_in_the_names, faults_in_the_sizes, targets_in,
+};
+use hanji_catalog::examples::BuiltExamples;
+
+use crate::components::drawn::shipped_with_the_node;
+use crate::world::{shipped, shipped_with};
+
+const BUTTON: &str = "단추/새 탭";
+const WORDS_OF_THE_BUTTON: &str = "(text
+    :size (get sizes :text-small)
+    :color (get look :color-text-primary)
+    words)";
+
+fn examples(shipped: &Shipped) -> BuiltExamples {
+    BuiltExamples::of(shipped).unwrap()
+}
+
+fn small_button(width: f32, height: f32) -> ComponentFault {
+    ComponentFault::TargetTooSmall {
+        example: BUTTON.to_owned(),
+        command: "new-tab".to_owned(),
+        size: Size { width, height },
+    }
+}
+
+fn has_the_size_of_its_component(target: &Target) -> bool {
+    let Size { width, height } = target.size;
+    if target.command == "new-tab" {
+        (width, height) == (44.0, 24.0)
+    } else if target.example.starts_with("탭 줄/") {
+        width > 24.0 && (height - 24.0).abs() < f32::EPSILON
+    } else {
+        (width, height) == (224.0, 30.0)
+    }
+}
+
+#[test]
+fn each_committed_target_has_the_size_of_its_component() {
+    let examples = examples(&shipped());
+
+    let targets = targets_in(&examples);
+
+    assert_eq!(targets.len(), 212);
+    for target in &targets {
+        assert!(has_the_size_of_its_component(target), "{target:?}");
+    }
+    assert_eq!(faults_in_the_sizes(&examples), []);
+}
+
+#[test]
+fn a_target_that_is_too_low_or_too_narrow_is_named_with_its_command() {
+    let low = shipped_with(("tokens.scm", ":size-control 24"), ":size-control 20");
+    let narrow = shipped_with(("tokens.scm", ":size-button 44"), ":size-button 20");
+
+    let of_the_low = faults_in_the_sizes(&examples(&low));
+    let of_the_narrow = faults_in_the_sizes(&examples(&narrow));
+
+    assert!(
+        of_the_low.contains(&small_button(44.0, 20.0)),
+        "{of_the_low:#?}"
+    );
+    assert!(
+        of_the_narrow.contains(&small_button(20.0, 24.0)),
+        "{of_the_narrow:#?}"
+    );
+}
+
+#[test]
+fn a_row_that_the_list_cuts_counts_by_its_whole_box() {
+    let name = "에이전트 목록/넘치는 목록";
+
+    let targets = targets_in(&examples(&shipped())).into_iter();
+
+    let rows = targets.filter(|target| target.example == name && target.command == "select-tab");
+    let ninth = rows.into_iter().nth(8).unwrap();
+    assert_eq!((ninth.size.width, ninth.size.height), (224.0, 30.0));
+}
+
+#[test]
+fn each_committed_target_has_a_name() {
+    assert_eq!(faults_in_the_names(&examples(&shipped())), []);
+}
+
+#[test]
+fn a_target_without_a_letter_in_its_label_and_in_its_texts_is_named() {
+    for (words, label) in [
+        ("", ""),
+        ("", ":label \"\""),
+        ("(text \"+\")", ""),
+        ("(text \"닫기\")", ":label \"1\""),
+        ("(text \"닫기\")", ":label \" \""),
+        ("(column (text \"닫기\"))", ":label \"\""),
+    ] {
+        let node = format!("(row :on-click (list 'new-tab) {label} {words})");
+
+        let faults = faults_in_the_names(&examples(&shipped_with_the_node(&node, (60, 40))));
+
+        assert_eq!(
+            faults,
+            [ComponentFault::TargetWithoutAName {
+                example: "시험".to_owned(),
+                command: "new-tab".to_owned(),
+            }],
+            "{label} {words}"
+        );
+    }
+}
+
+#[test]
+fn a_button_that_the_app_reads_without_a_name_is_named() {
+    let with_words_and_an_empty_label = format!(":label \"\" {WORDS_OF_THE_BUTTON}");
+    let instead_of_the_words = ["", ":label \"\"", &with_words_and_an_empty_label];
+
+    for shipped in
+        instead_of_the_words.map(|to| shipped_with(("components.scm", WORDS_OF_THE_BUTTON), to))
+    {
+        let faults = faults_in_the_names(&examples(&shipped));
+
+        let of_the_button = ComponentFault::TargetWithoutAName {
+            example: BUTTON.to_owned(),
+            command: "new-tab".to_owned(),
+        };
+        assert!(faults.contains(&of_the_button), "{faults:#?}");
+    }
+}
+
+#[test]
+fn a_target_is_named_by_its_label_or_without_one_by_a_text_inside_it() {
+    for (words, label) in [("", ":label \"닫기\""), ("(column (text \"닫기\"))", "")] {
+        let node = format!("(row :on-click (list 'new-tab) {label} {words})");
+
+        let faults = faults_in_the_names(&examples(&shipped_with_the_node(&node, (60, 40))));
+
+        assert_eq!(faults, [], "{label} {words}");
+    }
+}

@@ -15,6 +15,17 @@ pub struct LinesOfOnePoint {
     pub of_the_terminal: f32,
 }
 
+const UNITS_OF_ONE_POINT: f32 = 2_048.0;
+const UNITS_OF_A_LINE_OF_THE_SYSTEM_FONT: f32 = 2_412.0;
+const UNITS_OF_A_LINE_OF_MENLO: f32 = 2_384.0;
+
+impl LinesOfOnePoint {
+    pub const OF_THE_SYSTEM_FONT_AND_MENLO: Self = Self {
+        of_macos: UNITS_OF_A_LINE_OF_THE_SYSTEM_FONT / UNITS_OF_ONE_POINT,
+        of_the_terminal: UNITS_OF_A_LINE_OF_MENLO / UNITS_OF_ONE_POINT,
+    };
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct NodePlace {
     pub part: PartName,
@@ -278,7 +289,7 @@ impl Plan {
         self.is_the_drawer_open || !is_the_drawer
     }
 
-    fn children(&self, place: NodePlace) -> Vec<NodePlace> {
+    pub(super) fn children(&self, place: NodePlace) -> Vec<NodePlace> {
         let Some(node) = self.node(place) else {
             return Vec::new();
         };

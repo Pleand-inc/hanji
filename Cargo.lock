@@ -647,6 +647,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "hanji-catalog"
+version = "0.1.0"
+dependencies = [
+ "hanji-app",
+ "hanji-lisp",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hanji-channel"
 version = "0.1.0"
 dependencies = [

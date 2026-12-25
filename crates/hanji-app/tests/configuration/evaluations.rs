@@ -59,6 +59,9 @@ fn a_part_changes_nothing() {
     for call in ["(set-value! 'list-shown #f)", "(close-tab 1)"] {
         assert_eq!(fault_of(call).kind, Kind::NotAllowedHere, "{call}");
     }
+    let world = started_with("(define-part :window (lambda (view) (close-tab 1) (row)))");
+    assert!(world.failure().contains("not-allowed-here"));
+    assert_eq!(world.requests(), []);
 }
 
 #[test]
@@ -69,7 +72,7 @@ fn a_command_binds_no_key() {
     assert!(!world.runtime.binds(&key("cmd+r")));
 }
 
-fn call_of(name: &str) -> String {
+pub fn call_of(name: &str) -> String {
     match name {
         "set-value!" => "(set-value! 'seen 1)".to_owned(),
         "value" => "(value 'seen)".to_owned(),

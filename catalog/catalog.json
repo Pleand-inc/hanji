@@ -1,0 +1,875 @@
+{
+  "services": [
+    {
+      "number": "G-1",
+      "name": "hanji",
+      "koreanName": "한지",
+      "standing": "ready",
+      "who": {
+        "text": "A person who runs several coding agents on one Mac, each in a folder of its own.",
+        "points": []
+      },
+      "what": {
+        "text": "They see at a glance which agent works and which one waits for them, and go to the terminal of the one that needs them.",
+        "points": ["V-1"]
+      },
+      "screens": ["V-1"]
+    }
+  ],
+  "screens": [
+    {
+      "number": "V-1",
+      "name": "Window",
+      "koreanName": "창",
+      "standing": "ready",
+      "where": {
+        "text": "The one window of the app, which opens when the app starts and holds every tab.",
+        "points": ["P-1"]
+      },
+      "patterns": ["P-1"]
+    }
+  ],
+  "scenarios": [
+    {
+      "number": "S-1",
+      "name": "Show another tab",
+      "koreanName": "다른 탭 보기",
+      "standing": "ready",
+      "wants": {
+        "text": "The person wants the terminal of another agent in front of them.",
+        "points": []
+      },
+      "steps": [{ "target": "C-1", "input": "R-4" }],
+      "patterns": ["P-1"]
+    },
+    {
+      "number": "S-2",
+      "name": "Open a tab",
+      "koreanName": "새 탭 열기",
+      "standing": "ready",
+      "wants": {
+        "text": "The person wants one more agent, in a tab of its own.",
+        "points": []
+      },
+      "steps": [{ "target": "C-3", "input": "R-5" }],
+      "patterns": ["P-1"]
+    },
+    {
+      "number": "S-3",
+      "name": "Rename a tab",
+      "koreanName": "탭 이름 바꾸기",
+      "standing": "ready",
+      "wants": {
+        "text": "The person wants a tab to carry a name that tells them what its agent is doing.",
+        "points": []
+      },
+      "steps": [{ "target": "C-1", "input": "R-6" }],
+      "patterns": ["P-1"]
+    }
+  ],
+  "patterns": [
+    {
+      "number": "P-1",
+      "name": "Window frame",
+      "koreanName": "창",
+      "standing": "ready",
+      "function": "window",
+      "examples": ["탭 여럿", "탭 없음", "서랍 열림", "좁은 창"],
+      "summary": {
+        "text": "The frame of the window: the agent list at the left over the whole height, and the terminals of the shown tab beside it.",
+        "points": ["C-4"]
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A row of two regions: the list, which has a fixed width and a border at its right, and a column that takes the rest of the width.",
+            "points": []
+          },
+          {
+            "text": "The column holds the agent terminal, which takes the height that is left, and under it the drawer, which has a share of the height and a border at its top while it is open.",
+            "points": []
+          }
+        ],
+        "tokens": [
+          "T-size-list",
+          "T-size-drawer",
+          "T-color-border-edge",
+          "T-color-background-panel",
+          "T-color-background-shown",
+          "T-color-background-hover",
+          "T-color-text-primary",
+          "T-color-text-quiet",
+          "T-color-text-waiting",
+          "T-color-text-done",
+          "T-text-name",
+          "T-text-small",
+          "T-size-row",
+          "T-size-mark",
+          "T-size-state",
+          "T-size-control",
+          "T-size-button",
+          "T-spacing-list",
+          "T-spacing-rows",
+          "T-spacing-row",
+          "T-spacing-in-row",
+          "T-spacing-control",
+          "T-radius-control"
+        ],
+        "slots": [
+          { "name": "list", "holds": ["C-4"], "allows": ["R-4", "R-5", "R-6"] },
+          { "name": "terminal", "holds": [], "allows": [] },
+          { "name": "drawer", "holds": [], "allows": [] }
+        ]
+      },
+      "use": [
+        {
+          "text": "It is the whole window. Nothing stands above it or beside it.",
+          "points": []
+        }
+      ],
+      "content": [
+        {
+          "text": "The frame holds no words of its own. Each word in it belongs to the list or to a terminal.",
+          "points": []
+        }
+      ],
+      "states": [
+        {
+          "text": "With tabs, the terminal region shows the agent of the shown tab. Without a tab, the list holds its button alone and the terminal region is empty.",
+          "points": []
+        },
+        {
+          "text": "With the drawer of the shown tab open, the drawer takes its share at the bottom of the terminal region. In a window of the least size the list keeps its width and the terminals get what is left.",
+          "points": []
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "The keys and the clicks in the region of the slot terminal go to the program of the agent terminal, and those in the region of the slot drawer to the program of the drawer. What is drawn there is no component.",
+            "points": ["R-3"]
+          },
+          {
+            "text": "A change of the width of the window changes the width of the terminal region alone, and a change of its height changes the height of the agent list and of the terminal region.",
+            "points": ["R-12"]
+          }
+        ]
+      },
+      "accessibility": [
+        {
+          "text": "The list is read as a list, and each terminal as the text of its screen.",
+          "points": ["R-10"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "A window of a user that draws its own frame places the agent terminal once, and the drawer under it.",
+          "points": []
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each example of the frame is built in both appearances, and the tokens that the entry names are those that change one of its examples.",
+            "points": []
+          }
+        ],
+        "joined": [
+          {
+            "text": "The agent list in the frame is the agent list of its own example, apart from its place.",
+            "points": ["C-4", "J-1"]
+          }
+        ]
+      }
+    }
+  ],
+  "components": [
+    {
+      "number": "C-1",
+      "name": "Row of the list",
+      "koreanName": "목록의 줄",
+      "standing": "ready",
+      "function": "row-of",
+      "examples": [
+        "상태 없음",
+        "작업 중",
+        "쉬는 중",
+        "허락 필요",
+        "답변 필요",
+        "로그인 필요",
+        "확인 필요",
+        "오류",
+        "완료",
+        "꺼짐",
+        "끝남",
+        "보이는 탭",
+        "긴 이름"
+      ],
+      "summary": {
+        "text": "One tab in the agent list: the mark of its state, its name, and the words of its state.",
+        "points": ["C-2"]
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A row of a fixed height with round corners that holds, from the left, the mark in a place of a fixed width, the name, which takes the width that is left, and the words of the state in a place of a fixed width.",
+            "points": ["C-2"]
+          }
+        ],
+        "tokens": [
+          "T-size-row",
+          "T-size-mark",
+          "T-size-state",
+          "T-spacing-row",
+          "T-spacing-in-row",
+          "T-radius-control",
+          "T-text-name",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-text-quiet",
+          "T-color-text-waiting",
+          "T-color-text-error",
+          "T-color-text-done",
+          "T-color-background-panel",
+          "T-color-background-shown",
+          "T-color-background-hover"
+        ],
+        "slots": [{ "name": "mark", "holds": ["C-2"], "allows": [] }]
+      },
+      "use": [
+        {
+          "text": "One row for each tab, in a list. It is not used for a thing that is no tab.",
+          "points": ["C-4"]
+        }
+      ],
+      "content": [
+        {
+          "text": "The name is the name of the tab as the person wrote it. The words of the state are Korean and say what the agent waits for, that it failed, that it is done, that it is off or that it ended. A tab that works or rests has no words.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "The row of the shown tab has the background of the shown tab and a bold name. Every other row has the background of the panel and, under the pointer, the background for that.",
+          "points": ["R-8"]
+        },
+        {
+          "text": "Each state of the agent has its mark and its words. A name that does not fit is cut at the end of its place.",
+          "points": ["C-2", "R-12"]
+        },
+        {
+          "text": "While the name is being edited, the app draws a field over the place of the name. No example shows that row.",
+          "points": ["R-6"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "A click shows the tab of the row. A double click starts the editing of its name, which a key does too.",
+            "points": ["R-4", "R-6", "R-2"]
+          }
+        ],
+        "takes": ["R-4", "R-6"]
+      },
+      "accessibility": [
+        {
+          "text": "The row is read as an entry of the list with the name of the tab and, after a comma, the words of its state. A state that has a mark and no words is read with words of its own.",
+          "points": ["R-10", "R-8"]
+        },
+        {
+          "text": "The row is higher than the least size of a target, and its colours of text reach the contrast on each of its three backgrounds.",
+          "points": ["R-9", "R-7"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "The list that holds the row gives it the whole width of its column, so that the places of the mark and of the words stand under each other from row to row.",
+          "points": []
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each two of its examples differ in more than colour, the row is a target of the least size or more with a name, and a name of 80 characters moves nothing.",
+            "points": ["R-8", "R-9", "R-10", "R-12"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "The mark in the row is the mark of its own example, apart from its place.",
+            "points": ["C-2", "J-1"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-2",
+      "name": "Mark of a state",
+      "koreanName": "상태의 표시",
+      "standing": "ready",
+      "function": "mark-of",
+      "examples": ["없음", "기다림", "오류", "완료", "쉬는 중", "작업 중"],
+      "summary": {
+        "text": "One sign that tells the state of an agent by its shape.",
+        "points": []
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "One sign, or none, in a place of a fixed width, in the colour of its state.",
+            "points": []
+          }
+        ],
+        "tokens": [
+          "T-size-mark",
+          "T-text-small",
+          "T-color-text-quiet",
+          "T-color-text-waiting",
+          "T-color-text-error",
+          "T-color-text-done",
+          "T-color-background-panel"
+        ],
+        "slots": []
+      },
+      "use": [
+        {
+          "text": "Before the name of a thing whose state it tells. It does not stand alone, because a sign without a name tells of nothing.",
+          "points": ["C-1"]
+        }
+      ],
+      "content": [
+        {
+          "text": "A filled diamond for an agent that waits for the person, a cross for an error, a check for a finished turn, a ring for an agent that rests, a sign that turns for one that works, and nothing for every other state.",
+          "points": []
+        }
+      ],
+      "states": [
+        {
+          "text": "The signs differ in shape, so that the state is told without the colour. The place keeps its width with a sign and without one.",
+          "points": ["R-8", "R-12"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "The mark takes no input. The sign of an agent that works turns while the window is shown.",
+            "points": []
+          }
+        ],
+        "takes": []
+      },
+      "accessibility": [
+        {
+          "text": "The mark carries the words of its state as its label, and the thing that holds it reads them with its own name.",
+          "points": ["R-10"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "The thing that holds the mark tells the state in words too, in its own name or beside the mark.",
+          "points": ["R-8"]
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each two of its examples differ in the sign and not in the colour alone, and each sign reaches the contrast on the backgrounds that its colour names.",
+            "points": ["R-8", "R-7"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "It is compared with the mark that stands in a row of the list.",
+            "points": ["C-1"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-3",
+      "name": "Button",
+      "koreanName": "단추",
+      "standing": "ready",
+      "function": "button-of",
+      "examples": ["새 탭"],
+      "summary": {
+        "text": "Words that run one command when they are pressed.",
+        "points": []
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A box of a fixed width and height with round corners and its words in the middle. It has no background of its own.",
+            "points": []
+          }
+        ],
+        "tokens": [
+          "T-size-button",
+          "T-size-control",
+          "T-spacing-control",
+          "T-radius-control",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-background-hover",
+          "T-color-background-panel"
+        ],
+        "slots": []
+      },
+      "use": [
+        {
+          "text": "For a command that changes more than what the window shows, such as opening a tab. A thing that only changes the view is a row or a tab.",
+          "points": ["R-5", "R-4"]
+        }
+      ],
+      "content": [
+        {
+          "text": "Its words are Korean and name what the press does, such as the words for a new tab.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "Under the pointer the button has the background for that. It has no other state.",
+          "points": ["R-2"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "A click runs the command of the button. A key that is bound to the same command does the same.",
+            "points": ["R-5", "R-1"]
+          }
+        ],
+        "takes": ["R-5"]
+      },
+      "accessibility": [
+        {
+          "text": "The button is read with its words as its name, as a button and in the agent list as an entry of the list, and it is a target of the least size or more.",
+          "points": ["R-10", "R-9"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "The words that a user of the button gives it have to fit its width. Words that do not fit are cut.",
+          "points": []
+        },
+        {
+          "text": "The button stands on the background of the panel, on which its words and its background under the pointer reach the contrast.",
+          "points": ["R-7"]
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "The button is a target of the least size or more, it is named by its words, and its words reach the contrast on the panel and under the pointer.",
+            "points": ["R-9", "R-10", "R-7"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "It is compared with the button at the foot of the agent list and with the one at the end of the tab bar.",
+            "points": ["C-4", "C-5"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-4",
+      "name": "Agent list",
+      "koreanName": "에이전트 목록",
+      "standing": "ready",
+      "function": "agent-list-of",
+      "examples": ["탭 여럿", "탭 없음", "넘치는 목록"],
+      "summary": {
+        "text": "Every tab of the window as one row each, above the button that opens a tab.",
+        "points": ["C-1", "C-3"]
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A column: a region that scrolls and holds one row for each tab, in the order of the tabs, and under it the button, which does not scroll.",
+            "points": ["C-1", "C-3"]
+          }
+        ],
+        "tokens": [
+          "T-spacing-list",
+          "T-spacing-rows",
+          "T-size-row",
+          "T-size-mark",
+          "T-size-state",
+          "T-size-control",
+          "T-size-button",
+          "T-spacing-row",
+          "T-spacing-in-row",
+          "T-spacing-control",
+          "T-radius-control",
+          "T-text-name",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-text-quiet",
+          "T-color-text-waiting",
+          "T-color-text-done",
+          "T-color-background-panel",
+          "T-color-background-shown",
+          "T-color-background-hover"
+        ],
+        "slots": [
+          { "name": "rows", "holds": ["C-1"], "allows": ["R-4", "R-6"] },
+          { "name": "foot", "holds": ["C-3"], "allows": ["R-5"] }
+        ]
+      },
+      "use": [
+        {
+          "text": "At the left of the window, over its whole height. It is the one place where the tabs are chosen.",
+          "points": ["P-1"]
+        }
+      ],
+      "content": [
+        {
+          "text": "The rows stand in the order of the tabs. The button carries the words for a new tab.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "Without a tab the list holds its button alone. With more rows than fit, the rows scroll and the button stays in view.",
+          "points": ["R-12"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "The rows scroll under the pointer. A click on a row shows its tab, a double click starts the editing of its name, and a click on the button opens a tab.",
+            "points": ["R-4", "R-6", "R-5", "R-1"]
+          }
+        ],
+        "takes": ["R-4", "R-5", "R-6"]
+      },
+      "accessibility": [
+        {
+          "text": "The list is read as a list whose entries are its rows and its button, and the row of the shown tab as the chosen entry.",
+          "points": ["R-10"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "The frame gives the list a fixed width and the background of the panel.",
+          "points": ["P-1"]
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each example is built in both appearances, each two differ in more than colour, and each target in them has the least size or more and a name.",
+            "points": ["R-8", "R-9", "R-10"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "The first row of the list is the row of its own example, and the button at its foot is the button of its own example, apart from their places.",
+            "points": ["C-1", "C-3", "J-1"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-5",
+      "name": "Tab bar",
+      "koreanName": "탭 줄",
+      "standing": "ready",
+      "function": "tab-bar-of",
+      "examples": ["탭 셋"],
+      "summary": {
+        "text": "The tabs of the window in one line, with the button that opens a tab after them.",
+        "points": ["C-3"]
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A row that holds one box for each tab, which share the width that is left, and the button at its end.",
+            "points": ["C-3"]
+          }
+        ],
+        "tokens": [
+          "T-spacing-bar",
+          "T-size-control",
+          "T-size-button",
+          "T-spacing-control",
+          "T-radius-control",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-background-panel",
+          "T-color-background-shown",
+          "T-color-background-hover"
+        ],
+        "slots": [{ "name": "end", "holds": ["C-3"], "allows": ["R-5"] }]
+      },
+      "use": [
+        {
+          "text": "The default window does not place it. A window of a user that wants the tabs in a line at its top places it there.",
+          "points": ["P-1"]
+        }
+      ],
+      "content": [
+        {
+          "text": "Each box carries the name of its tab, and the button the words for a new tab.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "The box of the shown tab has the background of the shown tab and a bold name. Every other box has, under the pointer, the background for that.",
+          "points": ["R-8"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "A click on a box shows its tab, and a click on the button opens a tab.",
+            "points": ["R-4", "R-5"]
+          }
+        ],
+        "takes": ["R-4", "R-5"]
+      },
+      "accessibility": [
+        {
+          "text": "Each box is read as a button with the name of its tab, and each is a target of the least size or more.",
+          "points": ["R-10", "R-9"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "The window that places the bar gives it a height and the background of the panel.",
+          "points": []
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Its example is built in both appearances, and each target in it has the least size or more and a name.",
+            "points": ["R-9", "R-10"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "The button at its end is the button of its own example, apart from its place.",
+            "points": ["C-3", "J-1"]
+          }
+        ]
+      }
+    }
+  ],
+  "sharedRules": [
+    {
+      "number": "R-1",
+      "name": "Pointer and keys",
+      "koreanName": "포인터와 키",
+      "standing": "ready",
+      "about": "input",
+      "text": {
+        "text": "A part takes a click, a double click and the pointer over it, and it takes keys through the commands that the keys are bound to.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-2",
+      "name": "A double click and a hover only add",
+      "koreanName": "두 번 누르기와 호버는 더하기만",
+      "standing": "ready",
+      "about": "input",
+      "text": {
+        "text": "What a double click does, a key or a click does too, and the pointer over a node shows nothing that is told in no other way.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-3",
+      "name": "A key goes to one place",
+      "koreanName": "키는 한 곳으로",
+      "standing": "ready",
+      "about": "input",
+      "text": {
+        "text": "A key that is pressed goes to one place: to the command that it is bound to, to the field that is open, or to the terminal that has the keys.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-4",
+      "name": "View",
+      "koreanName": "보기",
+      "standing": "ready",
+      "about": "meaning",
+      "text": {
+        "text": "The input changes what the window shows, which are the shown tab and the scroll of a list, and nothing else.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-5",
+      "name": "Run",
+      "koreanName": "실행",
+      "standing": "ready",
+      "about": "meaning",
+      "text": {
+        "text": "The input runs a command that changes more than what the window shows.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-6",
+      "name": "Start editing",
+      "koreanName": "편집 시작",
+      "standing": "ready",
+      "about": "meaning",
+      "text": {
+        "text": "The input turns a text into a field in which the person writes.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-7",
+      "name": "Contrast of text",
+      "koreanName": "글자의 대비",
+      "standing": "ready",
+      "about": "accessibility",
+      "criterion": "1.4.3",
+      "text": {
+        "text": "A text and a sign reach a contrast of 4.5 to 1 on each background that they stand on.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-8",
+      "name": "More than colour",
+      "koreanName": "색만으로 말하지 않기",
+      "standing": "ready",
+      "about": "accessibility",
+      "criterion": "1.4.1",
+      "text": {
+        "text": "A state is told by a shape, by words, by a weight or by a size, and never by a colour alone.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-9",
+      "name": "Size of a target",
+      "koreanName": "누를 것의 크기",
+      "standing": "ready",
+      "about": "accessibility",
+      "criterion": "2.5.8",
+      "text": {
+        "text": "A thing that takes a click is 24 by 24 points or more.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-10",
+      "name": "Name of a target",
+      "koreanName": "누를 것의 이름",
+      "standing": "ready",
+      "about": "accessibility",
+      "criterion": "4.1.2",
+      "text": {
+        "text": "A thing that takes a click has a name that is read aloud: its label, or the words that it shows.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-11",
+      "name": "Korean",
+      "koreanName": "한국어",
+      "standing": "ready",
+      "about": "text",
+      "text": {
+        "text": "The words that the window shows are Korean.",
+        "points": []
+      }
+    },
+    {
+      "number": "R-12",
+      "name": "A new value moves nothing",
+      "koreanName": "새 값은 자리를 옮기지 않기",
+      "standing": "ready",
+      "about": "look",
+      "text": {
+        "text": "A change of a state changes no place and no size of a node.",
+        "points": []
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "name": "color-text-primary",
+      "use": "The names of the tabs and the words of a button.",
+      "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
+    },
+    {
+      "name": "color-text-quiet",
+      "use": "The mark and the words of a state that asks nothing of the person: working, resting, off and ended.",
+      "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
+    },
+    {
+      "name": "color-text-waiting",
+      "use": "The mark and the words of an agent that waits for the person.",
+      "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
+    },
+    {
+      "name": "color-text-error",
+      "use": "The mark and the words of an agent that failed.",
+      "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
+    },
+    {
+      "name": "color-text-done",
+      "use": "The mark and the words of an agent that finished its turn.",
+      "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
+    },
+    {
+      "name": "color-background-panel",
+      "use": "The background of the agent list and of the tab bar, and of a row that is not shown."
+    },
+    {
+      "name": "color-background-shown",
+      "use": "The background of the row and of the box of the shown tab."
+    },
+    {
+      "name": "color-background-hover",
+      "use": "The background of a row, a box or a button under the pointer."
+    },
+    {
+      "name": "color-border-edge",
+      "use": "The line between the agent list and the terminals, and the line above the drawer."
+    },
+    { "name": "text-name", "use": "The size of the name of a tab in its row." },
+    {
+      "name": "text-small",
+      "use": "The size of a mark, of the words of a state, of the words of a button and of a name in the tab bar."
+    },
+    { "name": "size-list", "use": "The width of the agent list in the window." },
+    { "name": "size-row", "use": "The height of a row of the list." },
+    { "name": "size-mark", "use": "The width of the place of a mark." },
+    { "name": "size-state", "use": "The width of the place of the words of a state." },
+    { "name": "size-control", "use": "The height of a button and of a box of the tab bar." },
+    { "name": "size-button", "use": "The width of a button." },
+    { "name": "size-drawer", "use": "The share of the height of the terminals that an open drawer takes." },
+    { "name": "spacing-list", "use": "The space around the rows of the list and around its button." },
+    { "name": "spacing-rows", "use": "The space between two rows of the list." },
+    { "name": "spacing-row", "use": "The space inside a row, around what it holds." },
+    { "name": "spacing-in-row", "use": "The space between the mark, the name and the words of a row." },
+    { "name": "spacing-control", "use": "The space inside a button and inside a box of the tab bar." },
+    { "name": "spacing-bar", "use": "The space around and between the boxes of the tab bar." },
+    { "name": "radius-control", "use": "The round corners of a row, of a button and of a box of the tab bar." }
+  ],
+  "joiningRules": [
+    {
+      "number": "J-1",
+      "name": "Slot and meaning",
+      "koreanName": "자리와 입력의 뜻",
+      "standing": "ready",
+      "text": {
+        "text": "A component goes into a slot only when the slot allows each meaning that the component takes.",
+        "points": []
+      },
+      "joins": ["P-1", "C-1", "C-4", "C-5"]
+    }
+  ]
+}

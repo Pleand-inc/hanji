@@ -33,7 +33,7 @@ pub struct Shipped {
     pub claude: ClaudeCommands,
 }
 
-const FILES_OF_THE_DEFAULT: [(&str, &str); 9] = [
+const FILES_OF_THE_DEFAULT: [(&str, &str); 11] = [
     (
         "init.scm",
         include_str!("../../../../configuration/init.scm"),
@@ -55,8 +55,12 @@ const FILES_OF_THE_DEFAULT: [(&str, &str); 9] = [
         include_str!("../../../../configuration/keys.scm"),
     ),
     (
-        "looks.scm",
-        include_str!("../../../../configuration/looks.scm"),
+        "tokens.scm",
+        include_str!("../../../../configuration/tokens.scm"),
+    ),
+    (
+        "components.scm",
+        include_str!("../../../../configuration/components.scm"),
     ),
     (
         "window.scm",
@@ -69,6 +73,10 @@ const FILES_OF_THE_DEFAULT: [(&str, &str); 9] = [
     (
         "agent-list.scm",
         include_str!("../../../../configuration/agent-list.scm"),
+    ),
+    (
+        "examples.scm",
+        include_str!("../../../../configuration/examples.scm"),
     ),
 ];
 
@@ -83,6 +91,13 @@ impl Shipped {
             files: files.into(),
             claude,
         }
+    }
+
+    #[must_use]
+    pub fn with_the_text(mut self, name: &str, text: &str) -> Option<Self> {
+        let held = self.files.iter_mut().find(|file| file.name == name)?;
+        text.clone_into(&mut held.text);
+        Some(self)
     }
 
     #[must_use]

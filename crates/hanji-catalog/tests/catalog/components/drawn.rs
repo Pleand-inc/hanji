@@ -1,0 +1,95 @@
+#![cfg(test)]
+
+use hanji_app::configuration::definitions::Order;
+use hanji_app::configuration::layout::{Plan, Scrolls};
+use hanji_app::configuration::shipped::Shipped;
+use hanji_app::configuration::tree::{Node, NodeKind, TextOfANode};
+use hanji_app::pipe::shape::{Area, Color};
+use hanji_app::pipe::told::Appearance;
+use hanji_catalog::examples::BuiltExamples;
+use hanji_lisp::Data;
+
+use crate::world::shipped_with_more;
+
+pub const NAME_OF_THE_EXAMPLE: &str = "시험";
+const MOST_POINTS_LOST_BY_ROUNDING: f32 = 0.01;
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct Drawn {
+    pub node: Node,
+    pub area: Area,
+}
+
+impl Drawn {
+    pub fn text(&self) -> TextOfANode {
+        let NodeKind::Text(text) = &self.node.kind else {
+            panic!("{self:?} is no text");
+        };
+        text.clone()
+    }
+
+    pub fn middle_of_the_height(&self) -> f32 {
+        self.area.y + self.area.height / 2.0
+    }
+}
+
+pub fn shipped_with_the_node(node: &str, (width, height): (u16, u16)) -> Shipped {
+    let example = format!(
+        "(define-example \"{NAME_OF_THE_EXAMPLE}\" :width {width} :height {height}
+           (lambda (appearance) (let ((look (look-in appearance))) {node})))"
+    );
+    shipped_with_more("examples.scm", &example)
+}
+
+pub fn plan_in(shipped: &Shipped, name: &str, appearance: Appearance) -> Plan {
+    let examples = BuiltExamples::of(shipped).unwrap();
+    examples.named(name, appearance).unwrap().plan.clone()
+}
+
+pub fn drawn_in(plan: &Plan) -> Vec<Drawn> {
+    let placed = plan.layout(&Scrolls::default()).placed.into_iter();
+    placed
+        .map(|placed| Drawn {
+            node: plan.node(placed.node).unwrap().clone(),
+            area: placed.area,
+        })
+        .collect()
+}
+
+pub fn drawn(node: &str, size: (u16, u16), appearance: Appearance) -> Vec<Drawn> {
+    let shipped = shipped_with_the_node(node, size);
+    drawn_in(&plan_in(&shipped, NAME_OF_THE_EXAMPLE, appearance))
+}
+
+pub fn color(written: u32) -> Color {
+    let [_, red, green, blue] = written.to_be_bytes();
+    Color {
+        red,
+        green,
+        blue,
+        alpha: u8::MAX,
+    }
+}
+
+pub fn area((x, y): (f32, f32), (width, height): (f32, f32)) -> Area {
+    Area {
+        x,
+        y,
+        width,
+        height,
+    }
+}
+
+pub fn order(command: &str, tab: Option<i64>) -> Order {
+    Order {
+        command: command.to_owned(),
+        arguments: tab.map(Data::Integer).into_iter().collect(),
+    }
+}
+
+pub fn assert_near(points: f32, wanted: f32) {
+    assert!(
+        (points - wanted).abs() < MOST_POINTS_LOST_BY_ROUNDING,
+        "{points} is not {wanted}"
+    );
+}

@@ -100,6 +100,15 @@ fn a_part_that_reads_a_name_that_a_tab_does_not_have_refuses_the_configuration()
 }
 
 #[test]
+fn a_part_that_would_fail_without_a_tab_comes_into_force_with_one() {
+    let first_name = part_with("(text (get (car (get view :tabs)) :name))");
+
+    let world = World::seeing(&first_name, view_of(vec![tab(1, "결제")]));
+
+    assert_eq!(world.list(), ["결제"]);
+}
+
+#[test]
 fn a_copy_that_works_takes_the_place_of_broken_files() {
     let copy = format!(
         "{REVIEW} {} (set-options! :font-size 20)",
@@ -262,7 +271,8 @@ fn a_function_of_the_default_configuration_is_no_name_of_the_user() {
     assert_eq!((failure.place.line, failure.place.column), (1, 21));
 }
 
-const EACH_THING_ONCE: [&str; 5] = [
+const EACH_THING_ONCE: [&str; 6] = [
+    "(define-example \"줄\" :width 240 :height 30 (lambda (appearance) (row)))",
     "(define-command 'new-tab (lambda () #t))",
     "(define-part :tab-bar (lambda (view) (row)))",
     "(define-value 'list-shown #f)",

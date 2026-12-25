@@ -115,6 +115,13 @@ impl Layers {
     }
 
     #[must_use]
+    pub fn layer_of_the_part(&self, part: PartName) -> Option<LayerName> {
+        [LayerName::User, LayerName::Default]
+            .into_iter()
+            .find(|layer| self.part(part, *layer).is_some())
+    }
+
+    #[must_use]
     pub fn binding(&self, key: Combination) -> Option<&Binding> {
         self.from_the_user_down()
             .into_iter()

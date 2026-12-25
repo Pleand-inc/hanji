@@ -55,7 +55,7 @@ impl Condition {
         }
     }
 
-    fn word(self) -> &'static str {
+    pub(super) const fn word(self) -> &'static str {
         match self {
             Self::Running => ":running",
             Self::Ended => ":ended",
@@ -152,7 +152,7 @@ impl ViewedTab {
     }
 }
 
-fn word_of(status: Status) -> &'static str {
+pub(super) const fn word_of(status: Status) -> &'static str {
     match status {
         Status::Idle => ":idle",
         Status::Working => ":working",
@@ -162,11 +162,25 @@ fn word_of(status: Status) -> &'static str {
     }
 }
 
-fn word_of_a_kind(kind: BlockedBy) -> &'static str {
+pub(super) const fn word_of_a_kind(kind: BlockedBy) -> &'static str {
     match kind {
         BlockedBy::Permission => ":permission",
         BlockedBy::Question => ":question",
         BlockedBy::Auth => ":auth",
+    }
+}
+
+pub(super) const fn word_of_an_appearance(appearance: Appearance) -> &'static str {
+    match appearance {
+        Appearance::Light => ":light",
+        Appearance::Dark => ":dark",
+    }
+}
+
+pub(super) const fn word_of_a_connection(connection: Connection) -> &'static str {
+    match connection {
+        Connection::Attached => ":attached",
+        Connection::Lost => ":lost",
     }
 }
 
@@ -179,7 +193,7 @@ fn table(entries: Vec<(&str, Data)>) -> Data {
     )
 }
 
-fn word(word: &str) -> Data {
+pub(super) fn word(word: &str) -> Data {
     Data::Symbol(word.to_owned())
 }
 
@@ -187,7 +201,7 @@ fn number(tab: TabNumber) -> Data {
     Data::Integer(i64::try_from(tab.0).unwrap_or(i64::MAX))
 }
 
-fn text(text: &str) -> Data {
+pub(super) fn text(text: &str) -> Data {
     Data::Text(cut(text).to_owned())
 }
 
@@ -246,20 +260,8 @@ impl View {
                     (":focused", Data::Boolean(self.is_active)),
                 ]),
             ),
-            (
-                ":appearance",
-                word(match self.appearance {
-                    Appearance::Light => ":light",
-                    Appearance::Dark => ":dark",
-                }),
-            ),
-            (
-                ":connection",
-                word(match self.connection {
-                    Connection::Attached => ":attached",
-                    Connection::Lost => ":lost",
-                }),
-            ),
+            (":appearance", word(word_of_an_appearance(self.appearance))),
+            (":connection", word(word_of_a_connection(self.connection))),
             (":device", text(&self.device)),
             (":font-size", data_of(self.font_size)),
         ])
