@@ -7,7 +7,7 @@ The values of the look of the nodes that the default configuration of hanji buil
 The words of this spec:
 
 - A token is a value of the look of a node with a name: a colour, a size of text, a width, a height, a padding, a gap or a radius.
-- The files that build nodes are `components.scm`, `agent-list.scm`, `tab-bar.scm` and `window.scm` of the default configuration. The file of the examples is `examples.scm`.
+- The files that build nodes are `components.scm`, `agent-list.scm`, `tab-bar.scm`, `find-bar.scm`, `settings-part.scm` and `window.scm` of the default configuration. The file of the examples is `examples.scm`. The file `setting-values.scm` holds the names and the values that the settings offer, and the file `example-values.scm` the made-up options and searches that the examples show. Neither builds a node.
 - An example is what the spec `lisp` declares with `define-example` and `define-window-example`.
 - The catalogue is the file that the spec `catalog` describes.
 - The checks of the tokens are tests of the repository. They read the default configuration and the catalogue, and no configuration of a user.
@@ -167,15 +167,20 @@ The check fails on a token that changes no property of an example, and on one th
 - **WHEN** the check runs on a default configuration in which the row of the list gives `color-text-quiet` as its `:background` when the appearance is dark, and not when it is light
 - **THEN** it fails and names `color-text-quiet`
 
+#### Scenario: A token used for another kind in the light appearance alone
+
+- **WHEN** the check runs on a default configuration in which the row of the list gives `color-text-quiet` as its `:background` when the appearance is light, and not when it is dark
+- **THEN** it fails and names `color-text-quiet`, an example and the property `:background`
+
 #### Scenario: A colour is changed in both appearances
 
 - **WHEN** the token `color-text-waiting` alone is changed, and then the token `spacing-row` alone, from 6 to 9
-- **THEN** the first changes the `:color` of the mark of each row that waits, in the light and in the dark appearance, and no other property, and the second changes the `:padding` of each row and no other property
+- **THEN** the first changes the `:color` of the mark of each row that waits, in the light and in the dark appearance, and no other property, and the second changes the `:padding` of each row of the list and of each row of a setting and no other property
 
 #### Scenario: The gap between the lines of a row is changed
 
 - **WHEN** the token `spacing-lines` alone is changed, from 2 to 5
-- **THEN** it changes the `:gap` between the name and the place text of each row and no other property
+- **THEN** it changes the `:gap` between the name and the place text of each row of the list and between the two lines of each row of a setting, and no other property
 
 ### Requirement: A colour of text names the backgrounds that it may stand on
 
