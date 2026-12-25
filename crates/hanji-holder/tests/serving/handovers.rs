@@ -323,6 +323,28 @@ fn a_handover_needs_no_common_version() {
 }
 
 #[test]
+fn the_holder_of_this_version_keeps_the_tabs_of_one_that_speaks_the_first_protocol_alone() {
+    let mut world = World::planned("first-protocol");
+    (world.plan.lowest_version, world.plan.highest_version) = (1, 1);
+    world.start();
+    let speaks_the_first = Versions {
+        lowest: 1,
+        highest: 1,
+    };
+    let mut before = Viewer::that_speaks(world.connection(), speaks_the_first);
+    before.ping();
+    let kept = before.opens_lines("echo kept; exec cat");
+    a_new_version_takes_over(&world);
+    let mut viewer = world.viewer();
+    assert_eq!(viewer.tab(kept.number).number, kept.number);
+    viewer.shows(&[kept.agent]);
+    viewer.until_it_shows(kept.agent, "kept");
+    viewer.types(kept.agent, "goes on\n");
+    viewer.until_it_shows(kept.agent, "goes on");
+    assert!(is_there(world.programs_that_ran()[0]));
+}
+
+#[test]
 fn a_handover_goes_on_beside_sixteen_viewers() {
     let world = World::named("beside-sixteen");
     let _viewers = (0..16).map(|_| world.viewer()).collect::<Vec<_>>();

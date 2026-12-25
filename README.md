@@ -12,6 +12,40 @@ pnpm run specs:check
 pnpm run comments:check
 ```
 
+## The memory beside Ghostty and herdr
+
+hanji does the work of a terminal and of a holder of tabs. This command compares its memory with that of Ghostty and herdr, which do the same work together, and the memory of `hanji-app` and `hanji-holder` with that of herdr alone.
+
+```sh
+pnpm run memory:compare
+```
+
+It reads the footprint of each running program three times within 20 seconds and takes the largest. It starts, stops and asks none of them. It ends with 0 when hanji takes less in both comparisons, with 1 when it does not, and with 2 when it could not compare.
+
+The comparison holds for one state, which a person reaches first:
+
+1. Quit each Ghostty, end each session of herdr, and move `~/.config/hanji` to another place, so that hanji runs with the configuration that it ships.
+2. Open hanji without a tab from before. Open 11 tabs, and no drawer.
+3. Open Ghostty with one window and one tab, and give the window the size of that of hanji, on the same screen. Start one session of herdr in it, and open 11 tabs there.
+4. In each of the 22 tabs, show the same recording, with the path of this repository in place of `/Users/person/hanji`:
+
+   ```sh
+   cat /Users/person/hanji/crates/hanji-engine-reference/recordings/claude-code-main-120x40.output
+   ```
+
+5. Leave both windows visible, each with one tab shown, and touch neither for 60 seconds.
+6. Run the command in Terminal, the app of macOS, so that no tab of the state changes.
+
+These processes run in that state. The command names a program of which another number runs, and compares nothing.
+
+| Program | Processes |
+| --- | --- |
+| hanji | 1 |
+| hanji-app | 1 |
+| hanji-holder | 1 |
+| Ghostty | 1 |
+| herdr | 2 |
+
 ## Documents that the design cites
 
 The design and the specs of a unit cite files such as `pty/limits.md` and `terminal-emulation/parser.md`. They are notes of the team that are kept outside this repository.

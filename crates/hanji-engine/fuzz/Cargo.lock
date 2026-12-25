@@ -67,7 +67,7 @@ dependencies = [
 
 [[package]]
 name = "hanji-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hanji-engine-rules",
 ]
@@ -83,7 +83,7 @@ dependencies = [
 
 [[package]]
 name = "hanji-engine-reference"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hanji-engine",
  "hanji-engine-rules",
@@ -96,7 +96,7 @@ dependencies = [
 
 [[package]]
 name = "hanji-engine-rules"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "int-enum"

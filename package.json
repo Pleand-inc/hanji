@@ -5,6 +5,7 @@
   "scripts": {
     "prepare": "husky",
     "bundle": "node bundle/build.ts",
+    "memory:compare": "node bundle/compare-memory.ts",
     "lint": "PATH=\"$PWD/code-checks/node_modules/.bin:$PATH\" oxlint --deny-warnings --config code-checks/oxlintrc.json relay bundle crates swift commitlint.config.ts",
     "format:check": "code-checks/node_modules/.bin/oxfmt --check --config code-checks/oxfmtrc.json \"relay/**/*.ts\" bundle \"crates/**/*.ts\" \"swift/**/*.ts\" commitlint.config.ts",
     "typecheck": "tsrs --noEmit",

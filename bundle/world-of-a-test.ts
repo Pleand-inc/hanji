@@ -3,6 +3,7 @@ import {
   chmodSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -12,6 +13,7 @@ import type { TestContext } from "node:test";
 
 import { writeACertificateIn } from "hanji-bundle/certificate";
 import { type Command, outputOf } from "hanji-bundle/command";
+import { ICONUTIL, SIPS } from "hanji-bundle/icon";
 import {
   CODESIGN,
   NAME_OF_THE_CERTIFICATE,
@@ -67,6 +69,10 @@ export function repositoryIn(folder: string) {
   for (const file of ["Build.swift", "Enclave.swift", "main.swift", "a.txt"]) {
     write(join(repository, "swift", "hanji-enclave", "Sources", file), "");
   }
+  write(
+    join(repository, "bundle", "icon.png"),
+    readFileSync(join(import.meta.dirname, "icon.png")),
+  );
   return repository;
 }
 
@@ -108,6 +114,9 @@ export class ComputerOfATest {
         return this.listing;
       case CODESIGN:
         return this.answerOfCodesign(command);
+      case SIPS:
+      case ICONUTIL:
+        return outputOf(command);
       case "/usr/bin/plutil":
         return "";
       default:
