@@ -65,6 +65,7 @@ fn of_a_text() -> Vec<Parameter> {
         (":weight", one_of(&[":regular", ":bold"])),
         (":font", one_of(&[":interface", ":terminal"])),
         (":name-of", any_integer()),
+        (":find-field", Takes::Anything),
     ])
 }
 

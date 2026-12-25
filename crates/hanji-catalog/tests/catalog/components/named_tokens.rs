@@ -91,6 +91,7 @@ fn the_space_between_the_lines_is_named_by_the_row_and_by_what_holds_it() {
         ("C-3", false),
         ("C-4", true),
         ("C-5", false),
+        ("C-6", false),
     ] {
         let tokens = tokens_of(&catalogue, number);
         let is_named = tokens.iter().any(|token| token == "T-spacing-lines");

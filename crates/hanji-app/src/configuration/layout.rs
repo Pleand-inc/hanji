@@ -80,6 +80,23 @@ pub struct Layout {
     scrolled: Vec<Scrolled>,
 }
 
+impl Layout {
+    #[must_use]
+    pub fn placed_in(&self, is_wanted: impl Fn(PartName) -> bool) -> Vec<Placed> {
+        let placed = self.placed.iter();
+        placed
+            .filter(|placed| is_wanted(placed.node.part))
+            .copied()
+            .collect()
+    }
+
+    #[must_use]
+    pub fn find_bar(&self) -> Option<Area> {
+        let bar = self.placed_in(|part| part == PartName::FindBar);
+        bar.first().map(|root| root.area)
+    }
+}
+
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct Scrolls {
     offsets: Vec<(ScrollPlace, f32)>,
@@ -488,15 +505,40 @@ impl Plan {
     pub fn layout_with_the_cells(&self, scrolls: &Scrolls, cell: Option<Size>) -> Layout {
         let mut layout = Layout::default();
         let whole = Area::at_the_origin(self.size);
-        let window = Placed {
+        self.lay_out_the_part((&mut layout, PartName::Window), whole, (scrolls, cell));
+        layout
+    }
+
+    pub fn lay_out_the_find_bar(&self, layout: &mut Layout, (scrolls, area): (&Scrolls, Area)) {
+        if self.trees.find_bar.is_some() {
+            self.lay_out_the_part((layout, PartName::FindBar), area, (scrolls, None));
+        }
+    }
+
+    #[must_use]
+    pub fn height_of_the_find_bar(&self) -> f32 {
+        let root = NodePlace {
+            part: PartName::FindBar,
+            number: Tree::ROOT,
+        };
+        self.wanted(root, Axis::Down).unwrap_or_default()
+    }
+
+    fn lay_out_the_part(
+        &self,
+        (layout, part): (&mut Layout, PartName),
+        whole: Area,
+        (scrolls, cell): (&Scrolls, Option<Size>),
+    ) {
+        let root = Placed {
             node: NodePlace {
-                part: PartName::Window,
+                part,
                 number: Tree::ROOT,
             },
             area: whole,
             seen: Some(whole),
         };
-        let mut left = vec![(window, FitsItsChildren::default())];
+        let mut left = vec![(root, FitsItsChildren::default())];
         while let Some((placed, fits)) = left.pop() {
             layout.placed.push(placed);
             let mut children = self.areas_of_the_children((&placed, fits), cell);
@@ -504,7 +546,7 @@ impl Plan {
                 .node(placed.node)
                 .is_some_and(|node| node.kind == NodeKind::Scroll);
             if is_a_scroll {
-                let scrolled = self.scrolled(&placed, (&children, &layout, scrolls));
+                let scrolled = self.scrolled(&placed, (&children, layout, scrolls));
                 for (_, area) in &mut children {
                     area.y -= scrolled.offset;
                 }
@@ -520,7 +562,6 @@ impl Plan {
                 (Placed { node, area, seen }, fits)
             }));
         }
-        layout
     }
 
     fn scrolled(
@@ -575,6 +616,15 @@ impl Plan {
             .find(|placed| placed.node.part == PartName::AgentList)
             .or_else(|| texts.next())
             .copied()
+    }
+
+    #[must_use]
+    pub fn find_field(&self, layout: &Layout) -> Option<Placed> {
+        let is_the_field = |placed: &&Placed| {
+            placed.node.part == PartName::FindBar
+                && self.node(placed.node).is_some_and(Node::is_the_find_field)
+        };
+        layout.placed.iter().find(is_the_field).copied()
     }
 
     #[must_use]

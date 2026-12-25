@@ -91,7 +91,7 @@ impl Others {
 
     pub fn compose(&mut self, text: &str) {
         if let Some(field) = self.field() {
-            text.clone_into(&mut field.composition);
+            field.compose(text);
         }
     }
 

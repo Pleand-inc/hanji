@@ -31,6 +31,7 @@ const MODIFIERS_THAT_CHANGE_A_KEY: [Modifier; 4] = [
 enum Taker {
     Terminal(TerminalNumber),
     Field,
+    FindBar,
     Panel,
     Nobody,
 }
@@ -38,7 +39,7 @@ enum Taker {
 fn without_a_terminal(taker: Taker) -> Taker {
     match taker {
         Taker::Terminal(_) | Taker::Nobody => Taker::Nobody,
-        Taker::Field | Taker::Panel => taker,
+        Taker::Field | Taker::FindBar | Taker::Panel => taker,
     }
 }
 
@@ -249,6 +250,9 @@ impl Session {
             self.press_in_the_field(key);
             return Taker::Field;
         }
+        if self.press_in_the_find_bar(key) {
+            return Taker::FindBar;
+        }
         if let Some(order) = self.configuration.runtime.order_of(key) {
             self.configuration.runtime.run(order);
             return Taker::Nobody;
@@ -260,6 +264,7 @@ impl Session {
             return Taker::Nobody;
         }
         self.focused_terminal()
+            .filter(|_| self.find_bar.is_none())
             .map_or(Taker::Nobody, |terminal| self.press_in(terminal, key))
     }
 
@@ -288,6 +293,11 @@ impl Session {
             Taker::Field => {
                 if self.field.is_some() && !self.has_a_question() {
                     self.press_in_the_field(key);
+                }
+            }
+            Taker::FindBar => {
+                if !self.has_a_question() && self.opened.is_none() {
+                    self.press_in_the_find_bar(key);
                 }
             }
             Taker::Panel => {
@@ -342,6 +352,7 @@ impl Session {
         let is_taken_by_the_app = self.has_a_question()
             || self.opened.is_some()
             || self.field.is_some()
+            || self.find_bar.is_some()
             || self.elsewhere.has_an_open_panel();
         let taker = self
             .focused_terminal()
@@ -363,6 +374,8 @@ impl Session {
             Taker::Panel
         } else if self.field.is_some() {
             Taker::Field
+        } else if self.find_bar.is_some() {
+            Taker::FindBar
         } else {
             self.focused_terminal()
                 .map_or(Taker::Nobody, Taker::Terminal)
@@ -390,6 +403,11 @@ impl Session {
                     field.insert(text);
                 }
             }
+            Taker::FindBar => {
+                if let Some(bar) = &mut self.find_bar {
+                    bar.insert(text);
+                }
+            }
             Taker::Panel => self.elsewhere.insert(text),
             Taker::Nobody => {}
         }
@@ -404,11 +422,19 @@ impl Session {
         }
         let before = self.typing.composition.take().map(|(taker, _)| taker);
         let taker = before.unwrap_or_else(|| self.taker_of_new_text());
-        if let (Taker::Field, Some(field)) = (taker, &mut self.field) {
-            field.composition.clone_from(&text);
-        }
-        if taker == Taker::Panel {
-            self.elsewhere.compose(&text);
+        match taker {
+            Taker::Field => {
+                if let Some(field) = &mut self.field {
+                    field.compose(&text);
+                }
+            }
+            Taker::FindBar => {
+                if let Some(bar) = &mut self.find_bar {
+                    bar.compose(&text);
+                }
+            }
+            Taker::Panel => self.elsewhere.compose(&text),
+            Taker::Terminal(_) | Taker::Nobody => {}
         }
         if text.is_empty() {
             return;
@@ -441,7 +467,7 @@ impl Session {
                 .composition
                 .as_ref()
                 .is_some_and(|(taker, _)| match taker {
-                    Taker::Field | Taker::Panel => false,
+                    Taker::Field | Taker::FindBar | Taker::Panel => false,
                     Taker::Terminal(_) | Taker::Nobody => Some(*taker) != focused,
                 });
         if composes_elsewhere {
@@ -449,7 +475,7 @@ impl Session {
         }
         let is_there = |taker: Taker| match taker {
             Taker::Terminal(terminal) => self.computer.holds_the_terminal(terminal),
-            Taker::Field | Taker::Panel | Taker::Nobody => true,
+            Taker::Field | Taker::FindBar | Taker::Panel | Taker::Nobody => true,
         };
         let typing = &mut self.typing;
         typing.pastes.retain(|paste| is_there(paste.taker));
@@ -470,15 +496,21 @@ impl Session {
     }
 
     pub(super) fn close_the_field(&mut self) {
-        if self.field.take().is_none() {
-            return;
+        if self.field.take().is_some() {
+            self.drop_the_composition_of(Taker::Field);
         }
-        let composes_in_the_field = self
-            .typing
-            .composition
-            .as_ref()
-            .is_some_and(|(taker, _)| *taker == Taker::Field);
-        if composes_in_the_field {
+    }
+
+    pub(super) fn drop_the_input_of_the_find_bar(&mut self) {
+        self.drop_the_composition_of(Taker::FindBar);
+        self.typing
+            .pastes
+            .retain(|paste| paste.taker != Taker::FindBar);
+    }
+
+    fn drop_the_composition_of(&mut self, taker: Taker) {
+        let composition = &self.typing.composition;
+        if composition.as_ref().is_some_and(|(held, _)| *held == taker) {
             self.end_the_composition();
             self.typing.taker_of_the_ended_composition = Some(Taker::Nobody);
         }
@@ -516,7 +548,7 @@ impl Session {
                 self.runs(terminal) && self.link.takes_input()
             }
             Taker::Panel => self.elsewhere.has_a_field(),
-            Taker::Field => true,
+            Taker::Field | Taker::FindBar => true,
             Taker::Nobody => false,
         };
         if !can_take_it {
@@ -573,8 +605,13 @@ impl Session {
                     field.insert(&text);
                 }
             }
+            (Taker::FindBar, Some(text)) => {
+                if let Some(bar) = &mut self.find_bar {
+                    bar.paste(&text);
+                }
+            }
             (Taker::Panel, Some(text)) => self.elsewhere.insert(&text),
-            (Taker::Field | Taker::Panel, None) | (Taker::Nobody, _) => {}
+            (Taker::Field | Taker::FindBar | Taker::Panel, None) | (Taker::Nobody, _) => {}
         }
     }
 

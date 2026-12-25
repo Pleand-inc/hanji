@@ -43,6 +43,8 @@ pub struct ShownTerminal {
     pub screen: Screen,
     pub selection: Option<Selection>,
     pub link_under_the_pointer: Option<Selection>,
+    pub matches: Vec<Selection>,
+    pub current_match: Option<Selection>,
     pub composition: Composition,
     pub is_focused: bool,
     pub is_lost: bool,
@@ -87,6 +89,22 @@ fn first_shown(count: u16, room: u16, end_to_show: u16) -> u16 {
     }
 }
 
+fn lines_under(underlined: Selection, view: View, painter: &Painter) -> Vec<Item> {
+    let line_in = |row: u16| {
+        let columns = underlined.columns_in(row);
+        let start = columns.start.max(view.first.column);
+        let end = columns.end.min(view.end.column);
+        let place = CellPlace { row, column: start };
+        (start < end).then(|| Item::Line {
+            point: painter.grid.point_of(painter.origin, place),
+            cells: end - start,
+            kind: LineKind::Straight,
+            color: painter.colors.text.opaque(),
+        })
+    };
+    view.rows().filter_map(line_in).collect()
+}
+
 fn is_composing(terminal: &ShownTerminal) -> bool {
     terminal.is_focused && !terminal.composition.is_empty()
 }
@@ -98,7 +116,9 @@ impl ShownTerminal {
         let painter = self.painter(situation, view);
         let mut items = vec![Item::Clip(self.area)];
         items.extend(self.rows_in(view, &painter));
-        items.extend(self.lines_under_the_link(view, &painter));
+        for underlined in self.link_under_the_pointer.iter().chain(&self.matches) {
+            items.extend(lines_under(*underlined, view, &painter));
+        }
         if is_composing(self) {
             items.extend(composition_items(
                 &self.placed_composition(),
@@ -117,25 +137,6 @@ impl ShownTerminal {
 
     fn cursor(&self) -> Cursor {
         self.screen.cursor()
-    }
-
-    fn lines_under_the_link(&self, view: View, painter: &Painter) -> Vec<Item> {
-        let Some(link) = self.link_under_the_pointer else {
-            return Vec::new();
-        };
-        let line_in = |row: u16| {
-            let columns = link.columns_in(row);
-            let start = columns.start.max(view.first.column);
-            let end = columns.end.min(view.end.column);
-            let place = CellPlace { row, column: start };
-            (start < end).then(|| Item::Line {
-                point: painter.grid.point_of(painter.origin, place),
-                cells: end - start,
-                kind: LineKind::Straight,
-                color: painter.colors.text.opaque(),
-            })
-        };
-        view.rows().filter_map(line_in).collect()
     }
 
     #[must_use]
@@ -236,7 +237,9 @@ impl ShownTerminal {
 
     fn rows_in(&self, view: View, painter: &Painter) -> Vec<Item> {
         let mut layers = Layers::default();
-        let selection = self.whole_characters_selected();
+        let selection = self
+            .current_match
+            .or_else(|| self.whole_characters_selected());
         for number in view.rows() {
             let Some(row) = self.screen.row(number) else {
                 continue;

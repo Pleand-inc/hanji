@@ -37,4 +37,4 @@ mod using;
 mod while_another_is_shown;
 mod while_another_opens;
 mod who_is_attached;
-mod world_with_others;
+pub mod world_with_others;

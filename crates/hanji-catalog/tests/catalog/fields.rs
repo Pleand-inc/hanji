@@ -49,6 +49,11 @@ fn a_number_of_another_list_is_named_with_its_entry_and_its_field() {
             "structure.tokens",
             r#"["C-2"]"#,
         ),
+        (
+            "patterns/P-1/structure/tokens",
+            "structure.tokens",
+            r#"["C-2"]"#,
+        ),
         ("joiningRules/J-1/joins", "joins", r#"["R-4"]"#),
     ];
     for naming in namings {
@@ -65,7 +70,7 @@ fn a_number_without_an_entry_is_named_with_its_entry_and_its_field() {
         (
             "scenarios/S-1/steps/0/target",
             "steps[0].target",
-            r#""C-9""#,
+            r#""C-29""#,
         ),
         ("scenarios/S-1/steps/0/input", "steps[0].input", r#""R-99""#),
         (
@@ -81,7 +86,7 @@ fn a_number_without_an_entry_is_named_with_its_entry_and_its_field() {
         (
             "components/C-4/structure/slots/rows/holds",
             "structure.slots[0].holds",
-            r#"["C-9"]"#,
+            r#"["C-29"]"#,
         ),
         (
             "components/C-3/structure/tokens",
@@ -93,7 +98,7 @@ fn a_number_without_an_entry_is_named_with_its_entry_and_its_field() {
             "structure.tokens",
             r#"["T-size-knob"]"#,
         ),
-        ("joiningRules/J-1/joins", "joins", r#"["C-9"]"#),
+        ("joiningRules/J-1/joins", "joins", r#"["C-29"]"#),
         ("joiningRules/J-1/joins", "joins", r#"["P-9"]"#),
         ("joiningRules/J-1/joins", "joins", r#"["nine"]"#),
     ];

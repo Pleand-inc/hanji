@@ -185,7 +185,7 @@ pub(super) const fn word_of_a_connection(connection: Connection) -> &'static str
     }
 }
 
-fn table(entries: Vec<(&str, Data)>) -> Data {
+pub(super) fn table(entries: Vec<(&str, Data)>) -> Data {
     let entries = entries.into_iter();
     Data::Table(
         entries
@@ -211,7 +211,7 @@ fn cut(text: &str) -> &str {
         .unwrap_or_default()
 }
 
-fn or_false(data: Option<Data>) -> Data {
+pub(super) fn or_false(data: Option<Data>) -> Data {
     data.unwrap_or(Data::Boolean(false))
 }
 

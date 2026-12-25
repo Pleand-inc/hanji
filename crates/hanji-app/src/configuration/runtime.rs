@@ -17,6 +17,7 @@ use crate::configuration::names::LayerName;
 use crate::configuration::request::{
     Act, CameFrom, Effect, LastingNotice, Notice, Origin, QuestionNumber, TabRequest,
 };
+use crate::configuration::search::Search;
 use crate::configuration::sentences::{self, Failed};
 use crate::configuration::shipped::Shipped;
 use crate::configuration::tree::Trees;
@@ -52,6 +53,7 @@ pub struct Runtime {
     pub(super) layers: Layers,
     pub(super) trees: Trees,
     pub(super) view: View,
+    search: Option<Search>,
     pub(super) commands: Commands,
     pub(super) effects: Vec<Effect>,
     language: Language,
@@ -100,6 +102,7 @@ impl Runtime {
             layers,
             trees: Trees::default(),
             view,
+            search: None,
             commands: Commands::default(),
             effects: Vec::new(),
             language,
@@ -156,6 +159,14 @@ impl Runtime {
         self.commands
             .keep_the_questions_about(|tab| view.tab(tab).is_some());
         self.view = view;
+    }
+
+    pub fn set_the_search(&mut self, search: Option<Search>) {
+        if search.is_none() {
+            self.trees.find_bar = None;
+        }
+        self.are_the_parts_out_of_date |= search.is_some() && search != self.search;
+        self.search = search;
     }
 
     pub fn window_changed_the_computer(&mut self, view: View) {
@@ -243,7 +254,8 @@ impl Runtime {
     pub fn a_frame_is_due(&mut self) {
         if self.are_the_parts_out_of_date && self.drawing.is_none() {
             self.are_the_parts_out_of_date = false;
-            self.drawing = Some(Drawing::for_a_frame(self.view.clone(), self.broken.clone()));
+            let shown = (self.view.clone(), self.search.clone());
+            self.drawing = Some(Drawing::for_a_frame(shown, self.broken.clone()));
         }
     }
 
@@ -331,9 +343,16 @@ impl Runtime {
             self.drawing = Some(drawing);
             return;
         }
-        self.trees = drawing.trees;
+        self.show(drawing.trees);
         self.broken = drawing.broken;
         self.tell_of_the_parts(drawing.faults);
+    }
+
+    fn show(&mut self, trees: Trees) {
+        self.trees = Trees {
+            find_bar: trees.find_bar.filter(|_| self.search.is_some()),
+            ..trees
+        };
     }
 
     fn tell_of_the_parts(&mut self, faults: Vec<Fault>) {
@@ -414,10 +433,11 @@ impl Runtime {
         } = settled;
         let values_of_the_trial = layers.values.clone();
         layers.values.keep_what_was_set_in(&self.layers.values);
-        self.are_the_parts_out_of_date =
-            layers.values != values_of_the_trial || drawing.view.data() != self.view.data();
+        self.are_the_parts_out_of_date = layers.values != values_of_the_trial
+            || drawing.view.data() != self.view.data()
+            || self.search.is_some() && self.search != drawing.search;
         self.layers = *layers;
-        self.trees = drawing.trees;
+        self.show(drawing.trees);
         self.broken = drawing.broken;
         self.drawing = None;
         self.tell(Notice::Ended(LastingNotice::ConfigurationFailed));

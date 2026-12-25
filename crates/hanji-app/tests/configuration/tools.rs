@@ -342,12 +342,11 @@ fn is_found_with(condition: &str, view: &str) {
     assert_eq!(output.status, 1);
 }
 
-#[test]
-fn a_part_that_fails_with_one_of_the_other_views_is_found() {
+pub fn conditions_of_the_other_views() -> [(String, &'static str); 8] {
     let count = "(length (get view :tabs))";
     let first = "(get (car (get view :tabs)) ";
     let has_a_tab = format!("(> {count} 0)");
-    for (condition, view) in [
+    [
         (format!("(= {count} 1)"), "with one tab"),
         (format!("(= {count} 64)"), "with 64 tabs"),
         (
@@ -374,7 +373,12 @@ fn a_part_that_fails_with_one_of_the_other_views_is_found() {
             "(eq? (get view :connection) ':lost)".to_owned(),
             "with a lost connection",
         ),
-    ] {
+    ]
+}
+
+#[test]
+fn a_part_that_fails_with_one_of_the_other_views_is_found() {
+    for (condition, view) in conditions_of_the_other_views() {
         is_found_with(&condition, view);
     }
 }

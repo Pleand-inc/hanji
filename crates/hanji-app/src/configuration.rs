@@ -35,6 +35,7 @@ pub mod quiet;
 pub mod reference;
 pub mod request;
 pub mod runtime;
+pub mod search;
 pub mod sentences;
 pub mod shapes;
 pub mod sheet;

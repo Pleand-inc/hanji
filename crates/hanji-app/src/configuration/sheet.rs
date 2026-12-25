@@ -109,6 +109,7 @@ fn set_the_drawing(kind: &mut NodeKind, name: &str, argument: &Argument) -> Resu
             ":weight" => text.is_bold = is_the_word(data, ":bold"),
             ":font" => text.is_in_the_font_of_the_terminal = is_the_word(data, ":terminal"),
             ":name-of" => text.name_of = tab_in(data),
+            ":find-field" => text.is_the_find_field = truth_of_the_find_field(data)?,
             _ => {}
         },
         NodeKind::TurningSign { size, color } => match name {
@@ -126,6 +127,18 @@ fn tab_in(data: &Data) -> Option<TabNumber> {
         u64::try_from(*number).ok().map(TabNumber)
     } else {
         None
+    }
+}
+
+fn truth_of_the_find_field(data: &Data) -> Result<bool, Complaint> {
+    if let Data::Boolean(is_the_field) = data {
+        Ok(*is_the_field)
+    } else {
+        Err(
+            Complaint::new(Kind::Value, "`:find-field` takes no such value")
+                .expecting("#t or #f")
+                .finding(found(data)),
+        )
     }
 }
 
@@ -192,6 +205,7 @@ impl Sheet {
                 is_bold: false,
                 is_in_the_font_of_the_terminal: false,
                 name_of: None,
+                is_the_find_field: false,
             }),
             "turning-sign" => NodeKind::TurningSign {
                 size: without_a_size,
@@ -224,7 +238,7 @@ impl Sheet {
             })?;
         let elsewhere = match self.part {
             Some(PartName::Window) => return Ok(place),
-            Some(part @ (PartName::TabBar | PartName::AgentList)) => {
+            Some(part @ (PartName::TabBar | PartName::AgentList | PartName::FindBar)) => {
                 format!("the part `{}`", part.word())
             }
             None => "the function of an example".to_owned(),

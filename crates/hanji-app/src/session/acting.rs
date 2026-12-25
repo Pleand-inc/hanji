@@ -120,6 +120,7 @@ impl Session {
             }
             Act::SetTheSizeOfTheFont(size) => self.app.fonts.set_the_size(size),
             Act::EditTheNameOf(tab) => self.edit_the_name_of(tab),
+            Act::OpenTheFindBar => self.open_the_find_bar(),
             Act::CloseTheWindow => self.orders.push(Order::Act(ActOfTheWindow::CloseTheWindow)),
             Act::Type { terminal, pieces } => self.type_the_pieces(terminal, pieces),
         }
@@ -148,6 +149,7 @@ impl Session {
         let Some(name) = self.computer.tab(tab).map(|held| held.name.clone()) else {
             return;
         };
+        self.close_the_find_bar();
         self.end_the_composition();
         self.field = Some(NameField::of(tab, &name));
         self.laid_out.show_the_field();

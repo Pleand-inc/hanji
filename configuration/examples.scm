@@ -252,6 +252,42 @@
      (view-of three-tabs (id-of-second three-tabs) appearance))
     appearance)))
 
+(define-example
+ "찾기 줄/빈 칸"
+ :width 480
+ :height 32
+ (lambda (appearance)
+   (find-bar-of
+    (view-of '() #f appearance)
+    (table :text "" :count #f :place #f :more #f))))
+
+(define-example
+ "찾기 줄/맞은 곳"
+ :width 480
+ :height 32
+ (lambda (appearance)
+   (find-bar-of
+    (view-of '() #f appearance)
+    (table :text "error" :count 3 :place 2 :more #f))))
+
+(define-example
+ "찾기 줄/없음"
+ :width 480
+ :height 32
+ (lambda (appearance)
+   (find-bar-of
+    (view-of '() #f appearance)
+    (table :text "zzz" :count 0 :place #f :more #f))))
+
+(define-example
+ "찾기 줄/너무 많음"
+ :width 480
+ :height 32
+ (lambda (appearance)
+   (find-bar-of
+    (view-of '() #f appearance)
+    (table :text "e" :count 10000 :place 1 :more #t))))
+
 (define-window-example
  "창/탭 여럿"
  (table :tabs several-tabs :selected (id-of-second several-tabs)))

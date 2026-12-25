@@ -19,7 +19,7 @@ fn each_committed_entry_has_one_summary_and_a_sentence_in_each_face() {
     let catalogue = committed();
     let pieces = catalogue.pieces();
 
-    assert_eq!(pieces.len(), 6);
+    assert_eq!(pieces.len(), 7);
     for (entry, piece) in pieces {
         let structure = piece.structure.value().unwrap();
         let behavior = piece.behavior.value().unwrap();

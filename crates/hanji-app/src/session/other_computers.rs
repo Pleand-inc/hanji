@@ -175,6 +175,7 @@ impl Session {
     pub(super) fn open_the_list_of_computers(&mut self) {
         self.end_the_composition();
         self.close_the_field();
+        self.close_the_find_bar();
         if let Some(others) = self.elsewhere.others_mut() {
             others.open_the_list();
         }
@@ -463,6 +464,7 @@ impl Session {
         self.close_what_is_open();
         self.close_every_question();
         self.close_the_field();
+        self.close_the_find_bar();
         self.end_the_composition();
         self.release_every_key();
         self.take_the_focus_from_the_programs();

@@ -1,6 +1,7 @@
 mod acting;
 mod arriving;
 mod asking;
+mod finding;
 mod hearing;
 mod laying_out;
 mod opened;
@@ -34,6 +35,7 @@ use crate::pipe::order::Order;
 use crate::pipe::told::{Answer, MousePhase, Told};
 use crate::pipe::waiting::Interest;
 use crate::selecting::Selected;
+use crate::session::finding::FindBar;
 use crate::session::laying_out::LaidOut;
 use crate::session::opened::Opened;
 use crate::session::other_computers::OtherComputers;
@@ -81,6 +83,7 @@ pub struct Session {
     typing: Typing,
     pointing: Pointing,
     field: Option<NameField>,
+    find_bar: Option<FindBar>,
     opened: Option<Opened>,
     selection: Option<Selected>,
     copying: Option<Copying>,
@@ -121,6 +124,7 @@ impl Session {
             typing: Typing::default(),
             pointing: Pointing::default(),
             field: None,
+            find_bar: None,
             opened: None,
             selection: None,
             copying: None,
@@ -143,7 +147,8 @@ impl Session {
 
     #[must_use]
     pub fn count_of_kept_rows(&self) -> usize {
-        self.computer.count_of_kept_rows()
+        let searched = self.find_bar.as_ref().map_or(0, FindBar::count_of_rows);
+        self.computer.count_of_kept_rows() + searched
     }
 
     pub fn take(&mut self, told: Told, now: Instant) {
@@ -263,6 +268,8 @@ impl Session {
         if view != *self.configuration.runtime.view() {
             self.configuration.runtime.set_the_view(view);
         }
+        let search = self.search();
+        self.configuration.runtime.set_the_search(search);
     }
 
     #[must_use]
@@ -290,6 +297,8 @@ impl Session {
 
     fn settle(&mut self) {
         self.keep_a_tab_shown();
+        self.close_the_find_bar_of_another_terminal();
+        self.advance_the_finding();
         self.show_the_view_to_the_configuration();
         self.lay_out();
         self.keep_the_field();
@@ -365,6 +374,7 @@ impl Session {
             self.reported.next_change(),
             self.pointing.next_change(),
             self.end_of_the_wait_for_the_first_rows(),
+            self.end_of_the_wait_for_what_is_searched(),
         ]
         .into_iter()
         .flatten()

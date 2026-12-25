@@ -190,13 +190,17 @@ fn way_beyond(area: Area, point: Point) -> i64 {
 
 impl Session {
     fn terminal_under(&self, point: Point) -> Option<(TerminalOfATab, TerminalNumber)> {
+        let find_bar = self.laid_out.layout.find_bar();
+        if find_bar.is_some_and(|area| area.holds(point)) {
+            return None;
+        }
         self.terminals_in_the_window()
             .into_iter()
             .find(|(_, _, area)| area.holds(point))
             .map(|(which, terminal, _)| (which, terminal))
     }
 
-    fn area_of_the_terminal(&self, terminal: TerminalNumber) -> Option<Area> {
+    pub(super) fn area_of_the_terminal(&self, terminal: TerminalNumber) -> Option<Area> {
         self.terminals_in_the_window()
             .into_iter()
             .find(|(_, held, _)| *held == terminal)
@@ -378,6 +382,7 @@ impl Session {
         mouse: Mouse,
         (which, terminal): (TerminalOfATab, TerminalNumber),
     ) -> HeldBy {
+        self.close_the_find_bar();
         let moves_the_focus = which != self.focus();
         self.give_the_keys_to(which);
         if mouse.button == Button::Left
@@ -708,6 +713,7 @@ impl Session {
             MenuItem::Quit => self.orders.push(Order::End),
             MenuItem::Copy => self.copy(),
             MenuItem::Paste => self.paste(),
+            MenuItem::Find => self.open_the_find_bar(),
             MenuItem::ListTheEmoji => self.orders.push(Order::Act(Act::ListTheEmoji)),
             MenuItem::MakeTheTextLarger => self.app.fonts.make_the_text_larger(),
             MenuItem::MakeTheTextSmaller => self.app.fonts.make_the_text_smaller(),
@@ -719,11 +725,12 @@ impl Session {
 
     pub(super) fn copy(&mut self) {
         self.pointing.drop_what_waits();
-        let Some(field) = &self.field else {
-            self.copy_the_selection();
-            return;
+        let selected = match (&self.field, &self.find_bar) {
+            (Some(field), _) => field.selected_text(),
+            (None, Some(bar)) => bar.selected_text(),
+            (None, None) => return self.copy_the_selection(),
         };
-        let text = field.selected_text().to_owned();
+        let text = selected.to_owned();
         if !text.is_empty() {
             self.write_the_clipboard(text);
         }
@@ -793,7 +800,7 @@ impl Session {
     }
 }
 
-fn read_of(
+pub(super) fn read_of(
     wanted: WantedRows,
     (request, terminal): (hanji_protocol::numbers::RequestNumber, TerminalNumber),
 ) -> ReadHistory {

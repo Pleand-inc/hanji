@@ -21,6 +21,7 @@ use crate::configuration::view::{Condition, Connection, TerminalOfATab};
 
 const DRAWER_CLOSED: &str = "drawer-closed";
 const NO_NAME_SHOWN: &str = "no-name-shown";
+const NO_TAB_SHOWN: &str = "no-tab-shown";
 
 enum Answer {
     Gives(Data),
@@ -300,6 +301,10 @@ impl Runtime {
                 Act::SetTheSizeOfTheFont(size)
             }
             "close-window" => Act::CloseTheWindow,
+            "open-find" if self.view.shown_tab().is_none() => {
+                return Answer::Refuses(NO_TAB_SHOWN.to_owned());
+            }
+            "open-find" => Act::OpenTheFindBar,
             _ if self.view.shown_tab().is_none() => return no_such_tab(),
             "focus" => {
                 let terminal = terminal_at(call, 0);

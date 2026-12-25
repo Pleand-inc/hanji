@@ -118,17 +118,17 @@ impl Plan {
     #[must_use]
     pub fn shapes(&self, layout: &Layout, (pointer, color): (Option<Point>, Color)) -> Vec<Shape> {
         let pointed_at = pointer.map_or(LooksPointedAt::Nothing, LooksPointedAt::WhatIsAt);
-        self.shapes_with_a_field((layout, None), (pointed_at, color))
+        self.shapes_with_a_field((&layout.placed, None), (pointed_at, color))
     }
 
     #[must_use]
     pub fn shapes_with_a_field(
         &self,
-        (layout, field): (&Layout, Option<&(NodePlace, Field)>),
+        (all_placed, field): (&[Placed], Option<&(NodePlace, Field)>),
         (pointed_at, color): (LooksPointedAt, Color),
     ) -> Vec<Shape> {
         let mut all = Vec::new();
-        for placed in &layout.placed {
+        for placed in all_placed {
             let (Some(seen), Some(node)) = (placed.seen, self.node(placed.node)) else {
                 continue;
             };
@@ -198,7 +198,7 @@ impl Plan {
         (first_number, selected): (u32, Option<TabNumber>),
     ) -> Vec<ReadAloud> {
         let mut all = Vec::new();
-        let mut covered: [Vec<usize>; 3] = Default::default();
+        let mut covered: [Vec<usize>; 4] = Default::default();
         let mut list = None;
         for (number, placed) in (first_number..).zip(&layout.placed) {
             let (Some(area), Some(node)) = (placed.seen, self.node(placed.node)) else {
@@ -221,11 +221,12 @@ impl Plan {
                 });
                 continue;
             }
-            let [of_the_window, of_the_tab_bar, of_the_list] = &mut covered;
+            let [of_the_window, of_the_tab_bar, of_the_list, of_the_find_bar] = &mut covered;
             let covered = match place.part {
                 PartName::Window => of_the_window,
                 PartName::TabBar => of_the_tab_bar,
                 PartName::AgentList => of_the_list,
+                PartName::FindBar => of_the_find_bar,
             };
             let is_covered = covered.binary_search(&place.number).is_ok();
             if !Self::is_read(node) || (is_covered && !Self::runs_a_command(node)) {

@@ -9,7 +9,7 @@
 
 ### Requirement: The find bar holds the text that is looked for and its count
 
-The find bar takes the view and the table of the search that the spec `lisp` gives. It is a row as wide as its place on `color-background-panel`, with `color-border-edge` on each side and a padding of `spacing-control`, which makes it 32 points high. It holds, `spacing-in-row` apart, a box of `size-control` with `color-background-shown`, corners of `radius-control` and a padding of `spacing-control`, in which the field stands at `text-small` in `color-text-primary`, and the count at `text-small` in `color-text-quiet`, at the right edge. The box takes two parts of the width and the count one, whatever they hold. The count shows the place of the current match, `/` and the number of the matches, with `+` after it when there are more, `없음` without a match, and nothing while the number is not known. The field is read as `찾을 글`. The bar holds no target.
+The find bar takes the view and the table of the search that the spec `lisp` gives. It is a row as wide as its place on `color-background-panel`, with `color-border-edge` on each side and a padding of `spacing-control`, which makes it 32 points high. It holds, `spacing-in-row` apart, a box of `size-control` with `color-background-shown`, corners of `radius-control` and a padding of `spacing-control`, in which the field stands at `text-small` in `color-text-primary`, and the count at `text-small` in `color-text-quiet`, at the right edge. The box takes three parts of the width and the count two, whatever they hold. The count shows the place of the current match, `/` and the number of the matches, with `+` after it when there are more, `없음` without a match, and nothing while the number is not known. The field is read as `찾을 글`. The bar holds no target.
 
 #### Scenario: The bar with a match
 
@@ -18,8 +18,8 @@ The find bar takes the view and the table of the search that the spec `lisp` giv
 
 #### Scenario: The shares of the box and of the count
 
-- **WHEN** the find bar is built in a place 478 points wide
-- **THEN** the box is 308 by 24 and starts 4 points from the left and from the upper edge of the bar, the place of its words starts 4 points from the left edge of the box and ends 4 points from its right edge, and the place of the count starts 8 points after the box and is 154 wide
+- **WHEN** the find bar is built in a place 476 points wide
+- **THEN** the box is 276 by 24 and starts 4 points from the left and from the upper edge of the bar, the place of its words starts 4 points from the left edge of the box and ends 4 points from its right edge, and the place of the count starts 8 points after the box and is 184 wide
 
 #### Scenario: What the count shows
 
@@ -33,8 +33,8 @@ The find bar takes the view and the table of the search that the spec `lisp` giv
 
 #### Scenario: A narrow place
 
-- **WHEN** the find bar is built in a place 240 points wide with the count `9999/10000+`
-- **THEN** its document shows the count whole
+- **WHEN** the find bar is built in a place 240 points wide, which is the narrowest that a terminal gets, with the longest count, `10000/10000+`
+- **THEN** the place of the count is wider than the 82.82 points that these words take at `text-small` in the font of macOS
 
 #### Scenario: The name of the field
 

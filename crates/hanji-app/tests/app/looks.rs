@@ -221,6 +221,28 @@ fn selected_cells_have_the_color_of_the_selection() {
 }
 
 #[test]
+fn each_match_has_a_line_under_it_and_the_current_one_the_color_of_the_selection() {
+    let [first, second] = [0, 3].map(|column| Selection {
+        start: CellPlace { row: 0, column },
+        end: CellPlace {
+            row: 0,
+            column: column + 2,
+        },
+    });
+    let mut terminal = terminal_with_a_row(row_of("ab ab"));
+    terminal.matches = vec![first, second];
+    terminal.current_match = Some(second);
+
+    let items = terminal.items(&situation());
+
+    assert_eq!(
+        lines_in(&items),
+        [(LineKind::Straight, 2, TEXT.opaque()); 2]
+    );
+    assert_eq!(fills_in(&items), [(cells(3, 0, 2), SELECTION.opaque())]);
+}
+
+#[test]
 fn a_selection_takes_both_cells_of_a_wide_character() {
     let mut terminal = terminal_with_a_row(row_of("한한"));
     terminal.selection = Some(Selection {

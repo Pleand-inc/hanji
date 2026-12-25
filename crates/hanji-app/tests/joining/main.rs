@@ -15,6 +15,7 @@ mod drawn;
 mod elsewhere;
 mod english_system;
 mod failed_starts;
+mod finding;
 mod folders;
 mod frames;
 mod history;

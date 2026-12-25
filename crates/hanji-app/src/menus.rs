@@ -14,6 +14,7 @@ pub enum MenuItem {
     Quit,
     Copy,
     Paste,
+    Find,
     ListTheEmoji,
     MakeTheTextLarger,
     MakeTheTextSmaller,
@@ -22,12 +23,13 @@ pub enum MenuItem {
     CloseTheWindow,
 }
 
-const ALL: [MenuItem; 11] = [
+const ALL: [MenuItem; 12] = [
     MenuItem::UseTheDefaultConfiguration,
     MenuItem::ChooseTheComputer,
     MenuItem::Quit,
     MenuItem::Copy,
     MenuItem::Paste,
+    MenuItem::Find,
     MenuItem::ListTheEmoji,
     MenuItem::MakeTheTextLarger,
     MenuItem::MakeTheTextSmaller,
@@ -51,6 +53,7 @@ impl MenuItem {
             Self::GoBackToTheDescribedSize => 9,
             Self::MinimiseTheWindow => 10,
             Self::CloseTheWindow => 11,
+            Self::Find => 12,
         }
     }
 
@@ -66,6 +69,7 @@ impl MenuItem {
             Self::Quit => "종료",
             Self::Copy => "복사",
             Self::Paste => "붙여넣기",
+            Self::Find => "찾기",
             Self::ListTheEmoji => "이모지 및 기호",
             Self::MakeTheTextLarger => "글자 크게",
             Self::MakeTheTextSmaller => "글자 작게",
@@ -83,6 +87,7 @@ impl MenuItem {
             | Self::CloseTheWindow => None,
             Self::Copy => Some("cmd+c"),
             Self::Paste => Some("cmd+v"),
+            Self::Find => Some("cmd+f"),
             Self::ListTheEmoji => Some("cmd+ctrl+space"),
             Self::MakeTheTextLarger => Some("cmd+="),
             Self::MakeTheTextSmaller => Some("cmd+-"),
@@ -152,6 +157,7 @@ pub fn menus(is_the_default_chosen: bool, is_bound: impl Fn(Combination) -> bool
             vec![
                 entry(MenuItem::Copy),
                 entry(MenuItem::Paste),
+                entry(MenuItem::Find),
                 MenuLine::Separator,
                 entry(MenuItem::ListTheEmoji),
             ],

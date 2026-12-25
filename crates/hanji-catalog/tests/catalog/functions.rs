@@ -37,12 +37,18 @@ fn the_committed_functions_are_defined_and_called_and_set_the_parts() {
         let owner = owners.find(|(_, function)| part.functions.contains(function));
         owner.unwrap().0.as_str()
     };
-    assert_eq!(functions.len(), 6);
-    assert_eq!(count_of_examples, 24);
-    assert_eq!(default.parts.len(), 3);
+    assert_eq!(functions.len(), 7);
+    assert_eq!(count_of_examples, 28);
+    assert_eq!(default.parts.len(), 4);
     assert_eq!(
-        [PartName::Window, PartName::AgentList, PartName::TabBar].map(set_to),
-        ["P-1", "C-4", "C-5"]
+        [
+            PartName::Window,
+            PartName::AgentList,
+            PartName::TabBar,
+            PartName::FindBar
+        ]
+        .map(set_to),
+        ["P-1", "C-4", "C-5", "C-6"]
     );
 }
 

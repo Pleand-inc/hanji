@@ -81,6 +81,7 @@ pub enum Act {
     ScrollTo(EndOfTheRows),
     SetTheSizeOfTheFont(f32),
     EditTheNameOf(TabNumber),
+    OpenTheFindBar,
     CloseTheWindow,
     Type {
         terminal: TerminalNumber,

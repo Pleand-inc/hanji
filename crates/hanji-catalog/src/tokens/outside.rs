@@ -8,10 +8,11 @@ use crate::tokens::fault::{Stray, TokenFault};
 
 const FILE_OF_THE_OPTIONS: &str = "options.scm";
 const FILE_OF_THE_EXAMPLES: &str = "examples.scm";
-const FILES_THAT_BUILD_NODES: [&str; 4] = [
+const FILES_THAT_BUILD_NODES: [&str; 5] = [
     "components.scm",
     "agent-list.scm",
     "tab-bar.scm",
+    "find-bar.scm",
     "window.scm",
 ];
 const FUNCTIONS_OF_ARITHMETIC: [&str; 14] = [

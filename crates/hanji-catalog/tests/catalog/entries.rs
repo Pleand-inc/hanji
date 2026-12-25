@@ -85,6 +85,7 @@ fn the_committed_lists_hold_the_service_the_screen_and_the_scenarios() {
                 "S-6 / Choose an act for a tab / 탭에 할 일 고르기",
                 "C-1 R-14",
             ),
+            ("S-7 / Find a word / 글 찾기", "C-6 R-15"),
         ]
         .map(|(head, steps)| (head.into(), steps.into(), "P-1".into()))
     );
@@ -103,7 +104,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         .map(|rule| (told(&rule.head), rule.joins.items().join(" ")))
         .collect();
 
-    let wanted: [(&str, &[&str], &str); 6] = [
+    let wanted: [(&str, &[&str], &str); 7] = [
         (
             "P-1 / Window frame / 창",
             &[
@@ -126,6 +127,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
             "R-4 R-5 R-6 R-13 R-14",
         ),
         ("C-5 / Tab bar / 탭 줄", &["end: [C-3] [R-5]"], "R-4 R-5"),
+        ("C-6 / Find bar / 찾기 줄", &[], "R-15"),
     ];
     let wanted = wanted.map(|(head, slots, takes)| {
         let slots = slots.iter().map(|slot| (*slot).to_owned()).collect();
@@ -159,10 +161,14 @@ fn the_faces_and_the_joining_rule_say_what_the_requirement_asks() {
                 "no component",
             ],
         );
-    }
-    for sentence in behavior.items() {
-        let mut points = sentence.points.items().iter();
-        assert!(!points.any(|point| point.starts_with("C-")));
+        let of_the_region = behavior.items().iter().filter(|sentence| {
+            let text = sentence.text.value().unwrap();
+            text.contains(region)
+        });
+        for sentence in of_the_region {
+            let mut points = sentence.points.items().iter();
+            assert!(!points.any(|point| point.starts_with("C-")));
+        }
     }
     assert_a_text_says(
         &component("C-5").usage,
@@ -182,6 +188,24 @@ fn the_faces_and_the_joining_rule_say_what_the_requirement_asks() {
         joining.text.value().unwrap().text.value().unwrap(),
         "A component goes into a slot only when the slot allows each meaning that the component \
          takes."
+    );
+}
+
+#[test]
+fn the_frame_points_to_what_the_app_lays_over_it() {
+    let catalogue = committed();
+    let frame = catalogue.patterns.first().unwrap();
+    let behavior = &frame.behavior.value().unwrap().sentences;
+
+    let mut sentences = behavior.items().iter();
+    let of_the_bar = sentences.find(|sentence| {
+        let mut points = sentence.points.items().iter();
+        points.any(|point| point == "C-6")
+    });
+    let text = of_the_bar.unwrap().text.value().unwrap();
+    assert!(
+        text.contains("the app lays the find bar over the terminal"),
+        "{text}"
     );
 }
 
@@ -266,6 +290,7 @@ fn the_committed_shared_rules_are_those_of_the_requirement() {
         ),
         ("R-13 / Move / 옮기기", About::Meaning, ""),
         ("R-14 / Open a menu / 메뉴 열기", About::Meaning, ""),
+        ("R-15 / Type / 글 쓰기", About::Meaning, ""),
     ];
     assert_eq!(
         rules,

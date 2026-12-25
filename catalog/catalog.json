@@ -101,6 +101,18 @@
       },
       "steps": [{ "target": "C-1", "input": "R-14" }],
       "patterns": ["P-1"]
+    },
+    {
+      "number": "S-7",
+      "name": "Find a word",
+      "koreanName": "글 찾기",
+      "standing": "ready",
+      "wants": {
+        "text": "The person wants to see where a word stands in the output of a terminal, also far back in its history.",
+        "points": []
+      },
+      "steps": [{ "target": "C-6", "input": "R-15" }],
+      "patterns": ["P-1"]
     }
   ],
   "patterns": [
@@ -188,6 +200,10 @@
           {
             "text": "The keys and the clicks in the region of the slot terminal go to the program of the agent terminal, and those in the region of the slot drawer to the program of the drawer. What is drawn there is no component.",
             "points": ["R-3"]
+          },
+          {
+            "text": "While the person finds a word, the app lays the find bar over the terminal that is searched, whose region keeps its size.",
+            "points": ["C-6"]
           },
           {
             "text": "A change of the width of the window changes the width of the terminal region alone, and a change of its height changes the height of the agent list and of the terminal region.",
@@ -707,6 +723,92 @@
           }
         ]
       }
+    },
+    {
+      "number": "C-6",
+      "name": "Find bar",
+      "koreanName": "찾기 줄",
+      "standing": "ready",
+      "function": "find-bar-of",
+      "examples": ["빈 칸", "맞은 곳", "없음", "너무 많음"],
+      "summary": {
+        "text": "One line with the field for the word that the person looks for and the count of the places where it stands.",
+        "points": []
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A row with a border on each side that holds a box with round corners, in which the field stands, and the count after it. The box takes three parts of the width and the count two.",
+            "points": []
+          }
+        ],
+        "tokens": [
+          "T-size-control",
+          "T-spacing-control",
+          "T-spacing-in-row",
+          "T-radius-control",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-text-quiet",
+          "T-color-background-panel",
+          "T-color-background-shown",
+          "T-color-border-edge"
+        ],
+        "slots": []
+      },
+      "use": [
+        {
+          "text": "Over the terminal that is searched, while the person finds a word in it. It is not used to narrow a list.",
+          "points": ["P-1"]
+        }
+      ],
+      "content": [
+        {
+          "text": "The count shows the place of the current match and the number of the matches, with a plus sign when there are more than are counted, and the Korean word for none without a match.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "With an empty field, and while the number is not known, the count shows nothing. A longer word and a longer count change no size of the box.",
+          "points": ["R-12"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "The field takes the keys that write in it. Keys go to the next match and close the bar, and the bar has nothing to press.",
+            "points": ["R-15", "R-3"]
+          }
+        ],
+        "takes": ["R-15"]
+      },
+      "accessibility": [
+        {
+          "text": "The field is read with a Korean name of its own, and the count with its words. The words of both reach the contrast on the background that they stand on.",
+          "points": ["R-11", "R-7"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "A part of a user that draws the bar in its place holds the field once.",
+          "points": []
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each example is built in both appearances, each two differ in more than colour, and the field has the same place in each.",
+            "points": ["R-8", "R-12"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "It holds no other component and stands in no slot, so nothing is compared with it.",
+            "points": []
+          }
+        ]
+      }
     }
   ],
   "sharedRules": [
@@ -867,17 +969,28 @@
         "text": "A secondary click opens a menu of what can be done with a thing.",
         "points": []
       }
+    },
+    {
+      "number": "R-15",
+      "name": "Type",
+      "koreanName": "글 쓰기",
+      "standing": "ready",
+      "about": "meaning",
+      "text": {
+        "text": "A field takes the keys, and what the person writes stands in it.",
+        "points": []
+      }
     }
   ],
   "tokens": [
     {
       "name": "color-text-primary",
-      "use": "The names of the tabs and the words of a button.",
+      "use": "The names of the tabs, the words of a button and the text of the field of the find bar.",
       "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
     },
     {
       "name": "color-text-quiet",
-      "use": "The place text of a tab, and the mark of a state that asks nothing of the person: working, resting, off and ended.",
+      "use": "The place text of a tab, the count of the find bar, and the mark of a state that asks nothing of the person: working, resting, off and ended.",
       "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
     },
     {
@@ -897,11 +1010,11 @@
     },
     {
       "name": "color-background-panel",
-      "use": "The background of the agent list and of the tab bar, and of a row that is not shown."
+      "use": "The background of the agent list, of the tab bar and of the find bar, and of a row that is not shown."
     },
     {
       "name": "color-background-shown",
-      "use": "The background of the row and of the box of the shown tab."
+      "use": "The background of the row and of the box of the shown tab, and of the box around the field of the find bar."
     },
     {
       "name": "color-background-hover",
@@ -909,17 +1022,20 @@
     },
     {
       "name": "color-border-edge",
-      "use": "The line between the agent list and the terminals, and the line above the drawer."
+      "use": "The line between the agent list and the terminals, the line above the drawer, and the line around the find bar."
     },
     { "name": "text-name", "use": "The size of the name of a tab in its row." },
     {
       "name": "text-small",
-      "use": "The size of a mark, of a place text, of the words of a button and of a name in the tab bar."
+      "use": "The size of a mark, of a place text, of the words of a button, of a name in the tab bar and of the words of the find bar."
     },
     { "name": "size-list", "use": "The width of the agent list in the window." },
     { "name": "size-row", "use": "The height of a row of the list." },
     { "name": "size-mark", "use": "The width of the place of a mark." },
-    { "name": "size-control", "use": "The height of a button and of a box of the tab bar." },
+    {
+      "name": "size-control",
+      "use": "The height of a button, of a box of the tab bar and of the box around the field of the find bar."
+    },
     { "name": "size-button", "use": "The width of a button." },
     { "name": "size-drawer", "use": "The share of the height of the terminals that an open drawer takes." },
     { "name": "spacing-list", "use": "The space around the rows of the list and around its buttons." },
@@ -927,12 +1043,18 @@
     { "name": "spacing-row", "use": "The space inside a row, around what it holds." },
     {
       "name": "spacing-in-row",
-      "use": "The space between the mark of a row and its two lines, and between the two buttons of the list."
+      "use": "The space between the mark of a row and its two lines, between the two buttons of the list, and between the box and the count of the find bar."
     },
     { "name": "spacing-lines", "use": "The space between the name and the place text of a row." },
-    { "name": "spacing-control", "use": "The space inside a button and inside a box of the tab bar." },
+    {
+      "name": "spacing-control",
+      "use": "The space inside a button, inside a box of the tab bar, inside the find bar and inside its box."
+    },
     { "name": "spacing-bar", "use": "The space around and between the boxes of the tab bar." },
-    { "name": "radius-control", "use": "The round corners of a row, of a button and of a box of the tab bar." }
+    {
+      "name": "radius-control",
+      "use": "The round corners of a row, of a button, of a box of the tab bar and of the box around the field of the find bar."
+    }
   ],
   "joiningRules": [
     {

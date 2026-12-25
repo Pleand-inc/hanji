@@ -61,6 +61,19 @@ pub const CONFIGURATION: &str = r##"
   (lambda (view) (row (row :width 100 :on-click '(new-tab) (text "더하기")))))
 (define-part :agent-list
   (lambda (view) (scroll (map row-of (get view :tabs)))))
+(define (words-of-count search)
+  (let ((count (get search :count)))
+    (cond
+      ((not count) "")
+      ((zero? count) "없음")
+      (else
+        (string-append (number->string (get search :place)) "/" (number->string count)
+          (if (get search :more) "+" ""))))))
+(define-part :find-bar
+  (lambda (view search)
+    (row :height 40 :background "#abcdef"
+      (text :grow 1 :find-field #t (get search :text))
+      (text :grow 1 (words-of-count search)))))
 (bind-key "cmd+t" 'new-tab)
 (bind-key "cmd+w" 'close-shown)
 (bind-key "cmd+1" 'show 1)

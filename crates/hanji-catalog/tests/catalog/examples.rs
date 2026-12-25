@@ -31,7 +31,7 @@ fn each_committed_example_is_named_by_one_entry_in_the_order_of_its_declaration(
         count += named.len();
     }
 
-    assert_eq!((declared.len(), count), (28, 28));
+    assert_eq!((declared.len(), count), (32, 32));
 }
 
 #[test]

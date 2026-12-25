@@ -134,7 +134,7 @@ impl Layers {
                 .layer_of_the_part(part)
                 .filter(|_| trees.is_shown(part))
                 .and_then(|layer| {
-                    let view = (data.clone(), is_the_drawer_open);
+                    let view = (vec![data.clone()], is_the_drawer_open);
                     Building::of_a_part((part, layer), self, view)
                 });
             if let Some(building) = building {

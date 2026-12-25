@@ -113,6 +113,7 @@ fn a_property_that_the_node_does_not_have_fails_with_those_that_it_has() {
             [":gap", ":align"],
         ),
         ("(scroll :moves-tab 3)", ":moves-tab", [":gap", ":align"]),
+        ("(row :find-field #t)", ":find-field", [":gap", ":radius"]),
         ("(row :color \"#ffffff\")", ":color", [":gap", ":radius"]),
         (
             "(turning-sign :weight :bold)",
@@ -156,6 +157,7 @@ fn each_other_property_refuses_a_value_that_it_does_not_take() {
         ("(text :weight :heavy \"a\")", ":bold"),
         ("(text :font :serif \"a\")", ":terminal"),
         ("(row :moves-tab \"결제\")", "the `:id` of a tab"),
+        ("(text :find-field 1 \"a\")", "#t or #f"),
     ] {
         let failure = fault_of(&format!("\n{call}"));
 

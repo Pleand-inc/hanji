@@ -9,6 +9,7 @@ use crate::configuration::layers::Layers;
 use crate::configuration::loading::{Said, text_said_in};
 use crate::configuration::names::{LayerName, PartName};
 use crate::configuration::offers::NODE;
+use crate::configuration::search::Search;
 use crate::configuration::sheet::Sheet;
 use crate::configuration::tree::{PlaceName, Tree};
 use crate::configuration::view::{View, word, word_of_an_appearance};
@@ -44,21 +45,29 @@ pub struct Building {
 
 impl Building {
     #[must_use]
-    pub fn of(named: (PartName, LayerName), layers: &Layers, view: &View) -> Option<Self> {
-        Self::of_a_part(named, layers, (view.data(), view.is_the_drawer_open()))
+    pub fn of(
+        named: (PartName, LayerName),
+        layers: &Layers,
+        (view, search): (&View, &Search),
+    ) -> Option<Self> {
+        let arguments = match named.0 {
+            PartName::FindBar => vec![view.data(), search.data()],
+            PartName::Window | PartName::TabBar | PartName::AgentList => vec![view.data()],
+        };
+        Self::of_a_part(named, layers, (arguments, view.is_the_drawer_open()))
     }
 
     #[must_use]
     pub fn of_a_part(
         (part, layer): (PartName, LayerName),
         layers: &Layers,
-        (view, is_the_drawer_open): (Data, bool),
+        (arguments, is_the_drawer_open): (Vec<Data>, bool),
     ) -> Option<Self> {
         let defined = layers.part(part, layer)?;
         Some(Self {
             layer,
             built: Built::Part(part),
-            evaluation: Evaluation::of(defined.function, Purpose::Building, vec![view]),
+            evaluation: Evaluation::of(defined.function, Purpose::Building, arguments),
             sheet: Sheet::for_the_part(part),
             defined_at: defined.span,
             is_the_drawer_open,
@@ -187,8 +196,10 @@ impl Building {
             .expecting("a node, which is made by a function such as `row`")
             .finding(found(data))
         })?;
-        if self.built == Built::Part(PartName::Window) {
-            self.check_the_places(&tree)?;
+        match &self.built {
+            Built::Part(PartName::Window) => self.check_the_places(&tree)?,
+            Built::Part(PartName::FindBar) => check_the_find_field(&tree)?,
+            Built::Part(PartName::TabBar | PartName::AgentList) | Built::Example(_) => {}
         }
         Ok(tree)
     }
@@ -223,6 +234,21 @@ impl Building {
         }
         Ok(())
     }
+}
+
+fn check_the_find_field(tree: &Tree) -> Result<(), Complaint> {
+    let count = tree.count_of_find_fields();
+    if count == 1 {
+        return Ok(());
+    }
+    let complaint = if count == 0 {
+        "a text with `:find-field #t` is missing in the part `:find-bar`".to_owned()
+    } else {
+        format!("a text with `:find-field #t` stands {count} times in the part `:find-bar`")
+    };
+    Err(Complaint::new(Kind::Value, complaint)
+        .expecting("a text with `:find-field #t` once")
+        .finding(count.to_string()))
 }
 
 pub fn value_named_in(call: &Call, layers: &Layers) -> Result<Data, Complaint> {

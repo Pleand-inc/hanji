@@ -6,5 +6,6 @@
 (load "components.scm")
 (load "window.scm")
 (load "tab-bar.scm")
+(load "find-bar.scm")
 (load "agent-list.scm")
 (load "examples.scm")

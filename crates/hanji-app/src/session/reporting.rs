@@ -10,7 +10,7 @@ use crate::configuration::options::OptionKey;
 use crate::drawing::colors::{Colors, Rgb};
 use crate::keys::CSI;
 use crate::menus::menus;
-use crate::pipe::order::{KeyRules, Menu, Order};
+use crate::pipe::order::{BoundTo, KeyRules, Menu, Order};
 use crate::rooms::{RoomOfATerminal, Rooms};
 use crate::session::{Asked, Session};
 
@@ -230,14 +230,19 @@ impl Session {
         });
         let has_a_panel = self.elsewhere.has_an_open_panel();
         let takes_every_key = self.has_a_question() || has_a_panel && !self.elsewhere.has_a_field();
+        let option_is_alt = layers.options.option_key != Some(OptionKey::Characters);
+        let mut bound = if self.field.is_some() || has_a_panel {
+            Vec::new()
+        } else {
+            layers.keys_for_the_window()
+        };
+        if self.find_bar.is_some() && !option_is_alt {
+            bound.retain(|key| !(key.is_with_option && matches!(key.key, BoundTo::Sign(_))));
+        }
         let rules = KeyRules {
             every_key_goes_to_the_app: takes_every_key,
-            option_is_alt: layers.options.option_key != Some(OptionKey::Characters),
-            bound: if self.field.is_some() || has_a_panel {
-                Vec::new()
-            } else {
-                layers.keys_for_the_window()
-            },
+            option_is_alt,
+            bound,
         };
         if self.reported.menus.as_ref() != Some(&menus) {
             self.orders.push(Order::ShowMenus(menus.clone()));

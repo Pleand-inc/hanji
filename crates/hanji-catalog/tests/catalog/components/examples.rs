@@ -75,6 +75,11 @@ fn wanted_examples() -> Vec<ListedExample> {
         named("에이전트 목록", &["탭 여럿", "탭 없음"], (240.0, 480.0)),
         named("에이전트 목록", &["넘치는 목록"], (240.0, 320.0)),
         named("탭 줄", &["탭 셋"], (480.0, 32.0)),
+        named(
+            "찾기 줄",
+            &["빈 칸", "맞은 곳", "없음", "너무 많음"],
+            (480.0, 32.0),
+        ),
         named("창", &["탭 여럿", "탭 없음", "서랍 열림"], (1_200.0, 800.0)),
         named("창", &["좁은 창"], (480.0, 320.0)),
     ]
@@ -82,12 +87,12 @@ fn wanted_examples() -> Vec<ListedExample> {
 }
 
 #[test]
-fn the_list_of_hanji_draw_holds_the_28_examples_in_their_order() {
+fn the_list_of_hanji_draw_holds_the_32_examples_in_their_order() {
     let list = printed(&shipped(), &["--list"]);
 
     let wanted = wanted_examples().into_iter();
     let wanted: Vec<String> = wanted.map(|(name, _, _)| name).collect();
-    assert_eq!(wanted.len(), 28);
+    assert_eq!(wanted.len(), 32);
     assert_eq!(list.lines().collect::<Vec<_>>(), wanted);
 }
 
@@ -249,6 +254,16 @@ fn the_example_of_the_tab_bar_shows_three_tabs_and_the_button() {
     let document = Document::of("탭 줄/탭 셋");
 
     assert_eq!(document.tells(), ["로그인", SHOWN, "결제", "정산", "새 탭"]);
+}
+
+#[test]
+fn the_examples_of_the_find_bar_show_the_word_and_its_count() {
+    let words_of = |state: &str| Document::of(&format!("찾기 줄/{state}")).tells();
+
+    assert_eq!(words_of("빈 칸"), Vec::<String>::new());
+    assert_eq!(words_of("맞은 곳"), ["error", "2/3"]);
+    assert_eq!(words_of("없음"), ["zzz", "없음"]);
+    assert_eq!(words_of("너무 많음"), ["e", "1/10000+"]);
 }
 
 #[test]

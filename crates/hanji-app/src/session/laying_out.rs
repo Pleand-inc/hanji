@@ -102,6 +102,26 @@ impl LaidOut {
         }
     }
 
+    fn put_the_find_bar(&mut self, area: Option<Area>) {
+        let Some(plan) = self
+            .plan
+            .as_ref()
+            .filter(|_| self.layout.find_bar() != area)
+        else {
+            return;
+        };
+        if self.layout.find_bar().is_some() {
+            self.layout = plan.layout_with_the_cells(&self.scrolls, self.cell);
+        }
+        if let Some(area) = area {
+            plan.lay_out_the_find_bar(&mut self.layout, (&self.scrolls, area));
+        }
+    }
+
+    fn find_field(&self) -> Option<Placed> {
+        self.plan.as_ref()?.find_field(&self.layout)
+    }
+
     pub(super) fn text_of_the_field(&self, tab: TabNumber) -> Option<Placed> {
         self.plan.as_ref()?.text_with_the_name_of(&self.layout, tab)
     }
@@ -139,6 +159,8 @@ impl Session {
         self.laid_out.take(plan, self.cell());
         let tab_of_the_field = self.field.as_ref().map(|field| field.tab);
         self.laid_out.scroll_to_what_it_follows(tab_of_the_field);
+        self.show_the_current_match();
+        self.laid_out.put_the_find_bar(self.area_of_the_find_bar());
         let mut areas = EACH_TERMINAL_OF_A_TAB
             .into_iter()
             .filter_map(|which| self.laid_out.area_of(which));
@@ -160,14 +182,16 @@ impl Session {
     }
 
     pub(super) fn field_in_its_place(&self) -> Option<(NodePlace, Field)> {
-        let field = self.field.as_ref()?;
-        let placed = self.laid_out.text_of_the_field(field.tab)?;
+        let (placed, parts) = match (&self.field, &self.find_bar) {
+            (Some(field), _) => (self.laid_out.text_of_the_field(field.tab)?, field.parts()),
+            (None, Some(bar)) => (self.laid_out.find_field()?, bar.parts()),
+            (None, None) => return None,
+        };
         let node = self.laid_out.plan.as_ref()?.node(placed.node)?;
         let NodeKind::Text(text) = &node.kind else {
             return None;
         };
         let colors = self.app.colors()?;
-        let parts = field.parts();
         let field = Field {
             area: placed.area,
             look: TextLook {

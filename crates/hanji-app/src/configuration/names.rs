@@ -5,10 +5,11 @@ pub enum PartName {
     Window,
     TabBar,
     AgentList,
+    FindBar,
 }
 
 impl PartName {
-    pub const ALL: [Self; 3] = [Self::Window, Self::TabBar, Self::AgentList];
+    pub const ALL: [Self; 4] = [Self::Window, Self::TabBar, Self::AgentList, Self::FindBar];
 
     #[must_use]
     pub fn word(self) -> &'static str {
@@ -16,6 +17,7 @@ impl PartName {
             Self::Window => ":window",
             Self::TabBar => ":tab-bar",
             Self::AgentList => ":agent-list",
+            Self::FindBar => ":find-bar",
         }
     }
 

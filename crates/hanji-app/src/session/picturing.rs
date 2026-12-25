@@ -5,6 +5,7 @@ use crate::accessibility::{ActOfAPress, ActsOfPresses};
 use crate::app::FIRST_NUMBER_OF_OTHER_ELEMENTS;
 use crate::block::PlacedBlock;
 use crate::computer::InPlaceOfAProgram;
+use crate::configuration::names::PartName;
 use crate::configuration::view::TerminalOfATab;
 use crate::contents::Contents;
 use crate::drawing::composition::Composition;
@@ -84,6 +85,8 @@ impl Session {
             InPlaceOfAProgram::Nothing | InPlaceOfAProgram::BelowItsLastScreen(_) => true,
         });
         let contents = known.map(|known| &known.contents).filter(|_| has_a_screen);
+        let marks = self.marks_in(terminal);
+        let shown_in = |span| contents.and_then(|contents| in_view(span, contents));
         ShownTerminal {
             number: number_of(which),
             label: self.name_of(which),
@@ -94,10 +97,12 @@ impl Session {
                     .filter(|selected| selected.terminal == terminal)?
                     .in_view(contents)
             }),
-            link_under_the_pointer: contents.and_then(|contents| {
-                let link = self.pointing.link_in(terminal)?;
-                in_view(link.span, contents)
-            }),
+            link_under_the_pointer: self
+                .pointing
+                .link_in(terminal)
+                .and_then(|link| shown_in(link.span)),
+            matches: marks.in_view.into_iter().filter_map(shown_in).collect(),
+            current_match: marks.current.and_then(shown_in),
             composition: self
                 .typing
                 .composition_of(terminal)
@@ -108,8 +113,10 @@ impl Session {
     }
 
     pub(super) fn draw_the_scene(&mut self) {
-        self.app.a_question_or_field_takes_the_keys =
-            self.has_a_question() || self.field.is_some() || self.elsewhere.has_an_open_panel();
+        self.app.a_question_or_field_takes_the_keys = self.has_a_question()
+            || self.field.is_some()
+            || self.find_bar.is_some()
+            || self.elsewhere.has_an_open_panel();
         let runtime = &self.configuration.runtime;
         self.elsewhere.waits_for_the_trees &= runtime.draws() || runtime.wants_a_frame();
         self.app.holds_its_picture = self.elsewhere.waits_for_the_trees
@@ -122,15 +129,20 @@ impl Session {
         };
         let layout = &self.laid_out.layout;
         let field = self.field_in_its_place();
-        let panels = if self.has_a_configuration {
-            let color = colors.text.opaque();
+        let color = colors.text.opaque();
+        let shapes_in = |is_wanted: fn(PartName) -> bool| {
+            let placed = layout.placed_in(is_wanted);
             let look = (self.what_looks_pointed_at(), color);
-            let mut panels = plan.shapes_with_a_field((layout, field.as_ref()), look);
+            plan.shapes_with_a_field((&placed, field.as_ref()), look)
+        };
+        let panels = if self.has_a_configuration {
+            let mut panels = shapes_in(|part| part != PartName::FindBar);
             panels.extend(self.line_of_the_drag(color));
             panels
         } else {
             Vec::new()
         };
+        let find_bar = shapes_in(|part| part == PartName::FindBar);
         let read = plan.read_aloud(layout, (FIRST_NUMBER_OF_OTHER_ELEMENTS, self.shown));
         let question = self.placed_question();
         let panel = self.placed_panel();
@@ -139,9 +151,9 @@ impl Session {
         } else {
             self.placed_blocks_of_the_terminals()
         };
-        let above_the_terminals: Vec<Shape> = blocks
-            .iter()
-            .flat_map(|block| block.shapes(&colors))
+        let above_the_terminals: Vec<Shape> = find_bar
+            .into_iter()
+            .chain(blocks.iter().flat_map(|block| block.shapes(&colors)))
             .chain(panel.iter().flat_map(|panel| panel.shapes(&colors)))
             .chain(question.iter().flat_map(|block| block.shapes(&colors)))
             .collect();

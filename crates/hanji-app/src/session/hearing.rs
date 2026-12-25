@@ -69,6 +69,8 @@ impl Session {
                 .contents
                 .keep_what_is_sent_later(|request| link.sends_later(request));
         }
+        self.ask_anew_for_what_is_searched();
+        let link = &self.link;
         let given_up = self
             .copying
             .take_if(|copying| !copying.is_sent_later(|request| link.sends_later(request)));
@@ -86,6 +88,7 @@ impl Session {
         self.reported.forget_the_holder();
         self.give_up_what_gets_no_answer();
         if is_another_holder {
+            self.close_the_find_bar();
             self.computer.is_another_one();
             self.close_every_question();
             self.close_what_is_open();
@@ -174,6 +177,9 @@ impl Session {
         if let Some(copying) = copying {
             copying.take(history);
             self.advance_the_copy();
+            return;
+        }
+        if self.hear_what_is_searched(history) {
             return;
         }
         let taken = self.computer.terminals_mut().find_map(|(number, known)| {

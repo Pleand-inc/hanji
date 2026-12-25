@@ -6,6 +6,7 @@ use crate::configuration::building::Building;
 use crate::configuration::layers::Layers;
 use crate::configuration::loading::Said;
 use crate::configuration::names::{LayerName, PartName};
+use crate::configuration::search::Search;
 use crate::configuration::tree::{Tree, Trees};
 use crate::configuration::view::View;
 
@@ -32,6 +33,7 @@ pub struct Fault {
 #[derive(Debug)]
 pub struct Drawing {
     pub view: View,
+    pub search: Option<Search>,
     pub trees: Trees,
     pub broken: Broken,
     pub faults: Vec<Fault>,
@@ -45,14 +47,15 @@ impl Drawing {
     pub fn on_trial(view: View) -> Self {
         Self {
             is_a_trial: true,
-            ..Self::for_a_frame(view, Broken::default())
+            ..Self::for_a_frame((view, Some(Search::default())), Broken::default())
         }
     }
 
     #[must_use]
-    pub fn for_a_frame(view: View, broken: Broken) -> Self {
+    pub fn for_a_frame((view, search): (View, Option<Search>), broken: Broken) -> Self {
         Self {
             view,
+            search,
             trees: Trees::default(),
             broken,
             faults: Vec::new(),
@@ -92,15 +95,26 @@ impl Drawing {
         self.trees.put(part, tree);
     }
 
+    fn builds(&self, part: PartName) -> bool {
+        match part {
+            PartName::Window | PartName::TabBar | PartName::AgentList => {
+                self.is_a_trial || self.trees.is_shown(part)
+            }
+            PartName::FindBar => self.search.is_some(),
+        }
+    }
+
     fn next(&mut self, layers: &Layers) -> Option<(PartName, Building)> {
+        let empty = Search::default();
         while let Some(part) = self.left.pop_front() {
-            if !self.is_a_trial && !self.trees.is_shown(part) {
+            if !self.builds(part) {
                 continue;
             }
+            let shown = (&self.view, self.search.as_ref().unwrap_or(&empty));
             let building = self
                 .broken
                 .layer_for(part, layers)
-                .and_then(|layer| Building::of((part, layer), layers, &self.view));
+                .and_then(|layer| Building::of((part, layer), layers, shown));
             if let Some(building) = building {
                 return Some((part, building));
             }

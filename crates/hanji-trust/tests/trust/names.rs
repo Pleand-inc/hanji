@@ -4,7 +4,7 @@ use crate::world::{DAY, Device, Group, START, approve, at, remove, states};
 use hanji_trust::bytes::{Unreadable, with_its_length};
 use hanji_trust::{
     Body, Founding, GroupId, GroupKind, Statement, Trust, UnknownKind, are_the_same_names,
-    is_an_allowed_name, shown_name,
+    in_composed_form, is_an_allowed_name, shown_name,
 };
 
 const KIND_OF_AN_APPROVAL: u8 = 2;
@@ -32,6 +32,13 @@ fn a_name_takes_at_most_1024_bytes() {
     assert!(!is_an_allowed_name(&format!(
         "{one_character_of_1023_bytes}aa"
     )));
+}
+
+#[test]
+fn the_letters_of_a_syllable_are_composed_into_it() {
+    let letters_of_ga = "\u{1100}\u{1161}";
+    assert_eq!(in_composed_form(letters_of_ga), "가");
+    assert_eq!(in_composed_form("가.txt"), "가.txt");
 }
 
 fn approval_under_the_name(

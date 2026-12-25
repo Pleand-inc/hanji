@@ -213,6 +213,15 @@ fn on_the_window() -> Vec<Offer> {
             },
         ),
         offer(
+            ("open-find", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Opens the find bar over the terminal with the focus.",
+                example: "(open-find)",
+            },
+        ),
+        offer(
             ("close-window", Group::Running),
             Shape::default(),
             &Texts {

@@ -1,6 +1,10 @@
 pub mod beyond;
 pub mod copying;
+pub mod finding;
 pub mod row;
+mod scan;
+mod search;
+mod sought;
 pub mod text;
 
 use std::collections::BTreeMap;
@@ -69,11 +73,20 @@ impl Heading {
         }
     }
 
-    fn numbers_its_rows_as(&self, other: &Self) -> bool {
-        self.numbering == other.numbering
-            && self.size.columns == other.size.columns
-            && self.is_the_main_screen() == other.is_the_main_screen()
+    fn numbered_as(&self) -> NumberedRows {
+        NumberedRows {
+            numbering: self.numbering,
+            columns: self.size.columns,
+            is_the_main_screen: self.is_the_main_screen(),
+        }
     }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct NumberedRows {
+    numbering: Numbering,
+    columns: u16,
+    is_the_main_screen: bool,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -114,6 +127,7 @@ pub struct Contents {
     history: BTreeMap<u64, KeptRow>,
     number_of_the_oldest_row: u64,
     first_row_of_the_view: Option<u64>,
+    holds_the_view_at_new_output: bool,
     looked_at: Range<u64>,
     asked: Option<(RequestNumber, WantedRows)>,
     rests_until_the_view_moves: bool,
@@ -186,10 +200,23 @@ impl Contents {
 
     pub fn numbered_rows(&self) -> impl Iterator<Item = (u64, &KeptRow)> {
         let of_the_history = self.history.iter().map(|(number, row)| (*number, row));
-        let of_the_screen = (self.number_of_the_first_row()..)
+        of_the_history.chain(self.rows_of_the_screen())
+    }
+
+    fn rows_of_the_screen(&self) -> impl Iterator<Item = (u64, &KeptRow)> {
+        (self.number_of_the_first_row()..)
             .zip(&self.rows)
-            .filter_map(|(number, row)| Some((number, row.as_ref()?)));
-        of_the_history.chain(of_the_screen)
+            .filter_map(|(number, row)| Some((number, row.as_ref()?)))
+    }
+
+    fn numbered_as(&self) -> Option<NumberedRows> {
+        self.heading.map(|heading| heading.numbered_as())
+    }
+
+    #[must_use]
+    pub fn rows_in_view(&self) -> Range<u64> {
+        let first = self.first_row_in_view();
+        first..first + self.count_of_rows()
     }
 
     #[must_use]
@@ -211,12 +238,15 @@ impl Contents {
         };
         let numbers_the_rows_anew = self
             .heading
-            .is_some_and(|before| !before.numbers_its_rows_as(&heading));
+            .is_some_and(|before| before.numbered_as() != heading.numbered_as());
         if numbers_the_rows_anew {
             self.forget_the_rows_but_the_last();
             self.first_row_of_the_view = None;
         }
         let first = heading.number_of_the_first_row();
+        if !numbers_the_rows_anew {
+            self.hold_the_view_before(first);
+        }
         let came = std::mem::take(&mut self.waiting);
         let came: Vec<(u16, KeptRow)> = came
             .iter()
@@ -243,6 +273,17 @@ impl Contents {
             numbers_the_rows_anew,
             changed_rows,
         })
+    }
+
+    pub fn hold_the_view_at_new_output(&mut self, holds: bool) {
+        self.holds_the_view_at_new_output = holds;
+    }
+
+    fn hold_the_view_before(&mut self, first: u64) {
+        let before = self.number_of_the_first_row();
+        if self.holds_the_view_at_new_output && self.heading.is_some() && before < first {
+            self.first_row_of_the_view.get_or_insert(before);
+        }
     }
 
     fn keep_the_rows_from(&mut self, oldest: u64) {
@@ -318,6 +359,10 @@ impl Contents {
             Edge::Start => self.move_the_view_to(0),
             Edge::End => self.move_the_view_to(self.number_of_the_first_row()),
         }
+    }
+
+    pub fn show_near_the_middle(&mut self, row: u64) -> bool {
+        self.move_the_view_to(row.saturating_sub(self.count_of_rows() / 2))
     }
 
     fn move_the_view_to(&mut self, row: u64) -> bool {

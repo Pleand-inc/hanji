@@ -38,8 +38,9 @@ fn definitions() -> Vec<Offer> {
             ]),
             &Texts {
                 gives: "#t",
-                sentence: "Sets the part `:window`, `:tab-bar` or `:agent-list` to a function \
-                           that takes the view and returns one node.",
+                sentence: "Sets the part `:window`, `:tab-bar`, `:agent-list` or `:find-bar` to \
+                           a function that returns one node. It takes the view, and that of \
+                           `:find-bar` the view and the table of the search.",
                 example: "(define-part :tab-bar (lambda (view) (text (get view :device))))",
             },
         ),

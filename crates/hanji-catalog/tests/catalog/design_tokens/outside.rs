@@ -7,10 +7,11 @@ use crate::world::{shipped, shipped_with, shipped_with_more, text_of};
 
 const PADDING_OF_THE_ROW: &str = ":padding (get sizes :spacing-row)";
 const COLOR_OF_THE_NAME: &str = ":color (get look :color-text-primary)\n       :name-of id";
-const FILES_THAT_BUILD_NODES: [&str; 4] = [
+const FILES_THAT_BUILD_NODES: [&str; 5] = [
     "components.scm",
     "agent-list.scm",
     "tab-bar.scm",
+    "find-bar.scm",
     "window.scm",
 ];
 

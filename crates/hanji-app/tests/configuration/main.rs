@@ -11,6 +11,7 @@ mod evaluations;
 mod examples;
 mod examples_in_the_check;
 mod failing;
+mod find_bar;
 mod frames;
 mod generated_trees;
 mod keys;
