@@ -16,8 +16,11 @@ mod symbols;
 mod tab;
 mod table;
 mod terminal;
+mod texts;
 
 pub use handing_on::WrittenTabs;
+pub(crate) use handing_on::WrittenTabsWithoutTexts;
 pub use reaction::{Act, Answered, ConnectionNumber, Reaction, Saving, Sent};
 pub use starts::StartFailure;
 pub use table::Tabs;
+pub(crate) use texts::{what_is_kept_of, what_is_sent_of_the_folder};

@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use hanji_app::configuration::layout::NodePlace;
 use hanji_app::configuration::names::PartName;
 use hanji_app::configuration::shipped::Shipped;
-use hanji_app::configuration::tree::{Node, NodeKind};
+use hanji_app::configuration::tree::{Node, NodeKind, Tree};
 use hanji_app::pipe::told::Appearance;
 use hanji_catalog::examples::BuiltExamples;
 use hanji_catalog::property::Property;
@@ -24,8 +24,7 @@ const RADIUS_OF_THE_BUTTON: &str = ":radius (get sizes :radius-control)\n   :ali
 const TEXT_OF_THE_BUTTON: &str =
     ":size (get sizes :text-small)\n    :color (get look :color-text-primary)\n    words";
 const BACKGROUND_OF_THE_ROW: &str = ":background (background-of shown look)";
-const WHAT_SHOWS_THAT_A_TAB_WAITS: [&str; 5] =
-    ["◆", "허락 필요", "답변 필요", "로그인 필요", "확인 필요"];
+const MARK_OF_A_TAB_THAT_WAITS: &str = "◆";
 
 type PlaceInAnExample = (String, bool, (PartName, usize));
 
@@ -41,14 +40,18 @@ fn places_of(changes: &[Change]) -> BTreeSet<PlaceInAnExample> {
         .collect()
 }
 
-fn places_where(is_wanted: impl Fn(&Node) -> bool) -> BTreeSet<PlaceInAnExample> {
+fn places_where_in_a_tree(
+    is_wanted: impl Fn((&Tree, usize)) -> bool,
+) -> BTreeSet<PlaceInAnExample> {
     let examples = BuiltExamples::of(&shipped()).unwrap();
     let mut places = BTreeSet::new();
     for built in &examples.all {
         for part in PartName::ALL {
-            let nodes = built.plan.tree(part).map(|tree| tree.nodes().iter());
-            for (number, node) in nodes.into_iter().flatten().enumerate() {
-                if is_wanted(node) {
+            let Some(tree) = built.plan.tree(part) else {
+                continue;
+            };
+            for number in 0..tree.nodes().len() {
+                if is_wanted((tree, number)) {
                     let node = NodePlace { part, number };
                     places.insert(place_in((&built.name, built.appearance), node));
                 }
@@ -58,9 +61,13 @@ fn places_where(is_wanted: impl Fn(&Node) -> bool) -> BTreeSet<PlaceInAnExample>
     places
 }
 
+fn places_where(is_wanted: impl Fn(&Node) -> bool) -> BTreeSet<PlaceInAnExample> {
+    places_where_in_a_tree(|(tree, number)| tree.node(number).is_some_and(&is_wanted))
+}
+
 fn shows_that_a_tab_waits(node: &Node) -> bool {
     if let NodeKind::Text(text) = &node.kind {
-        WHAT_SHOWS_THAT_A_TAB_WAITS.contains(&text.text.as_str())
+        text.text == MARK_OF_A_TAB_THAT_WAITS
     } else {
         false
     }
@@ -239,19 +246,39 @@ fn a_color_changes_what_it_draws_in_both_appearances() {
     assert_eq!(places_of(changes), places_where(shows_that_a_tab_waits));
 }
 
-#[test]
-fn a_padding_changes_the_rows_and_no_other_property() {
+fn changes_with(changed: &str, value: &str) -> Vec<Change> {
     let shipped = shipped();
     let written = WrittenTokens::of(&shipped).unwrap();
-    let with_nine = written.put_into(&shipped, |token| {
-        (token.name == "spacing-row").then(|| "9".to_owned())
+    let with_the_value = written.put_into(&shipped, |token| {
+        (token.name == changed).then(|| value.to_owned())
     });
-    let [before, after] = [&shipped, &with_nine].map(|shipped| BuiltExamples::of(shipped).unwrap());
+    let [before, after] =
+        [&shipped, &with_the_value].map(|shipped| BuiltExamples::of(shipped).unwrap());
+    changes_between(&before, &after)
+}
 
-    let changes = changes_between(&before, &after);
+fn is_a_row_of_the_list(node: &Node) -> bool {
+    node.on_double_click.is_some()
+}
+
+#[test]
+fn a_padding_changes_the_rows_and_no_other_property() {
+    let changes = changes_with("spacing-row", "9");
 
     let mut properties = changes.iter().map(|change| change.property);
     assert!(properties.all(|property| property == Property::Padding));
-    let is_a_row = |node: &Node| node.on_double_click.is_some();
-    assert_eq!(places_of(&changes), places_where(is_a_row));
+    assert_eq!(places_of(&changes), places_where(is_a_row_of_the_list));
+}
+
+#[test]
+fn the_space_between_the_lines_changes_the_gap_in_each_row_and_no_other_property() {
+    let changes = changes_with("spacing-lines", "5");
+
+    let mut properties = changes.iter().map(|change| change.property);
+    assert!(properties.all(|property| property == Property::Gap));
+    let below_the_rows = places_where_in_a_tree(|(tree, number)| {
+        let mut nodes = tree.nodes().iter();
+        nodes.any(|node| is_a_row_of_the_list(node) && node.children.last() == Some(&number))
+    });
+    assert_eq!(places_of(&changes), below_the_rows);
 }

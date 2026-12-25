@@ -187,6 +187,7 @@ fn viewed(number: u64, name: &str) -> ViewedTab {
         tab: Tab {
             number: TabNumber(number),
             name: name.to_owned(),
+            place: String::new(),
             folder: "/".to_owned(),
             agent: TerminalNumber(number),
             drawer: None,

@@ -514,6 +514,13 @@ impl Viewer {
         });
     }
 
+    pub fn until_the_texts_are(&mut self, tab: TabNumber, name_and_place: [&str; 2]) {
+        self.until("the texts of a tab", |viewer| {
+            let tab = viewer.tab(tab);
+            [tab.name, tab.place] == name_and_place
+        });
+    }
+
     pub fn forgets(&mut self) {
         self.got.clear();
     }

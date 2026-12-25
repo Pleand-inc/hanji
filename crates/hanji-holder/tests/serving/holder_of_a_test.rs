@@ -18,11 +18,13 @@ use std::time::{Duration, Instant};
 use hanji_engine::terminal::{
     Failure as FailureOfAnEngine, Numbering, ReadHistory, ReadScreen, Size, Terminal,
 };
-use hanji_holder::programs::Person;
+use hanji_holder::agent_commands::{self, AgentCommand};
 use hanji_holder::programs::helper::{self, Step};
+use hanji_holder::programs::{AGENT_SECRET, Person};
 use hanji_holder::records::{Disk, SystemDisk};
 use hanji_holder::serving::{
-    self, Engine, Going, Holder, Limits, Settings, TAKE_OVER, TRIAL, tell_the_holder, try_the_state,
+    self, Engine, Going, Holder, Limits, Settings, TAKE_OVER, TRIAL, socket_for_viewers_in,
+    tell_the_holder, try_the_state,
 };
 use hanji_protocol::versions::Versions;
 
@@ -52,6 +54,7 @@ enum Failure {
     NotDone(io::Error),
     NotStarted(helper::Failure),
     NotServed(serving::Failure),
+    NotTold(agent_commands::Failure),
 }
 
 impl fmt::Display for Failure {
@@ -62,6 +65,7 @@ impl fmt::Display for Failure {
             Self::NotDone(cause) => write!(formatter, "not done: {cause}"),
             Self::NotStarted(cause) => write!(formatter, "not started: {cause}"),
             Self::NotServed(cause) => write!(formatter, "not served: {cause}"),
+            Self::NotTold(cause) => write!(formatter, "not told: {cause}"),
         }
     }
 }
@@ -337,6 +341,7 @@ fn settings_of(plan: Plan) -> Result<Settings, Failure> {
     Ok(Settings {
         spoken: spoken_by(&plan),
         user: plan.user,
+        home: plan.person.home,
         folder: plan.folder,
         log: plan.log,
         helper: env::current_exe().map_err(Failure::NotDone)?,
@@ -382,6 +387,13 @@ fn act() -> Result<(), Failure> {
         return Err(Failure::NotStarted(helper::take(step, person, |report| {
             tell_the_holder(report, spoken)
         })));
+    }
+    if let Some(command) = word.as_deref().and_then(AgentCommand::named) {
+        let secret = env::var_os(AGENT_SECRET);
+        let socket = socket_for_viewers_in(&plan()?.folder);
+        return command
+            .run(secret.as_deref(), socket)
+            .map_err(Failure::NotTold);
     }
     match word.as_deref() {
         Some(TRIAL) => try_the_state_at_the_standard_input().map_err(Failure::NotDone),

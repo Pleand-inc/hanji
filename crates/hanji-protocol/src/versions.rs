@@ -5,8 +5,8 @@ pub struct Versions {
 }
 
 pub const SPOKEN: Versions = Versions {
-    lowest: 1,
-    highest: 1,
+    lowest: 2,
+    highest: 2,
 };
 
 impl Versions {

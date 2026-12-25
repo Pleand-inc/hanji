@@ -88,7 +88,10 @@ impl<E: Engine> Holder<E> {
                     input.source != InputSource::Typed
                         || self.typing_leaves_the_size(input.terminal, by)
                 }
-                FromViewer::Taken(_) | FromViewer::Looking(_) | FromViewer::Session(_) => true,
+                FromViewer::Taken(_)
+                | FromViewer::Looking(_)
+                | FromViewer::Session(_)
+                | FromViewer::Tell(_) => true,
                 FromViewer::ChangeTabs(_)
                 | FromViewer::Start(_)
                 | FromViewer::Show(_)

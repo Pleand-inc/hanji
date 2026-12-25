@@ -26,6 +26,7 @@ const METRICS: u8 = 12;
 pub const PICTURE: u8 = 1;
 const FONTS: u8 = 2;
 const MENUS: u8 = 5;
+const ELEMENTS: u8 = 6;
 
 pub struct AppOnAnEnglishSystem {
     program: Child,
@@ -187,7 +188,8 @@ fn an_agent_that_waits_for_a_permission_is_told_in_korean() {
         records: vec![asks_for_a_permission],
         ..terminal(10, State::Running)
     });
-    app.wait_until_the_last(PICTURE, &["탭 1", "허락 필요"]);
+    app.wait_until_the_last(PICTURE, &["탭 1", "◆"]);
+    app.wait_until_the_last(ELEMENTS, &["탭 1, 허락 필요"]);
 }
 
 #[test]

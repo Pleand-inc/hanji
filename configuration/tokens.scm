@@ -27,9 +27,8 @@
    :text-name 13
    :text-small 12
    :size-list 240
-   :size-row 30
+   :size-row 46
    :size-mark 14
-   :size-state 64
    :size-control 24
    :size-button 44
    :size-drawer '(percent 40)
@@ -37,6 +36,7 @@
    :spacing-rows 2
    :spacing-row 6
    :spacing-in-row 8
+   :spacing-lines 2
    :spacing-control 4
    :spacing-bar 4
    :radius-control 6))

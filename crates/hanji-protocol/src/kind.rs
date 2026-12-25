@@ -11,6 +11,7 @@ const READ_HISTORY: u8 = 9;
 const COLOURS: u8 = 10;
 const SESSION: u8 = 11;
 const START_REPORT: u8 = 12;
+const TELL: u8 = 13;
 
 pub const FIRST_ANSWER: u8 = 33;
 pub const TABS: u8 = 34;
@@ -58,11 +59,12 @@ pub enum KindFromViewer {
     ReadHistory,
     Colours,
     Session,
+    Tell,
     StartReport,
 }
 
 impl KindFromViewer {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::ChangeTabs,
         Self::Start,
         Self::Show,
@@ -73,6 +75,7 @@ impl KindFromViewer {
         Self::ReadHistory,
         Self::Colours,
         Self::Session,
+        Self::Tell,
         Self::StartReport,
     ];
 
@@ -89,6 +92,7 @@ impl KindFromViewer {
             Self::ReadHistory => READ_HISTORY,
             Self::Colours => COLOURS,
             Self::Session => SESSION,
+            Self::Tell => TELL,
             Self::StartReport => START_REPORT,
         }
     }

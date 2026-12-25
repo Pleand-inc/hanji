@@ -10,6 +10,7 @@ use crate::programs::Variables;
 #[derive(Debug)]
 pub struct Settings {
     pub user: u32,
+    pub home: PathBuf,
     pub folder: PathBuf,
     pub log: PathBuf,
     pub helper: PathBuf,

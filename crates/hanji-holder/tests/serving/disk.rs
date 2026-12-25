@@ -10,7 +10,9 @@ use hanji_protocol::answer::{Outcome, Records};
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::{Opening, TabChange};
 use hanji_protocol::terminal::State;
+use hanji_protocol::viewer::Prompt;
 
+use crate::commands_of_an_agent::{ASKED, PLACE, opens_with_its_secret_in};
 use crate::ending::opens_with_a_session;
 use crate::plan::{CLOCK_STANDS_STILL, RECORDS_DO_NOT_RETURN, RECORDS_FIND_NO_ROOM};
 use crate::viewer::{Viewer, opening};
@@ -21,6 +23,22 @@ const RECORDS: &str = "held/records.json";
 pub const SECRET: &str = "s3cr3t-7f";
 const DAMAGED: &str = "{\"form\":1,\"highest_tab_nu";
 const OF_A_LATER_VERSION: &str = "{\"form\":4000000000}";
+const OF_A_VERSION_WITHOUT_TEXTS: &str = r#"{
+  "form": 1,
+  "highest_tab_number": 7,
+  "tabs": [
+    {
+      "number": 7,
+      "given_name": "로그인",
+      "name_of_its_title": null,
+      "folder": "/work/shop",
+      "start_command": ["claude"],
+      "resume_command": null,
+      "session": "s1"
+    }
+  ],
+  "programs": []
+}"#;
 
 fn named(tab: TabNumber, name: &str) -> TabChange {
     TabChange::Name {
@@ -109,6 +127,75 @@ fn a_session_that_was_reported_outlives_the_holder() {
     viewer.shows(&[tab.agent]);
     assert_eq!(viewer.starts(tab.agent), Outcome::Accepted);
     viewer.until_it_shows(tab.agent, "resumed s1");
+}
+
+fn the_texts_outlive_the_holder(name: &str, change: impl FnOnce(&World)) {
+    let mut world = World::named(name);
+    let mut viewer = world.viewer();
+    let tab = opens_with_its_secret_in(&world, &mut viewer, "secret");
+    change(&world);
+    let told = Instant::now();
+    world.wait_for_the_file(RECORDS, "\"fix-login\"");
+    assert!(told.elapsed() < LONGEST_WAY_TO_THE_DISK);
+    world.kill();
+    world.start();
+    let later = world.viewer().tab(tab);
+    assert_eq!([later.name, later.place], [ASKED, PLACE]);
+}
+
+#[test]
+fn a_prompt_that_was_reported_outlives_the_holder() {
+    the_texts_outlive_the_holder("prompt-kept", |world| {
+        let prompt = Prompt {
+            text: ASKED.to_owned(),
+            folder: Some("/work/fix-login".to_owned()),
+        };
+        world.agent_reports_the_prompt("secret", prompt);
+    });
+}
+
+#[test]
+fn texts_that_were_told_outlive_the_holder() {
+    the_texts_outlive_the_holder("texts-kept", |world| {
+        world.agent_tells("secret", (Some(ASKED), Some(PLACE)));
+    });
+}
+
+#[test]
+fn of_a_prompt_nothing_but_the_kept_texts_is_in_a_file() {
+    let begins_long = format!("{}{SECRET}\n{SECRET}", "a".repeat(100));
+    let command = format!("/login {SECRET}");
+    for (name, prompts) in [
+        ("command-kept", [command.as_str(), command.as_str()]),
+        ("long-kept", [begins_long.as_str(), SECRET]),
+    ] {
+        let mut world = World::named(name);
+        let mut viewer = world.viewer();
+        opens_with_its_secret_in(&world, &mut viewer, "secret");
+        for text in prompts {
+            let prompt = Prompt {
+                text: text.to_owned(),
+                folder: Some(format!("/work/{SECRET}/shop")),
+            };
+            world.agent_reports_the_prompt("secret", prompt);
+        }
+        world.end();
+        assert!(some_file_holds(&world.base, "\"shop\""), "{name}");
+        assert!(!some_file_holds(&world.base, SECRET), "{name}");
+    }
+}
+
+#[test]
+fn records_of_a_version_without_asked_texts_are_read_with_empty_texts() {
+    let world = world_with_records("without-texts", OF_A_VERSION_WITHOUT_TEXTS);
+    let mut viewer = world.viewer();
+    viewer.ping();
+    let [tab] = viewer.tabs.as_slice() else {
+        panic!("not one tab: {:?}", viewer.tabs);
+    };
+    assert_eq!([tab.name.as_str(), &tab.place], ["로그인", ""]);
+    assert_eq!(tab.folder, "/work/shop");
+    assert_eq!(viewer.records, []);
 }
 
 #[test]

@@ -3,11 +3,12 @@ use std::ffi::OsString;
 use std::fmt;
 use std::io;
 use std::os::fd::AsFd;
-use std::path::PathBuf;
+use std::path::{self, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
 use hanji_engine::terminal::Terminal;
+use hanji_holder::agent_commands::{self, AgentCommand};
 use hanji_holder::carrier::NetworkWatch;
 use hanji_holder::enclave::Enclave;
 use hanji_holder::log::log_in;
@@ -18,7 +19,6 @@ use hanji_holder::serving::{
     self, Holder, Limits, Reach, Settings, TAKE_OVER, TRIAL, socket_for_viewers_in,
     tell_the_holder, try_the_state,
 };
-use hanji_holder::session_report::{self, REPORT, report_the_session};
 use hanji_protocol::versions::SPOKEN;
 use rustix::process::getuid;
 
@@ -39,7 +39,7 @@ enum Failure {
     NoAnswer(io::Error),
     Helper(helper::Failure),
     Holder(serving::Failure),
-    Report(session_report::Failure),
+    Agent(agent_commands::Failure),
 }
 
 impl fmt::Display for Failure {
@@ -52,7 +52,7 @@ impl fmt::Display for Failure {
             Self::NoAnswer(cause) => write!(formatter, "the trial gave no answer: {cause}"),
             Self::Helper(cause) => write!(formatter, "{cause}"),
             Self::Holder(cause) => write!(formatter, "{cause}"),
-            Self::Report(cause) => write!(formatter, "the session was not reported: {cause}"),
+            Self::Agent(cause) => write!(formatter, "nothing was told: {cause}"),
         }
     }
 }
@@ -92,8 +92,8 @@ fn main() -> ExitCode {
             Person::of_the_user_database,
             |report| tell_the_holder(report, SPOKEN),
         )))
-    } else if word == Some(REPORT) {
-        report_the_session_of_the_input()
+    } else if let Some(command) = word.and_then(AgentCommand::named) {
+        run_for_an_agent(command)
     } else if word == Some(TRIAL) {
         tell_whether_the_state_is_read().map_err(Failure::NoAnswer)
     } else if word == Some(TAKE_OVER) {
@@ -132,13 +132,14 @@ fn tell_whether_the_state_is_read() -> io::Result<()> {
     writeln!(io::stdout(), "{}", answer.word())
 }
 
-fn report_the_session_of_the_input() -> Result<(), Failure> {
+fn run_for_an_agent(command: AgentCommand) -> Result<(), Failure> {
     let wishes = Wishes::in_words(env::args_os().skip(2))?;
     let person = Person::of_the_user_database().map_err(Failure::NoPerson)?;
     let folder = wishes.folder.unwrap_or_else(|| folder_in(&person.home));
     let socket = socket_for_viewers_in(&folder);
-    let secret = env::var_os(AGENT_SECRET);
-    report_the_session(&mut io::stdin().lock(), secret.as_deref(), &socket).map_err(Failure::Report)
+    command
+        .run(env::var_os(AGENT_SECRET).as_deref(), socket)
+        .map_err(Failure::Agent)
 }
 
 fn enclave_beside_this_program() -> Result<Enclave, Failure> {
@@ -178,8 +179,11 @@ fn settings_in(words: Vec<OsString>) -> Result<Settings, Failure> {
     Ok(Settings {
         user: getuid().as_raw(),
         folder: wishes.folder.unwrap_or_else(|| folder_in(&person.home)),
+        home: person.home,
         log,
-        helper: env::current_exe().map_err(Failure::NoProgram)?,
+        helper: env::current_exe()
+            .and_then(path::absolute)
+            .map_err(Failure::NoProgram)?,
         environment: env::vars_os().collect(),
         caffeinate: CAFFEINATE.into(),
         ps: PS.into(),

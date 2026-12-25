@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::Read;
 use std::os::unix::net::UnixStream;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use hanji_engine::terminal::Terminal;
@@ -50,6 +51,7 @@ pub struct Holder<E = Terminal> {
     pub(super) clock: fn() -> Instant,
     pub(super) number: HolderNumber,
     pub(super) spoken: Versions,
+    pub(super) home: PathBuf,
     pub(super) limits: Limits,
     pub(super) lock: File,
     pub(super) door_for_viewers: Door,

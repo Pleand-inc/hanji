@@ -367,14 +367,9 @@ fn a_list_that_is_longer_than_its_region_is_shown_from_its_first_row() {
         })
         .collect();
     let names: Vec<&str> = document.names();
-    assert_eq!(
-        names,
-        [
-            "탭 1", "탭 2", "탭 3", "탭 4", "탭 5", "탭 6", "탭 7", "탭 8", "탭 9"
-        ]
-    );
+    assert_eq!(names, ["탭 1", "탭 2", "탭 3", "탭 4", "탭 5", "탭 6"]);
     let last = rows.last().unwrap();
-    assert_eq!(last.area.height, 30.0);
+    assert_eq!(last.area.height, 46.0);
     assert_eq!(last.seen.y + last.seen.height, 280.0);
     assert!(last.seen.height < last.area.height, "{last:?}");
 }

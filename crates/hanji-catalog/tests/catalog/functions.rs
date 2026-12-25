@@ -73,9 +73,17 @@ fn two_entries_with_their_functions_exchanged_are_both_named() {
         catalogue.set("components/C-3/function", r#""mark-of""#);
     });
 
-    let of_the_marks = ["없음", "기다림", "오류", "완료", "쉬는 중", "작업 중"].map(|state| {
-        format!("C-2 (Mark of a state): `상태의 표시/{state}` does not call `button-of`")
-    });
+    let of_the_marks = [
+        "없음",
+        "기다림",
+        "오류",
+        "완료",
+        "쉬는 중",
+        "작업 중",
+        "꺼짐",
+        "끝남",
+    ]
+    .map(|state| format!("C-2 (Mark of a state): `상태의 표시/{state}` does not call `button-of`"));
     let of_the_button = "C-3 (Button): `단추/새 탭` does not call `mark-of`".to_owned();
     let wanted: Vec<String> = of_the_marks.into_iter().chain([of_the_button]).collect();
     assert_eq!(faults, wanted);

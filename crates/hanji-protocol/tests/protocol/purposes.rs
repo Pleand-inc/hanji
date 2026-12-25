@@ -19,7 +19,11 @@ fn is_of_another_purpose(samples: Vec<(FromViewer, u8, &'static [u8])>, purpose:
 
 #[test]
 fn each_purpose_takes_its_kinds_alone() {
-    let reported = [KindFromViewer::Session, KindFromViewer::StartReport];
+    let reported = [
+        KindFromViewer::Session,
+        KindFromViewer::Tell,
+        KindFromViewer::StartReport,
+    ];
     for kind in KindFromViewer::ALL {
         let is_reported = reported.contains(&kind);
         assert_eq!(Purpose::Attach.takes(kind), !is_reported, "{kind:?}");

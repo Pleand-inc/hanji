@@ -193,6 +193,7 @@ fn kinds_and_what_they_name(world: &World) -> Vec<(KindFromViewer, Vec<u64>)> {
         | FromViewer::Start(_)
         | FromViewer::ReadHistory(_)
         | FromViewer::Session(_)
+        | FromViewer::Tell(_)
         | FromViewer::StartReport(_) => Vec::new(),
     };
     let heard = world.holder.heard.iter();

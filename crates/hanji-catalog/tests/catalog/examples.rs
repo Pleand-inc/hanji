@@ -58,8 +58,8 @@ fn a_state_without_its_example_is_named_with_its_entry() {
 #[test]
 fn states_in_another_order_or_named_twice_name_the_entry() {
     for states in [
-        r#"["기다림", "없음", "오류", "완료", "쉬는 중", "작업 중"]"#,
-        r#"["없음", "없음", "기다림", "오류", "완료", "쉬는 중", "작업 중"]"#,
+        r#"["기다림", "없음", "오류", "완료", "쉬는 중", "작업 중", "꺼짐", "끝남"]"#,
+        r#"["없음", "없음", "기다림", "오류", "완료", "쉬는 중", "작업 중", "꺼짐", "끝남"]"#,
     ] {
         let faults = faults_with("components/C-2/examples", states);
 

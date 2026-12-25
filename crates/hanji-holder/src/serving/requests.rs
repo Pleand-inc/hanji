@@ -49,7 +49,11 @@ impl<E: Engine> Holder<E> {
                 self.react(reaction);
             }
             FromViewer::Session(message) => {
-                let reaction = self.tabs.session_is(Sent { by, message });
+                let reaction = self.tabs.session_is(Sent { by, message }, &self.home);
+                self.react(reaction);
+            }
+            FromViewer::Tell(message) => {
+                let reaction = self.tabs.texts_are_told(Sent { by, message });
                 self.react(reaction);
             }
             FromViewer::Show(message) => self.show(message, by),

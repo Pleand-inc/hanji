@@ -10,7 +10,7 @@ const PANEL_ALONE: &str = r#"["color-background-panel"]"#;
 const PANEL_AND_SHOWN: &str = r#"["color-background-panel", "color-background-shown"]"#;
 const SHOWN_AND_HOVER: &str = r#"["color-background-shown", "color-background-hover"]"#;
 const SHOWN_ROW_THAT_IS_DONE: &str = "(define-example \"목록의 줄/보이는 완료\"
-  :width 224 :height 30
+  :width 224 :height 46
   (lambda (appearance)
     (row-of (tab-with-status :done) #t (look-in appearance))))";
 

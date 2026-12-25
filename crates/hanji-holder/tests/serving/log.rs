@@ -7,7 +7,9 @@ use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::purpose::Purpose;
 use hanji_protocol::tabs::{Opening, TabChange};
 use hanji_protocol::terminal::End;
+use hanji_protocol::viewer::{FromViewer, Prompt, Secret, Session, Tell};
 
+use crate::commands_of_an_agent::opens_with_its_secret_in;
 use crate::plan::LOG_FINDS_NO_ROOM;
 use crate::viewer::{Viewer, opening};
 use crate::world::{World, wait_until};
@@ -115,6 +117,42 @@ fn nothing_that_passed_through_a_terminal_is_in_the_log() {
         tab: tab.number,
         is_confirmed: true,
     });
+    world.end();
+    assert!(!world.text_of_the_log().contains(SECRET));
+}
+
+#[test]
+fn nothing_of_a_prompt_and_of_the_told_texts_is_in_the_log() {
+    let mut world = World::named("secret-texts");
+    let mut viewer = world.viewer();
+    let tab = opens_with_its_secret_in(&world, &mut viewer, "secret");
+    let prompt = Prompt {
+        text: SECRET.to_owned(),
+        folder: Some(format!("/work/{SECRET}")),
+    };
+    world.agent_reports_the_prompt("secret", prompt.clone());
+    viewer.until_the_texts_are(tab, [SECRET, SECRET]);
+    world.agent_tells("secret", (Some(SECRET), Some(SECRET)));
+    let mut stranger = world.reporter();
+    let of_no_agent = Secret::new("made up".to_owned());
+    let reported = stranger.ask(|request| {
+        FromViewer::Session(Session {
+            request,
+            secret: of_no_agent.clone(),
+            session: "s1".to_owned(),
+            prompt: Some(prompt),
+        })
+    });
+    assert_eq!(reported, Outcome::Refused(Refusal::SessionRefused));
+    let told = stranger.ask(|request| {
+        FromViewer::Tell(Tell {
+            request,
+            secret: of_no_agent,
+            asked: Some(SECRET.to_owned()),
+            place: Some(SECRET.to_owned()),
+        })
+    });
+    assert_eq!(told, Outcome::Refused(Refusal::TellRefused));
     world.end();
     assert!(!world.text_of_the_log().contains(SECRET));
 }

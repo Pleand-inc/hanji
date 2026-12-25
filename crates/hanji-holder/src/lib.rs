@@ -1,3 +1,4 @@
+pub mod agent_commands;
 pub mod carrier;
 mod closed_ends;
 pub mod enclave;
@@ -7,6 +8,5 @@ pub mod programs;
 pub mod records;
 mod rules;
 pub mod serving;
-pub mod session_report;
 pub mod tabs;
 pub mod trusting;

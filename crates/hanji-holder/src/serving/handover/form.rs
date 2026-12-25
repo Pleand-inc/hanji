@@ -6,13 +6,30 @@ use std::ops::Range;
 use std::os::unix::fs::{FileExt, OpenOptionsExt};
 use std::path::Path;
 
-const FORM: u32 = 1;
+const FORM_WITHOUT_TEXTS: u32 = 1;
+const PRESENT_FORM: u32 = 2;
 const NAME: &str = "handover-state";
 const FOR_ITS_USER_ALONE: u32 = 0o600;
 const BYTES_OF_THE_CHECK: u64 = 8;
 const MOST_READ_AT_ONCE: usize = 16_384;
 const FIRST_OF_THE_CHECK: u64 = 0xcbf2_9ce4_8422_2325;
 const FACTOR_OF_THE_CHECK: u64 = 0x0000_0100_0000_01b3;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Form {
+    WithoutTexts,
+    Present,
+}
+
+impl Form {
+    fn numbered(number: u32) -> Result<Self, Unread> {
+        match number {
+            FORM_WITHOUT_TEXTS => Ok(Self::WithoutTexts),
+            PRESENT_FORM => Ok(Self::Present),
+            _ => Err(Unread::OfAnotherForm(number)),
+        }
+    }
+}
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct TerminalInTheState {
@@ -56,7 +73,7 @@ fn check_of(head: &[u8], shared: &[u8]) -> u64 {
 }
 
 fn head_of(terminals: &[TerminalInTheState]) -> io::Result<Vec<u8>> {
-    let mut head = FORM.to_le_bytes().to_vec();
+    let mut head = PRESENT_FORM.to_le_bytes().to_vec();
     let count = u32::try_from(terminals.len()).map_err(io::Error::other)?;
     head.extend(count.to_le_bytes());
     for terminal in terminals {
@@ -224,6 +241,7 @@ impl PlaceOfAScreen {
 #[derive(Debug)]
 pub struct StateToRead {
     file: File,
+    pub form: Form,
     pub screens: Vec<PlaceOfAScreen>,
     pub shared: Vec<u8>,
 }
@@ -236,10 +254,7 @@ impl StateToRead {
             at: 0,
             length,
         };
-        let form = u32::from_le_bytes(reader.array()?);
-        if form != FORM {
-            return Err(Unread::OfAnotherForm(form));
-        }
+        let form = Form::numbered(u32::from_le_bytes(reader.array()?))?;
         let count = u32::from_le_bytes(reader.array()?);
         let terminals = (0..count)
             .map(|_| reader.terminal())
@@ -263,6 +278,7 @@ impl StateToRead {
         }
         Ok(Self {
             file: reader.file,
+            form,
             screens,
             shared,
         })
@@ -281,7 +297,10 @@ mod tests {
     use std::path::PathBuf;
     use std::process;
 
-    use super::{StateToRead, StateToWrite, TerminalInTheState, Unread};
+    use super::{
+        FORM_WITHOUT_TEXTS, Form, StateToRead, StateToWrite, TerminalInTheState, Unread, check_of,
+        head_of,
+    };
 
     struct Folder(PathBuf);
 
@@ -335,6 +354,26 @@ mod tests {
             .map(|place| (place.terminal, read.screen_at(place).unwrap()))
             .collect::<Vec<_>>();
         assert_eq!(screens, [(1, b"first".to_vec()), (2, Vec::new())]);
+        assert_eq!(read.shared, b"shared");
+        assert_eq!(read.form, Form::Present);
+    }
+
+    #[test]
+    fn a_state_of_the_form_without_texts_is_read_as_one_of_that_form() {
+        let folder = Folder::named("before");
+        let state = folder.state();
+        state.end_with(b"shared").unwrap();
+        let form = FORM_WITHOUT_TEXTS.to_le_bytes();
+        let head_after_the_form = head_of(&state.terminals).unwrap().split_off(form.len());
+        let head = [form.as_slice(), &head_after_the_form].concat();
+        let end = state.file().metadata().unwrap().len();
+        state.file().write_all_at(&form, 0).unwrap();
+        state
+            .file()
+            .write_all_at(&check_of(&head, b"shared").to_le_bytes(), end - 8)
+            .unwrap();
+        let read = read(&state).unwrap();
+        assert_eq!(read.form, Form::WithoutTexts);
         assert_eq!(read.shared, b"shared");
     }
 

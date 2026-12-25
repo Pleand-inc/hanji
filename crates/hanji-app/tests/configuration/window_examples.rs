@@ -15,8 +15,8 @@ const HOLDS: &str = "holds";
 const EACH_NAME_GIVEN: &str = "(table
   :tabs (list
     (table)
-    (table :id 7 :name \"결제\" :folder \"~/b\" :condition :ended :status :blocked
-           :kind :auth :message \"말\" :seen #t :drawer #t))
+    (table :id 7 :name \"결제\" :folder \"~/b\" :place \"refund\" :condition :ended
+           :status :blocked :kind :auth :message \"말\" :seen #t :drawer #t))
   :selected 7
   :focus :drawer
   :window (table :width 500 :height 400 :focused #f)
@@ -25,11 +25,12 @@ const EACH_NAME_GIVEN: &str = "(table
   :device \"다른 컴퓨터\"
   :font-size 20)";
 
-const HOLDS_WITH_EACH_NAME_GIVEN: [&str; 18] = [
+const HOLDS_WITH_EACH_NAME_GIVEN: [&str; 19] = [
     "(= (length (get view :tabs)) 2)",
     "(= (get (cadr (get view :tabs)) :id) 7)",
     "(equal? (get (cadr (get view :tabs)) :name) \"결제\")",
     "(equal? (get (cadr (get view :tabs)) :folder) \"~/b\")",
+    "(equal? (get (cadr (get view :tabs)) :place) \"refund\")",
     "(eq? (get (cadr (get view :tabs)) :condition) ':ended)",
     "(eq? (get (cadr (get view :tabs)) :status) ':blocked)",
     "(eq? (get (cadr (get view :tabs)) :kind) ':auth)",
@@ -46,11 +47,12 @@ const HOLDS_WITH_EACH_NAME_GIVEN: [&str; 18] = [
     "(and (equal? (get view :device) \"다른 컴퓨터\") (= (get view :font-size) 20))",
 ];
 
-const HOLDS_WITH_A_TAB_ALONE: [&str; 18] = [
+const HOLDS_WITH_A_TAB_ALONE: [&str; 19] = [
     "(= (length (get view :tabs)) 1)",
     "(= (get (car (get view :tabs)) :id) 1)",
     "(equal? (get (car (get view :tabs)) :name) \"탭 1\")",
     "(equal? (get (car (get view :tabs)) :folder) \"~/\")",
+    "(equal? (get (car (get view :tabs)) :place) \"\")",
     "(eq? (get (car (get view :tabs)) :condition) ':running)",
     "(eq? (get (car (get view :tabs)) :status) #f)",
     "(eq? (get (car (get view :tabs)) :kind) #f)",
@@ -197,6 +199,7 @@ fn a_value_that_its_name_does_not_allow_fails() {
         (":id", "0"),
         (":name", "1"),
         (":folder", "1"),
+        (":place", "#f"),
         (":condition", ":waiting"),
         (":condition", "#f"),
         (":status", ":waiting"),

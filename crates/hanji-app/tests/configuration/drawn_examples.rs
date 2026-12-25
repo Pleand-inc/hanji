@@ -21,7 +21,8 @@ const LIST_OF_EACH_VALUE: &str = "
   (lambda (view)
     (column
       (map (lambda (tab)
-             (texts-of tab '(:id :name :folder :condition :status :kind :message :seen :drawer)))
+             (texts-of tab '(:id :name :folder :place :condition :status :kind :message :seen
+                             :drawer)))
            (get view :tabs))
       (texts-of (get view :window) '(:width :height :focused))
       (texts-of view '(:selected :focus :appearance :connection :device :font-size)))))";
@@ -68,7 +69,7 @@ fn the_example_of_the_user_is_drawn_under_the_name_of_a_default_one() {
 fn a_window_example_shows_the_rows_of_its_tabs_in_the_default_list() {
     let home = Home::named("drawn-three-tabs");
     let view = "(table :tabs (list
-                  (table :name \"로그인\")
+                  (table :name \"로그인\" :place \"fix-login\")
                   (table :name \"결제\" :status :blocked :kind :permission)
                   (table :name \"정산\")))";
     home.write("init.scm", &window_with_the_view(view));
@@ -82,7 +83,7 @@ fn a_window_example_shows_the_rows_of_its_tabs_in_the_default_list() {
     );
     assert_eq!(document.ruled("body", "background"), "#ffffff");
     let texts = document.texts();
-    assert_eq!(texts, ["로그인", "◆", "결제", "허락 필요", "정산", "새 탭"]);
+    assert_eq!(texts, ["로그인", "fix-login", "◆", "결제", "정산", "새 탭"]);
     let bold = document.styled("font-weight", "700").into_iter();
     let bold: Vec<&str> = bold.map(|element| element.text.as_str()).collect();
     assert_eq!(bold, ["로그인"]);
@@ -104,8 +105,8 @@ fn a_window_example_shows_the_list_of_the_user() {
 #[test]
 fn the_document_holds_each_value_that_the_view_gives() {
     let view = "(table
-      :tabs (list (table :id 7 :name \"결제\" :folder \"~/b\" :condition :ended :status :blocked
-                         :kind :auth :message \"말\" :seen #t :drawer #t))
+      :tabs (list (table :id 7 :name \"결제\" :folder \"~/b\" :place \"refund\" :condition :ended
+                         :status :blocked :kind :auth :message \"말\" :seen #t :drawer #t))
       :selected 7
       :focus :drawer
       :window (table :width 500 :height 400 :focused #f)
@@ -122,6 +123,7 @@ fn the_document_holds_each_value_that_the_view_gives() {
             ":id 7",
             ":name 결제",
             ":folder ~/b",
+            ":place refund",
             ":condition :ended",
             ":status :blocked",
             ":kind :auth",
@@ -151,6 +153,7 @@ fn the_document_holds_the_value_of_each_name_that_the_view_leaves_out() {
             ":id 1",
             ":name 탭 1",
             ":folder ~/",
+            ":place ",
             ":condition :running",
             ":status #f",
             ":kind #f",

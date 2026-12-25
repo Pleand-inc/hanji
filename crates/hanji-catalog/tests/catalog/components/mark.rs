@@ -21,6 +21,8 @@ fn a_mark_shows_the_sign_of_its_state_in_its_color() {
         (":error", "✕", 0xb3_261e),
         (":done", "✓", 0x1b_642a),
         (":idle", "○", 0x55_555c),
+        (":ended", "■", 0x55_555c),
+        (":off", "□", 0x55_555c),
     ] {
         let mark = mark_of(state, "이름");
 
@@ -44,13 +46,11 @@ fn the_mark_of_work_is_a_turning_sign_of_the_same_size() {
 }
 
 #[test]
-fn a_state_without_a_sign_keeps_the_place_of_the_mark() {
-    for state in [":unreported", ":off", ":ended"] {
-        let mark = mark_of(state, "");
+fn a_tab_without_a_status_has_no_sign_and_keeps_the_place_of_the_mark() {
+    let mark = mark_of(":unreported", "");
 
-        assert_eq!(mark.text().text, "", "{state}");
-        assert_near(mark.area.width, WIDTH_OF_ITS_PLACE);
-    }
+    assert_eq!(mark.text().text, "");
+    assert_near(mark.area.width, WIDTH_OF_ITS_PLACE);
 }
 
 #[test]

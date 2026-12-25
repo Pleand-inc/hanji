@@ -24,7 +24,7 @@ fn every_message() -> Vec<(Purpose, Vec<u8>)> {
 
 #[test]
 fn a_kind_that_the_version_does_not_have_is_malformed() {
-    for kind in [0, 1, 13, 33, 65, 66, 67, 97, 255] {
+    for kind in [0, 1, 14, 33, 65, 66, 67, 97, 255] {
         let fault = FromViewer::read(&[kind], Purpose::Attach).unwrap_err();
         assert_eq!(fault, Fault::UnknownKind(kind));
         assert_eq!(fault.reason(), Reason::MessageMalformed);

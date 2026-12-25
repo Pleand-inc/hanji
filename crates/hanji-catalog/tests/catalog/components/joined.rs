@@ -124,20 +124,21 @@ fn a_list_that_draws_other_rows_by_itself_is_named_with_the_row() {
             ":background (background-of #t look)",
             Property::Background,
         ),
+        ("(get tab :place)", "(get tab :name)", Property::Text),
         (
-            "(or text-shown \"\")",
-            "(or text-shown \"일\")",
-            Property::Text,
+            ":gap (get sizes :spacing-lines)",
+            ":gap (get sizes :spacing-in-row)",
+            Property::Gap,
         ),
         ("(mark-of state", "(mark-of :done", Property::Kind),
         (
-            ":color (color-of-state state look)",
+            ":color (get look :color-text-quiet)",
             ":color (get look :color-text-primary)",
             Property::Color,
         ),
         (
-            ":label (accessible-name-of-row name name-of-state)",
-            ":label name",
+            ":label (accessible-name-of-row tab name-of-state)",
+            ":label (accessible-name-of-row tab \"\")",
             Property::Label,
         ),
         (
@@ -171,8 +172,11 @@ fn a_further_row_of_another_size_is_named_with_the_list() {
         ":height (get sizes :size-row)",
         ":height (get sizes :size-control)",
     );
-    let mark = "(mark-of state (or name-of-state \"\") look)";
-    let with_one_more_text = format!("(text \"\") {mark}");
+    let line_of_the_place_text = "
+      (text
+       :size (get sizes :text-small)
+       :color (get look :color-text-quiet)
+       (get tab :place))";
     for (is_the_row_of_the_list, (before, after), property) in [
         (IS_THE_FIRST, height, Property::Height),
         (IS_NOT_THE_LAST, height, Property::Height),
@@ -187,8 +191,8 @@ fn a_further_row_of_another_size_is_named_with_the_list() {
         (
             IS_THE_FIRST,
             (
-                ":width (get sizes :size-state)",
-                ":width (get sizes :size-button)",
+                "\n     :align :center",
+                "\n     :align :center\n     :width (get sizes :size-list)",
             ),
             Property::Width,
         ),
@@ -218,7 +222,7 @@ fn a_further_row_of_another_size_is_named_with_the_list() {
         ),
         (
             IS_THE_FIRST,
-            (mark, &with_one_more_text),
+            (line_of_the_place_text, ""),
             Property::Children,
         ),
     ] {
@@ -249,10 +253,7 @@ fn each_other_pair_is_compared() {
         let place = (file, CALL_OF_THE_BUTTON);
         with_a_function_of_its_own(place, "button-of", another_padding)
     };
-    let mark = (
-        "components.scm",
-        "(mark-of state (or name-of-state \"\") look)",
-    );
+    let mark = ("components.scm", "(mark-of state name-of-state look)");
     for (shipped, pair) in [
         (
             shipped_with(mark, CALL_OF_THE_BUTTON),

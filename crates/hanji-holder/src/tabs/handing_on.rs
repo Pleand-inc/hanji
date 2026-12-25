@@ -1,3 +1,5 @@
+mod without_texts;
+
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Command;
 use hanji_protocol::terminal::{End, Status};
@@ -11,6 +13,9 @@ use super::tab::{Agent, Drawer, LeftByThePerson, Tab};
 use super::table::Tabs;
 use super::terminal::{Life, Terminal};
 use crate::moments::{Moment, Moments};
+use crate::records::Texts;
+
+pub use self::without_texts::WrittenTabsWithoutTexts;
 
 #[derive(Debug, Serialize, Deserialize)]
 enum WrittenLife {
@@ -58,6 +63,7 @@ struct WrittenTab {
     left_by_the_person: Option<WrittenLeftByThePerson>,
     agent: WrittenAgent,
     drawer: Option<WrittenDrawer>,
+    texts: Texts,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -122,6 +128,7 @@ impl WrittenTab {
                 terminal: WrittenTerminal::of(&drawer.terminal, moments),
                 is_open: drawer.is_open,
             }),
+            texts: tab.texts.clone(),
         }
     }
 
@@ -129,6 +136,7 @@ impl WrittenTab {
         Tab {
             number: self.number,
             given_name: self.given_name,
+            texts: self.texts,
             name_of_its_title: self.name_of_its_title,
             plan: Plan {
                 folder: self.folder,

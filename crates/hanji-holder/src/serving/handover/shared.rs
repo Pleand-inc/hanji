@@ -4,6 +4,8 @@ use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::terminal::StatusRecord;
 use serde::{Deserialize, Serialize};
 
+use super::form::Form;
+use super::without_texts::SharedWithoutTexts;
 use crate::moments::{Moment, Moments, WrittenAt};
 use crate::programs::{Room, WrittenPrograms};
 use crate::records::Opening;
@@ -133,8 +135,14 @@ impl WrittenEngine {
 }
 
 impl Shared {
-    pub fn from_bytes(bytes: &[u8]) -> postcard::Result<Self> {
-        postcard::from_bytes(bytes)
+    pub fn of_the_form(form: Form, bytes: &[u8]) -> postcard::Result<Self> {
+        match form {
+            Form::WithoutTexts => {
+                let shared: SharedWithoutTexts = postcard::from_bytes(bytes)?;
+                Ok(shared.into())
+            }
+            Form::Present => postcard::from_bytes(bytes),
+        }
     }
 
     pub fn to_bytes(&self) -> postcard::Result<Vec<u8>> {

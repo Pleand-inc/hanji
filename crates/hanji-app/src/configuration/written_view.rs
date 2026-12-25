@@ -163,6 +163,7 @@ const NAMES_OF_A_TAB: Names = Names {
         entry(":id", Allows::Number),
         entry(":name", Allows::Text),
         entry(":folder", Allows::Text),
+        entry(":place", Allows::Text),
         entry(":condition", Allows::OneOf(&CONDITIONS)),
         entry_or_false(":status", Allows::OneOf(&STATUSES)),
         entry_or_false(":kind", Allows::OneOf(&KINDS)),
@@ -246,6 +247,7 @@ fn left_out_of_a_tab(name: &str, place: i64) -> Data {
         ":id" => Data::Integer(place),
         ":name" => text(&format!("탭 {place}")),
         ":folder" => text(FOLDER_OF_A_TAB),
+        ":place" => text(""),
         ":condition" => word(Condition::Running.word()),
         _ => Data::Boolean(false),
     }

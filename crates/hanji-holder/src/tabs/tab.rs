@@ -8,10 +8,11 @@ use hanji_protocol::viewer::Secret;
 
 use super::commands::{Plan, agent_wanted};
 use super::names::name_of_the_program;
-use super::reaction::Asker;
+use super::reaction::{Asker, Reaction, Saving};
 use super::statuses::{FinalReport, is_work_that_closing_would_stop};
 use super::terminal::{Life, Starting, Terminal};
 use crate::programs::StartRequest;
+use crate::records::Texts;
 
 const LONGEST_FAILURE_AT_THE_START: Duration = Duration::from_secs(2);
 const LONGEST_FROM_AN_END_TO_THAT_OF_THE_HOLDER: Duration = Duration::from_secs(5);
@@ -41,6 +42,7 @@ pub struct LeftByThePerson {
 pub struct Tab {
     pub number: TabNumber,
     pub given_name: Option<String>,
+    pub texts: Texts,
     pub name_of_its_title: Option<String>,
     pub plan: Plan,
     pub session: Option<String>,
@@ -94,6 +96,7 @@ impl Tab {
         Self {
             number,
             given_name: None,
+            texts: Texts::default(),
             name_of_its_title: None,
             plan,
             session: None,
@@ -104,11 +107,15 @@ impl Tab {
     }
 
     pub fn name(&self) -> String {
+        let asked = Some(self.texts.asked.in_force()).filter(|asked| !asked.is_empty());
         self.given_name
-            .as_ref()
-            .or(self.name_of_its_title.as_ref())
-            .cloned()
-            .unwrap_or_else(|| name_of_the_program(&self.plan.start.program))
+            .as_deref()
+            .or(asked)
+            .or(self.name_of_its_title.as_deref())
+            .map_or_else(
+                || name_of_the_program(&self.plan.start.program),
+                str::to_owned,
+            )
     }
 
     pub fn shown_drawer(&self) -> Option<&Drawer> {
@@ -122,6 +129,7 @@ impl Tab {
         tabs::Tab {
             number: self.number,
             name: self.name(),
+            place: self.texts.place.in_force().to_owned(),
             folder: self.plan.folder.clone(),
             agent: self.agent.terminal.number,
             drawer: drawer.map(|drawer| drawer.terminal.number),
@@ -131,6 +139,17 @@ impl Tab {
                 .final_report
                 .as_ref()
                 .is_some_and(FinalReport::was_seen),
+        }
+    }
+
+    pub fn changes_its_texts(&mut self, change: impl FnOnce(&mut Texts)) -> Reaction {
+        let texts_before = self.texts.clone();
+        let shown_before = self.shown();
+        change(&mut self.texts);
+        Reaction {
+            list_changed: self.shown() != shown_before,
+            saving: (self.texts != texts_before).then_some(Saving::WithinASecond),
+            ..Reaction::default()
         }
     }
 

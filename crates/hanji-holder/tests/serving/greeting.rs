@@ -14,15 +14,15 @@ use crate::newer::{lies_ready_and_acts, steps_in_the_log};
 use crate::viewer::{Viewer, first_message};
 use crate::world::World;
 
-const TWO_TO_THREE: Versions = Versions {
-    lowest: 2,
-    highest: 3,
+const THREE_TO_FOUR: Versions = Versions {
+    lowest: 3,
+    highest: 4,
 };
 
-fn world_that_speaks_two_to_three(name: &str) -> World {
+fn world_that_speaks_three_to_four(name: &str) -> World {
     let mut world = World::planned(name);
-    world.plan.lowest_version = TWO_TO_THREE.lowest;
-    world.plan.highest_version = TWO_TO_THREE.highest;
+    world.plan.lowest_version = THREE_TO_FOUR.lowest;
+    world.plan.highest_version = THREE_TO_FOUR.highest;
     world.start();
     world
 }
@@ -33,13 +33,13 @@ fn versions(lowest: u16, highest: u16) -> Versions {
 
 #[test]
 fn the_holder_answers_with_the_highest_version_that_both_speak() {
-    let world = world_that_speaks_two_to_three("common");
-    let mut viewer = Viewer::that_speaks(world.connection(), versions(1, 2));
+    let world = world_that_speaks_three_to_four("common");
+    let mut viewer = Viewer::that_speaks(world.connection(), versions(2, 3));
     viewer.until("the first answer", |viewer| viewer.greeting.is_some());
     let greeting = viewer.greeting.clone().unwrap();
-    assert_eq!(greeting.agreed_version, 2);
+    assert_eq!(greeting.agreed_version, 3);
     assert_eq!(greeting.version_of_the_holder, env!("CARGO_PKG_VERSION"));
-    let mut other = Viewer::that_speaks(world.connection(), versions(2, 3));
+    let mut other = Viewer::that_speaks(world.connection(), versions(3, 4));
     other.until("the first answer", |viewer| viewer.greeting.is_some());
     let number = other.greeting.unwrap().number_of_the_holder;
     assert_eq!(greeting.number_of_the_holder, number);
@@ -51,13 +51,13 @@ fn the_holder_answers_with_the_highest_version_that_both_speak() {
 
 #[test]
 fn a_viewer_without_a_common_version_is_told_what_the_holder_speaks() {
-    let world = world_that_speaks_two_to_three("not-common");
-    let mut other = Viewer::that_speaks(world.connection(), versions(2, 2));
-    let mut viewer = Viewer::that_speaks(world.connection(), versions(1, 1));
+    let world = world_that_speaks_three_to_four("not-common");
+    let mut other = Viewer::that_speaks(world.connection(), versions(3, 3));
+    let mut viewer = Viewer::that_speaks(world.connection(), versions(2, 2));
     assert_eq!(
         viewer.until_it_is_closed(),
         Some(Reason::VersionNotCommon(SpokenByTheHolder {
-            versions: TWO_TO_THREE,
+            versions: THREE_TO_FOUR,
             version_of_the_holder: env!("CARGO_PKG_VERSION").to_owned(),
         }))
     );
@@ -66,7 +66,7 @@ fn a_viewer_without_a_common_version_is_told_what_the_holder_speaks() {
 
 #[test]
 fn a_request_for_a_handover_needs_no_common_version() {
-    let world = world_that_speaks_two_to_three("take-over");
+    let world = world_that_speaks_three_to_four("take-over");
     let mut asker = Viewer::over(world.connection(), Purpose::TakeOver);
     assert_eq!(asker.until_it_is_closed(), Some(Reason::NewVersionMissing));
 }
@@ -80,6 +80,7 @@ fn each_purpose_gets_what_it_is_there_for() {
             request,
             secret: Secret::new("no secret of an agent".to_owned()),
             session: "s1".to_owned(),
+            prompt: None,
         })
     });
     assert_eq!(outcome, Outcome::Refused(Refusal::SessionRefused));
@@ -148,6 +149,7 @@ fn a_device_can_attach_and_neither_take_over_nor_report() {
         request: RequestNumber(1),
         secret: Secret::new(world.file("secret-0").trim().to_owned()),
         session: "s2".to_owned(),
+        prompt: None,
     });
     for (purpose, more) in [
         (Purpose::TakeOver, Vec::new()),

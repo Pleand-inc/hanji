@@ -177,6 +177,7 @@ fn reach_of(plan: &Plan) -> Result<Reach, Failure> {
 fn settings_of(plan: Plan) -> Result<Settings, Failure> {
     Ok(Settings {
         user: plan.user,
+        home: person().home,
         folder: plan.folder,
         log: plan.log,
         helper: env::current_exe().map_err(Failure::NoProgram)?,

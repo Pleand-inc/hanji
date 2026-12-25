@@ -38,6 +38,7 @@ fn tab(number: TabNumber) -> ViewedTab {
         tab: Tab {
             number,
             name: format!("탭 {}", number.0),
+            place: String::new(),
             folder: "~/work".to_owned(),
             agent: TerminalNumber(number.0 * 10),
             drawer: None,

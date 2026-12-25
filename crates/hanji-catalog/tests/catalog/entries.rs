@@ -175,6 +175,32 @@ fn the_faces_and_the_joining_rule_say_what_the_requirement_asks() {
 }
 
 #[test]
+fn the_faces_of_the_row_and_of_the_mark_say_what_is_shown_and_what_is_read() {
+    let row = component("C-1");
+    let mark = component("C-2");
+
+    assert_a_text_says(
+        &row.content,
+        &["shows the name and the place text", "no words of the state"],
+    );
+    let read = texts(&row.accessibility).into_iter();
+    let mut read = read.filter(|text| text.contains("the row is read"));
+    let read = read.next().unwrap();
+    let places = ["name of the tab", "place text", "words of its state"]
+        .map(|part| read.find(part).unwrap());
+    assert!(places.is_sorted(), "{read}");
+    assert!(read.contains("in that order"), "{read}");
+    assert_a_text_says(
+        &mark.user_must_keep,
+        &[
+            "the thing that holds the mark has the words of the state in its own name",
+            "the mark shows none",
+            "the four kinds of waiting share one sign",
+        ],
+    );
+}
+
+#[test]
 fn the_committed_shared_rules_are_those_of_the_requirement() {
     let rules: Vec<_> = committed()
         .shared_rules

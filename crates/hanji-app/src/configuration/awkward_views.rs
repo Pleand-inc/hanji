@@ -11,6 +11,8 @@ use crate::pipe::told::Appearance;
 const MOST_TABS: u64 = 64;
 const BYTES_OF_THE_LONG_NAME: usize = 1_024;
 const LETTERS_OF_THE_LONG_NAME: &str = "긴 이름 🦀👩‍💻 ";
+const CHARACTERS_OF_THE_LONG_PLACE_TEXT: usize = 80;
+const LETTERS_OF_THE_LONG_PLACE_TEXT: &str = "a-long-place-";
 const CONDITIONS: [Condition; 3] = [Condition::Running, Condition::Ended, Condition::Off];
 const STATUSES: [Option<(Status, Option<BlockedBy>)>; 9] = [
     None,
@@ -35,6 +37,7 @@ fn tab(number: u64) -> ViewedTab {
         tab: Tab {
             number: TabNumber(number),
             name: format!("tab {number}"),
+            place: String::new(),
             folder: "/Users/hanji/work".to_owned(),
             agent: TerminalNumber(number),
             drawer: None,
@@ -71,17 +74,31 @@ fn tabs_of_every_kind() -> Vec<ViewedTab> {
         .cycle();
     (1..=MOST_TABS)
         .zip(conditions.zip(statuses))
-        .map(|(number, (condition, status))| ViewedTab {
-            condition: *condition,
-            status: status.map(|(status, kind)| StatusOfATab {
-                status,
-                kind,
-                message: number
-                    .is_multiple_of(2)
-                    .then(|| "파일을 고쳐도 될까요?".to_owned()),
-            }),
-            ..tab(number)
+        .map(|(number, (condition, status))| {
+            let has_long_texts = number.is_multiple_of(2);
+            let held = tab(number);
+            ViewedTab {
+                tab: Tab {
+                    place: has_long_texts.then(long_place_text).unwrap_or_default(),
+                    ..held.tab
+                },
+                condition: *condition,
+                status: status.map(|(status, kind)| StatusOfATab {
+                    status,
+                    kind,
+                    message: has_long_texts.then(|| "파일을 고쳐도 될까요?".to_owned()),
+                }),
+                ..held
+            }
         })
+        .collect()
+}
+
+fn long_place_text() -> String {
+    LETTERS_OF_THE_LONG_PLACE_TEXT
+        .chars()
+        .cycle()
+        .take(CHARACTERS_OF_THE_LONG_PLACE_TEXT)
         .collect()
 }
 

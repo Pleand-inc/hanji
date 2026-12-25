@@ -56,6 +56,7 @@ fn view_with_the_name(name: &str) -> View {
     let tab = Tab {
         number: TabNumber(1),
         name: name.to_owned(),
+        place: String::new(),
         folder: "~/work".to_owned(),
         agent: TerminalNumber(10),
         drawer: None,

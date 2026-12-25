@@ -166,6 +166,30 @@ Reason: a part of the user that reads the first letter of `:place` fails on `""`
 
 The spec says "asked text" and "place text" where the input and the Lisp say `asked`, `place` and `:place`, because "place" alone means a position in the specs. The example of a row without a place text is named `일하는 곳 없음`, because `자리` is the word of the catalogue for a slot.
 
+## Details that the building settled
+
+### `HANJI_HOLDER` names the program, and not the folder of the holder
+
+The variable holds the path of the program alone. A program that runs it with `tell` reaches the holder of the default folder, which is the one that the app starts. A holder that was started with `--folder`, as a test starts one, is told with `tell --folder`, and a telling without it reaches the holder of the default folder, which refuses the secret and changes nothing.
+
+Reason: the hook of a team passes one argument, and a second variable for a folder that only a test names is one more name of the join.
+
+### A text whose first 80 characters show nothing is empty
+
+The 80 characters are cut before the text is asked whether it shows something, and a later line is not tried then.
+
+### `null` in the input of the two commands
+
+`"asked": null` and `"place": null` are no strings, so `tell` ends with 1. `"prompt": null` is a report without a prompt.
+
+### The commands give up after 8 seconds
+
+`report` and `tell` wait 8 seconds for the holder, so that each ends within the 10 seconds of its requirement with the time of its own start.
+
+### The form of what is kept
+
+The records keep their form, with the texts as a part that may be missing. The state of a handover has a new form, and the form before is still read.
+
 ## The questions of the design levels
 
 | Level | Question | Answer | Where it is checked |
@@ -190,15 +214,22 @@ The spec says "asked text" and "place text" where the input and the Lisp say `as
 
 ## Not verified
 
-The documentation of the hooks of Claude Code was read. No run was made.
+Claude Code 2.1.357 was run twice without a terminal (`claude -p`, the second run with `--resume`), with a script in the place of the holder that wrote down its argument, its input and its environment. The `--settings` of the runs held the hooks in the form of the default commands, and the folder of the runs held a settings file with a hook of its own for `UserPromptSubmit`. The runs showed:
+
+- One JSON of `--settings` holds a hook for both events, and each ran: `SessionStart` once a run, and `UserPromptSubmit` once a prompt.
+- The hook of the settings file of the folder ran beside the one of `--settings`, for each prompt.
+- The input of the hook for a prompt held `session_id`, `cwd` and `prompt`.
+- The run with `--resume` reported the number of the first run.
+- The command of a hook and a command of the Bash tool had `HANJI_HOLDER` and `HANJI_AGENT_SECRET` as the environment of Claude Code gave them.
+
+No run was made in a tab of hanji, with a person at the keys, or with a hook in the settings file of the home folder of a user.
+
+The holder of the tests, built from the commit before this unit, handed over once to the program of this unit, with a tab named after the title of its agent and a tab that a person named. Its trial read the state, it took over, both programs ran on, and the records that it wrote held both names and empty texts. No viewer read the tabs after that handover.
 
 | What is not known | What shows it |
 | --- | --- |
-| Whether one JSON of `--settings` may hold a hook for two events | The scenarios of `tabs`: "Claude Code starts" of "The commands for Claude Code report its session" and "The person enters a prompt" of "The commands for Claude Code report each prompt", both with one start of Claude Code |
-| Whether the hooks of the settings files of the user run beside one that `--settings` gives for the same event | "The user has a hook of their own for prompts" of `tabs` |
 | Whether a command of Claude Code itself, such as `/clear`, fires `UserPromptSubmit` | "The person clears the conversation and asks again" of `tabs`. It holds in either case, because a command is not taken |
 | Whether `cwd` is the root of the worktree after a session entered one, as the documentation says | "Claude Code went into a worktree" of `tabs` |
-| Whether a session that is continued with `--resume` keeps its number, so that its next prompt is not taken for the first of another session | "The session of a prompt goes on after a restart" of `tabs` shows the rule of the holder. That Claude Code keeps the number is shown by continuing a session with `claude-resume-command` and entering a prompt |
 | Whether the six signs are told apart at 12 points | Looking at the documents of the examples of `상태의 표시` in both appearances |
 
 ## Domains read

@@ -5,8 +5,8 @@ use hanji_catalog::tokens::probe::Probe;
 
 use crate::world::{changed, shipped_with, shipped_with_more};
 
-const SIZE_OF_THE_NAME: &str = ":size (get sizes :text-name)\n      ";
-const COLOR_OF_THE_NAME: &str = ":color (get look :color-text-primary)\n      :name-of id";
+const SIZE_OF_THE_NAME: &str = ":size (get sizes :text-name)\n       ";
+const COLOR_OF_THE_NAME: &str = ":color (get look :color-text-primary)\n       :name-of id";
 const NODES_WITHOUT_A_TOKEN: &str = "(define-example \"시험/상자\" :width 100 :height 100
   (lambda (appearance)
     (column
