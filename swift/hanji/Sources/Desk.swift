@@ -364,7 +364,7 @@ extension Desk: NSWindowDelegate {
     isLeaving = true
     tellTheState()
     giveBackTheSurface()
-    CATransaction.flush()
+    showTheChangesOfTheLayers(in: content)
   }
 
   private func haveLeft() {
