@@ -197,7 +197,9 @@ Reason: the build needs no tool of a developer's download. Apple's page on icons
 
 Rejected: the layered format that the same page recommends. Its tool comes with Xcode alone.
 
-What the picture shows is open. The proposal stands with a sheet of light paper and a dark prompt sign: the name of the app is the word for this paper, and the sign says terminal.
+Decided: the picture shows a sheet of light paper with a dark prompt sign. Reason: the name of the app is the word for this paper, the sign says terminal, and of three sketches at 128, 64, 32 and 16 points it alone could still be told at 16. It costs that other terminals use the same sign, and that the picture does not say that hanji watches agents.
+
+Rejected: the syllable `한` on the same paper, which is a dot at 16 points and does not say terminal. Three rows with their marks, which shows the list of agents: the marks cannot be told from 32 points down, and it reads as a list of things to do.
 
 ### Raising the protocol makes the check ask for a newer version of the programs
 
