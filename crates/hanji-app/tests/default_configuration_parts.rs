@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use std::collections::BTreeSet;
 use std::time::Instant;
 
 use hanji_app::configuration::definitions::Order;
@@ -38,7 +39,7 @@ const WINDOW_WITH_THE_TAB_BAR: &str = "
 const WINDOW_WITH_THREE_TABS: &str = "
 (define-window-example \"창\"
   (table :tabs (list
-    (table :name \"로그인\")
+    (table :name \"로그인\" :place \"fix-login\")
     (table :name \"결제\" :status :blocked :kind :permission)
     (table :name \"정산\"))))";
 const NAMES: [(u64, &str); 3] = [(11, "로그인"), (12, "결제"), (13, "정산")];
@@ -78,6 +79,7 @@ fn tab((number, name): (u64, &str)) -> ViewedTab {
         tab: Tab {
             number: TabNumber(number),
             name: name.to_owned(),
+            place: String::new(),
             folder: "~/work".to_owned(),
             agent: TerminalNumber(number * 10),
             drawer: None,
@@ -87,6 +89,16 @@ fn tab((number, name): (u64, &str)) -> ViewedTab {
         condition: Condition::Running,
         status: None,
         is_the_shell_running: false,
+    }
+}
+
+fn that_works_in(held: ViewedTab, place_text: &str) -> ViewedTab {
+    ViewedTab {
+        tab: Tab {
+            place: place_text.to_owned(),
+            ..held.tab
+        },
+        ..held
     }
 }
 
@@ -192,7 +204,7 @@ struct Row {
     whole: Node,
     mark: Node,
     name: TextOfANode,
-    state: TextOfANode,
+    place_text: TextOfANode,
 }
 
 impl Row {
@@ -203,6 +215,15 @@ impl Row {
             text_of(&self.mark).text
         }
     }
+
+    fn texts(&self) -> [&str; 2] {
+        [&self.name.text, &self.place_text.text]
+    }
+}
+
+fn numbers_of_the_mark_and_of_the_lines(list: &Tree, row: usize) -> [usize; 2] {
+    let children = &list.node(row).unwrap().children;
+    children.as_slice().try_into().unwrap()
 }
 
 fn rows_in(view: View) -> Vec<Row> {
@@ -214,13 +235,14 @@ fn rows_of(plan: &Plan) -> Vec<Row> {
     numbers_of_the_rows(list)
         .iter()
         .map(|number| {
-            let children = children_of(list, *number);
-            let [mark, name, state] = <[Node; 3]>::try_from(children).unwrap();
+            let [mark, lines] = numbers_of_the_mark_and_of_the_lines(list, *number);
+            let children = children_of(list, lines);
+            let [name, place_text] = <[Node; 2]>::try_from(children).unwrap();
             Row {
                 whole: list.node(*number).unwrap().clone(),
-                mark,
+                mark: list.node(mark).unwrap().clone(),
                 name: text_of(&name),
-                state: text_of(&state),
+                place_text: text_of(&place_text),
             }
         })
         .collect()
@@ -245,7 +267,7 @@ fn background_of(plan: &Plan, name: PlaceName) -> Color {
     place.style.background.unwrap()
 }
 
-fn areas_of_the_rows_the_names_and_the_texts(plan: &Plan) -> Vec<Area> {
+fn areas_of_the_rows_the_names_and_the_place_texts(plan: &Plan) -> Vec<Area> {
     let layout = plan.layout(&Scrolls::default());
     let part = PartName::AgentList;
     let tree = plan.tree(part).unwrap();
@@ -257,8 +279,9 @@ fn areas_of_the_rows_the_names_and_the_texts(plan: &Plan) -> Vec<Area> {
     numbers_of_the_rows(tree)
         .iter()
         .flat_map(|row| {
-            let of_the_row = &tree.node(*row).unwrap().children;
-            [*row, of_the_row[1], of_the_row[2]]
+            let [_, lines] = numbers_of_the_mark_and_of_the_lines(tree, *row);
+            let texts = &tree.node(lines).unwrap().children;
+            [*row, texts[0], texts[1]]
         })
         .map(area_of)
         .collect()
@@ -317,10 +340,12 @@ fn spent_on(part: PartName, view: &View) -> (Spent, Tree) {
 
 fn view_of_64_long_tabs() -> View {
     let name = "가".repeat(80);
+    let place_text = "나".repeat(80);
     let message = "a".repeat(KIBIBYTE);
     let tabs = (1..=64).zip(REPORTS.into_iter().cycle());
     let tabs = tabs.map(|(number, report)| {
-        let held = that_reported(tab((number, &name)), report);
+        let held = that_works_in(tab((number, &name)), &place_text);
+        let held = that_reported(held, report);
         let status = held.status.map(|status| StatusOfATab {
             message: Some(message.clone()),
             ..status
@@ -426,57 +451,80 @@ fn the_tab_bar_marks_the_shown_tab_alone() {
 }
 
 #[test]
-fn a_running_tab_shows_the_mark_and_the_text_of_its_status() {
-    for (report, mark, text, read_as) in [
-        (NO_STATUS, "", "", ""),
-        (IDLE, "○", "", "쉬는 중"),
-        (WORKING, TURNING, "", "작업 중"),
-        (DONE, "✓", "완료", "완료"),
-        (SEEN_DONE, "○", "", "쉬는 중"),
-        (ERROR, "✕", "오류", "오류"),
-        (SEEN_ERROR, "✕", "오류", "오류"),
-        (BLOCKED, "◆", "확인 필요", "확인 필요"),
-        (NEEDS_PERMISSION, "◆", "허락 필요", "허락 필요"),
-        (NEEDS_AN_ANSWER, "◆", "답변 필요", "답변 필요"),
-        (NEEDS_A_SIGN_IN, "◆", "로그인 필요", "로그인 필요"),
+fn a_row_tells_the_state_of_its_tab_by_a_mark_and_in_its_label_and_shows_no_words_of_it() {
+    for ((condition, report), mark, read_as) in [
+        ((Condition::Running, IDLE), "○", "쉬는 중"),
+        ((Condition::Running, WORKING), TURNING, "작업 중"),
+        ((Condition::Running, DONE), "✓", "완료"),
+        ((Condition::Running, SEEN_DONE), "○", "쉬는 중"),
+        ((Condition::Running, ERROR), "✕", "오류"),
+        ((Condition::Running, SEEN_ERROR), "✕", "오류"),
+        ((Condition::Running, BLOCKED), "◆", "확인 필요"),
+        ((Condition::Running, NEEDS_PERMISSION), "◆", "허락 필요"),
+        ((Condition::Running, NEEDS_AN_ANSWER), "◆", "답변 필요"),
+        ((Condition::Running, NEEDS_A_SIGN_IN), "◆", "로그인 필요"),
+        ((Condition::Off, NO_STATUS), "□", "꺼짐"),
+        ((Condition::Ended, NO_STATUS), "■", "끝남"),
+        ((Condition::Ended, IDLE), "■", "끝남"),
+        ((Condition::Ended, WORKING), "■", "끝남"),
+        ((Condition::Ended, NEEDS_PERMISSION), "■", "끝남"),
+        ((Condition::Ended, SEEN_DONE), "■", "끝남"),
+        ((Condition::Ended, SEEN_ERROR), "■", "끝남"),
+        ((Condition::Ended, DONE), "✓", "완료"),
+        ((Condition::Ended, ERROR), "✕", "오류"),
     ] {
-        let row = row_that_reported(Condition::Running, report);
+        let row = row_that_reported(condition, report);
 
-        assert_eq!(row.shape_of_the_mark(), mark, "{report:?}");
-        assert_eq!(row.state.text, text, "{report:?}");
-        assert_eq!(row.mark.label.as_deref(), Some(read_as), "{report:?}");
+        let told = format!("{condition:?} {report:?}");
+        assert_eq!(row.shape_of_the_mark(), mark, "{told}");
+        assert_eq!(row.texts(), ["로그인", ""], "{told}");
+        assert_eq!(row.mark.label.as_deref(), Some(read_as), "{told}");
+        let label = format!("로그인, {read_as}");
+        assert_eq!(row.whole.label, Some(label), "{told}");
     }
 }
 
 #[test]
-fn a_tab_whose_agent_does_not_run_says_so() {
-    for (condition, report, text) in [
-        (Condition::Off, NO_STATUS, "꺼짐"),
-        (Condition::Ended, NO_STATUS, "끝남"),
-        (Condition::Ended, IDLE, "끝남"),
-        (Condition::Ended, WORKING, "끝남"),
-        (Condition::Ended, NEEDS_PERMISSION, "끝남"),
-        (Condition::Ended, SEEN_DONE, "끝남"),
-        (Condition::Ended, SEEN_ERROR, "끝남"),
-        (Condition::Ended, DONE, "완료"),
-        (Condition::Ended, ERROR, "오류"),
-    ] {
-        let row = row_that_reported(condition, report);
+fn the_row_of_a_running_tab_without_a_status_shows_and_reads_its_name_alone() {
+    let row = row_that_reported(Condition::Running, NO_STATUS);
 
-        assert_eq!(row.state.text, text, "{condition:?} {report:?}");
-    }
+    assert_eq!(row.shape_of_the_mark(), "");
+    assert_eq!(row.mark.label.as_deref(), Some(""));
+    assert_eq!(row.texts(), ["로그인", ""]);
+    assert_eq!(row.whole.label.as_deref(), Some("로그인"));
 }
 
 #[test]
-fn a_row_is_read_with_the_name_and_the_state_of_its_tab() {
-    for (condition, report, label) in [
-        (Condition::Running, NO_STATUS, "로그인"),
-        (Condition::Running, WORKING, "로그인, 작업 중"),
-        (Condition::Running, NEEDS_PERMISSION, "로그인, 허락 필요"),
-        (Condition::Off, NO_STATUS, "로그인, 꺼짐"),
-    ] {
-        let row = row_that_reported(condition, report);
+fn no_two_of_the_seven_marks_have_one_shape() {
+    let marks = [
+        (Condition::Running, BLOCKED),
+        (Condition::Running, ERROR),
+        (Condition::Running, DONE),
+        (Condition::Running, WORKING),
+        (Condition::Running, IDLE),
+        (Condition::Off, NO_STATUS),
+        (Condition::Ended, NO_STATUS),
+    ]
+    .map(|(condition, report)| row_that_reported(condition, report).shape_of_the_mark());
 
+    let shapes: BTreeSet<&String> = marks.iter().collect();
+    assert_eq!(shapes.len(), 7, "{marks:?}");
+}
+
+#[test]
+fn a_row_shows_its_place_text_under_its_name_and_reads_it_before_the_state() {
+    for (report, label) in [
+        (NO_STATUS, "로그인 고치기, fix-login"),
+        (WORKING, "로그인 고치기, fix-login, 작업 중"),
+        (NEEDS_PERMISSION, "로그인 고치기, fix-login, 허락 필요"),
+        (ERROR, "로그인 고치기, fix-login, 오류"),
+    ] {
+        let held = that_works_in(tab((11, "로그인 고치기")), "fix-login");
+        let view = view_of(vec![that_reported(held, report)]);
+
+        let row = rows_in(view).pop().unwrap();
+
+        assert_eq!(row.texts(), ["로그인 고치기", "fix-login"]);
         assert_eq!(row.whole.label.as_deref(), Some(label));
     }
 }
@@ -508,21 +556,42 @@ fn the_list_is_read_as_a_list_with_the_shown_tab_selected() {
 }
 
 #[test]
-fn neither_a_status_nor_a_name_moves_a_box_of_the_list() {
-    let areas_with = |name: &str, report: Report| {
-        let first = that_reported(tab((11, name)), report);
+fn neither_a_status_nor_a_text_moves_a_box_of_the_list() {
+    let areas_with = |(name, place_text): (&str, &str), report: Report| {
+        let first = that_works_in(tab((11, name)), place_text);
+        let first = that_reported(first, report);
         let plan = plan_of(view_of(vec![first, tab((12, "결제"))]));
-        areas_of_the_rows_the_names_and_the_texts(&plan)
+        areas_of_the_rows_the_names_and_the_place_texts(&plan)
     };
-    let before = areas_with("로그인", NO_STATUS);
+    let before = areas_with(("로그인", ""), NO_STATUS);
 
     for report in REPORTS {
-        assert_eq!(areas_with("로그인", report), before, "{report:?}");
+        for place_text in ["", "fix-login"] {
+            let after = areas_with(("로그인", place_text), report);
+            assert_eq!(after, before, "{report:?} {place_text}");
+        }
     }
     for letters in [0, 10, 80] {
-        let name = "가".repeat(letters);
-        assert_eq!(areas_with(&name, NO_STATUS), before, "{letters}");
+        let long = "가".repeat(letters);
+        assert_eq!(areas_with((&long, ""), NO_STATUS), before, "{letters}");
+        let after = areas_with(("로그인", &long), NO_STATUS);
+        assert_eq!(after, before, "{letters}");
     }
+}
+
+#[test]
+fn a_row_without_a_place_text_is_as_high_and_has_its_name_as_high_as_one_that_has_it() {
+    let with_one = that_works_in(tab((11, "로그인")), "fix-login");
+    let plan = plan_of(view_of(vec![with_one, tab((12, "결제"))]));
+
+    let areas = areas_of_the_rows_the_names_and_the_place_texts(&plan);
+
+    let [first, first_name, _, second, second_name, _] = areas[..] else {
+        panic!("{areas:?}");
+    };
+    assert_eq!(rows_of(&plan)[1].texts(), ["결제", ""]);
+    assert_eq!(first.height, second.height);
+    assert_eq!(first_name.y - first.y, second_name.y - second.y);
 }
 
 fn boxes_but_the_mark_of_the_first_row(plan: &Plan) -> Vec<(PartName, Area)> {
@@ -540,20 +609,23 @@ fn boxes_but_the_mark_of_the_first_row(plan: &Plan) -> Vec<(PartName, Area)> {
 }
 
 #[test]
-fn neither_a_status_nor_a_longer_name_moves_a_box_of_the_window() {
-    let boxes_with = |name: &str, report: Report| {
-        let first = that_reported(tab((11, name)), report);
+fn neither_a_status_nor_a_longer_text_moves_a_box_of_the_window() {
+    let boxes_with = |(name, place_text): (&str, &str), report: Report| {
+        let first = that_works_in(tab((11, name)), place_text);
+        let first = that_reported(first, report);
         let view = view_of(vec![first, tab((12, "결제")), tab((13, "정산"))]);
         let plan = plan_with_the_tab_bar(view);
         boxes_but_the_mark_of_the_first_row(&plan)
     };
-    let before = boxes_with("로그인", WORKING);
+    let before = boxes_with(("로그인", ""), WORKING);
 
     for part in PartName::ALL {
         assert!(before.iter().any(|(held, _)| *held == part), "{part:?}");
     }
-    assert_eq!(boxes_with("로그인", BLOCKED), before);
-    assert_eq!(boxes_with("로그인 화면을 고치는 일", WORKING), before);
+    assert_eq!(boxes_with(("로그인", ""), BLOCKED), before);
+    let with_a_longer_name = ("로그인 화면을 고치는 일", "");
+    assert_eq!(boxes_with(with_a_longer_name, WORKING), before);
+    assert_eq!(boxes_with(("로그인", "fix-login"), WORKING), before);
 }
 
 #[test]
@@ -624,13 +696,12 @@ fn a_window_example_of_the_user_shows_the_default_list_with_its_tabs() {
 
     let plan = built.unwrap().unwrap().plan(LINES);
 
-    let rows = rows_of(&plan).into_iter();
-    let texts: Vec<(String, String)> = rows.map(|row| (row.name.text, row.state.text)).collect();
-    let wanted = [("로그인", ""), ("결제", "허락 필요"), ("정산", "")];
-    assert_eq!(
-        texts,
-        wanted.map(|(name, state)| (name.into(), state.into()))
-    );
+    let rows = rows_of(&plan);
+    let texts: Vec<[&str; 2]> = rows.iter().map(Row::texts).collect();
+    let wanted = [["로그인", "fix-login"], ["결제", ""], ["정산", ""]];
+    assert_eq!(texts, wanted);
+    let marks: Vec<String> = rows.iter().map(Row::shape_of_the_mark).collect();
+    assert_eq!(marks, ["", "◆", ""]);
     assert_eq!(names_in_bold(&plan, PartName::AgentList), ["로그인"]);
     assert_eq!((plan.size.width, plan.size.height), (1_200.0, 800.0));
     let light = background_of(&plan_of(view_that_shows(11)), PlaceName::AgentList);

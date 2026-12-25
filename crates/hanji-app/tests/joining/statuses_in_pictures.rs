@@ -97,8 +97,8 @@ fn five_turning_signs_and_the_cursor_share_at_most_four_pictures_a_second() {
 }
 
 #[test]
-fn an_agent_that_works_again_has_the_turning_sign_in_the_place_of_the_text() {
-    for (status, told) in [(Status::Blocked, "확인 필요"), (Status::Error, "오류")] {
+fn an_agent_that_works_again_has_the_turning_sign_in_the_place_of_its_mark() {
+    for (status, told) in [(Status::Blocked, "◆"), (Status::Error, "✕")] {
         let mut world = World::as_shipped(HolderOfATest::with(tabs(1)));
         world.report(10, with_the_status(status));
         assert!(texts(last_picture(&world)).contains(&told), "{told}");
@@ -122,7 +122,7 @@ fn the_first_picture_of_a_window_that_comes_back_has_the_present_rows_and_status
     let [first] = pictures(&world)[..] else {
         panic!("{} pictures were made", pictures(&world).len());
     };
-    assert!(texts(first).contains(&"오류"));
+    assert!(texts(first).contains(&"✕"));
     assert_eq!(steps_of_the_signs(first), b"");
     assert_eq!(world.rows_shown(0)[0], "written meanwhile");
 }

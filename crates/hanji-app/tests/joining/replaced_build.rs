@@ -52,7 +52,7 @@ fn the_default_configuration_is_that_of_the_running_build_after_a_new_one_was_in
     fs::remove_dir_all(home.join("aside")).unwrap();
     let item = MenuItem::UseTheDefaultConfiguration.number();
     app.tell(CHOSEN, &item.to_le_bytes());
-    app.wait_until_the_last(PICTURE, &["탭 1", "오류"]);
+    app.wait_until_the_last(PICTURE, &["탭 1", "✕"]);
     let picture = app.last(PICTURE).unwrap();
     assert!(!holds(picture, "내 설정"));
     assert!(!holds(picture, "새 기본값"));

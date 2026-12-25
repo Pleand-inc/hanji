@@ -10,7 +10,7 @@ use std::process;
 use rustix::process::{ioctl_tiocsctty, setsid};
 use serde::de::DeserializeOwned;
 
-use super::environment::{AGENT_SECRET, FOLDER, Variables, of_a_program};
+use super::environment::{AGENT_SECRET, FOLDER, PROGRAM_OF_THE_HOLDER, Variables, of_a_program};
 use super::failure::Reason;
 use super::named::{Places, folder_named, may_be_run};
 use super::order::{
@@ -203,7 +203,9 @@ fn prepared_shell(
     }
     let mut shell = shell_of(&person, of_a_program(given, &person, &folder));
     if let Some(secret) = &order.agent_secret {
-        shell.env(AGENT_SECRET, secret);
+        shell
+            .env(AGENT_SECRET, secret)
+            .env(PROGRAM_OF_THE_HOLDER, &order.helper);
     }
     if let Wanted::Agent(command) = &order.wanted {
         let next = CommandOrder {

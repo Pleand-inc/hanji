@@ -7,13 +7,15 @@ use super::person::Person;
 pub type Variables = BTreeMap<OsString, OsString>;
 
 pub const AGENT_SECRET: &str = "HANJI_AGENT_SECRET";
+pub const PROGRAM_OF_THE_HOLDER: &str = "HANJI_HOLDER";
 pub const FOLDER: &str = "PWD";
 
-const OF_THE_HOLDER_ALONE: [&str; 4] = [
+const OF_THE_HOLDER_ALONE: [&str; 5] = [
     "XPC_SERVICE_NAME",
     "XPC_FLAGS",
     "OSC7577_TOKEN",
     AGENT_SECRET,
+    PROGRAM_OF_THE_HOLDER,
 ];
 const LANGUAGES: [&str; 3] = ["LC_ALL", "LC_CTYPE", "LANG"];
 

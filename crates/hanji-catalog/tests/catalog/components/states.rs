@@ -6,7 +6,8 @@ use hanji_catalog::components::fault::ComponentFault;
 use hanji_catalog::components::states::faults_of;
 use hanji_catalog::examples::BuiltExamples;
 
-use crate::world::{committed, shipped, shipped_with};
+use crate::json::Json;
+use crate::world::{catalogue_after, committed, shipped, shipped_with, shipped_with_more};
 
 const WEIGHT_OF_THE_NAME: &str = ":weight (name-weight shown)";
 
@@ -44,10 +45,9 @@ fn a_shown_row_that_differs_in_its_background_alone_is_named() {
 fn two_marks_of_one_sign_in_two_colors_are_named() {
     let shipped = shipped_with(("components.scm", ":done \"✓\""), ":done \"✕\"");
 
-    assert_eq!(
-        faults(&shipped),
-        in_both_appearances(["상태의 표시/오류", "상태의 표시/완료"])
-    );
+    let rows = in_both_appearances(["목록의 줄/오류", "목록의 줄/완료"]);
+    let marks = in_both_appearances(["상태의 표시/오류", "상태의 표시/완료"]);
+    assert_eq!(faults(&shipped), [rows, marks].concat());
 }
 
 #[test]
@@ -62,13 +62,35 @@ fn a_state_that_differs_in_nothing_is_named() {
 }
 
 #[test]
-fn a_state_that_is_told_by_colors_in_one_appearance_alone_is_named_with_it() {
-    let regular_in_the_dark = ":weight (if (eq? look dark-colors) :regular (name-weight shown))";
-    let shipped = shipped_with(("components.scm", WEIGHT_OF_THE_NAME), regular_in_the_dark);
+fn two_kinds_of_waiting_as_two_examples_are_named() {
+    let of_a_question = "(define-example \"목록의 줄/답변 필요\" :width 224 :height 46
+  (lambda (appearance)
+    (row-of (tab-blocked-by :question) #f (look-in appearance))))";
+    let shipped = shipped_with_more("examples.scm", of_a_question);
+    let catalogue = catalogue_after(|catalogue| {
+        let states = catalogue.at("components/C-1/examples").items();
+        states.push(Json::Text("답변 필요".to_owned()));
+    });
 
-    let examples = ["목록의 줄/상태 없음", "목록의 줄/보이는 탭"];
+    let faults = faults_of(&catalogue, &BuiltExamples::of(&shipped).unwrap());
+
     assert_eq!(
-        faults(&shipped),
-        [told_by_colors(examples, Appearance::Dark)]
+        faults,
+        in_both_appearances(["목록의 줄/기다림", "목록의 줄/답변 필요"])
     );
+}
+
+#[test]
+fn a_state_that_is_told_by_colors_in_one_appearance_alone_is_named_with_it() {
+    for (colors, appearance) in [
+        ("light-colors", Appearance::Light),
+        ("dark-colors", Appearance::Dark),
+    ] {
+        let regular_in_one =
+            format!(":weight (if (eq? look {colors}) :regular (name-weight shown))");
+        let shipped = shipped_with(("components.scm", WEIGHT_OF_THE_NAME), &regular_in_one);
+
+        let examples = ["목록의 줄/상태 없음", "목록의 줄/보이는 탭"];
+        assert_eq!(faults(&shipped), [told_by_colors(examples, appearance)]);
+    }
 }

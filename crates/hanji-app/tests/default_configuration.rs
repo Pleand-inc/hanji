@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -22,6 +23,27 @@ use hanji_app::drawing::screen::CursorShape;
 use hanji_lisp::{Content, Data, Language, Reply, Spent, Turn};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Tab;
+use serde::Deserialize;
+
+#[derive(Clone, PartialEq, Eq, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Hook {
+    #[serde(rename = "type")]
+    kind: String,
+    command: String,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HooksOfAMatcher {
+    hooks: Vec<Hook>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SettingsOfClaudeCode {
+    hooks: BTreeMap<String, Vec<HooksOfAMatcher>>,
+}
 
 const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../configuration");
 const KIBIBYTE: usize = 1_024;
@@ -42,6 +64,7 @@ fn view_with_two_tabs() -> View {
         tab: Tab {
             number: TabNumber(number),
             name: name.to_owned(),
+            place: String::new(),
             folder: "~/work".to_owned(),
             agent: TerminalNumber(number * 10),
             drawer: None,
@@ -261,6 +284,27 @@ fn a_new_tab_gets_the_home_folder_and_the_commands_of_claude_code() {
     assert_eq!(options.new_tab_command.map(words), Some(start));
     let resume_command = options.new_tab_resume_command.unwrap().command();
     assert_eq!(resume_command.map(words), Some(resume));
+}
+
+#[test]
+fn both_commands_of_claude_code_report_each_session_and_each_prompt() {
+    let report = "'/a \"b\"/hanji-holder' report";
+    let ClaudeCommands { start, resume } = ClaudeCommands::reporting_through(report);
+
+    let reports = vec![HooksOfAMatcher {
+        hooks: vec![Hook {
+            kind: "command".to_owned(),
+            command: report.to_owned(),
+        }],
+    }];
+    let hooks = BTreeMap::from(
+        ["SessionStart", "UserPromptSubmit"].map(|event| (event.to_owned(), reports.clone())),
+    );
+    for words in [start, resume] {
+        let place = words.iter().position(|word| word == "--settings").unwrap();
+        let settings: SettingsOfClaudeCode = serde_json::from_str(&words[place + 1]).unwrap();
+        assert_eq!(settings.hooks, hooks, "{words:?}");
+    }
 }
 
 #[test]

@@ -6,7 +6,7 @@ use hanji_catalog::tokens::outside::faults_of;
 use crate::world::{shipped, shipped_with, shipped_with_more, text_of};
 
 const PADDING_OF_THE_ROW: &str = ":padding (get sizes :spacing-row)";
-const COLOR_OF_THE_NAME: &str = ":color (get look :color-text-primary)\n      :name-of id";
+const COLOR_OF_THE_NAME: &str = ":color (get look :color-text-primary)\n       :name-of id";
 const FILES_THAT_BUILD_NODES: [&str; 4] = [
     "components.scm",
     "agent-list.scm",
@@ -59,7 +59,7 @@ fn a_written_value_in_a_file_that_builds_nodes_is_named_with_its_line() {
         (
             ("components.scm", COLOR_OF_THE_NAME),
             (
-                ":color \"#1d1d1f\"\n      :name-of id",
+                ":color \"#1d1d1f\"\n       :name-of id",
                 ":color \"#1d1d1f\"",
             ),
             "the colour `#1d1d1f`",

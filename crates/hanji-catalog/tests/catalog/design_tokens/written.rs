@@ -5,7 +5,7 @@ use hanji_catalog::tokens::written::{TableName, WrittenTokens, WrittenValue};
 
 use crate::world::{shipped, shipped_with, shipped_with_more};
 
-const ROW: &str = ":size-row 30";
+const ROW: &str = ":size-row 46";
 const DONE_IN_THE_LIGHT: &str = "\n   :color-text-done \"#1b642a\"";
 const DONE_IN_THE_DARK: &str = "\n   :color-text-done \"#7fd08a\"";
 

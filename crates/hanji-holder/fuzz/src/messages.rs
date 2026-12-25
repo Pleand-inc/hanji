@@ -153,7 +153,12 @@ mod tests {
         b"\x09\x07\x03\x02\xD6\x26\x64",
         b"\x0A\xFF\xFE\xFD\x10\x20\x30",
     ];
-    const BY_AN_AGENT: [&[u8]; 2] = [b"\x0B\x07\x02k9\x02s1", b"\x0C\x07\x02k9\x00"];
+    const BY_AN_AGENT: [&[u8]; 4] = [
+        b"\x0B\x07\x02k9\x02s1\x00",
+        b"\x0B\x07\x02k9\x02s1\x01\x03fix\x01\x05/work",
+        b"\x0C\x07\x02k9\x00",
+        b"\x0D\x07\x02k9\x01\x03fix\x00",
+    ];
     const BY_THE_APP: [&[u8]; 7] = [
         b"\x41",
         b"\x42\x05",

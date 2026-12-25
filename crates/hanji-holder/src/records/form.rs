@@ -21,6 +21,21 @@ pub struct Tab {
     pub start_command: Vec<String>,
     pub resume_command: Option<Vec<String>>,
     pub session: Option<String>,
+    #[serde(default)]
+    pub texts: Texts,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub struct Texts {
+    pub asked: Text,
+    pub place: Text,
+    pub session_of_the_last_request: Option<String>,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub struct Text {
+    pub told: String,
+    pub of_a_prompt: String,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]

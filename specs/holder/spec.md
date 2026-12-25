@@ -373,7 +373,7 @@ When the file of the log reaches 1 MiB, it becomes the older file in place of th
 
 ### Requirement: The log holds nothing that was typed or shown
 
-An entry of the log holds no output, no input, no title, no command, no folder and no environment of a program, no name of a tab and no session of an agent.
+An entry of the log holds no output, no input, no title, no command, no folder and no environment of a program, no name of a tab, no session of an agent, no prompt, no asked text and no place text.
 
 #### Scenario: A secret passes through a terminal
 
@@ -386,6 +386,11 @@ An entry of the log holds no output, no input, no title, no command, no folder a
 - **GIVEN** a folder that does not exist and a program that does not exist, each with the word `s3cr3t-7f` in its name
 - **WHEN** a terminal is started in that folder, and another one with that program
 - **THEN** the log has an entry for `folder-missing` and one for `command-missing`, and no log file holds that word
+
+#### Scenario: A secret stands in a prompt and in the told texts
+
+- **WHEN** an agent reports a prompt and a folder that each hold the word `s3cr3t-7f`, a program tells an asked text and a place text that each hold it, and each of the two is sent once more with a secret that no agent terminal has
+- **THEN** no log file holds that word
 
 ### Requirement: A message that nobody reads does not end the holder
 
@@ -694,7 +699,8 @@ A viewer sends these messages:
 | taken | A terminal and the sequence number up to which the viewer has taken its screen |
 | read history | A request number, a terminal, the numbering of its rows, the first row and a count of rows |
 | colours | The colours that a program gets when it asks for them |
-| session | A request number, the secret of an agent terminal and the session, as the spec `tabs` says |
+| session | A request number, the secret of an agent terminal and the session, and with a prompt that prompt and the folder of the agent, as the spec `tabs` says |
+| tell | A request number, the secret of an agent terminal, and the asked text, the place text, both or neither, as the spec `tabs` says |
 | start report | A request number, the secret of a start, and that its program runs or why it does not. hanji itself sends it while it starts a program |
 
 The room for a terminal is its columns, its rows, and the width and the height of a cell in pixels. Input is `typed` when it comes from a key, a press of the mouse, a turn of the wheel or a paste, and a `report` when it tells of a motion of the mouse, a release or the focus. A sequence number also names the engine that gave it, since a terminal gets a new engine when it is started again and after a fault.
@@ -708,6 +714,16 @@ The room for a terminal is its columns, its rows, and the width and the height o
 
 - **WHEN** a terminal is started, and its program connects with `report` and sends a `session` with the secret of that terminal
 - **THEN** hanji has sent one `start report` for the start and the terminal is `running`, and the `session` gets `accepted`
+
+#### Scenario: A program reports a prompt and tells the texts of its tab
+
+- **WHEN** the program of an agent terminal connects with `report` and sends a `session` with a prompt and a folder, and then a `tell` with an asked text and a place text, each with the secret of that terminal
+- **THEN** each gets `accepted`, and the tab has the two told texts
+
+#### Scenario: A telling names one text or none
+
+- **WHEN** the program of an agent terminal connects with `report` and sends a `tell` with an asked text alone, one with a place text alone and one with neither, each with the secret of that terminal
+- **THEN** each gets `accepted` with its number, the first changes the asked text alone, the second the place text alone, and the third no text
 
 #### Scenario: hanji reports why a program does not run
 
@@ -746,12 +762,18 @@ The room for a terminal is its columns, its rows, and the width and the height o
 
 ### Requirement: A connection takes the messages of its purpose alone
 
-After `report` a connection takes `session` and `start report` alone, and after `attach` neither. After `take-over` it takes no message: its first message is the request for the handover, and the holder ends the connection with a `closing` that names `handed-over`, or why the old version goes on. A message of another purpose is a faulty one: nothing of it is carried out, and its connection is closed with `message-malformed`.
+After `report` a connection takes `session`, `tell` and `start report` alone, and after `attach` none of the three. After `take-over` it takes no message: its first message is the request for the handover, and the holder ends the connection with a `closing` that names `handed-over`, or why the old version goes on. A message of another purpose is a faulty one: nothing of it is carried out, and its connection is closed with `message-malformed`.
 
 #### Scenario: A message of the other purpose is sent
 
-- **WHEN** a viewer that attached sends a `session` with the secret of an agent terminal, another one a `start report` with the secret of a start, and a process that connected to report sends an `input`
-- **THEN** no session and no start changes, no byte of the input reaches a program, and each of the three gets `closing` with `message-malformed`
+- **WHEN** a viewer that attached sends a `session` with the secret of an agent terminal, another one a `tell` with that secret, a third one a `start report` with the secret of a start, and a process that connected to report sends an `input`
+- **THEN** no session, no text of a tab and no start changes, no byte of the input reaches a program, and each of the four gets `closing` with `message-malformed`
+
+#### Scenario: A handover is refused
+
+- **GIVEN** a process that connected with `take-over` and whose state the new version cannot read
+- **WHEN** the handover ends
+- **THEN** the process gets `closing` with `state-not-read`, and the old version goes on
 
 #### Scenario: A message comes after the request for a handover
 
@@ -766,7 +788,7 @@ The holder sends these messages:
 | Message | Carries |
 | --- | --- |
 | first answer | The version that was agreed, the version of the holder and the number of this holder |
-| tabs | The whole list of the tabs in their order, and for each its number, its name, its folder, its agent terminal, its drawer shell or none, whether its drawer is open, and whether the last report of its agent was seen, as the spec `tabs` says |
+| tabs | The whole list of the tabs in their order, and for each its number, its name, its place text, its folder, its agent terminal, its drawer shell or none, whether its drawer is open, and whether the last report of its agent was seen, as the spec `tabs` says |
 | terminal | A terminal, its state, its size once a program was started in it, its title, and every status record that its engine holds, in the order in which they were reported last |
 | bell | A terminal |
 | clipboard | A terminal that the viewer shows, and the text that its program asked to copy |
@@ -786,6 +808,12 @@ The state of a terminal is `not-started`, `starting`, `running`, or `ended` with
 - **WHEN** its program prints a line, sets a title, reports a status and rings
 - **THEN** the viewer gets `screen`, `terminal` and `bell` for that terminal, each with what the table names
 - **AND** the `screen` names 0 as the number of its first row and as that of the oldest row that is kept
+
+#### Scenario: The texts of a tab change
+
+- **GIVEN** a viewer that does not show the terminal of a tab that a person named `로그인`
+- **WHEN** a program tells the asked text `로그인 고치기` and the place text `fix-login` of that tab
+- **THEN** the viewer gets `tabs`, in which the tab has the name `로그인` and the place text `fix-login`, and nothing of the message holds `로그인 고치기`
 
 #### Scenario: A program goes to the alternate screen
 
@@ -1644,13 +1672,33 @@ A shell and a command start from the environment that the system gave to the hol
 | `HOME`, `USER`, `LOGNAME`, `SHELL` | From the user database |
 | `PWD` | The folder of the terminal |
 | `LC_CTYPE` | `UTF-8`, when none of `LC_ALL`, `LC_CTYPE` and `LANG` is there |
-| `HANJI_AGENT_SECRET` | In an agent terminal alone, the secret with which its program reports a session, drawn anew at each start |
+| `HANJI_AGENT_SECRET` | In an agent terminal alone, the secret with which its program reports a session and tells the texts of its tab, drawn anew at each start |
+| `HANJI_HOLDER` | In an agent terminal alone, the absolute path of the program `hanji-holder` of the holder, which a program runs with `tell` |
+
+A value of `HANJI_AGENT_SECRET` or of `HANJI_HOLDER` in the environment that the system gave to the holder reaches no program.
 
 #### Scenario: A program prints its environment
 
 - **GIVEN** a user whose shell has no startup files, and a holder that was given `XPC_SERVICE_NAME`, `XPC_FLAGS` and `OSC7577_TOKEN`
 - **WHEN** the environment is printed in an agent terminal and in a drawer
-- **THEN** each variable of the table has its value, none of those three is in either, and `HANJI_AGENT_SECRET` is in the first alone
+- **THEN** each variable of the table has its value, none of those three is in either, and `HANJI_AGENT_SECRET` and `HANJI_HOLDER` are in the first alone
+
+#### Scenario: A program calls the holder by its variable
+
+- **WHEN** a program in an agent terminal runs the program that `HANJI_HOLDER` names with `tell` and the input `{"place": "fix-login"}`
+- **THEN** the command ends with 0, and the place text of the tab is `fix-login`
+
+#### Scenario: A new version took over since the program started
+
+- **GIVEN** a program in an agent terminal that was started before a new version took over
+- **WHEN** it runs the program that its `HANJI_HOLDER` names with `tell` and the input `{"place": "fix-login"}`
+- **THEN** the command ends with 0, and the place text of the tab is `fix-login`
+
+#### Scenario: The holder was started from an agent terminal of another one
+
+- **GIVEN** a holder in whose environment `HANJI_AGENT_SECRET` and `HANJI_HOLDER` have the values of another holder
+- **WHEN** the environment is printed in an agent terminal and in a drawer
+- **THEN** the first has the secret of its own start and the path of its own holder, and the second has neither variable
 
 #### Scenario: An agent is started again
 
@@ -2598,7 +2646,7 @@ The holder answers a request that changed what the spec `tabs` records after the
 
 ### Requirement: A change without a request is on disk within a second
 
-A recorded change without a request, such as a title or a reported session, is on disk 1 second later at most.
+A recorded change that no viewer asked for, such as a title, a reported session, a prompt or a told text, is on disk 1 second later at most.
 
 #### Scenario: The holder is killed after a title
 
@@ -2609,6 +2657,16 @@ A recorded change without a request, such as a title or a reported session, is o
 
 - **WHEN** an agent reports the session `s1`, and the holder is ended with SIGKILL 1 second later
 - **THEN** the next holder has the tab with the session `s1`
+
+#### Scenario: The holder is killed after a prompt
+
+- **WHEN** an agent whose tab has no texts reports the prompt `로그인을 고쳐 줘` in the folder `/work/fix-login`, and the holder is ended with SIGKILL 1 second later
+- **THEN** the next holder has the tab with the texts `로그인을 고쳐 줘` and `fix-login`
+
+#### Scenario: The holder is killed after a telling
+
+- **WHEN** a program tells the texts `로그인 고치기` and `fix-login` of its tab, and the holder is ended with SIGKILL 1 second later
+- **THEN** the next holder has the tab with these two texts
 
 ### Requirement: A write that is broken off changes no record
 
@@ -2723,7 +2781,7 @@ After a restart of the computer, a logout or a failure of the holder, the next h
 
 ### Requirement: What a terminal showed is not kept on disk
 
-The holder leaves no screen, no history and no input in a file, also not after a handover that failed at any point.
+The holder leaves no screen, no history and no input in a file, also not after a handover that failed at any point. What an agent reports of a prompt is no input of a terminal: the holder saves what the spec `tabs` keeps of it as a text of the tab, and nothing more of it.
 
 #### Scenario: A secret was on the screen
 
@@ -2736,3 +2794,143 @@ The holder leaves no screen, no history and no input in a file, also not after a
 - **GIVEN** the same terminal
 - **WHEN** a handover fails since the disk is full, one runs out of time, one ends since the new version cannot be started, and the holder is killed while it writes the state of a further one
 - **THEN** after each of them no file in those folders holds that word
+
+#### Scenario: A command and the folder of a prompt hold a word
+
+- **WHEN** an agent reports the prompt `/login s3cr3t-7f` with the folder `/work/s3cr3t-7f/shop`
+- **THEN** no file in those folders holds that word 2 seconds later
+
+#### Scenario: A prompt goes on after what is kept of it
+
+- **WHEN** an agent reports a prompt whose first line has 100 letters and then the word `s3cr3t-7f`, and whose second line holds that word, and then a further prompt of the same session that holds it
+- **THEN** no file in those folders holds that word 2 seconds later
+
+### Requirement: `hanji-holder tell` tells the texts of a tab
+
+`hanji-holder tell` reads one JSON object from its standard input and tells the holder of the computer the texts that it holds: `asked`, the asked text, and `place`, the place text of the spec `tabs`. A name that the object lacks is not told, and every other name of it is ignored. The secret is the value of `HANJI_AGENT_SECRET` in the environment of the command. The command ends with 0 when the holder accepted the telling. It ends with 1 and one sentence in the standard error output, and tells nothing, when the variable is not set, when the input is no JSON object, and when one of the two is no string, and it ends in the same way when the holder refused the telling or cannot be reached.
+
+#### Scenario: No holder runs when a hook tells
+
+- **GIVEN** a program that has the secret of an agent terminal, and no holder that runs
+- **WHEN** it runs `hanji-holder tell` with the input `{"asked": "로그인 고치기"}`
+- **THEN** the command ends with 1 and one sentence in the standard error output
+
+#### Scenario: A hook tells both texts
+
+- **GIVEN** a program in an agent terminal
+- **WHEN** it runs `hanji-holder tell` with the input `{"asked": "로그인 고치기", "place": "fix-login"}`
+- **THEN** the command ends with 0, and the tab of that terminal has the two texts
+
+#### Scenario: The input names one text
+
+- **GIVEN** a tab with the told texts `로그인 고치기` and `fix-login`
+- **WHEN** a program in its agent terminal runs the command with the input `{"place": "shop", "note": "a"}`
+- **THEN** the command ends with 0, and the texts are `로그인 고치기` and `shop`
+
+#### Scenario: The input names no text
+
+- **GIVEN** a tab with the told texts `로그인 고치기` and `fix-login`
+- **WHEN** a program in its agent terminal runs the command with the input `{}`
+- **THEN** the command ends with 0, and the texts are as before
+
+#### Scenario: The command runs outside an agent terminal
+
+- **WHEN** the command runs in a drawer, in whose environment `HANJI_AGENT_SECRET` is not set
+- **THEN** it says in the standard error output that the variable is not set and ends with 1, and the texts of no tab change
+
+#### Scenario: The input is something else
+
+- **GIVEN** a tab with the told texts `로그인 고치기` and `fix-login`
+- **WHEN** a program in its agent terminal runs the command with, one at a time, no input, the input `로그인`, the input `["a"]`, the input `{"asked": 3}` and the input `{"asked": "a", "place": ["b"]}`
+- **THEN** the command writes a sentence to the standard error output and ends with 1 each time, and both texts are as before
+
+#### Scenario: The holder refuses the telling
+
+- **WHEN** the command runs with a value of `HANJI_AGENT_SECRET` that belongs to no agent terminal
+- **THEN** it writes a sentence to the standard error output and ends with 1
+
+### Requirement: `hanji-holder report` reports a prompt with its session
+
+`hanji-holder report` reads one JSON object from its standard input, as a hook of Claude Code gets it, and reports its `session_id` with the secret of `HANJI_AGENT_SECRET`. When the object holds `prompt`, the report holds the prompt and, when the object holds `cwd` too, that folder. Without `prompt` it holds the session alone.
+
+#### Scenario: The input of a hook for a prompt
+
+- **GIVEN** a tab without a given name
+- **WHEN** a program in its agent terminal runs the command with the input `{"session_id": "s1", "cwd": "/work/fix-login", "hook_event_name": "UserPromptSubmit", "prompt": "로그인을 고쳐 줘"}`
+- **THEN** the session of the tab is `s1`, its name `로그인을 고쳐 줘` and its place text `fix-login`
+
+#### Scenario: The input of a hook for the start of a session
+
+- **GIVEN** a tab with the texts `로그인을 고쳐 줘` and `fix-login` of a prompt
+- **WHEN** a program in its agent terminal runs the command with the input `{"session_id": "s2", "cwd": "/work/shop", "hook_event_name": "SessionStart"}`
+- **THEN** the session of the tab is `s2`, and its texts are as before
+
+#### Scenario: A prompt without a folder
+
+- **GIVEN** a tab with the place text `fix-login` of a prompt
+- **WHEN** a program in its agent terminal runs the command with the input `{"session_id": "s2", "prompt": "결제를 고쳐 줘"}`
+- **THEN** the asked text is `결제를 고쳐 줘`, and the place text is `fix-login`
+
+### Requirement: A text of any length can be told
+
+`hanji-holder tell` and `hanji-holder report` send of a prompt, of a told text and of a folder no more than what the spec `tabs` keeps of it needs, so that a long one never passes the limit of a message.
+
+#### Scenario: A prompt is longer than a message
+
+- **WHEN** a program in an agent terminal reports the session `s1` with a prompt of 2 MiB that begins with 200 letters `a`
+- **THEN** the report is accepted, the session of the tab is `s1`, and its asked text is 80 letters `a`
+
+#### Scenario: A told text is longer than a message
+
+- **WHEN** a program in an agent terminal tells an asked text of 2 MiB of the letter `a` and a place text of 2 MiB of the letter `b`
+- **THEN** the command ends with 0, and the texts are 80 letters `a` and 80 letters `b`
+
+#### Scenario: A folder is longer than a message
+
+- **WHEN** a program in an agent terminal reports the session `s1` with the prompt `로그인을 고쳐 줘` and a folder of 2 MiB whose last part is 200 letters `c`
+- **THEN** the report is accepted, and the place text of the tab is 80 letters `c`
+
+### Requirement: A report says nothing to the agent that made it
+
+`hanji-holder report` and `hanji-holder tell` write nothing to their standard output, and end with 0 or 1 and with no other status, whatever they read and whatever the holder answers. Each ends within 10 seconds, also when the holder takes its connection and does not answer. An agent that runs them as a hook therefore gets no text from them and is not held back from its prompt for longer than that.
+
+#### Scenario: The holder takes the connection and does not answer
+
+- **GIVEN** a process in the place of the holder that takes each connection and sends nothing
+- **WHEN** each of the two commands runs with the secret of an agent terminal and an input that a holder would accept
+- **THEN** each ends with 1 within 10 seconds, and its standard output is empty
+
+#### Scenario: A report and a telling are accepted
+
+- **WHEN** each of the two commands runs in an agent terminal with an input that the holder accepts
+- **THEN** its standard output is empty, and it ends with 0
+
+#### Scenario: A report and a telling fail
+
+- **WHEN** each of the two commands runs with an input that is no JSON, without `HANJI_AGENT_SECRET`, with a secret that no agent terminal has, and while no holder runs
+- **THEN** its standard output is empty each time, and it ends with 1
+
+### Requirement: A telling that the rules refuse gets one name
+
+A `tell` that the spec `tabs` refuses gets `tell-refused`, with the number of its request.
+
+#### Scenario: A wrong secret
+
+- **WHEN** a process that connected with `report` sends a `tell` with a secret that no agent terminal has
+- **THEN** it gets `tell-refused` with the number of its request, and no tab changes
+
+### Requirement: The tabs of a version without asked texts are read
+
+A holder takes over from a version that kept no asked text and no place text, and reads the records that such a version left. The tabs that it gets in either way have empty texts and everything else that the version before held of them.
+
+#### Scenario: A handover from such a version
+
+- **GIVEN** a holder of a version that kept no asked text, with a tab named `Fix the login` after the title of its agent, whose program runs
+- **WHEN** this version takes over
+- **THEN** the program runs on, and the tab has the name `Fix the login`, its session and no asked text and no place text
+
+#### Scenario: Records of such a version
+
+- **GIVEN** records that a version left that kept no asked text, with a tab that a person named `로그인`
+- **WHEN** this version starts, and a viewer attaches
+- **THEN** the viewer gets the tab with its name, its folder and an empty place text, and no `set-aside`

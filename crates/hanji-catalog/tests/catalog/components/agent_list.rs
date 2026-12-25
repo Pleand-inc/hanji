@@ -58,12 +58,15 @@ fn a_list_with_two_tabs_has_two_rows_above_its_button() {
     assert_eq!(
         areas_of(&list.rows),
         [
-            area((8.0, 8.0), (224.0, 30.0)),
-            area((8.0, 40.0), (224.0, 30.0)),
+            area((8.0, 8.0), (224.0, 46.0)),
+            area((8.0, 56.0), (224.0, 46.0)),
         ]
     );
     let labels = list.rows.iter().map(|row| row.node.label.as_deref());
-    assert_eq!(labels.collect::<Vec<_>>(), [Some("로그인"), Some("결제")]);
+    assert_eq!(
+        labels.collect::<Vec<_>>(),
+        [Some("로그인, fix-login"), Some("결제, fix-login")]
+    );
     assert_eq!(list.button.area, area((8.0, 768.0), (44.0, 24.0)));
     assert_eq!(list.button.node.on_click, Some(order("new-tab", None)));
     let lowest = drawn_in(&list.plan).pop().unwrap();
@@ -83,7 +86,7 @@ fn a_list_with_more_rows_than_fit_cuts_them_above_its_button() {
         seen.unwrap_or_default()
     });
     let heights: Vec<f32> = heights.collect();
-    let wanted = [vec![30.0; 8], vec![16.0], vec![0.0; 55], vec![24.0]].concat();
+    let wanted = [vec![46.0; 5], vec![32.0], vec![0.0; 58], vec![24.0]].concat();
     assert_eq!(heights, wanted);
 }
 

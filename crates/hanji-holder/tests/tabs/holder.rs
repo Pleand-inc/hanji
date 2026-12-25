@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use hanji_holder::programs::{self, Happened, Wanted};
@@ -8,7 +9,7 @@ use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{RequestNumber, Room, Size, TabNumber, TerminalNumber};
 use hanji_protocol::tabs::{ChangeTabs, Command, Opening, Tab, TabChange};
 use hanji_protocol::terminal::{BlockedBy, Status, StatusRecord};
-use hanji_protocol::viewer::{Looking, Secret, Session, Start};
+use hanji_protocol::viewer::{Looking, Prompt, Secret, Session, Start, Tell};
 
 pub const VIEWER: ConnectionNumber = ConnectionNumber(1);
 pub const OTHER_VIEWER: ConnectionNumber = ConnectionNumber(2);
@@ -26,6 +27,10 @@ pub const ROOM: Room = Room {
     width_of_a_cell: 8,
     height_of_a_cell: 16,
 };
+
+pub const HOME: &str = "/Users/person";
+pub const PROGRAM: &str = "claude";
+pub const FAMILY_OF_25_BYTES: &str = "👨\u{200D}👩\u{200D}👧\u{200D}👦";
 
 pub struct Holder {
     pub tabs: Tabs,
@@ -48,6 +53,20 @@ pub fn opening_with(start: &str) -> Opening {
         resume: None,
         room: ROOM,
         only_when_there_is_none: false,
+    }
+}
+
+pub fn prompt(text: &str) -> Prompt {
+    Prompt {
+        text: text.to_owned(),
+        folder: None,
+    }
+}
+
+pub fn prompt_in(folder: &str, text: &str) -> Prompt {
+    Prompt {
+        folder: Some(folder.to_owned()),
+        ..prompt(text)
     }
 }
 
@@ -263,16 +282,68 @@ impl Holder {
         self.tabs.records_are((terminal, records), self.now)
     }
 
-    pub fn is_told_the_session(&mut self, secret: &str, session: &str) -> Reaction {
+    pub fn is_told_the_prompt(
+        &mut self,
+        (secret, session): (&str, &str),
+        prompt: Option<Prompt>,
+    ) -> Reaction {
         let message = Session {
             request: self.next_request(),
             secret: Secret::new(secret.to_owned()),
             session: session.to_owned(),
+            prompt,
         };
-        self.tabs.session_is(Sent {
+        let sent = Sent {
+            by: REPORTER,
+            message,
+        };
+        self.tabs.session_is(sent, Path::new(HOME))
+    }
+
+    pub fn is_told_the_session(&mut self, secret: &str, session: &str) -> Reaction {
+        self.is_told_the_prompt((secret, session), None)
+    }
+
+    pub fn agent_reports_the_prompt(
+        &mut self,
+        terminal: TerminalNumber,
+        (session, prompt): (&str, Prompt),
+    ) -> Reaction {
+        let reaction = self.is_told_the_prompt((&secret_of(terminal), session), Some(prompt));
+        assert_eq!(outcome_in(&reaction), Outcome::Accepted);
+        reaction
+    }
+
+    pub fn is_told_the_texts(
+        &mut self,
+        secret: &str,
+        texts: (Option<&str>, Option<&str>),
+    ) -> Reaction {
+        let message = Tell {
+            request: self.next_request(),
+            secret: Secret::new(secret.to_owned()),
+            asked: texts.0.map(str::to_owned),
+            place: texts.1.map(str::to_owned),
+        };
+        self.tabs.texts_are_told(Sent {
             by: REPORTER,
             message,
         })
+    }
+
+    pub fn program_tells(
+        &mut self,
+        terminal: TerminalNumber,
+        texts: (Option<&str>, Option<&str>),
+    ) -> Reaction {
+        let reaction = self.is_told_the_texts(&secret_of(terminal), texts);
+        assert_eq!(outcome_in(&reaction), Outcome::Accepted);
+        reaction
+    }
+
+    pub fn name_and_place_of(&self, number: TabNumber) -> [String; 2] {
+        let tab = self.tab(number);
+        [tab.name, tab.place]
     }
 
     pub fn agent_reports_the_session(&mut self, terminal: TerminalNumber, session: &str) {

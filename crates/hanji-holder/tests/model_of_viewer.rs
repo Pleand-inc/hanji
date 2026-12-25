@@ -260,6 +260,7 @@ fn new_folder() -> PathBuf {
 fn holder_in(folder: &Path) -> Holder {
     let settings = Settings {
         user: getuid().as_raw(),
+        home: folder.to_owned(),
         folder: folder.join("held"),
         log: folder.join("holder.log"),
         helper: "/usr/bin/true".into(),

@@ -151,6 +151,7 @@ impl<E: Engine> Holder<E> {
             clock: settings.clock,
             number: ears.number,
             spoken: settings.spoken,
+            home: settings.home,
             limits: settings.limits,
             lock,
             door_for_viewers: ears.door_for_viewers,

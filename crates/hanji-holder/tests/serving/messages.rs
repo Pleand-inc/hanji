@@ -8,7 +8,7 @@ use hanji_protocol::frame::MOST_BYTES_OF_A_MESSAGE;
 use hanji_protocol::numbers::{RequestNumber, TerminalNumber};
 use hanji_protocol::tabs::{ChangeTabs, Command, MOST_ARGUMENTS_OF_A_COMMAND, Opening, TabChange};
 use hanji_protocol::viewer::{
-    Colours, FromViewer, Input, InputSource, Rgb, Secret, Session, StartReport, StartResult,
+    Colours, FromViewer, Input, InputSource, Rgb, Secret, Session, StartReport, StartResult, Tell,
 };
 
 use crate::memory_of_a_process::{grew_by_less_than_a_gibibyte, kilobytes_of};
@@ -139,6 +139,13 @@ fn a_message_of_another_purpose_changes_nothing_and_closes_its_connection() {
         request: RequestNumber(1),
         secret: secret.clone(),
         session: "s1".to_owned(),
+        prompt: None,
+    });
+    let telling = FromViewer::Tell(Tell {
+        request: RequestNumber(1),
+        secret: secret.clone(),
+        asked: Some("로그인 고치기".to_owned()),
+        place: Some("fix-login".to_owned()),
     });
     let report = FromViewer::StartReport(StartReport {
         request: RequestNumber(1),
@@ -146,7 +153,7 @@ fn a_message_of_another_purpose_changes_nothing_and_closes_its_connection() {
         result: StartResult::Runs,
     });
     let records = world.file("held/records.json");
-    for message in [session, report] {
+    for message in [session, telling, report] {
         let mut other = world.viewer();
         other.send(&message);
         assert_eq!(other.until_it_is_closed(), Some(Reason::MessageMalformed));
@@ -161,6 +168,8 @@ fn a_message_of_another_purpose_changes_nothing_and_closes_its_connection() {
     viewer.types(tab.agent, "typed");
     viewer.until_it_shows(tab.agent, "typed");
     assert!(!viewer.picture(tab.agent).text().contains("not for"));
+    viewer.ping();
+    assert_eq!(viewer.tabs, [tab]);
     assert_eq!(world.file("held/records.json"), records);
 }
 

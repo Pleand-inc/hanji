@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::configuration::examples::KindOfExample;
+use hanji_app::configuration::layout::Scrolls;
 use hanji_app::configuration::tree::PlaceName;
 use hanji_app::pipe::told::Appearance;
 
@@ -8,36 +9,46 @@ use crate::components::document::{Document, SHOWN, TURNING, printed};
 use crate::components::drawn::{assert_near, drawn_in, plan_in};
 use crate::world::{default_configuration, shipped};
 
-const STATES_OF_A_ROW: [&str; 13] = [
+const STATES_OF_A_ROW: [&str; 11] = [
     "상태 없음",
     "작업 중",
     "쉬는 중",
-    "허락 필요",
-    "답변 필요",
-    "로그인 필요",
-    "확인 필요",
+    "기다림",
     "오류",
     "완료",
     "꺼짐",
     "끝남",
     "보이는 탭",
+    "일하는 곳 없음",
     "긴 이름",
 ];
-const STATES_OF_A_MARK: [&str; 6] = ["없음", "기다림", "오류", "완료", "쉬는 중", "작업 중"];
-const SEVERAL_TABS: [&str; 14] = [
+const STATES_OF_A_MARK: [&str; 8] = [
+    "없음",
+    "기다림",
+    "오류",
+    "완료",
+    "쉬는 중",
+    "작업 중",
+    "꺼짐",
+    "끝남",
+];
+const SEVERAL_TABS: [&str; 17] = [
     TURNING,
     "로그인",
+    "fix-login",
     SHOWN,
     "◆",
     "결제",
-    "허락 필요",
+    "payment",
     "✓",
     "정산",
-    "완료",
+    "settle",
     "○",
     "배포",
+    "deploy",
+    "■",
     "문서",
-    "끝남",
+    "write-docs",
     "새 탭",
 ];
 
@@ -57,7 +68,7 @@ fn named(entry: &str, states: &[&str], size: (f32, f32)) -> Vec<ListedExample> {
 
 fn wanted_examples() -> Vec<ListedExample> {
     [
-        named("목록의 줄", &STATES_OF_A_ROW, (224.0, 30.0)),
+        named("목록의 줄", &STATES_OF_A_ROW, (224.0, 46.0)),
         named("상태의 표시", &STATES_OF_A_MARK, (30.0, 30.0)),
         named("단추", &["새 탭"], (60.0, 40.0)),
         named("에이전트 목록", &["탭 여럿", "탭 없음"], (240.0, 480.0)),
@@ -92,24 +103,56 @@ fn each_example_is_declared_with_the_form_and_the_size_of_its_entry() {
     assert_eq!(declared, wanted_examples());
 }
 
+fn rows_and_texts_under_their_names(name: &str) -> (usize, Vec<String>) {
+    let drawn = drawn_in(&plan_in(&shipped(), name, Appearance::Light));
+    let rows = drawn.iter();
+    let rows = rows.filter(|drawn| drawn.node.on_double_click.is_some());
+    let names_with_the_next = drawn
+        .windows(2)
+        .filter(|both| both[0].node.name_of().is_some());
+    let under_the_names = names_with_the_next.map(|both| {
+        assert!(both[1].area.y >= both[0].area.y + both[0].area.height);
+        both[1].text().text
+    });
+    let texts = under_the_names.filter(|text| !text.is_empty()).collect();
+    (rows.count(), texts)
+}
+
 #[test]
-fn each_state_of_a_row_shows_its_mark_and_its_words_on_the_panel() {
-    for (state, mark, words) in [
-        ("상태 없음", None, None),
-        ("작업 중", Some(TURNING), None),
-        ("쉬는 중", Some("○"), None),
-        ("허락 필요", Some("◆"), Some("허락 필요")),
-        ("답변 필요", Some("◆"), Some("답변 필요")),
-        ("로그인 필요", Some("◆"), Some("로그인 필요")),
-        ("확인 필요", Some("◆"), Some("확인 필요")),
-        ("오류", Some("✕"), Some("오류")),
-        ("완료", Some("✓"), Some("완료")),
-        ("꺼짐", None, Some("꺼짐")),
-        ("끝남", None, Some("끝남")),
+fn each_row_of_the_other_examples_has_a_place_text_under_its_name() {
+    for (name, wanted) in [
+        ("목록의 줄/보이는 탭", 1),
+        ("에이전트 목록/탭 여럿", 5),
+        ("에이전트 목록/넘치는 목록", 64),
+        ("창/좁은 창", 5),
+    ] {
+        let (count_of_rows, place_texts) = rows_and_texts_under_their_names(name);
+
+        assert_eq!(
+            (count_of_rows, place_texts.len()),
+            (wanted, wanted),
+            "{name}"
+        );
+        let told = Document::of(name).tells();
+        assert!(told.contains(&place_texts[0]), "{name}: {told:?}");
+    }
+}
+
+#[test]
+fn each_state_of_a_row_shows_its_mark_its_name_and_its_place_text_on_the_panel() {
+    for (state, mark) in [
+        ("상태 없음", None),
+        ("작업 중", Some(TURNING)),
+        ("쉬는 중", Some("○")),
+        ("기다림", Some("◆")),
+        ("오류", Some("✕")),
+        ("완료", Some("✓")),
+        ("꺼짐", Some("□")),
+        ("끝남", Some("■")),
     ] {
         let document = Document::of(&format!("목록의 줄/{state}"));
 
-        let wanted: Vec<&str> = [mark, Some("로그인"), words]
+        let wanted: Vec<&str> = [mark, Some("로그인"), Some("fix-login")]
             .into_iter()
             .flatten()
             .collect();
@@ -119,26 +162,43 @@ fn each_state_of_a_row_shows_its_mark_and_its_words_on_the_panel() {
 }
 
 #[test]
-fn the_row_of_the_shown_tab_shows_a_bold_name_alone() {
+fn the_row_of_the_shown_tab_shows_a_bold_name_and_no_mark() {
     let document = Document::of("목록의 줄/보이는 탭");
 
-    assert_eq!(document.tells(), [SHOWN, "로그인"]);
+    assert_eq!(document.tells(), [SHOWN, "로그인", "fix-login"]);
     let mut elements = document.elements.iter();
     let name = elements.find(|element| element.text == "로그인").unwrap();
     assert_eq!(name.styled("font-weight"), "700");
 }
 
 #[test]
-fn the_row_with_a_long_name_ends_the_name_with_an_ellipsis() {
+fn the_row_with_long_texts_ends_each_of_them_with_an_ellipsis() {
     let document = Document::of("목록의 줄/긴 이름");
 
     let told = document.tells();
-    let [mark, name, words] = told.as_slice() else {
+    let [mark, name, place_text] = told.as_slice() else {
         panic!("{told:?}");
     };
-    assert_eq!([mark, words], ["◆", "허락 필요"]);
-    assert_eq!(name.chars().count(), 80);
-    assert!(document.ends_with_an_ellipsis(name));
+    assert_eq!(mark, "◆");
+    for text in [name, place_text] {
+        assert_eq!(text.chars().count(), 80);
+        assert!(document.ends_with_an_ellipsis(text), "{text}");
+    }
+}
+
+#[test]
+fn a_row_with_a_place_text_and_one_without_show_the_name_at_one_place() {
+    let [with_one, without_one] = ["상태 없음", "일하는 곳 없음"].map(|state| {
+        let name = format!("목록의 줄/{state}");
+        let drawn = drawn_in(&plan_in(&shipped(), &name, Appearance::Light));
+        let mut names = drawn.into_iter();
+        let name_of_the_tab = names.find(|drawn| drawn.node.name_of().is_some());
+        (Document::of(&name).tells(), name_of_the_tab.unwrap().area)
+    });
+
+    assert_eq!(with_one.0, ["로그인", "fix-login"]);
+    assert_eq!(without_one.0, ["로그인"]);
+    assert_eq!(with_one.1, without_one.1);
 }
 
 #[test]
@@ -150,6 +210,8 @@ fn each_example_of_a_mark_shows_its_sign() {
         Some("✓"),
         Some("○"),
         Some(TURNING),
+        Some("□"),
+        Some("■"),
     ];
     for (state, sign) in STATES_OF_A_MARK.into_iter().zip(signs) {
         let document = Document::of(&format!("상태의 표시/{state}"));
@@ -169,7 +231,7 @@ fn the_examples_of_the_list_show_the_rows_that_fit_above_the_button() {
     let rows = rows.iter().filter(|drawn| drawn.node.label.is_some());
     let rows = rows.filter(|drawn| drawn.node.on_click.is_some());
     assert_eq!(rows.count(), 64);
-    let those_that_fit = (1..=9).map(|place| format!("탭 {place}"));
+    let those_that_fit = (1..=6).flat_map(|place| [format!("탭 {place}"), "fix-login".to_owned()]);
     let wanted: Vec<String> = [SHOWN.to_owned()]
         .into_iter()
         .chain(those_that_fit)
@@ -191,11 +253,27 @@ fn the_examples_of_the_window_show_their_tabs_and_regions() {
     assert_eq!(Document::of("창/탭 없음").tells(), ["새 탭"]);
     assert_eq!(
         Document::of("창/서랍 열림").tells(),
-        [SHOWN, "로그인", "결제", "새 탭"]
+        [SHOWN, "로그인", "fix-login", "결제", "새 탭"]
     );
     let narrow = Document::of("창/좁은 창");
     assert_eq!(narrow.tells(), SEVERAL_TABS);
     assert!(narrow.has_the_size((480, 320)), "{}", narrow.whole);
+}
+
+#[test]
+fn the_narrow_window_shows_each_of_its_five_rows_whole() {
+    let plan = plan_in(&shipped(), "창/좁은 창", Appearance::Light);
+
+    let placed = plan.layout(&Scrolls::default()).placed.into_iter();
+    let rows = placed.filter(|placed| {
+        let node = plan.node(placed.node).unwrap();
+        node.on_double_click.is_some()
+    });
+    let are_whole: Vec<bool> = rows
+        .map(|row| row.seen.is_some_and(|seen| seen == row.area))
+        .collect();
+
+    assert_eq!(are_whole, [true; 5]);
 }
 
 #[test]

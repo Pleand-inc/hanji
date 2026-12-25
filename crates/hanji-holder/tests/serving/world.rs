@@ -13,8 +13,10 @@ use std::time::{Duration, Instant};
 
 use hanji_holder::programs::{OpenFiles, Person};
 use hanji_protocol::answer::Outcome;
+use hanji_protocol::numbers::RequestNumber;
 use hanji_protocol::purpose::Purpose;
-use hanji_protocol::viewer::{FromViewer, Secret, Session};
+use hanji_protocol::versions::SPOKEN;
+use hanji_protocol::viewer::{FromViewer, Prompt, Secret, Session, Tell};
 use rustix::process::{Pid, Signal, getuid, kill_process, test_kill_process};
 use serde::Deserialize;
 
@@ -130,8 +132,8 @@ impl World {
             user: getuid().as_raw(),
             caffeinate: base.join("caffeinate"),
             ps: "/bin/ps".into(),
-            lowest_version: 1,
-            highest_version: 1,
+            lowest_version: SPOKEN.lowest,
+            highest_version: SPOKEN.highest,
             terminals: 128,
             viewers: 16,
             connections_beside_the_viewers: 64,
@@ -295,17 +297,49 @@ impl World {
         Viewer::over(self.connection(), Purpose::Report)
     }
 
+    pub fn secret_in(&self, file: &str) -> String {
+        self.wait_for_the_file(file, "\n");
+        self.file(file).trim().to_owned()
+    }
+
+    fn agent_reports(&self, make: impl FnOnce(RequestNumber) -> FromViewer) {
+        assert_eq!(self.reporter().ask(make), Outcome::Accepted);
+    }
+
     pub fn agent_reports_the_session(&self, file_of_its_secret: &str, session: &str) {
-        self.wait_for_the_file(file_of_its_secret, "\n");
-        let secret = self.file(file_of_its_secret).trim().to_owned();
-        let outcome = self.reporter().ask(|request| {
+        let secret = Secret::new(self.secret_in(file_of_its_secret));
+        self.agent_reports(|request| {
             FromViewer::Session(Session {
                 request,
-                secret: Secret::new(secret),
+                secret,
                 session: session.to_owned(),
+                prompt: None,
             })
         });
-        assert_eq!(outcome, Outcome::Accepted);
+    }
+
+    pub fn agent_reports_the_prompt(&self, file_of_its_secret: &str, prompt: Prompt) {
+        let secret = Secret::new(self.secret_in(file_of_its_secret));
+        self.agent_reports(|request| {
+            FromViewer::Session(Session {
+                request,
+                secret,
+                session: "s1".to_owned(),
+                prompt: Some(prompt),
+            })
+        });
+    }
+
+    pub fn agent_tells(&self, file_of_its_secret: &str, texts: (Option<&str>, Option<&str>)) {
+        let secret = Secret::new(self.secret_in(file_of_its_secret));
+        self.agent_reports(|request| {
+            FromViewer::Tell(Tell {
+                request,
+                secret,
+                asked: texts.0.map(str::to_owned),
+                place: texts.1.map(str::to_owned),
+            })
+        });
     }
 
     pub fn channel(&self) -> UnixStream {

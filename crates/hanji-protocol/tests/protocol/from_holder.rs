@@ -110,6 +110,7 @@ fn the_tabs_come_in_their_order_with_what_each_has() {
         Tab {
             number: TAB,
             name: "a".to_owned(),
+            place: "shop".to_owned(),
             folder: "~".to_owned(),
             agent: TERMINAL,
             drawer: Some(TerminalNumber(4)),
@@ -119,6 +120,7 @@ fn the_tabs_come_in_their_order_with_what_each_has() {
         Tab {
             number: TabNumber(6),
             name: "b".to_owned(),
+            place: String::new(),
             folder: "/".to_owned(),
             agent: TerminalNumber(8),
             drawer: None,
@@ -129,7 +131,7 @@ fn the_tabs_come_in_their_order_with_what_each_has() {
     has_its_bytes_and_is_read_from_them(
         &tabs,
         34,
-        b"\x02\x05\x01a\x01~\x03\x01\x04\x01\x00\x06\x01b\x01/\x08\x00\x00\x01",
+        b"\x02\x05\x01a\x04shop\x01~\x03\x01\x04\x01\x00\x06\x01b\x00\x01/\x08\x00\x00\x01",
     );
 }
 
@@ -309,6 +311,7 @@ fn each_refusal_has_its_name_and_carries_what_belongs_to_it() {
         (Refusal::NameTooLong, b"\x0F", "name-too-long"),
         (Refusal::TooManyTabs, b"\x10", "too-many-tabs"),
         (Refusal::SessionRefused, b"\x11", "session-refused"),
+        (Refusal::TellRefused, b"\x12", "tell-refused"),
     ] {
         assert_eq!(refusal.to_string(), name);
         let answer = FromHolder::Answer(Answer {

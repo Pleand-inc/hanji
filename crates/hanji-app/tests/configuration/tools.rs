@@ -416,6 +416,20 @@ fn a_part_that_fails_on_a_message_or_on_what_was_seen_is_found() {
 }
 
 #[test]
+fn a_part_that_fails_on_a_place_text_is_found() {
+    for (fails, view) in [
+        ("(not (string=? place \"\"))", "with 64 tabs"),
+        ("(= (string-length place) 80)", "with 64 tabs"),
+        ("(string=? place \"\")", "with one tab"),
+    ] {
+        let condition = format!(
+            "(any (lambda (tab) (let ((place (get tab :place))) {fails})) (get view :tabs))"
+        );
+        is_found_with(&condition, view);
+    }
+}
+
+#[test]
 fn a_part_that_fails_with_one_kind_of_letter_is_found() {
     for fails in [
         "(string-contains name \"긴\")",

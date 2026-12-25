@@ -140,6 +140,24 @@ fn a_tab_is_told_with_its_number_its_name_and_its_folder() {
 }
 
 #[test]
+fn a_tab_is_told_with_its_place_text_or_with_an_empty_one() {
+    for place_text in ["fix-login", ""] {
+        let held = tab(1, "하나");
+        let told = ViewedTab {
+            tab: Tab {
+                place: place_text.to_owned(),
+                ..held.tab
+            },
+            ..held
+        };
+        assert_holds(
+            &first_tab(&view_of(vec![told])),
+            &[(":place", text(place_text))],
+        );
+    }
+}
+
+#[test]
 fn each_other_status_and_kind_has_its_word() {
     let blocked = |kind: BlockedBy| StatusRecord {
         kind: Some(kind),

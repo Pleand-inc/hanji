@@ -1,14 +1,16 @@
 #![cfg(test)]
 
+use hanji_app::configuration::layout::Scrolls;
 use hanji_app::configuration::shipped::Shipped;
 use hanji_app::pipe::shape::Size;
+use hanji_app::pipe::told::Appearance;
 use hanji_catalog::components::fault::ComponentFault;
 use hanji_catalog::components::targets::{
     Target, faults_in_the_names, faults_in_the_sizes, targets_in,
 };
 use hanji_catalog::examples::BuiltExamples;
 
-use crate::components::drawn::shipped_with_the_node;
+use crate::components::drawn::{assert_near, shipped_with_the_node};
 use crate::world::{shipped, shipped_with};
 
 const BUTTON: &str = "단추/새 탭";
@@ -36,7 +38,7 @@ fn has_the_size_of_its_component(target: &Target) -> bool {
     } else if target.example.starts_with("탭 줄/") {
         width > 24.0 && (height - 24.0).abs() < f32::EPSILON
     } else {
-        (width, height) == (224.0, 30.0)
+        (width, height) == (224.0, 46.0)
     }
 }
 
@@ -46,7 +48,7 @@ fn each_committed_target_has_the_size_of_its_component() {
 
     let targets = targets_in(&examples);
 
-    assert_eq!(targets.len(), 212);
+    assert_eq!(targets.len(), 208);
     for target in &targets {
         assert!(has_the_size_of_its_component(target), "{target:?}");
     }
@@ -74,12 +76,23 @@ fn a_target_that_is_too_low_or_too_narrow_is_named_with_its_command() {
 #[test]
 fn a_row_that_the_list_cuts_counts_by_its_whole_box() {
     let name = "에이전트 목록/넘치는 목록";
+    let shipped = shipped_with(("tokens.scm", ":spacing-rows 2"), ":spacing-rows 6");
+    let examples = examples(&shipped);
 
-    let targets = targets_in(&examples(&shipped())).into_iter();
+    let plan = &examples.named(name, Appearance::Light).unwrap().plan;
+    let placed = plan.layout(&Scrolls::default()).placed.into_iter();
+    let mut rows = placed.filter(|placed| {
+        let node = plan.node(placed.node).unwrap();
+        node.on_double_click.is_some()
+    });
+    let sixth = rows.nth(5).unwrap();
+    assert_near(sixth.seen.unwrap().height, 12.0);
 
+    let targets = targets_in(&examples).into_iter();
     let rows = targets.filter(|target| target.example == name && target.command == "select-tab");
-    let ninth = rows.into_iter().nth(8).unwrap();
-    assert_eq!((ninth.size.width, ninth.size.height), (224.0, 30.0));
+    let sixth = rows.into_iter().nth(5).unwrap();
+    assert_eq!((sixth.size.width, sixth.size.height), (224.0, 46.0));
+    assert_eq!(faults_in_the_sizes(&examples), []);
 }
 
 #[test]

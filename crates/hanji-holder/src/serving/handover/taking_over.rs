@@ -76,7 +76,7 @@ impl Inherited {
         };
         let state = StateToRead::of(next()?.into())
             .map_err(|unread| Failure::StateNotRead(unread.to_string()))?;
-        let shared = Shared::from_bytes(&state.shared)
+        let shared = Shared::of_the_form(state.form, &state.shared)
             .map_err(|cause| Failure::StateNotRead(cause.to_string()))?;
         Ok(Self {
             listener_for_viewers: next()?,
@@ -193,6 +193,7 @@ impl<E: Engine> Holder<E> {
             clock: settings.clock,
             number: HolderNumber(shared.number_of_the_holder),
             spoken: settings.spoken,
+            home: settings.home,
             limits: settings.limits,
             lock: inherited.lock.into(),
             door_for_viewers: door(

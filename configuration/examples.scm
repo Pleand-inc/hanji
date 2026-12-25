@@ -2,6 +2,7 @@
   (table
    :id (car places-of-most-tabs)
    :name "로그인"
+   :place "fix-login"
    :condition :running
    :status #f
    :kind #f
@@ -16,10 +17,14 @@
 (define (tab-with-condition condition)
   (put plain-tab :condition condition))
 
-(define tab-with-long-name
-  (put (tab-blocked-by :permission)
-       :name
-       "지난달의 결제 내역을 다시 맞추고 환불 요청을 하나씩 확인한 뒤 정산 보고서를 만들어 재무팀에게 보내고 답을 기다리는 일을 맡아서 하는 에이전트"))
+(define (tab-with-texts tab name place-text)
+  (put (put tab :name name) :place place-text))
+
+(define tab-with-long-texts
+  (tab-with-texts
+   (tab-blocked-by :permission)
+   "지난달의 결제 내역을 다시 맞추고 환불 요청을 하나씩 확인한 뒤 정산 보고서를 만들어 재무팀에게 보내고 답을 기다리는 일을 맡아서 하는 에이전트"
+   "reconcile-the-payments-of-last-month-and-send-the-settlement-report-to-finance-1"))
 
 (define (tab-at-place tab place)
   (put tab :id place))
@@ -31,10 +36,10 @@
   (tabs-in-their-places
    (list
     (tab-with-status :working)
-    (put (tab-blocked-by :permission) :name "결제")
-    (put (tab-with-status :done) :name "정산")
-    (put (tab-with-status :idle) :name "배포")
-    (put (tab-with-condition :ended) :name "문서"))))
+    (tab-with-texts (tab-blocked-by :permission) "결제" "payment")
+    (tab-with-texts (tab-with-status :done) "정산" "settle")
+    (tab-with-texts (tab-with-status :idle) "배포" "deploy")
+    (tab-with-texts (tab-with-condition :ended) "문서" "write-docs"))))
 
 (define three-tabs
   (tabs-in-their-places
@@ -64,93 +69,79 @@
 (define-example
  "목록의 줄/상태 없음"
  :width 224
- :height 30
+ :height 46
  (lambda (appearance)
    (row-of plain-tab #f (look-in appearance))))
 
 (define-example
  "목록의 줄/작업 중"
  :width 224
- :height 30
+ :height 46
  (lambda (appearance)
    (row-of (tab-with-status :working) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/쉬는 중"
  :width 224
- :height 30
+ :height 46
  (lambda (appearance)
    (row-of (tab-with-status :idle) #f (look-in appearance))))
 
 (define-example
- "목록의 줄/허락 필요"
+ "목록의 줄/기다림"
  :width 224
- :height 30
+ :height 46
  (lambda (appearance)
    (row-of (tab-blocked-by :permission) #f (look-in appearance))))
 
 (define-example
- "목록의 줄/답변 필요"
- :width 224
- :height 30
- (lambda (appearance)
-   (row-of (tab-blocked-by :question) #f (look-in appearance))))
-
-(define-example
- "목록의 줄/로그인 필요"
- :width 224
- :height 30
- (lambda (appearance)
-   (row-of (tab-blocked-by :auth) #f (look-in appearance))))
-
-(define-example
- "목록의 줄/확인 필요"
- :width 224
- :height 30
- (lambda (appearance)
-   (row-of (tab-with-status :blocked) #f (look-in appearance))))
-
-(define-example
  "목록의 줄/오류"
  :width 224
- :height 30
+ :height 46
  (lambda (appearance)
    (row-of (tab-with-status :error) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/완료"
  :width 224
- :height 30
+ :height 46
  (lambda (appearance)
    (row-of (tab-with-status :done) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/꺼짐"
  :width 224
- :height 30
+ :height 46
  (lambda (appearance)
    (row-of (tab-with-condition :off) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/끝남"
  :width 224
- :height 30
+ :height 46
  (lambda (appearance)
    (row-of (tab-with-condition :ended) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/보이는 탭"
  :width 224
- :height 30
+ :height 46
  (lambda (appearance)
    (row-of plain-tab #t (look-in appearance))))
 
 (define-example
+ "목록의 줄/일하는 곳 없음"
+ :width 224
+ :height 46
+ (lambda (appearance)
+   (row-of (put plain-tab :place "") #f (look-in appearance))))
+
+(define-example
  "목록의 줄/긴 이름"
  :width 224
- :height 30
+ :height 46
  (lambda (appearance)
-   (row-of tab-with-long-name #f (look-in appearance))))
+   (row-of tab-with-long-texts #f (look-in appearance))))
 
 (define-example
  "상태의 표시/없음"
@@ -199,6 +190,22 @@
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (centred-on-panel (mark-of :working "작업 중" look) look))))
+
+(define-example
+ "상태의 표시/꺼짐"
+ :width 30
+ :height 30
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (centred-on-panel (mark-of :off "꺼짐" look) look))))
+
+(define-example
+ "상태의 표시/끝남"
+ :width 30
+ :height 30
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (centred-on-panel (mark-of :ended "끝남" look) look))))
 
 (define-example
  "단추/새 탭"
@@ -254,7 +261,9 @@
 (define-window-example
  "창/서랍 열림"
  (table
-  :tabs (list (table :name "로그인" :drawer #t) (table :name "결제"))))
+  :tabs (list
+         (table :name "로그인" :place "fix-login" :drawer #t)
+         (table :name "결제"))))
 
 (define-window-example
  "창/좁은 창"

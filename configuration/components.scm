@@ -1,5 +1,11 @@
 (define marks
-  (table :blocked "◆" :error "✕" :done "✓" :idle "○"))
+  (table
+   :blocked "◆"
+   :error "✕"
+   :done "✓"
+   :idle "○"
+   :ended "■"
+   :off "□"))
 
 (define colors-of-states
   (table
@@ -7,11 +13,15 @@
    :error :color-text-error
    :done :color-text-done))
 
-(define texts-of-states
-  (table :error "오류" :done "완료" :off "꺼짐" :ended "끝남"))
-
-(define accessible-names-of-marks-alone
-  (table :working "작업 중" :idle "쉬는 중"))
+(define accessible-names-of-states
+  (table
+   :error "오류"
+   :done "완료"
+   :idle "쉬는 중"
+   :working "작업 중"
+   :ended "끝남"
+   :off "꺼짐"
+   :unreported ""))
 
 (define (look-in appearance)
   (if (eq? appearance :dark)
@@ -46,26 +56,26 @@
     ((:ended) (state-after-end tab))
     (else (state-while-running tab))))
 
-(define (text-of-blocked kind)
+(define (accessible-name-of-waiting kind)
   (case kind
     ((:permission) "허락 필요")
     ((:question) "답변 필요")
     ((:auth) "로그인 필요")
     (else "확인 필요")))
 
-(define (text-of-state state tab)
+(define (accessible-name-of-state state tab)
   (if (eq? state :blocked)
-      (text-of-blocked (get tab :kind))
-      (get texts-of-states state #f)))
+      (accessible-name-of-waiting (get tab :kind))
+      (get accessible-names-of-states state)))
 
-(define (accessible-name-of-state state text-shown)
-  (or text-shown
-      (get accessible-names-of-marks-alone state #f)))
+(define (is-not-empty text)
+  (not (string=? text "")))
 
-(define (accessible-name-of-row name name-of-state)
-  (if name-of-state
-      (string-append name ", " name-of-state)
-      name))
+(define (accessible-name-of-row tab name-of-state)
+  (string-join
+   (cons (get tab :name)
+         (filter is-not-empty (list (get tab :place) name-of-state)))
+   ", "))
 
 (define (color-of-state state look)
   (get look (get colors-of-states state :color-text-quiet)))
@@ -93,10 +103,8 @@
 
 (define (row-of tab shown look)
   (let* ((id (get tab :id))
-         (name (get tab :name))
          (state (state-of tab))
-         (text-shown (text-of-state state tab))
-         (name-of-state (accessible-name-of-state state text-shown)))
+         (name-of-state (accessible-name-of-state state tab)))
     (row
      :height (get sizes :size-row)
      :padding (get sizes :spacing-row)
@@ -105,22 +113,23 @@
      :align :center
      :background (background-of shown look)
      :hover-background (hover-background-of shown look)
-     :label (accessible-name-of-row name name-of-state)
+     :label (accessible-name-of-row tab name-of-state)
      :on-click (list 'select-tab id)
      :on-double-click (list 'rename-tab id)
-     (mark-of state (or name-of-state "") look)
-     (text
+     (mark-of state name-of-state look)
+     (column
       :grow 1
-      :size (get sizes :text-name)
-      :weight (name-weight shown)
-      :color (get look :color-text-primary)
-      :name-of id
-      name)
-     (text
-      :width (get sizes :size-state)
-      :size (get sizes :text-small)
-      :color (color-of-state state look)
-      (or text-shown "")))))
+      :gap (get sizes :spacing-lines)
+      (text
+       :size (get sizes :text-name)
+       :weight (name-weight shown)
+       :color (get look :color-text-primary)
+       :name-of id
+       (get tab :name))
+      (text
+       :size (get sizes :text-small)
+       :color (get look :color-text-quiet)
+       (get tab :place))))))
 
 (define (button-of words command look)
   (row

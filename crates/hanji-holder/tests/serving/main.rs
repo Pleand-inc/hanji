@@ -3,6 +3,7 @@ mod alone;
 mod awake;
 mod broken_handovers;
 mod changes;
+mod commands_of_an_agent;
 mod connections;
 #[path = "../programs/descriptors.rs"]
 mod descriptors;

@@ -14,6 +14,7 @@ const BACKGROUND_OF_THE_SHOWN: &str = "#dcdce2";
 const HOME_WITHOUT_A_CONFIGURATION: &str = "/no-such-home";
 const RULE_THAT_ENDS_A_TEXT: &str = ".text{overflow:hidden;white-space:pre;text-overflow:ellipsis;";
 const PART_OF_ITS_SIZE_THAT_A_SYLLABLE_IS_WIDER_THAN: f32 = 0.6;
+const PART_OF_ITS_SIZE_THAT_A_LATIN_LETTER_IS_WIDER_THAN: f32 = 0.25;
 
 pub struct Element {
     pub classes: Vec<String>,
@@ -118,13 +119,24 @@ impl Document {
     pub fn ends_with_an_ellipsis(&self, text: &str) -> bool {
         let mut elements = self.elements.iter();
         let element = elements.find(|element| element.text == text).unwrap();
-        let syllables = text.chars().filter(|letter| letter.is_alphabetic());
-        let syllables = u16::try_from(syllables.count()).unwrap();
-        let least_width = f32::from(syllables)
-            * element.points("font-size")
-            * PART_OF_ITS_SIZE_THAT_A_SYLLABLE_IS_WIDER_THAN;
+        let letters = text.chars().filter(|letter| letter.is_alphabetic());
+        let parts_of_their_size = letters.map(|letter| {
+            if letter.is_ascii() {
+                PART_OF_ITS_SIZE_THAT_A_LATIN_LETTER_IS_WIDER_THAN
+            } else {
+                PART_OF_ITS_SIZE_THAT_A_SYLLABLE_IS_WIDER_THAN
+            }
+        });
+        let least_width = parts_of_their_size.sum::<f32>() * element.points("font-size");
         element.is("text")
             && self.whole.contains(RULE_THAT_ENDS_A_TEXT)
             && least_width > element.points("width")
+    }
+
+    pub fn shows_whole(&self, text: &str) -> bool {
+        let mut elements = self.elements.iter();
+        let element = elements.find(|element| element.text == text).unwrap();
+        let letters = u16::try_from(text.chars().count()).unwrap();
+        f32::from(letters) * element.points("font-size") < element.points("width")
     }
 }

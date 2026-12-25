@@ -16,9 +16,9 @@ impl ClaudeCommands {
     #[must_use]
     pub fn reporting_through(command: &str) -> Self {
         let command = serde_json::to_string(command).unwrap_or_default();
-        let settings = format!(
-            r#"{{"hooks":{{"SessionStart":[{{"hooks":[{{"type":"command","command":{command}}}]}}]}}}}"#
-        );
+        let report = format!(r#"[{{"hooks":[{{"type":"command","command":{command}}}]}}]"#);
+        let settings =
+            format!(r#"{{"hooks":{{"SessionStart":{report},"UserPromptSubmit":{report}}}}}"#);
         let words = |words: &[&str]| words.iter().map(|word| (*word).to_owned()).collect();
         Self {
             start: words(&["claude", "--settings", &settings]),

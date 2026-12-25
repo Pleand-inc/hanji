@@ -11,7 +11,7 @@ use hanji_protocol::holder::FromHolder;
 use hanji_protocol::numbers::RequestNumber;
 use hanji_protocol::purpose::Purpose;
 use hanji_protocol::versions::{SPOKEN, Versions};
-use hanji_protocol::viewer::{FromViewer, Secret, Session, StartReport, StartResult};
+use hanji_protocol::viewer::{FromViewer, Secret, StartReport, StartResult};
 
 use crate::closed_ends::unless_the_other_end_has_closed;
 use crate::programs::{Outcome, Reason, Report};
@@ -92,13 +92,8 @@ pub fn tell_the_holder(report: &Report, spoken: Versions) -> io::Result<()> {
     tell_over(&report.socket, &messages_of(&start_report, spoken)?)
 }
 
-pub fn tell_the_session(socket: &Path, (secret, session): (Secret, String)) -> io::Result<()> {
-    let session = FromViewer::Session(Session {
-        request: REQUEST,
-        secret,
-        session,
-    });
-    tell_over(socket, &messages_of(&session, SPOKEN)?)
+pub fn tell_for_an_agent(socket: &Path, report: &FromViewer) -> io::Result<()> {
+    tell_over(socket, &messages_of(report, SPOKEN)?)
 }
 
 fn tell_over(socket: &Path, messages: &[u8]) -> io::Result<()> {

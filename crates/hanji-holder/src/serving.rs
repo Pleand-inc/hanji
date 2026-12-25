@@ -53,5 +53,6 @@ pub use handover::{Answer, TAKE_OVER, TRIAL, try_the_state};
 pub use holder::{Going, Holder};
 pub use limits::Limits;
 pub use reach::{Clocks, NoReach, Reach};
-pub use reporting::{tell_the_holder, tell_the_session};
+pub(crate) use reporting::tell_for_an_agent;
+pub use reporting::tell_the_holder;
 pub use settings::Settings;

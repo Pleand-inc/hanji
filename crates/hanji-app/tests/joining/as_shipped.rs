@@ -9,12 +9,13 @@ use hanji_protocol::answer::Refusal;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::screen::Modes;
 use hanji_protocol::tabs::{Tab, TabChange};
+use hanji_protocol::terminal::State;
 
-use crate::holder_of_a_test::HolderOfATest;
+use crate::holder_of_a_test::{HolderOfATest, terminal};
 use crate::names::field;
 use crate::pressed_keys::{ESCAPE, UP, command, letter, letter_key, named, with};
 use crate::typing::{NO_CHANGE, changes};
-use crate::world::{World, no_modes, tab, tabs, with_a_drawer};
+use crate::world::{LONGEST_WAIT_FOR_THE_ELEMENTS, World, no_modes, tab, tabs, with_a_drawer};
 
 const DOWN: u16 = 0x7D;
 const LEFT_BRACKET: u16 = 33;
@@ -235,6 +236,49 @@ fn a_row_without_a_report_shows_its_name_alone_whatever_the_agent_asks_on_its_sc
 }
 
 #[test]
+fn a_row_whose_report_was_taken_back_has_no_mark_and_no_name_of_a_status() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(1)));
+    world.report(10, World::record());
+    assert_eq!(texts_in_the_row(&world, "탭 1, 쉬는 중"), ["○", "탭 1"]);
+    world.holder.set_the_terminal(terminal(10, State::Running));
+    world.settle();
+    assert_eq!(texts_in_the_row(&world, "탭 1"), ["탭 1"]);
+}
+
+#[test]
+fn a_place_text_that_arrives_stands_in_the_row_and_in_the_label_told_to_the_window_program() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(2)));
+    let before = ["탭 1", "탭 2"].map(|label| area_of_the_row(&world, label));
+
+    let first = Tab {
+        place: "fix-login".to_owned(),
+        ..tab(1)
+    };
+    world.tell_the_tabs(vec![first, tab(2)]);
+    world.wait(LONGEST_WAIT_FOR_THE_ELEMENTS);
+
+    let label = "탭 1, fix-login";
+    assert_eq!(texts_in_the_row(&world, label), ["탭 1", "fix-login"]);
+    assert!(world.has_told_an_element(label));
+    let after = [label, "탭 2"].map(|label| area_of_the_row(&world, label));
+    assert_eq!(after, before);
+}
+
+#[test]
+fn the_texts_of_a_tab_are_shown_as_they_are_written() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(1)));
+    world.tell_the_tabs(vec![Tab {
+        name: "Fix the login".to_owned(),
+        place: "fix-login".to_owned(),
+        ..tab(1)
+    }]);
+    assert_eq!(
+        texts_in_the_row(&world, "Fix the login, fix-login"),
+        ["Fix the login", "fix-login"]
+    );
+}
+
+#[test]
 fn a_click_on_the_third_row_shows_its_tab_and_gives_it_the_keyboard() {
     let mut world = World::as_shipped(HolderOfATest::with(tabs(3)));
     assert_eq!(world.shown_tab(), Some(1));
@@ -269,7 +313,7 @@ fn the_rows_of_64_tabs_scroll_to_the_last_above_the_button_which_stays() {
     let button = area_of_the_button(&world);
     let over_the_rows = middle_of(rows(&world)[0].1);
 
-    world.turn_the_wheel(-100.0, (over_the_rows, &[]));
+    world.turn_the_wheel(-200.0, (over_the_rows, &[]));
 
     let (label, last) = *rows(&world).last().unwrap();
     assert_eq!(label, "탭 64");

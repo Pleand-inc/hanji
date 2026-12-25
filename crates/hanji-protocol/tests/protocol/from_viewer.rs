@@ -36,7 +36,7 @@ fn each_message_on_a_terminal_and_on_the_colours_carries_its_fields() {
 }
 
 #[test]
-fn a_session_and_each_result_of_a_start_are_reported() {
+fn a_session_the_texts_of_a_tab_and_each_result_of_a_start_are_reported() {
     has_its_bytes_and_is_read_from_them(reports(), Purpose::Report);
 }
 
@@ -44,7 +44,7 @@ fn a_session_and_each_result_of_a_start_are_reported() {
 fn a_message_that_waits_for_an_answer_gives_its_number() {
     let sent = [what_an_attached_viewer_sends(), reports()].concat();
     for (sent, kind, _) in sent {
-        let expected = [2, 3, 4, 9, 11, 12].contains(&kind).then_some(REQUEST);
+        let expected = [2, 3, 4, 9, 11, 12, 13].contains(&kind).then_some(REQUEST);
         assert_eq!(sent.request(), expected, "{sent:?}");
     }
 }

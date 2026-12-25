@@ -31,6 +31,7 @@ pub enum Refusal {
     NameTooLong,
     TooManyTabs,
     SessionRefused,
+    TellRefused,
 }
 
 impl fmt::Display for Refusal {
@@ -54,6 +55,7 @@ impl fmt::Display for Refusal {
             Self::NameTooLong => "name-too-long",
             Self::TooManyTabs => "too-many-tabs",
             Self::SessionRefused => "session-refused",
+            Self::TellRefused => "tell-refused",
         })
     }
 }

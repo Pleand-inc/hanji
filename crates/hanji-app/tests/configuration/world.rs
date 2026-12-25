@@ -96,6 +96,7 @@ pub fn tab(number: u64, name: &str) -> ViewedTab {
         tab: Tab {
             number: TabNumber(number),
             name: name.to_owned(),
+            place: String::new(),
             folder: "~/work".to_owned(),
             agent: TerminalNumber(number * 10),
             drawer: None,

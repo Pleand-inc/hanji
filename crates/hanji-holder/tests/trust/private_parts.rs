@@ -93,6 +93,7 @@ fn given_out_by_the_commands(world: &World) -> Vec<Vec<u8>> {
         &["--version"][..],
         &["--folder", folder],
         &["report", "--folder", folder],
+        &["tell", "--folder", folder],
         &["--trial"],
         &["--take-over", "--folder", folder],
         &["start"],

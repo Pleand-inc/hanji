@@ -79,3 +79,21 @@ fn the_button_and_the_frame_name_their_tokens() {
     assert_eq!(held, wanted);
     assert!(!held.contains(&"T-spacing-bar"));
 }
+
+#[test]
+fn the_space_between_the_lines_is_named_by_the_row_and_by_what_holds_it() {
+    let catalogue = committed();
+
+    for (number, names_it) in [
+        ("P-1", true),
+        ("C-1", true),
+        ("C-2", false),
+        ("C-3", false),
+        ("C-4", true),
+        ("C-5", false),
+    ] {
+        let tokens = tokens_of(&catalogue, number);
+        let is_named = tokens.iter().any(|token| token == "T-spacing-lines");
+        assert_eq!(is_named, names_it, "{number}");
+    }
+}

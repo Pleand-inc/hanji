@@ -132,6 +132,7 @@ pub fn tab(number: u64) -> Tab {
     Tab {
         number: TabNumber(number),
         name: format!("탭 {number}"),
+        place: String::new(),
         folder: "~/work".to_owned(),
         agent: TerminalNumber(number * 10),
         drawer: None,

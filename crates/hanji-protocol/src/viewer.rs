@@ -138,10 +138,25 @@ impl fmt::Debug for Secret {
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct Prompt {
+    pub text: String,
+    pub folder: Option<String>,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct Session {
     pub request: RequestNumber,
     pub secret: Secret,
     pub session: String,
+    pub prompt: Option<Prompt>,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct Tell {
+    pub request: RequestNumber,
+    pub secret: Secret,
+    pub asked: Option<String>,
+    pub place: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -171,6 +186,7 @@ pub enum FromViewer {
     ReadHistory(ReadHistory),
     Colours(Colours),
     Session(Session),
+    Tell(Tell),
     StartReport(StartReport),
 }
 
@@ -192,6 +208,7 @@ impl FromViewer {
             KindFromViewer::ReadHistory => read(body).map(Self::ReadHistory),
             KindFromViewer::Colours => read(body).map(Self::Colours),
             KindFromViewer::Session => read(body).map(Self::Session),
+            KindFromViewer::Tell => read(body).map(Self::Tell),
             KindFromViewer::StartReport => read(body).map(Self::StartReport),
         }
     }
@@ -209,6 +226,7 @@ impl FromViewer {
             Self::ReadHistory(_) => KindFromViewer::ReadHistory,
             Self::Colours(_) => KindFromViewer::Colours,
             Self::Session(_) => KindFromViewer::Session,
+            Self::Tell(_) => KindFromViewer::Tell,
             Self::StartReport(_) => KindFromViewer::StartReport,
         }
     }
@@ -221,6 +239,7 @@ impl FromViewer {
             Self::Show(message) => Some(message.request),
             Self::ReadHistory(message) => Some(message.request),
             Self::Session(message) => Some(message.request),
+            Self::Tell(message) => Some(message.request),
             Self::StartReport(message) => Some(message.request),
             Self::Looking(_)
             | Self::Size(_)
@@ -243,6 +262,7 @@ impl FromViewer {
             Self::ReadHistory(body) => written(kind, body),
             Self::Colours(body) => written(kind, body),
             Self::Session(body) => written(kind, body),
+            Self::Tell(body) => written(kind, body),
             Self::StartReport(body) => written(kind, body),
         }
     }

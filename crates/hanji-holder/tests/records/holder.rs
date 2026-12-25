@@ -5,7 +5,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use hanji_holder::records::{
-    Disk, Keeping, News, Opening, Program, Records, Shelf, SystemDisk, Tab,
+    Disk, Keeping, News, Opening, Program, Records, Shelf, SystemDisk, Tab, Text, Texts,
 };
 
 const LONGEST_WAIT_OF_A_TEST: Duration = Duration::from_secs(20);
@@ -19,6 +19,21 @@ pub fn tab(number: u64, given_name: &str) -> Tab {
         start_command: vec!["claude".to_owned()],
         resume_command: None,
         session: None,
+        texts: Texts::default(),
+    }
+}
+
+pub fn texts() -> Texts {
+    Texts {
+        asked: Text {
+            told: "로그인 고치기".to_owned(),
+            of_a_prompt: "테스트를 돌려 줘".to_owned(),
+        },
+        place: Text {
+            told: "fix-login".to_owned(),
+            of_a_prompt: "shop".to_owned(),
+        },
+        session_of_the_last_request: Some("s1".to_owned()),
     }
 }
 
@@ -38,6 +53,7 @@ pub fn records_with_everything() -> Records {
                 name_of_its_title: Some("Fix the login".to_owned()),
                 resume_command: Some(vec!["claude".to_owned(), "--resume".to_owned()]),
                 session: Some("s1".to_owned()),
+                texts: texts(),
                 ..tab(7, "로그인")
             },
             tab(4, "결제"),

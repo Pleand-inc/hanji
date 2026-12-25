@@ -309,7 +309,7 @@ fn a_handover_keeps_the_number_of_the_holder_and_gives_no_number_of_a_tab_again(
 #[test]
 fn a_handover_needs_no_common_version() {
     let mut world = World::planned("no-common");
-    (world.plan.lowest_version, world.plan.highest_version) = (2, 3);
+    (world.plan.lowest_version, world.plan.highest_version) = (3, 4);
     world.start();
     let speaks_three = Versions {
         lowest: 3,

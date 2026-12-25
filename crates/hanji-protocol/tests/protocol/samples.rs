@@ -6,8 +6,8 @@ use hanji_protocol::numbers::{
 };
 use hanji_protocol::tabs::{ChangeTabs, Command, Opening, TabChange};
 use hanji_protocol::viewer::{
-    Colours, FromViewer, Input, InputSource, Looking, NewRoom, ReadHistory, Rgb, Secret, Session,
-    Show, Shown, Start, StartReport, StartResult, Taken,
+    Colours, FromViewer, Input, InputSource, Looking, NewRoom, Prompt, ReadHistory, Rgb, Secret,
+    Session, Show, Shown, Start, StartReport, StartResult, Taken, Tell,
 };
 
 pub const REQUEST: RequestNumber = RequestNumber(7);
@@ -240,17 +240,49 @@ fn start_report(result: StartResult) -> FromViewer {
     })
 }
 
+fn session(prompt: Option<Prompt>) -> FromViewer {
+    FromViewer::Session(Session {
+        request: REQUEST,
+        secret: Secret::new("k9".to_owned()),
+        session: "s1".to_owned(),
+        prompt,
+    })
+}
+
+fn tell(asked: Option<&str>, place: Option<&str>) -> FromViewer {
+    FromViewer::Tell(Tell {
+        request: REQUEST,
+        secret: Secret::new("k9".to_owned()),
+        asked: asked.map(str::to_owned),
+        place: place.map(str::to_owned),
+    })
+}
+
 pub fn reports() -> Vec<(FromViewer, u8, &'static [u8])> {
     vec![
+        (session(None), 11, b"\x07\x02k9\x02s1\x00"),
         (
-            FromViewer::Session(Session {
-                request: REQUEST,
-                secret: Secret::new("k9".to_owned()),
-                session: "s1".to_owned(),
-            }),
+            session(Some(Prompt {
+                text: "fix".to_owned(),
+                folder: None,
+            })),
             11,
-            b"\x07\x02k9\x02s1",
+            b"\x07\x02k9\x02s1\x01\x03fix\x00",
         ),
+        (
+            session(Some(Prompt {
+                text: "fix".to_owned(),
+                folder: Some("/work".to_owned()),
+            })),
+            11,
+            b"\x07\x02k9\x02s1\x01\x03fix\x01\x05/work",
+        ),
+        (
+            tell(Some("fix"), Some("shop")),
+            13,
+            b"\x07\x02k9\x01\x03fix\x01\x04shop",
+        ),
+        (tell(None, None), 13, b"\x07\x02k9\x00\x00"),
         (start_report(StartResult::Runs), 12, b"\x07\x02k9\x00"),
         (
             start_report(StartResult::FolderMissing),

@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use hanji_holder::programs::{self, Happened, Wanted};
@@ -325,11 +326,13 @@ impl Replayed {
             request: self.next_request(),
             secret: Secret::new(secret),
             session: session.to_owned(),
+            prompt: None,
         };
-        self.tabs.session_is(Sent {
+        let sent = Sent {
             by: REPORTER,
             message,
-        })
+        };
+        self.tabs.session_is(sent, Path::new("/"))
     }
 
     fn runs(&mut self, terminal: ModelTerminal) -> Reaction {

@@ -95,7 +95,8 @@ fn of_a_start(refusal: &Refusal) -> Option<&'static str> {
         | Refusal::NoSuchPlace
         | Refusal::NameTooLong
         | Refusal::TooManyTabs
-        | Refusal::SessionRefused => None,
+        | Refusal::SessionRefused
+        | Refusal::TellRefused => None,
     }
 }
 

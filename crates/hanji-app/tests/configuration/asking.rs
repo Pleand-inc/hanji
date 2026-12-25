@@ -333,6 +333,7 @@ fn each_reason_is_read_as_a_symbol() {
         Refusal::NameTooLong,
         Refusal::TooManyTabs,
         Refusal::SessionRefused,
+        Refusal::TellRefused,
     ];
     for refusal in refusals {
         let reason = refusal.to_string();

@@ -129,6 +129,7 @@ impl ViewedTab {
             (":id", number(self.tab.number)),
             (":name", text(&self.tab.name)),
             (":folder", text(&self.tab.folder)),
+            (":place", text(&self.tab.place)),
             (":condition", word(self.condition.word())),
             (
                 ":status",
