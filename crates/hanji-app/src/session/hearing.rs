@@ -95,6 +95,7 @@ impl Session {
             self.end_the_drag_of_a_tab();
             self.selection = None;
             self.announcing = Announcing::default();
+            self.attention.begin_with_other_tabs();
             self.agents_started_as_shown.clear();
             self.left_to_begin.starts_every_agent = self.shows_this_computer();
         } else {

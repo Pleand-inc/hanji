@@ -48,7 +48,10 @@ do throws(CommandFailure) {
       let desk = Desk(
         app: try AppProgram(besideTheProgramOf: .main), arguments: arguments,
         clipboard: Clipboard(board: .general))
-      only?.tell(desk)
+      if let only {
+        only.tell(desk)
+        desk.notify(through: NotifierOfMacOS())
+      }
       application.delegate = desk
       desk.open()
       application.run()

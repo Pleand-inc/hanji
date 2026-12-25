@@ -157,6 +157,11 @@ enum FromApp {
   case openMenu(MenuToOpen)
   case openFolderPanel(FolderPanelToOpen)
   case closeWhatIsOpen(UInt32)
+  case askWhatIsAllowed
+  case askForPermission
+  case giveNotification(NotificationToGive)
+  case takeAwayNotification(UInt32)
+  case markIcon(UInt32)
 
   init(_ message: Message) throws(Malformed) {
     var reader = Reader(message.body)
@@ -177,6 +182,11 @@ enum FromApp {
     case 14: self = .openMenu(try MenuToOpen(from: &reader))
     case 15: self = .openFolderPanel(try FolderPanelToOpen(from: &reader))
     case 16: self = .closeWhatIsOpen(try reader.number(UInt32.self))
+    case 17: self = .askWhatIsAllowed
+    case 18: self = .askForPermission
+    case 19: self = .giveNotification(try NotificationToGive(from: &reader))
+    case 20: self = .takeAwayNotification(try reader.number(UInt32.self))
+    case 21: self = .markIcon(try reader.number(UInt32.self))
     default: throw .kind(message.kind)
     }
     try reader.end()

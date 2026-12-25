@@ -160,6 +160,14 @@ pub enum Clipboard {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Allowed {
+    NotDecided,
+    Nothing,
+    Notifications,
+    NotificationsAndMarks,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Answer {
     pub number: u32,
     pub is_done: bool,
@@ -209,6 +217,9 @@ pub enum Told {
         folder: Option<String>,
     },
     AskedForTheMenuOf(u32),
+    WhatMacosAllows(Allowed),
+    TheNotificationWasClicked(u32),
+    TheNotificationWasGiven(Answer),
 }
 
 impl Told {
@@ -249,6 +260,9 @@ impl Told {
                 folder: if_flagged(rest, text)?,
             },
             20 => Self::AskedForTheMenuOf(number_of_4_bytes(rest)?),
+            21 => Self::WhatMacosAllows(allowed(rest)?),
+            22 => Self::TheNotificationWasClicked(number_of_4_bytes(rest)?),
+            23 => Self::TheNotificationWasGiven(answer(rest)?),
             other => return Err(Fault::UnknownKind(other)),
         };
         if rest.is_empty() {
@@ -353,6 +367,16 @@ fn clipboard(rest: &mut &[u8]) -> Result<Clipboard, Fault> {
         1 => text(rest).map(Clipboard::Text),
         2 => texts(rest).map(Clipboard::Files),
         3 => Ok(Clipboard::MoreThanAskedFor),
+        other => Err(Fault::NotAValue(other)),
+    }
+}
+
+fn allowed(rest: &mut &[u8]) -> Result<Allowed, Fault> {
+    match byte(rest)? {
+        0 => Ok(Allowed::NotDecided),
+        1 => Ok(Allowed::Nothing),
+        2 => Ok(Allowed::Notifications),
+        3 => Ok(Allowed::NotificationsAndMarks),
         other => Err(Fault::NotAValue(other)),
     }
 }

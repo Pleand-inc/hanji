@@ -2,6 +2,7 @@
 
 mod answers_of_the_relay;
 mod approving;
+mod calls_of_each_computer;
 #[path = "../../../hanji-holder/tests/trust/certificates.rs"]
 mod certificates;
 mod changes_of_the_computer;

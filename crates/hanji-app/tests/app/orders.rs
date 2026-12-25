@@ -4,7 +4,7 @@ use hanji_app::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal
 use hanji_app::pipe::fault::NotWritten;
 use hanji_app::pipe::order::{
     Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyRules, LineToChoose, Menu, MenuEntry,
-    MenuLine, Order,
+    MenuLine, Notification, Order,
 };
 use hanji_app::pipe::shape::{Area, Point, Size};
 use hanji_app::pipe::told::Modifiers;
@@ -164,7 +164,7 @@ fn an_element_outside_a_list_names_the_list_0() {
 #[test]
 fn the_other_orders_are_written() {
     let hangul = || "한".to_owned();
-    let orders: [(Order, &[&[u8]]); 14] = [
+    let orders: [(Order, &[&[u8]]); 19] = [
         (Order::EndTheComposition, &[&[4]]),
         (Order::Announce(hangul()), &[&[7], &HANGUL]),
         (
@@ -217,6 +217,27 @@ fn the_other_orders_are_written() {
             ],
         ),
         (Order::CloseWhatIsOpen { number: 7 }, &[&[16], &SEVEN]),
+        (Order::AskWhatMacosAllows, &[&[17]]),
+        (Order::AskForThePermission, &[&[18]]),
+        (
+            Order::GiveTheNotification(Notification {
+                number: 7,
+                title: hangul(),
+                subtitle: "c".to_owned(),
+                text: "/".to_owned(),
+            }),
+            &[
+                &[19],
+                &SEVEN,
+                &HANGUL,
+                &[1, 0, 0, 0, 0x63, 1, 0, 0, 0, 0x2F],
+            ],
+        ),
+        (
+            Order::TakeAwayTheNotification { number: 7 },
+            &[&[20], &SEVEN],
+        ),
+        (Order::MarkTheIcon(7), &[&[21], &SEVEN]),
     ];
     for (order, bytes) in orders {
         assert_eq!(kind_and_body(&order), bytes.concat());

@@ -8,6 +8,7 @@ use hanji_protocol::tabs::{Tab, TabChange};
 use hanji_protocol::terminal::{BlockedBy, Status, StatusRecord};
 
 use crate::as_shipped::click_the_button;
+use crate::attention::blocked_by;
 use crate::drawn::{PLAIN_WINDOW, described};
 use crate::holder_of_a_test::HolderOfATest;
 use crate::pressed_keys::{ENTER, command, named};
@@ -245,6 +246,17 @@ fn an_agent_prints_and_a_row_gets_its_mark_under_an_open_menu() {
     );
 
     assert!(world.labels().contains(&"탭 2, 허락 필요"));
+    assert_eq!(closed(&world).len(), 0);
+}
+
+#[test]
+fn a_tab_begins_to_call_under_an_open_menu() {
+    let mut world = after_the_key("o");
+    world.wait(6_000);
+    world.report(20, blocked_by(BlockedBy::Permission));
+    world.wait(4_000);
+    assert_eq!(world.macos.texts(), [("탭 2", "허락 필요")]);
+    assert_eq!(world.macos.mark, 1);
     assert_eq!(closed(&world).len(), 0);
 }
 

@@ -122,6 +122,7 @@ fn options() -> Offer {
         (":new-tab-command", Takes::Anything),
         (":new-tab-resume-command", Takes::Anything),
         (":start-agents", one_of(&[":when-shown", ":at-once"])),
+        (":notifications", Takes::Boolean),
         (":font-families", Takes::Texts),
         (":font-size", number(6.0, 72.0)),
         (":light-colors", Takes::Anything),
@@ -143,8 +144,8 @@ fn options() -> Offer {
         },
         &Texts {
             gives: "#t",
-            sentence: "Sets what no part draws: the new tab, the fonts, the colours, the cursor \
-                       and the Option key.",
+            sentence: "Sets what no part draws: the new tab, the notifications, the fonts, the \
+                       colours, the cursor and the Option key.",
             example: "(set-options! :new-tab-folder \"~/work\" :font-size 13)",
         },
     )

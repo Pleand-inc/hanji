@@ -61,6 +61,12 @@ private let told: [(message: ToApp, bytes: [UInt8])] = [
   (.folderPanelEnded(7, folder: nil), [19, 7, 0, 0, 0, 0]),
   (.folderPanelEnded(7, folder: "한"), [19, 7, 0, 0, 0, 1] + hangulInUTF8),
   (.askedForMenu(7), [20, 7, 0, 0, 0]),
+  (.allowed(.undecided), [21, 0]),
+  (.allowed(.nothing), [21, 1]),
+  (.allowed(.notifications), [21, 2]),
+  (.allowed(.notificationsAndMarks), [21, 3]),
+  (.notificationClicked(7), [22, 7, 0, 0, 0]),
+  (.notificationGiven(Answer(number: 7, done: true)), [23, 7, 0, 0, 0, 1]),
 ]
 
 private let refused: [(message: [UInt8], why: Malformed)] = [

@@ -145,6 +145,7 @@ fn each_other_option_refuses_a_value_that_it_does_not_take() {
     let cases = [
         (":new-tab-folder \"work\"", "`~/`"),
         (":new-tab-resume-command \"claude\"", "a list of strings"),
+        (":notifications :done", "#t or #f"),
         (":font-families \"Menlo\"", "a list of strings"),
         (":font-size 5", "6 to 72"),
         (":light-colors (table :text \"#000000\")", ":foreground"),

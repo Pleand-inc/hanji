@@ -31,6 +31,7 @@ use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{State, Status, StatusRecord, Terminal};
 
 use crate::holder_of_a_test::{HolderOfATest, VERSION_OF_THE_APP, sequence, terminal};
+use crate::macos_of_a_test::MacosOfATest;
 
 pub const NAME_OF_THIS_COMPUTER: &str = "내 맥";
 pub const COLUMNS: u16 = 60;
@@ -86,6 +87,7 @@ pub const CONFIGURATION: &str = r##"
 (set-options!
   :new-tab-folder "~/"
   :new-tab-command '("claude")
+  :notifications #t
   :font-size 14
   :light-colors (table :background "#fefefe" :foreground "#010101")
   :dark-colors (table :background "#101010" :foreground "#eeeeee"))
@@ -114,6 +116,7 @@ pub struct World {
     pub window: WindowState,
     pub orders: Vec<Order>,
     told_elements: Vec<Element>,
+    pub macos: MacosOfATest,
     pub draws: bool,
     pub modes: Modes,
     pub cursor: (u16, u16),
@@ -313,6 +316,7 @@ impl World {
 
     pub fn start_the_app_again(&mut self) {
         let with_the_shipped_one = (self.configuration.as_str(), None);
+        self.macos.take_everything_away();
         self.session = session_in(&self.folder, with_the_shipped_one, self.now);
         self.show_the_window();
     }
@@ -381,6 +385,7 @@ impl World {
             },
             orders: Vec::new(),
             told_elements: Vec::new(),
+            macos: MacosOfATest::that_allows_everything(),
             draws: true,
             modes: no_modes(),
             cursor: (0, 0),
@@ -431,6 +436,9 @@ impl World {
                 self.number_of_the_fonts = fonts.number;
                 let metrics = metrics(fonts.number, (self.cell_of_the_font, self.window.scale));
                 self.session.take(Told::Metrics(metrics), self.now);
+            }
+            if let Some(allowed) = self.macos.take(order) {
+                self.session.take(Told::WhatMacosAllows(allowed), self.now);
             }
             if let Order::ShowElements(elements) = order {
                 self.told_elements.clone_from(elements);

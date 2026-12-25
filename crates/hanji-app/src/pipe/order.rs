@@ -170,6 +170,23 @@ impl FolderPanel {
     }
 }
 
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Notification {
+    pub number: u32,
+    pub title: String,
+    pub subtitle: String,
+    pub text: String,
+}
+
+impl Notification {
+    fn write(&self, writer: &mut Writer) -> Result<(), NotWritten> {
+        writer.number_of_4_bytes(self.number);
+        writer.text(&self.title)?;
+        writer.text(&self.subtitle)?;
+        writer.text(&self.text)
+    }
+}
+
 #[derive(Clone, PartialEq, Debug)]
 pub enum Order {
     Draw {
@@ -206,6 +223,13 @@ pub enum Order {
     CloseWhatIsOpen {
         number: u32,
     },
+    AskWhatMacosAllows,
+    AskForThePermission,
+    GiveTheNotification(Notification),
+    TakeAwayTheNotification {
+        number: u32,
+    },
+    MarkTheIcon(u32),
 }
 
 impl Order {
@@ -227,6 +251,11 @@ impl Order {
             Self::OpenAMenu { .. } => 14,
             Self::OpenTheFolderPanel(_) => 15,
             Self::CloseWhatIsOpen { .. } => 16,
+            Self::AskWhatMacosAllows => 17,
+            Self::AskForThePermission => 18,
+            Self::GiveTheNotification(_) => 19,
+            Self::TakeAwayTheNotification { .. } => 20,
+            Self::MarkTheIcon(_) => 21,
         }
     }
 
@@ -279,11 +308,17 @@ impl Order {
                 writer.list(lines, |writer, line| line.write(writer))
             }
             Self::OpenTheFolderPanel(panel) => panel.write(writer),
-            Self::CloseWhatIsOpen { number } => {
+            Self::GiveTheNotification(notification) => notification.write(writer),
+            Self::CloseWhatIsOpen { number }
+            | Self::TakeAwayTheNotification { number }
+            | Self::MarkTheIcon(number) => {
                 writer.number_of_4_bytes(*number);
                 Ok(())
             }
-            Self::EndTheComposition | Self::End => Ok(()),
+            Self::EndTheComposition
+            | Self::End
+            | Self::AskWhatMacosAllows
+            | Self::AskForThePermission => Ok(()),
         }
     }
 }

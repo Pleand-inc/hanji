@@ -2,6 +2,7 @@
 
 mod as_shipped;
 mod attaching;
+mod attention;
 mod changes_of_another_viewer;
 mod clicks_and_fields;
 mod closed_drawers;
@@ -29,6 +30,7 @@ mod letters_of_a_composition;
 mod lines_beyond_the_kept_rows;
 mod links;
 mod lists;
+mod macos_of_a_test;
 mod menus;
 mod menus_of_commands;
 mod model_of_keys;

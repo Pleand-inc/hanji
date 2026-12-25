@@ -57,6 +57,7 @@ final class Desk: NSObject {
   private(set) var frames: Frames?
   private var elements: Elements?
   private(set) var opened: Opened?
+  private var notifier: (any Notifier)?
   private var told: WindowState?
   private var missingApp: NSView?
   private var isMoving = false
@@ -91,6 +92,11 @@ final class Desk: NSObject {
     content.join(self)
     window.initialFirstResponder = input
     window.center()
+  }
+
+  func notify(through notifier: any Notifier) {
+    self.notifier = notifier
+    notifier.takeEverythingAway()
   }
 
   func open() {
@@ -144,6 +150,7 @@ final class Desk: NSObject {
     frames = Frames(content: content, canvas: canvas, talk: talk)
     elements = Elements(talk: talk, view: content)
     opened = Opened(talk: talk, view: content)
+    notifier?.join(talk)
     talk.begin(with: self)
     window.makeFirstResponder(input)
     tellTheState()
@@ -210,7 +217,17 @@ final class Desk: NSObject {
     window.orderOut(nil)
     NSApplication.shared.mainMenu?.cancelTracking()
     opened?.closeEverything()
+    endEveryCall()
     perform(#selector(stopTheApplication), with: nil, afterDelay: 0)
+  }
+
+  private func endEveryCall() {
+    notifier?.takeEverythingAway()
+    markTheIcon(0)
+  }
+
+  private func markTheIcon(_ count: UInt32) {
+    NSApplication.shared.dockTile.badgeLabel = count == 0 ? nil : String(count)
   }
 
   @objc private func stopTheApplication() {
@@ -248,6 +265,16 @@ extension Desk {
     case .openMenu(let menu): opened?.open(menu)
     case .openFolderPanel(let panel): opened?.open(panel)
     case .closeWhatIsOpen(let number): opened?.close(number)
+    case .askWhatIsAllowed:
+      if let notifier {
+        notifier.tellWhatIsAllowed()
+      } else {
+        talk.tell(.allowed(.nothing))
+      }
+    case .askForPermission: notifier?.askForPermission()
+    case .giveNotification(let notification): notifier?.give(notification)
+    case .takeAwayNotification(let number): notifier?.takeAway(number)
+    case .markIcon(let count): markTheIcon(count)
     }
   }
 
@@ -418,6 +445,10 @@ extension Desk: NSApplicationDelegate {
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
     talk?.tell(.startedAgain(withDefaultConfiguration: false))
     return false
+  }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    endEveryCall()
   }
 
   func applicationDidBecomeActive(_ notification: Notification) {

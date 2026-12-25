@@ -312,6 +312,7 @@ fn the_other_options_have_the_values_of_the_spec() {
     let options = options();
 
     assert_eq!(options.start_agents, Some(StartAgents::WhenShown));
+    assert_eq!(options.notifications, Some(true));
     let families = ["Menlo", "Apple SD Gothic Neo"].map(str::to_owned);
     assert_eq!(options.font_families, Some(families.into()));
     assert_eq!(options.font_size, Some(14.0));

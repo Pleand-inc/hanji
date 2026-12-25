@@ -2,6 +2,7 @@ pub mod accessibility;
 pub mod addresses;
 pub mod announcing;
 pub mod app;
+pub mod attention;
 pub mod block;
 pub mod computer;
 pub mod configuration;

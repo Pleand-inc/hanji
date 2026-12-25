@@ -154,7 +154,9 @@ impl App {
                     .is_some_and(WithoutAHolder::begins_a_try);
                 begins.then_some(Deed::TryTheHolder).into_iter().collect()
             }
-            Told::StartedAgain { .. } => vec![Deed::Tell(Order::Act(Act::ShowTheWindow))],
+            Told::StartedAgain { .. } | Told::TheNotificationWasClicked(_) => {
+                vec![Deed::Tell(Order::Act(Act::ShowTheWindow))]
+            }
             Told::ModifierKey(_)
             | Told::Wheel(_)
             | Told::ThePointerLeft
@@ -166,7 +168,9 @@ impl App {
             | Told::TheWindowWasClosed
             | Told::TheMenuEnded { .. }
             | Told::TheFolderPanelEnded { .. }
-            | Told::AskedForTheMenuOf(_) => Vec::new(),
+            | Told::AskedForTheMenuOf(_)
+            | Told::WhatMacosAllows(_)
+            | Told::TheNotificationWasGiven(_) => Vec::new(),
         }
     }
 

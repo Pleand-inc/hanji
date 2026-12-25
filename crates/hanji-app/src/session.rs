@@ -1,6 +1,7 @@
 mod acting;
 mod arriving;
 mod asking;
+mod attention;
 mod finding;
 mod hearing;
 mod laying_out;
@@ -21,6 +22,7 @@ use nix::errno::Errno;
 
 use crate::announcing::Announcing;
 use crate::app::{App, Deed};
+use crate::attention::Attention;
 use crate::computer::Computer;
 use crate::configuration::on_disk::ConfigurationOnDisk;
 use crate::configuration::request::{QuestionNumber, TabRequest};
@@ -89,6 +91,7 @@ pub struct Session {
     copying: Option<Copying>,
     reported: Reported,
     announcing: Announcing,
+    attention: Attention,
     last_number_for_the_window: u32,
     is_lost: bool,
     has_a_configuration: bool,
@@ -130,6 +133,7 @@ impl Session {
             copying: None,
             reported: Reported::default(),
             announcing: Announcing::default(),
+            attention: Attention::default(),
             last_number_for_the_window: 0,
             is_lost: false,
             has_a_configuration: false,
@@ -218,11 +222,17 @@ impl Session {
                 self.end_the_folder_panel(number, folder);
             }
             Told::AskedForTheMenuOf(number) => self.open_the_menu_of(number),
+            Told::WhatMacosAllows(allowed) => self.attention.take_what_macos_allows(allowed),
+            Told::TheNotificationWasClicked(number) => self.go_to_the_tab_that_called(number),
+            Told::TheNotificationWasGiven(Answer { is_done: false, .. }) => {
+                eprintln!("hanji-app: macOS did not take a notification");
+            }
             Told::StartedAgain {
                 with_the_default_configuration: false,
             }
             | Told::Opened(_)
             | Told::ClipboardWritten(_)
+            | Told::TheNotificationWasGiven(_)
             | Told::Drawn(_)
             | Told::Metrics(_) => {}
         }
@@ -312,6 +322,7 @@ impl Session {
         self.tell_the_holder();
         self.read_the_history();
         self.tell_the_window();
+        self.call_for_the_person();
         self.draw_the_scene();
     }
 
@@ -373,6 +384,7 @@ impl Session {
             self.elsewhere.next_change(now),
             self.reported.next_change(),
             self.pointing.next_change(),
+            self.attention.next_change(),
             self.end_of_the_wait_for_the_first_rows(),
             self.end_of_the_wait_for_what_is_searched(),
         ]
