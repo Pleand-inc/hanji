@@ -987,6 +987,7 @@ Each tab is a table of these, whose meaning is in the spec `tabs`:
 | --- | --- |
 | `:id` | the number that the holder gives the tab, as the spec `holder` says. It means a tab of the computer in `:device` and of no other |
 | `:name`, `:folder` | strings |
+| `:place` | the place text of the tab, a string that is `""` when there is none |
 | `:condition` | `:running`, `:ended` or `:off` |
 | `:status` | `:idle`, `:working`, `:done`, `:blocked`, `:error`, or `#f` when the tab has no status |
 | `:kind` | the kind of a `:blocked` status, `:permission`, `:question` or `:auth`, or `#f` when there is none |
@@ -1011,6 +1012,16 @@ While `:connection` is `:lost`, the view keeps the tabs and the statuses that th
 
 - **WHEN** the holder tells of a tab with the number 7, the name `결제` and the folder `~/work`
 - **THEN** its table holds `:id` 7, `:name` `"결제"` and `:folder` `"~/work"`
+
+#### Scenario: The place text of a tab
+
+- **WHEN** the holder tells of two tabs, the first with the place text `fix-login` and the second with none
+- **THEN** `:place` is `"fix-login"` for the first and `""` for the second
+
+#### Scenario: The name of a tab with an asked text
+
+- **WHEN** the holder tells of two tabs with the asked text `로그인 고치기`, of which a person named the second `로그인`
+- **THEN** `:name` is `"로그인 고치기"` for the first and `"로그인"` for the second
 
 #### Scenario: Each other status and kind
 
@@ -2749,7 +2760,7 @@ The default configuration loads with at most half of each limit of loading and h
 
 ### Requirement: The check draws views that the user may not have yet
 
-`hanji check` builds each part with these views: no tab, one tab, 64 tabs among which each `:condition`, each `:status`, each `:kind`, each value of `:seen` and a tab with and one without a `:message` occur, a name of 1 KiB with Korean letters and emoji, an open drawer that has the keys, a window of 480 by 320 points, the dark appearance, and a lost connection. In the other views the agent terminal has the keys, and the appearance is light. Of each part it reports the first of these views that fails, and the error names that view.
+`hanji check` builds each part with these views: no tab, one tab, 64 tabs among which each `:condition`, each `:status`, each `:kind`, each value of `:seen`, a tab with and one without a `:message`, and a tab with a `:place` of 80 characters occur, a name of 1 KiB with Korean letters and emoji, an open drawer that has the keys, a window of 480 by 320 points, the dark appearance, and a lost connection. In the other views the agent terminal has the keys, the appearance is light, and the `:place` of each tab is `""`. Of each part it reports the first of these views that fails, and the error names that view.
 
 #### Scenario: A part that fails without a tab
 
@@ -2770,6 +2781,11 @@ The default configuration loads with at most half of each limit of loading and h
 
 - **WHEN** a part fails only on a tab with a `:message` or only on one without, or only on one value of `:seen`, `:focus` or `:appearance`
 - **THEN** the check ends with 1, and the error names the view with the 64 tabs for a `:message` and for a `:seen` that is `#t`, the one with the open drawer for the `:focus` `:drawer`, and the dark one for the `:appearance` `:dark`
+
+#### Scenario: A part that fails on a place text
+
+- **WHEN** a part fails only on a tab whose `:place` is not empty, in another configuration only on one whose `:place` has 80 characters, and in a third only on one whose `:place` is `""`
+- **THEN** the check ends with 1 for each, and the error names the view with the 64 tabs for the first two and the one with one tab for the third
 
 #### Scenario: Two parts that fail with several views
 
@@ -3093,6 +3109,7 @@ The app loads the forms that declare examples, with their checks, and calls the 
 | `:font-size` | the size of the option `:font-size` |
 | of a tab: `:id` | the place of the tab in the list, counted from 1 |
 | of a tab: `:name`, `:folder` | `탭` with that number, and `~/` |
+| of a tab: `:place` | `""` |
 | of a tab: `:condition` | `:running` |
 | of a tab: `:status`, `:kind`, `:message` | `#f` |
 | of a tab: `:seen`, `:drawer` | `#f` |
@@ -3101,8 +3118,8 @@ A name that the view does not have, a value outside what the requirement or this
 
 #### Scenario: A window with three tabs
 
-- **WHEN** a file holds `(define-window-example "창" (table :tabs (list (table :name "로그인") (table :name "결제" :status :blocked :kind :permission) (table :name "정산"))))`, and `hanji draw 창` runs with the default configuration below it
-- **THEN** the document shows the agent list with the rows `로그인`, `결제` with `허락 필요`, and `정산`, the first of them as the shown tab, in a window of 1,200 by 800 points in the light appearance
+- **WHEN** a file holds `(define-window-example "창" (table :tabs (list (table :name "로그인" :place "fix-login") (table :name "결제" :status :blocked :kind :permission) (table :name "정산"))))`, and `hanji draw 창` runs with the default configuration below it
+- **THEN** the document shows the agent list with the rows `로그인` with `fix-login` under the name, `결제` with the mark `◆`, and `정산`, the first of them as the shown tab, in a window of 1,200 by 800 points in the light appearance
 
 #### Scenario: The parts of the user are the ones that are built
 
@@ -3129,9 +3146,14 @@ A name that the view does not have, a value outside what the requirement or this
 - **WHEN** the table of the view holds `:colour :dark`, a tab of it holds `:state :done`, or its `:window` holds `:depth 3`
 - **THEN** loading ends with an error of the kind `value` that names it
 
+#### Scenario: A name or a height that the example does not allow
+
+- **WHEN** a file declares, one in each file, a window example with an empty name, with a name of 81 characters, with a name that holds a line end, with a name that begins with `-`, and with a `:height` of 10,001
+- **THEN** loading of each file ends with an error of the kind `value` at that argument or at the form
+
 #### Scenario: A value that its name does not allow
 
-- **WHEN** each name of the view, of its `:window` and of a tab is given, one in each file, a value that it does not allow, such as `:appearance :sepia`, `:status :waiting`, a `:width` of 479 or of 10,001, a `:height` of 319, a number as `:name`, or a string as `:drawer`
+- **WHEN** each name of the view, of its `:window` and of a tab is given, one in each file, a value that it does not allow, such as `:appearance :sepia`, `:status :waiting`, a `:width` of 479 or of 10,001, a `:height` of 319, a number as `:name`, `#f` as `:place`, or a string as `:drawer`
 - **THEN** loading of each file ends with an error of the kind `value` at the form
 
 #### Scenario: Two tabs of one number, and a shown tab that is not there

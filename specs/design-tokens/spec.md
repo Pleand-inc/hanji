@@ -110,9 +110,8 @@ The name of a token is lowercase letters and digits in words that single hyphens
 | `text-name` | 13 |
 | `text-small` | 12 |
 | `size-list` | 240 |
-| `size-row` | 30 |
+| `size-row` | 46 |
 | `size-mark` | 14 |
-| `size-state` | 64 |
 | `size-control` | 24 |
 | `size-button` | 44 |
 | `size-drawer` | `'(percent 40)` |
@@ -120,6 +119,7 @@ The name of a token is lowercase letters and digits in words that single hyphens
 | `spacing-rows` | 2 |
 | `spacing-row` | 6 |
 | `spacing-in-row` | 8 |
+| `spacing-lines` | 2 |
 | `spacing-control` | 4 |
 | `spacing-bar` | 4 |
 | `radius-control` | 6 |
@@ -170,7 +170,12 @@ The check fails on a token that changes no property of an example, and on one th
 #### Scenario: A colour is changed in both appearances
 
 - **WHEN** the token `color-text-waiting` alone is changed, and then the token `spacing-row` alone, from 6 to 9
-- **THEN** the first changes the `:color` of the mark and of the words of each row that waits, in the light and in the dark appearance, and no other property, and the second changes the `:padding` of each row and no other property
+- **THEN** the first changes the `:color` of the mark of each row that waits, in the light and in the dark appearance, and no other property, and the second changes the `:padding` of each row and no other property
+
+#### Scenario: The gap between the lines of a row is changed
+
+- **WHEN** the token `spacing-lines` alone is changed, from 2 to 5
+- **THEN** it changes the `:gap` between the name and the place text of each row and no other property
 
 ### Requirement: A colour of text names the backgrounds that it may stand on
 
