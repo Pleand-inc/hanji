@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::Order;
+use hanji_configuration::pipe::order::Order;
 
 use crate::world::{World, tab, tabs};
 

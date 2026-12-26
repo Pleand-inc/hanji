@@ -1,9 +1,9 @@
 #![cfg(test)]
 
-use hanji_app::configuration::view::{
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::view::{
     Condition, Connection, StatusOfATab, TerminalOfATab, View, ViewedTab,
 };
-use hanji_app::pipe::told::Appearance;
 use hanji_lisp::Data;
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Tab;

@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::shape::{Area, Size};
+use hanji_configuration::pipe::shape::{Area, Size};
 
 const ATTRIBUTES_OF_AN_ELEMENT: [&str; 4] = ["class", "role", "aria-label", "style"];
 

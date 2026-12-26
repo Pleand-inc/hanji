@@ -1,6 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::{Key, KeyPhase, Letters, Modifier, ModifierKey, Modifiers, Told};
+use hanji_configuration::pipe::told::{
+    Key, KeyPhase, Letters, Modifier, ModifierKey, Modifiers, Told,
+};
 
 use crate::world::World;
 

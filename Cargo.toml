@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-exclude = ["spec-units", "code-checks"]
+exclude = ["spec-units", "code-checks", "web"]
 
 [profile.dev.package.hanji-engine]
 opt-level = 1

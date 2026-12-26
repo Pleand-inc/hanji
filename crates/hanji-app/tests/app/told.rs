@@ -1,7 +1,7 @@
-use hanji_app::pipe::fault::Fault;
-use hanji_app::pipe::frame::Incoming;
-use hanji_app::pipe::shape::{Point, Size};
-use hanji_app::pipe::told::{
+use hanji_configuration::pipe::fault::Fault;
+use hanji_configuration::pipe::frame::Incoming;
+use hanji_configuration::pipe::shape::{Point, Size};
+use hanji_configuration::pipe::told::{
     Allowed, Answer, Appearance, Button, Clipboard, Key, KeyPhase, Letters, Metrics, Modifier,
     ModifierKey, Modifiers, Mouse, MousePhase, Told, Wheel, WheelUnit, WindowState,
 };

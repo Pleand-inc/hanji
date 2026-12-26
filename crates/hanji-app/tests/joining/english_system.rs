@@ -9,7 +9,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::thread::{sleep, spawn};
 use std::time::{Duration, Instant};
 
-use hanji_app::pipe::frame::{Incoming, framed};
+use hanji_configuration::pipe::frame::{Incoming, framed};
 use hanji_protocol::holder::FromHolder;
 use hanji_protocol::terminal::{BlockedBy, State, Status, StatusRecord, Terminal};
 

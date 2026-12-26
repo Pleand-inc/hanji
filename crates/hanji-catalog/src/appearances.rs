@@ -1,4 +1,4 @@
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::pipe::told::Appearance;
 
 pub const APPEARANCES: [Appearance; 2] = [Appearance::Light, Appearance::Dark];
 

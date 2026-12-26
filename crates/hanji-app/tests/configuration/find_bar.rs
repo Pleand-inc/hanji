@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::search::Search;
+use hanji_configuration::names::PartName;
+use hanji_configuration::search::Search;
 use hanji_lisp::Kind;
 
 use crate::drawing::document_of;

@@ -1,7 +1,7 @@
+use hanji_configuration::pipe::told::{Key, Modifier};
 use hanji_protocol::numbers::TabNumber;
 
 use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE_KEYPAD};
-use crate::pipe::told::{Key, Modifier};
 use crate::text_field::{PartsOfTheField, Room, TextField};
 
 const ROOM_OF_A_NAME: Room = Room {

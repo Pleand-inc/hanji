@@ -1,11 +1,11 @@
 use std::path::Path;
 
-use crate::drawing::colors::Colors;
-use crate::drawing::scene::Shape;
-use crate::pipe::elements::{Element, ElementKind};
-use crate::pipe::picture::TextLook;
-use crate::pipe::shape::{Area, Color, Point};
-use crate::pipe::told::{Button, Mouse, MousePhase};
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::elements::{Element, ElementKind};
+use hanji_configuration::pipe::picture::TextLook;
+use hanji_configuration::pipe::shape::{Area, Color, Point};
+use hanji_configuration::pipe::told::{Button, Mouse, MousePhase};
+use hanji_configuration::terminal::colors::Colors;
 
 const NAME_OF_THE_HOLDER: &str = "hanji-holder";
 const END_OF_THE_FIRST_SENTENCE: &str = ". ";

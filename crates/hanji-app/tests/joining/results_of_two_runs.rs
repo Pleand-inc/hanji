@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process;
 use std::time::{Duration, Instant};
 
-use hanji_app::configuration::offers;
+use hanji_configuration::offers;
 use hanji_lisp::{Described, Group};
 use hanji_protocol::answer::Outcome;
 use hanji_protocol::viewer::FromViewer;

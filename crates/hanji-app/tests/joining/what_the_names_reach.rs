@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command, ExitStatus};
 use std::time::{Duration, Instant};
 
-use hanji_app::configuration::offers;
-use hanji_app::pipe::told::Key;
+use hanji_configuration::offers;
+use hanji_configuration::pipe::told::Key;
 use hanji_lisp::{Described, Group};
 use hanji_protocol::answer::Outcome;
 use hanji_protocol::numbers::TabNumber;

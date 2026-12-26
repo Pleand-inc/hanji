@@ -2,14 +2,14 @@ use std::fs;
 use std::io::{self, ErrorKind, Read};
 use std::path::Path;
 
+use hanji_configuration::output::{IT_DID_NOT_WORK, Output};
+use hanji_configuration::reference::names;
+use hanji_configuration::shipped::Shipped;
 use hanji_lisp::Language;
 
 use crate::configuration::check::check;
 use crate::configuration::draw::draw;
 use crate::configuration::format::format;
-use crate::configuration::output::{IT_DID_NOT_WORK, Output};
-use crate::configuration::reference::names;
-use crate::configuration::shipped::Shipped;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tool {

@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::pasting::Paste;
-use hanji_app::pipe::told::Clipboard;
+use hanji_configuration::pipe::told::Clipboard;
 use hanji_protocol::screen::Mode;
 
 use crate::pressed_keys::command;

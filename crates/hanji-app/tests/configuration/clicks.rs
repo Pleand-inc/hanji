@@ -1,14 +1,14 @@
 #![cfg(test)]
 
-use hanji_app::configuration::clicks::Clicks;
-use hanji_app::configuration::definitions::Order;
-use hanji_app::configuration::dragging::Beside;
-use hanji_app::configuration::layout::Scrolls;
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::request::Act;
-use hanji_app::drawing::scene::Shape;
-use hanji_app::pipe::shape::{Color, Point};
-use hanji_app::pipe::told::MousePhase;
+use hanji_configuration::clicks::Clicks;
+use hanji_configuration::definitions::Order;
+use hanji_configuration::dragging::Beside;
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::layout::Scrolls;
+use hanji_configuration::names::PartName;
+use hanji_configuration::pipe::shape::{Color, Point};
+use hanji_configuration::pipe::told::MousePhase;
+use hanji_configuration::request::Act;
 use hanji_lisp::Data;
 use hanji_protocol::numbers::TabNumber;
 

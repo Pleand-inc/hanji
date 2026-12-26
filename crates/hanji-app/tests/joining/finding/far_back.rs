@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::row::Row;
 use hanji_protocol::viewer::FromViewer;
 

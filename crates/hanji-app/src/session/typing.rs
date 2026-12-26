@@ -1,20 +1,20 @@
 use std::collections::BTreeMap;
 
+use hanji_configuration::options::OptionKey;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::{Clipboard, Key, KeyPhase, Modifier, ModifierKey};
+use hanji_configuration::request::TabRequest;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::screen::Mode;
 use hanji_protocol::viewer::{FromViewer, Input, InputSource};
 
 use crate::computer::KnownTerminal;
-use crate::configuration::options::OptionKey;
-use crate::configuration::request::TabRequest;
 use crate::contents::{Edge, modes_that_no_program_set};
 use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE_KEYPAD};
 use crate::keys::{Forms, bytes_of, bytes_of_a_modifier, bytes_of_a_text};
 use crate::menus::MenuItem;
 use crate::name_field::FieldStep;
 use crate::pasting::{MOST_BYTES_OF_A_PASTE, Paste, SENTENCE_ABOUT_A_LARGE_PASTE, paths_in_quotes};
-use crate::pipe::order::Order;
-use crate::pipe::told::{Clipboard, Key, KeyPhase, Modifier, ModifierKey};
 use crate::session::{Asked, Session};
 
 const CODES_OF_SHIFT: [u16; 2] = [56, 60];

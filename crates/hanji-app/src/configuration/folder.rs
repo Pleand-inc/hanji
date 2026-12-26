@@ -3,15 +3,15 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
+use hanji_configuration::chosen_options::ChosenOptions;
+use hanji_configuration::loading::{FILE_OF_THE_SETTINGS, FIRST_FILE, ReadFiles};
+use hanji_configuration::request::NotKept;
 use hanji_lisp::{Content, Data, Language, MOST_BYTES_IN_A_FILE};
 
-use crate::configuration::chosen_options::ChosenOptions;
 use crate::configuration::guide::{
     FILE_OF_THE_GUIDE, FILE_THAT_POINTS_TO_THE_GUIDE, POINTS_TO_THE_GUIDE, guide_naming,
     is_the_guide_of_some_path,
 };
-use crate::configuration::loading::{FILE_OF_THE_SETTINGS, FIRST_FILE, ReadFiles};
-use crate::configuration::request::NotKept;
 use crate::configuration::whole_files::write_whole;
 
 const FOLDER_IN_THE_HOME: &str = ".config/hanji";

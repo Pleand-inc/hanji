@@ -1,10 +1,10 @@
 use std::cmp::Reverse;
 
-use hanji_app::configuration::color::color_in;
-use hanji_app::configuration::numbers::length_in;
-use hanji_app::configuration::shipped::Shipped;
-use hanji_app::pipe::shape::Color;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::color::color_in;
+use hanji_configuration::numbers::length_in;
+use hanji_configuration::pipe::shape::Color;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::shipped::Shipped;
 use hanji_lisp::{Place, Read, ReadForm, read_forms};
 
 use crate::appearances::APPEARANCES;

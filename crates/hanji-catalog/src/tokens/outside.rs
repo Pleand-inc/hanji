@@ -1,5 +1,5 @@
-use hanji_app::configuration::color::color_in;
-use hanji_app::configuration::shipped::{Shipped, SourceFile};
+use hanji_configuration::color::color_in;
+use hanji_configuration::shipped::{Shipped, SourceFile};
 use hanji_lisp::{Data, Read, ReadForm, read_forms};
 
 use crate::default_configuration::FILE_OF_THE_TOKENS;

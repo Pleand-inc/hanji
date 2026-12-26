@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::{Act, Notification, Order};
-use hanji_app::pipe::told::{Allowed, Told, WindowState};
+use hanji_configuration::pipe::order::{Act, Notification, Order};
+use hanji_configuration::pipe::told::{Allowed, Told, WindowState};
 use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{BlockedBy, End, State, Status, StatusRecord, Terminal};
 

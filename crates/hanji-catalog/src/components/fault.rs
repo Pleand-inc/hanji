@@ -1,7 +1,7 @@
 use std::fmt;
 
-use hanji_app::pipe::shape::Size;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::pipe::shape::Size;
+use hanji_configuration::pipe::told::Appearance;
 
 use crate::appearances::told;
 use crate::entry::Entry;

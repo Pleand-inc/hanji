@@ -1,5 +1,7 @@
 use std::fmt::Write;
 
+use hanji_configuration::pipe::told::{KeyPhase, Modifier};
+
 use crate::keys::held::Held;
 use crate::keys::table::{
     BACKSPACE, CARRIAGE_RETURN, FIRST_KITTY_NUMBER_OUTSIDE_THE_OLD_FORM,
@@ -7,7 +9,6 @@ use crate::keys::table::{
     letter_of_the_us_layout,
 };
 use crate::keys::{CSI, Struck};
-use crate::pipe::told::{KeyPhase, Modifier};
 
 const TELLS_REPEATS_AND_RELEASES: u8 = 2;
 const TELLS_OTHER_LETTERS: u8 = 4;

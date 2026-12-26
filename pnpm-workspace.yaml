@@ -2,6 +2,7 @@ packages:
   - bundle
   - code-checks
   - relay
+  - web
 allowBuilds:
   esbuild: false
   protobufjs: false

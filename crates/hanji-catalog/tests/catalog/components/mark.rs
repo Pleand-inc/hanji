@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::configuration::tree::NodeKind;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::tree::NodeKind;
 
 use crate::components::drawn::{Drawn, assert_near, color, drawn};
 

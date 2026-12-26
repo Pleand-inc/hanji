@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::Order;
+use hanji_configuration::pipe::order::Order;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::screen::CursorShape;
 use hanji_protocol::terminal::{Status, StatusRecord};

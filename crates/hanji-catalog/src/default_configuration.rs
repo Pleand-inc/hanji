@@ -1,13 +1,13 @@
 use std::fmt;
 
-use hanji_app::configuration::declared_example::{DeclaredExample, Shows};
-use hanji_app::configuration::drawing;
-use hanji_app::configuration::examples::KindOfExample;
-use hanji_app::configuration::layers::Layers;
-use hanji_app::configuration::loaded::layers_of;
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::offers;
-use hanji_app::configuration::shipped::Shipped;
+use hanji_configuration::declared_example::{DeclaredExample, Shows};
+use hanji_configuration::drawing;
+use hanji_configuration::examples::KindOfExample;
+use hanji_configuration::layers::Layers;
+use hanji_configuration::loaded::layers_of;
+use hanji_configuration::names::PartName;
+use hanji_configuration::offers;
+use hanji_configuration::shipped::Shipped;
 use hanji_lisp::{Configuration, NotALanguage};
 
 pub(crate) const FILE_OF_THE_TOKENS: &str = "tokens.scm";

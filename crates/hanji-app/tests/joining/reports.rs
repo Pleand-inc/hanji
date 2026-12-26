@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use hanji_app::pipe::told::{Appearance, Told};
+use hanji_configuration::pipe::told::{Appearance, Told};
 use hanji_protocol::holder::{Clipboard, FromHolder};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::screen::Mode;

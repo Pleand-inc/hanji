@@ -2,11 +2,9 @@
 
 use std::time::Duration;
 
-use hanji_app::configuration::request::{
-    Act, Effect, EndOfTheRows, FolderSource, TabRequest, Typed,
-};
-use hanji_app::configuration::runtime::Start;
-use hanji_app::configuration::view::{Condition, Connection, TerminalOfATab, View, ViewedTab};
+use hanji_configuration::request::{Act, Effect, EndOfTheRows, FolderSource, TabRequest, Typed};
+use hanji_configuration::runtime::Start;
+use hanji_configuration::view::{Condition, Connection, TerminalOfATab, View, ViewedTab};
 use hanji_lisp::Data;
 use hanji_protocol::answer::{Outcome, Refusal, WouldStop};
 use hanji_protocol::numbers::{Numbering, TabNumber, TerminalNumber};

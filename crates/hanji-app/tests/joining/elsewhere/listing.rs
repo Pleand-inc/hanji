@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::{MenuLine, Order};
-use hanji_app::pipe::shape::Point;
+use hanji_configuration::pipe::order::{MenuLine, Order};
+use hanji_configuration::pipe::shape::Point;
 use hanji_protocol::closing::Reason;
 use hanji_protocol::screen::{Modes, MouseReports};
 use hanji_trust::GroupKind;

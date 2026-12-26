@@ -1,13 +1,13 @@
 #![cfg(test)]
 
-use hanji_app::configuration::color::color_in;
-use hanji_app::configuration::layers::Layers;
-use hanji_app::configuration::options::{OptionKey, StartAgents};
-use hanji_app::configuration::request::{FolderSource, TabRequest};
-use hanji_app::drawing::colors::{Colors, Rgb};
-use hanji_app::drawing::screen::CursorShape;
-use hanji_app::pipe::shape::Color;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::color::color_in;
+use hanji_configuration::description::CursorShape;
+use hanji_configuration::layers::Layers;
+use hanji_configuration::options::{OptionKey, StartAgents};
+use hanji_configuration::pipe::shape::Color;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::request::{FolderSource, TabRequest};
+use hanji_configuration::terminal::colors::{Colors, Rgb};
 use hanji_lisp::Kind;
 use hanji_protocol::tabs::Command;
 

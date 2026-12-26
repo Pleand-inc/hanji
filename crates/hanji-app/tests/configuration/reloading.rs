@@ -1,9 +1,9 @@
 #![cfg(test)]
 
-use hanji_app::configuration::request::{Act, Effect, Notice, Origin, TabRequest};
-use hanji_app::configuration::runtime::Start;
-use hanji_app::configuration::sentences::GONE_AFTER_A_RELOAD;
-use hanji_app::configuration::view::View;
+use hanji_configuration::request::{Act, Effect, Notice, Origin, TabRequest};
+use hanji_configuration::runtime::Start;
+use hanji_configuration::sentences::GONE_AFTER_A_RELOAD;
+use hanji_configuration::view::View;
 use hanji_lisp::Data;
 use hanji_protocol::answer::{Outcome, Refusal, WouldStop};
 use hanji_protocol::numbers::TabNumber;

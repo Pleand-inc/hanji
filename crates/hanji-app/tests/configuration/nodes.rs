@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::tree::{NodeKind, PlaceName};
+use hanji_configuration::names::PartName;
+use hanji_configuration::tree::{NodeKind, PlaceName};
 use hanji_lisp::{Failure, Kind};
 
 use crate::world::{

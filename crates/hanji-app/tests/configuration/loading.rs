@@ -1,12 +1,12 @@
 #![cfg(test)]
 
-use hanji_app::app::Description;
-use hanji_app::configuration::layers::Layers;
-use hanji_app::configuration::loading::ReadFiles;
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::request::{Effect, Origin, TabRequest};
-use hanji_app::configuration::runtime::Start;
-use hanji_app::configuration::tree::Trees;
+use hanji_configuration::description::Description;
+use hanji_configuration::layers::Layers;
+use hanji_configuration::loading::ReadFiles;
+use hanji_configuration::names::PartName;
+use hanji_configuration::request::{Effect, Origin, TabRequest};
+use hanji_configuration::runtime::Start;
+use hanji_configuration::tree::Trees;
 use hanji_lisp::{Content, Kind};
 
 use crate::world::{

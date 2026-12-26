@@ -6,7 +6,10 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-hanji-app = { path = "../hanji-app" }
+hanji-configuration = { path = "../hanji-configuration" }
 hanji-lisp = { path = "../hanji-lisp" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
+
+[dev-dependencies]
+hanji-app = { path = "../hanji-app" }

@@ -18,6 +18,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::{Answer, MousePhase, Told};
+use hanji_configuration::request::{QuestionNumber, TabRequest};
+use hanji_configuration::view::{Connection, TerminalOfATab, View};
 use hanji_protocol::numbers::{RequestNumber, TabNumber, TerminalNumber};
 use nix::errno::Errno;
 
@@ -26,16 +30,12 @@ use crate::app::{App, Deed};
 use crate::attention::Attention;
 use crate::computer::Computer;
 use crate::configuration::on_disk::ConfigurationOnDisk;
-use crate::configuration::request::{QuestionNumber, TabRequest};
-use crate::configuration::view::{Connection, TerminalOfATab, View};
 use crate::contents::copying::Copying;
 use crate::holder::link::Link;
 use crate::holder::shown::ShownHolder;
 use crate::last_tab::LastTab;
 use crate::menus::MenuItem;
 use crate::name_field::NameField;
-use crate::pipe::order::Order;
-use crate::pipe::told::{Answer, MousePhase, Told};
 use crate::pipe::waiting::Interest;
 use crate::selecting::Selected;
 use crate::session::finding::FindBar;

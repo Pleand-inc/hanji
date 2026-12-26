@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::configuration::offers;
-use hanji_app::configuration::runtime::Start;
+use hanji_configuration::offers;
+use hanji_configuration::runtime::Start;
 use hanji_lisp::{Kind, Purpose};
 
 use crate::names::names_of_the_app_and_where_they_are_allowed;

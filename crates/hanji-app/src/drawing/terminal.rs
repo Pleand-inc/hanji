@@ -1,14 +1,16 @@
 use std::ops::Range;
 
+use hanji_configuration::description::CursorShape;
+use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
+use hanji_configuration::pipe::picture::{Clusters, CursorForm, Item, LineKind};
+use hanji_configuration::pipe::shape::{Area, Point};
+use hanji_configuration::terminal::look::Attribute;
+use hanji_configuration::whole_numbers::whole_part_of;
+
 use crate::drawing::cells::{BLANK, Layers, Painter, Stretch};
 use crate::drawing::composition::{Composition, PlacedComposition};
-use crate::drawing::look::Attribute;
-use crate::drawing::numbers::whole_part_of;
 use crate::drawing::scene::Situation;
-use crate::drawing::screen::{Cursor, CursorShape, Dimensions, Row, Screen};
-use crate::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
-use crate::pipe::picture::{Clusters, CursorForm, Item, LineKind};
-use crate::pipe::shape::{Area, Point};
+use crate::drawing::screen::{Cursor, Dimensions, Row, Screen};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Selection {

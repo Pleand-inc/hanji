@@ -1,21 +1,21 @@
 use std::mem;
 
+use hanji_configuration::pipe::order::{Act as ActOfTheWindow, Order};
+use hanji_configuration::pipe::told::{Key, KeyPhase, Letters, Modifiers};
+use hanji_configuration::request::{
+    Act, Effect, EndOfTheRows, LastingNotice, Notice, QuestionNumber, TabRequest, Typed,
+};
+use hanji_configuration::view::TerminalOfATab;
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::{Opening, TabChange};
 use hanji_protocol::viewer::InputSource;
 
-use crate::configuration::request::{
-    Act, Effect, EndOfTheRows, LastingNotice, Notice, QuestionNumber, TabRequest, Typed,
-};
-use crate::configuration::view::TerminalOfATab;
 use crate::contents::{Contents, Edge};
 use crate::keys::table::CODE_OF_ENTER;
 use crate::keys::{bytes_of, bytes_of_a_text};
 use crate::name_field::NameField;
 use crate::notices::LastingState;
-use crate::pipe::order::{Act as ActOfTheWindow, Order};
-use crate::pipe::told::{Key, KeyPhase, Letters, Modifiers};
 use crate::session::{Asked, Session};
 
 const LETTER_OF_ENTER: &str = "\r";

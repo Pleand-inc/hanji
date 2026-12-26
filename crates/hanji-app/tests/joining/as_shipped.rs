@@ -1,10 +1,10 @@
 #![cfg(test)]
 
-use hanji_app::pipe::elements::ElementKind;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::Item;
-use hanji_app::pipe::shape::{Area, Point};
-use hanji_app::pipe::told::{Key, Modifier};
+use hanji_configuration::pipe::elements::ElementKind;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::Item;
+use hanji_configuration::pipe::shape::{Area, Point};
+use hanji_configuration::pipe::told::{Key, Modifier};
 use hanji_protocol::answer::Refusal;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::screen::Modes;

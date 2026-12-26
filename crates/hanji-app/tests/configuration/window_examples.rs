@@ -1,10 +1,10 @@
 #![cfg(test)]
 
-use hanji_app::configuration::examples::{BuiltExample, KindOfExample};
-use hanji_app::configuration::layout::Scrolls;
-use hanji_app::configuration::tree::PlaceName;
-use hanji_app::pipe::shape::Size;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::examples::{BuiltExample, KindOfExample};
+use hanji_configuration::layout::Scrolls;
+use hanji_configuration::pipe::shape::Size;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::tree::PlaceName;
 use hanji_lisp::Kind;
 
 use crate::examples::{built, layers_with_the_user};

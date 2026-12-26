@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
+use hanji_configuration::view::{Condition, TerminalOfATab, ViewedTab};
 use hanji_protocol::answer::Refusal;
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{State, Terminal};
 
-use crate::configuration::view::{Condition, TerminalOfATab, ViewedTab};
 use crate::contents::Contents;
 
 const ENDED: &str = "에이전트가 끝났어요. Enter를 누르면 다시 시작해요";

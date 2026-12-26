@@ -1,12 +1,12 @@
 #![cfg(test)]
 
-use hanji_app::configuration::examples::{BuiltExample, Example, KindOfExample};
-use hanji_app::configuration::layers::Layers;
-use hanji_app::configuration::layout::Scrolls;
-use hanji_app::configuration::loaded::layers_of;
-use hanji_app::configuration::names::{LayerName, PartName};
-use hanji_app::pipe::shape::{Area, Color, Size};
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::examples::{BuiltExample, Example, KindOfExample};
+use hanji_configuration::layers::Layers;
+use hanji_configuration::layout::Scrolls;
+use hanji_configuration::loaded::layers_of;
+use hanji_configuration::names::{LayerName, PartName};
+use hanji_configuration::pipe::shape::{Area, Color, Size};
+use hanji_configuration::pipe::told::Appearance;
 use hanji_lisp::Kind;
 
 use crate::world::{

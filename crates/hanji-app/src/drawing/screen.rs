@@ -1,5 +1,6 @@
-use crate::drawing::look::Look;
-use crate::pipe::elements::CellPlace;
+use hanji_configuration::description::CursorShape;
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::terminal::look::Look;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -81,13 +82,6 @@ impl ScreenInUse {
             (Self::Main { .. }, Self::Alternate) | (Self::Alternate, Self::Main { .. }) => false,
         }
     }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum CursorShape {
-    Block,
-    Bar,
-    Underline,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]

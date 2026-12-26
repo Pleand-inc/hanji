@@ -2,15 +2,15 @@
 
 use std::time::Instant;
 
-use hanji_app::configuration::definitions::Order;
-use hanji_app::configuration::keys::Combination;
-use hanji_app::configuration::loading::ReadFiles;
-use hanji_app::configuration::menu::MenuEntry;
-use hanji_app::configuration::offers;
-use hanji_app::configuration::request::{Act, CameFrom, Effect, FolderSource, Notice, TabRequest};
-use hanji_app::configuration::runtime::{Runtime, Start};
-use hanji_app::configuration::shipped::{ClaudeCommands, Shipped};
-use hanji_app::configuration::view::{Condition, Connection, TerminalOfATab, View, ViewedTab};
+use hanji_configuration::definitions::Order;
+use hanji_configuration::keys::Combination;
+use hanji_configuration::loading::ReadFiles;
+use hanji_configuration::menu::MenuEntry;
+use hanji_configuration::offers;
+use hanji_configuration::request::{Act, CameFrom, Effect, FolderSource, Notice, TabRequest};
+use hanji_configuration::runtime::{Runtime, Start};
+use hanji_configuration::shipped::{ClaudeCommands, Shipped};
+use hanji_configuration::view::{Condition, Connection, TerminalOfATab, View, ViewedTab};
 use hanji_lisp::{Content, Data};
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};

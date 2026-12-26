@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::{Key, KeyPhase, Letters, Modifier, Modifiers};
+use hanji_configuration::pipe::told::{Key, KeyPhase, Letters, Modifier, Modifiers};
 use hanji_protocol::screen::{Mode, Modes, MouseReports, SetModes};
 use libghostty_vt::key;
 

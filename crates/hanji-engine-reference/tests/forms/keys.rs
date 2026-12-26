@@ -5,7 +5,7 @@ use hanji_app::keys::table::{
     letter_of_the_us_layout, place_of,
 };
 use hanji_app::keys::{Forms, bytes_of, bytes_of_a_modifier, bytes_of_a_text};
-use hanji_app::pipe::told::{KeyPhase, Modifier, ModifierKey};
+use hanji_configuration::pipe::told::{KeyPhase, Modifier, ModifierKey};
 use hanji_protocol::screen::{Mode, Modes};
 use libghostty_vt::key;
 

@@ -1,8 +1,8 @@
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::told::{Button, Modifier, Modifiers, MousePhase};
 use hanji_protocol::screen::{Mode, Modes, MouseReports};
 
 use crate::keys::CSI;
-use crate::pipe::elements::CellPlace;
-use crate::pipe::told::{Button, Modifier, Modifiers, MousePhase};
 
 const FIRST_NUMBER_OF_THE_OLD_FORM: u16 = 32;
 const LARGEST_PLACE_OF_THE_OLD_FORM: u16 = 223;

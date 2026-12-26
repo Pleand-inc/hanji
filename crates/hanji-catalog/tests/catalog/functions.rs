@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::configuration::names::PartName;
 use hanji_catalog::lists::ListName;
+use hanji_configuration::names::PartName;
 
 use crate::world::{
     assert_told, committed, default_configuration, faults_after, faults_with,

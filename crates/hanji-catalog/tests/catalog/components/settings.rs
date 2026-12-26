@@ -1,10 +1,10 @@
 #![cfg(test)]
 
-use hanji_app::configuration::definitions::Order;
-use hanji_app::configuration::layout::{Placed, Plan, Scrolls};
-use hanji_app::configuration::tree::NodeKind;
-use hanji_app::pipe::shape::{Area, Point};
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::definitions::Order;
+use hanji_configuration::layout::{Placed, Plan, Scrolls};
+use hanji_configuration::pipe::shape::{Area, Point};
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::tree::NodeKind;
 
 use crate::components::drawn::{
     Drawn, NAME_OF_THE_EXAMPLE, area, assert_near, color, drawn_in, order, plan_in,

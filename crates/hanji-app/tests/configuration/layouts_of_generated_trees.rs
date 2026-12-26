@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::configuration::layout::{Layout, NodePlace, Placed, Plan, Scrolls};
-use hanji_app::configuration::tree::{PlaceName, Tree, Trees};
-use hanji_app::pipe::shape::{Area, Point, Size};
+use hanji_configuration::layout::{Layout, NodePlace, Placed, Plan, Scrolls};
+use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::tree::{PlaceName, Tree, Trees};
 
 use crate::generated_trees::Generator;
 use crate::world::{LINES, works};

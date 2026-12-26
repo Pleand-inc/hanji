@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::shape::Point;
+use hanji_configuration::pipe::shape::Point;
 
 use super::shown::{
     NAMES, choose_in, chosen_in, opened_with, press_the_key_of_the_settings, shown_in,

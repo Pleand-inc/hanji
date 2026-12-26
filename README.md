@@ -12,6 +12,27 @@ pnpm run specs:check
 pnpm run comments:check
 ```
 
+## The drawings outside the app
+
+`hanji draw` writes an example of the window as a document. This command writes a module for WebAssembly into `web/out`, with its JavaScript and its types, that draws the same documents in Node and in a browser.
+
+```sh
+pnpm run web:build
+```
+
+It needs rustup, which reads `web/rust-toolchain.toml` and brings the target for WebAssembly. The app is built without it.
+
+`drawings` takes the names and the texts of the files of `configuration/`, or of a changed copy of them, and gives each example, light and dark:
+
+```js
+import { drawings, initSync } from "./web/out/drawing.js";
+
+initSync({ module: bytes });
+const [{ name, light, dark }] = drawings(names, texts);
+```
+
+`pnpm run web:test` builds the module and tests it. One of the tests opens a page in Chromium, which `pnpm --filter hanji-web exec playwright-core install chromium-headless-shell` brings. The type check and the lint of `web/` read the types that the build wrote.
+
 ## The memory beside Ghostty and herdr
 
 hanji does the work of a terminal and of a holder of tabs. This command compares its memory with that of Ghostty and herdr, which do the same work together, and the memory of `hanji-app` and `hanji-holder` with that of herdr alone.

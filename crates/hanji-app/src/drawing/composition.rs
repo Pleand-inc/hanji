@@ -1,4 +1,4 @@
-use crate::pipe::picture::Clusters;
+use hanji_configuration::pipe::picture::Clusters;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 struct Letter {

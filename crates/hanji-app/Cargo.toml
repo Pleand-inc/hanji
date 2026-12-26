@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 hanji-channel = { path = "../hanji-channel" }
+hanji-configuration = { path = "../hanji-configuration" }
 hanji-engine = { path = "../hanji-engine" }
 hanji-holder = { path = "../hanji-holder" }
 hanji-lisp = { path = "../hanji-lisp" }

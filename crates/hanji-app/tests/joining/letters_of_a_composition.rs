@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::drawing::composition::Composition;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 
 use crate::pressed_keys::letter;
 use crate::world::{World, tabs};

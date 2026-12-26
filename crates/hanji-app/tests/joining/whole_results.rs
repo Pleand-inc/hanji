@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::picture::Item;
-use hanji_app::pipe::shape::Area;
+use hanji_configuration::pipe::picture::Item;
+use hanji_configuration::pipe::shape::Area;
 use hanji_protocol::answer::Records;
 use hanji_protocol::holder::FromHolder;
 use hanji_protocol::tabs::Tab;

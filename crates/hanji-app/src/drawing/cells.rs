@@ -1,13 +1,14 @@
 use std::ops::Range;
 
-use crate::drawing::colors::{Colors, Rgb};
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::picture::{Clusters, Item, LineKind};
+use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::terminal::colors::{Colors, Rgb};
+use hanji_configuration::terminal::look::{Attribute, Look, Underline};
+
 use crate::drawing::grid::Grid;
-use crate::drawing::look::{Attribute, Look, Underline};
 use crate::drawing::runs::Runs;
 use crate::drawing::screen::{Kind, Row};
-use crate::pipe::elements::CellPlace;
-use crate::pipe::picture::{Clusters, Item, LineKind};
-use crate::pipe::shape::Point;
 
 pub const BLANK: &str = " ";
 

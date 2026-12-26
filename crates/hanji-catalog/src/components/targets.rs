@@ -1,6 +1,6 @@
-use hanji_app::configuration::layout::{Placed, Scrolls};
-use hanji_app::configuration::tree::{Node, NodeKind, Tree};
-use hanji_app::pipe::shape::Size;
+use hanji_configuration::layout::{Placed, Scrolls};
+use hanji_configuration::pipe::shape::Size;
+use hanji_configuration::tree::{Node, NodeKind, Tree};
 
 use crate::components::fault::ComponentFault;
 use crate::examples::{Built, BuiltExamples};

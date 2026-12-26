@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::pipe::elements::ElementKind;
-use hanji_app::pipe::shape::Point;
-use hanji_app::pipe::told::{Mouse, MousePhase, Told};
+use hanji_configuration::pipe::elements::ElementKind;
+use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::told::{Mouse, MousePhase, Told};
 use hanji_protocol::answer::Refusal;
 use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{Status, StatusRecord};

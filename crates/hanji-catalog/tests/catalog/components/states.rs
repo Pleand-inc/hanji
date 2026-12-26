@@ -1,10 +1,10 @@
 #![cfg(test)]
 
-use hanji_app::configuration::shipped::Shipped;
-use hanji_app::pipe::told::Appearance;
 use hanji_catalog::components::fault::ComponentFault;
 use hanji_catalog::components::states::faults_of;
 use hanji_catalog::examples::BuiltExamples;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::shipped::Shipped;
 
 use crate::json::Json;
 use crate::world::{catalogue_after, committed, shipped, shipped_with, shipped_with_more};

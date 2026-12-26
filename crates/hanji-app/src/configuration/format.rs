@@ -3,10 +3,10 @@ use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
+use hanji_configuration::output::{IT_DID_NOT_WORK, Output, failure_with_its_line};
 use hanji_lisp::{Content, Failure, Language, Reading, formatted};
 
 use crate::configuration::folder::Folder;
-use crate::configuration::output::{IT_DID_NOT_WORK, Output, failure_with_its_line};
 use crate::configuration::whole_files::write_whole;
 
 const ONLY_LOOKS: &str = "--check";

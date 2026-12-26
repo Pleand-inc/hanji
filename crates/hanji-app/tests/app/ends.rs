@@ -5,8 +5,8 @@ use std::os::fd::OwnedFd;
 use std::time::Duration;
 
 use hanji_app::pipe::ends::{Ends, Failure};
-use hanji_app::pipe::told::Told;
 use hanji_app::pipe::waiting::Waiting;
+use hanji_configuration::pipe::told::Told;
 
 const MORE_THAN_A_PIPE_HOLDS: usize = 1_000_000;
 const LONGEST_WAIT: Duration = Duration::from_secs(5);

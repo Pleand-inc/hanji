@@ -3,8 +3,8 @@
 use std::time::Duration;
 
 use hanji_app::others::why_not::text_since;
-use hanji_app::pipe::told::Modifier;
 use hanji_channel::EndReason;
+use hanji_configuration::pipe::told::Modifier;
 use hanji_protocol::closing::Reason;
 use hanji_protocol::trust::FromApp;
 use hanji_protocol::viewer::FromViewer;

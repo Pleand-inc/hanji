@@ -1,10 +1,10 @@
 use hanji_app::drawing::grid::Grid;
 use hanji_app::drawing::screen::{Cursor, Dimensions, ScreenPart};
 use hanji_app::drawing::terminal::ShownTerminal;
-use hanji_app::pipe::elements::{CellPlace, ElementKind, TextOfATerminal};
-use hanji_app::pipe::picture::{Clusters, Item};
-use hanji_app::pipe::shape::{Area, Point, Size};
-use hanji_app::pipe::told::Metrics;
+use hanji_configuration::pipe::elements::{CellPlace, ElementKind, TextOfATerminal};
+use hanji_configuration::pipe::picture::{Clusters, Item};
+use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::pipe::told::Metrics;
 
 use crate::world::{CELL, clusters, composing, metrics, part_of, row_of, situation, terminal_of};
 

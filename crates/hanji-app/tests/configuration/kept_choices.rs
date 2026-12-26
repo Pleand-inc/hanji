@@ -8,10 +8,10 @@ use std::sync::mpsc::{TryRecvError, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hanji_app::configuration::definitions::Order;
 use hanji_app::configuration::folder::Folder;
-use hanji_app::configuration::options::Options;
-use hanji_app::configuration::request::NotKept;
+use hanji_configuration::definitions::Order;
+use hanji_configuration::options::Options;
+use hanji_configuration::request::NotKept;
 use hanji_lisp::Data;
 
 use crate::disk::App;

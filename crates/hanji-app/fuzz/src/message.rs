@@ -1,6 +1,6 @@
-use hanji_app::pipe::fault::Fault as NotUnderstood;
-use hanji_app::pipe::frame::Incoming;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::fault::Fault as NotUnderstood;
+use hanji_configuration::pipe::frame::Incoming;
+use hanji_configuration::pipe::told::Told;
 
 use crate::fault::{Fault, demand};
 

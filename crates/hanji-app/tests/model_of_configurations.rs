@@ -3,16 +3,16 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
-use hanji_app::configuration::definitions::Order;
-use hanji_app::configuration::loading::ReadFiles;
-use hanji_app::configuration::offers;
-use hanji_app::configuration::request::{Effect, Origin, QuestionNumber, TabRequest};
-use hanji_app::configuration::runtime::{Runtime, Start};
-use hanji_app::configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
-use hanji_app::configuration::tree::{NodeKind, Tree};
-use hanji_app::configuration::view::{Condition, Connection, View, ViewedTab};
-use hanji_app::pipe::shape::Size;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::definitions::Order;
+use hanji_configuration::loading::ReadFiles;
+use hanji_configuration::offers;
+use hanji_configuration::pipe::shape::Size;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::request::{Effect, Origin, QuestionNumber, TabRequest};
+use hanji_configuration::runtime::{Runtime, Start};
+use hanji_configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
+use hanji_configuration::tree::{NodeKind, Tree};
+use hanji_configuration::view::{Condition, Connection, View, ViewedTab};
 use hanji_lisp::{Content, Data};
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};

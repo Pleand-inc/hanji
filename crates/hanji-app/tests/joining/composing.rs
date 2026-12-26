@@ -1,10 +1,10 @@
 #![cfg(test)]
 
-use hanji_app::pipe::elements::CellPlace;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::{Item, LineKind, Picture};
-use hanji_app::pipe::shape::Point;
-use hanji_app::pipe::told::{Clipboard, Modifier, Told};
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::{Item, LineKind, Picture};
+use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::told::{Clipboard, Modifier, Told};
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::TabChange;
 use hanji_protocol::viewer::FromViewer;

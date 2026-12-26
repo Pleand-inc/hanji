@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::{FolderPanel, LineToChoose, Order};
-use hanji_app::pipe::shape::Point;
-use hanji_app::pipe::told::{Button, Clipboard, Mouse, MousePhase, Told};
+use hanji_configuration::pipe::order::{FolderPanel, LineToChoose, Order};
+use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::told::{Button, Clipboard, Mouse, MousePhase, Told};
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::{Tab, TabChange};
 use hanji_protocol::terminal::{BlockedBy, Status, StatusRecord};

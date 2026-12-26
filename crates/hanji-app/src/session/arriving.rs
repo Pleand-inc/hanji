@@ -1,5 +1,6 @@
 use std::time::{Duration, Instant};
 
+use hanji_configuration::view::TerminalOfATab;
 use hanji_protocol::answer::{Answer, Outcome};
 use hanji_protocol::holder::FromHolder;
 use hanji_protocol::numbers::{Room, TabNumber, TerminalNumber};
@@ -7,7 +8,6 @@ use hanji_protocol::screen::Screen;
 use hanji_protocol::viewer::{Colours, FromViewer, Show, Shown, Taken};
 
 use crate::computer::Computer;
-use crate::configuration::view::TerminalOfATab;
 use crate::holder::link::Happened;
 use crate::holder::shown::ShownHolder;
 use crate::rooms::RoomOfATerminal;

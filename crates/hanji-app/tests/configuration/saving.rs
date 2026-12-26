@@ -2,12 +2,12 @@
 
 use std::io::ErrorKind;
 
-use hanji_app::configuration::chosen_options::ChosenOptions;
-use hanji_app::configuration::definitions::Order;
-use hanji_app::configuration::request::{
+use hanji_configuration::chosen_options::ChosenOptions;
+use hanji_configuration::definitions::Order;
+use hanji_configuration::request::{
     Act, CameFrom, Effect, FolderRequest, FolderSource, NotKept, OnceTheFolderIsReady, TabRequest,
 };
-use hanji_app::configuration::runtime::Start;
+use hanji_configuration::runtime::Start;
 use hanji_lisp::Data;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::Command;

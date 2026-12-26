@@ -1,4 +1,4 @@
-use hanji_app::configuration::examples::KindOfExample;
+use hanji_configuration::examples::KindOfExample;
 
 use crate::catalogue::{Catalogue, Piece};
 use crate::check::in_the_entry;

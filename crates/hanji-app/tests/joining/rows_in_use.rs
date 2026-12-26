@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::shape::Point;
+use hanji_configuration::pipe::shape::Point;
 use hanji_protocol::answer::{Refusal, WouldStop};
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::TabChange;

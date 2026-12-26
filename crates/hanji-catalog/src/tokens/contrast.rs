@@ -1,4 +1,4 @@
-use hanji_app::pipe::shape::Color;
+use hanji_configuration::pipe::shape::Color;
 
 use crate::appearances::APPEARANCES;
 use crate::catalogue::Catalogue;

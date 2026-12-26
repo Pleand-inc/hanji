@@ -1,10 +1,10 @@
+use hanji_configuration::options::{ResumeCommand, StartAgents};
+use hanji_configuration::view::TerminalOfATab;
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::{ChangeTabs, Opening, TabChange};
 use hanji_protocol::viewer::{FromViewer, Start};
 
 use crate::computer::KnownTerminal;
-use crate::configuration::options::{ResumeCommand, StartAgents};
-use crate::configuration::view::TerminalOfATab;
 use crate::session::{Asked, Session};
 
 impl Session {

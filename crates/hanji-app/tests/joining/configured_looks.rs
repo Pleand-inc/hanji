@@ -1,10 +1,10 @@
 #![cfg(test)]
 
-use hanji_app::drawing::colors::Rgb;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::{CursorForm, Item, Picture};
-use hanji_app::pipe::shape::Color as DrawnColor;
-use hanji_app::pipe::told::{Key, Modifier};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::{CursorForm, Item, Picture};
+use hanji_configuration::pipe::shape::Color as DrawnColor;
+use hanji_configuration::pipe::told::{Key, Modifier};
+use hanji_configuration::terminal::colors::Rgb;
 use hanji_protocol::look::{Color, Look};
 use hanji_protocol::row::{Cell, Row, Style};
 

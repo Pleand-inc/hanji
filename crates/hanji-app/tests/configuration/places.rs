@@ -1,12 +1,12 @@
 #![cfg(test)]
 
-use hanji_app::configuration::layout::{Layout, Plan, Scrolls};
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::tree::{PlaceName, Trees};
-use hanji_app::drawing::scene::Shape;
-use hanji_app::pipe::elements::ElementKind;
-use hanji_app::pipe::picture::TextLook;
-use hanji_app::pipe::shape::{Area, Color, Point, Size};
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::layout::{Layout, Plan, Scrolls};
+use hanji_configuration::names::PartName;
+use hanji_configuration::pipe::elements::ElementKind;
+use hanji_configuration::pipe::picture::TextLook;
+use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
+use hanji_configuration::tree::{PlaceName, Trees};
 
 use crate::world::{
     LINES, World, area_at, part_with, tab, three_tabs, tree_of, view_of, window_with,

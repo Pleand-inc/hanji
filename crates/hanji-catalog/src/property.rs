@@ -1,8 +1,8 @@
 use std::fmt;
 use std::mem;
 
-use hanji_app::configuration::tree::{Node, NodeKind, TextOfANode, Tree};
-use hanji_app::pipe::shape::Color;
+use hanji_configuration::pipe::shape::Color;
+use hanji_configuration::tree::{Node, NodeKind, TextOfANode, Tree};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Property {

@@ -1,14 +1,14 @@
 #![cfg(test)]
 
-use hanji_app::configuration::layout::Scrolls;
-use hanji_app::configuration::shipped::Shipped;
-use hanji_app::pipe::shape::Size;
-use hanji_app::pipe::told::Appearance;
 use hanji_catalog::components::fault::ComponentFault;
 use hanji_catalog::components::targets::{
     Target, faults_in_the_names, faults_in_the_sizes, targets_in,
 };
 use hanji_catalog::examples::BuiltExamples;
+use hanji_configuration::layout::Scrolls;
+use hanji_configuration::pipe::shape::Size;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::shipped::Shipped;
 
 use crate::components::drawn::{assert_near, shipped_with_the_node};
 use crate::world::{changed, shipped, shipped_with};

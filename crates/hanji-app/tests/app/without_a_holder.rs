@@ -2,11 +2,11 @@ use std::env::temp_dir;
 use std::fs;
 use std::process;
 
-use hanji_app::drawing::scene::Shape;
-use hanji_app::pipe::elements::ElementKind;
-use hanji_app::pipe::shape::{Area, Color, Point, Size};
-use hanji_app::pipe::told::{Button, Modifiers, Mouse, MousePhase};
 use hanji_app::without_a_holder::{Places, Reason, WithoutAHolder};
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::elements::ElementKind;
+use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
+use hanji_configuration::pipe::told::{Button, Modifiers, Mouse, MousePhase};
 
 use crate::world::{BACKGROUND, TEXT, colors, window};
 

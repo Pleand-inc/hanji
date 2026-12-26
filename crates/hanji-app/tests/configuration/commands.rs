@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::request::{Act, TabRequest};
-use hanji_app::configuration::sentences::TOO_MANY_WAIT;
+use hanji_configuration::names::PartName;
+use hanji_configuration::request::{Act, TabRequest};
+use hanji_configuration::sentences::TOO_MANY_WAIT;
 use hanji_lisp::{Data, Kind};
 use hanji_protocol::numbers::TabNumber;
 

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::terminal::{BlockedBy, Status};
 
-use crate::configuration::view::{Condition, ViewedTab};
+use hanji_configuration::view::{Condition, ViewedTab};
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct BeginsToAsk {

@@ -1,16 +1,16 @@
 use std::time::{Duration, Instant};
 
+use hanji_configuration::options::OptionKey;
+use hanji_configuration::pipe::order::{BoundTo, KeyRules, Menu, Order};
+use hanji_configuration::terminal::colors::{Colors, Rgb};
 use hanji_protocol::numbers::{SequenceNumber, TerminalNumber};
 use hanji_protocol::screen::Mode;
 use hanji_protocol::viewer::{
     Colours, FromViewer, InputSource, Looking, Rgb as ToldRgb, Show, Shown, Taken,
 };
 
-use crate::configuration::options::OptionKey;
-use crate::drawing::colors::{Colors, Rgb};
 use crate::keys::CSI;
 use crate::menus::menus;
-use crate::pipe::order::{BoundTo, KeyRules, Menu, Order};
 use crate::rooms::{RoomOfATerminal, Rooms};
 use crate::session::{Asked, Session};
 

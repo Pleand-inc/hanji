@@ -1,0 +1,173 @@
+use hanji_lisp::Failure;
+use hanji_protocol::answer::{Refusal, WouldStop};
+
+use crate::request::{FolderSource, NotKept};
+
+pub const DISCONNECTED: &str = "disconnected";
+const NEEDS_CONFIRMATION: &str = "needs-confirmation";
+pub const OTHER_COMPUTER: &str = "other-computer";
+const REFUSED: &str = "명령이 거절됐어요";
+const FOLDERS_ARE_OF_THIS_COMPUTER: &str =
+    "다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요";
+const THE_CONFIGURATION_IS_ON_THIS_COMPUTER: &str =
+    "설정은 이 컴퓨터에 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요";
+const THE_SETTINGS_WERE_NOT_SAVED: &str =
+    "설정을 저장하지 못했어요. 디스크의 빈 공간과 폴더의 권한을 확인해 주세요";
+const THE_FILE_OF_THE_SETTINGS_WAS_NOT_READ: &str =
+    "settings.scm을 읽지 못해서 저장하지 못했어요. 파일을 지우고 다시 시도해 주세요";
+pub const TOO_MANY_WAIT: &str = "앞의 명령이 끝나지 않았어요. 잠시 뒤에 다시 눌러 주세요";
+pub const GONE_AFTER_A_RELOAD: &str = "설정이 바뀌어서 명령을 실행하지 못했어요";
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Failed {
+    AtTheStartWithTheCopy,
+    AtTheStartWithTheDefault,
+    AtAReload,
+    PartOfTheUser,
+    PartOfTheDefault,
+    Command,
+}
+
+impl Failed {
+    #[must_use]
+    pub fn sentence(self) -> &'static str {
+        match self {
+            Self::AtTheStartWithTheCopy => {
+                "설정을 적용하지 못했어요. 마지막으로 적용된 설정을 써요"
+            }
+            Self::AtTheStartWithTheDefault => "설정을 적용하지 못했어요. 기본 설정을 써요",
+            Self::AtAReload => "설정을 적용하지 못했어요. 앞의 설정을 그대로 써요",
+            Self::PartOfTheUser => {
+                "화면의 한 부분을 그리지 못했어요. 그 부분은 기본 모양으로 보여요"
+            }
+            Self::PartOfTheDefault => "화면의 한 부분을 그리지 못했어요. 그 부분은 비어 있어요",
+            Self::Command => "명령을 끝내지 못했어요",
+        }
+    }
+
+    #[must_use]
+    pub fn because_of(self, failure: &Failure) -> String {
+        let first = failure.first_set_at.iter();
+        let places: Vec<String> = first
+            .chain([&failure.place])
+            .map(ToString::to_string)
+            .collect();
+        format!(
+            "{} ({} {})",
+            self.sentence(),
+            places.join(", "),
+            failure.kind
+        )
+    }
+}
+
+#[must_use]
+pub fn stopped_by_another_computer(command: &str) -> String {
+    format!("창이 다른 컴퓨터로 바뀌어서 명령을 멈췄어요: {command}")
+}
+
+#[must_use]
+pub fn question_before_closing(stops: WouldStop) -> &'static str {
+    match stops {
+        WouldStop::TheAgent => "탭을 닫을까요? 에이전트의 작업이 중단되고, 되돌릴 수 없어요",
+        WouldStop::TheCommandInTheDrawer => {
+            "탭을 닫을까요? 서랍에서 실행 중인 명령이 중단되고, 되돌릴 수 없어요"
+        }
+        WouldStop::Both => {
+            "탭을 닫을까요? 에이전트의 작업과 서랍에서 실행 중인 명령이 중단되고, 되돌릴 수 없어요"
+        }
+    }
+}
+
+#[must_use]
+pub fn of_a_refusal(reason: &str) -> Option<String> {
+    if [NEEDS_CONFIRMATION, DISCONNECTED].contains(&reason) {
+        None
+    } else {
+        Some(format!("{REFUSED}: {reason}"))
+    }
+}
+
+#[must_use]
+pub fn of_a_refused_call(operation: &str, reason: &str) -> Option<String> {
+    match operation {
+        "used-folders" | "choose-folder" if reason == OTHER_COMPUTER => {
+            Some(FOLDERS_ARE_OF_THIS_COMPUTER.to_owned())
+        }
+        "open-tab-in-configuration" if reason == OTHER_COMPUTER => {
+            Some(THE_CONFIGURATION_IS_ON_THIS_COMPUTER.to_owned())
+        }
+        _ => of_a_refusal(reason),
+    }
+}
+
+#[must_use]
+pub fn of_what_was_not_kept(not_kept: NotKept) -> String {
+    match not_kept {
+        NotKept::NotSaved(_) => THE_SETTINGS_WERE_NOT_SAVED,
+        NotKept::NotRead => THE_FILE_OF_THE_SETTINGS_WAS_NOT_READ,
+    }
+    .to_owned()
+}
+
+fn of_a_start(refusal: &Refusal) -> Option<&'static str> {
+    match refusal {
+        Refusal::NoTerminal => {
+            Some("새 터미널을 만들지 못했어요. 쓰지 않는 터미널을 닫고 다시 시도해 주세요")
+        }
+        Refusal::NoMemory => {
+            Some("메모리가 모자라서 시작하지 못했어요. 쓰지 않는 앱을 닫고 다시 시도해 주세요")
+        }
+        Refusal::ShellNotStarted => {
+            Some("셸을 시작하지 못했어요. 사용자 계정의 로그인 셸을 확인해 주세요")
+        }
+        Refusal::StartTimedOut => {
+            Some("10초 안에 시작하지 못했어요. 셸의 시작 파일을 확인해 주세요")
+        }
+        Refusal::TerminalUnknown
+        | Refusal::AlreadyRunning
+        | Refusal::TooManyShown
+        | Refusal::SizeRefused
+        | Refusal::CountRefused
+        | Refusal::HistoryChanged(_)
+        | Refusal::FolderMissing { .. }
+        | Refusal::CommandMissing { .. }
+        | Refusal::NeedsConfirmation(_)
+        | Refusal::NoSuchTab
+        | Refusal::NoSuchPlace
+        | Refusal::NameTooLong
+        | Refusal::TooManyTabs
+        | Refusal::SessionRefused
+        | Refusal::TellRefused => None,
+    }
+}
+
+#[must_use]
+pub fn of_a_new_tab(refusal: &Refusal, source: FolderSource) -> Option<String> {
+    if let Refusal::FolderMissing { folder } = refusal {
+        let what_to_do = match source {
+            FolderSource::TheConfiguration => "설정에서 새 탭의 폴더를 바꿔 주세요",
+            FolderSource::TheCall => "다른 폴더를 골라 주세요",
+        };
+        Some(format!("폴더를 열 수 없어요: {folder}. {what_to_do}"))
+    } else if let Refusal::CommandMissing { program } = refusal {
+        Some(format!(
+            "명령을 찾지 못했어요: {program}. 설치하거나 설정에서 새 탭의 명령을 바꿔 주세요"
+        ))
+    } else if *refusal == Refusal::TooManyTabs {
+        Some("탭은 64개까지 열 수 있어요. 탭을 닫고 다시 시도해 주세요".to_owned())
+    } else {
+        of_a_start(refusal).map(str::to_owned)
+    }
+}
+
+#[must_use]
+pub fn of_a_drawer(refusal: &Refusal) -> Option<String> {
+    if let Refusal::FolderMissing { folder } = refusal {
+        Some(format!(
+            "서랍을 열지 못했어요. 폴더를 열 수 없어요: {folder}"
+        ))
+    } else {
+        of_a_start(refusal).map(str::to_owned)
+    }
+}

@@ -6,10 +6,10 @@ use std::process::{Child, Command};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use hanji_app::pipe::elements::{Element, ElementKind};
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::told::{Appearance, Clipboard, Told};
 use hanji_app::without_a_holder::NUMBER_OF_THE_REASON;
+use hanji_configuration::pipe::elements::{Element, ElementKind};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::{Appearance, Clipboard, Told};
 use hanji_protocol::closing::{Reason, SpokenByTheHolder};
 use hanji_protocol::holder::FromHolder;
 use hanji_protocol::kind::KindFromViewer;

@@ -1,9 +1,9 @@
 #![cfg(test)]
 
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::request::{Effect, Origin};
-use hanji_app::configuration::runtime::{Notifications, Start};
-use hanji_app::configuration::search::Search;
+use hanji_configuration::names::PartName;
+use hanji_configuration::request::{Effect, Origin};
+use hanji_configuration::runtime::{Notifications, Start};
+use hanji_configuration::search::Search;
 
 use crate::tools::{checked, conditions_of_the_other_views};
 use crate::world::{DEFAULT, World, tab, three_tabs, view_of};

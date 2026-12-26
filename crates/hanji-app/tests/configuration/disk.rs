@@ -6,8 +6,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use hanji_app::configuration::on_disk::ConfigurationOnDisk;
-use hanji_app::configuration::quiet::Quiet;
-use hanji_app::configuration::request::{Effect, Notice, Origin};
+use hanji_configuration::quiet::Quiet;
+use hanji_configuration::request::{Effect, Notice, Origin};
 
 use crate::world::{DEFAULT, Home, key, shipped_with, three_tabs};
 

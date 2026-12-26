@@ -3,8 +3,8 @@
 use std::path::Path;
 
 use hanji_app::configuration::draw::draw;
-use hanji_app::configuration::offers;
-use hanji_app::configuration::shipped::Shipped;
+use hanji_configuration::offers;
+use hanji_configuration::shipped::Shipped;
 
 use crate::world::shipped;
 

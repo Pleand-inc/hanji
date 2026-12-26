@@ -1,18 +1,18 @@
 use std::time::{Duration, Instant};
 
+use hanji_configuration::keys::Combination;
+use hanji_configuration::layout::Plan;
+use hanji_configuration::pipe::shape::Area;
+use hanji_configuration::pipe::told::{Key, Modifier};
+use hanji_configuration::search::Search;
+use hanji_configuration::whole_numbers::whole_part_of;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::screen::History;
 use hanji_protocol::viewer::FromViewer;
 
-use crate::configuration::keys::Combination;
-use crate::configuration::layout::Plan;
-use crate::configuration::search::Search;
 use crate::contents::finding::{FindStep, Finding, Marks, Step};
 use crate::contents::text::Span;
-use crate::drawing::numbers::whole_part_of;
 use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE_KEYPAD};
-use crate::pipe::shape::Area;
-use crate::pipe::told::{Key, Modifier};
 use crate::session::Session;
 use crate::session::pointing::read_of;
 use crate::text_field::{PartsOfTheField, Room, TextField};

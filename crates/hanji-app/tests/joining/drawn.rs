@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::{CursorForm, Item, Picture};
-use hanji_app::pipe::shape::{Area, Color, Point};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::{CursorForm, Item, Picture};
+use hanji_configuration::pipe::shape::{Area, Color, Point};
 use hanji_protocol::tabs::Tab;
 
 use crate::holder_of_a_test::HolderOfATest;

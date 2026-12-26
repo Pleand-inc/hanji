@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::menus::MenuItem;
-use hanji_app::pipe::told::{Clipboard, Told};
+use hanji_configuration::pipe::told::{Clipboard, Told};
 use hanji_protocol::tabs::TabChange;
 
 use super::searched::{bar, count, enter, enter_with_shift, find, word};

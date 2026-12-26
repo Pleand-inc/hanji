@@ -43,5 +43,5 @@ None.
 
 - `crates/hanji-configuration`: new, with the code that moves out of `crates/hanji-app`.
 - `crates/hanji-app`: takes that crate. Its commands `draw`, `check`, `names` and `format` stay.
-- `web/`: new, with the crate of the module, that of the tool that writes its JavaScript, and the script that builds both.
-- `package.json`: the script `web:build` and the test of the module.
+- `web/`: new, with the crate of the module, that of the tool that writes its JavaScript, the script that builds both, and the tests with a program that they compare the module with.
+- `package.json`: the scripts `web:build` and `web:test`.

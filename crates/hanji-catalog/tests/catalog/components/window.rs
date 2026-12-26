@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::configuration::tree::PlaceName;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::tree::PlaceName;
 
 use crate::components::drawn::{Drawn, NAME_OF_THE_EXAMPLE, area, color, drawn_in, plan_in};
 use crate::world::shipped_with_more;

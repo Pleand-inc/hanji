@@ -1,9 +1,9 @@
 #![cfg(test)]
 
 use hanji_app::menus::MenuItem;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::shape::Point;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::tabs::TabChange;
 
 use super::shown::{are_open, opened_with, press_the_key_of_the_settings, started_with};

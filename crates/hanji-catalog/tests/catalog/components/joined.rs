@@ -1,12 +1,12 @@
 #![cfg(test)]
 
-use hanji_app::configuration::shipped::Shipped;
-use hanji_app::pipe::told::Appearance;
 use hanji_catalog::catalogue::Catalogue;
 use hanji_catalog::components::fault::ComponentFault;
 use hanji_catalog::components::joined::faults_of;
 use hanji_catalog::examples::BuiltExamples;
 use hanji_catalog::property::Property;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::shipped::Shipped;
 
 use crate::json::Json;
 use crate::world::{catalogue_after, changed, committed, shipped, shipped_with, text_of};

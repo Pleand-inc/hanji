@@ -1,4 +1,4 @@
-use hanji_app::configuration::offers;
+use hanji_configuration::offers;
 use hanji_lisp::{Described, Language, Offer, Parameter};
 use hanji_lisp_rules::{Purpose, allowed};
 
@@ -160,7 +160,7 @@ fn wanted_as(parameter: &Parameter) -> Wanted {
 mod tests {
     use super::{Called, NAMES_OF_THE_FORMS, Part, Table};
     use crate::wanted::Wanted;
-    use hanji_app::configuration::offers;
+    use hanji_configuration::offers;
     use hanji_lisp_rules::Purpose;
 
     fn table_for(purpose: Purpose) -> Table {

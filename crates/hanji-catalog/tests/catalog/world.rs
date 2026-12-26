@@ -1,9 +1,9 @@
 #![cfg(test)]
 
-use hanji_app::configuration::shipped::{ClaudeCommands, Shipped};
 use hanji_catalog::catalogue::Catalogue;
 use hanji_catalog::check::faults_of;
 use hanji_catalog::default_configuration::DefaultConfiguration;
+use hanji_configuration::shipped::{ClaudeCommands, Shipped};
 
 use crate::json::Json;
 

@@ -6,7 +6,7 @@ use std::path::Path;
 
 use hanji_app::configuration::folder::Folder;
 use hanji_app::configuration::guide::guide_naming;
-use hanji_app::configuration::request::{Act, Effect, FolderSource, TabRequest};
+use hanji_configuration::request::{Act, Effect, FolderSource, TabRequest};
 
 use crate::disk::App;
 use crate::world::{DEFAULT, Home, order};

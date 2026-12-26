@@ -1,0 +1,96 @@
+use crate::pipe::picture::{Field, Item, TextLook};
+use crate::pipe::shape::{Area, Color};
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum Shape {
+    Fill {
+        area: Area,
+        radius: f32,
+        color: Color,
+    },
+    Outline {
+        area: Area,
+        radius: f32,
+        color: Color,
+        thickness: f32,
+    },
+    Text {
+        area: Area,
+        look: TextLook,
+        color: Color,
+        text: String,
+    },
+    Field(Field),
+    TurningSign {
+        area: Area,
+        color: Color,
+    },
+    Group {
+        area: Area,
+        shapes: Vec<Shape>,
+    },
+}
+
+impl Shape {
+    #[must_use]
+    pub fn is_moving(&self) -> bool {
+        match self {
+            Self::TurningSign { .. } => true,
+            Self::Group { shapes, .. } => shapes.iter().any(Self::is_moving),
+            Self::Fill { .. } | Self::Outline { .. } | Self::Text { .. } | Self::Field(_) => false,
+        }
+    }
+
+    #[must_use]
+    pub fn items(&self, step_of_the_signs: u8) -> Vec<Item> {
+        match self {
+            Self::Fill {
+                area,
+                radius,
+                color,
+            } => vec![Item::Fill {
+                area: *area,
+                radius: *radius,
+                color: *color,
+            }],
+            Self::Outline {
+                area,
+                radius,
+                color,
+                thickness,
+            } => vec![Item::Outline {
+                area: *area,
+                radius: *radius,
+                color: *color,
+                thickness: *thickness,
+            }],
+            Self::Text {
+                area,
+                look,
+                color,
+                text,
+            } => vec![Item::Label {
+                area: *area,
+                look: *look,
+                color: *color,
+                text: text.clone(),
+            }],
+            Self::Field(field) => vec![Item::Field(field.clone())],
+            Self::TurningSign { area, color } => vec![Item::TurningSign {
+                area: *area,
+                step: step_of_the_signs,
+                color: *color,
+            }],
+            Self::Group { area, shapes } => {
+                let mut items = vec![Item::Clip(*area)];
+                items.extend(
+                    shapes
+                        .iter()
+                        .flat_map(|shape| shape.items(step_of_the_signs)),
+                );
+                items.push(Item::EndOfTheClip);
+                items
+            }
+        }
+    }
+}

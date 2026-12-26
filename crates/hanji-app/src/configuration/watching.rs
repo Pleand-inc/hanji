@@ -9,11 +9,11 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+use hanji_configuration::loading::{FILE_OF_THE_SETTINGS, FIRST_FILE};
+use hanji_configuration::quiet::Quiet;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher, recommended_watcher};
 
 use crate::configuration::folder::Folder;
-use crate::configuration::loading::{FILE_OF_THE_SETTINGS, FIRST_FILE};
-use crate::configuration::quiet::Quiet;
 
 const MOST_LINKS_IN_A_ROW: usize = 32;
 

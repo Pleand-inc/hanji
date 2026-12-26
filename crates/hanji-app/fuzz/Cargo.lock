@@ -530,6 +530,7 @@ name = "hanji-app"
 version = "0.2.0"
 dependencies = [
  "hanji-channel",
+ "hanji-configuration",
  "hanji-engine",
  "hanji-holder",
  "hanji-lisp",
@@ -547,6 +548,7 @@ name = "hanji-app-fuzz"
 version = "0.1.0"
 dependencies = [
  "hanji-app",
+ "hanji-configuration",
  "hanji-lisp",
  "hanji-lisp-rules",
  "hanji-protocol",
@@ -562,6 +564,16 @@ dependencies = [
  "snow",
  "spake2",
  "zeroize",
+]
+
+[[package]]
+name = "hanji-configuration"
+version = "0.2.0"
+dependencies = [
+ "hanji-lisp",
+ "hanji-protocol",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

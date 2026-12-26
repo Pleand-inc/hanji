@@ -2,19 +2,18 @@
 
 ## Context
 
-`hanji-app` is one crate with a program and a library. Of its modules `configuration`, `drawing`, `fonts` and the shapes of `pipe` read a configuration, lay a tree out and write a document. The others open the window, speak with the holder and keep files.
+`hanji-app` is one crate with a program and a library. Its module `configuration` and the shapes of `pipe` read a configuration, lay a tree out and write a document. The others open the window, draw the terminals, speak with the holder and keep files.
 
-The modules that draw lean on the others at five places:
+The code that reads and draws leans on the others at four places:
 
 | Module | What it takes | From |
 | --- | --- | --- |
-| `configuration::options` | the table `Description`, which holds fonts, appearances and the cursor | `app` |
-| `drawing::composition` | the table `Step` of a turning sign | `motion` |
-| `configuration::view` | `ActsOfPresses` | `accessibility` |
-| `configuration::guide` or `shipped` | the quoting of a path for a shell | `holder::installation` |
+| `configuration::options` | the table `Description`, with the options of the fonts, the appearances and the cursor | `app`, `fonts`, `drawing::scene` and `drawing::screen` |
+| `configuration::shapes`, `drawn_node` and `document` | the `Shape` that a node is drawn with | `drawing::scene` |
+| `configuration::layout` and the colors | the whole part of a number, and what the color of a cell is | `drawing::numbers` and `drawing::look` |
 | `configuration::draw` | the list `APPEARANCES` | `configuration::check` |
 
-Seven modules of `configuration` touch the system: `copy`, `log`, `on_disk`, `tools`, `watching`, `format` and `check`. So does the reading of `folder`.
+Twelve modules of `configuration` touch the system or serve a command: `check`, `copy`, `draw`, `folder`, `format`, `guide`, `log`, `on_disk`, `tools`, `utc`, `watching` and `whole_files`.
 
 `Shipped` holds the names and the texts of the shipped files, and `layers_of` builds a configuration from it with or without files of a user. Nothing of it asks where the texts came from, so a caller can give others.
 
@@ -22,7 +21,9 @@ Seven modules of `configuration` touch the system: `copy`, `log`, `on_disk`, `to
 
 ### The drawing gets a crate of its own
 
-`hanji-configuration` holds what reads a configuration and draws it. `hanji-app` takes it and keeps what touches the system: the seven modules, the reading of the folder, and the commands. The five things of the table move to the side that both can take.
+`hanji-configuration` holds what reads a configuration and draws it. `hanji-app` takes it and keeps the twelve modules, the ends of the pipe and the drawing of the terminals. The things of the table move into the new crate, which gives them to the app: `description`, `drawn_shape`, `terminal::colors`, `terminal::look`, `whole_numbers` and `drawn_example`. The last one makes the document of one example, and both `hanji draw` and the module call it.
+
+The tests that go through a folder, a command or the window stay in `hanji-app`.
 
 Reason: what a crate does not list among its packages it cannot call, so each build of the app shows that the drawing needs nothing of the system. The build for the web then has no list of what to leave out.
 
@@ -30,9 +31,11 @@ Rejected: conditions in the code of `hanji-app` that leave modules out for the w
 
 ### `wasm-bindgen` hands the texts over
 
-`web/drawing` is a library with one exported function and one exported struct. `web/bindings` is a small program that calls `wasm-bindgen-cli-support` and writes the JavaScript and the types.
+`web/drawing` is a library with one exported function, which gives plain objects of JavaScript through `js-sys`. `web/bindings` is a small program that calls `wasm-bindgen-cli-support` and writes the JavaScript and the types.
 
 Reason: a function that takes texts from JavaScript without it has to deal in pointers, which is `unsafe` code, and the checks refuse that. The library is the usual one for this, and its version is pinned with that of the tool, because the two have to be the same.
+
+A struct that is exported would come out as a class whose memory the caller has to free, and its code holds shared ownership, which the checks refuse too.
 
 Rejected: a program for WASI that reads its input and writes its output, as `hanji draw` does. It needs no package, but Node calls its own support for WASI unstable, and each host would have to bring one.
 
@@ -71,6 +74,18 @@ Reason: `hanji draw` prints the faults of the files, or that of the one example 
 `web/build.ts` gives the compiler the folder of cargo and the checkout to be replaced by short names, and a test searches the built files for the paths.
 
 Reason: Rust writes the path of a source file into the text of a panic, and a built file is handed on.
+
+### The build asks rustup for its tools
+
+`web/toolchain.ts` asks rustup which cargo belongs to `web/rust-toolchain.toml`, and starts that one.
+
+Reason: on a Mac that has the Rust of Homebrew too, the cargo that a shell finds first may be that one, which has no target for the web.
+
+### The tests ask the app itself
+
+`web/app-with-other-files` is a program for the tests. It runs the code of `hanji draw` with the files that it is given in place of the shipped ones.
+
+Reason: the spec says that a drawing of the module is that of the app, also for changed files, and `hanji draw` knows only the files that it was built with. Cost: the lock file of `web/` also holds the packages of the app.
 
 ## What is not decided here
 

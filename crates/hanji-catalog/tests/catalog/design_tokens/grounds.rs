@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::configuration::shipped::Shipped;
 use hanji_catalog::catalogue::Catalogue;
 use hanji_catalog::tokens::grounds::faults_of;
+use hanji_configuration::shipped::Shipped;
 
 use crate::world::{catalogue_after, committed, shipped, shipped_with_more};
 

@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::{Item, Picture};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::{Item, Picture};
 use hanji_protocol::terminal::{Status, StatusRecord};
 
 use crate::configured_looks::last_picture;

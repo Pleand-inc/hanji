@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::configuration::shipped::Shipped;
 use hanji_catalog::tokens::outside::faults_of;
+use hanji_configuration::shipped::Shipped;
 
 use crate::world::{shipped, shipped_with, shipped_with_more, text_of};
 

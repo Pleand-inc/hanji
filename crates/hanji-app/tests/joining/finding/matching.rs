@@ -1,8 +1,8 @@
 #![cfg(test)]
 
 use hanji_app::drawing::terminal::Selection;
-use hanji_app::pipe::elements::CellPlace;
-use hanji_app::pipe::told::Clipboard;
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::told::Clipboard;
 use hanji_protocol::row::{Cell, FurtherPoints, Row, Style};
 
 use super::searched::{

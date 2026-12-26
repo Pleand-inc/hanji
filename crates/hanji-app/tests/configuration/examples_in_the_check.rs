@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::configuration::tree::PlaceName;
+use hanji_configuration::tree::PlaceName;
 
 use crate::evaluations::call_of;
 use crate::examples::example_with;

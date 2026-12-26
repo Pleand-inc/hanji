@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::tabs::TabChange;
 
 use super::shown::{opened_with, path_of_the_file, press_in, shown_in};

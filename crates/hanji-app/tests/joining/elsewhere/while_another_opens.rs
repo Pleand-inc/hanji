@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::{Clipboard, Modifier, Told};
+use hanji_configuration::pipe::told::{Clipboard, Modifier, Told};
 
 use super::world_with_others::{AT_WORK, WorldWithOthers};
 use crate::pressed_keys::{ENTER, command, named, with};

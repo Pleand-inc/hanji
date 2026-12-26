@@ -1,0 +1,184 @@
+use std::io;
+
+use hanji_lisp::Data;
+use hanji_protocol::numbers::{TabNumber, TerminalNumber};
+use hanji_protocol::tabs::Command;
+
+use crate::definitions::Order;
+use crate::menu::MenuEntry;
+use crate::view::TerminalOfATab;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct QuestionNumber(pub u64);
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FolderSource {
+    TheConfiguration,
+    TheCall,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CameFrom {
+    AClick,
+    TheMenuBar,
+    Elsewhere,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum TabRequest {
+    Open {
+        folder: String,
+        folder_source: FolderSource,
+        start: Command,
+        resume: Option<Command>,
+    },
+    Close {
+        tab: TabNumber,
+        is_confirmed: bool,
+    },
+    Move {
+        tab: TabNumber,
+        place_from_1: u32,
+    },
+    Name {
+        tab: TabNumber,
+        name: String,
+    },
+    OpenDrawer(TabNumber),
+    CloseDrawer(TabNumber),
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum OnceTheFolderIsReady {
+    OpensTheFirstFile,
+    AsksForATab(TabRequest),
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum FolderRequest {
+    Keep { option: String, value: Data },
+    MakeReady(OnceTheFolderIsReady),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NotKept {
+    NotSaved(io::ErrorKind),
+    NotRead,
+}
+
+impl NotKept {
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::NotSaved(_) => "not-saved",
+            Self::NotRead => "not-read",
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum Request {
+    OfTheHolder(TabRequest),
+    OfTheFolder(FolderRequest),
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Typed {
+    Text(String),
+    Enter,
+}
+
+#[must_use]
+pub fn typed(text: &str) -> Vec<Typed> {
+    let mut pieces = Vec::new();
+    for (place, line) in text.replace("\r\n", "\n").split(['\n', '\r']).enumerate() {
+        if place > 0 {
+            pieces.push(Typed::Enter);
+        }
+        if !line.is_empty() {
+            pieces.push(Typed::Text(line.to_owned()));
+        }
+    }
+    pieces
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EndOfTheRows {
+    Start,
+    End,
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum Act {
+    ShowTheTab(TabNumber),
+    ShowTheNewTab(TabNumber),
+    GiveTheKeysTo(TerminalOfATab),
+    Copy,
+    Paste,
+    ScrollBy(i64),
+    ScrollTo(EndOfTheRows),
+    SetTheSizeOfTheFont(f32),
+    GoBackToTheDescribedSize,
+    EditTheNameOf(TabNumber),
+    OpenTheFindBar,
+    OpenOrCloseTheSettings,
+    CloseTheSettings,
+    OpenTheFirstFile,
+    CloseTheWindow,
+    Type {
+        terminal: TerminalNumber,
+        pieces: Vec<Typed>,
+    },
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum LastingNotice {
+    ConfigurationFailed,
+    PartFailed,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Notice {
+    Happened(String),
+    Lasts(LastingNotice, String),
+    Ended(LastingNotice),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Origin {
+    User,
+    Copy,
+    Default,
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum Effect {
+    Ask {
+        question: QuestionNumber,
+        request: TabRequest,
+    },
+    AskTheFolder {
+        question: QuestionNumber,
+        request: FolderRequest,
+    },
+    Do(Act),
+    OpenAMenu {
+        entries: Vec<MenuEntry>,
+        came_from: CameFrom,
+    },
+    OpenTheFolderPanel {
+        text: String,
+        order: Order,
+    },
+    OpenTheMenuOfTheFonts {
+        order: Order,
+        came_from: CameFrom,
+    },
+    Tell(Notice),
+    Log(String),
+    ReadTheConfigurationAgain,
+    CameIntoForce {
+        origin: Origin,
+        files: Vec<(String, Vec<u8>)>,
+    },
+}
