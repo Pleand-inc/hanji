@@ -264,6 +264,47 @@ fn a_key_of_a_line_runs_a_command_of_a_scheme_file_with_a_number_in_quotes_as_a_
 }
 
 #[test]
+fn a_default_key_that_a_line_binds_runs_the_command_of_the_line() {
+    let world = applied("bind cmd+t open-folders");
+
+    assert_eq!(runs(&world, "cmd+t"), Some(order("open-folders")));
+}
+
+#[test]
+fn a_key_of_a_line_is_written_as_a_key_of_the_lisp() {
+    for key in ["ctrl+shift+k", "opt+cmd+enter", "cmd+[", "cmd++", "f5"] {
+        let world = applied(&format!("bind {key} new-tab"));
+
+        assert_eq!(runs(&world, key), Some(order("new-tab")), "{key}");
+    }
+}
+
+#[test]
+fn a_key_of_a_line_gives_its_arguments_in_their_order() {
+    let init = "(define-command 'note (lambda (number words) #t))";
+    let lines = "bind cmd+opt+n note -2.5 \"a b\"";
+    let world = World::of_hanji(&[("init.scm", init), ("hanjirc", lines)]);
+    assert_eq!(world.left_out(), []);
+
+    let wanted = Order {
+        command: "note".to_owned(),
+        arguments: vec![Data::Decimal(-2.5), text("a b")],
+    };
+    assert_eq!(runs(&world, "cmd+opt+n"), Some(wanted));
+}
+
+#[test]
+fn a_line_takes_the_place_of_the_default_key_of_a_command_that_the_person_replaced() {
+    let init = "(define-command 'toggle-drawer (lambda (side) #t))";
+    let lines = "bind cmd+j toggle-drawer left";
+    let world = World::of_hanji(&[("init.scm", init), ("hanjirc", lines)]);
+    assert_eq!(world.left_out(), []);
+
+    let wanted = order_with("toggle-drawer", text("left"));
+    assert_eq!(runs(&world, "cmd+j"), Some(wanted));
+}
+
+#[test]
 fn a_default_key_that_a_line_takes_away_runs_nothing_and_the_others_stay() {
     let mut world = applied("unbind cmd+o");
 

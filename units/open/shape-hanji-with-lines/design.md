@@ -197,11 +197,14 @@ A person looks at these at the first install of a build of this unit:
 
 ## Not verified
 
-No code of this unit is written. What stands here was read in the specs and in the files of the default configuration, and the trial of the Context ran outside the repository.
+The unit is built. The runs that built it ran the tests of the files that they wrote or changed, each picked out by its file, and those tests passed. The built program was run on a made-up folder with a file of lines and a look: `hanji check` printed the fault of each of five lines in the order in which they are read and ended with 1, `hanji lines` printed 76 lines and ended with 0, and `hanji draw` drew the row of the shown tab 54 points high where it is 46 without the file.
+
+Not run after the last change: the tests of the whole workspace, the lints of Rust, the Swift tests and the tests of the other packages. They wait for the one run of the checks that comes before the branch is pushed.
 
 | What is not known | What shows it |
 | --- | --- |
-| Whether a look is read fast enough to stay inside the 2 seconds of a saved file | The test "A look is saved while the app runs" |
+| How the window shows the notice of the lines that were left out, and whether a saved line changes the window within 2 seconds. No window was started | The steps of the table under `How far the tests go`, at the first install of a build of this unit |
+| How long the release build takes to judge a file of lines of 1 MiB. The debug build took 3.3 seconds for 65,536 misspelt lines, in a measuring test that was taken out again | A measuring run of the release build |
 | Whether people write lines with fewer faults than forms. No source that was read measured it | Nothing of this unit |
 
 ## Domains read
@@ -262,5 +265,15 @@ Asked:
 Dropped:
 
 - none
+
+A second run searched the requirement `bind` makes a key run a command of the spec `lines` alone, after the scenario `A command that does not exist` came to name the fault of `bind-key` in the place of the kind `unknown-name`, which was another kind than the one that its requirement gives. It returned 8 clauses, 3 of them shown in part, and 1 behavior.
+
+Ended: 2026-12-26T21:55:04Z
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| A key that the default configuration binds; two arguments and their order; a number that is a decimal or below 0 | | `lines`: "A default key gets another command", "Two arguments in their order" |
+| A key with `ctrl` or `shift`, another order of the modifiers, a sign, a named key, a key of `f1` to `f20` alone | | `lines`: "Keys as the Lisp writes them" |
+| A command of the person that takes the place of a default one fails for the default key, while a line binds that key | "`bind` and `unbind` do what `bind-key` and `unbind-key` do" of the proposal; the requirement says now that such a key is no default key any more, also where the Scheme files are judged | `lines`: "A line takes the place of the default key of a replaced command" |
 
 Not searched: the sentences and the scenarios that the rows above name, and the requirement `A guide for the agent lies in the folder` of the spec `settings`, which the review added to the delta.

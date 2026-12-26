@@ -291,12 +291,32 @@ A `set` line whose second word is no option of the table, no token and no colour
 
 ### Requirement: `bind` makes a key run a command
 
-`bind <key> <command> <argument> ...` makes the key run the command with the arguments, as `bind-key` of the spec `lisp` does. The key is written as that spec writes a key. The command is one of the default configuration or of the Scheme files. An argument without quotes that reads as a number is that number, and every other argument is a text. For what `bind-key` refuses, the line is left out with a fault of the kind of that error: a command that does not exist, which gives the nearest name as that spec does, a count of arguments that the command does not take, and a key that cannot be bound. A line without a command is left out with a fault of the kind `arguments`.
+`bind <key> <command> <argument> ...` makes the key run the command with the arguments, as `bind-key` of the spec `lisp` does. The key is written as that spec writes a key. The command is one of the default configuration or of the Scheme files. An argument without quotes that reads as a number is that number, and every other argument is a text. A default key that a line binds runs the command of the line and is no default key any more, also where the Scheme files are judged: a command of the person that takes the place of a default one need not take what that key gave. For what `bind-key` refuses, the line is left out with a fault of the kind of that error: a command that does not exist, which gives the nearest name as that spec does, a count of arguments that the command does not take, and a key that cannot be bound. A line without a command is left out with a fault of the kind `arguments`.
 
 #### Scenario: A key and a command
 
 - **WHEN** the file of lines holds `bind cmd+k new-tab`
 - **THEN** `cmd+k` opens a tab, and each default key does what it did
+
+#### Scenario: A default key gets another command
+
+- **WHEN** the file of lines holds `bind cmd+t open-folders`
+- **THEN** `cmd+t` runs `open-folders`, and no line is left out
+
+#### Scenario: Keys as the Lisp writes them
+
+- **WHEN** files of lines hold, one in each file, `bind ctrl+shift+k new-tab`, `bind opt+cmd+enter new-tab`, `bind cmd+[ new-tab`, `bind cmd++ new-tab` and `bind f5 new-tab`
+- **THEN** each of the keys runs `new-tab`, and no line is left out
+
+#### Scenario: Two arguments in their order
+
+- **WHEN** `init.scm` defines the command `note` with a function of two parameters, and the file of lines holds `bind cmd+opt+n note -2.5 "a b"`
+- **THEN** the key runs `note` with the number -2.5 and then the string `a b`
+
+#### Scenario: A line takes the place of the default key of a replaced command
+
+- **WHEN** `init.scm` defines `toggle-drawer` with a function of one parameter and binds no key, and the file of lines holds `bind cmd+j toggle-drawer left`
+- **THEN** the configuration comes into force, `cmd+j` runs `toggle-drawer` with the string `left`, and no line is left out
 
 #### Scenario: An argument that is a number
 
