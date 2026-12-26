@@ -12,6 +12,7 @@ use crate::lines::left_out::LeftOut;
 use crate::lines::reading::{Line, Word};
 use crate::terminal::colors::Rgb;
 
+pub(super) use options::{OFF, ON};
 use words::{check_that_no_quotes_hold, told, wrong_count};
 
 const FIRST_WORDS: &str = "`set`, `bind`, `unbind` or `look`";

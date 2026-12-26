@@ -119,6 +119,30 @@ fn the_function_gets_a_table_for_each_option_with_the_file_that_sets_it() {
 }
 
 #[test]
+fn an_option_that_a_line_sets_is_told_with_the_file_of_the_line() {
+    let mut world = world_that_tells_the_options(&[
+        ("init.scm", "(set-options! :opacity 0.9)"),
+        (
+            "hanjirc",
+            "set font-size 15\nset cursor-shape box\nlook paper",
+        ),
+        ("looks/paper", "set terminal-cursor #ff8800"),
+    ]);
+
+    open(&mut world, Notifications::AreAllowed);
+
+    for (option, wanted) in [
+        (":font-size", "15 hanjirc #f"),
+        (":cursor-shape", ":block #f #f"),
+        (":light-colors", "a table looks/paper #f"),
+        (":dark-colors", "a table looks/paper #f"),
+        (":opacity", "0.9 init.scm #f"),
+    ] {
+        assert_eq!(told(&world, option), format!("{option} {wanted}"));
+    }
+}
+
+#[test]
 fn the_options_of_the_default_configuration_are_told_with_its_name() {
     let files = [("settings.scm", "(set-options! :font-size 16)")];
     let mut world = world_that_tells_the_options(&files);

@@ -3,6 +3,8 @@ use hanji_lisp::{Configuration, Evaluation, Failure, Kind, Span, Turn};
 use crate::complaint::{Complaint, unknown};
 use crate::definitions::{Binding, Defined, Definitions, Does, Order};
 use crate::keys::Combination;
+use crate::lines::application::LinesTogether;
+use crate::lines::files::JudgedLines;
 use crate::names::{LayerName, PartName};
 use crate::options::Options;
 use crate::pipe::order::BoundKey;
@@ -37,6 +39,14 @@ pub struct Layers {
     pub options: Options,
     pub values: Values,
     pub claude: ClaudeCommands,
+    pub lines: LinesTogether,
+    pub(super) keys_of_the_lines: Vec<Binding>,
+}
+
+pub(super) fn nothing_binds(key: Combination) -> Complaint {
+    Complaint::new(Kind::Value, format!("nothing binds the key `{key}`"))
+        .expecting("a key of the default configuration")
+        .finding(format!("`{key}`"))
 }
 
 fn wrong_count(order: &Order) -> Complaint {
@@ -52,27 +62,37 @@ fn wrong_count(order: &Order) -> Complaint {
 
 impl Layers {
     pub fn of(
-        (default, user): (Layer, Option<Layer>),
+        layers: (Layer, Option<Layer>),
         claude: ClaudeCommands,
     ) -> Result<Self, Box<Failure>> {
-        let below = &default.definitions.options;
-        let options = user.as_ref().map_or_else(
-            || below.clone(),
-            |user| user.definitions.options.clone().on(below),
-        );
+        Self::with_the_lines(layers, claude, &JudgedLines::default())
+    }
+
+    pub fn with_the_lines(
+        (default, user): (Layer, Option<Layer>),
+        claude: ClaudeCommands,
+        lines: &JudgedLines,
+    ) -> Result<Self, Box<Failure>> {
+        let options = user
+            .as_ref()
+            .map_or_default(|user| user.definitions.options.clone());
         let mut values = Values::default();
         for layer in user.iter().chain([&default]) {
             for value in &layer.definitions.values {
                 values.declare(&value.name, &value.first);
             }
         }
-        let layers = Self {
+        let mut layers = Self {
             default,
             user,
             options,
             values,
             claude,
+            lines: LinesTogether::default(),
+            keys_of_the_lines: Vec::new(),
         };
+        let lines = lines.together(|line| layers.check_a_line(line));
+        layers.join(lines)?;
         layers.check()?;
         Ok(layers)
     }
@@ -123,9 +143,15 @@ impl Layers {
 
     #[must_use]
     pub fn binding(&self, key: Combination) -> Option<&Binding> {
-        self.from_the_user_down()
-            .into_iter()
-            .find_map(|(_, held)| held?.definitions.binding(key))
+        self.bindings().find(|binding| binding.key == key)
+    }
+
+    fn bindings(&self) -> impl Iterator<Item = &Binding> {
+        let of_the_user = self.user.iter();
+        of_the_user
+            .flat_map(|user| &user.definitions.bindings)
+            .chain(&self.keys_of_the_lines)
+            .chain(&self.default.definitions.bindings)
     }
 
     #[must_use]
@@ -138,12 +164,8 @@ impl Layers {
 
     #[must_use]
     pub fn keys_for_the_window(&self) -> Vec<BoundKey> {
-        let layers = self.from_the_user_down().into_iter();
-        let bindings = layers
-            .filter_map(|(_, held)| held)
-            .flat_map(|layer| &layer.definitions.bindings);
         let mut keys = Vec::new();
-        for binding in bindings {
+        for binding in self.bindings() {
             if self.binding(binding.key) == Some(binding) && binding.does != Does::Nothing {
                 keys.extend(binding.key.for_the_window());
             }
@@ -162,14 +184,18 @@ impl Layers {
             Some(true) => Ok(()),
             Some(false) => Err(wrong_count(order)),
             None => {
-                let layers = self.from_the_user_down().into_iter();
-                let known: Vec<String> = layers
-                    .filter_map(|(_, held)| held)
-                    .flat_map(Layer::names_of_the_commands)
-                    .collect();
+                let known = self.names_of_the_commands();
                 Err(unknown("command", (&order.command, &known)))
             }
         }
+    }
+
+    pub(super) fn names_of_the_commands(&self) -> Vec<String> {
+        let layers = self.from_the_user_down().into_iter();
+        layers
+            .filter_map(|(_, held)| held)
+            .flat_map(Layer::names_of_the_commands)
+            .collect()
     }
 
     #[must_use]
@@ -223,11 +249,7 @@ impl Layers {
                 if has_a_default {
                     return Ok(());
                 }
-                let complaint =
-                    Complaint::new(Kind::Value, format!("nothing binds the key `{key}`"))
-                        .expecting("a key of the default configuration")
-                        .finding(format!("`{key}`"))
-                        .at(binding.span);
+                let complaint = nothing_binds(key).at(binding.span);
                 Err(Box::new(layer.failure(complaint)))
             }
             Does::Runs { .. } if is_replaced => Ok(()),

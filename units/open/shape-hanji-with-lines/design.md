@@ -65,11 +65,11 @@ Rejected: a look as any file of lines. A file of lines that includes another: th
 
 ### A token gets its value without a change of a file of the default configuration
 
-After the default configuration loaded and before a part is built, the app puts the values of the lines into the three tables of the tokens, each as a new table under the name that the default configuration reads. `tokens.scm` and the files that build nodes stay as they are.
+Before the default configuration loads for a configuration of the person, the program writes the text of `tokens.scm` that it holds anew in memory, with the values of the lines in the three tables of the tokens. The file `tokens.scm` of the repository and the files that build nodes stay as they are, and a configuration without a line for a token loads the text as it is committed.
 
 Reason: the checks of the tokens read those files as text and build them as committed, and they hold for the default configuration whatever a person sets. The files of the person need no copy that goes stale with the next version.
 
-Rejected: a function of the Lisp through which each file reads a token, which changes each file that builds nodes and each check that reads them. Writing a changed `tokens.scm` into the folder of the person, which is the copy that this unit takes away.
+Rejected: new tables put in place after the default configuration loaded, which was the first plan: the Lisp gives no way to replace a table of a loaded configuration, and this unit does not change the Lisp. A function of the Lisp through which each file reads a token, which changes each file that builds nodes and each check that reads them. Writing a changed `tokens.scm` into the folder of the person, which is the copy that this unit takes away.
 
 ### The names of the lines are the names that exist
 
@@ -153,6 +153,13 @@ Reason: the form of a line and the list of what can be set change for different 
 - While the Scheme files do not work, `hanji check` prints the faults of the lines that do not rest on those files, so that one run tells both.
 - A guide that an earlier version wrote and that nobody changed is written anew, so that an agent in the folder learns of the file of lines.
 
+## Details that the build settled
+
+- The examples of the default configuration read `size-row` and `size-list` for their frames while they load, so the frame of an example follows a line for one of the two. A frame takes no side under 1 point, and a line may set a size to 0: a side of the frame of such an example is 1 point then, so that a line that is right does not keep the configuration out.
+- A `bind` line whose command does not exist has the kind that the error of `bind-key` has, which is `value`.
+- A wrong count of arguments of a `bind` line stands at the first word of the line, as the error of `bind-key` stands at its form.
+- The lines of a file are judged in one go when the configuration is read, and not in slices between two frames.
+
 ## How far the tests go
 
 Tests give texts to the reader of lines and read the lines and the faults. Tests of the configuration load a folder with a file of lines, a look and Scheme files and read the options, the keys, the built nodes and the faults. Tests of the commands run `check` and `lines` and read their output and their end codes. The checks of the tokens run as before.
@@ -194,7 +201,6 @@ No code of this unit is written. What stands here was read in the specs and in t
 
 | What is not known | What shows it |
 | --- | --- |
-| Whether the tables of the tokens can be put in place between the loading of the default configuration and the building of its parts without a change of the Lisp | The first test of a token that a line sets |
 | Whether a look is read fast enough to stay inside the 2 seconds of a saved file | The test "A look is saved while the app runs" |
 | Whether people write lines with fewer faults than forms. No source that was read measured it | Nothing of this unit |
 

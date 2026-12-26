@@ -2,7 +2,7 @@ use hanji_lisp::{Content, Data, Kind, Language, Read, ReadForm, formatted, read_
 
 use crate::complaint::{Complaint, found};
 use crate::loaded::loaded;
-use crate::loading::{FILE_OF_THE_SETTINGS, ReadFiles};
+use crate::loading::{FILE_OF_THE_SETTINGS, LoadingLayer, ReadFiles};
 use crate::offers::names_of_the_options;
 use crate::shipped::ClaudeCommands;
 
@@ -177,7 +177,7 @@ pub fn check_that_the_options_take(
     let read = ReadFiles::read(language, |_| Content::Bytes(text.clone().into_bytes()));
     let tried = read
         .loading
-        .and_then(|loading| loaded(loading, claude, &mut Vec::new()));
+        .and_then(|loading| loaded(LoadingLayer::of(loading, claude.clone()), &mut Vec::new()));
     match tried {
         Ok(_) => Ok(()),
         Err(failures) => match failures.into_iter().next() {

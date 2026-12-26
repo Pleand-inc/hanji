@@ -2,6 +2,7 @@ use hanji_lisp::{Failure, Language, Loading};
 
 use crate::drawing::Drawing;
 use crate::layers::{Layer, Layers};
+use crate::lines::files::JudgedLines;
 use crate::loading::{LoadingLayer, LoadingStep, ReadFiles, Said};
 use crate::request::Origin;
 use crate::shipped::{ClaudeCommands, Shipped};
@@ -13,6 +14,7 @@ struct Source {
     origin: Origin,
     held: Vec<(String, Vec<u8>)>,
     user: Option<Box<Loading>>,
+    lines: JudgedLines,
     claude: ClaudeCommands,
 }
 
@@ -56,8 +58,8 @@ impl Source {
         layers: (Layer, Option<Layer>),
         (view, values): (&View, &Values),
     ) -> Result<Stage, Vec<Failure>> {
-        let mut layers =
-            Layers::of(layers, self.claude.clone()).map_err(|failure| vec![*failure])?;
+        let mut layers = Layers::with_the_lines(layers, self.claude.clone(), &self.lines)
+            .map_err(|failure| vec![*failure])?;
         layers.values.keep_what_was_set_in(values);
         Ok(Stage::Draws {
             layers: Box::new(layers),
@@ -72,18 +74,20 @@ impl Candidate {
         language: &Language,
         shipped: &Shipped,
     ) -> Result<Self, Vec<Failure>> {
-        let (held, user) = match read {
-            Some(read) => (read.held, Some(read.loading?)),
-            None => (Vec::new(), None),
+        let (held, user, lines) = match read {
+            Some(read) => (read.held, Some(read.loading?), read.lines.judged(shipped)),
+            None => (Vec::new(), None, JudgedLines::default()),
         };
         let claude = shipped.claude.clone();
-        let default = ReadFiles::of_the_default(language, shipped).loading?;
+        let default = ReadFiles::of_the_default_with(&lines, (language, shipped)).loading?;
+        let default = LoadingLayer::of_the_default(default, claude.clone());
         Ok(Self {
-            stage: Stage::LoadsTheDefault(Box::new(LoadingLayer::of(default, claude.clone()))),
+            stage: Stage::LoadsTheDefault(Box::new(default)),
             source: Source {
                 origin,
                 held,
                 user,
+                lines,
                 claude,
             },
         })

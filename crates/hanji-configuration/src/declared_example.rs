@@ -4,7 +4,7 @@ use hanji_lisp::{Argument, Call, Data, Function, Kind, Span};
 
 use crate::complaint::{Complaint, found, unknown};
 use crate::definitions::lost;
-use crate::numbers::length_in;
+use crate::numbers::{data_of, length_in};
 use crate::pipe::shape::Size;
 use crate::written_view::WrittenView;
 
@@ -38,6 +38,18 @@ fn property_in(argument: &Argument) -> Option<&str> {
         Some(word.as_str()).filter(|word| word.starts_with(':'))
     } else {
         None
+    }
+}
+
+pub(super) fn raise_each_side_to_a_point(call: &mut Call) {
+    let least = POINTS_OF_A_SIDE.start();
+    let mut is_a_side = false;
+    for argument in &mut call.arguments {
+        let is_under = |points: f32| (0.0..*least).contains(&points);
+        if is_a_side && length_in(&argument.data).is_some_and(is_under) {
+            argument.data = data_of(*least);
+        }
+        is_a_side = property_in(argument).is_some_and(|word| [WIDTH, HEIGHT].contains(&word));
     }
 }
 

@@ -85,6 +85,19 @@ pub struct Runtime {
     is_inside_an_evaluation: bool,
 }
 
+fn sentence_on_what_is_in_force(origin: Origin, files: &[(String, Vec<u8>)]) -> String {
+    let configuration = match origin {
+        Origin::User => "the configuration of the user",
+        Origin::Copy => "the copy of the last configuration that worked",
+        Origin::Default => return "the default configuration is in force".to_owned(),
+    };
+    let files: Vec<&str> = files.iter().map(|(name, _)| name.as_str()).collect();
+    format!(
+        "{configuration} is in force, read from {}",
+        files.join(", ")
+    )
+}
+
 impl Runtime {
     #[must_use]
     pub fn of((language, shipped): (Language, Shipped), view: View, start: Start) -> Self {
@@ -504,7 +517,7 @@ impl Runtime {
         self.drawing = None;
         self.tell(Notice::Ended(LastingNotice::ConfigurationFailed));
         self.tell(Notice::Ended(LastingNotice::PartFailed));
-        self.log(self.sentence_on_what_is_in_force(origin));
+        self.log(sentence_on_what_is_in_force(origin, &held));
         if let Some(failure) = self.failure_at_the_start.take() {
             let failed = match origin {
                 Origin::User | Origin::Copy => Failed::AtTheStartWithTheCopy,
@@ -522,18 +535,6 @@ impl Runtime {
             self.saved.a_size = false;
             self.effects.push(Effect::Do(Act::GoBackToTheDescribedSize));
         }
-    }
-
-    fn sentence_on_what_is_in_force(&self, origin: Origin) -> String {
-        let configuration = match origin {
-            Origin::User => "the configuration of the user",
-            Origin::Copy => "the copy of the last configuration that worked",
-            Origin::Default => return "the default configuration is in force".to_owned(),
-        };
-        let user = self.layers.user.as_ref();
-        let files = user.map(|layer| layer.configuration.files().join(", "));
-        let files = files.unwrap_or_default();
-        format!("{configuration} is in force, read from {files}")
     }
 
     fn running_or_next(&mut self) -> Option<Running> {

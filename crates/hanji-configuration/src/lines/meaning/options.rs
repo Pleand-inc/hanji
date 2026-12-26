@@ -8,8 +8,8 @@ use crate::lines::number::number_between;
 use crate::lines::reading::Word;
 use crate::options::{command_in, folder_in};
 
-const ON: &str = "on";
-const OFF: &str = "off";
+pub(in crate::lines) const ON: &str = "on";
+pub(in crate::lines) const OFF: &str = "off";
 const A_COMMAND: &str = "a program and its arguments";
 
 fn one_of(words: &[String]) -> String {

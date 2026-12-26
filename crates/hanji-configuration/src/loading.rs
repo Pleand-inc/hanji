@@ -3,8 +3,10 @@ use hanji_lisp::{
 };
 
 use crate::complaint::Complaint;
+use crate::declared_example::raise_each_side_to_a_point;
 use crate::definitions::Definitions;
 use crate::layers::Layer;
+use crate::lines::files::{FILE_OF_THE_LINES, FilesOfLines, JudgedLines, Room};
 use crate::shipped::{ClaudeCommands, Shipped};
 
 pub const FIRST_FILE: &str = "init.scm";
@@ -15,6 +17,7 @@ pub struct ReadFiles {
     pub asked: Vec<String>,
     pub held: Vec<(String, Vec<u8>)>,
     pub loading: Result<Box<Loading>, Vec<Failure>>,
+    pub lines: FilesOfLines,
 }
 
 impl ReadFiles {
@@ -25,16 +28,47 @@ impl ReadFiles {
     pub fn of_the_user(
         language: &Language,
         is_there: impl Fn(&str) -> bool,
-        content_of: impl FnMut(&str) -> Content,
+        mut content_of: impl FnMut(&str) -> Content,
     ) -> Option<Self> {
-        let starting_at = |file: &str| Reading::starting_at(language, file);
+        let starting_at = |file: &str| Some(Reading::starting_at(language, file));
         let reading = match (is_there(FIRST_FILE), is_there(FILE_OF_THE_SETTINGS)) {
-            (true, true) => starting_at(FIRST_FILE).ending_with(FILE_OF_THE_SETTINGS),
+            (true, true) => {
+                starting_at(FIRST_FILE).map(|reading| reading.ending_with(FILE_OF_THE_SETTINGS))
+            }
             (true, false) => starting_at(FIRST_FILE),
             (false, true) => starting_at(FILE_OF_THE_SETTINGS),
-            (false, false) => return None,
+            (false, false) => None,
         };
-        Some(Self::read_from(reading, content_of))
+        let has_lines = is_there(FILE_OF_THE_LINES);
+        let read = reading.map(|reading| Self::read_from(reading, &mut content_of));
+        if has_lines {
+            let read = read.unwrap_or_else(|| Self::without_a_file(language));
+            Some(read.with_the_lines(content_of))
+        } else {
+            read
+        }
+    }
+
+    fn without_a_file(language: &Language) -> Self {
+        let empty = Self::read(language, |_| Content::Bytes(Vec::new()));
+        Self {
+            asked: Vec::new(),
+            held: Vec::new(),
+            ..empty
+        }
+    }
+
+    fn with_the_lines(mut self, mut content_of: impl FnMut(&str) -> Content) -> Self {
+        let room = Room::beside(&self.held);
+        self.lines = FilesOfLines::read(room, |name| {
+            let content = content_of(name);
+            self.asked.push(name.to_owned());
+            if let Content::Bytes(bytes) = &content {
+                self.held.push((name.to_owned(), bytes.clone()));
+            }
+            content
+        });
+        self
     }
 
     fn read_from(mut reading: Reading, mut content_of: impl FnMut(&str) -> Content) -> Self {
@@ -50,12 +84,21 @@ impl ReadFiles {
             asked: reading.files(),
             held,
             loading: reading.end().map(Box::new),
+            lines: FilesOfLines::default(),
         }
     }
 
     #[must_use]
     pub fn of_the_default(language: &Language, shipped: &Shipped) -> Self {
         Self::read(language, |name| shipped.content_of(name))
+    }
+
+    pub(super) fn of_the_default_with(
+        lines: &JudgedLines,
+        (language, shipped): (&Language, &Shipped),
+    ) -> Self {
+        let shipped = shipped.clone().with_the_tokens(&lines.tokens());
+        Self::of_the_default(language, &shipped)
     }
 }
 
@@ -84,6 +127,7 @@ pub struct LoadingLayer {
     definitions: Definitions,
     claude: ClaudeCommands,
     first_place_of_a_duplicate: Option<Place>,
+    is_of_the_default: bool,
 }
 
 #[derive(Debug)]
@@ -101,6 +145,15 @@ impl LoadingLayer {
             definitions: Definitions::default(),
             claude,
             first_place_of_a_duplicate: None,
+            is_of_the_default: false,
+        }
+    }
+
+    #[must_use]
+    pub fn of_the_default(loading: Box<Loading>, claude: ClaudeCommands) -> Self {
+        Self {
+            is_of_the_default: true,
+            ..Self::of(loading, claude)
         }
     }
 
@@ -126,7 +179,10 @@ impl LoadingLayer {
             }
             match self.loading.advance(left) {
                 Turn::Paused => return LoadingStep::GoesOn(Box::new(self)),
-                Turn::Asked(call) => {
+                Turn::Asked(mut call) => {
+                    if self.is_of_the_default && call.name == "define-example" {
+                        raise_each_side_to_a_point(&mut call);
+                    }
                     let reply = self.reply_to(&call, said);
                     self.loading.reply(reply);
                 }
