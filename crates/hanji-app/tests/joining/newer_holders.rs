@@ -4,7 +4,7 @@ use std::fs::{self, Permissions};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::closing::{Reason, SpokenByTheHolder};
 use hanji_protocol::versions::Versions;
 

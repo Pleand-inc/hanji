@@ -1,6 +1,6 @@
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::{CursorForm, Field, Item, LineKind, Picture, TextLook};
-use hanji_app::pipe::shape::{Area, Color, Point, Size};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::{CursorForm, Field, Item, LineKind, Picture, TextLook};
+use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
 
 use crate::world::clusters;
 

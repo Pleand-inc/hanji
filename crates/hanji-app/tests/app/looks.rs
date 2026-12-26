@@ -1,10 +1,10 @@
-use hanji_app::drawing::colors::Rgb;
-use hanji_app::drawing::look::{Attribute, ColorOfACell, Look, Underline};
 use hanji_app::drawing::scene::Situation;
 use hanji_app::drawing::screen::{Kind, Row};
 use hanji_app::drawing::terminal::Selection;
-use hanji_app::pipe::elements::CellPlace;
-use hanji_app::pipe::picture::{Item, LineKind};
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::picture::{Item, LineKind};
+use hanji_configuration::terminal::colors::Rgb;
+use hanji_configuration::terminal::look::{Attribute, ColorOfACell, Look, Underline};
 
 use crate::world::{
     BACKGROUND, SELECTION, TEXT, add_letters, cells, clusters, colors, fills_in, letters_in,

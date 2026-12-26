@@ -10,6 +10,8 @@ pub mod text;
 use std::collections::BTreeMap;
 use std::ops::Range;
 
+use hanji_configuration::description::CursorShape;
+use hanji_configuration::pipe::elements::CellPlace;
 use hanji_protocol::numbers::{Numbering, RequestNumber, SequenceNumber, Size};
 use hanji_protocol::screen::{
     ChangedRow, Cursor, CursorShape as ToldShape, History, Modes, MouseReports, Screen,
@@ -19,10 +21,8 @@ use hanji_protocol::screen::{
 use crate::contents::row::KeptRow;
 use crate::contents::text::{Position, Span};
 use crate::drawing::screen::{
-    Cursor as DrawnCursor, CursorShape, Dimensions, Screen as DrawnScreen, ScreenInUse as DrawnUse,
-    ScreenPart,
+    Cursor as DrawnCursor, Dimensions, Screen as DrawnScreen, ScreenInUse as DrawnUse, ScreenPart,
 };
-use crate::pipe::elements::CellPlace;
 
 const MOST_ROWS_OF_A_READ: u64 = 1_000;
 

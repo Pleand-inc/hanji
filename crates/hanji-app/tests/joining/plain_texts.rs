@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::pipe::picture::{Item, TextLook};
-use hanji_app::pipe::shape::Color;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::pipe::picture::{Item, TextLook};
+use hanji_configuration::pipe::shape::Color;
+use hanji_configuration::pipe::told::Appearance;
 
 use crate::drawn::{PLAIN_WINDOW, described, last_picture, opaque};
 use crate::world::{World, tabs};

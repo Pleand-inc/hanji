@@ -1,6 +1,6 @@
 use std::fmt;
 
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::pipe::told::Appearance;
 use hanji_lisp::Place;
 
 use crate::appearances::told;

@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::menus::MenuItem;
-use hanji_app::pipe::told::{Allowed, Told};
+use hanji_configuration::pipe::told::{Allowed, Told};
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::terminal::Status;
 use hanji_protocol::viewer::{FromViewer, Looking};

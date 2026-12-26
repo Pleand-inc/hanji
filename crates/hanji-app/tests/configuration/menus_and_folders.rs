@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::configuration::definitions::Order;
-use hanji_app::configuration::menu::MenuEntry;
-use hanji_app::configuration::request::{CameFrom, Effect};
+use hanji_configuration::definitions::Order;
+use hanji_configuration::menu::MenuEntry;
+use hanji_configuration::request::{CameFrom, Effect};
 use hanji_lisp::Data;
 
 use crate::world::{World, command_with, is_true, text, word};

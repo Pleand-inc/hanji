@@ -3,7 +3,7 @@
 use std::fs;
 
 use hanji_app::others::press::Chosen;
-use hanji_app::pipe::picture::Item;
+use hanji_configuration::pipe::picture::Item;
 use hanji_protocol::tabs::TabChange;
 use hanji_protocol::viewer::FromViewer;
 

@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::shape::{Area, Color, Point};
-use hanji_app::pipe::told::{Button, Modifier, Mouse, MousePhase, Told};
+use hanji_configuration::pipe::shape::{Area, Color, Point};
+use hanji_configuration::pipe::told::{Button, Modifier, Mouse, MousePhase, Told};
 use hanji_protocol::screen::{Mode, Modes, MouseReports};
 
 use crate::drawn::{PLAIN_WINDOW, area, described, fills_of, last_picture, opaque};

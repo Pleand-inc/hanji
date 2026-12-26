@@ -1,6 +1,6 @@
 use std::fmt;
 
-use hanji_app::configuration::names::PartName;
+use hanji_configuration::names::PartName;
 
 use crate::catalogue::NoCatalogue;
 use crate::default_configuration::NotLoaded;

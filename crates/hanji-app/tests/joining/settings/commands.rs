@@ -1,8 +1,8 @@
 #![cfg(test)]
 
 use hanji_app::menus::MenuItem;
-use hanji_app::pipe::shape::Area;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::shape::Area;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::tabs::Tab;
 
 use crate::drawn::{labels, last_picture};

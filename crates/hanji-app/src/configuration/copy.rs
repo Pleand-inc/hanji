@@ -3,10 +3,10 @@ use std::io::{self, ErrorKind};
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 
+use hanji_configuration::loading::ReadFiles;
 use hanji_lisp::Language;
 
 use crate::configuration::folder::Folder;
-use crate::configuration::loading::ReadFiles;
 
 const FOLDER_IN_THE_HOME: &str = "Library/Application Support/hanji/configuration";
 const FOR_THE_USER_ALONE: u32 = 0o700;

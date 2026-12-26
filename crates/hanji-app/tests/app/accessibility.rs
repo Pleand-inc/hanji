@@ -2,9 +2,9 @@ use std::time::{Duration, Instant};
 
 use hanji_app::accessibility::{ActOfAPress, ActsOfPresses, ToldElements};
 use hanji_app::others::press::{Chosen, Press};
-use hanji_app::pipe::elements::{Element, ElementKind};
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::shape::Area;
+use hanji_configuration::pipe::elements::{Element, ElementKind};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::shape::Area;
 use hanji_trust::DeviceId;
 
 const CLOSES: ActOfAPress = ActOfAPress::InThePanel(Press::Close);

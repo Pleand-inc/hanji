@@ -1,10 +1,10 @@
+use hanji_configuration::definitions::Order as Command;
+use hanji_configuration::menu::MenuEntry;
+use hanji_configuration::pipe::order::{FolderPanel, LineToChoose, Order};
+use hanji_configuration::pipe::shape::{Area, Point};
+use hanji_configuration::request::CameFrom;
 use hanji_lisp::Data;
 
-use crate::configuration::definitions::Order as Command;
-use crate::configuration::menu::MenuEntry;
-use crate::configuration::request::CameFrom;
-use crate::pipe::order::{FolderPanel, LineToChoose, Order};
-use crate::pipe::shape::{Area, Point};
 use crate::session::Session;
 use crate::used_folders::{named_from_the_home, path_of};
 

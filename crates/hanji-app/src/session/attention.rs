@@ -1,5 +1,6 @@
-use crate::configuration::view::TerminalOfATab;
-use crate::pipe::order::Order;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::view::TerminalOfATab;
+
 use crate::session::Session;
 
 impl Session {

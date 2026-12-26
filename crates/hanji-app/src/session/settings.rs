@@ -1,8 +1,9 @@
-use crate::configuration::definitions::Order as Command;
-use crate::configuration::names::PartName;
-use crate::configuration::runtime::Notifications;
-use crate::pipe::order::Order;
-use crate::pipe::shape::Area;
+use hanji_configuration::definitions::Order as Command;
+use hanji_configuration::names::PartName;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::shape::Area;
+use hanji_configuration::runtime::Notifications;
+
 use crate::session::Session;
 
 const CLOSES_WHAT_HAS_THE_KEYBOARD: &str = "close-tab";

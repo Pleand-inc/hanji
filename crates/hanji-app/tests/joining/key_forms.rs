@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::keys::{Forms, bytes_of, bytes_of_a_modifier, bytes_of_a_text};
-use hanji_app::pipe::told::{Key, KeyPhase, Modifier, ModifierKey, Modifiers};
+use hanji_configuration::pipe::told::{Key, KeyPhase, Modifier, ModifierKey, Modifiers};
 use hanji_protocol::screen::{Mode, Modes};
 
 use crate::pressed_keys::{

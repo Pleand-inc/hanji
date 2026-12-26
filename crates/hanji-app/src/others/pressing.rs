@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use hanji_channel::Code;
+use hanji_configuration::pipe::told::Key;
 use hanji_protocol::numbers::TabNumber;
 use hanji_trust::{Body, DeviceId, GroupKind, Narrowing, Record, Removal, Widening};
 
@@ -12,7 +13,6 @@ use crate::others::refused_groups::as_the_operator_lists_it;
 use crate::others::texts::{LET_IT_OPEN, spoken_name};
 use crate::others::time_of_day::day_and_time;
 use crate::others::{AfterTheSetUp, Doing, Others};
-use crate::pipe::told::Key;
 
 const NO_TAB: TabNumber = TabNumber(0);
 

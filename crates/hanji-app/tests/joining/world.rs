@@ -9,19 +9,19 @@ use std::thread::sleep;
 use std::time::{Duration, Instant, SystemTime};
 
 use hanji_app::configuration::on_disk::ConfigurationOnDisk;
-use hanji_app::configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
-use hanji_app::configuration::view::View;
 use hanji_app::drawing::screen::Kind;
 use hanji_app::holder::installation::{Installation, Job};
 use hanji_app::holder::link::Link;
-use hanji_app::pipe::elements::Element;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::shape::{Area, Point, Size};
-use hanji_app::pipe::told::{
+use hanji_app::session::Session;
+use hanji_configuration::pipe::elements::Element;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::pipe::told::{
     Answer, Appearance, Button, Clipboard, Metrics, Modifier, Modifiers, Mouse, MousePhase, Told,
     Wheel, WheelUnit, WindowState,
 };
-use hanji_app::session::Session;
+use hanji_configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
+use hanji_configuration::view::View;
 use hanji_protocol::numbers::{Numbering, TabNumber, TerminalNumber};
 use hanji_protocol::row::{Cell, Row, Style};
 use hanji_protocol::screen::{

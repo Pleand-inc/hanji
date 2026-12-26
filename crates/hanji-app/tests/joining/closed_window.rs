@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::{Act, Order};
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::order::{Act, Order};
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::terminal::{Status, StatusRecord};
 
 use crate::typing::{NO_CHANGE, changes};

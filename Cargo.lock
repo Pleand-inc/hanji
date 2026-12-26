@@ -630,6 +630,7 @@ version = "0.2.0"
 dependencies = [
  "cap",
  "hanji-channel",
+ "hanji-configuration",
  "hanji-engine",
  "hanji-holder",
  "hanji-lisp",
@@ -651,6 +652,7 @@ name = "hanji-catalog"
 version = "0.2.0"
 dependencies = [
  "hanji-app",
+ "hanji-configuration",
  "hanji-lisp",
  "serde",
  "serde_json",
@@ -673,6 +675,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "hanji-configuration"
+version = "0.2.0"
+dependencies = [
+ "hanji-lisp",
+ "hanji-protocol",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hanji-engine"
 version = "0.2.0"
 dependencies = [
@@ -687,6 +699,7 @@ name = "hanji-engine-reference"
 version = "0.2.0"
 dependencies = [
  "hanji-app",
+ "hanji-configuration",
  "hanji-engine",
  "hanji-engine-rules",
  "hanji-protocol",

@@ -3,13 +3,13 @@ use std::fs::File;
 use std::io::{self, ErrorKind, Read, Write};
 use std::os::fd::{AsFd, OwnedFd};
 
+use hanji_configuration::pipe::fault::Fault;
+use hanji_configuration::pipe::frame::Incoming;
+use hanji_configuration::pipe::told::Told;
 use nix::errno::Errno;
 use nix::fcntl::{FcntlArg, OFlag, fcntl};
 use nix::unistd::{dup2_stdin, dup2_stdout};
 
-use crate::pipe::fault::Fault;
-use crate::pipe::frame::Incoming;
-use crate::pipe::told::Told;
 use crate::pipe::waiting::Interest;
 
 const BYTES_READ_AT_ONCE: usize = 8_192;

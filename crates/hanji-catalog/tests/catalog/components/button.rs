@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::pipe::told::Appearance;
 
 use crate::components::document::Document;
 use crate::components::drawn::{

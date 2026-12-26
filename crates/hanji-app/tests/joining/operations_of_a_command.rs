@@ -2,11 +2,11 @@
 
 use std::os::unix::fs::symlink;
 
-use hanji_app::configuration::view::{Connection, View};
 use hanji_app::menus::MenuItem;
-use hanji_app::pipe::order::{Act, Order};
-use hanji_app::pipe::shape::Size;
-use hanji_app::pipe::told::{Clipboard, Told};
+use hanji_configuration::pipe::order::{Act, Order};
+use hanji_configuration::pipe::shape::Size;
+use hanji_configuration::pipe::told::{Clipboard, Told};
+use hanji_configuration::view::{Connection, View};
 use hanji_protocol::closing::Reason;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::screen::Mode;

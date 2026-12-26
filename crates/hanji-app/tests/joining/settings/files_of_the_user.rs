@@ -4,8 +4,8 @@ use std::fs::{self, Permissions};
 use std::os::unix::fs::PermissionsExt;
 
 use hanji_app::menus::MenuItem;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::Told;
 
 use super::shown::{
     NAMES, READS_AGAIN, choose_in, chosen_in, opened_with, path_of_the_file, press_in,

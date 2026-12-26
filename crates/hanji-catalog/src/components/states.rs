@@ -1,6 +1,6 @@
-use hanji_app::configuration::layout::Scrolls;
-use hanji_app::configuration::tree::NodeKind;
-use hanji_app::pipe::shape::Area;
+use hanji_configuration::layout::Scrolls;
+use hanji_configuration::pipe::shape::Area;
+use hanji_configuration::tree::NodeKind;
 
 use crate::appearances::APPEARANCES;
 use crate::catalogue::Catalogue;

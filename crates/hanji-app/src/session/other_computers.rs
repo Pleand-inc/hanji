@@ -1,10 +1,12 @@
 use std::time::{Duration, Instant};
 
+use hanji_configuration::pipe::shape::{Area, Point};
+use hanji_configuration::pipe::told::{Key, Modifier};
+use hanji_configuration::view::TerminalOfATab;
 use hanji_trust::DeviceId;
 use nix::errno::Errno;
 
 use crate::announcing::Announcing;
-use crate::configuration::view::TerminalOfATab;
 use crate::holder::far::Far;
 use crate::holder::link::{Happened, Link};
 use crate::holder::shown::{FarHolder, ShownHolder};
@@ -17,8 +19,6 @@ use crate::others::press::{Chosen, FromThePanel, Press};
 use crate::others::texts::INPUT_MAY_BE_LOST;
 use crate::others::why_not::{WhyNot, text_since};
 use crate::others::{News, Others};
-use crate::pipe::shape::{Area, Point};
-use crate::pipe::told::{Key, Modifier};
 use crate::pipe::waiting::Interest;
 use crate::session::Session;
 use crate::session::arriving::{Arriving, NotArrived};

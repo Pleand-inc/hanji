@@ -1,28 +1,26 @@
 use std::path::Path;
 
+use hanji_configuration::awkward_views::{AwkwardView, awkward_views, view_with_one_tab};
+use hanji_configuration::building::Building;
+use hanji_configuration::drawing::{Beside, Fault};
+use hanji_configuration::drawn_example::APPEARANCES;
+use hanji_configuration::examples::Example;
+use hanji_configuration::layers::Layers;
+use hanji_configuration::loaded::{fault_with_its_line, layers_of};
+use hanji_configuration::loading::Said;
+use hanji_configuration::names::PartName;
+use hanji_configuration::output::{IT_DID_NOT_WORK, Output, PrintedFailure, VERSION_OF_THE_JSON};
+use hanji_configuration::search::{AwkwardSearch, awkward_searches_for_a_word};
+use hanji_configuration::settings::{AwkwardSettings, OptionsAreSet, Settings, awkward_settings};
+use hanji_configuration::shipped::Shipped;
+use hanji_configuration::view::View;
 use hanji_lisp::{Failure, Language};
 use serde::Serialize;
 
-use crate::configuration::awkward_views::{AwkwardView, awkward_views, view_with_one_tab};
-use crate::configuration::building::Building;
-use crate::configuration::drawing::{Beside, Fault};
-use crate::configuration::examples::Example;
 use crate::configuration::folder::Folder;
-use crate::configuration::layers::Layers;
-use crate::configuration::loaded::{fault_with_its_line, layers_of};
-use crate::configuration::loading::Said;
-use crate::configuration::names::PartName;
-use crate::configuration::output::{IT_DID_NOT_WORK, Output, PrintedFailure, VERSION_OF_THE_JSON};
-use crate::configuration::search::{AwkwardSearch, awkward_searches_for_a_word};
-use crate::configuration::settings::{AwkwardSettings, OptionsAreSet, Settings, awkward_settings};
-use crate::configuration::shipped::Shipped;
-use crate::configuration::view::View;
-use crate::pipe::told::Appearance;
 
 const AS_JSON: &str = "--json";
 const USAGE: &str = "hanji check [--json] [folder]";
-pub(super) const APPEARANCES: [(Appearance, &str); 2] =
-    [(Appearance::Light, "light"), (Appearance::Dark, "dark")];
 
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 struct Checked {

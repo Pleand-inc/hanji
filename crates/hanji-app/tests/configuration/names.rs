@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use hanji_app::configuration::shipped::Shipped;
 use hanji_app::configuration::tools::Tool;
+use hanji_configuration::shipped::Shipped;
 use serde::Deserialize;
 
 use crate::world::language;

@@ -7,24 +7,26 @@ use std::path::PathBuf;
 use std::process;
 use std::time::{Duration, Instant};
 
-use hanji_app::configuration::candidate::{Candidate, CandidateStep, Settled};
-use hanji_app::configuration::clicks::Clicks;
-use hanji_app::configuration::definitions::Order;
-use hanji_app::configuration::keys::{Combination, HeldKey, PressedKey};
-use hanji_app::configuration::layout::{Layout, LinesOfOnePoint, NodePlace, Plan, Scrolls};
-use hanji_app::configuration::loading::ReadFiles;
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::offers;
-use hanji_app::configuration::request::{
+use hanji_configuration::candidate::{Candidate, CandidateStep, Settled};
+use hanji_configuration::clicks::Clicks;
+use hanji_configuration::definitions::Order;
+use hanji_configuration::keys::{Combination, HeldKey, PressedKey};
+use hanji_configuration::layout::{Layout, LinesOfOnePoint, NodePlace, Plan, Scrolls};
+use hanji_configuration::loading::ReadFiles;
+use hanji_configuration::names::PartName;
+use hanji_configuration::offers;
+use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::pipe::told::{
+    Button, Key, KeyPhase, Letters, Modifiers, Mouse, MousePhase,
+};
+use hanji_configuration::request::{
     Act, Effect, NotKept, Notice, Origin, QuestionNumber, TabRequest,
 };
-use hanji_app::configuration::runtime::{Runtime, Start};
-use hanji_app::configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
-use hanji_app::configuration::tree::{Node, NodeKind, Tree};
-use hanji_app::configuration::values::Values;
-use hanji_app::configuration::view::{Condition, Connection, View, ViewedTab};
-use hanji_app::pipe::shape::{Area, Point, Size};
-use hanji_app::pipe::told::{Button, Key, KeyPhase, Letters, Modifiers, Mouse, MousePhase};
+use hanji_configuration::runtime::{Runtime, Start};
+use hanji_configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
+use hanji_configuration::tree::{Node, NodeKind, Tree};
+use hanji_configuration::values::Values;
+use hanji_configuration::view::{Condition, Connection, View, ViewedTab};
 use hanji_lisp::{Content, Data, Failure, Group, Language};
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};

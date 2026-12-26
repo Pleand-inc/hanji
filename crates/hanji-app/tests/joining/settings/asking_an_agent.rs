@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::menus::MenuItem;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::tabs::{Opening, TabChange};
 
 use super::shown::{are_open, opened_with, path_of_the_file, press_in};

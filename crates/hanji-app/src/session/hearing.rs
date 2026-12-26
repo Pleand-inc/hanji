@@ -1,3 +1,7 @@
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::request::{FolderSource, TabRequest};
+use hanji_configuration::sentences;
+use hanji_configuration::view::TerminalOfATab;
 use hanji_protocol::answer::{Answer, InputRefusal, InputRefused, Outcome, Records, Refusal};
 use hanji_protocol::holder::{Clipboard, FromHolder};
 use hanji_protocol::numbers::{RequestNumber, TerminalNumber};
@@ -5,13 +9,9 @@ use hanji_protocol::screen::{History, Screen};
 use hanji_protocol::tabs::Tab;
 
 use crate::announcing::Announcing;
-use crate::configuration::request::{FolderSource, TabRequest};
-use crate::configuration::sentences;
-use crate::configuration::view::TerminalOfATab;
 use crate::contents::copying;
 use crate::holder::link::Happened;
 use crate::notices::LastingState;
-use crate::pipe::order::Order;
 use crate::session::{Asked, Session};
 
 const THE_HOLDER_IS_LOST: &str = "터미널과 연결이 끊겼어요. 다시 연결하고 있어요";

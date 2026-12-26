@@ -1,9 +1,9 @@
 #![cfg(test)]
 
-use hanji_app::pipe::elements::ElementKind;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::Clusters;
-use hanji_app::pipe::told::{Clipboard, Told};
+use hanji_configuration::pipe::elements::ElementKind;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::Clusters;
+use hanji_configuration::pipe::told::{Clipboard, Told};
 use hanji_protocol::numbers::Size;
 use hanji_protocol::screen::Screen;
 use hanji_protocol::tabs::Tab;

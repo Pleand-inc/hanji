@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::shape::Color;
 use hanji_catalog::tokens::written::{TableName, WrittenTokens, WrittenValue};
+use hanji_configuration::pipe::shape::Color;
 
 use crate::world::shipped;
 

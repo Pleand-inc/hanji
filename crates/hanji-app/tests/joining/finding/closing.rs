@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::{Key, Modifier, Told};
+use hanji_configuration::pipe::told::{Key, Modifier, Told};
 use hanji_protocol::tabs::Tab;
 
 use super::searched::{

@@ -1,13 +1,13 @@
 #![cfg(test)]
 
-use hanji_app::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
-use hanji_app::pipe::fault::NotWritten;
-use hanji_app::pipe::order::{
+use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
+use hanji_configuration::pipe::fault::NotWritten;
+use hanji_configuration::pipe::order::{
     Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyRules, LineToChoose, Menu, MenuEntry,
     MenuLine, Notification, Order,
 };
-use hanji_app::pipe::shape::{Area, Point, Size};
-use hanji_app::pipe::told::Modifiers;
+use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::pipe::told::Modifiers;
 
 use crate::world::clusters;
 

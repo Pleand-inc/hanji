@@ -4,9 +4,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-use hanji_app::configuration::output::Output;
-use hanji_app::configuration::shipped::Shipped;
 use hanji_app::configuration::tools::Tool;
+use hanji_configuration::output::Output;
+use hanji_configuration::shipped::Shipped;
 
 use crate::examples::example_with;
 use crate::read_document::ReadDocument;

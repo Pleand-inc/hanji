@@ -1,7 +1,7 @@
-use hanji_app::configuration::layout::NodePlace;
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::tree::{PlaceName, Tree, Trees};
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::layout::NodePlace;
+use hanji_configuration::names::PartName;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::tree::{PlaceName, Tree, Trees};
 
 use crate::appearances::APPEARANCES;
 use crate::catalogue::{Catalogue, Standing};

@@ -1,9 +1,9 @@
 #![cfg(test)]
 
-use hanji_app::pipe::elements::Element;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::{Field, Item};
-use hanji_app::pipe::shape::Area;
+use hanji_configuration::pipe::elements::Element;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::{Field, Item};
+use hanji_configuration::pipe::shape::Area;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::TabChange;
 use hanji_protocol::terminal::{Status, StatusRecord};

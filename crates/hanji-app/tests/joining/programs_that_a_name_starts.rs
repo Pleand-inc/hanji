@@ -2,9 +2,9 @@
 
 use std::fs;
 
-use hanji_app::configuration::offers;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::told::Clipboard;
+use hanji_configuration::offers;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::Clipboard;
 use hanji_lisp::{Group, Offer};
 use hanji_protocol::tabs::TabChange;
 use hanji_protocol::terminal::State;

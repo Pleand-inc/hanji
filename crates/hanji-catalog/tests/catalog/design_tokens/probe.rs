@@ -2,16 +2,16 @@
 
 use std::collections::BTreeSet;
 
-use hanji_app::configuration::layout::NodePlace;
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::shipped::Shipped;
-use hanji_app::configuration::tree::{Node, NodeKind, Tree};
-use hanji_app::pipe::told::Appearance;
 use hanji_catalog::examples::BuiltExamples;
 use hanji_catalog::property::Property;
 use hanji_catalog::tokens::fault::TokenFault;
 use hanji_catalog::tokens::probe::{Change, Probe, Probed, changes_between};
 use hanji_catalog::tokens::written::WrittenTokens;
+use hanji_configuration::layout::NodePlace;
+use hanji_configuration::names::PartName;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::shipped::Shipped;
+use hanji_configuration::tree::{Node, NodeKind, Tree};
 
 use crate::world::{shipped, shipped_with};
 

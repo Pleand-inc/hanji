@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::{Notification, Order};
-use hanji_app::pipe::told::Allowed;
+use hanji_configuration::pipe::order::{Notification, Order};
+use hanji_configuration::pipe::told::Allowed;
 
 #[derive(Debug)]
 pub struct MacosOfATest {

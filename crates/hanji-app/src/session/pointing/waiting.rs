@@ -1,11 +1,11 @@
 use std::time::{Duration, Instant};
 
+use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::told::{Button, Modifier, Mouse, MousePhase};
 use hanji_protocol::numbers::TerminalNumber;
 
 use crate::contents::Contents;
 use crate::contents::beyond::Run;
-use crate::pipe::shape::Point;
-use crate::pipe::told::{Button, Modifier, Mouse, MousePhase};
 use crate::selecting::run_selected_by;
 use crate::session::Session;
 use crate::session::pointing::{HeldBy, Pointing};

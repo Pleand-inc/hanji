@@ -1,5 +1,5 @@
 use hanji_app::drawing::screen::{Cursor, Dimensions, Screen, ScreenInUse, ScreenPart};
-use hanji_app::pipe::elements::CellPlace;
+use hanji_configuration::pipe::elements::CellPlace;
 
 use crate::world::{part_of, row_of};
 

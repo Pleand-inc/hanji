@@ -2,19 +2,20 @@
 
 use std::time::{Duration, Instant};
 
-use hanji_app::app::{App, Deed, Description};
-use hanji_app::drawing::colors::{Appearances, Colors, Rgb};
+use hanji_app::app::{App, Deed};
 use hanji_app::drawing::scene::place_of_the_notice;
 use hanji_app::drawing::screen::Cursor;
-use hanji_app::fonts::FontOptions;
 use hanji_app::notices::LastingState;
-use hanji_app::pipe::order::{Act, Order};
-use hanji_app::pipe::picture::{Item, Picture};
-use hanji_app::pipe::shape::{Area, Point, Size};
-use hanji_app::pipe::told::{
+use hanji_app::without_a_holder::{NUMBER_OF_THE_BUTTON, Places, Reason};
+use hanji_configuration::description::Description;
+use hanji_configuration::description::FontOptions;
+use hanji_configuration::pipe::order::{Act, Order};
+use hanji_configuration::pipe::picture::{Item, Picture};
+use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::pipe::told::{
     Answer, Appearance, Button, Metrics, Modifiers, Mouse, MousePhase, Told, WindowState,
 };
-use hanji_app::without_a_holder::{NUMBER_OF_THE_BUTTON, Places, Reason};
+use hanji_configuration::terminal::colors::{Appearances, Colors, Rgb};
 
 use crate::world::{
     BACKGROUND, CELL, TEXT, colors, cursor_at, letters_in, metrics, situation,

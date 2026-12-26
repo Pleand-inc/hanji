@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::terminal::{BlockedBy, State, Status, Terminal};
 
 use super::world_with_others::{AT_WORK, WorldWithOthers};

@@ -1,0 +1,10 @@
+[package]
+name = "hanji-web-bindings"
+description = "Writes the JavaScript and the types of the module that draws the examples"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+wasm-bindgen-cli-support = "=0.2.130"

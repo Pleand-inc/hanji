@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::shape::Area;
+use hanji_configuration::pipe::shape::Area;
 
 use super::searched::{bar, find, word};
 use crate::drawn::{labels, last_picture, opaque};

@@ -1,12 +1,12 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
+use hanji_configuration::pipe::order::{Notification, Order};
+use hanji_configuration::pipe::told::Allowed;
+use hanji_configuration::runtime::Notifications;
 use hanji_protocol::numbers::TabNumber;
 
 use crate::announcing::BeginsToAsk;
-use crate::configuration::runtime::Notifications;
-use crate::pipe::order::{Notification, Order};
-use crate::pipe::told::Allowed;
 
 const TIME_UNTIL_A_SHOWN_TAB_IS_LOOKED_AT: Duration = Duration::from_secs(1);
 

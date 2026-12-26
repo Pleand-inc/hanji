@@ -5,7 +5,7 @@ mod slots;
 mod standing;
 mod twice;
 
-use hanji_app::configuration::shipped::Shipped;
+use hanji_configuration::shipped::Shipped;
 
 use crate::catalogue::Catalogue;
 use crate::default_configuration::DefaultConfiguration;

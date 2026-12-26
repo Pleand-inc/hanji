@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::menus::MenuItem;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::viewer::FromViewer;
 
 use super::shown::{are_open, press_the_key_of_the_settings, started_with};

@@ -2,8 +2,8 @@
 
 use hanji_app::contents::modes_that_no_program_set;
 use hanji_app::mouse::{Happened, MouseEvent};
-use hanji_app::pipe::elements::CellPlace;
-use hanji_app::pipe::told::{Button, Modifier, MousePhase};
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::told::{Button, Modifier, MousePhase};
 use hanji_protocol::screen::{Mode, Modes, MouseReports, SetModes};
 use libghostty_vt::mouse;
 

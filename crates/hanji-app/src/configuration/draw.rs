@@ -1,20 +1,19 @@
 use std::fmt::{self, Display, Formatter};
 use std::path::Path;
 
+use hanji_configuration::document::Document;
+use hanji_configuration::drawing::Fault;
+use hanji_configuration::drawn_example::APPEARANCES;
+use hanji_configuration::layers::Layers;
+use hanji_configuration::loaded::{fault_with_its_line, layers_of};
+use hanji_configuration::loading::Said;
+use hanji_configuration::names::nearest_however_far;
+use hanji_configuration::output::{IT_DID_NOT_WORK, Output};
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::shipped::Shipped;
 use hanji_lisp::Language;
 
-use crate::configuration::check::APPEARANCES;
-use crate::configuration::document::Document;
-use crate::configuration::drawing::Fault;
 use crate::configuration::folder::Folder;
-use crate::configuration::layers::Layers;
-use crate::configuration::layout::{LinesOfOnePoint, Scrolls};
-use crate::configuration::loaded::{fault_with_its_line, layers_of};
-use crate::configuration::loading::Said;
-use crate::configuration::names::nearest_however_far;
-use crate::configuration::output::{IT_DID_NOT_WORK, Output};
-use crate::configuration::shipped::Shipped;
-use crate::pipe::told::Appearance;
 
 const APPEARANCE: &str = "--appearance";
 const LIST: &str = "--list";
@@ -128,8 +127,8 @@ fn document_of(
     let appearance = appearance
         .or(example.map(|example| example.appearance))
         .unwrap_or_default();
-    let built = layers
-        .build_the_example((name, appearance), said)
+    layers
+        .draw_the_example((name, appearance), said)
         .ok_or_else(|| {
             let names: Vec<String> = examples.into_iter().map(|example| example.name).collect();
             NotDrawn::NoSuchExample {
@@ -137,17 +136,7 @@ fn document_of(
                 nearest: nearest_however_far(name, &names),
             }
         })?
-        .map_err(|fault| NotDrawn::Faults(vec![*fault]))?;
-    let plan = built.plan(LinesOfOnePoint::OF_THE_SYSTEM_FONT_AND_MENLO);
-    let described = layers.options.description();
-    let colors = described.appearances.of(appearance);
-    Ok(Document {
-        title: name.to_owned(),
-        size: plan.size,
-        background: colors.background.opaque(),
-        families: described.fonts.families,
-        node: plan.drawn_node(&plan.layout(&Scrolls::default()), colors),
-    })
+        .map_err(|fault| NotDrawn::Faults(vec![*fault]))
 }
 
 fn texts_wanted(

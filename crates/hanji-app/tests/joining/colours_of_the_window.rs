@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::pipe::picture::{CursorForm, Item};
-use hanji_app::pipe::shape::{Area, Color};
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::pipe::picture::{CursorForm, Item};
+use hanji_configuration::pipe::shape::{Area, Color};
+use hanji_configuration::pipe::told::Appearance;
 use hanji_protocol::answer::Records;
 use hanji_protocol::holder::FromHolder;
 

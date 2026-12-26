@@ -4,30 +4,32 @@ mod waiting;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
+use hanji_configuration::clicks::Clicks;
+use hanji_configuration::definitions::Order as Command;
+use hanji_configuration::dragging::Grabbed;
+use hanji_configuration::names::PartName;
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::order::{Act, Order};
+use hanji_configuration::pipe::shape::{Area, Point};
+use hanji_configuration::pipe::told::{
+    Button, Modifier, Modifiers, Mouse, MousePhase, Wheel, WheelUnit,
+};
+use hanji_configuration::view::TerminalOfATab;
+use hanji_configuration::whole_numbers::whole_part_of;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::screen::{Mode, MouseReports};
 use hanji_protocol::viewer::{FromViewer, InputSource, ReadHistory};
 
 use crate::accessibility::ActOfAPress;
 use crate::addresses::{Opening, opening_of, opening_of_what_another_computer_shows};
-use crate::configuration::clicks::Clicks;
-use crate::configuration::definitions::Order as Command;
-use crate::configuration::dragging::Grabbed;
-use crate::configuration::names::PartName;
-use crate::configuration::view::TerminalOfATab;
 use crate::contents::beyond::Run;
 use crate::contents::copying::{CopyStep, Copying, Failure};
 use crate::contents::text::{Link, Position};
 use crate::contents::{Contents, Taken, WantedRows};
-use crate::drawing::numbers::whole_part_of;
 use crate::keys::bytes_of_a_cursor_key;
 use crate::menus::MenuItem;
 use crate::mouse::{Happened, MouseEvent};
 use crate::notices::LastingState;
-use crate::pipe::elements::CellPlace;
-use crate::pipe::order::{Act, Order};
-use crate::pipe::shape::{Area, Point};
-use crate::pipe::told::{Button, Modifier, Modifiers, Mouse, MousePhase, Wheel, WheelUnit};
 use crate::selecting::Selecting;
 use crate::session::Session;
 use crate::session::asking::NUMBER_OF_THE_BUTTON_FOR_A_NEW_TAB;

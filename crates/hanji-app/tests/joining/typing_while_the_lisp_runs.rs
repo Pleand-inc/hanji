@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::told::{Key, Told};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::{Key, Told};
 
 use crate::holder_of_a_test::HolderOfATest;
 use crate::pressed_keys::{command, letter};

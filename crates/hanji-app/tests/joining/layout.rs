@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::shape::{Area, Size};
+use hanji_configuration::pipe::shape::{Area, Size};
 use hanji_protocol::drawer_rows::rows_beside_an_open_drawer;
 use hanji_protocol::tabs::Tab;
 

@@ -1,8 +1,8 @@
-use crate::drawing::colors::Colors;
-use crate::drawing::scene::Shape;
-use crate::pipe::elements::{Element, ElementKind};
-use crate::pipe::picture::TextLook;
-use crate::pipe::shape::{Area, Color, Point};
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::elements::{Element, ElementKind};
+use hanji_configuration::pipe::picture::TextLook;
+use hanji_configuration::pipe::shape::{Area, Color, Point};
+use hanji_configuration::terminal::colors::Colors;
 
 const ENDS_OF_A_SENTENCE: [&str; 2] = [". ", "? "];
 const POINTS_OF_THE_TEXT: f32 = 14.0;

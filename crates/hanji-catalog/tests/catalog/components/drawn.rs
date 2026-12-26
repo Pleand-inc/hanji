@@ -1,12 +1,12 @@
 #![cfg(test)]
 
-use hanji_app::configuration::definitions::Order;
-use hanji_app::configuration::layout::{Plan, Scrolls};
-use hanji_app::configuration::shipped::Shipped;
-use hanji_app::configuration::tree::{Node, NodeKind, TextOfANode};
-use hanji_app::pipe::shape::{Area, Color};
-use hanji_app::pipe::told::Appearance;
 use hanji_catalog::examples::BuiltExamples;
+use hanji_configuration::definitions::Order;
+use hanji_configuration::layout::{Plan, Scrolls};
+use hanji_configuration::pipe::shape::{Area, Color};
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::shipped::Shipped;
+use hanji_configuration::tree::{Node, NodeKind, TextOfANode};
 use hanji_lisp::Data;
 
 use crate::world::shipped_with_more;

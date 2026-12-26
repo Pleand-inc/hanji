@@ -1,9 +1,9 @@
 #![cfg(test)]
 
-use hanji_app::configuration::examples::KindOfExample;
-use hanji_app::configuration::layout::Scrolls;
-use hanji_app::configuration::tree::PlaceName;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::examples::KindOfExample;
+use hanji_configuration::layout::Scrolls;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::tree::PlaceName;
 
 use crate::components::document::{Document, SHOWN, TURNING, printed};
 use crate::components::drawn::{assert_near, drawn_in, plan_in};

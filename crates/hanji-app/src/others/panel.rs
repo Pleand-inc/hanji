@@ -1,10 +1,11 @@
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::elements::{Element, ElementKind};
+use hanji_configuration::pipe::picture::{Field, TextLook};
+use hanji_configuration::pipe::shape::{Area, Color, Point};
+use hanji_configuration::terminal::colors::Colors;
+
 use crate::accessibility::ActOfAPress;
-use crate::drawing::colors::Colors;
-use crate::drawing::scene::Shape;
 use crate::others::press::Press;
-use crate::pipe::elements::{Element, ElementKind};
-use crate::pipe::picture::{Field, TextLook};
-use crate::pipe::shape::{Area, Color, Point};
 use crate::text_field::PartsOfTheField;
 
 pub const FIRST_NUMBER_OF_THE_PANEL: u32 = 0x4000_0000;

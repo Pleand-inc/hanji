@@ -1,8 +1,8 @@
 use hanji_app::drawing::composition::Composition;
 use hanji_app::drawing::screen::Cursor;
 use hanji_app::drawing::terminal::ShownTerminal;
-use hanji_app::pipe::picture::{Item, LineKind};
-use hanji_app::pipe::shape::Area;
+use hanji_configuration::pipe::picture::{Item, LineKind};
+use hanji_configuration::pipe::shape::Area;
 
 use crate::world::{
     BACKGROUND, TEXT, cells, clusters, composing, cursor_at, fills_in, letters_in, lines_in,

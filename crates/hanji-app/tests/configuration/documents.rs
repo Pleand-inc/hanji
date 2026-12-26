@@ -1,10 +1,10 @@
 #![cfg(test)]
 
-use hanji_app::configuration::document::Document;
-use hanji_app::configuration::drawn_node::{DrawnNode, Ground};
-use hanji_app::drawing::scene::Shape;
-use hanji_app::pipe::picture::{Field, TextLook};
-use hanji_app::pipe::shape::{Area, Color, Size};
+use hanji_configuration::document::Document;
+use hanji_configuration::drawn_node::{DrawnNode, Ground};
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::picture::{Field, TextLook};
+use hanji_configuration::pipe::shape::{Area, Color, Size};
 
 use crate::drawing::{document_of, draw_with, drawn, shipped_by_hanji};
 use crate::examples::example_with;

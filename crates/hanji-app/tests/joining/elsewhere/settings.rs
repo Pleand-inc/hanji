@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::menus::MenuItem;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 
 use super::folders::{
     FOLDERS_ARE_OF_THIS_COMPUTER, changes_to_the_computer_at_work,

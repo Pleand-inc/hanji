@@ -1,29 +1,24 @@
 use std::time::Instant;
 
+use hanji_configuration::definitions::Order as Command;
+use hanji_configuration::description::{CursorOptions, Description};
+use hanji_configuration::pipe::elements::{Element, ElementKind};
+use hanji_configuration::pipe::order::{Act, Order};
+use hanji_configuration::pipe::shape::Area;
+use hanji_configuration::pipe::told::{Answer, Button, Mouse, MousePhase, Told, WindowState};
+use hanji_configuration::terminal::colors::{Appearances, Colors};
+
 use crate::accessibility::{ActOfAPress, ToldElements};
-use crate::configuration::definitions::Order as Command;
-use crate::drawing::colors::{Appearances, Colors};
-use crate::drawing::scene::{CursorOptions, Movement, Scene, Situation, place_of_the_notice};
-use crate::fonts::{FontOptions, Fonts};
+use crate::drawing::scene::{Movement, Scene, Situation, place_of_the_notice};
+use crate::fonts::Fonts;
 use crate::frames::Frames;
 use crate::motion::Motion;
 use crate::notices::Notices;
 use crate::others::press::Chosen;
-use crate::pipe::elements::{Element, ElementKind};
-use crate::pipe::order::{Act, Order};
-use crate::pipe::shape::Area;
-use crate::pipe::told::{Answer, Button, Mouse, MousePhase, Told, WindowState};
 use crate::without_a_holder::{NUMBER_OF_THE_BUTTON, Places, Reason, WithoutAHolder};
 
 const NUMBER_OF_THE_NOTICE: u32 = 3;
 pub const FIRST_NUMBER_OF_OTHER_ELEMENTS: u32 = 16;
-
-#[derive(Clone, PartialEq, Debug, Default)]
-pub struct Description {
-    pub fonts: FontOptions,
-    pub appearances: Appearances,
-    pub cursor: CursorOptions,
-}
 
 #[derive(Clone, PartialEq, Debug)]
 pub enum Deed {

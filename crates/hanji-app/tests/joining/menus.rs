@@ -1,8 +1,8 @@
 #![cfg(test)]
 
 use hanji_app::menus::MenuItem;
-use hanji_app::pipe::order::{Act, Menu, MenuEntry, MenuLine, Order};
-use hanji_app::pipe::told::{Modifier, Modifiers, Told};
+use hanji_configuration::pipe::order::{Act, Menu, MenuEntry, MenuLine, Order};
+use hanji_configuration::pipe::told::{Modifier, Modifiers, Told};
 
 use crate::holder_of_a_test::HolderOfATest;
 use crate::names::field;

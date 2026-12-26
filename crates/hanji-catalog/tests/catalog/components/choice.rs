@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::configuration::definitions::Order;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::definitions::Order;
+use hanji_configuration::pipe::told::Appearance;
 use hanji_lisp::Data;
 
 use crate::components::document::Document;

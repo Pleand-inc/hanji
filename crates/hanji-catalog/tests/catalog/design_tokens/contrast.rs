@@ -1,12 +1,12 @@
 #![cfg(test)]
 
-use hanji_app::configuration::shipped::Shipped;
-use hanji_app::pipe::shape::Color;
-use hanji_app::pipe::told::Appearance;
 use hanji_catalog::appearances::APPEARANCES;
 use hanji_catalog::tokens::contrast::{contrast_of, faults_of};
 use hanji_catalog::tokens::fault::TokenFault;
 use hanji_catalog::tokens::written::WrittenTokens;
+use hanji_configuration::pipe::shape::Color;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::shipped::Shipped;
 
 use crate::world::{changed, committed, shipped, shipped_with};
 

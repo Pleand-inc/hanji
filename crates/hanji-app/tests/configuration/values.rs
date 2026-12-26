@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::configuration::tree::PlaceName;
+use hanji_configuration::tree::PlaceName;
 use hanji_lisp::{Data, Kind};
 
 use crate::world::{World, command_with, failure_of, is_true, works};

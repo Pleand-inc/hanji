@@ -1,6 +1,6 @@
-use crate::configuration::keys::{Combination, HeldKey, KEY_OF_THE_APP, PressedKey};
-use crate::pipe::order::{Menu, MenuEntry, MenuLine};
-use crate::pipe::told::{Key, Modifier, Modifiers};
+use hanji_configuration::keys::{Combination, HeldKey, KEY_OF_THE_APP, PressedKey};
+use hanji_configuration::pipe::order::{Menu, MenuEntry, MenuLine};
+use hanji_configuration::pipe::told::{Key, Modifier, Modifiers};
 
 const NAME_OF_THE_APP: &str = "hanji";
 const NAME_OF_THE_MENU_FOR_EDITING: &str = "편집";

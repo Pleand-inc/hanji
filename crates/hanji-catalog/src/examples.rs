@@ -1,9 +1,9 @@
 use std::fmt;
 
-use hanji_app::configuration::drawing;
-use hanji_app::configuration::layout::{LinesOfOnePoint, Plan};
-use hanji_app::configuration::shipped::Shipped;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::drawing;
+use hanji_configuration::layout::{LinesOfOnePoint, Plan};
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::shipped::Shipped;
 use hanji_lisp::Failure;
 
 use crate::appearances::{APPEARANCES, told};

@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use hanji_app::others::time_of_day::time_of_day;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::trust::PairingResult;
 
 use super::clocks_of_a_test::seconds;

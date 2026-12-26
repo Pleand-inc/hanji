@@ -197,7 +197,7 @@ mod tests {
     use crate::called::Table;
     use crate::choices::Choices;
     use crate::wanted::Wanted;
-    use hanji_app::configuration::offers;
+    use hanji_configuration::offers;
     use hanji_lisp_rules::Purpose;
 
     fn written(bytes: &[u8], write: impl FnOnce(&mut Program, &Table)) -> String {

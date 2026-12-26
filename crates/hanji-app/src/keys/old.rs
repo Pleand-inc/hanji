@@ -1,8 +1,8 @@
+use hanji_configuration::pipe::told::Modifier;
 use hanji_protocol::screen::{Mode, Modes};
 
 use crate::keys::table::{BACKSPACE, CARRIAGE_RETURN, ESCAPE, Place, TAB};
 use crate::keys::{CSI, SS3, Struck, bytes_of_a_cursor_key};
-use crate::pipe::told::Modifier;
 
 const BACKSPACE_WITH_CONTROL: u8 = 0x08;
 const BITS_OF_A_CONTROL_BYTE: u8 = 0x1F;

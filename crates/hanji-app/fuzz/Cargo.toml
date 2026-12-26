@@ -10,6 +10,7 @@ cargo-fuzz = true
 
 [dependencies]
 hanji-app = { path = ".." }
+hanji-configuration = { path = "../../hanji-configuration" }
 hanji-lisp = { path = "../../hanji-lisp" }
 hanji-lisp-rules = { path = "../../hanji-lisp-rules" }
 hanji-protocol = { path = "../../hanji-protocol" }

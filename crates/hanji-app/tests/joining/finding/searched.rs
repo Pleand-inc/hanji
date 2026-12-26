@@ -3,10 +3,10 @@
 use std::ops::Range;
 
 use hanji_app::drawing::terminal::Selection;
-use hanji_app::pipe::elements::CellPlace;
-use hanji_app::pipe::picture::Item;
-use hanji_app::pipe::shape::{Area, Color, Point};
-use hanji_app::pipe::told::{Key, Modifier, Told};
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::picture::Item;
+use hanji_configuration::pipe::shape::{Area, Color, Point};
+use hanji_configuration::pipe::told::{Key, Modifier, Told};
 use hanji_protocol::row::Row;
 use hanji_protocol::screen::ChangedRow;
 

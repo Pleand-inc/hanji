@@ -1,12 +1,12 @@
 use std::ops::Range;
 
+use hanji_configuration::pipe::told::{Key, Modifier};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::keys::table::{
     CODE_OF_BACKSPACE, CODE_OF_DELETE, CODE_OF_END, CODE_OF_HOME, CODE_OF_THE_LEFT_ARROW,
     CODE_OF_THE_RIGHT_ARROW,
 };
-use crate::pipe::told::{Key, Modifier};
 
 const CODES_THAT_EDIT: [u16; 6] = [
     CODE_OF_BACKSPACE,

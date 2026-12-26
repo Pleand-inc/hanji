@@ -1,6 +1,6 @@
-use hanji_app::configuration::layout::NodePlace;
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::tree::{Node, Tree};
+use hanji_configuration::layout::NodePlace;
+use hanji_configuration::names::PartName;
+use hanji_configuration::tree::{Node, Tree};
 
 use crate::examples::Built;
 use crate::property::{Property, size_of};

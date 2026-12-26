@@ -1,11 +1,11 @@
+use hanji_configuration::layout::{Layout, LinesOfOnePoint, NodePlace, Placed, Plan, Scrolls};
+use hanji_configuration::names::PartName;
+use hanji_configuration::pipe::picture::{Field, TextLook};
+use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::tree::{NodeKind, PlaceName};
+use hanji_configuration::view::TerminalOfATab;
 use hanji_protocol::numbers::{Room, TabNumber, TerminalNumber};
 
-use crate::configuration::layout::{Layout, LinesOfOnePoint, NodePlace, Placed, Plan, Scrolls};
-use crate::configuration::names::PartName;
-use crate::configuration::tree::{NodeKind, PlaceName};
-use crate::configuration::view::TerminalOfATab;
-use crate::pipe::picture::{Field, TextLook};
-use crate::pipe::shape::{Area, Point, Size};
 use crate::rooms::{RoomOfATerminal, room_told};
 use crate::session::Session;
 

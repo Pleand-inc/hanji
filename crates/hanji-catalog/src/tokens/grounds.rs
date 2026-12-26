@@ -1,8 +1,8 @@
-use hanji_app::configuration::layout::NodePlace;
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::shipped::Shipped;
-use hanji_app::configuration::tree::{Node, PlaceName, Tree, Trees};
-use hanji_app::pipe::shape::Color;
+use hanji_configuration::layout::NodePlace;
+use hanji_configuration::names::PartName;
+use hanji_configuration::pipe::shape::Color;
+use hanji_configuration::shipped::Shipped;
+use hanji_configuration::tree::{Node, PlaceName, Tree, Trees};
 
 use crate::catalogue::Catalogue;
 use crate::examples::{Built, BuiltExamples, NotBuilt};

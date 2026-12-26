@@ -1,10 +1,11 @@
 use std::time::{Duration, Instant};
 
-use crate::configuration::command::OpenQuestion;
-use crate::configuration::definitions::Order as Command;
+use hanji_configuration::command::OpenQuestion;
+use hanji_configuration::definitions::Order as Command;
+use hanji_configuration::pipe::elements::Element;
+use hanji_configuration::pipe::order::Order;
+
 use crate::others::press::{Chosen, Press};
-use crate::pipe::elements::Element;
-use crate::pipe::order::Order;
 
 const REST_BETWEEN_TWO_ORDERS: Duration = Duration::from_secs(1);
 

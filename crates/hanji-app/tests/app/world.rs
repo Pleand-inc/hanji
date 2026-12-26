@@ -1,17 +1,18 @@
 #![cfg(test)]
 
-use hanji_app::drawing::colors::{Colors, Rgb};
 use hanji_app::drawing::composition::Composition;
 use hanji_app::drawing::grid::Grid;
-use hanji_app::drawing::look::Look;
-use hanji_app::drawing::scene::{CursorOptions, Situation};
+use hanji_app::drawing::scene::Situation;
 use hanji_app::drawing::screen::{Cursor, Dimensions, Kind, Row, Screen, ScreenInUse, ScreenPart};
 use hanji_app::drawing::terminal::ShownTerminal;
 use hanji_app::motion::Step;
-use hanji_app::pipe::elements::CellPlace;
-use hanji_app::pipe::picture::{Clusters, Item, LineKind};
-use hanji_app::pipe::shape::{Area, Color, Point, Size};
-use hanji_app::pipe::told::{Appearance, Metrics, WindowState};
+use hanji_configuration::description::CursorOptions;
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::picture::{Clusters, Item, LineKind};
+use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
+use hanji_configuration::pipe::told::{Appearance, Metrics, WindowState};
+use hanji_configuration::terminal::colors::{Colors, Rgb};
+use hanji_configuration::terminal::look::Look;
 
 pub const TEXT: Rgb = Rgb::new(200, 200, 200);
 pub const BACKGROUND: Rgb = Rgb::new(16, 32, 48);

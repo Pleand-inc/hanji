@@ -1,3 +1,8 @@
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::names::PartName;
+use hanji_configuration::pipe::elements::Element;
+use hanji_configuration::pipe::shape::Area;
+use hanji_configuration::view::TerminalOfATab;
 use hanji_engine::unicode::{cells_of, joins};
 use hanji_protocol::numbers::TerminalNumber;
 
@@ -5,16 +10,12 @@ use crate::accessibility::{ActOfAPress, ActsOfPresses};
 use crate::app::FIRST_NUMBER_OF_OTHER_ELEMENTS;
 use crate::block::PlacedBlock;
 use crate::computer::InPlaceOfAProgram;
-use crate::configuration::names::PartName;
-use crate::configuration::view::TerminalOfATab;
 use crate::contents::Contents;
 use crate::drawing::composition::Composition;
-use crate::drawing::scene::{Scene, Shape};
+use crate::drawing::scene::Scene;
 use crate::drawing::screen::Screen;
 use crate::drawing::terminal::ShownTerminal;
 use crate::others::panel::PlacedPanel;
-use crate::pipe::elements::Element;
-use crate::pipe::shape::Area;
 use crate::selecting::in_view;
 use crate::session::Session;
 

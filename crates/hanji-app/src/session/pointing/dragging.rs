@@ -1,13 +1,13 @@
 use std::time::{Duration, Instant};
 
+use hanji_configuration::dragging::{Grabbed, Mark, Turn, Way, place_from_1_beside};
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::shape::Color;
+use hanji_configuration::pipe::told::{Button, Mouse};
+use hanji_configuration::shapes::LooksPointedAt;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::{Tab, TabChange};
 
-use crate::configuration::dragging::{Grabbed, Mark, Turn, Way, place_from_1_beside};
-use crate::configuration::shapes::LooksPointedAt;
-use crate::drawing::scene::Shape;
-use crate::pipe::shape::Color;
-use crate::pipe::told::{Button, Mouse};
 use crate::session::pointing::{HeldBy, Pointing};
 use crate::session::{Asked, Session};
 

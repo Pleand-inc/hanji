@@ -1,8 +1,8 @@
 #![cfg(test)]
 
 use hanji_app::menus::MenuItem;
-use hanji_app::pipe::order::{Act, Order};
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::order::{Act, Order};
+use hanji_configuration::pipe::told::Told;
 
 use super::shown::{are_open, opened_with, press_the_key_of_the_settings, started_with};
 use crate::as_shipped::{click_the_button, middle_of_the_row};

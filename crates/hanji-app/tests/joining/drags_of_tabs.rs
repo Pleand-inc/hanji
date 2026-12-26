@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::pipe::picture::Item;
-use hanji_app::pipe::shape::{Area, Color, Point};
-use hanji_app::pipe::told::{Appearance, Clipboard, Modifier};
+use hanji_configuration::pipe::picture::Item;
+use hanji_configuration::pipe::shape::{Area, Color, Point};
+use hanji_configuration::pipe::told::{Appearance, Clipboard, Modifier};
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::screen::{Mode, Modes, MouseReports};
 use hanji_protocol::tabs::TabChange;

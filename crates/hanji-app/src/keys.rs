@@ -5,12 +5,12 @@ pub mod table;
 
 use std::ops::RangeInclusive;
 
+use hanji_configuration::pipe::told::{Key, KeyPhase, Modifier, ModifierKey};
 use hanji_protocol::screen::{Mode, Modes};
 
 use crate::contents::modes_that_no_program_set;
 use crate::keys::held::Held;
 use crate::keys::table::{Place, place_of};
-use crate::pipe::told::{Key, KeyPhase, Modifier, ModifierKey};
 
 pub const CSI: &str = "\u{1B}[";
 pub const SS3: &str = "\u{1B}O";

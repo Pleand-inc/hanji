@@ -2,8 +2,8 @@
 
 use std::time::Duration;
 
-use hanji_app::pipe::told::Told;
 use hanji_channel::{EndReason, Envelope};
+use hanji_configuration::pipe::told::Told;
 
 use super::tampering::{Change, Direction};
 use super::world_with_others::{AT_WORK, WorldWithOthers};
