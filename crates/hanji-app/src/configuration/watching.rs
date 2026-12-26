@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+use hanji_configuration::lines::files::FILE_OF_THE_LINES;
 use hanji_configuration::loading::{FILE_OF_THE_SETTINGS, FIRST_FILE};
 use hanji_configuration::quiet::Quiet;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher, recommended_watcher};
@@ -150,7 +151,7 @@ impl Watching {
         (folder, asked): (&Folder, &[String]),
         (read_at, now): (SystemTime, Instant),
     ) -> Vec<NotWatched> {
-        let always = [FIRST_FILE, FILE_OF_THE_SETTINGS];
+        let always = [FIRST_FILE, FILE_OF_THE_SETTINGS, FILE_OF_THE_LINES];
         let files = asked
             .iter()
             .map(String::as_str)

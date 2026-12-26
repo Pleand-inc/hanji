@@ -12,6 +12,7 @@ use crate::definitions::Order;
 use crate::drawing::{Beside, Broken, Drawing, Fault};
 use crate::keys::Combination;
 use crate::layers::Layers;
+use crate::lines::left_out::{MOST_LISTED, told_of_those_not_listed};
 use crate::loading::{ReadFiles, Said};
 use crate::names::LayerName;
 use crate::pipe::told::Key;
@@ -498,6 +499,24 @@ impl Runtime {
         self.tell(Notice::Lasts(LastingNotice::ConfigurationFailed, text));
     }
 
+    fn tell_of_the_lines_left_out(&mut self) {
+        let lines = &self.layers.lines;
+        let count = lines.left_out().count();
+        let Some(first) = lines.left_out().next() else {
+            return;
+        };
+        let text = sentences::of_the_lines_left_out(count, first);
+        let listed = lines.left_out().take(MOST_LISTED);
+        let listed: Vec<String> = listed
+            .map(|left_out| left_out.failure.to_string())
+            .chain(told_of_those_not_listed(count))
+            .collect();
+        self.tell(Notice::Lasts(LastingNotice::LinesLeftOut, text));
+        for line in listed {
+            self.log(line);
+        }
+    }
+
     fn come_into_force(&mut self, settled: Settled) {
         let Settled {
             origin,
@@ -517,7 +536,9 @@ impl Runtime {
         self.drawing = None;
         self.tell(Notice::Ended(LastingNotice::ConfigurationFailed));
         self.tell(Notice::Ended(LastingNotice::PartFailed));
+        self.tell(Notice::Ended(LastingNotice::LinesLeftOut));
         self.log(sentence_on_what_is_in_force(origin, &held));
+        self.tell_of_the_lines_left_out();
         if let Some(failure) = self.failure_at_the_start.take() {
             let failed = match origin {
                 Origin::User | Origin::Copy => Failed::AtTheStartWithTheCopy,

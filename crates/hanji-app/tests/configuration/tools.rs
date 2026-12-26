@@ -23,22 +23,22 @@ use crate::world::{
 };
 
 #[derive(Deserialize)]
-struct Checked {
+pub struct Checked {
     version: u32,
-    works: bool,
-    files: Vec<String>,
-    errors: Vec<CheckedError>,
+    pub works: bool,
+    pub files: Vec<String>,
+    pub errors: Vec<CheckedError>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct CheckedError {
-    kind: String,
-    file: String,
-    line: u32,
-    column: u32,
-    end_line: u32,
-    end_column: u32,
+pub struct CheckedError {
+    pub kind: String,
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
+    pub end_line: u32,
+    pub end_column: u32,
     message: String,
     expected: String,
     found: String,
@@ -46,7 +46,7 @@ struct CheckedError {
 }
 
 #[derive(Deserialize)]
-struct CheckedCall {
+pub struct CheckedCall {
     name: String,
     line: u32,
 }
@@ -104,7 +104,7 @@ pub fn printed(output: &Output) -> String {
     String::from_utf8(output.out.clone()).unwrap()
 }
 
-fn json<Read: DeserializeOwned>(output: &Output) -> Read {
+pub fn json<Read: DeserializeOwned>(output: &Output) -> Read {
     serde_json::from_slice(&output.out).unwrap()
 }
 
@@ -122,6 +122,7 @@ fn each_word_of_the_program_has_its_tool() {
         ("check", Some(Tool::Check)),
         ("draw", Some(Tool::Draw)),
         ("names", Some(Tool::Names)),
+        ("lines", Some(Tool::Lines)),
         ("format", Some(Tool::Format)),
         ("write-default", Some(Tool::WriteDefault)),
         ("(close-tab 1)", None),

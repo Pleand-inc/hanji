@@ -4,13 +4,14 @@ use std::io::{self, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
 use hanji_configuration::chosen_options::ChosenOptions;
+use hanji_configuration::lines::files::FILE_OF_THE_LINES;
 use hanji_configuration::loading::{FILE_OF_THE_SETTINGS, FIRST_FILE, ReadFiles};
 use hanji_configuration::request::NotKept;
 use hanji_lisp::{Content, Data, Language, MOST_BYTES_IN_A_FILE};
 
 use crate::configuration::guide::{
     FILE_OF_THE_GUIDE, FILE_THAT_POINTS_TO_THE_GUIDE, POINTS_TO_THE_GUIDE, guide_naming,
-    is_the_guide_of_some_path,
+    is_a_guide_that_hanji_wrote,
 };
 use crate::configuration::whole_files::write_whole;
 
@@ -80,8 +81,8 @@ impl Folder {
     #[must_use]
     pub fn told_without_a_configuration(&self) -> String {
         format!(
-            "{} holds no {FIRST_FILE} and no {FILE_OF_THE_SETTINGS}, so the default configuration \
-             is used",
+            "{} holds no {FIRST_FILE}, no {FILE_OF_THE_SETTINGS} and no {FILE_OF_THE_LINES}, so \
+             the default configuration is used",
             self.root.display()
         )
     }
@@ -139,7 +140,7 @@ impl Folder {
         self.write_if_missing((FILE_OF_THE_GUIDE, &guide))?;
         let place = self.path_of(FILE_OF_THE_GUIDE);
         match fs::read_to_string(&place) {
-            Ok(held) if held != guide && is_the_guide_of_some_path(&held) => {
+            Ok(held) if held != guide && is_a_guide_that_hanji_wrote(&held) => {
                 write_whole(&place, &guide)
             }
             Ok(_) | Err(_) => Ok(()),

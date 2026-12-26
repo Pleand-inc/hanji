@@ -1,6 +1,7 @@
 use hanji_lisp::Failure;
 use hanji_protocol::answer::{Refusal, WouldStop};
 
+use crate::lines::left_out::LeftOut;
 use crate::request::{FolderSource, NotKept};
 
 pub const DISCONNECTED: &str = "disconnected";
@@ -47,18 +48,27 @@ impl Failed {
 
     #[must_use]
     pub fn because_of(self, failure: &Failure) -> String {
-        let first = failure.first_set_at.iter();
-        let places: Vec<String> = first
-            .chain([&failure.place])
-            .map(ToString::to_string)
-            .collect();
-        format!(
-            "{} ({} {})",
-            self.sentence(),
-            places.join(", "),
-            failure.kind
-        )
+        format!("{} ({})", self.sentence(), places_and_kind_of(failure))
     }
+}
+
+fn places_and_kind_of(failure: &Failure) -> String {
+    let first = failure.first_set_at.iter();
+    let places: Vec<String> = first
+        .chain([&failure.place])
+        .map(ToString::to_string)
+        .collect();
+    format!("{} {}", places.join(", "), failure.kind)
+}
+
+#[must_use]
+pub fn of_the_lines_left_out(count: usize, first: &LeftOut) -> String {
+    let nearest = first.nearest.iter().map(|name| format!(" {name}"));
+    let nearest: String = nearest.collect();
+    format!(
+        "설정의 {count}줄을 빼고 적용했어요 ({}{nearest})",
+        places_and_kind_of(&first.failure)
+    )
 }
 
 #[must_use]

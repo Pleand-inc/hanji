@@ -192,6 +192,29 @@ fn a_drawing_beside_the_app_and_the_holder_touches_nothing() {
 }
 
 #[test]
+fn the_lines_are_printed_beside_the_app_and_the_holder_without_asking_them() {
+    let home = HomeWithAHolder::named("lines");
+    let folder = home.path.join(".config/hanji");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("hanjirc"), "set font-size 20").unwrap();
+    let mut app = RunningApp::in_the(&home);
+    let held = all_below(&home.path);
+
+    let printed = home.run("lines");
+
+    assert_eq!(printed.status.code(), Some(0));
+    let text = String::from_utf8(printed.stdout).unwrap();
+    assert!(
+        text.lines().any(|line| line == "set font-size 14"),
+        "{text}"
+    );
+    assert!(!home.gets_a_connection());
+    assert!(!app.sends_something_to_the_holder());
+    assert_eq!(all_below(&home.path), held);
+    assert!(app.program.try_wait().unwrap().is_none());
+}
+
+#[test]
 fn a_drawing_without_a_holder_and_an_app_starts_neither() {
     let folder = PathBuf::from(format!("/tmp/hanji-draw-alone-{}", process::id()));
     let home = folder.join("home");
