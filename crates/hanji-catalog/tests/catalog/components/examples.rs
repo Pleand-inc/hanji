@@ -1,13 +1,15 @@
 #![cfg(test)]
 
+use hanji_catalog::default_configuration::DefaultConfiguration;
 use hanji_configuration::examples::KindOfExample;
 use hanji_configuration::layout::Scrolls;
 use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::shipped::Shipped;
 use hanji_configuration::tree::PlaceName;
 
 use crate::components::document::{Document, SHOWN, TURNING, printed};
 use crate::components::drawn::{assert_near, drawn_in, plan_in};
-use crate::world::{default_configuration, shipped};
+use crate::world::{default_configuration, shipped, shipped_with};
 
 const STATES_OF_A_ROW: [&str; 11] = [
     "상태 없음",
@@ -128,6 +130,50 @@ fn each_example_is_declared_with_the_form_and_the_size_of_its_entry() {
         })
         .collect();
     assert_eq!(declared, wanted_examples());
+}
+
+fn sizes_of(entry: &str, shipped: &Shipped) -> Vec<(f32, f32)> {
+    let configuration = DefaultConfiguration::of(shipped).unwrap();
+    let declared = configuration.layers.examples().into_iter();
+    let of_the_entry = declared.filter(|example| example.name.starts_with(&format!("{entry}/")));
+    of_the_entry
+        .map(|example| (example.size.width, example.size.height))
+        .collect()
+}
+
+fn sizes_of_the_rows_in_the_window(shipped: &Shipped) -> Vec<(f32, f32)> {
+    let drawn = drawn_in(&plan_in(shipped, "창/탭 여럿", Appearance::Light)).into_iter();
+    drawn
+        .filter(|drawn| drawn.node.on_double_click.is_some())
+        .map(|row| (row.area.width, row.area.height))
+        .collect()
+}
+
+#[test]
+fn a_higher_row_of_the_window_is_as_high_in_the_examples_of_the_rows() {
+    let shipped = shipped_with(("tokens.scm", ":size-row 46"), ":size-row 90");
+
+    assert_eq!(
+        sizes_of_the_rows_in_the_window(&shipped),
+        [(224.0, 90.0); 5]
+    );
+    assert_eq!(sizes_of("목록의 줄", &shipped), [(224.0, 90.0); 11]);
+    assert_eq!(sizes_of("설정의 줄", &shipped), [(464.0, 90.0); 6]);
+}
+
+#[test]
+fn a_wider_list_of_the_window_is_as_wide_in_its_examples_and_leaves_those_of_a_row() {
+    let shipped = shipped_with(("tokens.scm", ":size-list 240"), ":size-list 300");
+
+    assert_eq!(
+        sizes_of_the_rows_in_the_window(&shipped),
+        [(284.0, 46.0); 5]
+    );
+    assert_eq!(
+        sizes_of("에이전트 목록", &shipped),
+        [(300.0, 480.0), (300.0, 480.0), (300.0, 320.0)]
+    );
+    assert_eq!(sizes_of("목록의 줄", &shipped), [(224.0, 46.0); 11]);
 }
 
 fn rows_and_texts_under_their_names(name: &str) -> (usize, Vec<String>) {

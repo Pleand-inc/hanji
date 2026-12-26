@@ -69,77 +69,77 @@
 (define-example
  "목록의 줄/상태 없음"
  :width 224
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (row-of plain-tab #f (look-in appearance))))
 
 (define-example
  "목록의 줄/작업 중"
  :width 224
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (row-of (tab-with-status :working) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/쉬는 중"
  :width 224
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (row-of (tab-with-status :idle) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/기다림"
  :width 224
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (row-of (tab-blocked-by :permission) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/오류"
  :width 224
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (row-of (tab-with-status :error) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/완료"
  :width 224
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (row-of (tab-with-status :done) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/꺼짐"
  :width 224
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (row-of (tab-with-condition :off) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/끝남"
  :width 224
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (row-of (tab-with-condition :ended) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/보이는 탭"
  :width 224
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (row-of plain-tab #t (look-in appearance))))
 
 (define-example
  "목록의 줄/일하는 곳 없음"
  :width 224
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (row-of (put plain-tab :place "") #f (look-in appearance))))
 
 (define-example
  "목록의 줄/긴 이름"
  :width 224
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (row-of tab-with-long-texts #f (look-in appearance))))
 
@@ -239,7 +239,7 @@
 
 (define-example
  "에이전트 목록/탭 여럿"
- :width 240
+ :width (get sizes :size-list)
  :height 480
  (lambda (appearance)
    (on-panel
@@ -249,14 +249,14 @@
 
 (define-example
  "에이전트 목록/탭 없음"
- :width 240
+ :width (get sizes :size-list)
  :height 480
  (lambda (appearance)
    (on-panel (agent-list-of (view-of '() #f appearance)) appearance)))
 
 (define-example
  "에이전트 목록/넘치는 목록"
- :width 240
+ :width (get sizes :size-list)
  :height 320
  (lambda (appearance)
    (on-panel
@@ -333,7 +333,7 @@
 (define-example
  "설정의 줄/여럿 중 하나"
  :width 464
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-panel
@@ -345,7 +345,7 @@
 (define-example
  "설정의 줄/고르는 창"
  :width 464
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-panel
@@ -357,7 +357,7 @@
 (define-example
  "설정의 줄/올리고 내림"
  :width 464
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-panel
@@ -369,7 +369,7 @@
 (define-example
  "설정의 줄/파일이 정한 값"
  :width 464
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-panel
@@ -381,7 +381,7 @@
 (define-example
  "설정의 줄/macOS가 막은 알림"
  :width 464
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (let ((look (look-in appearance))
          (option (put free-notifications :refused #t)))
@@ -394,7 +394,7 @@
 (define-example
  "설정의 줄/긴 값"
  :width 464
- :height 46
+ :height (get sizes :size-row)
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-panel
