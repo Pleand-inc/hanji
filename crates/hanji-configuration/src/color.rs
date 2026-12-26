@@ -7,7 +7,8 @@ use crate::terminal::colors::Rgb;
 const FORMS: &str = "a string of the form \"#rrggbb\" or \"#rrggbbaa\" in hexadecimal digits";
 const HEXADECIMAL: u32 = 16;
 
-fn color_written(text: &str) -> Option<Color> {
+#[must_use]
+pub fn color_written(text: &str) -> Option<Color> {
     let digits = text.strip_prefix('#')?;
     if !digits.bytes().all(|digit| digit.is_ascii_hexdigit()) {
         return None;

@@ -321,7 +321,7 @@ A `set` line whose second word is no option of the table, no token and no colour
 #### Scenario: A command that does not exist
 
 - **WHEN** the file of lines holds `bind cmd+r reveiw`, and `review` is a command of `init.scm`
-- **THEN** the line is left out with a fault of the kind `unknown-name` at `reveiw` that names `review`
+- **THEN** the line is left out with the fault that `bind-key` gives for that command in a Scheme file, at `reveiw`, and the fault names `review`
 
 #### Scenario: An argument too many
 

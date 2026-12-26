@@ -19,6 +19,7 @@ pub mod examples;
 pub mod keys;
 pub mod layers;
 pub mod layout;
+pub mod lines;
 pub mod loaded;
 pub mod loading;
 pub mod menu;
