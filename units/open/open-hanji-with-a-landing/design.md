@@ -1,0 +1,267 @@
+# Design
+
+## Context
+
+`web/` holds a module for WebAssembly that draws each example of a configuration as the app draws it, light and dark. `web/build.ts` writes it into `web/out`, and its tests run in Node and in Chromium. Nothing of the repository uses the module yet.
+
+The build of the page goes this way:
+
+1. `web/build.ts` writes the module.
+2. The script of the page reads the files of `configuration/`, starts the module in Node, calls `drawings` with the files, and takes the drawing `창/좁은 창`.
+3. It takes the colours and the radius that the page uses from the texts of `tokens.scm` and `options.scm`.
+4. It puts the words, the styles, the script that copies, the icon and the two documents into one text, and writes it as `web/landing/out/index.html`.
+
+What the build of `Hanji.app` needs, by a reading of the code at the commit `ef7a155`:
+
+| Need | Where the code asks for it |
+| --- | --- |
+| Node 26 | `package.json:33-37`: `devEngines.runtime` is `node` in the version `26.x`, and another one is an error |
+| pnpm | `package.json:28-32`: `devEngines.packageManager` is `pnpm` 12.26.0, which another version of pnpm downloads |
+| rustup | `bundle/toolchain.ts:12`: the build asks `rustup which cargo` |
+| A compiler of Swift from 6.2 | `bundle/compiling.ts:84-90`: the build starts `swiftc` with `-swift-version 6` and `-strict-memory-safety`. The option came with Swift 6.2 ([SE-0458](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0458-strict-memory-safety.md)) |
+| macOS | `bundle/compiling.ts:16` and `bundle/signing.ts`: the build starts `/usr/bin/lipo`, `/usr/bin/codesign` and `/usr/bin/security` |
+| A certificate named `Hanji Build` in the keychain | `bundle/bundling.ts:42` and `bundle/signing.ts:40-44`: without it the build ends with an error before it compiles. `pnpm run bundle --make-certificate` makes it (`bundle/build.ts:37-41`) |
+
+`README.md` names macOS in its first sentence, rustup, and pnpm in its commands. It names neither Node, Swift nor the certificate.
+
+## Where the requirements stand
+
+In a new spec, `landing`. The spec `web-drawing` says what the module takes, gives and reaches, for any caller, and no requirement of it changes: the page is one caller. The requirement "The built files name no folder of the person who built them" of that spec is about the files of `pnpm run web:build`, so `landing` has its own for the page.
+
+The other specs stay as they are too. `design-tokens` rules the files of `configuration/`, of which none changes. The signing by a certificate is the requirement "Permissions outlive a build" of `window`.
+
+## Decisions
+
+### The web of hanji is one static page, its landing
+
+It says what hanji is, shows its window and says how to get it. It holds no sign-in, no form and no field.
+
+Reason: hanji has no account that signs in on a web. Its devices reach each other with the key of a device and the approval of a person, as the purpose of the spec `remote` says.
+
+### The page is served at `https://hanji.salesmaker.co.kr/`
+
+The page names that address as its own. The record of the name and the project of the host are settings of services outside the repository. The unit ends with a folder that any host of static files serves.
+
+Reason: not recorded.
+
+Rejected: a domain of its own for hanji, which has to be bought. The default address of a host, which changes when a name is chosen later.
+
+### The page lives in `web/`
+
+It stands beside the module that draws its window, and one command of `package.json` builds the folder to serve.
+
+Reason: not recorded.
+
+### The window is drawn when the page is built
+
+The build runs the module in Node and writes the light and the dark document of the example into the page. The page loads no module.
+
+Reason: the module has 910,390 bytes and the two documents 17,464. The window is shown with scripts off, and also from a host that forbids WebAssembly by its policy.
+
+Rejected: a page that loads the module and draws in the browser.
+
+### The window is the example `창/좁은 창`
+
+It shows the list of the tabs with the mark of each state, and an empty terminal. The sentence under the window says that the terminal is left empty.
+
+Reason: the repository ships the example.
+
+Rejected: a new example that also shows the drawer of the shell, which is not part of this unit.
+
+### The page speaks Korean
+
+Reason: the product speaks Korean, as the requirement "The product speaks Korean" of the spec `tabs` says.
+
+Each sentence says what a spec or the README says:
+
+| Words | Source |
+| --- | --- |
+| The title, the statement and the main action | The first sentence of `README.md`; `tabs`: "A row tells the status of its tab by a mark" |
+| The sentence under the window | `tabs`: the table of the marks; `lisp`: "A document shows what the app would draw" |
+| `에이전트마다 탭 하나` | `tabs`: "A tab has one agent terminal and at most one drawer", "The status of a tab is what its agent reported" |
+| `에이전트 아래의 셸` | `tabs`: "The default keys act on tabs", "The open drawer takes 40 percent of the rows" |
+| `한 줄씩 바꾸는 설정` | `lines`: "`set` gives an option its value", "`bind` makes a key run a command", "A look sets the look and nothing else" |
+| What is needed, the commands and `target/bundle` | The table of the section Context |
+| `macOS 14부터`, and the two processors | `window`: "The app runs on macOS 14 and later", "One bundle runs on a Mac of either processor" |
+
+### The page says how to get hanji as it is today
+
+There is no release. The page gives the address of the source and the commands that build `Hanji.app`, in a block that a button copies, and names what the build needs. `README.md` names the same needs and the same commands.
+
+Reason: the page and the README are to say one thing.
+
+### The page leaves out the reach from another computer
+
+Reason: a build by the command of the README sets no relay, and then reaches no other device.
+
+### The page is drawn with the tokens of hanji
+
+It follows the appearance of the device, uses the fonts of the system, and asks no other host for anything.
+
+Reason: the page and the window in it are one look, and the page of a public terminal tells no third party who opened it.
+
+### The page is read whole with scripts off
+
+The one script copies the commands, and its button is not shown without scripts.
+
+Reason: not recorded.
+
+### The page holds at 320 pixels and in both appearances
+
+It does not scroll sideways at 320 pixels, each thing to press is at least 44 by 44 pixels there, and the contrast of each text is at least 4.5 to 1 in both appearances.
+
+Reason: not recorded.
+
+## Details that the documents settled
+
+### The commands make the certificate, and the page says so
+
+The block holds `pnpm run bundle --make-certificate` before `pnpm run bundle`, and the text under it says that the certificate is made once and stays in the keychain of the Mac.
+
+Reason: without the certificate the last command ends with an error on each Mac that never built hanji, so the commands would not build `Hanji.app`. The command writes into the keychain of a person, who reads that beside it.
+
+Rejected: the four commands alone, with the certificate left to the error of the build, which names `--make-certificate`. A build that makes the certificate by itself when it is missing, which changes `bundle/` and writes into a keychain without a word.
+
+Cost: on a Mac that has the certificate, that command ends with an error, which says that the keychain holds it already. The next command builds.
+
+### The needs are written, and a test holds them to the code
+
+Reason: the page names five things in one sentence, and a sentence that a build puts together is harder to read in the source. When `package.json` asks for another Node, the test fails and names the page.
+
+### The folder holds one file
+
+The styles, the script, the icon and the two documents stand in `index.html`. The icon is also the icon of the document, so that a browser does not ask for `/favicon.ico`.
+
+Reason: every host serves one file alike, and a page that is one file asks for nothing after it arrived.
+
+Rejected: a file for each part, which a host can keep longer in a cache. The page has no second page that would use them again.
+
+### Names
+
+| Thing | Name | After |
+| --- | --- | --- |
+| The command | `landing:build`, in `package.json` and in `web/package.json` | `web:build`, `memory:compare` |
+| The parts of the page: words, styles and icon | `web/landing/page.html`, `look.css` and `icon.png` | `web/drawing/`, `web/bindings/` |
+| The folder to serve | `web/landing/out`, which git ignores | `web/out` |
+| The script of the command | `web/build-landing.ts` | `web/build.ts` |
+| What makes the text of the page from files and a drawing | `web/landing.ts` | |
+| The script of the page | `web/copy-the-commands.ts` | |
+| The files of `configuration/`, which the build and the tests read | `web/configuration-files.ts`, out of `web/files-of-a-test.ts` | |
+| The tests | `web/landing.test.ts` in Node, `web/landing-in-a-browser.test.ts` in Chromium | `web/built-files.test.ts`, `web/page.test.ts` |
+
+`landing:build` runs `build.ts` and then `build-landing.ts`. The folder does not stand in `web/out`, because `web/build.ts` empties that one and a test of `web-drawing` holds its list of files.
+
+### Two frames hold the two documents
+
+Each document stands in the `srcdoc` of a frame, as `drawings` gave it. A media query of the appearance hides one of the two. The frame has the 480 by 320 pixels of the example and is scaled by the width of its place, in CSS alone. It is `inert`, and the picture around it carries the role and the name.
+
+Reason: the document has styles for `body` and `div`, which a frame keeps apart from those of the page. It needs no script, and the text in the page is the text of the module.
+
+Rejected: a shadow tree that the text of the page declares. The parser drops the `body` of a document in it, and the styles of the document name `body`. A picture of the window as a file of pixels, which is blurred on some screens and has to be made in a browser.
+
+### The build reads the values of the tokens from the text
+
+It reads the two tables of colours and the table of sizes of `tokens.scm`, and the `:background` of the two tables of the terminals in `options.scm`, by their names, and ends with an error for a name that it does not find.
+
+Reason: the spec `design-tokens` holds that each value of the tables of `tokens.scm` is written there and none is computed, so the text gives the value. The two colours of `options.scm` are written in the same way at the commit `ef7a155`, and no spec holds them to it.
+
+Rejected: a second function of the module that gives the tokens. It would be a new promise of `web-drawing` for one page. The values written once more in the styles of the page, which go stale without a word.
+
+### The sizes of the page are its own
+
+The colours, the radius `radius-control` and the side `size-button` of the things to press are tokens. The sizes of the text of the page and the spaces between its sections are written in its styles.
+
+Reason: the tokens hold two sizes of text, 12 and 13, and spaces of 2 to 8, for a dense window. A page to be read takes 16 pixels or more for its text.
+
+### The icon of the page is a small file of its own
+
+`web/landing/icon.png` is made from `bundle/icon.png` once, 84 pixels wide, with `sips`, and is kept in the repository.
+
+Reason: the picture of the bundle has 855,697 bytes, and the small one 5,929. The build of the page then needs no program of macOS.
+
+Cost: a new picture of the bundle needs a new small one. Nothing checks that.
+
+### The script of the page loses its types in the build
+
+`stripTypeScriptTypes` of `node:module` takes the types out of `web/copy-the-commands.ts`.
+
+Reason: the script is checked and linted as the other files of `web/` are, and no package is added. Node 26.15.1 calls the function experimental and says so in a warning.
+
+Rejected: a file of JavaScript, which the type check of `web/` does not read. A bundler, for one short file.
+
+## How each scenario is shown
+
+`pnpm run web:test` builds the module and the page, and then runs the tests. The tests in Node read the built file, or build a page from changed files into a temporary folder. The tests in Chromium open the built file from a server on the same computer, with `playwright-core`, as `web/page.test.ts` does.
+
+| Scenario | How it is shown |
+| --- | --- |
+| "A folder from before", "Files that do not hold", "Something that the page takes is missing", "The needs and the code", "The page and the README", "The files of the repository", "A changed file", "Another value in the files", "A colour in the sources", "The fonts and the pictures", "The built page" | A test in Node. For "Another value in the files" the built page is also opened in Chromium |
+| "A checkout that was never built" | A run of the command in a new clone with its packages, by hand, once before the unit is filed. A test cannot show it, since `web:test` builds before it tests |
+| "A Mac that never built hanji" | The five commands by hand on a Mac, or for a user of a Mac, without the certificate, before the unit is filed. A test cannot show it: it changes a keychain, asks the network and takes minutes |
+| "A Mac that built hanji before" | The five commands by hand on a Mac with the certificate. `bundle/certificate.test.ts` shows the part of the certificate |
+| Each other scenario | A test in Chromium |
+
+No workflow of the repository runs these tests. They run on the computer of the person who changes the page.
+
+## The questions of the design levels
+
+This unit touches the levels code, architecture, screen, web, layout and content. It adds no entry to the catalogue: the page is no part of the window, and the parts of the window in it are those of the drawing.
+
+| Level | Question | Answer | Where it is checked |
+| --- | --- | --- | --- |
+| Code | Is each responsibility clear, and are those with different reasons to change apart? | `landing.ts` takes files and a drawing and gives a text. `build-landing.ts` reads and writes. The words, the styles and the script are a file each | "A changed file", "A folder from before" |
+| Code | Are external values kept apart from internal assumptions? | The texts of `configuration/` are the one input. A name that is missing ends the build | "Something that the page takes is missing" |
+| Code | Does it hold on the combined path? | The tests open the file that the command wrote | "The words of the built page", "The two appearances" |
+| Architecture | Who owns the data and the rules? | `configuration/` owns the colours and the example, the module the drawing, `package.json` and `bundle/` the needs of the build. The page repeats the needs, and a test holds them | "The needs and the code", "The files of the repository" |
+| Architecture | Do the dependencies point in the intended direction? | The page takes the module. Neither the module nor the app knows of the page | The tests of `web-drawing`, which do not change |
+| Architecture | What is compatible? | Nothing that exists changes. `web/out` holds the same four files | The test of `web-drawing` "no built file names a folder of the person who built it" |
+| Architecture | How far does a failure reach? | A build that fails leaves the page from before | "Files that do not hold" |
+| Architecture | Does a later step put right in silence what the product itself sent unfinished? | No. The page links to whole addresses, and the build fills in nothing that is missing | "What can be pressed or filled in", "Something that the page takes is missing" |
+| Screen | What does the person decide? | Whether hanji is worth building. The page answers what it is, what it looks like and how to get it, in this order | "The words of the built page" |
+| Screen | Do the state and the actions match? | The page has one state that changes, that of the button: at rest, copied and refused | "The commands are copied", "A second press", "The clipboard is refused" |
+| Screen | Does a change of state move only what was asked to move? | The button has one width for its three words. The outline of the focus takes no place | "Nothing moves" |
+| Web | The window size, the input device, the way in and the settings of the person | One column that becomes two or three by the width of the page. Mouse, finger and keyboard do the same. One address. The appearance is followed, and nothing on the page moves by itself, so there is no motion to reduce | "The widths", "Through the page with Tab", "A press of the main action", "A change while the page is open" |
+| Web | Contrast, target and narrow width | 4.5 to 1, 44 by 44 pixels, 320 pixels. A window of 1280 pixels that is enlarged to 400% has the width of 320 | "Each text and its ground", "The narrowest window", "The widths" |
+| Web | Is it usable without the upper layers? | The words and the window need no script | "Scripts off" |
+| Web | Links and buttons | What goes to an address is a link, and what copies is a `<button>`. One main action | "What can be pressed or filled in" |
+| Layout | What is the largest, and what comes next? | The statement, then the window. Every other text has the size of a heading of a section or of the body, and the commands are a little smaller than the body | A look at the page at 1440 and 390 pixels, in both appearances |
+| Layout | Which edges and spaces? | The left edges of the head, the statement, the sections and the foot stand on one line. The spaces are 8, 16, 24, 32, 48, 64 and 96 pixels. A line of text is at most 40 letters of Korean wide | The same look |
+| Layout | Where does it change with the width? | Where the content asks for it, at 600, 720 and 960 pixels of the page | "The widths" |
+| Content | Which words does the page say? | Sentences in 해요체, a link named by the place that it leads to, a button by its act, and its result in the word of the button | "The words of the built page", "The commands are copied" |
+
+The contrast by calculation, light and dark, for the pairs that the page uses:
+
+| Text | Ground | Light | Dark |
+| --- | --- | --- | --- |
+| `color-text-primary` | `color-background-panel` | 15.19 | 12.57 |
+| `color-text-primary` | the `:background` of the terminals | 16.83 | 13.65 |
+| `color-text-primary` | `color-background-hover` | 13.77 | 10.84 |
+| `color-text-quiet` | `color-background-panel` | 6.67 | 7.03 |
+| `color-text-quiet` | the `:background` of the terminals | 7.39 | 7.63 |
+| the `:background` of the terminals, on the main action | `color-text-primary` | 16.83 | 13.65 |
+| the same, under the pointer | `color-text-quiet` | 7.39 | 7.63 |
+
+## Risks
+
+- The first release makes the section on getting hanji wrong. The unit of that release changes the page.
+- A page that is served stays as it was built. A change of a colour or of the example reaches it with the next build and the next upload.
+- The scaling of the frames divides one length by another with `atan2` in CSS. A browser that does not know it shows the window at 480 pixels, cut at the edge of a narrow window.
+
+## Not verified
+
+Tried with Chromium without a window, on a page with the two frames alone: both appearances at 320 and 1280 pixels with scripts on and off, a change of the appearance while the page is open, the pointer over a row, Tab past the picture, and a policy for scripts without WebAssembly. Each came out as the spec says.
+
+| What is not known | What shows it |
+| --- | --- |
+| Whether the page looks the same in Safari and in Firefox | A look at the built page in both |
+| Whether Swift 6.2 is enough. An older version does not know the option. The trials of the unit `2026-12-24-a-terminal-for-agents` ran with 6.4.2 | A build on a Mac with Swift 6.2 |
+| Whether the five commands build the app on a Mac that never built hanji | The scenario "A Mac that never built hanji" |
+| Whether the build of the page runs on Linux. Nothing in it needs macOS by a reading of `web/` | A run there |
+
+## Domains
+
+The domain `css` was searched for `light-dark()` and for the preference of the appearance, and the domain `swift` for the version of `-strict-memory-safety`. Neither was read whole.
+
+## Scenario review
+
+Not made yet

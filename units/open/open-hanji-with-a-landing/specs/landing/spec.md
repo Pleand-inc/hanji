@@ -1,0 +1,313 @@
+## Purpose
+
+The landing of hanji: one static page on the web that says what hanji is, shows its window and says how to get it. This spec says what the build of the page writes, which words the page has, where its window and its colours come from, what it asks for, and how it is used.
+
+The words of this spec:
+
+- The page is the file `index.html` that `pnpm run landing:build` writes.
+- The window on the page is the picture of the window of hanji, and the drawing the document of the example `창/좁은 창` that stands in it.
+- The files of the repository are those of the folder `configuration/`.
+- The appearance is light or dark, as the device asks for with `prefers-color-scheme`.
+
+## ADDED Requirements
+
+### Requirement: The build of the page writes a folder that holds the page alone
+
+`pnpm run landing:build` writes the page into the folder `web/landing/out`, also in a checkout in which the module of `web/` was never built. The folder then holds `index.html` and nothing else, whatever stood in it before.
+
+#### Scenario: A checkout that was never built
+
+- **WHEN** `pnpm run landing:build` is run in a checkout that has its packages and holds neither `web/out` nor `web/landing/out`
+- **THEN** it ends without an error, and `web/landing/out` holds `index.html` and nothing else
+
+#### Scenario: A folder from before
+
+- **WHEN** the page is written into a folder that holds another `index.html` and a file `old.html`
+- **THEN** the folder holds the new `index.html` and nothing else
+
+### Requirement: A page that cannot be made leaves the one from before
+
+When the files of the repository do not load, when they declare no example `창/좁은 창`, or when they lack a colour or a size that the page takes, the build of the page ends with an error that says which file does not hold and where, or names what is missing. The folder keeps what it held.
+
+#### Scenario: Files that do not hold
+
+- **WHEN** the page is built into a folder that holds a page, from files of which `window.scm` leaves a parenthesis open
+- **THEN** the build ends with an error that names `window.scm` with the line and the column, and the folder holds the page from before
+
+#### Scenario: Something that the page takes is missing
+
+- **WHEN** the page is built into a folder that holds a page, once from files in which the example `창/좁은 창` has another name, once from files whose `tokens.scm` calls `color-text-quiet` by another name wherever it is read, and once from files whose `tokens.scm` calls `radius-control` so
+- **THEN** each build ends with an error that names `창/좁은 창`, `color-text-quiet` or `radius-control`, and the folder holds the page from before
+
+### Requirement: The page has these words
+
+The page has the words of this table in this order, and no others beside those of the drawing and those that the button `복사` shows after a press. A space at which a line may not break counts as a space.
+
+| Place | Words |
+| --- | --- |
+| Title of the document | `hanji: 코딩 에이전트를 위한 macOS 터미널` |
+| Head | `hanji`, and the link `GitHub` |
+| Statement, the one heading of the first level | `여러 코딩 에이전트를 돌리고, 누가 나를 기다리는지 보는 macOS 터미널` |
+| Main action | `받는 방법 보기` |
+| Under the window | `◆가 붙은 탭의 에이전트가 나를 기다려요. 터미널은 비워 둔 그림이에요.` |
+| Heading of the second level | `하는 일` |
+| First block | `에이전트마다 탭 하나`, and `탭마다 코딩 에이전트가 하나씩 돌고, 왼쪽 목록이 에이전트가 알린 상태를 표시로 보여 줘요.` |
+| Second block | `에이전트 아래의 셸`, and `⌘J를 누르면 에이전트 아래에 서랍이 열려서, 탭을 떠나지 않고 셸 명령을 쓸 수 있어요.` |
+| Third block | `한 줄씩 바꾸는 설정`, and `hanjirc 파일에 한 줄씩 적어 글꼴, 색, 키를 바꾸고, 색과 크기만 모은 파일은 다른 사람에게 건넬 수 있어요.` |
+| Heading of the second level | `받는 방법` |
+| Under it | `아직 릴리스가 없어서, 지금은 GitHub의 소스로 앱을 만들어요.`, then `만들려면 macOS, Node 26, pnpm, rustup, Swift 6.2 이상의 컴파일러가 필요해요.`, and the link `GitHub에서 소스 보기` |
+| Head of the commands | `터미널에 입력할 명령`, and the button `복사` |
+| Commands, one a line | `git clone --recursive https://github.com/Pleand-inc/hanji.git`, `cd hanji`, `pnpm install`, `pnpm run bundle --make-certificate`, `pnpm run bundle` |
+| Under the commands | `앱에 서명할 인증서는 처음 한 번만 만들고, 이 Mac의 키체인에 둬요. Hanji.app이 target/bundle에 생겨요. macOS 14부터, Apple 프로세서와 Intel 프로세서의 Mac에서 모두 열려요.` |
+| Foot | `hanji`, `Apache-2.0 라이선스`, and the link `GitHub에서 소스 보기` |
+
+#### Scenario: The words of the built page
+
+- **WHEN** the title and the texts of the built page are read from its start to its end, without those of the drawing
+- **THEN** they are the words of the table in its order, and nothing else
+
+#### Scenario: The headings
+
+- **WHEN** the headings of the page are listed with their levels
+- **THEN** the statement alone is of the first level, `하는 일` and `받는 방법` are of the second, and the headings of the three blocks are of the third
+
+### Requirement: The page is in Korean on every device
+
+The document names Korean as its language, and the page has the same words whatever language the browser asks for.
+
+#### Scenario: A browser in English
+
+- **WHEN** the page is opened in a browser that is set to English
+- **THEN** its document names the language `ko`, and its words are those of the page in a browser that is set to Korean
+
+### Requirement: The page names what the build of the app needs
+
+The page and `README.md` name the same needs of the build of `Hanji.app`: macOS, the version of Node that `package.json` asks for, pnpm, rustup, and a compiler of Swift from 6.2, the first that takes the option `-strict-memory-safety` with which the build starts `swiftc`.
+
+#### Scenario: The needs and the code
+
+- **WHEN** the needs that the page names are compared with `devEngines` of `package.json` and with the programs that the build of the bundle starts
+- **THEN** the number of Node is the one of `package.json`, the package manager is the one of `package.json`, and the build starts `rustup`, and `swiftc` with `-strict-memory-safety`
+
+#### Scenario: The page and the README
+
+- **WHEN** the section of `README.md` on building the app is read
+- **THEN** it names macOS, Node 26, pnpm, rustup and Swift 6.2, and holds the five commands of the page in their order
+
+### Requirement: The commands of the page build the app
+
+A person who has what the page names and enters its commands one after another gets `Hanji.app` in `target/bundle` of the new checkout. A certificate that an earlier build left in the keychain does not change that.
+
+#### Scenario: A Mac that never built hanji
+
+- **WHEN** the five commands are entered on a Mac that has the needs of the page and whose keychain holds no certificate of hanji
+- **THEN** each ends without an error, and `target/bundle/Hanji.app` opens
+
+#### Scenario: A Mac that built hanji before
+
+- **WHEN** the five commands are entered on a Mac whose keychain holds the certificate of hanji
+- **THEN** the command that makes the certificate says that the keychain holds it already and leaves it as it is, and the last command writes `target/bundle/Hanji.app`
+
+### Requirement: The page asks nothing of the person
+
+The page holds no sign-in, no form and no field. Its links lead to the section `받는 방법` of the page or to `https://github.com/Pleand-inc/hanji`, and its one button copies the commands.
+
+#### Scenario: What can be pressed or filled in
+
+- **WHEN** the links, the buttons, the forms and the elements that take a text or a choice are listed
+- **THEN** there are the link `받는 방법 보기` to the section, the three links to `https://github.com/Pleand-inc/hanji`, the button `복사`, and nothing else
+
+### Requirement: The main action leads to the way to get hanji
+
+A press of `받는 방법 보기` brings the heading `받는 방법` into view, with scripts and without.
+
+#### Scenario: A press of the main action
+
+- **WHEN** the person presses `받는 방법 보기` in a window of 390 by 844 pixels, once with scripts and once without
+- **THEN** each time the heading `받는 방법` stands inside the window
+
+### Requirement: The page names its address
+
+The page names `https://hanji.salesmaker.co.kr/` as its own address in its canonical link, wherever it is served from.
+
+#### Scenario: The page on another host
+
+- **WHEN** the page is opened from `http://127.0.0.1`
+- **THEN** it has one canonical link, and that is `https://hanji.salesmaker.co.kr/`
+
+### Requirement: The window on the page is the drawing of the module
+
+The page holds the document in light and the document in dark that `drawings` of the module of `web/` gives for the example `창/좁은 창` of the files that the page is built from, each as it was given. The page holds no module and starts none.
+
+#### Scenario: The files of the repository
+
+- **WHEN** the two documents in the page that was built from the files of the repository are compared with those that `drawings` gives for `창/좁은 창`
+- **THEN** each is the same, character for character
+
+#### Scenario: A changed file
+
+- **WHEN** the page is built from files with another value of `:color-background-shown` in the light table of `tokens.scm`
+- **THEN** its light document holds the new value in place of the old one
+
+#### Scenario: A host that forbids modules
+
+- **WHEN** the page is served with a policy for scripts that allows those of the page and no WebAssembly
+- **THEN** the page shows the drawing, and the browser reports no breach of the policy
+
+### Requirement: The window on the page is shown whole
+
+The drawing fills the width of its place, keeps its proportion of 480 to 320, and is not cut at any edge.
+
+#### Scenario: A narrow and a wide window
+
+- **WHEN** the page is opened in a window 320 pixels wide, 768 pixels wide and 1440 pixels wide
+- **THEN** each time the four edges of the drawing are those of its place, and its width is 1.5 times its height
+
+### Requirement: The window on the page is one picture
+
+The window on the page is a picture with one accessible name, which names the five tabs of the drawing with the state that the drawing gives each, and says that the terminal is empty. Nothing inside it takes the keyboard or answers to the pointer.
+
+#### Scenario: The name of the picture
+
+- **WHEN** the picture is read by its role and its accessible name
+- **THEN** the name is `hanji의 창. 왼쪽 목록에 탭 다섯이 있어요. 로그인은 작업 중, 결제는 허락 필요, 정산은 완료, 배포는 쉬는 중, 문서는 끝남이에요. 오른쪽은 비어 있는 터미널이에요`, and the rows of the drawing have these five names with these five states in this order
+
+#### Scenario: The pointer and the keyboard over the picture
+
+- **WHEN** the pointer rests on the row `로그인` of the drawing, and in another case the person goes through the page with Tab
+- **THEN** the picture looks as before, and no element inside it gets the focus
+
+### Requirement: The page follows the appearance of the device
+
+In the light appearance the page has the light colours and shows the light drawing, and in the dark one the dark colours and the dark drawing. It follows a change while it is open, with scripts and without.
+
+#### Scenario: The two appearances
+
+- **WHEN** the page is opened on a device in light, and on one in dark
+- **THEN** the ground of the page is `#ffffff` and the light drawing alone is shown, and on the other `#1c1c1e` and the dark drawing alone
+
+#### Scenario: A change while the page is open
+
+- **WHEN** the device goes from light to dark while the page is open, once with scripts and once without
+- **THEN** each time the page has the dark colours and shows the dark drawing without being loaded again
+
+### Requirement: The colours of the page are those of hanji
+
+Outside the drawing and the icon, each colour of the page is that of a token of `tokens.scm` or the `:background` of the terminals of `options.scm`, in the value of the appearance. The corners that are round have the radius `radius-control`. The build reads these values from the files that the page is built from, and the sources of the page hold no colour that is written out.
+
+#### Scenario: The colours of the built page
+
+- **WHEN** the colours of the texts, the grounds and the borders of the page are listed in light and in dark, without the drawing and the icon
+- **THEN** each is a colour of the table of that appearance in `tokens.scm`, or the `:background` of the terminals in that appearance
+
+#### Scenario: Another value in the files
+
+- **WHEN** the page is built from files with another value of `:color-text-primary` in both tables, of `:radius-control`, and of the `:background` of the terminals in both appearances
+- **THEN** the statement has the new colour, the main action the new radius, and the page the new ground, in light and in dark
+
+#### Scenario: A colour in the sources
+
+- **WHEN** the sources of the page are searched for a colour that is written as a number, as a function such as `rgb()` or by its name
+- **THEN** none is found
+
+### Requirement: The page asks no host for anything
+
+After the page has arrived, it asks its own host and any other host for nothing: no font, no script, no picture and no tracker. Its texts are in the fonts of the system.
+
+#### Scenario: What the browser asks for
+
+- **WHEN** the page is opened in a browser with an empty cache, scrolled to its end, and its button `복사` is pressed
+- **THEN** the browser asked for the page itself and for nothing else
+
+#### Scenario: The fonts and the pictures
+
+- **WHEN** the styles, the icon of the document and the icon in the head of the page are read
+- **THEN** the styles load no font, and each icon holds its picture in the page
+
+### Requirement: The page is read whole with scripts off
+
+Without scripts the page shows every word of its table but the button `복사`, and it shows the drawing. The button is shown only where scripts run.
+
+#### Scenario: Scripts off
+
+- **WHEN** the page is opened in a browser whose scripts are off
+- **THEN** each word of the table but `복사` is shown, the drawing is shown, and there is no button
+
+#### Scenario: Scripts on
+
+- **WHEN** the page is opened in a browser whose scripts are on
+- **THEN** the button `복사` is shown, and each other word of the table and the drawing too
+
+### Requirement: The button copies the commands
+
+A press of `복사` puts the commands of the page into the clipboard, one a line in their order, without a break after the last one, so that the last command waits for Enter in a terminal. The button then says `복사했어요` until 2 seconds after the last press, and says `복사` again. When the browser lets nothing into the clipboard, the commands are selected in the page, and the button says `골라 뒀어요` in place of `복사했어요`. A screen reader is told the new words. No press moves another thing on the page.
+
+#### Scenario: The commands are copied
+
+- **WHEN** the person presses `복사`
+- **THEN** the clipboard holds the five commands on five lines, each whole on its line, without a break at the end, and the button says `복사했어요`, and after 2 seconds `복사`
+
+#### Scenario: A second press
+
+- **WHEN** the person presses the button and presses it again 1.5 seconds later
+- **THEN** 1 second after the second press it still says `복사했어요`, and 2 seconds after it `복사`
+
+#### Scenario: The clipboard is refused
+
+- **WHEN** the browser refuses the page each way into the clipboard, and the person presses `복사`
+- **THEN** the five commands are selected, and the button says `골라 뒀어요`, and after 2 seconds `복사`
+
+#### Scenario: The new words are told
+
+- **WHEN** the button says `복사했어요`
+- **THEN** these words stand in a live region of the page with the politeness `polite`
+
+#### Scenario: Nothing moves
+
+- **WHEN** the places and the sizes of the elements of the page are read before a press, while the button says `복사했어요`, and while it says `골라 뒀어요`, in windows 320 and 1440 pixels wide
+- **THEN** they are the same each time
+
+### Requirement: The page does not scroll sideways
+
+In a window 320 pixels wide and in each wider one the page is no wider than the window, and no text is cut.
+
+#### Scenario: The widths
+
+- **WHEN** the page is opened in windows 320, 390, 768, 1024 and 1440 pixels wide
+- **THEN** each time the page is as wide as the window, and each text lies inside the window and inside the box that holds it
+
+### Requirement: Each thing to press is large enough for a finger
+
+In a window 320 pixels wide each link and each button of the page is at least 44 pixels wide and 44 pixels high.
+
+#### Scenario: The narrowest window
+
+- **WHEN** the boxes of the four links and of the button are read in a window 320 pixels wide
+- **THEN** each is at least 44 by 44 pixels
+
+### Requirement: Each text of the page can be read on its ground
+
+The contrast of each text of the page against the ground behind it, as WCAG 2 defines it, is 4.5 to 1 or more in both appearances, without rounding, at rest and while the pointer is over it.
+
+#### Scenario: Each text and its ground
+
+- **WHEN** the contrast of each text of the page against its ground is computed in light and in dark, and for each link and button also with the pointer over it
+- **THEN** each ratio is 4.5 or more
+
+### Requirement: The page is used with the keyboard alone
+
+Tab goes through the links and the button in the order in which they are read, and the one that has the focus has an outline that the others do not have.
+
+#### Scenario: Through the page with Tab
+
+- **WHEN** the person presses Tab from the start of the page, five times
+- **THEN** the focus goes to `GitHub`, `받는 방법 보기`, `GitHub에서 소스 보기` under `받는 방법`, `복사` and `GitHub에서 소스 보기` in the foot, and each has an outline while it has the focus and none before
+
+### Requirement: The page names no folder of the person who built it
+
+The page holds neither the path of the home folder of the person who built it, nor that of the folder in which cargo keeps its crates, nor that of the checkout.
+
+#### Scenario: The built page
+
+- **WHEN** the built `index.html` is searched for these three paths
+- **THEN** none of them is found
