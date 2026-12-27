@@ -117,7 +117,7 @@ impl<E: Engine> Holder<E> {
     }
 
     pub(super) fn children_changed(&mut self) {
-        self.awake.children_changed();
+        self.what_keeps_awake_changed();
         for happened in self.programs.children_changed(self.now) {
             self.take_what_happened(&happened);
         }
@@ -145,9 +145,7 @@ impl<E: Engine> Holder<E> {
                 });
                 self.terminals.start_succeeded(number_of(*terminal));
                 self.sizes_tried.remove(&number_of(*terminal));
-                self.handing_on
-                    .sizes_that_stay
-                    .remove(&number_of(*terminal));
+                self.sizes_that_stay.remove(&number_of(*terminal));
             }
             Happened::NotStarted { terminal, reason } => {
                 self.log.write(Event::RequestFailed {

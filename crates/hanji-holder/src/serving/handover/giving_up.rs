@@ -162,7 +162,7 @@ impl<E: Engine> Holder<E> {
     }
 
     fn say_farewell(&mut self) {
-        self.handing_on.sizes_that_stay = self.terminals.in_place.keys().copied().collect();
+        self.sizes_that_stay = self.terminals.in_place.keys().copied().collect();
         for connection in self.connections.values_mut() {
             connection.shown.clear();
         }

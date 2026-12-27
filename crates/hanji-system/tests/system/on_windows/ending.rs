@@ -1,8 +1,12 @@
+use std::os::windows::process::CommandExt;
+
 use hanji_system::{End, WayToEnd};
 
 use super::console::{Console, invocation, wait_until};
 use super::other_programs::{Copy, FOLDER, invocation_of, program};
 use crate::room::Room;
+
+const CREATE_NEW_PROCESS_GROUP: u32 = 0x200;
 
 #[test]
 fn the_end_is_told_with_the_last_output_and_the_status() {
@@ -59,4 +63,13 @@ fn a_program_is_told_to_end_by_control_and_c() {
     console.write(b"\x03");
     console.until("was-told-to-end");
     assert_eq!(console.end(), End::Status(0));
+}
+
+#[test]
+fn control_and_c_ends_a_ping_of_a_holder_that_was_started_to_ignore_it() {
+    let holder = program("ends_a_ping_by_control_and_c")
+        .creation_flags(CREATE_NEW_PROCESS_GROUP)
+        .status()
+        .unwrap();
+    assert!(holder.success());
 }

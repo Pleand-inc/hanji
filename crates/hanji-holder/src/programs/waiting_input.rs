@@ -12,12 +12,14 @@ pub struct WaitingInput {
 }
 
 impl WaitingInput {
+    #[cfg(unix)]
     pub fn that_holds(bytes: Vec<u8>) -> Self {
         Self {
             bytes: bytes.into(),
         }
     }
 
+    #[cfg(unix)]
     pub fn bytes(&self) -> Vec<u8> {
         self.bytes.iter().copied().collect()
     }

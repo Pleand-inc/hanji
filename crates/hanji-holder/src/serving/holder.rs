@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -8,13 +8,17 @@ use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::versions::Versions;
 use hanji_system::{Interests, Lock, Ready, StandardInput, Waiting, Wakes};
 
+#[cfg(unix)]
 use super::acts_on_trust::Acts;
-use super::awake::{Awake, Want};
+#[cfg(unix)]
+use super::awake::Awake;
+#[cfg(unix)]
 use super::channels::Channels;
 use super::connection::Connection;
 use super::doors::Door;
 use super::engine::Engine;
 use super::failure::Failure;
+#[cfg(unix)]
 use super::handover::HandingOn;
 use super::leaving::LeavingLine;
 use super::limits::Limits;
@@ -23,7 +27,7 @@ use super::processes::Processes;
 use super::saving::Saves;
 use super::showing::TriedSize;
 use super::terminals::Terminals;
-use crate::log::{Event, Log};
+use crate::log::Log;
 use crate::programs::Programs;
 use crate::records::Keeping;
 use crate::tabs::{ConnectionNumber, Tabs};
@@ -50,6 +54,7 @@ pub struct Holder<E = Terminal> {
     pub(super) limits: Limits,
     pub(super) lock: Lock,
     pub(super) door_for_viewers: Door,
+    #[cfg(unix)]
     pub(super) door_for_acts: Door,
     pub(super) waiting: Waiting,
     pub(super) signals: Signals,
@@ -60,16 +65,21 @@ pub struct Holder<E = Terminal> {
     pub(super) tabs: Tabs,
     pub(super) terminals: Terminals<E>,
     pub(super) sizes_tried: BTreeMap<TerminalNumber, TriedSize>,
+    pub(super) sizes_that_stay: BTreeSet<TerminalNumber>,
+    #[cfg(unix)]
     pub(super) handing_on: HandingOn,
     pub(super) keeping: Keeping,
     pub(super) saves: Saves,
     pub(super) log: Log,
+    #[cfg(unix)]
     pub(super) awake: Awake,
     pub(super) connections: BTreeMap<ConnectionNumber, Connection>,
     pub(super) connections_made: u64,
     pub(super) moments: u64,
     pub(super) leaving: Vec<LeavingLine>,
+    #[cfg(unix)]
     pub(super) acts: Acts,
+    #[cfg(unix)]
     pub(super) channels: Channels,
     pub(super) ends_by: Option<Instant>,
 }
@@ -115,18 +125,6 @@ impl<E: Engine> Holder<E> {
         })
     }
 
-    pub fn is_open_to_other_devices(&mut self, is_open: bool) {
-        self.keeps_awake(Want::ItIsOpenToOtherDevices, is_open);
-    }
-
-    pub(super) fn keeps_awake(&mut self, want: Want, holds: bool) {
-        if let Err(cause) = self.awake.is_kept(want, holds) {
-            self.log.write(Event::CaffeinateNotStarted {
-                error: (&cause).into(),
-            });
-        }
-    }
-
     fn wait(&self) -> Result<Ready, Failure> {
         self.waiting
             .until_one_is_ready(&self.interests(), self.longest_wait())
@@ -165,10 +163,8 @@ impl<E: Engine> Holder<E> {
         if let Some(input) = &self.input_of_its_life {
             interests.wait_to_read(input);
         }
-        for door in [&self.door_for_viewers, &self.door_for_acts] {
-            if door.rests_until().is_none() && !self.lets_nobody_in() {
-                interests.wait_to_read(door);
-            }
+        if self.door_for_viewers.rests_until().is_none() && !self.lets_nobody_in() {
+            interests.wait_to_read(&self.door_for_viewers);
         }
         for connection in self
             .connections
@@ -177,8 +173,7 @@ impl<E: Engine> Holder<E> {
         {
             interests.wait_to_read(&connection.line);
         }
-        self.acts.gather(interests);
-        self.channels.gather(interests);
+        self.gather_the_reach(interests);
     }
 
     fn longest_wait(&self) -> Option<Duration> {
@@ -220,7 +215,7 @@ impl<E: Engine> Holder<E> {
             self.tabs.wakes_at(),
             self.keeping.wakes_at(),
             self.door_for_viewers.rests_until(),
-            self.door_for_acts.rests_until(),
+            self.wakes_for_the_door_for_apps_at(),
             self.ends_by,
         ]
         .into_iter()

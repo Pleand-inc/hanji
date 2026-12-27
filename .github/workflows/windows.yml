@@ -63,14 +63,15 @@ jobs:
             '{"forbid": "-F", "deny": "-D", "allow": "-A", "force-warn": "--force-warn"} as $flags
               | .[] | $flags[.level], .lint' code-checks/rust/lints.json \
             | tr -d '\r' \
-            | xargs cargo clippy --quiet --locked -p hanji-system -p hanji-window --all-targets \
+            | xargs cargo clippy --quiet --locked \
+              -p hanji-system -p hanji-holder -p hanji-window --all-targets \
               -- > "$said" 2>&1 \
             || status=$?
           cat "$said"
           [ "$status" -eq 0 ] && [ ! -s "$said" ]
       - name: Build
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: cargo build --locked -p hanji-system -p hanji-window
+        run: cargo build --locked -p hanji-system -p hanji-holder -p hanji-window
       - name: Test
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         env:
@@ -84,4 +85,5 @@ jobs:
           -p hanji-trust
           -p hanji-channel
           -p hanji-system
+          -p hanji-holder
           -p hanji-window

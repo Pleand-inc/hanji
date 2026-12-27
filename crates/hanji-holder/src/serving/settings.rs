@@ -1,3 +1,4 @@
+#[cfg(unix)]
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -14,13 +15,16 @@ pub struct Settings {
     pub home: PathBuf,
     pub folder: PathBuf,
     pub log: PathBuf,
+    #[cfg(unix)]
     pub helper: PathBuf,
     pub environment: Variables,
+    #[cfg(unix)]
     pub caffeinate: PathBuf,
-    pub ps: PathBuf,
+    pub ps: Option<PathBuf>,
     pub spoken: Versions,
     pub limits: Limits,
     pub clock: fn() -> Instant,
     pub ends_with_its_input: bool,
+    #[cfg(unix)]
     pub words: Vec<OsString>,
 }

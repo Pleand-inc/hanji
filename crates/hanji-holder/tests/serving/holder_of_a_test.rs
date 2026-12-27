@@ -1,3 +1,4 @@
+#[path = "plan.rs"]
 mod plan;
 
 use std::env;
@@ -338,7 +339,7 @@ fn settings_of(plan: Plan) -> Result<Settings, Failure> {
         helper: env::current_exe().map_err(Failure::NotDone)?,
         environment: env::vars_os().collect(),
         caffeinate: plan.caffeinate,
-        ps: plan.ps,
+        ps: Some(plan.ps),
         limits: Limits {
             terminals: plan.terminals,
             viewers: plan.viewers,
@@ -398,7 +399,7 @@ fn act() -> Result<(), Failure> {
     }
 }
 
-fn main() -> ExitCode {
+pub fn main() -> ExitCode {
     match act() {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {

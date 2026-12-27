@@ -6,9 +6,9 @@ use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use hanji_system::{Invocation, Received, StandardInput, Wakes, take_the_standard_ends};
+use hanji_system::{Endpoint, Invocation, Received, StandardInput, Wakes, take_the_standard_ends};
 
 use super::console::{Console, invocation};
 use crate::room::Room;
@@ -18,6 +18,8 @@ pub const FILE: &str = "HANJI_FILE_OF_THE_TEST";
 pub const FOLDER: &str = "HANJI_FOLDER_OF_THE_TEST";
 pub const LINES: usize = 20_000;
 
+const BYTES_BEFORE_THE_END: usize = 100_000;
+const LONGEST_FAREWELL: Duration = Duration::from_secs(20);
 const LIFE_OF_A_PROGRAM_THAT_STAYS: Duration = Duration::from_mins(1);
 const TIME_TO_WRITE_THE_LAST: Duration = Duration::from_millis(500);
 
@@ -83,6 +85,27 @@ impl Copy {
     }
 }
 
+pub fn last_words() -> Vec<u8> {
+    (0..=u8::MAX).cycle().take(BYTES_BEFORE_THE_END).collect()
+}
+
+pub fn send_all(endpoint: &mut Endpoint, bytes: &[u8]) {
+    let mut rest = bytes;
+    while !rest.is_empty() {
+        let count = endpoint.send(rest).unwrap();
+        rest = &rest[count..];
+    }
+}
+
+#[test]
+#[ignore = "another test starts it"]
+fn sends_its_last_words() {
+    let place = PathBuf::from(env::var_os(FILE).unwrap());
+    let mut leaves = Endpoint::connect(&place).unwrap();
+    send_all(&mut leaves, &last_words());
+    leaves.close_once_it_has_sent(Instant::now() + LONGEST_FAREWELL);
+}
+
 #[test]
 #[ignore = "another test starts it"]
 fn stays() {
@@ -120,6 +143,15 @@ fn tells_when_it_is_told_to_end() {
     println!("waits-for-the-word");
     assert!(becomes_readable(&told));
     println!("was-told-to-end");
+}
+
+#[test]
+#[ignore = "another test starts it"]
+fn ends_a_ping_by_control_and_c() {
+    let mut console = Console::start(&invocation("ping.exe", &["-4", "-t", "localhost"]));
+    console.until("127.0.0.1");
+    console.write(b"\x03");
+    console.end();
 }
 
 #[test]

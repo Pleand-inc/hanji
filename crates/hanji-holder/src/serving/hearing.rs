@@ -6,7 +6,6 @@ use hanji_protocol::purpose::Purpose;
 use hanji_protocol::viewer::FromViewer;
 use hanji_system::{Endpoint, Ready};
 
-use super::awake::Want;
 use super::beginning::VERSION;
 use super::connection::{Connection, Origin, Stand};
 use super::doors::Entered;
@@ -26,15 +25,10 @@ impl<E: Engine> Holder<E> {
                 self.connection_opened(endpoint, Origin::ThisComputer);
             }
         }
-        if ready.reads(&self.door_for_acts) || self.door_for_acts.rests_until().is_some() {
-            let entered = self.door_for_acts.let_in(self.now);
-            for endpoint in self.endpoints_of(entered) {
-                self.app_connected(endpoint);
-            }
-        }
+        self.let_apps_in(ready);
     }
 
-    fn endpoints_of(&mut self, entered: Entered) -> Vec<Endpoint> {
+    pub(super) fn endpoints_of(&mut self, entered: Entered) -> Vec<Endpoint> {
         if let Some(cause) = &entered.refused {
             self.log.write(Event::RequestFailed {
                 result: "connection-not-taken",
@@ -273,12 +267,5 @@ impl<E: Engine> Holder<E> {
         connection.pending.records_set_aside = was_set_aside;
         self.log.write(Event::ViewerAttached { viewer: number.0 });
         self.another_device_may_be_attached();
-    }
-
-    pub(super) fn another_device_may_be_attached(&mut self) {
-        let is_attached = self.connections.values().any(|connection| {
-            connection.is_attached() && connection.origin == Origin::AnotherDevice
-        });
-        self.keeps_awake(Want::ADeviceIsAttached, is_attached);
     }
 }

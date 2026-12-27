@@ -13,12 +13,13 @@ use hanji_system::helper::{
 };
 use serde::de::DeserializeOwned;
 
-use super::environment::{AGENT_SECRET, FOLDER, PROGRAM_OF_THE_HOLDER, Variables, of_a_program};
+use super::environment::{AGENT_SECRET, PROGRAM_OF_THE_HOLDER, Variables};
+use super::environment_of_a_login::{FOLDER, of_a_program};
 use super::failure::Reason;
-use super::named::{Places, folder_named};
-use super::order::{
-    CommandOrder, ORDER, Outcome, PROGRAM_OF_THE_HELPER, Report, ShellOrder, WayBack,
-};
+use super::named::folder_named;
+use super::order::{CommandOrder, ORDER, PROGRAM_OF_THE_HELPER, ShellOrder, WayBack};
+use super::report::{Outcome, Report};
+use super::search::Places;
 use super::wanted::{Command, Wanted};
 
 const LINE_OF_THE_SHELL: &str = r#"exec "$HANJI_START_PROGRAM" start-command"#;

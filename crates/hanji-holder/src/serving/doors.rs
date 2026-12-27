@@ -5,13 +5,18 @@ use hanji_system::{Awaited, Caller, Endpoint, Listener, Lock, Source, User};
 
 use super::failure::Failure;
 
+const WAY_FOR_VIEWERS: &str = if cfg!(windows) {
+    "holder.pipe"
+} else {
+    "holder.sock"
+};
 const LOCK: &str = "holder.lock";
 const MOST_TAKEN_A_ROUND: usize = 64;
 const REST_WITHOUT_A_DESCRIPTOR: Duration = Duration::from_millis(100);
 
 #[must_use]
 pub fn socket_for_viewers_in(folder: &Path) -> PathBuf {
-    folder.join("holder.sock")
+    folder.join(WAY_FOR_VIEWERS)
 }
 
 #[must_use]

@@ -2,9 +2,9 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::Path;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use crossbeam_channel::{Receiver, Sender};
+use crossbeam_channel::{Receiver, Sender, bounded};
 use interprocess::ConnectWaitMode;
 use interprocess::os::windows::named_pipe::{DuplexPipeStream, pipe_mode::Bytes};
 
@@ -19,6 +19,7 @@ const LONGEST_WAIT_FOR_ROOM: Duration = Duration::from_secs(5);
 pub struct Endpoint {
     arriving: Arriving,
     leaving: Leaving,
+    still_writes: Receiver<()>,
 }
 
 pub(super) struct NameOfAPipe {
@@ -53,19 +54,21 @@ impl NameOfAPipe {
 }
 
 impl Endpoint {
-    fn with(pieces: Receiver<Vec<u8>>, room: Sender<Vec<u8>>) -> Self {
+    fn with(pieces: Receiver<Vec<u8>>, room: Sender<Vec<u8>>, still_writes: Receiver<()>) -> Self {
         Self {
             arriving: Arriving::from(pieces),
             leaving: Leaving { room },
+            still_writes,
         }
     }
 
     pub fn pair() -> Result<(Self, Self), Failure> {
         let (to_the_other, from_the_one) = queue();
         let (to_the_one, from_the_other) = queue();
+        let (_, nothing_writes) = bounded(0);
         Ok((
-            Self::with(from_the_other, to_the_other),
-            Self::with(from_the_one, to_the_one),
+            Self::with(from_the_other, to_the_other, nothing_writes.clone()),
+            Self::with(from_the_one, to_the_one, nothing_writes),
         ))
     }
 
@@ -80,13 +83,17 @@ impl Endpoint {
         let (from, to) = stream.split();
         let (came, pieces) = queue();
         let (room, goes) = queue();
+        let (writes, still_writes) = bounded(0);
         thread::Builder::new()
             .name("pipe-reader".to_owned())
             .spawn(move || read_pieces(from, &came))?;
         thread::Builder::new()
             .name("pipe-writer".to_owned())
-            .spawn(move || write_pieces(&goes, to))?;
-        Ok(Self::with(pieces, room))
+            .spawn(move || {
+                write_pieces(&goes, to);
+                drop(writes);
+            })?;
+        Ok(Self::with(pieces, room, still_writes))
     }
 
     pub fn receive(&mut self, buffer: &mut [u8]) -> Result<Received, Failure> {
@@ -95,6 +102,11 @@ impl Endpoint {
 
     pub fn send(&mut self, bytes: &[u8]) -> Result<usize, Failure> {
         self.leaving.send(bytes)
+    }
+
+    pub fn close_once_it_has_sent(self, by: Instant) {
+        drop(self.leaving);
+        self.still_writes.recv_deadline(by).unwrap_or_else(drop);
     }
 }
 

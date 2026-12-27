@@ -9,7 +9,6 @@ mod trial;
 mod without_reported_sessions;
 mod without_texts;
 
-use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -62,7 +61,6 @@ enum Broken {
 
 #[derive(Debug)]
 pub struct HandingOn {
-    pub(super) sizes_that_stay: BTreeSet<TerminalNumber>,
     folder: PathBuf,
     places: Places,
     words: Vec<OsString>,
@@ -78,7 +76,6 @@ impl From<Refusal> for Broken {
 impl HandingOn {
     pub fn from_the_folder(folder: &Path, words: Vec<OsString>) -> Self {
         Self {
-            sizes_that_stay: BTreeSet::new(),
             folder: folder.to_path_buf(),
             places: Places::in_folder(folder),
             words,

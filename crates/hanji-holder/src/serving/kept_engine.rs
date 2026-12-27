@@ -417,6 +417,7 @@ impl<E: Engine> KeptEngine<E> {
         .unwrap_or(Err(NotRead::Failed))
     }
 
+    #[cfg(unix)]
     pub fn written_state(&mut self) -> Result<Vec<u8>, NotRead> {
         if self.engine.is_none() {
             return Ok(Vec::new());

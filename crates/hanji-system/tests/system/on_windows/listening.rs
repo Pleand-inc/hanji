@@ -3,15 +3,18 @@
 use std::fs::{self, File};
 use std::io::{self, ErrorKind};
 use std::path::Path;
+use std::thread;
+use std::time::Duration;
 
 use hanji_system::{Caller, Endpoint, Listener, Received, User, name_of_this_computer};
 
 use super::console::wait_until;
+use super::other_programs::{FILE, last_words, program, send_all};
 use super::rights::{the_user_and_the_system, who_may_use_the_pipe};
 use crate::room::Room;
 use crate::waiting::becomes_readable;
 
-const BYTES_BEFORE_THE_END: usize = 100_000;
+const LONGER_THAN_AN_END_WITHOUT_A_FAREWELL: Duration = Duration::from_secs(1);
 
 fn listener_at(place: &Path) -> Listener {
     Listener::open(place.to_owned(), User::of_this_program()).unwrap()
@@ -71,18 +74,32 @@ fn a_caller_is_let_in_at_a_place_that_an_older_listener_left() {
 #[test]
 fn what_was_sent_before_an_end_left_arrives_before_the_end() {
     let room = Room::for_the_test("last-words");
-    let sent: Vec<u8> = (0..=u8::MAX).cycle().take(BYTES_BEFORE_THE_END).collect();
+    let sent = last_words();
     let one_that_calls_first = connected(&room.at("door"));
     let (stays, leaves) = connected(&room.at("door"));
     for (mut leaves, mut stays) in [one_that_calls_first, (leaves, stays)] {
-        let mut rest = sent.as_slice();
-        while !rest.is_empty() {
-            let count = leaves.send(rest).unwrap();
-            rest = &rest[count..];
-        }
+        send_all(&mut leaves, &sent);
         drop(leaves);
         assert_eq!(received_to_the_end(&mut stays), sent);
     }
+}
+
+#[test]
+fn what_was_sent_arrives_from_a_program_that_ends_once_it_has_sent() {
+    let room = Room::for_the_test("last-words-of-a-program");
+    let place = room.at("door");
+    let listener = listener_at(&place);
+    let mut leaves = program("sends_its_last_words")
+        .env(FILE, &place)
+        .spawn()
+        .unwrap();
+    assert!(becomes_readable(&listener));
+    let Caller::LetIn(mut called) = listener.next_caller().unwrap() else {
+        panic!("the caller was not let in");
+    };
+    thread::sleep(LONGER_THAN_AN_END_WITHOUT_A_FAREWELL);
+    assert_eq!(received_to_the_end(&mut called), last_words());
+    assert!(leaves.wait().unwrap().success());
 }
 
 #[test]

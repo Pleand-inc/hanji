@@ -5,12 +5,13 @@ use hanji_system::{End, Group, Program, PseudoTerminal, Stop, WayToEnd};
 use super::waiting_input::WaitingInput;
 use super::wanted::TerminalNumber;
 
+const LONGEST_START: Duration = Duration::from_secs(10);
 const FROM_THE_HANG_UP_TO_THE_KILL: Duration = Duration::from_secs(5);
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Stage {
     Starting {
-        secret: String,
+        secret: Option<String>,
         until: Instant,
     },
     Running,
@@ -46,6 +47,25 @@ pub struct Run {
 }
 
 impl Run {
+    pub fn that_starts(
+        (program, pair): (Program, PseudoTerminal),
+        secret: Option<String>,
+        now: Instant,
+    ) -> Self {
+        Self {
+            terminal: None,
+            stage: Stage::Starting {
+                secret,
+                until: now + LONGEST_START,
+            },
+            program,
+            pair,
+            input: WaitingInput::default(),
+            is_a_command: false,
+            output_is_over: false,
+        }
+    }
+
     pub fn read(&mut self) -> Vec<u8> {
         let read = self.pair.read();
         self.output_is_over = read.is_the_last;

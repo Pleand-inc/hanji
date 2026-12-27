@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io::{self, ErrorKind};
 use std::os::fd::{AsFd, OwnedFd};
@@ -216,6 +216,7 @@ impl<E: Engine> Holder<E> {
             tabs: Tabs::handed_on(shared.tabs, moments),
             terminals,
             sizes_tried: BTreeMap::new(),
+            sizes_that_stay: BTreeSet::new(),
             handing_on: HandingOn::from_the_folder(&settings.folder, settings.words),
             keeping,
             saves: Saves::default(),
@@ -237,7 +238,7 @@ impl<E: Engine> Holder<E> {
     fn goes_on_with(&mut self, lost: &[TerminalNumber], is_open_to_other_devices: bool) {
         self.now = (self.clock)();
         self.log_a_step(HandoverStep::TookOver);
-        self.handing_on.sizes_that_stay = self.terminals.in_place.keys().copied().collect();
+        self.sizes_that_stay = self.terminals.in_place.keys().copied().collect();
         self.keeps_awake(Want::ItIsOpenToOtherDevices, is_open_to_other_devices);
         self.saves.something_changed();
         for terminal in lost {

@@ -1,4 +1,5 @@
 #![cfg(test)]
+#![cfg(unix)]
 
 use std::collections::{BTreeMap, VecDeque};
 use std::env;
@@ -263,7 +264,7 @@ fn holder_in(folder: &Path) -> Holder {
         helper: "/usr/bin/true".into(),
         environment: BTreeMap::new(),
         caffeinate: folder.join("caffeinate"),
-        ps: "/bin/ps".into(),
+        ps: Some("/bin/ps".into()),
         spoken: SPOKEN,
         limits: Limits::default(),
         clock: Instant::now,

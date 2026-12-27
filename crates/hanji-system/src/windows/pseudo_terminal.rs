@@ -3,6 +3,7 @@ use std::thread;
 
 use conpty_oxide::{PtyController, SessionOptions};
 use crossbeam_channel::{Receiver, Sender};
+use winconsole::console::set_ctrl_handler;
 
 use super::command::command_of;
 use super::keeper::{Keeper, write_until_the_hang_up};
@@ -48,6 +49,10 @@ fn console_of(size: Size) -> Result<conpty_oxide::Size, Failure> {
     .map_err(|cause| told_by(&cause).into())
 }
 
+fn let_programs_hear_control_and_c() -> Result<(), Failure> {
+    set_ctrl_handler(None, false).map_err(|cause| io::Error::other(cause).into())
+}
+
 impl PseudoTerminal {
     pub fn open(size: Size) -> Result<Self, Failure> {
         let (printed, pieces) = queue();
@@ -75,6 +80,7 @@ impl PseudoTerminal {
             .for_the_program
             .take()
             .ok_or_else(|| io::Error::from(ErrorKind::AlreadyExists))?;
+        let_programs_hear_control_and_c()?;
         let session = command_of(start)?
             .spawn_with(SessionOptions::new().size(console_of(self.size)?))
             .map_err(|cause| told_by(&cause))?

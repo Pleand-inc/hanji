@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use hanji_system::OpenFiles;
 use serde::{Deserialize, Serialize};
 
-use super::failure::Reason;
+use super::report::{Outcome, Report};
 use super::wanted::{Command, Wanted};
 
 pub const ORDER: &str = "HANJI_START";
@@ -31,19 +31,6 @@ pub struct CommandOrder {
     pub folder: PathBuf,
     pub home: PathBuf,
     pub command: Command,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub enum Outcome {
-    Runs,
-    Fails(Reason),
-}
-
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub struct Report {
-    pub socket: PathBuf,
-    pub secret: String,
-    pub outcome: Outcome,
 }
 
 impl WayBack {

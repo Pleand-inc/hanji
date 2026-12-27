@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use hanji_protocol::numbers::TabNumber;
 use hanji_system::{Aside, Awaited, Program, Source, Standing};
+#[cfg(unix)]
 use serde::{Deserialize, Serialize};
 
 use crate::records;
@@ -23,6 +24,7 @@ struct Process {
     agent_of: Option<u64>,
 }
 
+#[cfg(unix)]
 #[derive(Debug, Serialize, Deserialize)]
 struct WrittenProcess {
     process: i32,
@@ -31,6 +33,7 @@ struct WrittenProcess {
     agent_of: Option<u64>,
 }
 
+#[cfg(unix)]
 #[derive(Debug, Serialize, Deserialize)]
 pub struct WrittenProcesses {
     known: Vec<WrittenProcess>,
@@ -46,7 +49,7 @@ struct Asking {
 
 #[derive(Debug, Default)]
 pub struct Processes {
-    ps: PathBuf,
+    ps: Option<PathBuf>,
     known: BTreeMap<i32, Process>,
     unasked: BTreeSet<i32>,
     asking: Option<Asking>,
@@ -80,10 +83,16 @@ fn start_in(line: &str) -> Option<(i32, String)> {
     Some((process.parse().ok()?, started.trim().to_owned()))
 }
 
+#[cfg(unix)]
 fn process_of(program: &records::Program) -> Option<Program> {
     i32::try_from(program.process)
         .ok()
         .and_then(Program::numbered)
+}
+
+#[cfg(windows)]
+fn process_of(_ended_with_its_holder: &records::Program) -> Option<Program> {
+    None
 }
 
 fn those_that_still_run(mut programs: Vec<records::Program>, ps: &Path) -> Vec<records::Program> {
@@ -118,9 +127,9 @@ fn is_there_after_a_kill_with_its_group(program: &records::Program) -> bool {
 
 pub fn end_those_that_outlived_their_holder(
     programs: Vec<records::Program>,
-    ps: &Path,
+    ps: Option<&Path>,
 ) -> Vec<records::Program> {
-    let programs = those_that_still_run(programs, ps);
+    let programs = ps.map_or_default(|ps| those_that_still_run(programs, ps));
     let begun = Instant::now();
     let mut not_gone = programs.iter().collect::<Vec<_>>();
     while !not_gone.is_empty() && begun.elapsed() < LONGEST_END {
@@ -135,6 +144,7 @@ pub fn end_those_that_outlived_their_holder(
 }
 
 impl Processes {
+    #[cfg(unix)]
     pub fn written(&self) -> WrittenProcesses {
         let known = self
             .known
@@ -152,7 +162,7 @@ impl Processes {
         }
     }
 
-    pub fn beside(outlived_a_kill: Vec<records::Program>, ps: PathBuf) -> Self {
+    pub fn beside(outlived_a_kill: Vec<records::Program>, ps: Option<PathBuf>) -> Self {
         Self {
             ps,
             outlived_a_kill,
@@ -160,7 +170,8 @@ impl Processes {
         }
     }
 
-    pub fn handed_on(written: WrittenProcesses, ps: PathBuf) -> Self {
+    #[cfg(unix)]
+    pub fn handed_on(written: WrittenProcesses, ps: Option<PathBuf>) -> Self {
         let mut processes = Self::beside(written.outlived_a_kill, ps);
         for WrittenProcess {
             process,
@@ -202,7 +213,9 @@ impl Processes {
             ..Process::default()
         };
         self.known.insert(process, known);
-        self.unasked.insert(process);
+        if self.ps.is_some() {
+            self.unasked.insert(process);
+        }
     }
 
     pub fn became_a_program(&mut self, process: i32) {
@@ -268,9 +281,11 @@ impl Processes {
     }
 
     fn ask(&mut self, now: Instant) {
+        let Some(ps) = self.ps.clone() else {
+            return;
+        };
         let about = mem::take(&mut self.unasked);
         let asked = about.clone();
-        let ps = self.ps.clone();
         self.asking = Aside::begin("starts", move || starts_told_by(&ps, &asked))
             .ok()
             .map(|aside| Asking {

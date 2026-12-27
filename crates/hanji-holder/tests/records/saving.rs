@@ -11,7 +11,9 @@ use hanji_system::{Interests, Waiting};
 
 use crate::disks::{Act, DiskThatLosesItsPower, TroubledDisk};
 use crate::holder::{found_in, holder_over, news_until, records_of, records_with_everything, tab};
-use crate::room::{Room, mode_of};
+use crate::room::Room;
+#[cfg(unix)]
+use crate::room::mode_of;
 
 const LONGEST_WAIT: Duration = Duration::from_secs(20);
 const SHORT_LOOK: Duration = Duration::from_millis(200);
@@ -62,6 +64,7 @@ fn the_next_holder_has_each_tab_as_it_was_recorded() {
     assert_eq!(found_in(room.path()).records, records_with_everything());
 }
 
+#[cfg(unix)]
 #[test]
 fn the_files_are_for_their_user_alone() {
     let room = Room::for_the_test("modes-of-records");

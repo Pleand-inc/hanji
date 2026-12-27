@@ -96,6 +96,10 @@ impl Line {
         self.written = 0;
         true
     }
+
+    pub fn close_once_it_has_sent(self, by: Instant) {
+        self.endpoint.close_once_it_has_sent(by);
+    }
 }
 
 impl Awaited for Line {
@@ -104,7 +108,7 @@ impl Awaited for Line {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use std::io::Write;
     use std::os::fd::OwnedFd;

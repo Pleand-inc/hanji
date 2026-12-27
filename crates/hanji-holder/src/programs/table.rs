@@ -1,28 +1,29 @@
 use std::collections::BTreeMap;
 use std::mem;
+#[cfg(unix)]
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use hanji_system::{
-    Awaited, Change, End, Group, Invocation, OpenFiles, Program, PseudoTerminal, Source, Waker,
-};
+use hanji_system::{Awaited, Change, End, Group, OpenFiles, Source, Waker};
 
 use super::environment::Variables;
 use super::failure::{Failure, Reason};
-use super::helper::Step;
-use super::order::{ORDER, Outcome, Report, ShellOrder, WayBack};
+use super::report::{Outcome, Report};
 use super::run::{Run, Stage};
-use super::secret;
-use super::waiting_input::WaitingInput;
-use super::wanted::{Room, StartRequest, TerminalNumber, Wanted};
+use super::wanted::{Room, StartRequest, TerminalNumber};
 
 pub const MOST_OPEN_FILES: u64 = 1_024;
-const LONGEST_START: Duration = Duration::from_secs(10);
-const FOR_THE_LAST_OUTPUT: Duration = Duration::from_millis(200);
+const FOR_THE_LAST_OUTPUT: Duration = if cfg!(windows) {
+    Duration::from_secs(10)
+} else {
+    Duration::from_millis(200)
+};
 
 #[derive(Debug)]
 pub struct Settings {
+    #[cfg(unix)]
     pub helper: PathBuf,
+    #[cfg(unix)]
     pub socket: PathBuf,
     pub environment: Variables,
     pub open_files: OpenFiles,
@@ -37,6 +38,7 @@ pub struct RunNumber(pub u64);
 pub struct Begun {
     pub run: RunNumber,
     pub agent_secret: Option<String>,
+    pub has_happened: Option<Happened>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -100,17 +102,6 @@ pub struct Programs {
     pub(super) runs_begun: u64,
 }
 
-fn drawn_secret() -> Result<String, Failure> {
-    secret::draw().map_err(|cause| Failure::NoSecret(cause.into()))
-}
-
-fn secret_of(wanted: &Wanted) -> Result<Option<String>, Failure> {
-    match wanted {
-        Wanted::Agent(_) => drawn_secret().map(Some),
-        Wanted::DrawerShell => Ok(None),
-    }
-}
-
 impl Programs {
     #[must_use]
     pub fn new(settings: Settings) -> Self {
@@ -139,59 +130,11 @@ impl Programs {
         self.runs.keys().copied().collect()
     }
 
-    fn start_the_helper(
-        &self,
-        order: &ShellOrder,
-        pair: &mut PseudoTerminal,
-    ) -> Result<Program, Failure> {
-        let text = serde_json::to_string(order).map_err(Failure::NoOrder)?;
-        let mut environment = self.settings.environment.clone();
-        environment.insert(ORDER.into(), text.into());
-        let helper = Invocation {
-            program: self.settings.helper.clone(),
-            arguments: vec![Step::Shell.word().into()],
-            environment,
-            folder: None,
-        };
-        pair.start(&helper, &self.settings.at_the_end_of_a_program)
-            .map_err(Failure::NoHelper)
-    }
-
-    fn begin(&mut self, request: StartRequest, now: Instant) -> Result<Begun, Failure> {
-        let mut pair = PseudoTerminal::open(request.room.into()).map_err(Failure::NoPair)?;
-        let secret = drawn_secret()?;
-        let agent_secret = secret_of(&request.wanted)?;
-        let is_a_command = agent_secret.is_some();
-        let order = ShellOrder {
-            way_back: WayBack {
-                socket: self.settings.socket.clone(),
-                secret: secret.clone(),
-            },
-            helper: self.settings.helper.clone(),
-            open_files: self.settings.open_files,
-            folder: request.folder,
-            wanted: request.wanted,
-            agent_secret: agent_secret.clone(),
-        };
-        let program = self.start_the_helper(&order, &mut pair)?;
-        let run = RunNumber(self.runs_begun);
+    pub(super) fn takes_in(&mut self, run: Run) -> RunNumber {
+        let number = RunNumber(self.runs_begun);
         self.runs_begun += 1;
-        self.runs.insert(
-            run,
-            Run {
-                terminal: Some(request.terminal),
-                stage: Stage::Starting {
-                    secret,
-                    until: now + LONGEST_START,
-                },
-                program,
-                pair,
-                input: WaitingInput::default(),
-                is_a_command,
-                output_is_over: false,
-            },
-        );
-        Ok(Begun { run, agent_secret })
+        self.runs.insert(number, run);
+        number
     }
 
     pub fn start(&mut self, request: StartRequest, now: Instant) -> Result<Answer, Failure> {
@@ -213,7 +156,7 @@ impl Programs {
         self.runs
             .iter()
             .find(|(_, run)| match &run.stage {
-                Stage::Starting { secret: own, .. } => own == secret,
+                Stage::Starting { secret: own, .. } => own.as_deref() == Some(secret),
                 Stage::Running | Stage::Ended { .. } | Stage::Leaving { .. } => false,
             })
             .map(|(number, _)| *number)
@@ -227,7 +170,7 @@ impl Programs {
             .map(|terminal| Happened::NotStarted { terminal, reason })
     }
 
-    fn runs_from_now_on(&mut self, number: RunNumber) -> Option<Happened> {
+    pub(super) fn runs_from_now_on(&mut self, number: RunNumber) -> Option<Happened> {
         let run = self.runs.get_mut(&number)?;
         run.stage = Stage::Running;
         run.terminal.map(|terminal| Happened::Runs {
