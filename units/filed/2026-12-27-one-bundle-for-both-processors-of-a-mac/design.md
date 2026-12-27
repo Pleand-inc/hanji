@@ -95,10 +95,16 @@ Before the proposal, on a Mac with an Apple M4 and macOS 27.2: `cargo build --re
 
 | What is not known | What shows it |
 | --- | --- |
-| Whether the window opens and draws on a Mac with an Intel processor | The built bundle, opened on such a Mac |
+| What the window draws on a Mac with an Intel processor, and whether a tab with a shell shows its prompt and takes keys | A look at the screen of such a Mac. No picture of that screen could be taken from another computer |
 | Whether `hanji-enclave` makes its keys in the Secure Enclave of a T2 chip | Setting up remote access on such a Mac |
 | Whether the bundle runs on macOS 14 on a Mac with an Intel processor | The bundle on such a Mac. The Macs at hand have macOS 15.7 and 26.7 |
-| How large the bundle is and how long a build takes | The first build of this unit |
+
+What the build of this unit showed, on the same two Macs:
+
+- A build from an empty target folder, with the libraries of `x86_64-apple-darwin` taken out of rustup before, ended with 0 after 5 minutes 13 seconds. rustup brought the libraries when it was asked for its `cargo`.
+- `lipo -archs` names `x86_64 arm64` for each of the four programs of the bundle, and `codesign --verify --strict` passes on both Macs.
+- The bundle has 37 MB. The bundle of the same version for one processor has 17 MB.
+- On the Mac with an Intel processor each of the four programs printed its version. After the bundle was opened there, the program of the window, `hanji-app` and the holder ran, the window server listed a window of 1200 by 832 points of the program of the window as on screen, and the program of the first tab ran under the holder.
 
 ## Domains read
 
