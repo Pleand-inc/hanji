@@ -195,7 +195,7 @@ Rejected: a file of JavaScript, which the type check of `web/` does not read. A 
 
 | Scenario | How it is shown |
 | --- | --- |
-| "A folder from before", "Files that do not hold", "Something that the page takes is missing", "The needs and the code", "The page and the README", "The files of the repository", "A changed file", "Another value in the files", "A colour in the sources", "The fonts and the pictures", "The built page" | A test in Node. For "Another value in the files" the built page is also opened in Chromium |
+| "A folder from before", "Files that do not hold", "Something that the page takes is missing", "The needs and the code", "The page and the README", "The files of the repository", "A changed file", "Another value in the files", "A colour in the sources", "The icons", "The fonts", "The built page" | A test in Node. For "Another value in the files" the built page is also opened in Chromium |
 | "A checkout that was never built" | A run of the command in a new clone with its packages, by hand, once before the unit is filed. A test cannot show it, since `web:test` builds before it tests |
 | "A Mac that never built hanji" | The five commands by hand on a Mac, or for a user of a Mac, without the certificate, before the unit is filed. A test cannot show it: it changes a keychain, asks the network and takes minutes |
 | "A Mac that built hanji before" | The five commands by hand on a Mac with the certificate. `bundle/certificate.test.ts` shows the part of the certificate |
@@ -216,18 +216,18 @@ This unit touches the levels code, architecture, screen, web, layout and content
 | Architecture | Do the dependencies point in the intended direction? | The page takes the module. Neither the module nor the app knows of the page | The tests of `web-drawing`, which do not change |
 | Architecture | What is compatible? | Nothing that exists changes. `web/out` holds the same four files | The test of `web-drawing` "no built file names a folder of the person who built it" |
 | Architecture | How far does a failure reach? | A build that fails leaves the page from before | "Files that do not hold" |
-| Architecture | Does a later step put right in silence what the product itself sent unfinished? | No. The page links to whole addresses, and the build fills in nothing that is missing | "What can be pressed or filled in", "Something that the page takes is missing" |
+| Architecture | Does a later step put right in silence what the product itself sent unfinished? | No. The page links to whole addresses, and the build fills in nothing that is missing | "Where the links lead", "Something that the page takes is missing" |
 | Screen | What does the person decide? | Whether hanji is worth building. The page answers what it is, what it looks like and how to get it, in this order | "The words of the built page" |
-| Screen | Do the state and the actions match? | The page has one state that changes, that of the button: at rest, copied and refused | "The commands are copied", "A second press", "The clipboard is refused" |
+| Screen | Do the state and the actions match? | The page has one state that changes, that of the button: at rest, copied and refused | "The word after a copy", "A second press", "The word after a refusal" |
 | Screen | Does a change of state move only what was asked to move? | The button has one width for its three words. The outline of the focus takes no place | "Nothing moves" |
 | Web | The window size, the input device, the way in and the settings of the person | One column that becomes two or three by the width of the page. Mouse, finger and keyboard do the same. One address. The appearance is followed, and nothing on the page moves by itself, so there is no motion to reduce | "The widths", "Through the page with Tab", "A press of the main action", "A change while the page is open" |
 | Web | Contrast, target and narrow width | 4.5 to 1, 44 by 44 pixels, 320 pixels. A window of 1280 pixels that is enlarged to 400% has the width of 320 | "Each text and its ground", "The narrowest window", "The widths" |
 | Web | Is it usable without the upper layers? | The words and the window need no script | "Scripts off" |
-| Web | Links and buttons | What goes to an address is a link, and what copies is a `<button>`. One main action | "What can be pressed or filled in" |
+| Web | Links and buttons | What goes to an address is a link, and what copies is a `<button>`. One main action | "Where the links lead", "What can be pressed or filled in" |
 | Layout | What is the largest, and what comes next? | The statement, then the window. Every other text has the size of a heading of a section or of the body, and the commands are a little smaller than the body | A look at the page at 1440 and 390 pixels, in both appearances |
 | Layout | Which edges and spaces? | The left edges of the head, the statement, the sections and the foot stand on one line. The spaces are 8, 16, 24, 32, 48, 64 and 96 pixels. A line of text is at most 40 letters of Korean wide | The same look |
 | Layout | Where does it change with the width? | Where the content asks for it, at 600, 720 and 960 pixels of the page | "The widths" |
-| Content | Which words does the page say? | Sentences in 해요체, a link named by the place that it leads to, a button by its act, and its result in the word of the button | "The words of the built page", "The commands are copied" |
+| Content | Which words does the page say? | Sentences in 해요체, a link named by the place that it leads to, a button by its act, and its result in the word of the button | "The words of the built page", "The word after a copy" |
 
 The contrast by calculation, light and dark, for the pairs that the page uses:
 
