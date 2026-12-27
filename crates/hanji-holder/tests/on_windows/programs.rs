@@ -6,7 +6,7 @@ use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::room::Room;
 
@@ -48,9 +48,17 @@ impl Copy {
         self.path.to_str().unwrap()
     }
 
-    pub fn line_that_starts_it(&self, way: &str) -> String {
-        let arguments = arguments_of("stays").join(" ");
+    fn line_that_starts(&self, way: &str, test: &str) -> String {
+        let arguments = arguments_of(test).join(" ");
         format!("start \"\" {way} \"{}\" {arguments}\r", self.path())
+    }
+
+    pub fn line_that_starts_it(&self, way: &str) -> String {
+        self.line_that_starts(way, "stays")
+    }
+
+    pub fn line_that_makes_it_print_in_the_console(&self) -> String {
+        self.line_that_starts("/b", "prints_without_end")
     }
 
     pub fn was_started(&self) -> bool {
@@ -74,6 +82,17 @@ fn stays() {
     let started = env::current_exe().unwrap().with_extension("started");
     fs::write(started, "").unwrap();
     thread::sleep(LIFE_OF_A_PROGRAM_THAT_STAYS);
+}
+
+#[test]
+#[ignore = "another test starts it"]
+fn prints_without_end() {
+    let started = env::current_exe().unwrap().with_extension("started");
+    fs::write(started, "").unwrap();
+    let begun = Instant::now();
+    while begun.elapsed() < LIFE_OF_A_PROGRAM_THAT_STAYS {
+        println!("a line of a program that prints without end");
+    }
 }
 
 #[test]

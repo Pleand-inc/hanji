@@ -152,8 +152,9 @@ This unit touches the levels code and architecture. The picture that the window 
 - Moving the system calls of macOS into a crate may change a behavior that no test of macOS holds. The move changes where the calls stand and not what they do, and the whole tests of the holder and of the app run on macOS before the merge.
 - `windows-window` may give no way to wake its loop from the thread that reads `hanji-app`. The trial did not show one. If there is none, the window asks its queue at each frame.
 - `conpty-oxide` is a young crate with few users. Its faults would be met in the holder. The domain of Home names what the other crates for a console leave out.
-- The end of a program and its last output come apart on Windows: the output of a pseudo console does not end with its program. The requirement on the end asks for the order, and the build has to find the way that gives it.
-- The job of `conpty-oxide` belongs to one pseudo console, so the end of the program of a tab ends everything that it started, also a program that it started in a window of its own with `start`. This is stricter than the requirement on the end asks, and than Windows Terminal, where such a program goes on. It stays in this unit: the other way is a job of our own for the whole holder, which belongs with the process that keeps the consoles in the unit of the upgrade.
+- The end of a program and its last output come apart on Windows: the output of a pseudo console does not end with its program. The holder takes the state `ended` after the reader of the pseudo console saw its end, so the screen of the terminal holds the last output when the terminal has ended.
+- The job of `conpty-oxide` belongs to one pseudo console, so the end of the program of a tab ends everything that it started, also a program that it started in a window of its own with `start`. The requirement on the end says so. It is stricter than Windows Terminal, where such a program goes on. It stays in this unit: the other way is a job of our own for the whole holder, which belongs with the process that keeps the consoles in the unit of the upgrade.
+- A viewer can get the end of a program before the screen with its last output, on Windows as on macOS: the spec `holder` sends changes before screens. The requirement on the end first asked for the output before the end at each viewer, which a run on Windows broke in one run of two. The requirement now promises what macOS promises, and the holder is the same on both systems. Rejected: holding the end back on Windows until each viewer took its last screen, which makes the tab count as running for up to a second longer on one system alone.
 - Nothing asks a running holder of Windows to end by itself. Windows tells a process without a console nothing when the user signs out, and the holder is ended from outside, with its programs. A word that asks it to end over its pipe belongs to the units of installing and of the upgrade, which are the first to end a holder on purpose.
 - The threads of Windows cost memory that macOS does not spend. The promises of memory in the specs name macOS, and nothing here measures Windows.
 
@@ -181,7 +182,11 @@ In Home: `domains/pty` (the files on Windows: creating, reading, writing and siz
 
 One run searched the 15 requirements and 36 scenarios of the delta `windows`. It returned 56 clauses, 27 of them not shown (8 with no scenario, 19 in part), and 14 behaviors. The delta holds 18 requirements and 55 scenarios now.
 
+A second run searched the requirement "The end of a program is told on Windows" alone, after the build changed its sentence. It returned 8 clauses, 4 of them not shown (3 with no scenario, 1 in part), and 2 behaviors. The delta holds 18 requirements and 57 scenarios now.
+
 Ended: 2026-12-27T07:49:36Z
+
+Ended: 2026-12-27T12:06:15Z
 
 Cut:
 
@@ -205,7 +210,7 @@ Added:
 | "found by the `PATH`": `cmd.exe` is found without it, and a `.cmd` file was not named | | The requirement "A command is found on Windows as the user finds it" with its three scenarios |
 | Input complete and in order: one short line alone | | "A long input" |
 | The default command `claude` is not found and no program runs | The proposal: "The program of the tab runs" | "No such program", and the requirement "The start command on Windows is claude without the settings of the reports" |
-| "after the last output": the scenario named no order | | "A program that ends" names the order |
+| "after the last output": the scenario named no order | | "A program that ends" named the order at each viewer. The build showed that this is more than the spec `holder` promises, and the requirement and the scenario were reworded after the review: see the second line `Ended:` |
 | A program that the program of the tab left runs on unseen | The spec `holder`: closing a terminal ends its program | The sentence on the closed pseudo console, and "A program that is left in the console" |
 | "in whatever way": an end from outside alone | | The sentence names the end from outside without a chance to act, the hardest of the ways, and the scenario shows it |
 | "each program that those started": none with a console of its own | | "A holder that is ended" names one started with `start` |
@@ -227,12 +232,19 @@ Added:
 | A narrower window and another height | | "A window of another size" |
 | What starts the workflow, and that it runs the check and the tests: no scenario | | "What starts the workflow", and "A run of the workflow" names the check and the tests |
 | A broken test of `hanji-engine` on Windows lets the run pass | The proposal: "checks it, tests it" | The sentence names the tests of the crates without system calls, and "A run that fails" names each way to fail |
+| Second run. The order of taking the output and giving the state `ended`: no scenario, and no viewer sees it | | The sentence names no order: the output is taken into the screen, which "A program that ends" shows |
+| Second run. "closes the pseudo console": no scenario | | The sentence names what a person sees, the end of each program that still runs, which "A program that is left in the console" shows. That the job of the pseudo console ends them is in the risks |
+| Second run. The order in which a viewer gets the end and the screen: no scenario | | The sentence is taken out. The risks say that the spec `holder` gives that order, on Windows as on macOS |
+| Second run. A program that is left prints without a pause, and the end is told when it pauses or never | The spec `holder`: "for 200 ms at most after the end" | The sentence gives 10 seconds for Windows, and "A program that is left prints without end" |
+| Second run. A program that was started with a window of its own ends with the program of the tab | | The risks accept it. The sentence says it, and "A program with a window of its own" shows it |
 
 Asked:
 
 - none
 
 Dropped:
+
+- Second run. "An ended tab is started again as the spec `tabs` says" names neither the folder of the tab nor the other keys. The scenarios "Enter is pressed" and "A letter is pressed" of the spec `tabs` show them.
 
 - A display at 150% is drawn for 100%. The proposal now says under What stays out that a display with a scale other than 100% is a later unit, so the requirement promises nothing for it.
 

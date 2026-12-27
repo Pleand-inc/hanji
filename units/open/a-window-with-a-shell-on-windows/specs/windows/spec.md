@@ -111,17 +111,27 @@ On Windows the default command of a new tab is `claude`, and the default command
 
 ### Requirement: The end of a program is told on Windows
 
-When the program of a terminal ends, the holder takes the output that is left, tells its viewers the end with the status of the program after that output, and closes the pseudo console, which ends each program that is still attached to it. An ended tab is started again as the spec `tabs` says.
+When the program of a terminal ends, the holder takes the output that is left into the screen of the terminal, for 10 seconds at most after the end, and gives the terminal the state `ended` with the status of the program. It ends each program that the program of the terminal started and that still runs: one that stays in its console, also when it prints without end, and one that was started with a window of its own. An ended tab is started again as the spec `tabs` says.
 
 #### Scenario: A program that ends
 
 - **WHEN** the command of the tab is `cmd.exe /c "echo last-line & exit 7"`
-- **THEN** each viewer gets the output `last-line` before the end, and the end with the status 7
+- **THEN** each viewer gets the end with the status 7, and a screen of the terminal that holds the line `last-line`
 
 #### Scenario: A program that is left in the console
 
 - **WHEN** the program of the tab starts a `ping -t localhost` that stays in its console, and ends itself
 - **THEN** the end of the tab is told, and within 5 seconds that `ping.exe` does not run
+
+#### Scenario: A program that is left prints without end
+
+- **WHEN** the program of the tab starts a program that stays in its console and prints without end, and ends itself
+- **THEN** the end of the tab is told within 15 seconds, and within 5 seconds of it that program does not run
+
+#### Scenario: A program with a window of its own
+
+- **WHEN** the program of the tab starts a program with `start /min`, and ends itself
+- **THEN** within 5 seconds of the end of the tab that program does not run
 
 #### Scenario: An ended tab is started again
 
