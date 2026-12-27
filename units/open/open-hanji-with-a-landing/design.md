@@ -297,6 +297,8 @@ Rejected: a file of JavaScript, which the type check of `web/` does not read. A 
 | "A Mac that built hanji before" | The five commands by hand on a Mac with the certificate. `bundle/certificate.test.ts` shows the part of the certificate |
 | Each other scenario | A test in Chromium |
 
+The runs by hand of "A checkout that was never built", "A module from older sources" and "A module that cannot be built" were made in a new clone, and each came out as its scenario says. The first three commands of the page were entered for that clone and ended without an error. The two that touch the keychain or sign were not run.
+
 No workflow of the repository runs these tests. They run on the computer of the person who changes the page.
 
 ## The questions of the design levels
@@ -348,9 +350,11 @@ The contrast by calculation, light and dark, for the pairs that the page uses:
 
 Tried with Chromium without a window, on a page with the two frames alone: both appearances at 320 and 1280 pixels with scripts on and off, a change of the appearance while the page is open, the pointer over a row, Tab past the picture, and a policy for scripts without WebAssembly. Each came out as the spec says.
 
+The built page was opened once in the WebKit that Playwright brings, at 1440 pixels in light and at 390 in dark. The window filled its place, the page did not scroll sideways, a refused copy selected the five commands and left the focus on the button, and at 390 pixels the main action brought the heading to the upper edge.
+
 | What is not known | What shows it |
 | --- | --- |
-| Whether the page looks the same in Safari and in Firefox | A look at the built page in both |
+| Whether the page looks and works the same in Safari itself and in Firefox | A look at the built page in both |
 | Whether Swift 6.2 is enough. An older version does not know the option. The trials of the unit `2026-12-24-a-terminal-for-agents` ran with 6.4.2 | A build on a Mac with Swift 6.2 |
 | Whether the five commands build the app on a Mac that never built hanji | The scenario "A Mac that never built hanji" |
 | Whether what `cargo`, `swiftc` and `pnpm install` start in their turn needs a program that the page does not name | The same scenario |
