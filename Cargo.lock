@@ -859,6 +859,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "hanji-window"
+version = "0.3.0"
+dependencies = [
+ "hanji-app",
+ "hanji-configuration",
+ "windows-canvas",
+ "windows-core",
+ "windows-text",
+ "windows-window",
+ "winsafe",
+]
+
+[[package]]
 name = "hkdf"
 version = "0.12.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1979,6 +1992,76 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f"
 
 [[package]]
+name = "windows-canvas"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c54d9ce4c0f760ed6895cb1d1b3bb68759302bed57385a802a9ace8d869be0fd"
+dependencies = [
+ "windows-composition",
+ "windows-core",
+ "windows-numerics",
+ "windows-text",
+ "windows-window",
+]
+
+[[package]]
+name = "windows-collections"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c988c3f56b2a0cf740d2837950f25c43539ea6c004a5244085ce6749e1c61f29"
+dependencies = [
+ "windows-core",
+]
+
+[[package]]
+name = "windows-composition"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "78db37458532197b80463133cfa695fe598cf16c7c0b3eb66533a09d2060da60"
+dependencies = [
+ "windows-collections",
+ "windows-core",
+ "windows-numerics",
+ "windows-time",
+ "windows-window",
+]
+
+[[package]]
+name = "windows-core"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27abecb0bac0f1602c4e0d0c885aca58e9a2a25d852135b96e4d0f9daf989aac"
+dependencies = [
+ "windows-implement",
+ "windows-interface",
+ "windows-link 0.101.0",
+ "windows-result",
+ "windows-strings",
+]
+
+[[package]]
+name = "windows-implement"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "33a7f9008fbe08b219a4d9b2db1ceff71b9ed7f0e02472a3bf2046a2b258f933"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "windows-interface"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "67d1b654cf5aa8120c8c796fe6c88f0e0407512c341e83ea7bb65b933b596474"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1997,6 +2080,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
 
 [[package]]
+name = "windows-numerics"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d54e417b9761be91da0ab663a5e393e9e54820e55fa9a1d902b978bda3a71ba"
+dependencies = [
+ "windows-core",
+]
+
+[[package]]
 name = "windows-permissions"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2007,12 +2099,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "windows-result"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a02baed928b12dbc90e3a37d1504af179d275e13427510f6bcded0607c9251a7"
+dependencies = [
+ "windows-link 0.101.0",
+]
+
+[[package]]
 name = "windows-spawn"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2de3bd5b666ddb82bdd91c438afbe6a413fc21725d10e3e0b8d1d1c4afdd91c6"
 dependencies = [
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "windows-strings"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3301e29c2a308301e0e84fe4242684b1310864f3e15aba65b4ae41f1a44f7f95"
+dependencies = [
+ "windows-link 0.101.0",
 ]
 
 [[package]]
@@ -2056,6 +2166,34 @@ dependencies = [
  "windows_x86_64_gnu",
  "windows_x86_64_gnullvm",
  "windows_x86_64_msvc",
+]
+
+[[package]]
+name = "windows-text"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "051e974f103f1be4e3d6dedbb616e594d7729125ecb34034e6cd69023c72e7a0"
+dependencies = [
+ "windows-core",
+ "windows-numerics",
+]
+
+[[package]]
+name = "windows-time"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "186ef23b1710095987bf5281bd19e3669934d4353946f24cbdcfd0ed4f2deff6"
+dependencies = [
+ "windows-core",
+]
+
+[[package]]
+name = "windows-window"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "63801e9bea16603bf855cac3ec3c9e3574dda12eabb442a99d7c771b5fbf5a8f"
+dependencies = [
+ "windows-core",
 ]
 
 [[package]]

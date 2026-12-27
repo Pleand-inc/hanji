@@ -30,15 +30,20 @@ impl Clusters {
         self.clusters.is_empty()
     }
 
+    pub fn each(&self) -> impl Iterator<Item = ((u16, u8), &str)> {
+        self.clusters.iter().scan(0, |start, cluster| {
+            let text = self.text.get(*start..cluster.end_of_the_text);
+            *start = cluster.end_of_the_text;
+            Some(((cluster.column, cluster.cells), text.unwrap_or_default()))
+        })
+    }
+
     pub(crate) fn write(&self, writer: &mut Writer) -> Result<(), NotWritten> {
         writer.count(self.clusters.len())?;
-        let mut start = 0;
-        for cluster in &self.clusters {
-            writer.number_of_2_bytes(cluster.column);
-            writer.byte(cluster.cells);
-            let text = self.text.get(start..cluster.end_of_the_text);
-            writer.short_text(text.unwrap_or_default())?;
-            start = cluster.end_of_the_text;
+        for ((column, cells), text) in self.each() {
+            writer.number_of_2_bytes(column);
+            writer.byte(cells);
+            writer.short_text(text)?;
         }
         Ok(())
     }

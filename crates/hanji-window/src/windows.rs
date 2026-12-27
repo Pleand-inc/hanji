@@ -1,0 +1,160 @@
+mod app_program;
+mod desk;
+pub mod faces;
+mod keyboard;
+pub mod painter;
+pub mod reason;
+mod settings;
+
+use std::env;
+use std::fmt;
+use std::io;
+use std::os::windows::io::AsRawHandle;
+use std::process;
+use std::sync::mpsc;
+
+use windows_canvas::{GpuDevice, SwapChain};
+use windows_core::Error;
+use windows_window::{Window, quit, run_with};
+use winsafe::{AttachConsole, HWND, PidParent, co};
+
+use crate::happening::{Happening, Message};
+use crate::missing_app::app_beside;
+use app_program::AppProgram;
+use desk::{Canvases, Desk};
+
+const TITLE: &str = "hanji";
+const FIRST_WIDTH: i32 = 1200;
+const FIRST_HEIGHT: i32 = 800;
+const TIMER: usize = 1;
+const MILLISECONDS_BETWEEN_TWO_TICKS: u32 = 500;
+
+#[derive(Debug)]
+pub enum Failure {
+    NoFolder(io::Error),
+    Refused(Error),
+    NoCall(co::ERROR),
+    NoWindow,
+    NoSize,
+    Desk(desk::Failure),
+}
+
+impl fmt::Display for Failure {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoFolder(cause) => {
+                write!(formatter, "the folder of hanji was not found: {cause}")
+            }
+            Self::Refused(cause) => write!(formatter, "Windows gave no window to draw in: {cause}"),
+            Self::NoCall(cause) => write!(formatter, "Windows refused a call: {cause}"),
+            Self::NoWindow => formatter.write_str("the window was not found after it was made"),
+            Self::NoSize => formatter.write_str("the window has no size"),
+            Self::Desk(cause) => write!(formatter, "{cause}"),
+        }
+    }
+}
+
+impl From<Error> for Failure {
+    fn from(cause: Error) -> Self {
+        Self::Refused(cause)
+    }
+}
+
+impl From<co::ERROR> for Failure {
+    fn from(cause: co::ERROR) -> Self {
+        Self::NoCall(cause)
+    }
+}
+
+pub fn write_to_the_console_that_started_it() {
+    if io::stdout().as_raw_handle().is_null() {
+        AttachConsole(PidParent::Parent).unwrap_or_else(drop);
+    }
+}
+
+pub fn serve(arguments: &[String]) -> Result<(), Failure> {
+    let program = app_beside(&env::current_exe().map_err(Failure::NoFolder)?);
+    let own_title = format!("{TITLE} {}", process::id());
+    let (hand_over_the_desk, desks) = mpsc::channel();
+    let (fail, failures) = mpsc::channel();
+    let mut desk: Option<Desk> = None;
+    let window = Window::new(&own_title)
+        .client_size(FIRST_WIDTH, FIRST_HEIGHT)
+        .visible(false)
+        .on_message(move |_, number, first, second| {
+            let message = Message {
+                number,
+                first,
+                second,
+            };
+            desk = desk.take().or_else(|| desks.try_recv().ok());
+            let happening = message.happening();
+            let is_painted = desk.is_some() && happening == Some(Happening::Paint);
+            if let Some(happening) = happening
+                && let Some(Err(failure)) = desk.as_mut().map(|desk| desk.take(happening))
+            {
+                desk = None;
+                fail.send(failure).unwrap_or_else(drop);
+                quit();
+            }
+            (is_painted || message.is_kept_from_the_menu_of_windows()).then_some(0)
+        })
+        .create()?;
+
+    let own = titled(&own_title)?;
+    let of_the_desk = titled(&own_title)?;
+    let of_the_reader = titled(&own_title)?;
+    own.SetWindowText(TITLE)?;
+
+    let (send, came) = mpsc::channel();
+    let app = AppProgram::start((&program, arguments), send, move || wake(&of_the_reader)).ok();
+    let (hand_over_a_canvas, given) = mpsc::channel();
+    let (lost, losses) = mpsc::channel();
+    hand_over_a_canvas
+        .send(canvas_for(&window)?)
+        .unwrap_or_else(drop);
+    let canvases = Canvases { given, lost };
+    hand_over_the_desk
+        .send(Desk::of(of_the_desk, (app, came), canvases))
+        .unwrap_or_else(drop);
+    own.SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;
+    own.ShowWindow(co::SW::SHOWNORMAL);
+
+    let mut refused = Ok(());
+    run_with(|| {
+        if losses.try_recv().is_ok() {
+            match canvas_for(&window) {
+                Ok(canvas) => {
+                    hand_over_a_canvas.send(canvas).unwrap_or_else(drop);
+                    wake(&own);
+                }
+                Err(failure) => {
+                    refused = Err(failure);
+                    quit();
+                }
+            }
+        }
+        Ok(false)
+    })?;
+    refused?;
+    failures
+        .try_recv()
+        .map_or(Ok(()), |failure| Err(Failure::Desk(failure)))
+}
+
+fn titled(title: &str) -> Result<HWND, Failure> {
+    HWND::FindWindow(None, Some(title))?.ok_or(Failure::NoWindow)
+}
+
+fn wake(window: &HWND) {
+    window.InvalidateRect(None, false).unwrap_or_else(drop);
+}
+
+fn canvas_for(window: &Window) -> Result<SwapChain, Failure> {
+    let (width, height) = window.client_size();
+    let (Ok(width), Ok(height)) = (u32::try_from(width), u32::try_from(height)) else {
+        return Err(Failure::NoSize);
+    };
+    let device = GpuDevice::new_or_warp()?;
+    Ok(device.create_swap_chain_for_window(window, width.max(1), height.max(1))?)
+}

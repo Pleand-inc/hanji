@@ -153,6 +153,7 @@ This unit touches the levels code and architecture. The picture that the window 
 - `windows-window` may give no way to wake its loop from the thread that reads `hanji-app`. The trial did not show one. If there is none, the window asks its queue at each frame.
 - `conpty-oxide` is a young crate with few users. Its faults would be met in the holder. The domain of Home names what the other crates for a console leave out.
 - The end of a program and its last output come apart on Windows: the output of a pseudo console does not end with its program. The requirement on the end asks for the order, and the build has to find the way that gives it.
+- The job of `conpty-oxide` belongs to one pseudo console, so the end of the program of a tab ends everything that it started, also a program that it started in a window of its own with `start`. This is stricter than the requirement on the end asks, and than Windows Terminal, where such a program goes on. It stays in this unit: the other way is a job of our own for the whole holder, which belongs with the process that keeps the consoles in the unit of the upgrade.
 - The threads of Windows cost memory that macOS does not spend. The promises of memory in the specs name macOS, and nothing here measures Windows.
 
 ## Not verified

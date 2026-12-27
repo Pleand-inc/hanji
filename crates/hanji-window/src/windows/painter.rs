@@ -1,0 +1,283 @@
+use std::collections::HashMap;
+use std::slice::Iter;
+
+use hanji_configuration::pipe::picture::{CursorForm, Item, LineKind, Picture};
+use hanji_configuration::pipe::shape::{Area, Color, Point};
+use windows_canvas::{
+    Brush, ColorF, DrawingSession, Matrix3x2, Rect, Result, RoundedRect, Vector2,
+};
+use windows_text::TextLayout;
+
+use super::faces::Faces;
+use crate::lines::CellLines;
+
+const MOST_KEPT_TEXTS: usize = 10_000;
+const WIDER_THAN_ANY_CELL: f32 = 10_000.0;
+const POINTS_OF_A_THIN_CURSOR: f32 = 2.0;
+const PART_OF_A_CELL_THAT_A_THIN_CURSOR_TAKES: f32 = 0.25;
+
+#[derive(PartialEq, Eq, Hash)]
+struct CellText {
+    text: String,
+    is_bold: bool,
+    is_italic: bool,
+    cells: u8,
+}
+
+struct LaidText {
+    layout: TextLayout,
+    offset: f32,
+    shrinking: f32,
+}
+
+pub struct Painter {
+    pub faces: Faces,
+    kept: HashMap<CellText, LaidText>,
+}
+
+#[must_use]
+pub fn drawn(color: Color) -> ColorF {
+    ColorF::from_rgba8(color.red, color.green, color.blue, color.alpha)
+}
+
+fn placed(area: Area) -> Rect {
+    Rect::new(
+        area.x.round(),
+        area.y.round(),
+        (area.x + area.width).round(),
+        (area.y + area.height).round(),
+    )
+}
+
+fn inside(area: Area, point: Point) -> Area {
+    Area {
+        x: point.x.round() + area.x,
+        y: point.y.round() + area.y,
+        ..area
+    }
+}
+
+impl Painter {
+    #[must_use]
+    pub fn with(faces: Faces) -> Self {
+        Self {
+            faces,
+            kept: HashMap::new(),
+        }
+    }
+
+    pub fn draw(&mut self, picture: &Picture, session: &DrawingSession<'_>) -> Result<()> {
+        if self.kept.len() > MOST_KEPT_TEXTS {
+            self.kept.clear();
+        }
+        let base = picture.base;
+        session.clear(ColorF::from_rgb8(base.red, base.green, base.blue));
+        let brush = session.create_solid_brush(drawn(base))?;
+        self.draw_until_the_clip_ends(&mut picture.items.iter(), (session, &brush));
+        Ok(())
+    }
+
+    fn draw_until_the_clip_ends(
+        &mut self,
+        items: &mut Iter<'_, Item>,
+        (session, brush): (&DrawingSession<'_>, &Brush),
+    ) {
+        while let Some(item) = items.next() {
+            match item {
+                Item::Clip(area) => session.with_clip(&placed(*area), || {
+                    self.draw_until_the_clip_ends(items, (session, brush));
+                }),
+                Item::EndOfTheClip => return,
+                Item::Fill { color, .. }
+                | Item::Cells { color, .. }
+                | Item::Line { color, .. }
+                | Item::Label { color, .. }
+                | Item::Cursor { color, .. } => {
+                    brush.set_color(drawn(*color));
+                    self.draw_in_one_color(item, (session, brush));
+                }
+                Item::Outline { .. }
+                | Item::Field(_)
+                | Item::TurningSign { .. }
+                | Item::PlaceOfTheInput(_) => {}
+            }
+        }
+    }
+
+    fn draw_in_one_color(&mut self, item: &Item, (session, brush): (&DrawingSession<'_>, &Brush)) {
+        match item {
+            Item::Fill { area, radius, .. } => {
+                let box_of_the_fill = placed(*area);
+                if *radius > 0.0 {
+                    let rounded = RoundedRect::uniform(box_of_the_fill, *radius);
+                    session.fill_rounded_rect(&rounded, brush);
+                } else {
+                    session.fill_rect(&box_of_the_fill, brush);
+                }
+            }
+            Item::Cells {
+                point,
+                is_bold,
+                is_italic,
+                clusters,
+                ..
+            } => {
+                for ((column, cells), text) in clusters.each() {
+                    let place = Point {
+                        x: point.x.round() + f32::from(column) * f32::from(self.faces.cell.width),
+                        y: point.y.round(),
+                    };
+                    let text = CellText {
+                        text: text.to_owned(),
+                        is_bold: *is_bold,
+                        is_italic: *is_italic,
+                        cells,
+                    };
+                    self.draw_a_text((text, place), (session, brush));
+                }
+            }
+            Item::Line {
+                point, cells, kind, ..
+            } => self.draw_a_line((*point, *cells, *kind), (session, brush)),
+            Item::Label {
+                area, look, text, ..
+            } => {
+                let format = self.faces.format_of_a_label(*look);
+                session.draw_text(text, &format, &placed(*area), brush);
+            }
+            Item::Cursor {
+                point, cells, form, ..
+            } => self.draw_a_cursor((*point, *cells, *form), (session, brush)),
+            Item::Outline { .. }
+            | Item::Field(_)
+            | Item::TurningSign { .. }
+            | Item::Clip(_)
+            | Item::EndOfTheClip
+            | Item::PlaceOfTheInput(_) => {}
+        }
+    }
+
+    fn draw_a_text(
+        &mut self,
+        (text, place): (CellText, Point),
+        (session, brush): (&DrawingSession<'_>, &Brush),
+    ) {
+        let baseline = f32::from(self.faces.cell.baseline);
+        let faces = &self.faces;
+        let laid = self
+            .kept
+            .entry(text)
+            .or_insert_with_key(|text| laid(text, faces));
+        let corner = Vector2::new(place.x + laid.offset, place.y);
+        if laid.shrinking < 1.0 {
+            let start_of_the_letters = Vector2::new(corner.x, corner.y + baseline);
+            let smaller =
+                Matrix3x2::scale_around(laid.shrinking, laid.shrinking, start_of_the_letters);
+            session.with_transform(&smaller, || {
+                session.draw_text_layout(corner, &laid.layout, brush);
+            });
+        } else {
+            session.draw_text_layout(corner, &laid.layout, brush);
+        }
+    }
+
+    fn draw_a_line(
+        &self,
+        (point, cells, kind): (Point, u16, LineKind),
+        (session, brush): (&DrawingSession<'_>, &Brush),
+    ) {
+        let lines = CellLines::of(self.faces.cell);
+        for area in lines.areas(kind, cells) {
+            session.fill_rect(&placed(inside(area, point)), brush);
+        }
+        if kind == LineKind::Curly {
+            let wave: Vec<Vector2> = lines
+                .wave(cells)
+                .into_iter()
+                .map(|part| Vector2::new(point.x.round() + part.x, point.y.round() + part.y))
+                .collect();
+            let whole = Area {
+                x: point.x,
+                y: point.y,
+                width: f32::from(cells) * f32::from(self.faces.cell.width),
+                height: f32::from(self.faces.cell.height),
+            };
+            session.with_clip(&placed(whole), || {
+                for (start, end) in wave.iter().zip(wave.iter().skip(1)) {
+                    session.draw_line(*start, *end, brush, f32::from(lines.thickness));
+                }
+            });
+        }
+    }
+
+    fn draw_a_cursor(
+        &self,
+        (point, cells, form): (Point, u8, CursorForm),
+        (session, brush): (&DrawingSession<'_>, &Brush),
+    ) {
+        let height = f32::from(self.faces.cell.height);
+        let thin =
+            (height * PART_OF_A_CELL_THAT_A_THIN_CURSOR_TAKES).clamp(1.0, POINTS_OF_A_THIN_CURSOR);
+        let whole = Area {
+            x: point.x.round(),
+            y: point.y.round(),
+            width: f32::from(cells) * f32::from(self.faces.cell.width),
+            height,
+        };
+        match form {
+            CursorForm::Block => session.fill_rect(&placed(whole), brush),
+            CursorForm::Bar => {
+                let bar = Area {
+                    width: thin,
+                    ..whole
+                };
+                session.fill_rect(&placed(bar), brush);
+            }
+            CursorForm::Underline => {
+                let line = Area {
+                    y: whole.y + height - thin,
+                    height: thin,
+                    ..whole
+                };
+                session.fill_rect(&placed(line), brush);
+            }
+            CursorForm::Outline => {
+                let line = (thin / 2.0).max(1.0);
+                let middle_of_the_line = Area {
+                    x: whole.x + line / 2.0,
+                    y: whole.y + line / 2.0,
+                    width: whole.width - line,
+                    height: whole.height - line,
+                };
+                let Area {
+                    x,
+                    y,
+                    width,
+                    height,
+                } = middle_of_the_line;
+                session.draw_rect(&Rect::from_xywh(x, y, width, height), brush, line);
+            }
+        }
+    }
+}
+
+fn laid(text: &CellText, faces: &Faces) -> LaidText {
+    let format = faces.format_of_the_cells(text.is_bold, text.is_italic);
+    let height = f32::from(faces.cell.height);
+    let layout = TextLayout::new(&text.text, &format, WIDER_THAN_ANY_CELL, height);
+    let width = layout.metrics().width_including_trailing_whitespace;
+    let room = f32::from(text.cells) * f32::from(faces.cell.width);
+    LaidText {
+        layout,
+        offset: if text.cells > 1 && width < room {
+            (room - width) / 2.0
+        } else {
+            0.0
+        },
+        shrinking: if width > room + 1.0 {
+            room / width
+        } else {
+            1.0
+        },
+    }
+}

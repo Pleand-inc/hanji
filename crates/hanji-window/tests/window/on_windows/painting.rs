@@ -1,0 +1,263 @@
+#![cfg(test)]
+
+use hanji_configuration::pipe::picture::{Clusters, CursorForm, Field, Item, LineKind, TextLook};
+use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_window::windows::reason::draw_the_reason_of_a_missing_app;
+
+use super::sheet::{BASE, RED, SIZE, Sheet, are_in, faces};
+
+const PLACE: Point = Point { x: 40.0, y: 60.0 };
+const AREA: Area = Area {
+    x: 40.0,
+    y: 60.0,
+    width: 50.0,
+    height: 30.0,
+};
+const LOOK: TextLook = TextLook {
+    is_in_the_font_of_the_terminal: false,
+    is_bold: false,
+    size: 16.0,
+};
+
+fn fill(area: Area) -> Item {
+    Item::Fill {
+        area,
+        radius: 0.0,
+        color: RED,
+    }
+}
+
+fn room_of(cells: u8) -> Area {
+    let cell = faces(&[], 20.0).cell;
+    Area {
+        x: PLACE.x,
+        y: PLACE.y,
+        width: f32::from(cells) * f32::from(cell.width),
+        height: f32::from(cell.height),
+    }
+}
+
+fn written(text: &str, (is_bold, is_italic): (bool, bool)) -> Sheet {
+    let mut clusters = Clusters::default();
+    clusters.push((1, 2), text);
+    Sheet::with(vec![Item::Cells {
+        point: PLACE,
+        is_bold,
+        is_italic,
+        color: RED,
+        clusters,
+    }])
+}
+
+fn cursor(form: CursorForm) -> Vec<(u16, u16)> {
+    Sheet::with(vec![Item::Cursor {
+        point: PLACE,
+        cells: 1,
+        form,
+        color: RED,
+    }])
+    .ink()
+}
+
+fn line(kind: LineKind) -> Vec<(u16, u16)> {
+    Sheet::with(vec![Item::Line {
+        point: PLACE,
+        cells: 2,
+        kind,
+        color: RED,
+    }])
+    .ink()
+}
+
+fn label(look: TextLook) -> Vec<(u16, u16)> {
+    Sheet::with(vec![Item::Label {
+        area: AREA,
+        look,
+        color: RED,
+        text: "a label that is longer than its room".to_owned(),
+    }])
+    .ink()
+}
+
+#[test]
+fn a_fill_has_its_color_in_its_area_and_the_base_around_it() {
+    let sheet = Sheet::with(vec![fill(AREA)]);
+    assert_eq!(sheet.color_at(40, 60), RED);
+    assert_eq!(sheet.color_at(89, 89), RED);
+    assert_eq!(sheet.ink().len(), 50 * 30);
+}
+
+#[test]
+fn a_fill_with_a_radius_leaves_its_corners_out() {
+    let sheet = Sheet::with(vec![Item::Fill {
+        area: AREA,
+        radius: 10.0,
+        color: RED,
+    }]);
+    assert_eq!(sheet.color_at(40, 60), BASE);
+    assert_eq!(sheet.color_at(65, 75), RED);
+}
+
+#[test]
+fn a_clip_holds_what_is_drawn_until_it_ends() {
+    let inner = Area {
+        x: 50.0,
+        width: 10.0,
+        ..AREA
+    };
+    let after = Area { x: 200.0, ..AREA };
+    let sheet = Sheet::with(vec![
+        Item::Clip(AREA),
+        Item::Clip(inner),
+        fill(Area::at_the_origin(SIZE)),
+        Item::EndOfTheClip,
+        Item::EndOfTheClip,
+        fill(after),
+    ]);
+    assert_eq!(sheet.color_at(49, 70), BASE);
+    assert_eq!(sheet.color_at(50, 70), RED);
+    assert_eq!(sheet.color_at(60, 70), BASE);
+    assert_eq!(sheet.color_at(200, 70), RED);
+}
+
+#[test]
+fn a_text_is_drawn_in_its_cells() {
+    let cell = room_of(1);
+    let room = Area {
+        x: cell.x + cell.width,
+        width: 2.0 * cell.width,
+        ..cell
+    };
+    for text in ["ab", "한", "abcdef"] {
+        assert!(are_in(&written(text, (false, false)).ink(), room), "{text}");
+    }
+}
+
+#[test]
+fn bold_and_italic_letters_look_different() {
+    let looks = [(false, false), (true, false), (false, true), (true, true)];
+    let drawn = looks.map(|look| written("ab", look).ink());
+    for (index, ink) in drawn.iter().enumerate() {
+        assert!(!drawn[..index].contains(ink), "{:?}", looks[index]);
+    }
+}
+
+#[test]
+fn letters_that_the_font_lacks_come_from_another_font() {
+    let without_a_family = written("\u{10FFFD}", (false, false)).ink();
+    let first = written("한", (false, false)).ink();
+    let second = written("글", (false, false)).ink();
+    assert_ne!(first, second);
+    assert_ne!(first, without_a_family);
+}
+
+#[test]
+fn each_kind_of_line_is_drawn_apart_in_its_cells() {
+    let kinds = [
+        LineKind::Straight,
+        LineKind::Double,
+        LineKind::Curly,
+        LineKind::Dotted,
+        LineKind::Dashed,
+        LineKind::ThroughTheLetters,
+        LineKind::AboveTheLetters,
+    ];
+    let drawn = kinds.map(line);
+    for (index, ink) in drawn.iter().enumerate() {
+        assert!(are_in(ink, room_of(2)), "{:?}", kinds[index]);
+        assert!(!drawn[..index].contains(ink), "{:?}", kinds[index]);
+    }
+}
+
+#[test]
+fn a_cursor_has_the_form_of_its_order() {
+    let cell = room_of(1);
+    let block = cursor(CursorForm::Block);
+    assert!(are_in(&block, cell));
+    assert_eq!(Sheet::with(vec![fill(cell)]).ink(), block);
+    let bar = Area { width: 2.0, ..cell };
+    assert!(are_in(&cursor(CursorForm::Bar), bar));
+    let underline = Area {
+        y: cell.y + cell.height - 2.0,
+        height: 2.0,
+        ..cell
+    };
+    assert!(are_in(&cursor(CursorForm::Underline), underline));
+    let outline = cursor(CursorForm::Outline);
+    assert!(are_in(&outline, cell));
+    assert!(outline.contains(&(40, 60)));
+    assert!(!outline.contains(&(42, 62)));
+}
+
+#[test]
+fn a_label_is_cut_at_the_end_of_its_area() {
+    let of_the_interface = label(LOOK);
+    let of_the_terminal = label(TextLook {
+        is_in_the_font_of_the_terminal: true,
+        ..LOOK
+    });
+    let bold = label(TextLook {
+        is_bold: true,
+        ..LOOK
+    });
+    for ink in [&of_the_interface, &of_the_terminal, &bold] {
+        assert!(are_in(ink, AREA));
+    }
+    assert_ne!(of_the_interface, of_the_terminal);
+    assert_ne!(of_the_interface, bold);
+}
+
+#[test]
+fn an_item_that_is_not_drawn_yet_leaves_the_others_as_they_are() {
+    let items = vec![
+        fill(Area { x: 100.0, ..AREA }),
+        Item::Outline {
+            area: AREA,
+            radius: 0.0,
+            color: RED,
+            thickness: 1.0,
+        },
+        Item::Field(Field {
+            area: AREA,
+            look: LOOK,
+            color: RED,
+            color_of_the_cursor: RED,
+            color_of_the_selection: RED,
+            before: "a".to_owned(),
+            selected: "b".to_owned(),
+            composition: String::new(),
+            after: "c".to_owned(),
+        }),
+        Item::TurningSign {
+            area: AREA,
+            step: 1,
+            color: RED,
+        },
+        Item::PlaceOfTheInput(AREA),
+        fill(Area { x: 200.0, ..AREA }),
+    ];
+    let sheet = Sheet::with(items);
+    assert_eq!(sheet.color_at(100, 60), RED);
+    assert_eq!(sheet.color_at(200, 60), RED);
+    assert_eq!(sheet.ink().len(), 2 * 50 * 30);
+}
+
+#[test]
+fn the_reason_of_a_missing_app_is_written_in_the_window() {
+    let sheet = Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, SIZE));
+    let ground = sheet.color_at(0, 0);
+    let middle = Area {
+        x: 20.0,
+        y: 60.0,
+        width: 280.0,
+        height: 80.0,
+    };
+    assert!(are_in(&sheet.places_apart_from(ground), middle));
+    let without_room = Size::default();
+    let elsewhere =
+        Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, without_room));
+    assert_ne!(
+        elsewhere.places_apart_from(ground),
+        sheet.places_apart_from(ground)
+    );
+}
