@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::io;
 use std::os::fd::{AsFd, AsRawFd, RawFd};
 use std::time::Duration;
 
@@ -7,22 +8,42 @@ use nix::libc::timespec;
 use nix::sys::event::{EvFlags, EventFilter, FilterFlag, KEvent, Kqueue};
 use rustix::io::{FdFlags, fcntl_setfd};
 
+use crate::{Awaited, Failure};
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Source {
+    descriptor: RawFd,
+}
+
+impl Source {
+    pub(super) fn of(end: &impl AsFd) -> Self {
+        Self {
+            descriptor: end.as_fd().as_raw_fd(),
+        }
+    }
+}
+
+#[must_use]
 #[derive(Debug, Default)]
 pub struct Interests {
     events: Vec<KEvent>,
 }
 
 impl Interests {
-    pub fn wait_to_read(&mut self, source: &impl AsFd) {
-        self.once(source, EventFilter::EVFILT_READ);
+    pub fn wait_to_read(&mut self, source: &impl Awaited) {
+        self.once(&source.source(), EventFilter::EVFILT_READ);
     }
 
-    pub fn wait_to_write(&mut self, target: &impl AsFd) {
-        self.once(target, EventFilter::EVFILT_WRITE);
+    pub fn wait_to_write(&mut self, target: &impl Awaited) {
+        self.once(&target.source(), EventFilter::EVFILT_WRITE);
     }
 
-    fn once(&mut self, end: &impl AsFd, filter: EventFilter) {
-        if let Ok(number) = usize::try_from(end.as_fd().as_raw_fd()) {
+    pub fn extend(&mut self, others: Self) {
+        self.events.extend(others.events);
+    }
+
+    fn once(&mut self, source: &Source, filter: EventFilter) {
+        if let Ok(number) = usize::try_from(source.descriptor) {
             let flags = EvFlags::EV_ADD | EvFlags::EV_ONESHOT;
             self.events.push(KEvent::new(
                 number,
@@ -57,12 +78,12 @@ impl Ready {
         }
     }
 
-    pub fn reads(&self, source: &impl AsFd) -> bool {
-        self.to_read.contains(&source.as_fd().as_raw_fd())
+    pub fn reads(&self, source: &impl Awaited) -> bool {
+        self.to_read.contains(&source.source().descriptor)
     }
 
-    pub fn writes(&self, target: &impl AsFd) -> bool {
-        self.to_write.contains(&target.as_fd().as_raw_fd())
+    pub fn writes(&self, target: &impl Awaited) -> bool {
+        self.to_write.contains(&target.source().descriptor)
     }
 }
 
@@ -72,10 +93,9 @@ pub struct Waiting {
 }
 
 impl Waiting {
-    pub fn new() -> Result<Self, Errno> {
-        let queue = Kqueue::new()?;
-        fcntl_setfd(&queue, FdFlags::CLOEXEC)
-            .map_err(|cause| Errno::from_raw(cause.raw_os_error()))?;
+    pub fn new() -> Result<Self, Failure> {
+        let queue = Kqueue::new().map_err(io::Error::from)?;
+        fcntl_setfd(&queue, FdFlags::CLOEXEC).map_err(io::Error::from)?;
         Ok(Self { queue })
     }
 
@@ -83,7 +103,7 @@ impl Waiting {
         &self,
         interests: &Interests,
         longest: Option<Duration>,
-    ) -> Result<Ready, Errno> {
+    ) -> Result<Ready, Failure> {
         let mut events = interests.events.clone();
         match self
             .queue
@@ -91,7 +111,7 @@ impl Waiting {
         {
             Ok(count) => Ok(Ready::of(events.get(..count).unwrap_or_default())),
             Err(Errno::EINTR) => Ok(Ready::default()),
-            Err(cause) => Err(cause),
+            Err(cause) => Err(io::Error::from(cause).into()),
         }
     }
 }

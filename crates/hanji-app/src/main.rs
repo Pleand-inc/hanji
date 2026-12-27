@@ -13,7 +13,6 @@ use hanji_app::holder::link::Link;
 use hanji_app::others::Others;
 use hanji_app::others::network::NetworkWatch;
 use hanji_app::pipe::ends::{self, Ends};
-use hanji_app::pipe::waiting::Waiting;
 use hanji_app::session::Session;
 use hanji_configuration::offers;
 use hanji_configuration::pipe::order::Order;
@@ -22,8 +21,7 @@ use hanji_configuration::view::View;
 use hanji_holder::enclave::Enclave;
 use hanji_holder::serving::Reach;
 use hanji_lisp::NotALanguage;
-use nix::errno::Errno;
-use nix::unistd::{Uid, gethostname};
+use hanji_system::{User, Waiting, name_of_this_computer};
 
 const VERSION: &str = "--version";
 const DEFAULT_CONFIGURATION: &str = "--default-configuration";
@@ -37,7 +35,7 @@ enum Failure {
     NoFolder(io::Error),
     NoHome,
     NoLanguage(NotALanguage),
-    NoWait(Errno),
+    NoWait(hanji_system::Failure),
     NotPrinted(io::Error),
     Pipe(ends::Failure),
 }
@@ -119,10 +117,9 @@ fn folder_of_the_programs() -> Result<PathBuf, Failure> {
 }
 
 fn installation_in(home: &Path) -> Result<Installation, Failure> {
-    let user = Uid::current().as_raw();
     Ok(Installation::in_the_home(
         home,
-        (folder_of_the_programs()?, user),
+        (folder_of_the_programs()?, User::of_this_program()),
     ))
 }
 
@@ -146,11 +143,6 @@ fn run_the_tool(tool: Tool, arguments: &[String]) -> Result<ExitCode, Failure> {
     Ok(ExitCode::from(output.status))
 }
 
-fn name_of_this_computer() -> String {
-    let host = gethostname().unwrap_or_default();
-    name_without_local(&host.to_string_lossy()).to_owned()
-}
-
 fn session_for(asked: Asked, now: Instant) -> Result<Session, Failure> {
     let home = env::home_dir().ok_or(Failure::NoHome)?;
     let installation = match asked.folder {
@@ -159,7 +151,7 @@ fn session_for(asked: Asked, now: Instant) -> Result<Session, Failure> {
     };
     let shipped = shipped_with(&installation);
     let folder = installation.folder.clone();
-    let name = name_of_this_computer();
+    let name = name_without_local(&name_of_this_computer()).to_owned();
     let view = View {
         device: name.clone(),
         ..View::default()
@@ -224,9 +216,10 @@ fn tell(ends: &mut Ends, session: &mut Session, order: &Order) {
 }
 
 fn wait(waiting: &Waiting, ends: &Ends, session: &Session) -> Result<(), Failure> {
-    let mut interests = ends.interests().map_err(Failure::Pipe)?;
-    interests.extend(session.interests().map_err(Failure::NoWait)?);
+    let mut interests = ends.interests();
+    interests.extend(session.interests());
     waiting
         .until_one_is_ready(&interests, session.longest_wait(Instant::now()))
+        .map(drop)
         .map_err(Failure::NoWait)
 }

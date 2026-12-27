@@ -1,14 +1,13 @@
 #![cfg(test)]
 
 use std::fs;
-use std::io::{self, Read};
-use std::os::fd::AsFd;
-use std::os::unix::net::UnixStream;
+use std::io;
 use std::path::Path;
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
 use hanji_holder::records::{Disk, Failure, Fate, Kept, News, Records, Standing, SystemDisk, Tab};
+use hanji_system::{Interests, Waiting};
 
 use crate::disks::{Act, DiskThatLosesItsPower, TroubledDisk};
 use crate::holder::{found_in, holder_over, news_until, records_of, records_with_everything, tab};
@@ -278,12 +277,12 @@ fn the_loop_is_woken_by_an_outcome() {
     let now = Instant::now();
     keeping.change_tabs_before_an_answer(Records::default(), now);
     keeping.turn(now).unwrap();
-    let mut wakes = UnixStream::from(keeping.as_fd().try_clone_to_owned().unwrap());
-    wakes.set_nonblocking(false).unwrap();
-    wakes
-        .set_read_timeout(Some(Duration::from_secs(20)))
+    let mut interests = Interests::default();
+    interests.wait_to_read(&keeping);
+    let ready = Waiting::new()
+        .unwrap()
+        .until_one_is_ready(&interests, Some(LONGEST_WAIT))
         .unwrap();
-    wakes.read_exact(&mut [0]).unwrap();
-    wakes.set_nonblocking(true).unwrap();
+    assert!(ready.reads(&keeping));
     assert!(keeping.turn(now).unwrap().iter().any(is_settled));
 }

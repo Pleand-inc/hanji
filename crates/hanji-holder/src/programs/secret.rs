@@ -1,12 +1,8 @@
-use std::fs::File;
-use std::io::{self, Read};
-
-const SOURCE: &str = "/dev/urandom";
 const BYTES: usize = 32;
 
-pub fn draw() -> io::Result<String> {
+pub fn draw() -> Result<String, getrandom::Error> {
     let mut bytes = [0; BYTES];
-    File::open(SOURCE)?.read_exact(&mut bytes)?;
+    getrandom::fill(&mut bytes)?;
     Ok(bytes
         .iter()
         .flat_map(|byte| [byte >> 4, byte & 0x0f])

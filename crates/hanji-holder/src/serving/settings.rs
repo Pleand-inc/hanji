@@ -3,13 +3,14 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use hanji_protocol::versions::Versions;
+use hanji_system::User;
 
 use super::limits::Limits;
 use crate::programs::Variables;
 
 #[derive(Debug)]
 pub struct Settings {
-    pub user: u32,
+    pub user: User,
     pub home: PathBuf,
     pub folder: PathBuf,
     pub log: PathBuf,

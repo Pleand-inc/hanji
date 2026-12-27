@@ -192,7 +192,7 @@ impl<E: Engine> Holder<E> {
         {
             self.log.write(Event::RequestFailed {
                 result: "program-not-told-its-size",
-                error: Some((&cause).into()),
+                error: cause.of_the_system().map(Into::into),
             });
         }
     }

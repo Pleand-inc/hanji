@@ -1,6 +1,7 @@
 use hanji_channel::{
     Allowance, Carried, ChannelEvent, ChannelNumber, EndReason, Envelope, FramesOnTheWay,
 };
+use hanji_system::Ready;
 use hanji_trust::{Answer, DeviceId, GroupId, NewerVersion, Way};
 
 use super::apps::Topic;
@@ -10,7 +11,6 @@ use super::holder::Holder;
 use super::open_channel::OpenChannel;
 use super::telling::identity_of;
 use super::trust_in_force::Source;
-use super::waiting::Ready;
 use crate::trusting::AccessEvent;
 
 impl Channels {

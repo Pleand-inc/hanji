@@ -1,8 +1,7 @@
-use std::io::{ErrorKind, Read, Write};
 use std::mem;
-use std::os::fd::{AsFd, BorrowedFd};
-use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
+
+use hanji_system::{Awaited, Endpoint, Received, Source};
 
 const MOST_READ_A_ROUND: usize = 64 * 1_024;
 const PIECE: usize = 16 * 1_024;
@@ -10,7 +9,7 @@ const LONGEST_SILENCE_OF_A_VIEWER: Duration = Duration::from_mins(1);
 
 #[derive(Debug)]
 pub struct Line {
-    stream: UnixStream,
+    endpoint: Endpoint,
     came: Vec<u8>,
     leaving: Vec<u8>,
     written: usize,
@@ -19,15 +18,14 @@ pub struct Line {
 }
 
 impl Line {
-    pub fn over(stream: UnixStream) -> Self {
-        let is_over = stream.set_nonblocking(true).is_err();
+    pub fn over(endpoint: Endpoint) -> Self {
         Self {
-            stream,
+            endpoint,
             came: Vec::new(),
             leaving: Vec::new(),
             written: 0,
             takes_nothing_since: None,
-            is_over,
+            is_over: false,
         }
     }
 
@@ -49,19 +47,16 @@ impl Line {
         let mut received = 0;
         while received < MOST_READ_A_ROUND {
             let most = PIECE.min(MOST_READ_A_ROUND - received);
-            match self.stream.read(piece.get_mut(..most).unwrap_or_default()) {
-                Ok(0) => {
-                    self.is_over = true;
-                    return;
-                }
-                Ok(count) => {
+            let room = piece.get_mut(..most).unwrap_or_default();
+            match self.endpoint.receive(room) {
+                Ok(Received::Bytes(count)) => {
                     received += count;
                     self.came
                         .extend_from_slice(piece.get(..count).unwrap_or_default());
                 }
-                Err(cause) if cause.kind() == ErrorKind::Interrupted => {}
-                Err(cause) => {
-                    self.is_over |= cause.kind() != ErrorKind::WouldBlock;
+                Ok(Received::NothingYet) => return,
+                Ok(Received::TheEnd) | Err(_) => {
+                    self.is_over = true;
                     return;
                 }
             }
@@ -87,18 +82,15 @@ impl Line {
     pub fn send(&mut self, now: Instant) -> bool {
         while self.written < self.leaving.len() {
             let rest = self.leaving.get(self.written..).unwrap_or_default();
-            match self.stream.write(rest) {
-                Ok(count) => {
-                    self.written += count;
-                    self.takes_nothing_since = None;
-                }
-                Err(cause) if cause.kind() == ErrorKind::Interrupted => {}
-                Err(cause) => {
-                    self.is_over |= cause.kind() != ErrorKind::WouldBlock;
-                    self.takes_nothing_since.get_or_insert(now);
-                    return false;
-                }
+            let sent = self.endpoint.send(rest);
+            self.is_over |= sent.is_err();
+            let count = sent.unwrap_or_default();
+            if count == 0 {
+                self.takes_nothing_since.get_or_insert(now);
+                return false;
             }
+            self.written += count;
+            self.takes_nothing_since = None;
         }
         self.leaving = Vec::new();
         self.written = 0;
@@ -106,17 +98,19 @@ impl Line {
     }
 }
 
-impl AsFd for Line {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.stream.as_fd()
+impl Awaited for Line {
+    fn source(&self) -> Source {
+        self.endpoint.source()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use std::io::Write;
+    use std::os::fd::OwnedFd;
     use std::os::unix::net::UnixStream;
 
+    use hanji_system::Endpoint;
     use nix::sys::socket::{setsockopt, sockopt};
 
     use super::Line;
@@ -133,7 +127,7 @@ mod tests {
         }
         viewer.set_nonblocking(true).unwrap();
         viewer.write_all(&vec![1; A_MEBIBYTE]).unwrap();
-        let mut line = Line::over(stream);
+        let mut line = Line::over(Endpoint::try_from(OwnedFd::from(stream)).unwrap());
         for _ in 0..16 {
             line.receive();
             assert_eq!(line.hand_out_what_came().len(), 64 * 1_024);

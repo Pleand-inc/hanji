@@ -1,11 +1,10 @@
-use std::os::unix::net::UnixStream;
-
 use hanji_protocol::closing::{Reason, SpokenByTheHolder};
 use hanji_protocol::first::{FirstAnswer, FirstFault, FirstMessage};
 use hanji_protocol::frame::message_at_the_start;
 use hanji_protocol::holder::FromHolder;
 use hanji_protocol::purpose::Purpose;
 use hanji_protocol::viewer::FromViewer;
+use hanji_system::{Endpoint, Ready};
 
 use super::awake::Want;
 use super::beginning::VERSION;
@@ -15,7 +14,6 @@ use super::engine::Engine;
 use super::holder::Holder;
 use super::limits::MOST_UNANSWERED_REQUESTS;
 use super::pending::MadeBy;
-use super::waiting::Ready;
 use crate::log::Event;
 use crate::records::{Kept, Standing};
 use crate::tabs::ConnectionNumber;
@@ -24,35 +22,35 @@ impl<E: Engine> Holder<E> {
     pub(super) fn let_connections_in(&mut self, ready: &Ready) {
         if ready.reads(&self.door_for_viewers) || self.door_for_viewers.rests_until().is_some() {
             let entered = self.door_for_viewers.let_in(self.now);
-            for stream in self.streams_of(entered) {
-                self.connection_opened(stream, Origin::ThisComputer);
+            for endpoint in self.endpoints_of(entered) {
+                self.connection_opened(endpoint, Origin::ThisComputer);
             }
         }
         if ready.reads(&self.door_for_acts) || self.door_for_acts.rests_until().is_some() {
             let entered = self.door_for_acts.let_in(self.now);
-            for stream in self.streams_of(entered) {
-                self.app_connected(stream);
+            for endpoint in self.endpoints_of(entered) {
+                self.app_connected(endpoint);
             }
         }
     }
 
-    fn streams_of(&mut self, entered: Entered) -> Vec<UnixStream> {
+    fn endpoints_of(&mut self, entered: Entered) -> Vec<Endpoint> {
         if let Some(cause) = &entered.refused {
             self.log.write(Event::RequestFailed {
                 result: "connection-not-taken",
-                error: Some(cause.into()),
+                error: cause.of_the_system().map(Into::into),
             });
         }
-        entered.streams
+        entered.endpoints
     }
 
-    pub fn channel_opened(&mut self, stream: UnixStream) -> Option<ConnectionNumber> {
-        self.connection_opened(stream, Origin::AnotherDevice)
+    pub fn channel_opened(&mut self, endpoint: Endpoint) -> Option<ConnectionNumber> {
+        self.connection_opened(endpoint, Origin::AnotherDevice)
     }
 
     fn connection_opened(
         &mut self,
-        stream: UnixStream,
+        endpoint: Endpoint,
         origin: Origin,
     ) -> Option<ConnectionNumber> {
         let beside_the_viewers = self
@@ -69,7 +67,7 @@ impl<E: Engine> Holder<E> {
         self.connections_made += 1;
         let number = ConnectionNumber(self.connections_made);
         self.connections
-            .insert(number, Connection::over(stream, origin, self.now));
+            .insert(number, Connection::over(endpoint, origin, self.now));
         Some(number)
     }
 

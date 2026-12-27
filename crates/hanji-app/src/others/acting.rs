@@ -1,18 +1,15 @@
 use std::fmt;
-use std::io;
 use std::time::{Duration, Instant};
 
-use hanji_holder::carrier::{Aside, Standing};
 use hanji_holder::enclave::{self, Question};
 use hanji_protocol::trust::{ActNumber as ToldNumber, ActRefusal, AnswerToAnAct, FromApp};
+use hanji_system::{Aside, Interests, Standing};
 use hanji_trust::bytes::Unreadable;
 use hanji_trust::{
     Act, ActNumber, Body, Draft, GroupId, Narrowing, Signature, SignedAct, Widening,
 };
-use nix::errno::Errno;
 
 use crate::others::signer::{Signed, Signer};
-use crate::pipe::waiting::Interest;
 
 const LONGEST_WAIT_FOR_AN_ANSWER: Duration = Duration::from_secs(10);
 
@@ -34,7 +31,7 @@ pub enum NotDone {
     NotAnswered,
     NotConfirmed,
     NotSigned(enclave::Failure),
-    NotStarted(io::Error),
+    NotStarted(hanji_system::Failure),
     NotWritten(Unreadable),
 }
 
@@ -227,15 +224,12 @@ impl Acting {
         }
     }
 
-    pub fn interests(&self) -> std::result::Result<Vec<Interest>, Errno> {
-        match &self.stage {
-            Stage::AsksThePerson(_, signature_to_come) => {
-                Ok(vec![Interest::to_read(signature_to_come)?])
-            }
-            Stage::Rests | Stage::WaitsForANumber { .. } | Stage::WaitsForTheAnswer => {
-                Ok(Vec::new())
-            }
+    pub fn interests(&self) -> Interests {
+        let mut interests = Interests::default();
+        if let Stage::AsksThePerson(_, signature_to_come) = &self.stage {
+            interests.wait_to_read(signature_to_come);
         }
+        interests
     }
 
     #[must_use]

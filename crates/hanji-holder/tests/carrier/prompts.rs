@@ -42,8 +42,7 @@ fn another_network_starts_an_attempt_at_once_and_sets_the_wait_back() {
 }
 
 fn end_the_attempts_that_are_due(driven: &mut Driven) {
-    while driven.carrier.descriptor().is_some() || driven.carrier.wakes_at().unwrap() <= driven.now
-    {
+    while driven.carrier.source().is_some() || driven.carrier.wakes_at().unwrap() <= driven.now {
         driven.next();
     }
 }

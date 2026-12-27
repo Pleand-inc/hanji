@@ -1,7 +1,4 @@
 use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::Read;
-use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -9,6 +6,7 @@ use hanji_engine::terminal::Terminal;
 use hanji_protocol::first::HolderNumber;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::versions::Versions;
+use hanji_system::{Interests, Lock, Ready, StandardInput, Waiting, Wakes};
 
 use super::acts_on_trust::Acts;
 use super::awake::{Awake, Want};
@@ -25,13 +23,10 @@ use super::processes::Processes;
 use super::saving::Saves;
 use super::showing::TriedSize;
 use super::terminals::Terminals;
-use super::waiting::{Interests, Ready, Waiting};
 use crate::log::{Event, Log};
 use crate::programs::Programs;
 use crate::records::Keeping;
 use crate::tabs::{ConnectionNumber, Tabs};
-
-const BYTES_OF_A_SIGNAL_READ_AT_ONCE: usize = 64;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Going {
@@ -41,8 +36,8 @@ pub enum Going {
 
 #[derive(Debug)]
 pub struct Signals {
-    pub to_end: UnixStream,
-    pub of_a_child: UnixStream,
+    pub to_end: Wakes,
+    pub of_a_child: Wakes,
 }
 
 #[derive(Debug)]
@@ -53,12 +48,12 @@ pub struct Holder<E = Terminal> {
     pub(super) spoken: Versions,
     pub(super) home: PathBuf,
     pub(super) limits: Limits,
-    pub(super) lock: File,
+    pub(super) lock: Lock,
     pub(super) door_for_viewers: Door,
     pub(super) door_for_acts: Door,
     pub(super) waiting: Waiting,
     pub(super) signals: Signals,
-    pub(super) input_of_its_life: Option<File>,
+    pub(super) input_of_its_life: Option<StandardInput>,
     pub(super) programs: Programs,
     pub(super) rooms: Rooms,
     pub(super) processes: Processes,
@@ -77,11 +72,6 @@ pub struct Holder<E = Terminal> {
     pub(super) acts: Acts,
     pub(super) channels: Channels,
     pub(super) ends_by: Option<Instant>,
-}
-
-fn drained(stream: &mut UnixStream) {
-    let mut bytes = [0; BYTES_OF_A_SIGNAL_READ_AT_ONCE];
-    while stream.read(&mut bytes).is_ok_and(|count| count > 0) {}
 }
 
 impl<E: Engine> Holder<E> {
@@ -104,7 +94,7 @@ impl<E: Engine> Holder<E> {
         }
         let a_child_changed = ready.reads(&self.signals.of_a_child);
         if a_child_changed {
-            drained(&mut self.signals.of_a_child);
+            self.signals.of_a_child.drain().unwrap_or_else(drop);
         }
         if self.hands_over() {
             self.go_on_with_the_handover(&ready);
@@ -148,7 +138,7 @@ impl<E: Engine> Holder<E> {
         interests.wait_to_read(&self.signals.to_end);
         interests.wait_to_read(&self.signals.of_a_child);
         interests.wait_to_read(&self.keeping);
-        if let Some(asked) = self.processes.descriptor() {
+        if let Some(asked) = self.processes.source() {
             interests.wait_to_read(&asked);
         }
         if self.hands_over() {
@@ -243,17 +233,15 @@ impl<E: Engine> Holder<E> {
     fn hear_the_signals(&mut self, ready: &Ready) {
         let is_told_to_end = ready.reads(&self.signals.to_end) || self.its_input_ended(ready);
         if is_told_to_end {
-            drained(&mut self.signals.to_end);
+            self.signals.to_end.drain().unwrap_or_else(drop);
             self.begin_its_end();
         }
     }
 
     fn its_input_ended(&mut self, ready: &Ready) -> bool {
-        let mut bytes = [0; BYTES_OF_A_SIGNAL_READ_AT_ONCE];
         self.input_of_its_life
             .as_mut()
-            .filter(|input| ready.reads(input))
-            .is_some_and(|input| input.read(&mut bytes).is_ok_and(|count| count == 0))
+            .is_some_and(|input| ready.reads(&*input) && input.has_ended_once_it_is_ready())
     }
 
     fn time_passes_for_the_programs(&mut self) {

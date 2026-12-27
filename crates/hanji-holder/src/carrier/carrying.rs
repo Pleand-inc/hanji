@@ -1,9 +1,8 @@
 use std::mem;
-use std::os::fd::{AsFd, BorrowedFd};
 
+use hanji_system::{Awaited, Source, Standing};
 use rustls::ClientConfig;
 
-use super::aside::Standing;
 use super::attempt::{Attempt, MILLISECONDS_OF_AN_ATTEMPT, Way};
 use super::connection::{Connection, Heard, NotSent};
 use super::cut::Cut;
@@ -228,11 +227,11 @@ impl Carrier {
     }
 
     #[must_use]
-    pub fn descriptor(&self) -> Option<BorrowedFd<'_>> {
+    pub fn source(&self) -> Option<Source> {
         match &self.stage {
             Stage::AtRest | Stage::Waiting { .. } => None,
-            Stage::Attempting(attempt) => Some(attempt.as_fd()),
-            Stage::Connected(connection) => Some(connection.as_fd()),
+            Stage::Attempting(attempt) => Some(attempt.source()),
+            Stage::Connected(connection) => Some(connection.source()),
         }
     }
 

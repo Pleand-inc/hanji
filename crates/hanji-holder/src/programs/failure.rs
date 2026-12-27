@@ -1,7 +1,6 @@
 use std::fmt;
 use std::io;
 
-use rustix::io::Errno;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -35,24 +34,20 @@ impl fmt::Display for Reason {
 #[derive(Debug)]
 pub enum Failure {
     TooManyTerminals,
-    NoPair(io::Error),
+    NoPair(hanji_system::Failure),
     NoSecret(io::Error),
     NoOrder(serde_json::Error),
-    NoHelper(io::Error),
-}
-
-const WANTS_OF_THE_SYSTEM: [Errno; 4] = [Errno::AGAIN, Errno::MFILE, Errno::NFILE, Errno::NOMEM];
-
-fn is_a_want_of_the_system(cause: &io::Error) -> bool {
-    Errno::from_io_error(cause).is_some_and(|number| WANTS_OF_THE_SYSTEM.contains(&number))
+    NoHelper(hanji_system::Failure),
 }
 
 impl Failure {
     #[must_use]
     pub fn reason(&self) -> Reason {
         match self {
-            Self::TooManyTerminals | Self::NoPair(_) | Self::NoSecret(_) => Reason::NoTerminal,
-            Self::NoHelper(cause) if is_a_want_of_the_system(cause) => Reason::NoTerminal,
+            Self::TooManyTerminals
+            | Self::NoPair(_)
+            | Self::NoSecret(_)
+            | Self::NoHelper(hanji_system::Failure::NoMoreOfTheSystem(_)) => Reason::NoTerminal,
             Self::NoOrder(_) | Self::NoHelper(_) => Reason::ShellNotStarted,
         }
     }
@@ -60,7 +55,8 @@ impl Failure {
     #[must_use]
     pub fn of_the_system(&self) -> Option<&io::Error> {
         match self {
-            Self::NoPair(cause) | Self::NoSecret(cause) | Self::NoHelper(cause) => Some(cause),
+            Self::NoPair(cause) | Self::NoHelper(cause) => cause.of_the_system(),
+            Self::NoSecret(cause) => Some(cause),
             Self::TooManyTerminals | Self::NoOrder(_) => None,
         }
     }

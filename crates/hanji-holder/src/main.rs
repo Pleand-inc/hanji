@@ -14,14 +14,15 @@ use hanji_holder::enclave::Enclave;
 use hanji_holder::log::log_in;
 use hanji_holder::programs::helper::{self, Step};
 use hanji_holder::programs::{AGENT_SECRET, Person};
-use hanji_holder::records::{SystemDisk, folder_in};
+use hanji_holder::records::SystemDisk;
 use hanji_holder::send_text::{self, SEND_TEXT, send_the_input};
 use hanji_holder::serving::{
     self, Holder, Limits, Reach, Settings, TAKE_OVER, TRIAL, socket_for_viewers_in,
     tell_the_holder, try_the_state,
 };
 use hanji_protocol::versions::SPOKEN;
-use rustix::process::getuid;
+use hanji_system::User;
+use hanji_system::places::folder_of_hanji_in;
 
 const VERSION: &str = "--version";
 const FOLDER: &str = "--folder";
@@ -37,7 +38,7 @@ enum Failure {
     UnknownWord(OsString),
     FolderNotNamed,
     SessionNotNamed,
-    NoPerson(io::Error),
+    NoPerson(hanji_system::Failure),
     NoProgram(io::Error),
     NoAnswer(io::Error),
     Helper(helper::Failure),
@@ -143,7 +144,9 @@ fn tell_whether_the_state_is_read() -> io::Result<()> {
 fn socket_named_in(words: impl Iterator<Item = OsString>) -> Result<PathBuf, Failure> {
     let wishes = Wishes::in_words(words)?;
     let person = Person::of_the_user_database().map_err(Failure::NoPerson)?;
-    let folder = wishes.folder.unwrap_or_else(|| folder_in(&person.home));
+    let folder = wishes
+        .folder
+        .unwrap_or_else(|| folder_of_hanji_in(&person.home));
     Ok(socket_for_viewers_in(&folder))
 }
 
@@ -207,8 +210,10 @@ fn settings_in(words: Vec<OsString>) -> Result<Settings, Failure> {
         |folder| folder.join(LOG_IN_A_FOLDER_THAT_WAS_NAMED),
     );
     Ok(Settings {
-        user: getuid().as_raw(),
-        folder: wishes.folder.unwrap_or_else(|| folder_in(&person.home)),
+        user: User::of_this_program(),
+        folder: wishes
+            .folder
+            .unwrap_or_else(|| folder_of_hanji_in(&person.home)),
         home: person.home,
         log,
         helper: env::current_exe()

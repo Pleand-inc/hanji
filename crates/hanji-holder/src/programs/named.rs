@@ -1,6 +1,6 @@
 use std::path::{Component, Path, PathBuf};
 
-use rustix::fs::{Access, access};
+use hanji_system::files::may_be_run;
 
 const OF_THE_HOME: &str = "~/";
 
@@ -36,10 +36,6 @@ pub fn folder_named(name: &str, home: &Path) -> Option<PathBuf> {
         || absolute(name),
         |rest| never_leaves(rest).then(|| inside(home, rest)),
     )
-}
-
-pub fn may_be_run(path: &Path) -> bool {
-    path.is_file() && access(path, Access::EXEC_OK).is_ok()
 }
 
 fn in_a_folder_of(folders: &[PathBuf], name: &str) -> Option<PathBuf> {

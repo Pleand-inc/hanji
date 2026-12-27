@@ -6,8 +6,8 @@ use std::thread;
 use std::time::Duration;
 
 use hanji_holder::carrier::{Carrier, Cut, Happened, Place, Relay};
+use hanji_system::{Interests, Waiting};
 use hanji_trust::{Connection, ConnectionKind, DeviceId, GroupId};
-use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustls::{ClientConfig, ServerConnection, StreamOwned};
 use tungstenite::protocol::CloseFrame;
 use tungstenite::protocol::frame::coding::CloseCode;
@@ -22,10 +22,7 @@ pub const HOLDER: Place = Place::Group(Connection {
 });
 pub const START: u64 = 1_000_000;
 
-const LONGEST_TEST_WAIT: Timespec = Timespec {
-    tv_sec: 20,
-    tv_nsec: 0,
-};
+const LONGEST_TEST_WAIT: Duration = Duration::from_secs(20);
 
 pub type Guest = StreamOwned<ServerConnection, TcpStream>;
 pub type Host = WebSocket<Guest>;
@@ -104,16 +101,21 @@ pub fn answer_in_http(mut guest: Guest, answer: &str) {
 }
 
 impl Driven {
-    fn wait_for_the_descriptor(&self) {
-        let descriptor = self.carrier.descriptor().expect("a descriptor to wait on");
-        let mut flags = PollFlags::IN;
-        flags.set(PollFlags::OUT, self.carrier.waits_for_room());
-        let ready = poll(
-            &mut [PollFd::new(&descriptor, flags)],
-            Some(&LONGEST_TEST_WAIT),
-        )
-        .unwrap();
-        assert!(ready > 0, "nothing came");
+    fn wait_for_the_source(&self) {
+        let source = self.carrier.source().expect("a source to wait on");
+        let mut interests = Interests::default();
+        interests.wait_to_read(&source);
+        if self.carrier.waits_for_room() {
+            interests.wait_to_write(&source);
+        }
+        let ready = Waiting::new()
+            .unwrap()
+            .until_one_is_ready(&interests, Some(LONGEST_TEST_WAIT))
+            .unwrap();
+        assert!(
+            ready.reads(&source) || ready.writes(&source),
+            "nothing came"
+        );
     }
 
     pub fn next(&mut self) -> Vec<Happened> {
@@ -123,7 +125,7 @@ impl Driven {
                 return happened;
             }
             if self.carrier.wakes_at().unwrap() > self.now {
-                self.wait_for_the_descriptor();
+                self.wait_for_the_source();
             }
         }
     }

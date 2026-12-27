@@ -3,10 +3,9 @@ use std::time::{Duration, Instant};
 
 use hanji_holder::serving::socket_for_acts_in;
 use hanji_protocol::trust::{FromApp, ToApp};
-use nix::errno::Errno;
+use hanji_system::Interests;
 
 use crate::holder::wire::Wire;
-use crate::pipe::waiting::Interest;
 
 const REST_BETWEEN_TWO_TRIES: Duration = Duration::from_secs(1);
 
@@ -56,10 +55,8 @@ impl TrustLine {
         }
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        self.wire
-            .as_ref()
-            .map_or_else(|| Ok(Vec::new()), Wire::interests)
+    pub fn interests(&self) -> Interests {
+        self.wire.as_ref().map_or_default(Wire::interests)
     }
 
     #[must_use]

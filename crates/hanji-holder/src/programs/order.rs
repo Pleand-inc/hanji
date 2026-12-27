@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
+use hanji_system::OpenFiles;
 use serde::{Deserialize, Serialize};
 
 use super::failure::Reason;
-use super::open_files::OpenFiles;
 use super::wanted::{Command, Wanted};
 
 pub const ORDER: &str = "HANJI_START";

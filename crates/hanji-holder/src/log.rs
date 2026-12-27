@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::SyncSender;
 use std::time::SystemTime;
 
+use hanji_system::places::logs_of_hanji_in;
 use serde::Serialize;
 
 use crate::records::utc::text_of;
@@ -178,7 +179,7 @@ fn event_of(panic: &PanicHookInfo<'_>) -> Event {
 
 #[must_use]
 pub fn log_in(home: &Path) -> PathBuf {
-    home.join("Library/Logs/hanji/holder.log")
+    logs_of_hanji_in(home).join("holder.log")
 }
 
 #[derive(Serialize)]

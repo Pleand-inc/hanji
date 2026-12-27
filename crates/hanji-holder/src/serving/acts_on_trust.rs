@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 use std::io;
-use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use hanji_protocol::frame::message_at_the_start;
 use hanji_protocol::trust::{ActNumber, DeviceIdentity, FromApp, OwnKeys as ToldOfTheKeys, ToApp};
+use hanji_system::{Aside, Endpoint, Interests, Ready};
 use hanji_trust::bytes::Unreadable;
 use hanji_trust::{DeviceId, Trust, statements_in};
 
@@ -16,8 +16,6 @@ use super::holder::Holder;
 use super::reach::{Clocks, Reach};
 use super::setting_up::{Looked, Made};
 use super::trust_in_force::Source;
-use super::waiting::{Interests, Ready};
-use crate::carrier::Aside;
 use crate::log::{Event, Log};
 use crate::records::ChangeNumber;
 use crate::trusting::{Access, OnDisk, OwnKeys, Removals, access_log_beside, keys_in};
@@ -146,7 +144,7 @@ impl Acts {
 }
 
 impl<E: Engine> Holder<E> {
-    pub(super) fn app_connected(&mut self, stream: UnixStream) {
+    pub(super) fn app_connected(&mut self, endpoint: Endpoint) {
         if self.acts.apps.len() >= self.limits.connections_for_acts {
             self.log.write(Event::LimitReached {
                 limit: "connections-for-acts",
@@ -156,7 +154,7 @@ impl<E: Engine> Holder<E> {
         self.acts.apps_made += 1;
         self.acts
             .apps
-            .insert(AppNumber(self.acts.apps_made), App::over(stream));
+            .insert(AppNumber(self.acts.apps_made), App::over(endpoint));
     }
 
     pub(super) fn hear_the_acts(&mut self, ready: &Ready) {

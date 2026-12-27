@@ -1,6 +1,7 @@
 use std::io;
 
 use hanji_protocol::trust::{AnswerToSettingUp, OwnKeys as ToldOfTheKeys, SetUp, ToApp};
+use hanji_system::{Aside, Standing};
 use hanji_trust::{GroupKind, Trust};
 
 use super::acts_on_trust::WaitsFor;
@@ -8,7 +9,6 @@ use super::apps::{AppNumber, Topic};
 use super::engine::Engine;
 use super::holder::Holder;
 use super::reach::{NoReach, Reach};
-use crate::carrier::{Aside, Standing};
 use crate::log::Event;
 use crate::trusting::{AccessEvent, KeysStand, NotMade, NotRead, OnDisk, OwnKeys, Removals};
 
@@ -35,7 +35,7 @@ impl<E: Engine> Holder<E> {
                     Ok(looked) => self.acts.waits = Some(WaitsFor::TheKeys(looked)),
                     Err(cause) => self.log.write(Event::RequestFailed {
                         result: "keys-not-looked-at",
-                        error: Some((&cause).into()),
+                        error: cause.of_the_system().map(Into::into),
                     }),
                 }
             }

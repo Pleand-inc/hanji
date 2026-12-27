@@ -635,6 +635,7 @@ dependencies = [
  "hanji-holder",
  "hanji-lisp",
  "hanji-protocol",
+ "hanji-system",
  "hanji-trust",
  "nix",
  "notify",
@@ -722,6 +723,7 @@ dependencies = [
  "hanji-channel",
  "hanji-engine",
  "hanji-protocol",
+ "hanji-system",
  "hanji-trust",
  "nix",
  "p256",
@@ -755,6 +757,16 @@ dependencies = [
  "cap",
  "postcard",
  "serde",
+]
+
+[[package]]
+name = "hanji-system"
+version = "0.3.0"
+dependencies = [
+ "nix",
+ "rustix",
+ "serde",
+ "signal-hook",
 ]
 
 [[package]]

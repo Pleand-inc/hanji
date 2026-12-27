@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 
 use hanji_protocol::closing::Reason;
 use hanji_protocol::numbers::TerminalNumber;
+use hanji_system::{Interests, Ready};
 
 use self::form::{StateToWrite, TerminalInTheState};
 use self::places::{Places, SeenProgram};
@@ -27,7 +28,6 @@ use super::connection::{Connection, Hearing};
 use super::engine::Engine;
 use super::holder::Holder;
 use super::kept_engine::NotRead;
-use super::waiting::{Interests, Ready};
 use crate::log::{Event, HandoverStep};
 use crate::programs;
 use crate::tabs::ConnectionNumber;
@@ -341,7 +341,7 @@ impl<E: Engine> Holder<E> {
     fn has_settled(&self) -> bool {
         self.saves.holds_no_answer()
             && !self.keeping.waits_for_the_disk()
-            && self.processes.descriptor().is_none()
+            && self.processes.source().is_none()
             && !self.an_act_waits()
             && !self
                 .connections

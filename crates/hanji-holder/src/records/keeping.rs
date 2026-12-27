@@ -1,8 +1,8 @@
 use std::io;
-use std::os::fd::{AsFd, BorrowedFd};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+use hanji_system::{Awaited, Source};
 use serde::{Deserialize, Serialize};
 
 use crate::log::Log;
@@ -204,8 +204,8 @@ impl Keeping {
     }
 }
 
-impl AsFd for Keeping {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.writer.as_fd()
+impl Awaited for Keeping {
+    fn source(&self) -> Source {
+        self.writer.source()
     }
 }

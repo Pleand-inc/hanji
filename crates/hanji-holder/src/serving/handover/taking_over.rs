@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use hanji_protocol::first::HolderNumber;
 use hanji_protocol::numbers::TerminalNumber;
+use hanji_system::{Listener, StandardInput, Waiting};
 use rustix::stdio::dup2_stdin;
 
 use super::HandingOn;
@@ -35,7 +36,6 @@ use crate::serving::processes::Processes;
 use crate::serving::saving::Saves;
 use crate::serving::settings::Settings;
 use crate::serving::terminals::Terminals;
-use crate::serving::waiting::Waiting;
 use crate::tabs::Tabs;
 
 const LONGEST_READING_OF_THE_SCREENS: Duration = Duration::from_secs(10);
@@ -187,7 +187,8 @@ impl<E: Engine> Holder<E> {
             Terminals::whose_engines_are_numbered_after(shared.number_of_the_last_engine);
         terminals.in_place = engines.in_place;
         terminals.colors = shared.colors.into();
-        let door = |listener, path| Door::handed_on(listener, path, settings.user);
+        let door =
+            |listener, path| Door::of(Listener::handed_on(listener, path, settings.user.clone()));
         let mut holder = Self {
             now,
             clock: settings.clock,
@@ -206,7 +207,7 @@ impl<E: Engine> Holder<E> {
             ),
             waiting: Waiting::new().map_err(Failure::NoWait)?,
             signals: signals().map_err(Failure::NoSignals)?,
-            input_of_its_life: inherited.input_of_its_life.map(File::from),
+            input_of_its_life: inherited.input_of_its_life.map(StandardInput::from),
             programs,
             rooms: Rooms::default(),
             processes: Processes::handed_on(shared.processes, settings.ps),

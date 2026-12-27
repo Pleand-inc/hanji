@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
-use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
 use hanji_protocol::numbers::TerminalNumber;
+use hanji_system::Endpoint;
 
 use super::limits::MOST_WAITING_REFUSALS;
 use super::line::Line;
@@ -62,9 +62,9 @@ impl Stand {
 }
 
 impl Connection {
-    pub fn over(stream: UnixStream, origin: Origin, now: Instant) -> Self {
+    pub fn over(endpoint: Endpoint, origin: Origin, now: Instant) -> Self {
         Self {
-            line: Line::over(stream),
+            line: Line::over(endpoint),
             origin,
             stand: Stand::BeforeItsFirstMessage {
                 until: now + LONGEST_WAIT_FOR_A_MESSAGE,

@@ -1,8 +1,7 @@
-use std::io;
-use std::os::fd::{AsFd, BorrowedFd};
-use std::os::unix::net::UnixStream;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::thread;
+
+use crate::{Awaited, Failure, Source, Wakes};
 
 #[derive(Debug)]
 pub enum Standing<Outcome> {
@@ -14,13 +13,16 @@ pub enum Standing<Outcome> {
 #[derive(Debug)]
 pub struct Aside<Outcome> {
     outcomes: Receiver<Outcome>,
-    is_read_at_the_end: UnixStream,
+    is_read_at_the_end: Wakes,
 }
 
 impl<Outcome: Send + 'static> Aside<Outcome> {
-    pub fn begin(name: &str, work: impl FnOnce() -> Outcome + Send + 'static) -> io::Result<Self> {
+    pub fn begin(
+        name: &str,
+        work: impl FnOnce() -> Outcome + Send + 'static,
+    ) -> Result<Self, Failure> {
         let (outcome, outcomes) = channel();
-        let (is_read_at_the_end, open_until_the_end) = UnixStream::pair()?;
+        let (is_read_at_the_end, open_until_the_end) = Wakes::pair()?;
         thread::Builder::new()
             .name(name.to_owned())
             .spawn(move || {
@@ -43,8 +45,8 @@ impl<Outcome: Send + 'static> Aside<Outcome> {
     }
 }
 
-impl<Outcome> AsFd for Aside<Outcome> {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.is_read_at_the_end.as_fd()
+impl<Outcome> Awaited for Aside<Outcome> {
+    fn source(&self) -> Source {
+        self.is_read_at_the_end.source()
     }
 }

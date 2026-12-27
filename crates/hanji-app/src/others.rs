@@ -35,8 +35,8 @@ use hanji_protocol::trust::{
     AnswerToSettingUp, ChangeOfTheComputer, FromApp, LogOfAccess, OpenRemoval, OwnKeys, ToApp,
     TrustOnDisk,
 };
+use hanji_system::Interests;
 use hanji_trust::{DeviceId, GroupId, GroupKind, NewerVersion, Record, Statement};
-use nix::errno::Errno;
 
 use crate::notices::LastingState;
 use crate::others::acting::{Acting, Done, NotDone};
@@ -52,7 +52,6 @@ use crate::others::texts::{as_the_topic, spoken_name};
 use crate::others::time_of_day::time_of_day;
 use crate::others::trust_line::{Heard, TrustLine};
 use crate::others::way::Way;
-use crate::pipe::waiting::Interest;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum News {
@@ -477,25 +476,25 @@ impl Others {
         ))
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        let mut interests = self.line.interests()?;
-        interests.extend(self.acting.interests()?);
+    pub fn interests(&self) -> Interests {
+        let mut interests = self.line.interests();
+        interests.extend(self.acting.interests());
         for way in self.ways.values() {
-            interests.extend(way.interests()?);
+            interests.extend(way.interests());
         }
         for call in self.held.values().flat_map(Held::calls) {
-            interests.extend(call.interests()?);
+            interests.extend(call.interests());
         }
         if let Some(adding) = &self.adding {
-            interests.extend(adding.interests()?);
+            interests.extend(adding.interests());
         }
         if let Some(entering) = &self.entering {
-            interests.extend(entering.interests()?);
+            interests.extend(entering.interests());
         }
         if let Some(network) = &self.network {
-            interests.push(network.interest()?);
+            interests.wait_to_read(network);
         }
-        Ok(interests)
+        interests
     }
 
     #[must_use]

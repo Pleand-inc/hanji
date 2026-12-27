@@ -152,8 +152,8 @@ impl<E: Engine> Holder<E> {
     fn descriptors_laid_ready(&self, state: &StateToWrite) -> io::Result<UnixStream> {
         let mut descriptors = vec![
             state.file().as_fd(),
-            self.door_for_viewers.as_fd(),
-            self.door_for_acts.as_fd(),
+            self.door_for_viewers.listener.as_fd(),
+            self.door_for_acts.listener.as_fd(),
             self.lock.as_fd(),
         ];
         descriptors.extend(self.input_of_its_life.as_ref().map(AsFd::as_fd));

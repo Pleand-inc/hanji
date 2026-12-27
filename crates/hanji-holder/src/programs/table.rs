@@ -1,25 +1,21 @@
 use std::collections::BTreeMap;
-use std::io;
 use std::mem;
-use std::os::fd::BorrowedFd;
 use std::path::PathBuf;
 use std::process;
 use std::time::{Duration, Instant};
 
-use rustix::process::{Pid, Signal};
+use hanji_system::{Awaited, Change, End, Group, OpenFiles, Program, PseudoTerminal, Source};
 
 use super::environment::Variables;
 use super::failure::{Failure, Reason};
 use super::helper::Step;
-use super::open_files::OpenFiles;
 use super::order::{ORDER, Outcome, Report, ShellOrder, WayBack};
-use super::pair::Pair;
-use super::run::{Change, End, Run, Stage};
+use super::run::{Run, Stage};
 use super::secret;
-use super::signals::{is_there, reaches_the_group};
 use super::waiting_input::WaitingInput;
 use super::wanted::{Room, StartRequest, TerminalNumber, Wanted};
 
+pub const MOST_OPEN_FILES: u64 = 1_024;
 const LONGEST_START: Duration = Duration::from_secs(10);
 const FOR_THE_LAST_OUTPUT: Duration = Duration::from_millis(200);
 
@@ -89,7 +85,7 @@ pub struct EndedProcess {
 
 #[derive(Debug)]
 struct GroupLeftBehind {
-    group: Pid,
+    group: Group,
     until: Instant,
 }
 
@@ -102,9 +98,13 @@ pub struct Programs {
     pub(super) runs_begun: u64,
 }
 
+fn drawn_secret() -> Result<String, Failure> {
+    secret::draw().map_err(|cause| Failure::NoSecret(cause.into()))
+}
+
 fn secret_of(wanted: &Wanted) -> Result<Option<String>, Failure> {
     match wanted {
-        Wanted::Agent(_) => secret::draw().map(Some).map_err(Failure::NoSecret),
+        Wanted::Agent(_) => drawn_secret().map(Some),
         Wanted::DrawerShell => Ok(None),
     }
 }
@@ -137,24 +137,24 @@ impl Programs {
         self.runs.keys().copied().collect()
     }
 
-    fn start_the_helper(&self, order: &ShellOrder, pair: &Pair) -> Result<Pid, Failure> {
+    fn start_the_helper(
+        &self,
+        order: &ShellOrder,
+        pair: &PseudoTerminal,
+    ) -> Result<Program, Failure> {
         let text = serde_json::to_string(order).map_err(Failure::NoOrder)?;
-        process::Command::new(&self.settings.helper)
+        let mut helper = process::Command::new(&self.settings.helper);
+        helper
             .arg(Step::Shell.word())
             .env_clear()
             .envs(&self.settings.environment)
-            .env(ORDER, text)
-            .stdin(pair.replica_for_a_program().map_err(Failure::NoPair)?)
-            .stdout(pair.replica_for_a_program().map_err(Failure::NoPair)?)
-            .stderr(pair.replica_for_a_program().map_err(Failure::NoPair)?)
-            .spawn()
-            .map(|child| Pid::from_child(&child))
-            .map_err(Failure::NoHelper)
+            .env(ORDER, text);
+        pair.start(helper).map_err(Failure::NoHelper)
     }
 
     fn begin(&mut self, request: StartRequest, now: Instant) -> Result<Begun, Failure> {
-        let pair = Pair::open(request.room).map_err(Failure::NoPair)?;
-        let secret = secret::draw().map_err(Failure::NoSecret)?;
+        let pair = PseudoTerminal::open(request.room.into()).map_err(Failure::NoPair)?;
+        let secret = drawn_secret()?;
         let agent_secret = secret_of(&request.wanted)?;
         let is_a_command = agent_secret.is_some();
         let order = ShellOrder {
@@ -168,7 +168,7 @@ impl Programs {
             wanted: request.wanted,
             agent_secret: agent_secret.clone(),
         };
-        let process = self.start_the_helper(&order, &pair)?;
+        let program = self.start_the_helper(&order, &pair)?;
         let run = RunNumber(self.runs_begun);
         self.runs_begun += 1;
         self.runs.insert(
@@ -179,7 +179,7 @@ impl Programs {
                     secret,
                     until: now + LONGEST_START,
                 },
-                process,
+                program,
                 pair,
                 input: WaitingInput::default(),
                 is_a_command,
@@ -227,7 +227,7 @@ impl Programs {
         run.stage = Stage::Running;
         run.terminal.map(|terminal| Happened::Runs {
             terminal,
-            process: run.process.as_raw_pid(),
+            process: run.program.number(),
         })
     }
 
@@ -252,8 +252,8 @@ impl Programs {
     }
 
     #[must_use]
-    pub fn primary(&self, run: RunNumber) -> Option<BorrowedFd<'_>> {
-        self.runs.get(&run).map(|run| run.pair.primary())
+    pub fn source_of(&self, run: RunNumber) -> Option<Source> {
+        self.runs.get(&run).map(|run| run.pair.source())
     }
 
     fn give_back_when_ended(&mut self, number: RunNumber, now: Instant) -> Option<Happened> {
@@ -299,7 +299,7 @@ impl Programs {
 
     fn end_a_start(&mut self, number: RunNumber) -> Option<Happened> {
         let run = self.runs.remove(&number)?;
-        reaches_the_group(run.process, Signal::KILL);
+        run.program.group().kill();
         run.terminal.map(|terminal| Happened::NotStarted {
             terminal,
             reason: Reason::ShellNotStarted,
@@ -314,7 +314,7 @@ impl Programs {
             until: Some(until),
             foreground: Some(group),
         } = run.stage
-            && is_there(group)
+            && group.is_there()
         {
             self.left_behind.push(GroupLeftBehind { group, until });
         }
@@ -337,11 +337,11 @@ impl Programs {
     }
 
     fn child_changed(&mut self, number: RunNumber, now: Instant) -> Option<Happened> {
-        while let Some(change) = self.runs.get(&number)?.change() {
+        while let Some(change) = self.runs.get(&number)?.program.change() {
             match change {
-                Change::Stopped(signal) => self.runs.get(&number)?.goes_on_after(signal),
+                Change::Stopped(stop) => self.runs.get(&number)?.goes_on_after(stop),
                 Change::Ended(end) => {
-                    let process = self.runs.get(&number)?.process.as_raw_pid();
+                    let process = self.runs.get(&number)?.program.number();
                     self.ended.push(EndedProcess { process, end });
                     let until = now + FOR_THE_LAST_OUTPUT;
                     return self
@@ -391,7 +391,7 @@ impl Programs {
 
     pub fn time_passed(&mut self, now: Instant) -> Vec<Happened> {
         for left in self.left_behind.extract_if(.., |left| now >= left.until) {
-            reaches_the_group(left.group, Signal::KILL);
+            left.group.kill();
         }
         self.numbers()
             .into_iter()
@@ -425,9 +425,13 @@ impl Programs {
         self.run_of(terminal).map_or(0, |run| run.input.length())
     }
 
-    pub fn resize(&self, terminal: TerminalNumber, room: Room) -> io::Result<()> {
+    pub fn resize(
+        &self,
+        terminal: TerminalNumber,
+        room: Room,
+    ) -> Result<(), hanji_system::Failure> {
         self.run_of(terminal)
-            .map_or(Ok(()), |run| run.pair.resize(room))
+            .map_or(Ok(()), |run| run.pair.resize(room.into()))
     }
 
     #[must_use]
@@ -438,7 +442,7 @@ impl Programs {
 
     #[must_use]
     pub fn process_of(&self, terminal: TerminalNumber) -> Option<i32> {
-        self.run_of(terminal).map(|run| run.process.as_raw_pid())
+        self.run_of(terminal).map(|run| run.program.number())
     }
 
     pub fn close(&mut self, terminal: TerminalNumber, now: Instant) -> bool {

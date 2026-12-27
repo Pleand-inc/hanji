@@ -1,15 +1,14 @@
 use std::io;
 use std::net::{TcpStream, ToSocketAddrs};
-use std::os::fd::{AsFd, BorrowedFd};
 use std::time::{Duration, Instant};
 
 use hanji_channel::MOST_BYTES_OF_AN_ENVELOPE;
+use hanji_system::{Aside, Awaited, Source, Standing};
 use rustls::{ClientConfig, ClientConnection};
 use tungstenite::client::client_with_config;
 use tungstenite::protocol::WebSocketConfig;
 use tungstenite::{HandshakeError, WebSocket};
 
-use super::aside::{Aside, Standing};
 use super::cut::Cut;
 use super::line::Line;
 use super::place::{Place, Relay};
@@ -111,8 +110,8 @@ impl Attempt {
     }
 }
 
-impl AsFd for Attempt {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.outcome.as_fd()
+impl Awaited for Attempt {
+    fn source(&self) -> Source {
+        self.outcome.source()
     }
 }

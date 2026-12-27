@@ -22,6 +22,7 @@ use hanji_holder::serving::{
     try_the_state,
 };
 use hanji_protocol::versions::SPOKEN;
+use hanji_system::User;
 use rustls::crypto::aws_lc_rs::default_provider;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, InvalidDnsNameError, pem};
@@ -176,7 +177,7 @@ fn reach_of(plan: &Plan) -> Result<Reach, Failure> {
 
 fn settings_of(plan: Plan) -> Result<Settings, Failure> {
     Ok(Settings {
-        user: plan.user,
+        user: User::numbered(plan.user),
         home: person().home,
         folder: plan.folder,
         log: plan.log,

@@ -1,11 +1,11 @@
-use std::io::{self, ErrorKind, Read, Write};
-use std::os::fd::{AsFd, BorrowedFd};
-use std::os::unix::net::UnixStream;
+use std::io;
 use std::path::Path;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, TrySendError};
 use std::sync::mpsc::{channel, sync_channel};
 use std::thread;
 use std::time::{Duration, Instant};
+
+use hanji_system::{Awaited, Source, Waker, Wakes};
 
 use crate::log::{Entry, Event, Log, LogFile, SystemError};
 use crate::records::content::{Kept, Outcome, Save};
@@ -28,18 +28,16 @@ pub(crate) enum Job {
 pub(crate) struct Writer {
     jobs: SyncSender<Job>,
     outcomes: Receiver<Outcome>,
-    wakes: UnixStream,
-    _keeps_the_wakes_open: UnixStream,
+    wakes: Wakes,
+    _keeps_the_wakes_open: Waker,
 }
 
 impl Writer {
     pub(crate) fn start<D: Disk + Send + 'static>(shelf: Shelf<D>, log: &Path) -> io::Result<Self> {
         let (jobs, jobs_of_the_thread) = sync_channel(MOST_JOBS_THAT_WAIT);
         let (outcomes_of_the_thread, outcomes) = channel();
-        let (wakes, waking) = UnixStream::pair()?;
-        wakes.set_nonblocking(true)?;
-        waking.set_nonblocking(true)?;
-        let keeps_the_wakes_open = waking.try_clone()?;
+        let (wakes, waking) = Wakes::pair()?;
+        let keeps_the_wakes_open = waking.another()?;
         let worker = Worker {
             shelf,
             log: LogFile::at(log),
@@ -70,7 +68,7 @@ impl Writer {
     }
 
     pub(crate) fn outcomes(&mut self) -> io::Result<Vec<Outcome>> {
-        self.drain_the_wakes()?;
+        self.wakes.drain()?;
         Ok(self.outcomes.try_iter().collect())
     }
 
@@ -103,24 +101,11 @@ impl Writer {
             }
         }
     }
-
-    fn drain_the_wakes(&mut self) -> io::Result<()> {
-        let mut bytes = [0; 64];
-        loop {
-            match self.wakes.read(&mut bytes) {
-                Ok(0) => return Ok(()),
-                Ok(_) => {}
-                Err(cause) if cause.kind() == ErrorKind::WouldBlock => return Ok(()),
-                Err(cause) if cause.kind() == ErrorKind::Interrupted => {}
-                Err(cause) => return Err(cause),
-            }
-        }
-    }
 }
 
-impl AsFd for Writer {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.wakes.as_fd()
+impl Awaited for Writer {
+    fn source(&self) -> Source {
+        self.wakes.source()
     }
 }
 
@@ -135,7 +120,7 @@ struct Worker<D> {
     shelf: Shelf<D>,
     log: LogFile,
     outcomes: Sender<Outcome>,
-    waking: UnixStream,
+    waking: Waker,
     failing: Vec<Kept>,
 }
 
@@ -184,10 +169,6 @@ impl<D: Disk> Worker<D> {
     }
 
     fn tell(&mut self, outcome: Outcome) -> bool {
-        self.outcomes.send(outcome).is_ok()
-            && match self.waking.write_all(&[0]) {
-                Ok(()) => true,
-                Err(cause) => cause.kind() == ErrorKind::WouldBlock,
-            }
+        self.outcomes.send(outcome).is_ok() && self.waking.wake().is_ok()
     }
 }

@@ -4,7 +4,6 @@ use std::collections::BTreeMap;
 use std::env;
 use std::fs::{self, Permissions};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::os::fd::AsFd;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
@@ -15,7 +14,7 @@ use hanji_holder::programs::{
     Answer, Command, End, Happened, OpenFiles, Person, Programs, Reason, Report, Room, RunNumber,
     Settings, StartRequest, TerminalNumber, Variables, Wait, Wanted,
 };
-use rustix::event::{PollFd, PollFlags, Timespec, poll};
+use hanji_system::{Interests, Waiting};
 use rustix::process::{Pid, Signal, kill_process, test_kill_process};
 use signal_hook::SigId;
 use signal_hook::consts::SIGCHLD;
@@ -33,10 +32,7 @@ pub const ROOM: Room = Room {
 };
 
 const PATIENCE: Duration = Duration::from_mins(1);
-const LONGEST_WAIT: Timespec = Timespec {
-    tv_sec: 0,
-    tv_nsec: 5_000_000,
-};
+const LONGEST_WAIT: Duration = Duration::from_millis(5);
 const MOST_KEPT_OUTPUT: usize = 4 * 1_024 * 1_024;
 const QUESTION_FOR_THE_CURSOR: &[u8] = b"\x1b[6n";
 const REPLY_WITH_THE_CURSOR: &[u8] = b"\x1b[1;1R";
@@ -76,6 +72,7 @@ pub struct Holder {
     listener: UnixListener,
     children: UnixStream,
     registration: SigId,
+    waiting: Waiting,
     ahead: Duration,
     terminals: u64,
 }
@@ -198,6 +195,7 @@ impl Holder {
             listener,
             children,
             registration: pipe::register(SIGCHLD, sender).unwrap(),
+            waiting: Waiting::new().unwrap(),
             ahead: Duration::ZERO,
             terminals: 0,
         }
@@ -303,17 +301,23 @@ impl Holder {
             .filter(|wait| wait.for_output)
             .map(|wait| wait.run)
             .collect();
-        let mut descriptors: Vec<_> = watched
-            .iter()
-            .filter_map(|run| self.programs.primary(*run))
-            .chain([self.listener.as_fd(), self.children.as_fd()])
-            .map(|descriptor| PollFd::from_borrowed_fd(descriptor, PollFlags::IN))
-            .collect();
-        poll(&mut descriptors, Some(&LONGEST_WAIT)).unwrap_or_default();
-        watched
+        let sources: Vec<_> = watched
             .into_iter()
-            .zip(&descriptors)
-            .filter(|(_, descriptor)| !descriptor.revents().is_empty())
+            .filter_map(|run| self.programs.source_of(run).map(|source| (run, source)))
+            .collect();
+        let mut interests = Interests::default();
+        interests.wait_to_read(&self.listener);
+        interests.wait_to_read(&self.children);
+        for (_, source) in &sources {
+            interests.wait_to_read(source);
+        }
+        let ready = self
+            .waiting
+            .until_one_is_ready(&interests, Some(LONGEST_WAIT))
+            .unwrap();
+        sources
+            .into_iter()
+            .filter(|(_, source)| ready.reads(source))
             .map(|(run, _)| run)
             .collect()
     }

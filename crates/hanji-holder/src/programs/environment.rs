@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
-use super::person::Person;
+use hanji_system::Person;
 
 pub type Variables = BTreeMap<OsString, OsString>;
 

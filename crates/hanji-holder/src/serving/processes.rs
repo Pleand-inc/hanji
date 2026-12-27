@@ -1,18 +1,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
-use std::os::fd::{AsFd, BorrowedFd};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use hanji_protocol::numbers::TabNumber;
-use rustix::process::{
-    Pid, Signal, kill_process, kill_process_group, test_kill_process, test_kill_process_group,
-};
+use hanji_system::{Aside, Awaited, Program, Source, Standing};
 use serde::{Deserialize, Serialize};
 
-use crate::carrier::{Aside, Standing};
 use crate::records;
 
 const LONGEST_ASKING: Duration = Duration::from_secs(1);
@@ -84,15 +80,17 @@ fn start_in(line: &str) -> Option<(i32, String)> {
     Some((process.parse().ok()?, started.trim().to_owned()))
 }
 
-fn process_of(program: &records::Program) -> Option<Pid> {
-    i32::try_from(program.process).ok().and_then(Pid::from_raw)
+fn process_of(program: &records::Program) -> Option<Program> {
+    i32::try_from(program.process)
+        .ok()
+        .and_then(Program::numbered)
 }
 
 fn those_that_still_run(mut programs: Vec<records::Program>, ps: &Path) -> Vec<records::Program> {
     let processes = programs
         .iter()
         .filter_map(process_of)
-        .map(Pid::as_raw_pid)
+        .map(|process| process.number())
         .collect::<BTreeSet<_>>();
     if processes.is_empty() {
         return Vec::new();
@@ -101,22 +99,20 @@ fn those_that_still_run(mut programs: Vec<records::Program>, ps: &Path) -> Vec<r
         .into_iter()
         .collect::<BTreeMap<_, _>>();
     programs.retain(|program| {
-        process_of(program).and_then(|process| starts.get(&process.as_raw_pid()))
+        process_of(program).and_then(|process| starts.get(&process.number()))
             == Some(&program.started)
     });
     programs
 }
 
 fn is_there(program: &records::Program) -> bool {
-    process_of(program).is_some_and(|process| test_kill_process(process).is_ok())
+    process_of(program).is_some_and(|process| process.is_there())
 }
 
 fn is_there_after_a_kill_with_its_group(program: &records::Program) -> bool {
     process_of(program).is_some_and(|process| {
-        kill_process_group(process, Signal::KILL)
-            .or_else(|_| kill_process(process, Signal::KILL))
-            .is_ok()
-            && (is_there(program) || test_kill_process_group(process).is_ok())
+        process.kill();
+        process.is_there() || process.group().is_there()
     })
 }
 
@@ -284,8 +280,8 @@ impl Processes {
             });
     }
 
-    pub fn descriptor(&self) -> Option<BorrowedFd<'_>> {
-        self.asking.as_ref().map(|asking| asking.aside.as_fd())
+    pub fn source(&self) -> Option<Source> {
+        self.asking.as_ref().map(|asking| asking.aside.source())
     }
 
     pub fn wakes_at(&self) -> Option<Instant> {
@@ -304,8 +300,9 @@ mod tests {
     use std::sync::mpsc::channel;
     use std::time::{Duration, Instant};
 
+    use hanji_system::Aside;
+
     use super::{Asking, LONGEST_ASKING, Processes, start_in};
-    use crate::carrier::Aside;
 
     #[test]
     fn a_program_whose_start_is_not_told_within_a_second_is_not_in_the_records() {

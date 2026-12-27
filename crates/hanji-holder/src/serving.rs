@@ -45,7 +45,6 @@ mod terminals;
 mod texts_from_outside;
 mod translating;
 mod trust_in_force;
-mod waiting;
 
 pub use doors::{socket_for_acts_in, socket_for_viewers_in};
 pub use engine::Engine;
