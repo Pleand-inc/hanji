@@ -9,7 +9,8 @@ hanji has no page on the web. A developer who heard the name finds the repositor
 
 ## What Changes
 
-- **One page, the landing of hanji**, in Korean. It says what hanji is, shows its window, says what it does and how to get it. It has no sign-in, no form and no field.
+- **One page, the landing of hanji**. It says what hanji is, shows its window, says what it does and how to get it. It has no sign-in, no form and no field.
+- **The page speaks English**, because the repository is public with a `README.md` in English, and a developer who does not read Korean reads the page. The window on it stays as the app draws it, so the words inside the drawing are Korean, and the caption under the window says what the drawing shows. A page in Korean, as the app speaks, was rejected: a developer who does not read Korean would read neither the page nor the drawing.
 - **The window on the page is the drawing of the app.** The build of the page builds the module of `web/` from the sources of the checkout, runs it, and writes the example `창/좁은 창`, light and dark, into the page. The page loads no module.
 - **The look of hanji.** The colours of the page are those of `tokens.scm` and of the terminals, and the page is light or dark as the device is. The outline of the focus is in the colour of the text, so that it stands out from its ground.
 - **It asks no other host for anything**: no font, no script, no picture and no tracker. It is read whole with scripts off. The one script copies the commands.
@@ -30,7 +31,7 @@ The page is made to be served at `https://hanji.salesmaker.co.kr/`, and names th
 
 - The record of `hanji.salesmaker.co.kr`, the project of a host and a deployment. They are settings of services outside the repository. The unit ends with a folder that any host of static files serves.
 - A release of hanji and a file to download.
-- A page in English, and any second page.
+- A page in Korean, and any second page.
 - An example of the window that also shows the drawer of the shell.
 - The reach from another computer. A build by the commands of the page sets no relay, and reaches no other device.
 - A description and a picture for a link to the page that is shared.

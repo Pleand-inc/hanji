@@ -65,27 +65,31 @@ Rejected: a page that loads the module and draws in the browser. A build of the 
 
 ### The window is the example `창/좁은 창`
 
-It shows the list of the tabs with the mark of each state, and an empty terminal. The sentence under the window says that the terminal is left empty.
+It shows the list of the tabs with the mark of each state, and an empty terminal. The caption under the window says that the names are examples and that the terminal is left empty.
 
 Reason: the repository ships the example.
 
 Rejected: a new example that also shows the drawer of the shell, which is not part of this unit.
 
-### The page speaks Korean
+### The page speaks English
 
-Reason: the product speaks Korean, as the requirement "The product speaks Korean" of the spec `tabs` says.
+The window on the page stays as the app draws it, so the words inside the drawing are Korean, and the caption under the window says what the drawing shows. The name of the picture, which a screen reader reads in place of the drawing, gives the tabs and their states in English.
 
-Each sentence says what a spec or the README says:
+Reason: hanji is a public repository whose README is in English, and a developer who does not read Korean reads the page.
+
+Rejected: the page in Korean, as the app speaks by the requirement "The product speaks Korean" of the spec `tabs`. The page and the drawing in it would speak one language, and a developer who does not read Korean would read neither. That requirement is about the app and stays as it is.
+
+Each sentence says what a spec or the README says, in the words of the README where it has them:
 
 | Words | Source |
 | --- | --- |
 | The title, the statement and the main action | The first sentence of `README.md`; `tabs`: "A row tells the status of its tab by a mark" |
-| The sentence under the window | `tabs`: the table of the marks; `lisp`: "A document shows what the app would draw" |
-| `에이전트마다 탭 하나` | `tabs`: "A tab has one agent terminal and at most one drawer", "The status of a tab is what its agent reported" |
-| `에이전트 아래의 셸` | `tabs`: "The default keys act on tabs", "The open drawer takes 40 percent of the rows" |
-| `한 줄씩 바꾸는 설정` | `lines`: "`set` gives an option its value", "`bind` makes a key run a command", "A look sets the look and nothing else" |
-| What is needed, the commands and `target/bundle` | The table of the section Context |
-| `macOS 14부터`, and the two processors | `window`: "The app runs on macOS 14 and later", "One bundle runs on a Mac of either processor" |
+| The caption under the window | `tabs`: the table of the marks; `lisp`: "A document shows what the app would draw"; the example in `configuration/examples.scm` |
+| `One tab for each agent` | The first sentence of `README.md`; `tabs`: "A tab has one agent terminal and at most one drawer", "The status of a tab is what its agent reported" |
+| `A shell under the agent` | `tabs`: "The default keys act on tabs", "The open drawer takes 40 percent of the rows" |
+| `Settings you change line by line` | The section "Shaping hanji with lines" of `README.md`; `lines`: "`set` gives an option its value", "`bind` makes a key run a command", "A look sets the look and nothing else" |
+| What is needed, the commands and `target/bundle` | The table of the section Context; the section "Building the app" of `README.md` |
+| `macOS 14 and later`, and the two processors | `window`: "The app runs on macOS 14 and later", "One bundle runs on a Mac of either processor" |
 
 ### The page says how to get hanji as it is today
 
@@ -251,9 +255,9 @@ This unit touches the levels code, architecture, screen, web, layout and content
 | Web | Is it usable without the upper layers? | The words and the window need no script | "Scripts off" |
 | Web | Links and buttons | What goes to an address is a link, and what copies is a `<button>`. One main action | "Where the links lead", "What can be pressed or filled in" |
 | Layout | What is the largest, and what comes next? | The statement, then the window. Every other text has the size of a heading of a section or of the body, and the commands are a little smaller than the body | A look at the page at 1440 and 390 pixels, in both appearances |
-| Layout | Which edges and spaces? | The left edges of the head, the statement, the sections and the foot stand on one line. The spaces are 8, 16, 24, 32, 48, 64 and 96 pixels. A line of text is at most 40 letters of Korean wide | The same look |
+| Layout | Which edges and spaces? | The left edges of the head, the statement, the sections and the foot stand on one line. The spaces are 8, 16, 24, 32, 48, 64 and 96 pixels. A line of text is at most 80 letters wide | The same look |
 | Layout | Where does it change with the width? | Where the content asks for it, at 600, 720 and 960 pixels of the page | "The widths" |
-| Content | Which words does the page say? | Sentences in 해요체, a link named by the place that it leads to, a button by its act, and its result in the word of the button | "The words of the built page", "The word after a copy" |
+| Content | Which words does the page say? | Plain English sentences without praise, headings in sentence case, a link named by the place that it leads to, a button by its act, and its result in the word of the button | "The words of the built page", "The word after a copy" |
 
 The contrast by calculation, light and dark, for the pairs that the page uses:
 

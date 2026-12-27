@@ -55,25 +55,25 @@ When the module of `web/` cannot be built, when the files of the repository do n
 
 ### Requirement: The page has these words
 
-The page has the words of this table in this order, and no others beside those of the drawing, the name of the window on the page and those that the button `복사` shows after a press. A space at which a line may not break counts as a space.
+The page has the words of this table in this order, and no others beside those of the drawing, the name of the window on the page and those that the button `Copy` shows after a press. A space at which a line may not break counts as a space.
 
 | Place | Words |
 | --- | --- |
-| Title of the document | `hanji: 코딩 에이전트를 위한 macOS 터미널` |
+| Title of the document | `hanji: a terminal for coding agents on macOS` |
 | Head | `hanji`, and the link `GitHub` |
-| Statement | `여러 코딩 에이전트를 돌리고, 누가 나를 기다리는지 보는 macOS 터미널` |
-| Main action | `받는 방법 보기` |
-| Under the window | `◆가 붙은 탭의 에이전트가 나를 기다려요. 터미널은 비워 둔 그림이에요.` |
-| Heading of a section | `하는 일` |
-| First block | `에이전트마다 탭 하나`, and `탭마다 코딩 에이전트가 하나씩 돌고, 왼쪽 목록이 에이전트가 알린 상태를 표시로 보여 줘요.` |
-| Second block | `에이전트 아래의 셸`, and `⌘J를 누르면 에이전트 아래에 서랍이 열려서, 탭을 떠나지 않고 셸 명령을 쓸 수 있어요.` |
-| Third block | `한 줄씩 바꾸는 설정`, and `hanjirc 파일에 한 줄씩 적어 글꼴, 색, 키를 바꾸고, 색과 크기만 모은 파일은 다른 사람에게 건넬 수 있어요.` |
-| Heading of a section | `받는 방법` |
-| Under it | `아직 릴리스가 없어서, 지금은 GitHub의 소스로 앱을 만들어요.`, then `만들려면 macOS, Git, Node 26, pnpm, rustup, Swift 6.2 이상의 컴파일러가 필요해요.`, and the link `GitHub에서 소스 보기` |
-| Head of the commands | `터미널에 입력할 명령`, and the button `복사` |
+| Statement | `A macOS terminal that runs several coding agents and shows which ones wait for you` |
+| Main action | `See how to get hanji` |
+| Under the window | `The agent in the tab marked ◆ is waiting for you. The names in this drawing are examples, and its terminal is left empty.` |
+| Heading of a section | `What hanji does` |
+| First block | `One tab for each agent`, and `Each tab runs one coding agent, and the list at the left marks each tab with the status that its agent reported.` |
+| Second block | `A shell under the agent`, and `Press ⌘J to open a drawer under the agent and run shell commands without leaving the tab.` |
+| Third block | `Settings you change line by line`, and `Change the font, the colours and the keys, one line each, in the file hanjirc. A file that holds only colours and sizes can be passed on to another person.` |
+| Heading of a section | `How to get hanji` |
+| Under it | `There is no release yet, so for now you build the app from the source on GitHub.`, then `The build needs macOS, Git, Node 26, pnpm, rustup and a compiler for Swift 6.2 or later.`, and the link `See the source on GitHub` |
+| Head of the commands | `Commands to enter in a terminal`, and the button `Copy` |
 | Commands, one a line | `git clone --recursive https://github.com/Pleand-inc/hanji.git`, `cd hanji`, `pnpm install`, `pnpm run bundle --make-certificate`, `pnpm run bundle` |
-| Under the commands | `앱에 서명할 인증서는 처음 한 번만 만들고, 이 Mac의 키체인에 둬요. Hanji.app이 target/bundle에 생겨요. macOS 14부터, Apple 프로세서와 Intel 프로세서의 Mac에서 모두 열려요.` |
-| Foot | `hanji`, `Apache-2.0 라이선스`, and the link `GitHub에서 소스 보기` |
+| Under the commands | `The certificate that signs the app is made only once and stays in the keychain of your Mac. The last command writes Hanji.app into target/bundle. The app runs on macOS 14 and later, on Macs with an Apple processor and on Macs with an Intel processor.` |
+| Foot | `hanji`, `Apache-2.0 licence`, and the link `See the source on GitHub` |
 
 #### Scenario: The words of the built page
 
@@ -88,30 +88,30 @@ The page has the words of this table in this order, and no others beside those o
 #### Scenario: The place of the window
 
 - **WHEN** the page is read from its start to its end, and is opened in windows 390 and 1440 pixels wide
-- **THEN** the window on the page comes after `받는 방법 보기` and right before the words that begin with `◆가 붙은 탭`, and each time these words stand below the lower edge of the window
+- **THEN** the window on the page comes after `See how to get hanji` and right before the words that begin with `The agent in the tab marked ◆`, and each time these words stand below the lower edge of the window
 
 #### Scenario: The lines of the commands
 
-- **WHEN** the block under `터미널에 입력할 명령` is read
+- **WHEN** the block under `Commands to enter in a terminal` is read
 - **THEN** it holds five lines, and each holds one command of the table, whole and in the order of the table
 
 ### Requirement: The headings of the page have three levels
 
-The statement is the one heading of the first level, `하는 일` and `받는 방법` are headings of the second, and the first words of each of the three blocks are a heading of the third.
+The statement is the one heading of the first level, `What hanji does` and `How to get hanji` are headings of the second, and the first words of each of the three blocks are a heading of the third.
 
 #### Scenario: The headings
 
 - **WHEN** the headings of the page are listed with their levels
-- **THEN** the statement alone is of the first level, `하는 일` and `받는 방법` are of the second, and the headings of the three blocks are of the third
+- **THEN** the statement alone is of the first level, `What hanji does` and `How to get hanji` are of the second, and the headings of the three blocks are of the third
 
-### Requirement: The page is in Korean on every device
+### Requirement: The page is in English on every device
 
-The document names Korean as its language, and the page has the same words whatever language the browser asks for.
+The document names English as its language, and the page has the same words whatever language the browser asks for.
 
-#### Scenario: A browser in English
+#### Scenario: A browser in Korean
 
-- **WHEN** the page is opened in a browser that is set to English
-- **THEN** its document names the language `ko`, and its words are those of the page in a browser that is set to Korean
+- **WHEN** the page is opened in a browser that is set to Korean
+- **THEN** its document names the language `en`, and its words are those of the page in a browser that is set to English
 
 ### Requirement: The page names what the build of the app needs
 
@@ -119,13 +119,13 @@ The page names what the build of `Hanji.app` needs: macOS, the version of Node a
 
 #### Scenario: The needs and `package.json`
 
-- **WHEN** the sentence of the page that begins with `만들려면` is compared with `devEngines` of `package.json`
+- **WHEN** the sentence of the page that begins with `The build needs` is compared with `devEngines` of `package.json`
 - **THEN** it names Node with the number of the version there, and pnpm, the package manager there
 
 #### Scenario: The needs and the programs that the build starts
 
 - **WHEN** the programs that the files of `bundle/` start for `pnpm run bundle --make-certificate` and for `pnpm run bundle` are listed, and the same sentence of the page is read
-- **THEN** the sentence names macOS, Git, rustup and `Swift 6.2 이상의 컴파일러`, and the list holds `git`, `rustup`, `swiftc` with `-strict-memory-safety`, and beside them only the `cargo` that rustup names, `/usr/bin/lipo`, which comes with `swiftc`, the programs that the build itself made, and `codesign`, `security`, `openssl`, `sips`, `iconutil` and `plutil` in `/usr/bin`, which macOS brings
+- **THEN** the sentence names macOS, Git, rustup and `a compiler for Swift 6.2 or later`, and the list holds `git`, `rustup`, `swiftc` with `-strict-memory-safety`, and beside them only the `cargo` that rustup names, `/usr/bin/lipo`, which comes with `swiftc`, the programs that the build itself made, and `codesign`, `security`, `openssl`, `sips`, `iconutil` and `plutil` in `/usr/bin`, which macOS brings
 
 ### Requirement: The README says how to build the app as the page does
 
@@ -152,30 +152,30 @@ A person who has what the page names and enters its commands one after another g
 
 ### Requirement: The page asks nothing of the person
 
-The page holds no sign-in, no form and no field, and `복사` is its one button.
+The page holds no sign-in, no form and no field, and `Copy` is its one button.
 
 #### Scenario: What can be pressed or filled in
 
 - **WHEN** the buttons, the forms and the elements that take a text or a choice are listed
-- **THEN** there is the button `복사`, and nothing else
+- **THEN** there is the button `Copy`, and nothing else
 
 ### Requirement: Every link but the main action leads to the source
 
-The page has three links beside `받는 방법 보기`, and each of them leads to `https://github.com/Pleand-inc/hanji`.
+The page has three links beside `See how to get hanji`, and each of them leads to `https://github.com/Pleand-inc/hanji`.
 
 #### Scenario: Where the links lead
 
 - **WHEN** the links of the page are listed with their addresses
-- **THEN** there are `받는 방법 보기`, and `GitHub` and two times `GitHub에서 소스 보기` with the address `https://github.com/Pleand-inc/hanji`, and no other link
+- **THEN** there are `See how to get hanji`, and `GitHub` and two times `See the source on GitHub` with the address `https://github.com/Pleand-inc/hanji`, and no other link
 
 ### Requirement: The main action leads to the way to get hanji
 
-A press of `받는 방법 보기` brings the heading `받는 방법` into view, with scripts and without.
+A press of `See how to get hanji` brings the heading `How to get hanji` into view, with scripts and without.
 
 #### Scenario: A press of the main action
 
-- **WHEN** the person presses `받는 방법 보기` in a window of 390 by 844 pixels, once with scripts and once without
-- **THEN** each time the heading `받는 방법` stands inside the window
+- **WHEN** the person presses `See how to get hanji` in a window of 390 by 844 pixels, once with scripts and once without
+- **THEN** each time the heading `How to get hanji` stands inside the window
 
 ### Requirement: The page names its address
 
@@ -220,12 +220,12 @@ The drawing fills the width of its place, keeps its proportion of 480 to 320, an
 
 ### Requirement: The window on the page is a picture with a name
 
-The window on the page is one picture with one accessible name, which names the five tabs of the drawing with the state that the drawing gives each, and says that the terminal is empty.
+The window on the page is one picture with one accessible name, which names in English the five tabs of the drawing with the state that the drawing gives each, and says that the terminal is empty.
 
 #### Scenario: The name of the picture
 
 - **WHEN** the picture is read by its role and its accessible name
-- **THEN** the name is `hanji의 창. 왼쪽 목록에 탭 다섯이 있어요. 로그인은 작업 중, 결제는 허락 필요, 정산은 완료, 배포는 쉬는 중, 문서는 끝남이에요. 오른쪽은 비어 있는 터미널이에요`, and the rows of the drawing have these five names with these five states in this order
+- **THEN** the name is `The window of hanji. The list at the left has five tabs: Login is working, Payment needs permission, Settlement is done, Deployment is idle, and Documents has ended. The terminal at the right is empty`, and the rows of the drawing are, in the same order, `로그인` with the state `작업 중`, `결제` with `허락 필요`, `정산` with `완료`, `배포` with `쉬는 중` and `문서` with `끝남`
 
 #### Scenario: What a screen reader is given
 
@@ -293,7 +293,7 @@ After the page has arrived, it asks its own host and any other host for nothing:
 
 #### Scenario: What the browser asks for
 
-- **WHEN** the page is opened in a browser with an empty cache, scrolled to its end, and its button `복사` is pressed
+- **WHEN** the page is opened in a browser with an empty cache, scrolled to its end, and its button `Copy` is pressed
 - **THEN** the browser asked for the page itself and for nothing else
 
 #### Scenario: The icons
@@ -312,54 +312,54 @@ The texts of the page are in the fonts of the system, and the page loads no othe
 
 ### Requirement: The page is read whole with scripts off
 
-Without scripts the page shows every word of its table but the button `복사`, and it shows the drawing. The button is shown only where scripts run.
+Without scripts the page shows every word of its table but the button `Copy`, and it shows the drawing. The button is shown only where scripts run.
 
 #### Scenario: Scripts off
 
 - **WHEN** the page is opened in a browser whose scripts are off
-- **THEN** each word of the table but `복사` is shown, the drawing is shown, and there is no button
+- **THEN** each word of the table but `Copy` is shown, the drawing is shown, and there is no button
 
 #### Scenario: Scripts on
 
 - **WHEN** the page is opened in a browser whose scripts are on
-- **THEN** the button `복사` is shown, and each other word of the table and the drawing too
+- **THEN** the button `Copy` is shown, and each other word of the table and the drawing too
 
 ### Requirement: The button copies the commands
 
-A press of `복사` puts the commands of the page into the clipboard, one a line in their order, without a break after the last one, so that the last command waits for Enter in a terminal.
+A press of `Copy` puts the commands of the page into the clipboard, one a line in their order, without a break after the last one, so that the last command waits for Enter in a terminal.
 
 #### Scenario: The commands are copied
 
-- **WHEN** the person presses `복사`
+- **WHEN** the person presses `Copy`
 - **THEN** the clipboard holds the five commands on five lines, each whole on its line, without a break at the end
 
 ### Requirement: Commands that cannot be copied are selected
 
-When the browser lets nothing into the clipboard, a press of `복사` selects the commands in the page.
+When the browser lets nothing into the clipboard, a press of `Copy` selects the commands in the page.
 
 #### Scenario: The clipboard is refused
 
-- **WHEN** the browser refuses the page each way into the clipboard, and the person presses `복사`
+- **WHEN** the browser refuses the page each way into the clipboard, and the person presses `Copy`
 - **THEN** the five commands are selected
 
 ### Requirement: The button says what the press did
 
-After a press the button says `복사했어요` when the commands were copied, and `골라 뒀어요` when they were selected, until 2 seconds after the last press, and then says `복사` again.
+After a press the button says `Copied` when the commands were copied, and `Selected` when they were selected, until 2 seconds after the last press, and then says `Copy` again.
 
 #### Scenario: The word after a copy
 
-- **WHEN** the person presses `복사`, and the browser lets the commands into the clipboard
-- **THEN** the button says `복사했어요`, and after 2 seconds `복사`
+- **WHEN** the person presses `Copy`, and the browser lets the commands into the clipboard
+- **THEN** the button says `Copied`, and after 2 seconds `Copy`
 
 #### Scenario: The word after a refusal
 
-- **WHEN** the person presses `복사`, and the browser refuses the page each way into the clipboard
-- **THEN** the button says `골라 뒀어요`, and after 2 seconds `복사`
+- **WHEN** the person presses `Copy`, and the browser refuses the page each way into the clipboard
+- **THEN** the button says `Selected`, and after 2 seconds `Copy`
 
 #### Scenario: A second press
 
 - **WHEN** the person presses the button and presses it again 1.5 seconds later
-- **THEN** 1 second after the second press it still says `복사했어요`, and 2 seconds after it `복사`
+- **THEN** 1 second after the second press it still says `Copied`, and 2 seconds after it `Copy`
 
 ### Requirement: A screen reader is told what the press did
 
@@ -367,13 +367,13 @@ A screen reader is told the words that the button says after a press, and is tol
 
 #### Scenario: The new words are told
 
-- **WHEN** the button says `복사했어요`, and in another case `골라 뒀어요`
+- **WHEN** the button says `Copied`, and in another case `Selected`
 - **THEN** each time these words stand in a live region of the page with the politeness `polite`
 
 #### Scenario: A second press is told
 
 - **WHEN** the person presses the button and presses it again 1.5 seconds later
-- **THEN** the words `복사했어요` are put into the live region once more after the second press
+- **THEN** the words `Copied` are put into the live region once more after the second press
 
 ### Requirement: A press of the button moves nothing on the page
 
@@ -381,7 +381,7 @@ No press of the button changes the place or the size of a thing on the page.
 
 #### Scenario: Nothing moves
 
-- **WHEN** the places and the sizes of the elements of the page are read before a press, while the button says `복사했어요`, and while it says `골라 뒀어요`, in windows 320 and 1440 pixels wide
+- **WHEN** the places and the sizes of the elements of the page are read before a press, while the button says `Copied`, and while it says `Selected`, in windows 320 and 1440 pixels wide
 - **THEN** they are the same each time
 
 ### Requirement: The page does not scroll sideways
@@ -408,7 +408,7 @@ The contrast of each text of the page against the ground behind it, as WCAG 2 de
 
 #### Scenario: Each text and its ground
 
-- **WHEN** the contrast of each text of the page against its ground is computed in light and in dark, for each link and button also with the pointer over it, and for the button also while it says `복사했어요` and while it says `골라 뒀어요`
+- **WHEN** the contrast of each text of the page against its ground is computed in light and in dark, for each link and button also with the pointer over it, and for the button also while it says `Copied` and while it says `Selected`
 - **THEN** each ratio is 4.5 or more
 
 ### Requirement: Tab goes through the page in the order of reading
@@ -418,7 +418,7 @@ Tab goes through the links and the button of the page in the order in which they
 #### Scenario: Through the page with Tab
 
 - **WHEN** the person presses Tab from the start of the page, five times
-- **THEN** the focus goes to `GitHub`, `받는 방법 보기`, `GitHub에서 소스 보기` under `받는 방법`, `복사` and `GitHub에서 소스 보기` in the foot
+- **THEN** the focus goes to `GitHub`, `See how to get hanji`, `See the source on GitHub` under `How to get hanji`, `Copy` and `See the source on GitHub` in the foot
 
 ### Requirement: An outline shows what has the focus
 
