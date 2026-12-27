@@ -15,7 +15,7 @@ use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE
 use crate::keys::{Forms, bytes_of, bytes_of_a_modifier, bytes_of_a_text};
 use crate::menus::MenuItem;
 use crate::name_field::FieldStep;
-use crate::pasting::{SENTENCE_ABOUT_A_LARGE_PASTE, paths_in_quotes};
+use crate::pasting::{SENTENCE_ABOUT_A_LARGE_PASTE, paths_for_this_system};
 use crate::session::{Asked, Session};
 
 const CODES_OF_SHIFT: [u16; 2] = [56, 60];
@@ -586,7 +586,7 @@ impl Session {
         let paste = self.typing.pastes.remove(place);
         let text = match holds {
             Clipboard::Text(text) => Some(text),
-            Clipboard::Files(files) => Some(paths_in_quotes(&files)),
+            Clipboard::Files(files) => Some(paths_for_this_system(&files)),
             Clipboard::NeitherTextNorFiles => None,
             Clipboard::MoreThanAskedFor => {
                 self.tell_of_a_large_paste();

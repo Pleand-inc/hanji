@@ -6,6 +6,7 @@ mod ending;
 mod keyboard;
 mod old_names;
 mod other_builds;
+mod pastes;
 mod places;
 #[path = "../../../hanji-system/tests/system/room.rs"]
 mod room;

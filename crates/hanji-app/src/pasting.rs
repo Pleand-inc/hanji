@@ -1,15 +1,39 @@
 use hanji_protocol::paste::Paste;
 
+#[cfg(windows)]
+pub use self::paths_for_windows as paths_for_this_system;
+#[cfg(unix)]
+pub use self::paths_in_quotes_of_a_posix_shell as paths_for_this_system;
+
 pub const SENTENCE_ABOUT_A_LARGE_PASTE: &str =
     "1MB보다 큰 글은 붙여넣을 수 없어요. 파일로 저장해서 경로를 붙여넣어 주세요";
 
 #[must_use]
-pub fn paths_in_quotes(files: &[String]) -> String {
+pub fn paths_in_quotes_of_a_posix_shell(files: &[String]) -> String {
     let quoted: Vec<String> = files
         .iter()
         .map(|file| format!("'{}'", file.replace('\'', r"'\''")))
         .collect();
     quoted.join(" ")
+}
+
+fn stands_without_quotes_on_windows(letter: char) -> bool {
+    letter.is_alphanumeric() || matches!(letter, '\\' | '/' | ':' | '.' | '-' | '_')
+}
+
+#[must_use]
+pub fn paths_for_windows(files: &[String]) -> String {
+    let written: Vec<String> = files
+        .iter()
+        .map(|file| {
+            if file.chars().all(stands_without_quotes_on_windows) {
+                file.clone()
+            } else {
+                format!("\"{file}\"")
+            }
+        })
+        .collect();
+    written.join(" ")
 }
 
 #[must_use]
