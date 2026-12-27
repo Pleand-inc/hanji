@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
 use std::mem;
 use std::path::PathBuf;
-use std::process;
 use std::time::{Duration, Instant};
 
-use hanji_system::{Awaited, Change, End, Group, OpenFiles, Program, PseudoTerminal, Source};
+use hanji_system::{
+    Awaited, Change, End, Group, Invocation, OpenFiles, Program, PseudoTerminal, Source, Waker,
+};
 
 use super::environment::Variables;
 use super::failure::{Failure, Reason};
@@ -19,13 +20,14 @@ pub const MOST_OPEN_FILES: u64 = 1_024;
 const LONGEST_START: Duration = Duration::from_secs(10);
 const FOR_THE_LAST_OUTPUT: Duration = Duration::from_millis(200);
 
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Debug)]
 pub struct Settings {
     pub helper: PathBuf,
     pub socket: PathBuf,
     pub environment: Variables,
     pub open_files: OpenFiles,
     pub most_terminals: usize,
+    pub at_the_end_of_a_program: Waker,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
@@ -140,20 +142,23 @@ impl Programs {
     fn start_the_helper(
         &self,
         order: &ShellOrder,
-        pair: &PseudoTerminal,
+        pair: &mut PseudoTerminal,
     ) -> Result<Program, Failure> {
         let text = serde_json::to_string(order).map_err(Failure::NoOrder)?;
-        let mut helper = process::Command::new(&self.settings.helper);
-        helper
-            .arg(Step::Shell.word())
-            .env_clear()
-            .envs(&self.settings.environment)
-            .env(ORDER, text);
-        pair.start(helper).map_err(Failure::NoHelper)
+        let mut environment = self.settings.environment.clone();
+        environment.insert(ORDER.into(), text.into());
+        let helper = Invocation {
+            program: self.settings.helper.clone(),
+            arguments: vec![Step::Shell.word().into()],
+            environment,
+            folder: None,
+        };
+        pair.start(&helper, &self.settings.at_the_end_of_a_program)
+            .map_err(Failure::NoHelper)
     }
 
     fn begin(&mut self, request: StartRequest, now: Instant) -> Result<Begun, Failure> {
-        let pair = PseudoTerminal::open(request.room.into()).map_err(Failure::NoPair)?;
+        let mut pair = PseudoTerminal::open(request.room.into()).map_err(Failure::NoPair)?;
         let secret = drawn_secret()?;
         let agent_secret = secret_of(&request.wanted)?;
         let is_a_command = agent_secret.is_some();
@@ -168,7 +173,7 @@ impl Programs {
             wanted: request.wanted,
             agent_secret: agent_secret.clone(),
         };
-        let program = self.start_the_helper(&order, &pair)?;
+        let program = self.start_the_helper(&order, &mut pair)?;
         let run = RunNumber(self.runs_begun);
         self.runs_begun += 1;
         self.runs.insert(
@@ -426,11 +431,11 @@ impl Programs {
     }
 
     pub fn resize(
-        &self,
+        &mut self,
         terminal: TerminalNumber,
         room: Room,
     ) -> Result<(), hanji_system::Failure> {
-        self.run_of(terminal)
+        self.run_of_mut(terminal)
             .map_or(Ok(()), |run| run.pair.resize(room.into()))
     }
 

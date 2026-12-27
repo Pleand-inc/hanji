@@ -3,7 +3,7 @@ use std::os::unix::fs::{MetadataExt, symlink};
 use std::path::Path;
 
 use hanji_system::files::keep_folder_for;
-use hanji_system::places::{folder_of_hanji_in, logs_of_hanji_in};
+use hanji_system::places::{configuration_of_hanji_in, folder_of_hanji_in, logs_of_hanji_in};
 use hanji_system::{FolderFailure, User};
 
 use crate::room::{Room, mode_of, set_mode};
@@ -26,6 +26,10 @@ fn the_folders_lie_in_the_home_folder() {
     assert_eq!(
         logs_of_hanji_in(home),
         Path::new("/Users/person/Library/Logs/hanji")
+    );
+    assert_eq!(
+        configuration_of_hanji_in(home),
+        Path::new("/Users/person/.config/hanji")
     );
 }
 

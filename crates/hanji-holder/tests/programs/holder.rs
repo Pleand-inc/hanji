@@ -14,7 +14,7 @@ use hanji_holder::programs::{
     Answer, Command, End, Happened, OpenFiles, Person, Programs, Reason, Report, Room, RunNumber,
     Settings, StartRequest, TerminalNumber, Variables, Wait, Wanted,
 };
-use hanji_system::{Interests, Waiting};
+use hanji_system::{Interests, Waiting, Wakes};
 use rustix::process::{Pid, Signal, kill_process, test_kill_process};
 use signal_hook::SigId;
 use signal_hook::consts::SIGCHLD;
@@ -178,6 +178,7 @@ impl Holder {
             home: home.clone(),
             shell: plan.shell.clone(),
         };
+        let (_, at_the_end_of_a_program) = Wakes::pair().unwrap();
         Self {
             programs: Programs::new(Settings {
                 helper: helper_of(plan, &folder),
@@ -185,6 +186,7 @@ impl Holder {
                 environment: environment_of(plan, &person),
                 open_files: plan.open_files,
                 most_terminals: plan.most_terminals,
+                at_the_end_of_a_program,
             }),
             happened: Vec::new(),
             folder,

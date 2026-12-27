@@ -14,6 +14,7 @@ use hanji_holder::programs::{
     MOST_OPEN_FILES, OpenFiles, Person, Programs, Report, Room, Settings, StartRequest,
     TerminalNumber, Wanted,
 };
+use hanji_system::Wakes;
 use rustix::process::setsid;
 use rustix::termios::{OptionalActions, tcgetattr, tcgetwinsize, tcsetattr};
 
@@ -229,12 +230,14 @@ fn drawer(terminal: u64) -> StartRequest {
 }
 
 fn start_without_descriptors() -> Result<(), Failure> {
+    let (_, at_the_end_of_a_program) = Wakes::pair().map_err(io::Error::from)?;
     let mut programs = Programs::new(Settings {
         helper: PathBuf::from("/usr/bin/true"),
         socket: PathBuf::from("/nowhere"),
         environment: env::vars_os().collect(),
         open_files: OpenFiles::of_this_process(),
         most_terminals: 128,
+        at_the_end_of_a_program,
     });
     let mut taken = descriptors_until_none_is_left();
     let mut answers = Vec::new();

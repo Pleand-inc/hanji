@@ -24,6 +24,12 @@ pub fn becomes_readable(source: &impl Awaited) -> bool {
     is_readable_within(source, LONGEST_WAIT)
 }
 
+pub fn is_writable_within(target: &impl Awaited, longest: Duration) -> bool {
+    let mut interests = Interests::default();
+    interests.wait_to_write(target);
+    once_ready(&interests, longest).writes(target)
+}
+
 fn fill(endpoint: &mut Endpoint) {
     while endpoint.send(&[0; BYTES_AT_ONCE]).unwrap() > 0 {}
 }
@@ -48,12 +54,18 @@ fn only_the_source_that_got_something_is_ready() {
 fn an_endpoint_is_ready_to_write_when_it_has_room_and_not_before() {
     let (mut writes, mut reads) = Endpoint::pair().unwrap();
     fill(&mut writes);
-    let mut interests = Interests::default();
-    interests.wait_to_write(&writes);
-    assert!(!once_ready(&interests, Duration::ZERO).writes(&writes));
+    assert!(!is_writable_within(&writes, Duration::ZERO));
     let mut buffer = [0; BYTES_AT_ONCE];
     while matches!(reads.receive(&mut buffer).unwrap(), Received::Bytes(_)) {}
-    assert!(once_ready(&interests, LONGEST_WAIT).writes(&writes));
+    assert!(is_writable_within(&writes, LONGEST_WAIT));
+}
+
+#[test]
+fn an_endpoint_that_was_read_in_part_is_still_ready() {
+    let (mut reads, mut writes) = Endpoint::pair().unwrap();
+    assert_eq!(writes.send(b"ab").unwrap(), 2);
+    assert_eq!(reads.receive(&mut [0]).unwrap(), Received::Bytes(1));
+    assert!(is_readable_within(&reads, Duration::ZERO));
 }
 
 #[test]

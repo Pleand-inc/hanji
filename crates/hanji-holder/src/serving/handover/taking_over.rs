@@ -165,6 +165,7 @@ impl<E: Engine> Holder<E> {
             .map_err(Failure::NoThreadForTheDisk)?;
         let mut log = keeping.log();
         log.take_the_panics_of_the_program();
+        let (signals, at_the_end_of_a_program) = signals().map_err(Failure::NoSignals)?;
         let programs = Programs::handed_on(
             programs::Settings {
                 helper: settings.helper,
@@ -172,6 +173,7 @@ impl<E: Engine> Holder<E> {
                 environment: settings.environment,
                 open_files: shared.programs.open_files(),
                 most_terminals: settings.limits.terminals,
+                at_the_end_of_a_program,
             },
             (shared.programs, inherited.ends_of_the_programs),
             moments,
@@ -206,7 +208,7 @@ impl<E: Engine> Holder<E> {
                 socket_for_acts_in(&settings.folder),
             ),
             waiting: Waiting::new().map_err(Failure::NoWait)?,
-            signals: signals().map_err(Failure::NoSignals)?,
+            signals,
             input_of_its_life: inherited.input_of_its_life.map(StandardInput::from),
             programs,
             rooms: Rooms::default(),

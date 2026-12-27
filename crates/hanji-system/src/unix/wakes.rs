@@ -28,18 +28,17 @@ impl Wakes {
         Ok((Self { stream: woken }, Waker { stream: wakes }))
     }
 
-    fn at(signal: i32) -> Result<Self, Failure> {
+    pub fn when_this_program_is_told_to_end() -> Result<Self, Failure> {
         let (woken, by_the_signal) = Self::pair()?;
-        pipe::register(signal, by_the_signal.stream)?;
+        pipe::register(SIGTERM, by_the_signal.stream)?;
         Ok(woken)
     }
 
-    pub fn when_this_program_is_told_to_end() -> Result<Self, Failure> {
-        Self::at(SIGTERM)
-    }
-
-    pub fn when_a_child_changes() -> Result<Self, Failure> {
-        Self::at(SIGCHLD)
+    pub fn when_a_child_changes() -> Result<(Self, Waker), Failure> {
+        let (woken, by_the_signal) = Self::pair()?;
+        let waker = by_the_signal.another()?;
+        pipe::register(SIGCHLD, by_the_signal.stream)?;
+        Ok((woken, waker))
     }
 
     pub fn drain(&mut self) -> Result<(), Failure> {

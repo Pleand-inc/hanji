@@ -5,7 +5,7 @@ use std::process;
 
 use hanji_protocol::first::{BYTES_OF_THE_NUMBER_OF_A_HOLDER, HolderNumber};
 use hanji_system::files::keep_folder_for;
-use hanji_system::{Lock, StandardInput, User, Waiting, Wakes};
+use hanji_system::{Lock, StandardInput, User, Waiting, Waker, Wakes};
 
 use super::acts_on_trust::Acts;
 use super::awake::Awake;
@@ -35,16 +35,16 @@ struct Ears {
     number_before_the_first_engine: u64,
     waiting: Waiting,
     signals: Signals,
+    at_the_end_of_a_program: Waker,
     input_of_its_life: Option<StandardInput>,
     door_for_viewers: Door,
     door_for_acts: Door,
 }
 
-pub fn signals() -> Result<Signals, hanji_system::Failure> {
-    Ok(Signals {
-        to_end: Wakes::when_this_program_is_told_to_end()?,
-        of_a_child: Wakes::when_a_child_changes()?,
-    })
+pub fn signals() -> Result<(Signals, Waker), hanji_system::Failure> {
+    let to_end = Wakes::when_this_program_is_told_to_end()?;
+    let (of_a_child, at_the_end_of_a_program) = Wakes::when_a_child_changes()?;
+    Ok((Signals { to_end, of_a_child }, at_the_end_of_a_program))
 }
 
 fn number_of_a_holder() -> Result<HolderNumber, getrandom::Error> {
@@ -62,11 +62,16 @@ fn only_holder_in(folder: &Path) -> Result<Lock, Failure> {
 impl Ears {
     fn open(settings: &Settings) -> Result<Self, Failure> {
         let door_at = |path| Door::open(path, settings.user.clone());
+        let number = number_of_a_holder().map_err(Failure::NoNumber)?;
+        let number_before_the_first_engine = getrandom::u64().map_err(Failure::NoNumber)?;
+        let waiting = Waiting::new().map_err(Failure::NoWait)?;
+        let (signals, at_the_end_of_a_program) = signals().map_err(Failure::NoSignals)?;
         Ok(Self {
-            number: number_of_a_holder().map_err(Failure::NoNumber)?,
-            number_before_the_first_engine: getrandom::u64().map_err(Failure::NoNumber)?,
-            waiting: Waiting::new().map_err(Failure::NoWait)?,
-            signals: signals().map_err(Failure::NoSignals)?,
+            number,
+            number_before_the_first_engine,
+            waiting,
+            signals,
+            at_the_end_of_a_program,
             input_of_its_life: settings
                 .ends_with_its_input
                 .then(StandardInput::of_this_program)
@@ -148,6 +153,7 @@ impl<E: Engine> Holder<E> {
                 environment: settings.environment,
                 open_files: limit_before,
                 most_terminals: settings.limits.terminals,
+                at_the_end_of_a_program: ears.at_the_end_of_a_program,
             }),
             rooms: Rooms::default(),
             processes: Processes::beside(outlived_a_kill, settings.ps),

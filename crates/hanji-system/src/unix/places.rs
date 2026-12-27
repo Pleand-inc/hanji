@@ -9,3 +9,8 @@ pub fn folder_of_hanji_in(home: &Path) -> PathBuf {
 pub fn logs_of_hanji_in(home: &Path) -> PathBuf {
     home.join("Library/Logs/hanji")
 }
+
+#[must_use]
+pub fn configuration_of_hanji_in(home: &Path) -> PathBuf {
+    home.join(".config/hanji")
+}

@@ -12,7 +12,7 @@ use rustix::termios::{
 
 use super::process::{Group, Program};
 use super::waiting::Source;
-use crate::{Awaited, Failure, Output, Size};
+use crate::{Awaited, Failure, Invocation, Output, Size, Waker};
 
 const MOST_READ_A_ROUND: usize = 64 * 1_024;
 const PIECE: usize = 4 * 1_024;
@@ -35,7 +35,7 @@ fn window_of(size: Size) -> Winsize {
 impl PseudoTerminal {
     pub fn open(size: Size) -> Result<Self, Failure> {
         let opened = openpty(None, None).map_err(io::Error::from)?;
-        let terminal = Self {
+        let mut terminal = Self {
             primary: opened.master,
             replica: opened.slave,
         };
@@ -60,7 +60,7 @@ impl PseudoTerminal {
         tcsetattr(&self.replica, OptionalActions::Now, &modes)
     }
 
-    pub fn resize(&self, size: Size) -> Result<(), Failure> {
+    pub fn resize(&mut self, size: Size) -> Result<(), Failure> {
         tcsetwinsize(&self.primary, window_of(size)).map_err(|cause| io::Error::from(cause).into())
     }
 
@@ -68,8 +68,15 @@ impl PseudoTerminal {
         self.replica.try_clone().map(Stdio::from)
     }
 
-    pub fn start(&self, mut command: Command) -> Result<Program, Failure> {
+    pub fn start(&mut self, start: &Invocation, _at_its_end: &Waker) -> Result<Program, Failure> {
+        let mut command = Command::new(&start.program);
+        if let Some(folder) = &start.folder {
+            command.current_dir(folder);
+        }
         let child = command
+            .args(&start.arguments)
+            .env_clear()
+            .envs(&start.environment)
             .stdin(self.replica_for_a_program()?)
             .stdout(self.replica_for_a_program()?)
             .stderr(self.replica_for_a_program()?)
