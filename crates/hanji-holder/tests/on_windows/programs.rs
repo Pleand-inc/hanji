@@ -14,6 +14,7 @@ pub const FILE: &str = "HANJI_FILE_OF_THE_TEST";
 pub const LINES: usize = 20_000;
 pub const READS_ITS_LINES: &str = "reads-its-lines";
 const LIFE_OF_A_PROGRAM_THAT_STAYS: Duration = Duration::from_mins(2);
+const LIFE_OF_A_PROGRAM_THAT_PRINTS: Duration = Duration::from_secs(40);
 
 pub struct Copy {
     path: PathBuf,
@@ -90,7 +91,7 @@ fn prints_without_end() {
     let started = env::current_exe().unwrap().with_extension("started");
     fs::write(started, "").unwrap();
     let begun = Instant::now();
-    while begun.elapsed() < LIFE_OF_A_PROGRAM_THAT_STAYS {
+    while begun.elapsed() < LIFE_OF_A_PROGRAM_THAT_PRINTS {
         println!("a line of a program that prints without end");
     }
 }
