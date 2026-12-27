@@ -161,19 +161,18 @@ This unit touches the levels code and architecture. The picture that the window 
 
 ## Not verified
 
-What rests on a run is the trial named under Context, and `cargo check` for `x86_64-pc-windows-msvc` of the six crates named there, which ended with 0 on a Mac. The counts of files and lines are a reading of the code by a search for names, and may miss a file that reaches the system through a name of another module.
+What rests on runs is the workflow on a Windows computer of GitHub: the build, the check, the tests of the crates without system calls, the tests written for Windows, the three programs started together with played keys, and the kept picture, which shows the tab, the shell, the typed command, Korean letters and the notice that text is in Cascadia Mono. No person has looked at hanji on a Windows computer of their own.
 
 | What is not known | What shows it |
 | --- | --- |
-| Whether the holder and the app compile for Windows once their Unix parts are cut | The first build of this unit |
-| Whether threads with queues answer the 14 places as `kevent` does, under load | The tests of the holder on Windows, and a run with a program that writes much |
+| How hanji looks and feels on a Windows computer in use: the picture of the workflow is drawn without a graphics card | A look at such a computer |
 | The time of a frame on Windows | A Windows computer with a graphics card, in a later unit |
 | The memory of the holder and of the window on Windows | A measurement on such a computer |
-| Whether Cascadia Mono is on the Windows computers of GitHub | The first picture of the workflow |
-| Whether a client that names the computer in the name of the pipe counts as one of another computer | The test of the scenario "A client of another computer" |
-| Whether the rights of a folder and of a pipe can be set and read without `unsafe` | The build. A started tool of Windows, as `ps` is started on macOS, is the way that is known |
-| Whether a file that is held locked keeps a second holder out on Windows as on Unix | The test of the scenario "A second holder" |
+| Whether threads with queues answer as `kevent` does under the load of use. The tests of the holder pass on Windows, one of them with a program that prints without end for 40 seconds | Use on a Windows computer |
 | How hanji looks on a display with a scale other than 100% | A look at such a display |
+| Why one run of the workflow never ended, which the risks tell | Not known |
+| Four of the five ways of the scenario "A run that fails": the steps of the workflow were read. The way with `unsafe` was run, with each of its four forms in a file of `hanji-system` and of `hanji-window` | A pull request that breaks each |
+| What the picture shows beside the tab: the default configuration names fonts of macOS, so the notice of the font is there from the first start, and the notice covers half of the words under the list | The unit of the configuration on Windows |
 
 ## Domains read
 
