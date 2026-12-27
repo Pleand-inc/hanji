@@ -127,6 +127,14 @@ Each is a detail of Windows that no sentence answered before the review. The spe
 - The artifact is kept only when every step before it passed.
 - The libraries that the programs load are compared with a list of the libraries of Windows that the test holds.
 
+## Details that the build settled
+
+- `hanji lines` prints no line for an option that the default configuration sets to an empty list. On Windows the families of a font are such an option, so 11 lines of options are printed there and 12 on macOS. Rejected: a line `set font-families` without a value, which a file of lines leaves out as a fault, so the output would no longer be a file of lines that passes `hanji check`.
+- Two presses are at one place when the second lies within the area that Windows has for a double click around the first, which is half of its width each way.
+- The lines that Windows scrolls for a notch are read from the registry of the person, at the start and when Windows tells that a setting changed. The call that asks Windows for them is `unsafe` in `winsafe`.
+- The time of a press is the time at which the window program handles it. `winsafe` has no call for the time of the message.
+- Control with the left button stays a secondary click on Windows, as the message of the mouse counts it for every system. A press of that kind on a row shows no tab. What a secondary click is on Windows belongs to the unit of the menus.
+
 ## The questions of the design levels
 
 This unit touches the levels code, architecture and screen. The picture is the one that `hanji-app` sends on macOS, so the levels layout, content and catalog decide nothing new, and the level web is not touched.
@@ -168,9 +176,17 @@ This unit touches the levels code, architecture and screen. The picture is the o
 
 One run searched the 16 requirements and 62 scenarios of the delta `windows`. It returned 74 clauses, 19 of them not shown (7 with no scenario, 12 in part), and 17 behaviors. The delta holds 17 requirements and 95 scenarios now.
 
+A second run searched the requirement "`hanji lines` prints the lines of the default configuration" of the delta `lines`, which the build brought into the unit, with its 6 scenarios. It returned 12 clauses, 5 of them shown in part, for macOS and not for Windows, and no behavior.
+
 Ended: 2026-12-27T19:57:08Z
 
+Ended: 2026-12-27T22:50:31Z
+
 Cut:
+
+- Kept under their names: the four scenarios of "`hanji lines` prints the lines of the default configuration", which the delta modifies.
+- Reworded: the scenario "The lines of the default configuration" names macOS, because the count of 12 lines of options holds there and not on Windows.
+- Written: the scenarios "The lines on Windows" and "The output on Windows is a file of lines", for the option that has no line where the default configuration sets it to an empty list.
 
 - Split: the requirement "Control and Shift together are cmd on Windows" stated two behaviors, the bits of a key and the telling of the keys of the modifiers. The second is now the requirement "The keys of the modifiers are told on Windows", with the scenarios "Control, then Shift", "Alt" and "A link under the pointer".
 - Split: the requirement "The window program of Windows tells what the mouse does" stated three behaviors. The count of presses is now the requirement "A press on Windows holds the count of the presses", and the wheel is the requirement "A turn of the wheel is told in lines on Windows".
@@ -219,6 +235,7 @@ Added:
 | Optimised, and side by side, with no scenario | | "A push to develop", reworded |
 | A push that changes `configuration/` alone starts no run | The requirement "Each pull request is built, checked and tested on Windows" names `configuration/` | "A change of the default configuration", "What starts the workflow" |
 | A run whose tests failed keeps the artifact | "The artifact is kept only when every step before it passed" | "A run whose tests fail" |
+| On Windows: the lines of the tokens, of the colours and of the keys, no file of the person read, no window opened and nothing asked of a holder or an app, each shown for macOS alone | | "The lines on Windows", reworded |
 
 Asked:
 
@@ -228,4 +245,4 @@ Dropped:
 
 - none
 
-Not searched: the 33 scenarios and the sentences that this review added, and the requirement "Each pull request is built, checked and tested on Windows", which the review brought into the delta.
+Not searched: the 33 scenarios and the sentences that this review added, the requirement "Each pull request is built, checked and tested on Windows", which the review brought into the delta, and the words that the second sorting added to "The lines on Windows".

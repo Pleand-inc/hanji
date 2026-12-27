@@ -53,6 +53,7 @@ Each of these is a later unit, and hanji on Windows lacks it until then.
 ### Modified Capabilities
 
 - `windows`: the keys of `cmd`, the mouse, the clipboard, the items of a picture, the scale, the default configuration and the build to download.
+- `lines`: `hanji lines` prints no line for the families of a font where the default configuration describes none, which is so on Windows.
 
 ## Impact
 
@@ -60,7 +61,7 @@ Each of these is a later unit, and hanji on Windows lacks it until then.
 - `crates/hanji-app`: on Windows it waits for the answer of the window to a read of the clipboard, and pastes a file as Windows names it.
 - `crates/hanji-configuration` and `configuration/`: the values of the default configuration that differ by system stand in one file for each system, and a folder is read as its system names it.
 - `.github/workflows/windows.yml`: the tests of this unit, and on `develop` the optimised build with the file to download.
-- `specs/windows/spec.md`.
+- `specs/windows/spec.md` and `specs/lines/spec.md`.
 - macOS: the default configuration gives the values that it gives today, and the tests of macOS show it.
 - Delegated runs: one for the search of the scenarios, and runs that build the parts.
 - A look at hanji on a Windows computer of a person follows the merge: the person downloads the file of the build and starts `hanji.exe`. Nothing is put on that computer by another way.
