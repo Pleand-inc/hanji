@@ -15,7 +15,7 @@ use winsafe::{HWND, co};
 
 use super::app_program::{AppProgram, Came};
 use super::faces::Faces;
-use super::keyboard::struck_now;
+use super::keyboard::{held_now, struck_now};
 use super::painter::Painter;
 use super::reason::{GROUND_WITHOUT_A_PICTURE, draw_the_reason_of_a_missing_app};
 use super::settings::{appearance, milliseconds_of_a_double_click};
@@ -137,7 +137,8 @@ impl Desk {
                 ..self.state
             }),
             Happening::Unfocused => {
-                self.settle()?;
+                let said = self.typing.leave(held_now());
+                self.tell_each(&said)?;
                 self.tell_the_state(WindowState {
                     is_active: false,
                     ..self.state

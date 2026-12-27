@@ -1,6 +1,6 @@
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::told::{
-    Answer, Appearance, Key, KeyPhase, Letters, Metrics, WindowState,
+    Answer, Appearance, Key, KeyPhase, Letters, Metrics, ModifierKey, WindowState,
 };
 use hanji_configuration::pipe::writer::Writer;
 
@@ -8,6 +8,7 @@ use hanji_configuration::pipe::writer::Writer;
 pub enum Said {
     Window(WindowState),
     Key(Key),
+    ModifierKey(ModifierKey),
     Text(String),
     Drawn(Answer),
     Metrics(Metrics),
@@ -18,6 +19,7 @@ impl Said {
         match self {
             Self::Window(_) => 1,
             Self::Key(_) => 2,
+            Self::ModifierKey(_) => 3,
             Self::Text(_) => 4,
             Self::Drawn(_) => 11,
             Self::Metrics(_) => 12,
@@ -29,6 +31,10 @@ impl Said {
         match self {
             Self::Window(state) => write_the_state(*state, &mut writer),
             Self::Key(key) => write_the_key(key, &mut writer)?,
+            Self::ModifierKey(key) => {
+                writer.number_of_2_bytes(key.code);
+                writer.number_of_4_bytes(key.modifiers_after_it.0);
+            }
             Self::Text(text) => writer.text(text)?,
             Self::Drawn(answer) => {
                 writer.number_of_4_bytes(answer.number);
