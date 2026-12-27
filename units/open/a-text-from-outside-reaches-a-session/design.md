@@ -274,7 +274,9 @@ This unit touches the levels code and architecture. It has no screen, so the lev
 
 ## Not verified
 
-No code of this unit was written or run. The sentences on the present code come from reading it.
+The unit is built. Each check of the repository ran once and ended with 0 on a tree that holds this unit and, on top of it, the unit `shape-hanji-with-lines`: the tests of the workspace (3,100 passed, and 936 of `hanji-holder`), the tests of the reference engine and of the five fuzz packages, the tests of `relay`, `bundle` and `web`, the 143 Swift tests, and the lints, the formats and the type checks. On the tree of this unit alone each target was compiled, and no test was run.
+
+The program of this unit was not installed, and no text was sent to Claude Code in a tab. The rows below are as they were written before the build.
 
 | What is not known | What shows it |
 | --- | --- |
