@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import {
   commandsThatVerify,
+  refuseProgramsForOtherProcessors,
   refuseProgramsOfAnotherBuild,
 } from "hanji-bundle/checks";
 import type { Command } from "hanji-bundle/command";
@@ -55,6 +56,28 @@ for (const [difference, line] of [
       );
     }, /hanji-holder is of another build/);
   });
+}
+
+for (const found of ["arm64 x86_64", "x86_64 arm64"]) {
+  test(`programs that name ${found} pass`, () => {
+    refuseProgramsForOtherProcessors("/Hanji.app", () => `${found}\n`);
+  });
+}
+
+for (const program of PROGRAMS) {
+  for (const found of ["arm64", "x86_64", "arm64 arm64e x86_64"]) {
+    test(`a program with other processors: ${program} that names ${found} is refused`, () => {
+      const place = placeOfAProgram("/Hanji.app", program);
+      assert.throws(
+        () => {
+          refuseProgramsForOtherProcessors("/Hanji.app", ({ words }) =>
+            words.includes(place) ? `${found}\n` : "x86_64 arm64\n",
+          );
+        },
+        new RegExp(`^Error: ${program} is made for .* names "${found}"`),
+      );
+    });
+  }
 }
 
 test("the property list, each program and the bundle are verified", () => {

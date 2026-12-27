@@ -5,13 +5,24 @@ import type { BuildFacts } from "hanji-bundle/build-facts";
 import type { Command, Start } from "hanji-bundle/command";
 import {
   OLDEST_MACOS,
+  type Processor,
+  PROCESSORS,
   PROGRAM_OF_THE_ENCLAVE,
   PROGRAM_OF_THE_WINDOW,
   PROGRAMS,
   type Program,
 } from "hanji-bundle/programs";
 
+export const LIPO = "/usr/bin/lipo";
+
 const FILE_OF_THE_BUILD = "Build.swift";
+
+const TARGETS_OF_RUST = {
+  arm64: "aarch64-apple-darwin",
+  x86_64: "x86_64-apple-darwin",
+} as const satisfies Record<Processor, string>;
+
+export type Slice = { program: Program; processor: Processor };
 
 function isWrittenInSwift(program: Program) {
   return (
@@ -19,18 +30,14 @@ function isWrittenInSwift(program: Program) {
   );
 }
 
-export function builtFileOf(program: Program, target: string) {
-  return join(target, isWrittenInSwift(program) ? "swift" : "release", program);
+function fileOfTheSlice({ program, processor }: Slice, target: string) {
+  return isWrittenInSwift(program)
+    ? join(target, "swift", processor, program)
+    : join(target, TARGETS_OF_RUST[processor], "release", program);
 }
 
-function processorOfThisComputer() {
-  if (process.arch === "arm64") {
-    return "arm64";
-  }
-  if (process.arch === "x64") {
-    return "x86_64";
-  }
-  throw new Error(`macOS runs on no processor of the kind ${process.arch}`);
+export function joinedFileOf(program: Program, target: string) {
+  return join(target, "joined", program);
 }
 
 function sourcesOf(program: Program, repository: string) {
@@ -41,26 +48,34 @@ function sourcesOf(program: Program, repository: string) {
     .map((file) => join(folder, file));
 }
 
-function commandOfCargo(program: Program, repository: string, commit: string) {
+function commandOfCargo(
+  { program, processor }: Slice,
+  repository: string,
+  { cargo, commit }: Pick<BuildFacts, "cargo" | "commit">,
+) {
   return {
-    program: "cargo",
+    program: cargo.program,
     words: [
       "build",
       "--release",
       "--locked",
       "--manifest-path",
       join(repository, "Cargo.toml"),
+      "--target",
+      TARGETS_OF_RUST[processor],
       "-p",
       program,
     ],
     environment: {
+      ...cargo.environment,
       HANJI_COMMIT: commit,
       MACOSX_DEPLOYMENT_TARGET: OLDEST_MACOS,
     },
   } satisfies Command;
 }
 
-function commandOfSwift(program: Program, repository: string, target: string) {
+function commandOfSwift(slice: Slice, repository: string, target: string) {
+  const { program, processor } = slice;
   const written =
     program === PROGRAM_OF_THE_ENCLAVE
       ? [join(target, "swift", FILE_OF_THE_BUILD)]
@@ -74,9 +89,9 @@ function commandOfSwift(program: Program, repository: string, target: string) {
       "-warnings-as-errors",
       "-strict-memory-safety",
       "-target",
-      `${processorOfThisComputer()}-apple-macos${OLDEST_MACOS}`,
+      `${processor}-apple-macos${OLDEST_MACOS}`,
       "-o",
-      builtFileOf(program, target),
+      fileOfTheSlice(slice, target),
       ...written,
       ...sourcesOf(program, repository),
     ],
@@ -84,13 +99,27 @@ function commandOfSwift(program: Program, repository: string, target: string) {
 }
 
 export function commandThatBuilds(
-  program: Program,
+  slice: Slice,
   repository: string,
-  { commit, target }: BuildFacts,
+  facts: BuildFacts,
 ) {
-  return isWrittenInSwift(program)
-    ? commandOfSwift(program, repository, target)
-    : commandOfCargo(program, repository, commit);
+  return isWrittenInSwift(slice.program)
+    ? commandOfSwift(slice, repository, facts.target)
+    : commandOfCargo(slice, repository, facts);
+}
+
+export function commandThatJoins(program: Program, target: string) {
+  return {
+    program: LIPO,
+    words: [
+      "-create",
+      "-output",
+      joinedFileOf(program, target),
+      ...PROCESSORS.map((processor) =>
+        fileOfTheSlice({ program, processor }, target),
+      ),
+    ],
+  } satisfies Command;
 }
 
 export function textOfTheFileOfTheBuild({ version, commit }: BuildFacts) {
@@ -101,18 +130,27 @@ export function textOfTheFileOfTheBuild({ version, commit }: BuildFacts) {
 ` as const;
 }
 
+function makeTheFoldersIn(target: string) {
+  mkdirSync(join(target, "joined"), { recursive: true });
+  for (const processor of PROCESSORS) {
+    mkdirSync(join(target, "swift", processor), { recursive: true });
+  }
+}
+
 export function buildThePrograms(
   repository: string,
   facts: BuildFacts,
   start: Start,
 ) {
-  const folder = join(facts.target, "swift");
-  mkdirSync(folder, { recursive: true });
+  makeTheFoldersIn(facts.target);
   writeFileSync(
-    join(folder, FILE_OF_THE_BUILD),
+    join(facts.target, "swift", FILE_OF_THE_BUILD),
     textOfTheFileOfTheBuild(facts),
   );
   for (const program of PROGRAMS) {
-    start(commandThatBuilds(program, repository, facts));
+    for (const processor of PROCESSORS) {
+      start(commandThatBuilds({ program, processor }, repository, facts));
+    }
+    start(commandThatJoins(program, facts.target));
   }
 }

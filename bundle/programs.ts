@@ -11,6 +11,10 @@ export const PROGRAMS = [
 
 export type Program = (typeof PROGRAMS)[number];
 
+export const PROCESSORS = ["arm64", "x86_64"] as const;
+
+export type Processor = (typeof PROCESSORS)[number];
+
 export const OLDEST_MACOS = "14.0";
 
 export const IDENTIFIER = "kr.co.salesmaker.hanji";

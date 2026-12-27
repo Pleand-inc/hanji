@@ -4,10 +4,11 @@ import { join } from "node:path";
 import { type BuildFacts, factsOfTheBuild } from "hanji-bundle/build-facts";
 import {
   commandsThatVerify,
+  refuseProgramsForOtherProcessors,
   refuseProgramsOfAnotherBuild,
 } from "hanji-bundle/checks";
 import type { Start } from "hanji-bundle/command";
-import { buildThePrograms, builtFileOf } from "hanji-bundle/compiling";
+import { buildThePrograms, joinedFileOf } from "hanji-bundle/compiling";
 import { makeTheIcon, pictureOfTheRepository } from "hanji-bundle/icon";
 import { informationOf } from "hanji-bundle/information";
 import { assemble, NAME_OF_THE_BUNDLE, putInPlace } from "hanji-bundle/layout";
@@ -30,7 +31,7 @@ function signAndCheck(bundle: string, identity: string, start: Start) {
 
 function assembleFrom(facts: BuildFacts, icon: string, bundle: string) {
   assemble(bundle, {
-    builtFileOf: (program) => builtFileOf(program, facts.target),
+    builtFileOf: (program) => joinedFileOf(program, facts.target),
     icon,
     information: informationOf(facts),
   });
@@ -47,6 +48,7 @@ export function makeTheBundle({ repository, into }: Order, start: Start) {
     const finished = join(scratch, NAME_OF_THE_BUNDLE);
     assembleFrom(facts, makeTheIcon(picture, scratch, start), finished);
     signAndCheck(finished, identity, start);
+    refuseProgramsForOtherProcessors(finished, start);
     refuseProgramsOfAnotherBuild(finished, facts, start);
     const { fingerprint256 } = certificateThatSigned(finished, scratch, start);
     const place = join(into, NAME_OF_THE_BUNDLE);
