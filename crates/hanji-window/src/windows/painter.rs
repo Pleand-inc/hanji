@@ -1,3 +1,5 @@
+mod field;
+
 use std::collections::HashMap;
 use std::slice::Iter;
 
@@ -9,11 +11,12 @@ use windows_canvas::{
 use windows_text::TextLayout;
 
 use super::faces::Faces;
-use crate::lines::CellLines;
+use crate::lines::turning::TurningArc;
+use crate::lines::{CellLines, POINTS_OF_A_THIN_CURSOR, middle_of_the_edge};
+use field::draw_a_field;
 
 const MOST_KEPT_TEXTS: usize = 10_000;
 const WIDER_THAN_ANY_CELL: f32 = 10_000.0;
-const POINTS_OF_A_THIN_CURSOR: f32 = 2.0;
 const PART_OF_A_CELL_THAT_A_THIN_CURSOR_TAKES: f32 = 0.25;
 
 #[derive(PartialEq, Eq, Hash)]
@@ -40,13 +43,49 @@ pub fn drawn(color: Color) -> ColorF {
     ColorF::from_rgba8(color.red, color.green, color.blue, color.alpha)
 }
 
+fn on_whole_points(area: Area) -> Area {
+    let (x, y) = (area.x.round(), area.y.round());
+    Area {
+        x,
+        y,
+        width: (area.x + area.width).round() - x,
+        height: (area.y + area.height).round() - y,
+    }
+}
+
+fn box_of(area: Area) -> Rect {
+    Rect::from_xywh(area.x, area.y, area.width, area.height)
+}
+
 fn placed(area: Area) -> Rect {
-    Rect::new(
-        area.x.round(),
-        area.y.round(),
-        (area.x + area.width).round(),
-        (area.y + area.height).round(),
-    )
+    box_of(on_whole_points(area))
+}
+
+fn vector(point: Point) -> Vector2 {
+    Vector2::new(point.x, point.y)
+}
+
+fn draw_an_edge(
+    (area, radius): (Area, f32),
+    thickness: f32,
+    (session, brush): (&DrawingSession<'_>, &Brush),
+) {
+    let Some(middle) = middle_of_the_edge(area, thickness).map(box_of) else {
+        return;
+    };
+    if radius > 0.0 {
+        let radius_of_the_middle = (radius - thickness / 2.0).max(0.0);
+        let rounded = RoundedRect::uniform(middle, radius_of_the_middle);
+        session.draw_rounded_rect(&rounded, brush, thickness);
+    } else {
+        session.draw_rect(&middle, brush, thickness);
+    }
+}
+
+fn draw_a_turning_sign(arc: &TurningArc, (session, brush): (&DrawingSession<'_>, &Brush)) {
+    for (start, end) in &arc.overlapping_strokes {
+        session.draw_line(vector(*start), vector(*end), brush, arc.thickness);
+    }
 }
 
 fn inside(area: Area, point: Point) -> Area {
@@ -89,17 +128,17 @@ impl Painter {
                 }),
                 Item::EndOfTheClip => return,
                 Item::Fill { color, .. }
+                | Item::Outline { color, .. }
                 | Item::Cells { color, .. }
                 | Item::Line { color, .. }
                 | Item::Label { color, .. }
+                | Item::TurningSign { color, .. }
                 | Item::Cursor { color, .. } => {
                     brush.set_color(drawn(*color));
                     self.draw_in_one_color(item, (session, brush));
                 }
-                Item::Outline { .. }
-                | Item::Field(_)
-                | Item::TurningSign { .. }
-                | Item::PlaceOfTheInput(_) => {}
+                Item::Field(field) => draw_a_field(field, &self.faces, (session, brush)),
+                Item::PlaceOfTheInput(_) => {}
             }
         }
     }
@@ -114,6 +153,15 @@ impl Painter {
                 } else {
                     session.fill_rect(&box_of_the_fill, brush);
                 }
+            }
+            Item::Outline {
+                area,
+                radius,
+                thickness,
+                ..
+            } => {
+                let shape = (on_whole_points(*area), *radius);
+                draw_an_edge(shape, thickness.round().max(1.0), (session, brush));
             }
             Item::Cells {
                 point,
@@ -148,12 +196,11 @@ impl Painter {
             Item::Cursor {
                 point, cells, form, ..
             } => self.draw_a_cursor((*point, *cells, *form), (session, brush)),
-            Item::Outline { .. }
-            | Item::Field(_)
-            | Item::TurningSign { .. }
-            | Item::Clip(_)
-            | Item::EndOfTheClip
-            | Item::PlaceOfTheInput(_) => {}
+            Item::TurningSign { area, step, .. } => {
+                let arc = TurningArc::of(on_whole_points(*area), *step);
+                draw_a_turning_sign(&arc, (session, brush));
+            }
+            Item::Field(_) | Item::Clip(_) | Item::EndOfTheClip | Item::PlaceOfTheInput(_) => {}
         }
     }
 
@@ -242,20 +289,7 @@ impl Painter {
                 session.fill_rect(&placed(line), brush);
             }
             CursorForm::Outline => {
-                let line = (thin / 2.0).max(1.0);
-                let middle_of_the_line = Area {
-                    x: whole.x + line / 2.0,
-                    y: whole.y + line / 2.0,
-                    width: whole.width - line,
-                    height: whole.height - line,
-                };
-                let Area {
-                    x,
-                    y,
-                    width,
-                    height,
-                } = middle_of_the_line;
-                session.draw_rect(&Rect::from_xywh(x, y, width, height), brush, line);
+                draw_an_edge((whole, 0.0), (thin / 2.0).max(1.0), (session, brush));
             }
         }
     }

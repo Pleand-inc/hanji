@@ -3,6 +3,7 @@
 mod cells;
 mod families;
 mod happenings;
+mod items;
 #[cfg(unix)]
 mod keys_of_the_app;
 mod missing_app;
