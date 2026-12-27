@@ -65,6 +65,20 @@ fn there_is_a_line_for_each_option_token_colour_and_default_key() {
 }
 
 #[test]
+fn the_commands_without_reports_are_claude_alone_and_with_the_session() {
+    let lines = lines_of(&Shipped::with_the_default(ClaudeCommands::without_reports()));
+
+    let commands = lines.iter().filter(|line| line.contains("-command "));
+    assert!(
+        commands.eq([
+            "set new-tab-command claude",
+            "set new-tab-resume-command claude --resume {session}"
+        ]),
+        "{lines:#?}"
+    );
+}
+
+#[test]
 fn the_lines_change_nothing_of_the_default_configuration() {
     let shipped = shipped_by_hanji();
     let text = lines_of(&shipped).join("\n");

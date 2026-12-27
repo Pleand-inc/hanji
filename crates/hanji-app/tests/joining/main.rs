@@ -1,4 +1,5 @@
 #![cfg(test)]
+#![cfg(unix)]
 
 mod as_shipped;
 mod attaching;

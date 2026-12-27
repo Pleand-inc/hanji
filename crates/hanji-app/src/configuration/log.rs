@@ -8,6 +8,7 @@ use hanji_system::places::logs_of_hanji_in;
 
 use crate::configuration::utc::text_of;
 
+const FOLDER_OF_THE_LOGS: &str = "logs";
 const NAME_OF_THE_LOG: &str = "configuration.log";
 const MOST_BYTES_OF_A_FILE: u64 = 1024 * 1024;
 
@@ -33,6 +34,15 @@ impl ConfigurationLog {
     pub fn in_the_home(home: &Path) -> Self {
         Self {
             path: logs_of_hanji_in(home).join(NAME_OF_THE_LOG),
+        }
+    }
+
+    #[must_use]
+    pub fn beside_the_records_in(folder_of_the_holder: &Path) -> Self {
+        Self {
+            path: folder_of_the_holder
+                .join(FOLDER_OF_THE_LOGS)
+                .join(NAME_OF_THE_LOG),
         }
     }
 

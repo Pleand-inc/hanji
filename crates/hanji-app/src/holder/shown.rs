@@ -7,7 +7,7 @@ use hanji_trust::DeviceId;
 
 use crate::holder::far::Far;
 use crate::holder::link::{Happened, Link};
-use crate::others::held::HeldNumber;
+use crate::others::news::HeldNumber;
 use crate::others::press::Chosen;
 
 #[derive(Debug)]
@@ -95,6 +95,13 @@ impl ShownHolder {
         match self {
             Self::OfThisComputer(link) => link.send_what_waits(),
             Self::OfAnother(other) => other.far.send_what_waits(),
+        }
+    }
+
+    pub fn leave_once_it_has_sent(self, by: Instant) {
+        match self {
+            Self::OfThisComputer(link) => link.leave_once_it_has_sent(by),
+            Self::OfAnother(_) => {}
         }
     }
 

@@ -9,6 +9,7 @@ use hanji_configuration::output::Output;
 use hanji_configuration::shipped::Shipped;
 
 use crate::examples::example_with;
+use crate::home_of_a_program::give_the_home;
 use crate::read_document::ReadDocument;
 use crate::tools::{check, printed};
 use crate::world::{DEFAULT, Home, claude, language, shipped_with};
@@ -83,12 +84,10 @@ fn a_name_is_never_taken_for_a_folder() {
     home.write("init.scm", &example_with("(text \"mine\")"));
     folder_with(&home, ("줄", &example_with("(text \"other\")")));
 
-    let output = Command::new(PROGRAM)
-        .args(["draw", "줄"])
-        .current_dir(&home.path)
-        .env("HOME", &home.path)
-        .output()
-        .unwrap();
+    let mut command = Command::new(PROGRAM);
+    command.args(["draw", "줄"]).current_dir(&home.path);
+    give_the_home(&mut command, &home.path);
+    let output = command.output().unwrap();
 
     let document = String::from_utf8(output.stdout).unwrap();
     assert_eq!(ReadDocument::of(&document).texts(), ["mine"]);

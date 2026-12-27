@@ -257,6 +257,10 @@ impl Session {
         self.give_the_channel_what_is_to_send();
     }
 
+    pub fn leave_once_it_has_sent(self, by: Instant) {
+        self.link.leave_once_it_has_sent(by);
+    }
+
     fn may_draw_a_frame(&self) -> bool {
         self.app.takes_a_picture() || self.elsewhere.waits_for_the_trees
     }

@@ -9,7 +9,7 @@ use hanji_trust::{
 use crate::name_field::NameField;
 use crate::others::Others;
 use crate::others::known_trust::device_of;
-use crate::others::panel::{Panel, PanelButton, Row};
+use crate::others::panel::{OfTheWindow, Panel, PanelButton, Row};
 use crate::others::press::{Chosen, Press};
 use crate::others::texts::{self, as_the_topic, spoken_name};
 
@@ -45,12 +45,6 @@ pub enum Page {
     LettingIn(DeviceId),
     Removing(RemovalInMind),
     StillInTheOrganisation(DeviceId),
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct OfTheWindow {
-    pub shown: Chosen,
-    pub is_cut: bool,
 }
 
 pub(super) fn name_of_the_group(record: &Record) -> String {

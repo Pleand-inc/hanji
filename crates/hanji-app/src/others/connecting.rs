@@ -4,11 +4,12 @@ use hanji_trust::{
     DeviceId, GroupId, GroupKind, NewerVersion, Record, Statement, bytes_of_statements,
 };
 
+use crate::others::Others;
 use crate::others::call::Called;
-use crate::others::held::{FromHeld, Held, HeldNumber};
+use crate::others::held::Held;
+use crate::others::news::{FromHeld, HeldNumber, News};
 use crate::others::way::{Heard, Way};
 use crate::others::why_not::WhyNot;
-use crate::others::{News, Others};
 
 impl Others {
     fn called(&self, device: DeviceId) -> Result<Called, WhyNot> {

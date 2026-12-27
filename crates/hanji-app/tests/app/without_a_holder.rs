@@ -1,3 +1,4 @@
+use std::env::consts::EXE_SUFFIX;
 use std::env::temp_dir;
 use std::fs;
 use std::process;
@@ -184,7 +185,7 @@ fn a_folder_without_the_program_of_the_holder_lacks_a_file() {
         Reason::without_a_connection(&folder),
         Reason::ProgramMissing
     );
-    fs::write(folder.join("hanji-holder"), "").unwrap();
+    fs::write(folder.join(format!("hanji-holder{EXE_SUFFIX}")), "").unwrap();
     assert_eq!(
         Reason::without_a_connection(&folder),
         Reason::HolderNotStarted

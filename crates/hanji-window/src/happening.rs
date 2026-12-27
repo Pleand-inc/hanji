@@ -41,6 +41,7 @@ pub struct MovedKey {
     pub virtual_key: u16,
     pub place: Place,
     pub phase: KeyPhase,
+    pub times: u16,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -113,11 +114,12 @@ impl Message {
 
     fn moved_key(self, phase: KeyPhase) -> Option<Happening> {
         let bits = bits_of(self.second);
-        let [_, _, scan_code, _] = bits.to_le_bytes();
+        let [times, more_times, scan_code, _] = bits.to_le_bytes();
         Some(Happening::Key(MovedKey {
             virtual_key: u16::try_from(self.first).ok()?,
             place: Place::of(scan_code, bits & BIT_OF_AN_EXTENDED_KEY != 0),
             phase,
+            times: u16::from_le_bytes([times, more_times]),
         }))
     }
 }

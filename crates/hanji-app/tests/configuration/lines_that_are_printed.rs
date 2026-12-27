@@ -2,6 +2,7 @@
 
 use std::process::{Command, Output};
 
+use crate::home_of_a_program::give_the_home;
 use crate::world::Home;
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
@@ -10,11 +11,10 @@ const TOKENS: usize = 25;
 const COLOURS_OF_THE_TERMINALS: usize = 20;
 
 fn run(home: &Home, arguments: &[&str]) -> Output {
-    Command::new(PROGRAM)
-        .args(arguments)
-        .env("HOME", &home.path)
-        .output()
-        .unwrap()
+    let mut command = Command::new(PROGRAM);
+    command.args(arguments);
+    give_the_home(&mut command, &home.path);
+    command.output().unwrap()
 }
 
 fn text_of(bytes: &[u8]) -> String {
@@ -50,6 +50,23 @@ fn the_lines_are_those_of_the_default_configuration_beside_files_of_the_person()
     ] {
         assert!(text.lines().any(|held| held == line), "{line}: {text}");
     }
+}
+
+#[cfg(windows)]
+#[test]
+fn the_default_commands_on_windows_are_claude_without_the_settings_of_the_reports() {
+    let home = Home::named("lines-of-windows");
+
+    let text = text_of(&run(&home, &["lines"]).stdout);
+
+    let commands = text.lines().filter(|line| line.contains("-command "));
+    assert!(
+        commands.eq([
+            "set new-tab-command claude",
+            "set new-tab-resume-command claude --resume {session}"
+        ]),
+        "{text}"
+    );
 }
 
 #[test]

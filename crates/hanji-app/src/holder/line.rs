@@ -1,5 +1,6 @@
 use std::fmt;
 use std::path::Path;
+use std::time::Instant;
 
 use hanji_protocol::fault::{Fault, NotWritten};
 use hanji_protocol::first::FirstMessage;
@@ -71,6 +72,10 @@ impl Line {
 
     pub fn move_what_can_move(&mut self) {
         self.wire.move_what_can_move();
+    }
+
+    pub fn close_once_it_has_sent(self, by: Instant) {
+        self.wire.close_once_it_has_sent(by);
     }
 
     pub fn told(&mut self) -> Result<Option<FromHolder>, Failure> {

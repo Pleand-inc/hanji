@@ -12,17 +12,28 @@ pub struct ClaudeCommands {
     pub resume: Vec<String>,
 }
 
+fn owned(words: &[&str]) -> Vec<String> {
+    words.iter().map(|word| (*word).to_owned()).collect()
+}
+
 impl ClaudeCommands {
+    #[must_use]
+    pub fn without_reports() -> Self {
+        Self {
+            start: owned(&["claude"]),
+            resume: owned(&["claude", "--resume", "{session}"]),
+        }
+    }
+
     #[must_use]
     pub fn reporting_through(command: &str) -> Self {
         let command = serde_json::to_string(command).unwrap_or_default();
         let report = format!(r#"[{{"hooks":[{{"type":"command","command":{command}}}]}}]"#);
         let settings =
             format!(r#"{{"hooks":{{"SessionStart":{report},"UserPromptSubmit":{report}}}}}"#);
-        let words = |words: &[&str]| words.iter().map(|word| (*word).to_owned()).collect();
         Self {
-            start: words(&["claude", "--settings", &settings]),
-            resume: words(&["claude", "--resume", "{session}", "--settings", &settings]),
+            start: owned(&["claude", "--settings", &settings]),
+            resume: owned(&["claude", "--resume", "{session}", "--settings", &settings]),
         }
     }
 }

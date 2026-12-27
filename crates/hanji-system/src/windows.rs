@@ -1,3 +1,4 @@
+mod apart;
 mod clock;
 mod command;
 mod endpoint;
@@ -19,6 +20,7 @@ mod wakes;
 
 use std::io;
 
+pub use apart::start_apart;
 pub use clock::time_with_the_sleep;
 pub use endpoint::Endpoint;
 pub use ends::{ReadingEnd, StandardInput, WritingEnd, take_the_standard_ends};

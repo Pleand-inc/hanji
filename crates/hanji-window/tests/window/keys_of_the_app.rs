@@ -14,6 +14,7 @@ fn key_at(place: Place, held: Held) -> Key {
             virtual_key: 0,
             place,
             phase: KeyPhase::Press,
+            times: 1,
         },
         letter: None,
         held,

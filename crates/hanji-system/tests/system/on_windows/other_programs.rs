@@ -8,9 +8,11 @@ use std::process::{self, Command};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hanji_system::{Endpoint, Invocation, Received, StandardInput, Wakes, take_the_standard_ends};
+use hanji_system::{
+    Endpoint, Invocation, Received, StandardInput, Wakes, start_apart, take_the_standard_ends,
+};
 
-use super::console::{Console, invocation};
+use super::console::{Console, invocation, wait_until};
 use crate::room::Room;
 use crate::waiting::becomes_readable;
 
@@ -24,7 +26,7 @@ const LIFE_OF_A_PROGRAM_THAT_STAYS: Duration = Duration::from_mins(1);
 const TIME_TO_WRITE_THE_LAST: Duration = Duration::from_millis(500);
 
 pub struct Copy {
-    path: PathBuf,
+    pub path: PathBuf,
 }
 
 pub fn arguments_of(name: &str) -> [String; 4] {
@@ -83,6 +85,16 @@ impl Copy {
         assert!(told.status.success());
         String::from_utf8_lossy(&told.stdout).contains(name.as_ref())
     }
+
+    pub fn end(&self) {
+        let ended = Command::new("taskkill")
+            .args(["/f", "/im"])
+            .arg(self.path.file_name().unwrap())
+            .output()
+            .unwrap();
+        assert!(ended.status.success(), "{ended:?}");
+        wait_until(|| !self.runs());
+    }
 }
 
 pub fn last_words() -> Vec<u8> {
@@ -112,6 +124,22 @@ fn stays() {
     let started = env::current_exe().unwrap().with_extension("started");
     fs::write(started, process::id().to_string()).unwrap();
     thread::sleep(LIFE_OF_A_PROGRAM_THAT_STAYS);
+}
+
+#[test]
+#[ignore = "another test starts it"]
+fn starts_a_copy_apart() {
+    let copy = PathBuf::from(env::var_os(FILE).unwrap());
+    let words = arguments_of("stays");
+    start_apart(&copy, &words.each_ref().map(AsRef::as_ref)).unwrap();
+}
+
+#[test]
+#[ignore = "another test starts it"]
+fn keeps_its_words() {
+    let kept = env::current_exe().unwrap().with_extension("words");
+    let words: Vec<String> = env::args().collect();
+    fs::write(kept, words.join("\n")).unwrap();
 }
 
 #[test]

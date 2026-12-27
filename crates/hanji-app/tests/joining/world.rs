@@ -8,7 +8,7 @@ use std::process;
 use std::thread::sleep;
 use std::time::{Duration, Instant, SystemTime};
 
-use hanji_app::configuration::on_disk::ConfigurationOnDisk;
+use hanji_app::configuration::on_disk::{ConfigurationOnDisk, Places};
 use hanji_app::drawing::screen::Kind;
 use hanji_app::holder::installation::{Installation, Job};
 use hanji_app::holder::link::Link;
@@ -263,8 +263,9 @@ fn session_started_in(
         }],
         claude: ClaudeCommands::reporting_through("/hanji-holder report"),
     };
+    let places = Places::in_the_home(folder);
     let configuration =
-        ConfigurationOnDisk::start((shipped, view), (folder, uses_the_default), now).unwrap();
+        ConfigurationOnDisk::start((shipped, view), (places, uses_the_default), now).unwrap();
     let of_the_holder = folder.join("h");
     let installation = Installation {
         folder: of_the_holder.clone(),

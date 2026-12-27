@@ -1,5 +1,6 @@
 use std::char::decode_utf16;
 use std::collections::BTreeSet;
+use std::iter;
 use std::ops::RangeInclusive;
 
 use hanji_configuration::pipe::told::{Key, KeyPhase, Letters, Modifier, Modifiers};
@@ -23,9 +24,15 @@ pub struct Struck {
     pub held: Held,
 }
 
+#[derive(Debug)]
+struct Waiting {
+    key: Key,
+    times: u16,
+}
+
 #[derive(Debug, Default)]
 pub struct Typing {
-    waiting: Option<Key>,
+    waiting: Option<Waiting>,
     pressed: BTreeSet<u16>,
     first_half: Option<u16>,
 }
@@ -99,6 +106,18 @@ fn with_its_letter(mut key: Key, letter: char) -> Key {
     key
 }
 
+fn said_each_time(key: Key, times: u16) -> Vec<Said> {
+    let again = Key {
+        phase: KeyPhase::Repeat,
+        ..key.clone()
+    };
+    let times_again = usize::from(times).saturating_sub(1);
+    iter::once(key)
+        .chain(iter::repeat_n(again, times_again))
+        .map(Said::Key)
+        .collect()
+}
+
 impl Typing {
     #[must_use]
     pub fn waits_for_a_letter(&self) -> bool {
@@ -117,10 +136,11 @@ impl Typing {
             return said;
         }
         self.pressed.insert(key.code);
+        let times = struck.key.times;
         if struck.visible_letter().is_some() {
-            self.waiting = Some(key);
+            self.waiting = Some(Waiting { key, times });
         } else {
-            said.push(Said::Key(key));
+            said.extend(said_each_time(key, times));
         }
         said
     }
@@ -130,20 +150,22 @@ impl Typing {
             return Vec::new();
         };
         match self.waiting.take() {
-            Some(key) => vec![Said::Key(with_its_letter(key, letter))],
+            Some(Waiting { key, times }) => said_each_time(with_its_letter(key, letter), times),
             None if letter.is_control() => Vec::new(),
             None => vec![Said::Text(letter.to_string())],
         }
     }
 
     pub fn drop_the_dead_key(&mut self) {
-        if let Some(key) = self.waiting.take() {
+        if let Some(Waiting { key, .. }) = self.waiting.take() {
             self.pressed.remove(&key.code);
         }
     }
 
     pub fn settle(&mut self) -> Vec<Said> {
-        self.waiting.take().map(Said::Key).into_iter().collect()
+        self.waiting
+            .take()
+            .map_or_default(|Waiting { key, times }| said_each_time(key, times))
     }
 
     fn letter_that_ends_with(&mut self, unit: u16) -> Option<char> {

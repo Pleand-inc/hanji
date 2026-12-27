@@ -713,6 +713,8 @@ dependencies = [
  "hanji-protocol",
  "hanji-system",
  "hanji-trust",
+ "hanji-window",
+ "interprocess",
  "nix",
  "notify",
  "p256",

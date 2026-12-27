@@ -1,33 +1,36 @@
+#[cfg(unix)]
+#[path = "main/on_unix.rs"]
+mod on_this_system;
+#[cfg(windows)]
+#[path = "main/on_windows.rs"]
+mod on_this_system;
+
 use std::env;
 use std::fmt;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use hanji_app::addresses::name_without_local;
 use hanji_app::configuration::on_disk::ConfigurationOnDisk;
 use hanji_app::configuration::tools::Tool;
 use hanji_app::holder::installation::Installation;
 use hanji_app::holder::link::Link;
-use hanji_app::others::Others;
-use hanji_app::others::network::NetworkWatch;
 use hanji_app::pipe::ends::{self, Ends};
 use hanji_app::session::Session;
 use hanji_configuration::offers;
 use hanji_configuration::pipe::order::Order;
-use hanji_configuration::shipped::{ClaudeCommands, Shipped};
+use hanji_configuration::shipped::Shipped;
 use hanji_configuration::view::View;
-use hanji_holder::enclave::Enclave;
-use hanji_holder::serving::Reach;
 use hanji_lisp::NotALanguage;
-use hanji_system::{User, Waiting, name_of_this_computer};
+use hanji_system::{Waiting, name_of_this_computer};
 
 const VERSION: &str = "--version";
 const DEFAULT_CONFIGURATION: &str = "--default-configuration";
 const FOLDER: &str = "--folder";
-const PROGRAM_OF_THE_ENCLAVE: &str = "hanji-enclave";
 const COMMIT_OF_A_BUILD_WITHOUT_ONE: &str = "unbuilt";
+const LONGEST_FAREWELL_TO_THE_HOLDER: Duration = Duration::from_millis(500);
 
 enum Failure {
     UnknownArgument(String),
@@ -117,15 +120,11 @@ fn folder_of_the_programs() -> Result<PathBuf, Failure> {
 }
 
 fn installation_in(home: &Path) -> Result<Installation, Failure> {
-    Ok(Installation::in_the_home(
-        home,
-        (folder_of_the_programs()?, User::of_this_program()),
-    ))
+    folder_of_the_programs().map(|programs| on_this_system::installation_in(home, programs))
 }
 
 fn shipped_with(installation: &Installation) -> Shipped {
-    let command = installation.command_that_reports_a_session();
-    Shipped::with_the_default(ClaudeCommands::reporting_through(&command))
+    Shipped::with_the_default(on_this_system::claude_commands(installation))
 }
 
 fn run_the_tool(tool: Tool, arguments: &[String]) -> Result<ExitCode, Failure> {
@@ -150,39 +149,21 @@ fn session_for(asked: Asked, now: Instant) -> Result<Session, Failure> {
         None => installation_in(&home)?,
     };
     let shipped = shipped_with(&installation);
-    let folder = installation.folder.clone();
     let name = name_without_local(&name_of_this_computer()).to_owned();
     let view = View {
         device: name.clone(),
         ..View::default()
     };
+    let places = on_this_system::places_of_the_configuration(&installation, &home);
     let configuration =
-        ConfigurationOnDisk::start((shipped, view), (&home, asked.uses_the_default), now)
+        ConfigurationOnDisk::start((shipped, view), (places, asked.uses_the_default), now)
             .map_err(Failure::NoLanguage)?;
-    let others = others_beside(&installation, name.clone(), now);
-    let mut link = Link::of(installation, env!("CARGO_PKG_VERSION"));
+    let mut link = Link::of(installation.clone(), env!("CARGO_PKG_VERSION"));
     link.try_to_attach(now);
-    let mut session = Session::of((configuration, link), (&folder, name), now);
-    session.reaches_others_by(others);
+    let named = (installation.folder.as_path(), name.clone());
+    let mut session = Session::of((configuration, link), named, now);
+    on_this_system::let_it_reach_others(&mut session, (&installation, name), now);
     Ok(session)
-}
-
-fn others_beside(installation: &Installation, name: String, now: Instant) -> Others {
-    let enclave = || {
-        let programs = &installation.folder_of_the_programs;
-        Enclave::reached_by(programs.join(PROGRAM_OF_THE_ENCLAVE))
-    };
-    let reach = Reach::over(option_env!("HANJI_RELAY"), enclave())
-        .inspect_err(|cause| eprintln!("hanji-app: no other computer is reached: {cause:?}"))
-        .ok();
-    let network = NetworkWatch::begin()
-        .inspect_err(|cause| eprintln!("hanji-app: the network is not watched: {cause}"))
-        .ok();
-    Others::of(
-        (&installation.folder, name),
-        (enclave(), reach, network),
-        now,
-    )
 }
 
 fn serve_the_window(asked: Asked) -> Result<ExitCode, Failure> {
@@ -195,12 +176,27 @@ fn serve_the_window(asked: Asked) -> Result<ExitCode, Failure> {
         while let Some(told) = ends.told().map_err(Failure::Pipe)? {
             session.take(told, Instant::now());
         }
+        tell_what_is_due(&mut ends, &mut session);
+    }
+    session.leave_once_it_has_sent(Instant::now() + LONGEST_FAREWELL_TO_THE_HOLDER);
+    Ok(ExitCode::SUCCESS)
+}
+
+fn tell_what_is_due(ends: &mut Ends, session: &mut Session) {
+    loop {
         session.advance(Instant::now());
+        let mut answers = Vec::new();
         for order in session.orders_due(Instant::now()) {
-            tell(&mut ends, &mut session, &order);
+            tell(ends, session, &order);
+            answers.extend(on_this_system::answer_in_place_of_the_window(&order));
+        }
+        if answers.is_empty() {
+            return;
+        }
+        for told in answers {
+            session.take(told, Instant::now());
         }
     }
-    Ok(ExitCode::SUCCESS)
 }
 
 fn tell(ends: &mut Ends, session: &mut Session, order: &Order) {

@@ -234,6 +234,13 @@ impl Link {
         }
     }
 
+    pub fn leave_once_it_has_sent(self, by: Instant) {
+        match self.stage {
+            Stage::Attached(line) => line.close_once_it_has_sent(by),
+            Stage::Rests | Stage::Tries(_) => {}
+        }
+    }
+
     pub fn interests(&self) -> Interests {
         let line = match &self.stage {
             Stage::Rests => None,

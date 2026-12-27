@@ -37,6 +37,7 @@ fn struck((virtual_key, scan_code): (u16, u8), letter: Option<char>, held: Held)
             virtual_key,
             place: Place::of(scan_code, false),
             phase: KeyPhase::Press,
+            times: 1,
         },
         letter,
         held,
@@ -187,6 +188,36 @@ fn a_held_key_is_said_again_and_ends_with_one_release() {
         (KeyPhase::Release, "")
     );
     assert_eq!(typing.strike(&release), []);
+}
+
+#[test]
+fn a_held_key_that_windows_tells_three_times_in_one_message_is_said_three_times() {
+    let three_times = |mut struck: Struck| {
+        struck.key.times = 3;
+        struck
+    };
+    let phases_and_texts = |said: &[Said]| -> Vec<(KeyPhase, String)> {
+        said.iter()
+            .map(|said| only_key(std::slice::from_ref(said)))
+            .map(|key| (key.phase, key.text.clone()))
+            .collect()
+    };
+    let each_time = |text: &str| {
+        [KeyPhase::Press, KeyPhase::Repeat, KeyPhase::Repeat].map(|phase| (phase, text.to_owned()))
+    };
+
+    let mut typing = Typing::default();
+    let j = three_times(letter_key('J', 0x24, NOTHING));
+    assert_eq!(typing.strike(&j), []);
+    let with_a_letter = typing.take_a_character(units('j')[0]);
+    assert_eq!(phases_and_texts(&with_a_letter), each_time("j"));
+
+    let escape = three_times(struck((ESCAPE, 0x01), None, NOTHING));
+    let without_a_letter = typing.strike(&escape);
+    assert_eq!(phases_and_texts(&without_a_letter), each_time(""));
+
+    typing.strike(&j);
+    assert_eq!(phases_and_texts(&typing.settle()), each_time(""));
 }
 
 #[test]

@@ -5,7 +5,7 @@ use hanji_configuration::pipe::shape::{Area, Color, Point};
 use hanji_configuration::terminal::colors::Colors;
 
 use crate::accessibility::ActOfAPress;
-use crate::others::press::Press;
+use crate::others::press::{Chosen, Press};
 use crate::text_field::PartsOfTheField;
 
 pub const FIRST_NUMBER_OF_THE_PANEL: u32 = 0x4000_0000;
@@ -27,6 +27,12 @@ const THICKNESS_OF_THE_EDGE: f32 = 1.0;
 const PART_OF_A_WIDE_LETTER: f32 = 0.95;
 const PART_OF_A_NARROW_LETTER: f32 = 0.58;
 const OPACITY_OF_THE_SELECTION: f32 = 0.15;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct OfTheWindow {
+    pub shown: Chosen,
+    pub is_cut: bool,
+}
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct PanelButton {

@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::time::Instant;
 
 use hanji_protocol::fault::Fault;
 use hanji_protocol::frame::{BYTES_OF_THE_LENGTH, message_at_the_start};
@@ -79,6 +80,10 @@ impl Wire {
     pub fn move_what_can_move(&mut self) {
         self.write_what_fits();
         self.read_what_came();
+    }
+
+    pub fn close_once_it_has_sent(self, by: Instant) {
+        self.endpoint.close_once_it_has_sent(by);
     }
 
     fn write_what_fits(&mut self) {

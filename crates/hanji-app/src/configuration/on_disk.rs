@@ -28,15 +28,42 @@ pub struct ConfigurationOnDisk {
     failures: Vec<String>,
 }
 
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Places {
+    home: PathBuf,
+    copy: KeptCopy,
+    log: ConfigurationLog,
+}
+
+impl Places {
+    #[must_use]
+    pub fn in_the_home(home: &Path) -> Self {
+        Self {
+            home: home.to_owned(),
+            copy: KeptCopy::in_the_home(home),
+            log: ConfigurationLog::in_the_home(home),
+        }
+    }
+
+    #[must_use]
+    pub fn beside_the_records_in(folder_of_the_holder: &Path, home: &Path) -> Self {
+        Self {
+            home: home.to_owned(),
+            copy: KeptCopy::beside_the_records_in(folder_of_the_holder),
+            log: ConfigurationLog::beside_the_records_in(folder_of_the_holder),
+        }
+    }
+}
+
 impl ConfigurationOnDisk {
     pub fn start(
         (shipped, view): (Shipped, View),
-        (home, uses_the_default): (&Path, bool),
+        (places, uses_the_default): (Places, bool),
         now: Instant,
     ) -> Result<Self, NotALanguage> {
+        let Places { home, copy, log } = places;
         let language = offers::language()?;
-        let folder = Folder::of_the_user(home);
-        let copy = KeptCopy::in_the_home(home);
+        let folder = Folder::of_the_user(&home);
         let read_at = SystemTime::now();
         let user = if uses_the_default {
             None
@@ -56,10 +83,10 @@ impl ConfigurationOnDisk {
         };
         let mut started = Self {
             runtime: Runtime::of((language, shipped), view, start),
-            home: home.to_owned(),
+            home,
             folder,
             copy,
-            log: ConfigurationLog::in_the_home(home),
+            log,
             watching,
             failures,
         };

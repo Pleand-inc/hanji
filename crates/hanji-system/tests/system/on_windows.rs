@@ -1,3 +1,4 @@
+mod apart;
 mod commands;
 mod computer;
 mod console;

@@ -26,8 +26,13 @@ fn unless_missing(done: io::Result<()>) -> io::Result<()> {
 impl KeptCopy {
     #[must_use]
     pub fn in_the_home(home: &Path) -> Self {
+        Self::beside_the_records_in(&folder_of_hanji_in(home))
+    }
+
+    #[must_use]
+    pub fn beside_the_records_in(folder_of_the_holder: &Path) -> Self {
         Self {
-            folder: folder_of_hanji_in(home).join(NAME_OF_THE_COPY),
+            folder: folder_of_the_holder.join(NAME_OF_THE_COPY),
         }
     }
 

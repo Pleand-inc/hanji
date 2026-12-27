@@ -13,8 +13,11 @@ mod examples_in_the_check;
 mod failing;
 mod files_of_lines;
 mod find_bar;
+#[cfg(unix)]
+mod formatting_on_unix;
 mod frames;
 mod generated_trees;
+mod home_of_a_program;
 mod kept_choices;
 mod keys;
 mod layouts_of_generated_trees;

@@ -7,6 +7,7 @@ pub mod joining;
 pub mod kept_pairings;
 pub mod known_trust;
 pub mod network;
+pub mod news;
 pub mod pages;
 mod pages_of_a_device;
 mod pages_of_a_pairing;
@@ -41,23 +42,18 @@ use hanji_trust::{DeviceId, GroupId, GroupKind, NewerVersion, Record, Statement}
 use crate::notices::LastingState;
 use crate::others::acting::{Acting, Done, NotDone};
 use crate::others::adding::Adding;
-use crate::others::held::{FromHeld, Held, HeldNumber};
+use crate::others::held::Held;
 use crate::others::joining::Entering;
 use crate::others::kept_pairings::KeptPairings;
 use crate::others::known_trust::{KnownTrust, device_of};
 use crate::others::network::NetworkWatch;
+use crate::others::news::{HeldNumber, News};
 use crate::others::pages::Page;
 use crate::others::signer::{NoSigner, Signer};
 use crate::others::texts::{as_the_topic, spoken_name};
 use crate::others::time_of_day::time_of_day;
 use crate::others::trust_line::{Heard, TrustLine};
 use crate::others::way::Way;
-
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum News {
-    Of(HeldNumber, FromHeld),
-    Happened(String),
-}
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 enum Doing {

@@ -51,6 +51,20 @@ fn a_key_goes_down_is_held_and_comes_up_with_and_without_alt() {
 }
 
 #[test]
+fn the_low_half_of_the_bits_says_how_many_times_a_key_went_down() {
+    let times: Vec<u16> = [0x0030_0001, 0x4030_0003, 0x4030_0102]
+        .into_iter()
+        .filter_map(
+            |bits| match message(WM_KEYDOWN, VK_B.into(), bits).happening() {
+                Some(Happening::Key(key)) => Some(key.times),
+                Some(_) | None => None,
+            },
+        )
+        .collect();
+    assert_eq!(times, [1, 3, 0x0102]);
+}
+
+#[test]
 fn the_arrows_are_told_from_the_keypad_by_the_bit_of_an_extended_key() {
     let places: Vec<Option<u16>> = [0x014B_0001, 0x004B_0001]
         .into_iter()
