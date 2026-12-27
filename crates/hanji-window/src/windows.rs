@@ -3,6 +3,7 @@ mod desk;
 pub mod faces;
 mod keyboard;
 pub mod painter;
+mod pointer;
 pub mod reason;
 mod settings;
 

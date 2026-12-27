@@ -1,6 +1,7 @@
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::told::{
-    Answer, Appearance, Key, KeyPhase, Letters, Metrics, ModifierKey, WindowState,
+    Answer, Appearance, Button, Key, KeyPhase, Letters, Metrics, ModifierKey, Mouse, MousePhase,
+    Wheel, WheelUnit, WindowState,
 };
 use hanji_configuration::pipe::writer::Writer;
 
@@ -10,6 +11,9 @@ pub enum Said {
     Key(Key),
     ModifierKey(ModifierKey),
     Text(String),
+    Mouse(Mouse),
+    Wheel(Wheel),
+    ThePointerLeft,
     Drawn(Answer),
     Metrics(Metrics),
 }
@@ -21,6 +25,9 @@ impl Said {
             Self::Key(_) => 2,
             Self::ModifierKey(_) => 3,
             Self::Text(_) => 4,
+            Self::Mouse(_) => 6,
+            Self::Wheel(_) => 7,
+            Self::ThePointerLeft => 8,
             Self::Drawn(_) => 11,
             Self::Metrics(_) => 12,
         }
@@ -36,6 +43,9 @@ impl Said {
                 writer.number_of_4_bytes(key.modifiers_after_it.0);
             }
             Self::Text(text) => writer.text(text)?,
+            Self::Mouse(mouse) => write_the_mouse(*mouse, &mut writer),
+            Self::Wheel(wheel) => write_the_wheel(*wheel, &mut writer),
+            Self::ThePointerLeft => {}
             Self::Drawn(answer) => {
                 writer.number_of_4_bytes(answer.number);
                 writer.flag(answer.is_done);
@@ -73,6 +83,36 @@ fn write_the_letters(letters: &Letters, writer: &mut Writer) -> Result<(), NotWr
     writer.text(&letters.without_modifiers)?;
     writer.text(&letters.with_shift)?;
     writer.text(&letters.with_command)
+}
+
+fn write_the_mouse(mouse: Mouse, writer: &mut Writer) {
+    writer.byte(match mouse.phase {
+        MousePhase::Press => 1,
+        MousePhase::Release => 2,
+        MousePhase::Drag => 3,
+        MousePhase::Motion => 4,
+        MousePhase::PressThatActivates => 5,
+    });
+    writer.byte(match mouse.button {
+        Button::Left => 0,
+        Button::Right => 1,
+        Button::Middle => 2,
+        Button::Other(number) => number,
+    });
+    writer.byte(mouse.clicks);
+    writer.number_of_4_bytes(mouse.modifiers.0);
+    writer.point(mouse.point);
+    for byte in mouse.milliseconds.to_le_bytes() {
+        writer.byte(byte);
+    }
+}
+
+fn write_the_wheel(wheel: Wheel, writer: &mut Writer) {
+    writer.point(wheel.point);
+    writer.number_of_4_bytes(wheel.modifiers.0);
+    writer.length(wheel.right);
+    writer.length(wheel.down);
+    writer.flag(wheel.unit == WheelUnit::Points);
 }
 
 fn write_the_metrics(metrics: &Metrics, writer: &mut Writer) -> Result<(), NotWritten> {

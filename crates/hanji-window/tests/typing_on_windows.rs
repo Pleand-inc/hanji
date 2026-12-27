@@ -1,24 +1,21 @@
 #![cfg(windows)]
 #![cfg(test)]
 
+#[path = "program_on_windows/front.rs"]
+mod front;
 #[path = "program_on_windows/keyboard.rs"]
 mod keyboard;
 #[path = "program_on_windows/stage.rs"]
 mod stage;
 
-use std::env;
-use std::fs::File;
-use std::process::Command;
-
 use hanji_configuration::pipe::told::{KeyPhase, Modifier, Modifiers, Told};
 use winsafe::co;
 
+use front::{alone_at_the_keyboard, come_to_the_front};
 use keyboard::{
     A, C, CONTROL, ENTER, SHIFT, down, send, strike, strike_the_left_arrow, strike_with, up,
 };
 use stage::{Stage, wait_until};
-
-const FILE_OF_THE_ONE_KEYBOARD: &str = "hanji-keyboard-of-the-tests";
 
 const ALT: u16 = 0x38;
 const TAB: u16 = 0x0F;
@@ -115,31 +112,6 @@ fn keys(stage: &Stage) -> Vec<Arrived> {
     let mut all = keys_and_modifiers(stage);
     all.retain(|arrived| matches!(arrived, Arrived::Key { .. }));
     all
-}
-
-fn come_to_the_front(stage: &Stage) {
-    let activation = format!(
-        "(New-Object -ComObject WScript.Shell).AppActivate({})",
-        stage.hanji.id()
-    );
-    let is_in_front = || {
-        Command::new("powershell")
-            .args(["-NoProfile", "-Command", &activation])
-            .output()
-            .unwrap();
-        stage.last_state(|_| true).is_active
-    };
-    assert!(wait_until(is_in_front));
-}
-
-fn alone_at_the_keyboard(name: &str, test: impl FnOnce(&Stage)) {
-    let keyboard = File::create(env::temp_dir().join(FILE_OF_THE_ONE_KEYBOARD)).unwrap();
-    keyboard.lock().unwrap();
-    let stage = Stage::open(name);
-    come_to_the_front(&stage);
-    test(&stage);
-    drop(stage);
-    keyboard.unlock().unwrap();
 }
 
 fn assert_that_the_keys_arrive(stage: &Stage, (strike_them, expected): (fn(), &[Arrived])) {

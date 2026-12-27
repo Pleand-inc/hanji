@@ -17,6 +17,7 @@ use super::app_program::{AppProgram, Came};
 use super::faces::Faces;
 use super::keyboard::{held_now, struck_now};
 use super::painter::Painter;
+use super::pointer::Pointer;
 use super::reason::{GROUND_WITHOUT_A_PICTURE, draw_the_reason_of_a_missing_app};
 use super::settings::{appearance, milliseconds_of_a_double_click};
 use crate::happening::Happening;
@@ -76,6 +77,7 @@ pub struct Desk {
     picture: Option<Picture>,
     waits_for_an_answer: Option<u32>,
     typing: Typing,
+    pointer: Pointer,
     state: WindowState,
     told: Option<WindowState>,
 }
@@ -109,6 +111,7 @@ impl Desk {
             picture: None,
             waits_for_an_answer: None,
             typing: Typing::default(),
+            pointer: Pointer::of_a_new_window(),
             state: state_of_a_new_window(),
             told: None,
         }
@@ -116,6 +119,11 @@ impl Desk {
 
     pub fn take(&mut self, happening: Happening) -> Result<(), Failure> {
         match happening {
+            Happening::Mouse(happened) => {
+                self.settle()?;
+                let said = self.pointer.take(happened, (&self.window, self.state));
+                self.tell_each(&said)
+            }
             Happening::Key(key) => {
                 let said = self.typing.strike(&struck_now(key));
                 if self.typing.waits_for_a_letter() {
@@ -164,11 +172,14 @@ impl Desk {
             }
             Happening::BeganToMove => self.tell_whether_it_moves(true),
             Happening::EndedToMove => self.tell_whether_it_moves(false),
-            Happening::TheSettingsChanged => self.tell_the_state(WindowState {
-                appearance: appearance(),
-                milliseconds_of_a_double_click: milliseconds_of_a_double_click(),
-                ..self.state
-            }),
+            Happening::TheSettingsChanged => {
+                self.pointer.read_the_settings();
+                self.tell_the_state(WindowState {
+                    appearance: appearance(),
+                    milliseconds_of_a_double_click: milliseconds_of_a_double_click(),
+                    ..self.state
+                })
+            }
             Happening::Paint => {
                 self.window.ValidateRect(None).unwrap_or_else(drop);
                 self.settle()?;
@@ -257,6 +268,7 @@ impl Desk {
                 let faces = Faces::of(&fonts).ok_or(Failure::NoFamily)?;
                 let metrics = faces.metrics();
                 self.painter = Some(Painter::with(faces));
+                self.pointer.use_rows_of(metrics.height_in_pixels);
                 self.tell(&Said::Metrics(metrics))
             }
             Order::Act(Act::ShowTheWindow) => {
