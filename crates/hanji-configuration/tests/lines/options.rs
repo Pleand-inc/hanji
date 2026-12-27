@@ -8,6 +8,10 @@ use hanji_protocol::tabs::Command;
 use crate::world::{act, acts, assert_the_fault, fault, option, options_of, texts};
 
 const MOST_ARGUMENTS: usize = 1_024;
+#[cfg(windows)]
+const FORMS_OF_A_FOLDER: &str = "an absolute path, such as `C:/work`, or one that starts with `~`";
+#[cfg(not(windows))]
+const FORMS_OF_A_FOLDER: &str = "an absolute path, or one that starts with `~/`";
 
 fn command(words: &[&str]) -> Command {
     Command {
@@ -116,11 +120,7 @@ fn the_word_off_alone_takes_the_resume_command_away() {
 #[test]
 fn a_value_that_the_option_does_not_take_is_told_with_what_it_takes() {
     for (name, value, taken) in [
-        (
-            "new-tab-folder",
-            "work",
-            "an absolute path, or one that starts with `~/`",
-        ),
+        ("new-tab-folder", "work", FORMS_OF_A_FOLDER),
         ("start-agents", "now", "`when-shown` or `at-once`"),
         ("notifications", "yes", "`on` or `off`"),
         ("font-size", "5", "a number from 6 to 72"),
@@ -136,6 +136,36 @@ fn a_value_that_the_option_does_not_take_is_told_with_what_it_takes() {
         assert_the_fault(&line, Kind::Value, value);
         assert_eq!(fault(&line).failure.expected, taken, "{line}");
     }
+}
+
+#[cfg(windows)]
+#[test]
+fn a_folder_of_windows_is_written_with_two_backslashes_or_with_a_slash_in_quotes() {
+    for (word, folder) in [
+        (r#""C:\\my work""#, r"C:\my work"),
+        (r#""C:/my work""#, "C:/my work"),
+        (r"C:\\work", r"C:\\work"),
+        (r"C:\work", r"C:\work"),
+    ] {
+        let options = options_of(&format!("set new-tab-folder {word}"));
+        assert_eq!(options.new_tab_folder.as_deref(), Some(folder), "{word}");
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn a_folder_that_starts_with_a_slash_is_refused_on_windows() {
+    let line = "set new-tab-folder /work";
+    assert_the_fault(line, Kind::Value, "/work");
+    assert_eq!(fault(line).failure.expected, FORMS_OF_A_FOLDER);
+}
+
+#[cfg(not(windows))]
+#[test]
+fn a_folder_of_windows_is_refused_on_macos() {
+    let line = r"set new-tab-folder C:\work";
+    assert_the_fault(line, Kind::Value, r"C:\work");
+    assert_eq!(fault(line).failure.expected, FORMS_OF_A_FOLDER);
 }
 
 #[test]

@@ -343,7 +343,7 @@ impl World {
         Self::shipping((Shipped::with_the_default(claude()), view), start)
     }
 
-    fn shipping((shipped, view): (Shipped, View), start: Start) -> Self {
+    pub fn shipping((shipped, view): (Shipped, View), start: Start) -> Self {
         let mut world = Self {
             runtime: Runtime::of((language(), shipped), view, start),
             now: Instant::now(),

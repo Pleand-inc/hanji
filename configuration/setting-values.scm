@@ -1,4 +1,3 @@
-(define font-of-hangul "Apple SD Gothic Neo")
 (define least-size-of-text 6)
 (define greatest-size-of-text 72)
 

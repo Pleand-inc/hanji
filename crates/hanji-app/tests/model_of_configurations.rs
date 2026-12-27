@@ -41,7 +41,7 @@ const DEFAULT: &str = r##"
       (tab-bar :height 30)
       (row :grow 1 (agent-list :width 200) (agent-terminal :grow 1)))))
 (define-command 'review
-  (lambda () (name-tab (open-tab :folder "/of/0" :command '("sh")) "0")))
+  (lambda () (name-tab (open-tab :folder "~/of/0" :command '("sh")) "0")))
 (set-options!
   :font-size 14
   :light-colors (table :background "#fefefe" :foreground "#010101")
@@ -145,7 +145,7 @@ fn written(kind: &str, number: Number) -> Option<String> {
     let first = match kind {
         "absent" => return None,
         "failsToLoad" => "(car '())",
-        "opensATab" => "(open-tab :folder \"/of/nobody\" :command '(\"sh\"))",
+        "opensATab" => "(open-tab :folder \"~/of/nobody\" :command '(\"sh\"))",
         "works" | "failsToDraw" | "failsInTheDark" => "",
         kind => panic!("the replay has no files of the kind {kind}"),
     };
@@ -157,7 +157,7 @@ fn written(kind: &str, number: Number) -> Option<String> {
          (define (own-name) \"{number_of_it}\")
          (define-command 'review
            (lambda ()
-             (name-tab (open-tab :folder \"/of/{number_of_it}\" :command '(\"sh\")) (own-name))))
+             (name-tab (open-tab :folder \"~/of/{number_of_it}\" :command '(\"sh\")) (own-name))))
          {part}"
     ))
 }
@@ -225,7 +225,7 @@ impl ModelOperation {
             return operation(
                 "open",
                 None,
-                (&format!("/of/{configuration}"), self.sent_to),
+                (&format!("~/of/{configuration}"), self.sent_to),
             );
         }
         let tab = u64::try_from(self.tab.0).unwrap();

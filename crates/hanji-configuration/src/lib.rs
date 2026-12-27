@@ -16,6 +16,7 @@ pub mod drawn_example;
 pub mod drawn_node;
 pub mod drawn_shape;
 pub mod examples;
+pub mod folders;
 pub mod keys;
 pub mod layers;
 pub mod layout;

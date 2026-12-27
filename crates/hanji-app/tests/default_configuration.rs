@@ -51,6 +51,14 @@ struct SettingsOfClaudeCode {
 }
 
 const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../configuration");
+#[cfg(windows)]
+const FONTS_OF_THE_SYSTEM: &str = "windows/fonts.scm";
+#[cfg(not(windows))]
+const FONTS_OF_THE_SYSTEM: &str = "fonts.scm";
+#[cfg(windows)]
+const DESCRIBED_FAMILIES: [&str; 0] = [];
+#[cfg(not(windows))]
+const DESCRIBED_FAMILIES: [&str; 2] = ["Menlo", "Apple SD Gothic Neo"];
 const KIBIBYTE: usize = 1_024;
 const MEBIBYTE: usize = 1_024 * KIBIBYTE;
 const MOST_SLICES: usize = 100_000;
@@ -128,14 +136,16 @@ fn spent_on_loading() -> Spent {
 }
 
 fn files_in_the_folder() -> Vec<SourceFile> {
-    let entries = fs::read_dir(FOLDER).unwrap();
+    let entries = fs::read_dir(FOLDER).unwrap().map(|entry| entry.unwrap());
     let mut files: Vec<SourceFile> = entries
-        .map(|entry| entry.unwrap())
+        .filter(|entry| entry.path().is_file())
         .map(|entry| SourceFile {
             name: entry.file_name().into_string().unwrap(),
             text: fs::read_to_string(entry.path()).unwrap(),
         })
         .collect();
+    let fonts = files.iter_mut().find(|file| file.name == "fonts.scm");
+    fonts.unwrap().text = fs::read_to_string(Path::new(FOLDER).join(FONTS_OF_THE_SYSTEM)).unwrap();
     files.sort_by(|one, other| one.name.cmp(&other.name));
     files
 }
@@ -348,8 +358,7 @@ fn the_other_options_have_the_values_of_the_spec() {
 
     assert_eq!(options.start_agents, Some(StartAgents::WhenShown));
     assert_eq!(options.notifications, Some(true));
-    let families = ["Menlo", "Apple SD Gothic Neo"].map(str::to_owned);
-    assert_eq!(options.font_families, Some(families.into()));
+    assert_eq!(options.description().fonts.families, DESCRIBED_FAMILIES);
     assert_eq!(options.font_size, Some(14.0));
     assert_eq!(options.opacity, Some(1.0));
     assert_eq!(options.cursor_shape, Some(CursorShape::Block));

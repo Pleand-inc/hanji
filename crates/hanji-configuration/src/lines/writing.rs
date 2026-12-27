@@ -83,10 +83,14 @@ pub fn lines_of_the_default(
     (language, shipped): (&Language, &Shipped),
 ) -> Result<Vec<String>, Vec<Fault>> {
     let layers = layers_of(None, (language, shipped), &mut Vec::new())?;
-    let options = Names::of(shipped).options.into_iter().map(|(name, _)| {
-        let value = value_of(&format!(":{name}"), &layers.options);
-        (name, written(&value))
-    });
+    let holds_nothing = |value: &Data| *value == Data::List(Vec::new());
+    let options = Names::of(shipped)
+        .options
+        .into_iter()
+        .filter_map(|(name, _)| {
+            let value = value_of(&format!(":{name}"), &layers.options);
+            (!holds_nothing(&value)).then(|| (name, written(&value)))
+        });
     let tokens = Tokens::of(shipped).map_or_default(|tokens| tokens.values());
     let tokens = tokens
         .into_iter()
