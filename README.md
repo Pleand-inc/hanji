@@ -12,6 +12,16 @@ pnpm run specs:check
 pnpm run comments:check
 ```
 
+## Building the app
+
+This command writes `Hanji.app` into `target/bundle`. The one bundle runs on Macs with an Apple processor and on Macs with an Intel processor.
+
+```sh
+pnpm run bundle
+```
+
+It needs rustup, which reads `bundle/rust-toolchain.toml` and brings the libraries of both processors.
+
 ## Shaping hanji with lines
 
 `~/.config/hanji/hanjirc` holds one thing a line. A saved file is in force within 2 seconds.
@@ -49,7 +59,7 @@ A line that cannot be applied is left out and told in the window, and the other 
 pnpm run web:build
 ```
 
-It needs rustup, which reads `web/rust-toolchain.toml` and brings the target for WebAssembly. The app is built without it.
+It needs rustup, which reads `web/rust-toolchain.toml` and brings the target for WebAssembly.
 
 `drawings` takes the names and the texts of the files of `configuration/`, or of a changed copy of them, and gives each example, light and dark:
 

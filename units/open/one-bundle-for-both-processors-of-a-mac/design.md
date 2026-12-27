@@ -11,7 +11,7 @@ The build goes this way after the change:
 1. The build asks rustup for its `cargo`, in the folder `bundle/`.
 2. For each of the two processors it builds the two Rust programs with that `cargo` and the two Swift programs with `swiftc`.
 3. For each program it joins the two files into one with `lipo`.
-4. It puts the four joined files into the bundle, signs, checks the signatures, the versions and the processors, and puts the bundle in place.
+4. It puts the four joined files into the bundle, signs, checks the signatures, the processors and the versions, and puts the bundle in place.
 
 ## Decisions
 
@@ -63,6 +63,11 @@ Cost: a build while developing takes twice the time. The tests do not build a bu
 - A Mac whose rustup has the version of Rust without the libraries of a target builds the bundle too. rustup brings them when it is asked for its `cargo` in `bundle/`.
 - A Mac with an Intel processor does more than open the window: the holder runs there and a tab shows its shell.
 - The check of the processors reads each of the four programs, and refuses one that lacks `arm64` as it refuses one that lacks `x86_64`.
+
+## Details that the build settled
+
+- The processors are read before the versions are asked. Asking a version starts the program, and a program without the processor of the building Mac does not start, so the error would not name the processors.
+- The files of one processor are `<target>/<triple>/release/<program>` for Rust and `<target>/swift/<processor>/<program>` for Swift, and the joined file is `<target>/joined/<program>`.
 
 ## The questions of the design levels
 

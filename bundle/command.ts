@@ -4,12 +4,14 @@ export type Command = {
   program: string;
   words: string[];
   environment?: Record<string, string>;
+  folder?: string;
 };
 
 export type Start = (command: Command) => string;
 
-export function outputOf({ program, words, environment }: Command) {
+export function outputOf({ program, words, environment, folder }: Command) {
   const run = spawnSync(program, words, {
+    cwd: folder,
     encoding: "utf8",
     env: { ...process.env, ...environment },
     stdio: ["ignore", "pipe", "inherit"],

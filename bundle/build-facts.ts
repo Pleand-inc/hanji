@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import type { Command, Start } from "hanji-bundle/command";
+import { type Cargo, cargoOfRustup } from "hanji-bundle/toolchain";
 import * as z from "zod";
 
 const versionOfThreeNumbers = z.string().regex(/^\d+\.\d+\.\d+$/);
@@ -17,11 +18,19 @@ const commit = z
   .trim()
   .regex(/^[0-9a-f]{7,40}(-dirty)?$/);
 
-export type BuildFacts = { version: string; commit: string; target: string };
+export type BuildFacts = {
+  version: string;
+  commit: string;
+  target: string;
+  cargo: Cargo;
+};
 
-export function commandThatDescribesTheWorkspace(repository: string) {
+export function commandThatDescribesTheWorkspace(
+  repository: string,
+  cargo: Cargo,
+) {
   return {
-    program: "cargo",
+    ...cargo,
     words: [
       "metadata",
       "--no-deps",
@@ -51,8 +60,9 @@ export function commandThatNamesTheCommit(repository: string) {
 }
 
 export function factsOfTheBuild(repository: string, start: Start) {
+  const cargo = cargoOfRustup(repository, start);
   const described = workspace.parse(
-    JSON.parse(start(commandThatDescribesTheWorkspace(repository))),
+    JSON.parse(start(commandThatDescribesTheWorkspace(repository, cargo))),
   );
   const versions = new Set(described.packages.map(({ version }) => version));
   const [version] = versions;
@@ -65,5 +75,6 @@ export function factsOfTheBuild(repository: string, start: Start) {
     version,
     commit: commit.parse(start(commandThatNamesTheCommit(repository))),
     target: described.target_directory,
+    cargo,
   } satisfies BuildFacts;
 }

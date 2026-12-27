@@ -14,6 +14,13 @@ test("a command gives what it wrote, with the variables that were added", () => 
   );
 });
 
+test("a command runs in the folder that it names", () => {
+  assert.equal(
+    outputOf({ program: "/bin/pwd", words: [], folder: "/" }),
+    "/\n",
+  );
+});
+
 test("a command that fails is refused with its status", () => {
   assert.throws(
     () => outputOf({ program: "/bin/sh", words: ["-c", "exit 3"] }),
