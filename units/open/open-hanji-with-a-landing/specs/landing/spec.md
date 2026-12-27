@@ -63,7 +63,7 @@ The page has the words of this table in this order, and no others beside those o
 | Head | `hanji`, and the link `GitHub` |
 | Statement | `A macOS terminal that runs several coding agents and shows which ones wait for you` |
 | Main action | `See how to get hanji` |
-| Under the window | `The agent in the tab marked ◆ is waiting for you. The names in this drawing are examples, and its terminal is left empty.` |
+| Under the window | `The agent in the tab marked ◆ is waiting for you. The window of hanji is in Korean. The names in this drawing are examples, and its terminal is left empty.` |
 | Heading of a section | `What hanji does` |
 | First block | `One tab for each agent`, and `Each tab runs one coding agent, and the list at the left marks each tab with the status that its agent reported.` |
 | Second block | `A shell under the agent`, and `Press ⌘J to open a drawer under the agent and run shell commands without leaving the tab.` |

@@ -65,7 +65,7 @@ Rejected: a page that loads the module and draws in the browser. A build of the 
 
 ### The window is the example `창/좁은 창`
 
-It shows the list of the tabs with the mark of each state, and an empty terminal. The caption under the window says that the names are examples and that the terminal is left empty.
+It shows the list of the tabs with the mark of each state, and an empty terminal. The caption under the window says that the window of hanji is in Korean, that the names are examples and that the terminal is left empty. A reader of the English page learns there, and not after the build, which language the app speaks.
 
 Reason: the repository ships the example.
 
