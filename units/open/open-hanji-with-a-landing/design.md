@@ -117,6 +117,8 @@ Reason: a keyword gives each device the font that it has, and a name gives a fon
 
 Rejected: the names of the fonts of macOS, such as `Menlo`.
 
+Cost: the Chromium of the tests on a Mac does not draw the commands in the font that macOS has for code, but in the one that `monospace` gives there, whose letters have serifs.
+
 ### The outline of the focus has the colour of the text
 
 It is `color-text-primary`, and stands apart from the link or the button by a gap, so that the ground behind it is that of the page and not that of the main action, which has the same colour. Its contrast is 15.19 to 1 in light and 12.57 in dark on `color-background-panel`, and 16.83 and 13.65 on the `:background` of the terminals.
@@ -234,9 +236,13 @@ Rejected: a file for each part, which a host can keep longer in a cache. The pag
 | The folder to serve | `web/landing/out`, which git ignores | `web/out` |
 | The script of the command | `web/build-landing.ts` | `web/build.ts` |
 | What makes the text of the page from files and a drawing | `web/landing.ts` | |
+| What draws the window from files and writes the page into a folder, for the command and for the tests | `web/writing-the-landing.ts` | `bundle/bundling.ts` beside `bundle/build.ts` |
 | The script of the page | `web/copy-the-commands.ts` | |
 | The files of `configuration/`, which the build and the tests read | `web/configuration-files.ts`, out of `web/files-of-a-test.ts` | |
+| The module, started in Node, which the build and the tests call | `web/started-module.ts`, before `web/module-of-a-test.ts` | |
 | The tests | `web/landing.test.ts` in Node, `web/landing-in-a-browser.test.ts` in Chromium | `web/built-files.test.ts`, `web/page.test.ts` |
+
+The test "The needs and the programs that the build starts" runs the build of `bundle/` on the computer of the tests of `bundle/`, which starts no compiler and changes no keychain, and lists what it started. For that `web/package.json` names the package `hanji-bundle` of the workspace among those that only the tests need.
 
 `landing:build` runs `build.ts` and then `build-landing.ts`. The folder does not stand in `web/out`, because `web/build.ts` empties that one and a test of `web-drawing` holds its list of files.
 

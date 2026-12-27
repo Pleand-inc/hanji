@@ -53,7 +53,7 @@ None.
 ## Impact
 
 - `web/`: the parts of the page in `web/landing/`, the script that builds it, the script that copies the commands, and the tests in Node and in Chromium. The module and what it gives stay as they are.
-- `package.json` and `web/package.json`: the command `landing:build`. `pnpm run web:test` also builds the page and tests it.
+- `package.json` and `web/package.json`: the command `landing:build`. `pnpm run web:test` also builds the page and tests it, and one of its tests takes the package `hanji-bundle` of the workspace, which `pnpm-lock.yaml` names.
 - `.gitignore`: the folder `web/landing/out`.
 - `README.md`: what the build of the app needs, its commands, and the build of the page.
 - `bundle/`, `crates/`, `swift/`, `relay/` and `configuration/`: nothing changes.
