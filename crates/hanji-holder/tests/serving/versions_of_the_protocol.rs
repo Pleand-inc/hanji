@@ -156,7 +156,7 @@ fn each_message_of_a_program_of_the_version_before_is_answered() {
     let tab = opens_with_its_secret_in(&world, &mut viewer, "secret");
     let secret = Secret::new(world.secret_in("secret"));
     let mut reporter = reporter_under_the_version_before(&world);
-    let reported = reporter.ask(|request| {
+    let named = reporter.ask(|request| {
         FromViewer::Session(Session {
             request,
             secret: secret.clone(),
@@ -180,7 +180,7 @@ fn each_message_of_a_program_of_the_version_before_is_answered() {
         })
     });
     assert_eq!(
-        [reported, told, started],
+        [named, told, started],
         [
             Outcome::Accepted,
             Outcome::Accepted,
