@@ -20,6 +20,7 @@ fn places(before: f32, selected: f32, composition: f32) -> PlacesInAField {
             selected,
             composition,
         },
+        2.0,
     )
 }
 

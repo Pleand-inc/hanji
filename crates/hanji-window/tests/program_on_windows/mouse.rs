@@ -51,11 +51,21 @@ pub fn turn_the_wheel(by: i32) {
 }
 
 impl PictureOnTheScreen {
-    pub fn of_the_window_moved_to(stage: &Stage, corner: POINT, size: SIZE) -> Self {
+    pub fn of_the_window(stage: &Stage) -> Self {
         let window = visible_windows_of(stage.hanji.id()).pop().unwrap();
-        window.MoveWindow(corner, size, true).unwrap();
         let origin = window.ClientToScreen(POINT::default()).unwrap();
         Self { window, origin }
+    }
+
+    pub fn of_the_window_moved_to(stage: &Stage, corner: POINT, size: SIZE) -> Self {
+        let there = Self::of_the_window(stage);
+        there.window.MoveWindow(corner, size, true).unwrap();
+        Self::of_the_window(stage)
+    }
+
+    pub fn width_and_height(&self) -> (i32, i32) {
+        let picture = self.window.GetClientRect().unwrap();
+        (picture.right, picture.bottom)
     }
 
     pub fn point_at(&self, (x, y): (i32, i32)) {

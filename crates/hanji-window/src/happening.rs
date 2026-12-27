@@ -1,3 +1,5 @@
+use std::num::NonZeroU16;
+
 use hanji_configuration::pipe::told::{Button, KeyPhase};
 
 use crate::pixel::Pixel;
@@ -33,6 +35,7 @@ const WM_CAPTURECHANGED: u32 = 0x0215;
 const WM_ENTERSIZEMOVE: u32 = 0x0231;
 const WM_EXITSIZEMOVE: u32 = 0x0232;
 const WM_MOUSELEAVE: u32 = 0x02A3;
+const WM_DPICHANGED: u32 = 0x02E0;
 
 const KEYS_WITH_ALT: [u32; 4] = [WM_SYSKEYDOWN, WM_SYSKEYUP, WM_SYSCHAR, WM_SYSDEADCHAR];
 const HTCLIENT: u16 = 1;
@@ -85,6 +88,7 @@ pub enum Happening {
     BeganToMove,
     EndedToMove,
     TheSettingsChanged,
+    TheScaleChanged { dots_of_an_inch: NonZeroU16 },
     Paint,
     Tick,
 }
@@ -110,6 +114,11 @@ impl Message {
             WM_ENTERSIZEMOVE => Some(Happening::BeganToMove),
             WM_EXITSIZEMOVE => Some(Happening::EndedToMove),
             WM_SETTINGCHANGE => Some(Happening::TheSettingsChanged),
+            WM_DPICHANGED => {
+                let [dots_across, _] = halves_of(u32::try_from(self.first & 0xFFFF_FFFF).ok()?);
+                NonZeroU16::new(dots_across)
+                    .map(|dots_of_an_inch| Happening::TheScaleChanged { dots_of_an_inch })
+            }
             WM_PAINT => Some(Happening::Paint),
             WM_TIMER => Some(Happening::Tick),
             _ => self.of_the_mouse().map(Happening::Mouse),

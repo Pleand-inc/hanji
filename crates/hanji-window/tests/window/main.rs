@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod bounds;
 mod cells;
 mod families;
 mod happenings;
@@ -12,4 +13,5 @@ mod on_windows;
 mod orders;
 mod program;
 mod said;
+mod scales;
 mod typing;

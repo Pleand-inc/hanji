@@ -3,6 +3,7 @@ mod desk;
 pub mod faces;
 mod keyboard;
 pub mod painter;
+mod placing;
 mod pointer;
 pub mod reason;
 mod settings;
@@ -23,10 +24,9 @@ use crate::happening::{Happening, Message};
 use crate::missing_app::app_beside;
 use app_program::AppProgram;
 use desk::{Canvases, Desk};
+use placing::{place_a_new_window, scale_now};
 
 const TITLE: &str = "hanji";
-const FIRST_WIDTH: i32 = 1200;
-const FIRST_HEIGHT: i32 = 800;
 const TIMER: usize = 1;
 const MILLISECONDS_BETWEEN_TWO_TICKS: u32 = 500;
 
@@ -37,6 +37,7 @@ pub enum Failure {
     NoCall(co::ERROR),
     NoWindow,
     NoSize,
+    NotPlaced(placing::Failure),
     Desk(desk::Failure),
 }
 
@@ -50,8 +51,15 @@ impl fmt::Display for Failure {
             Self::NoCall(cause) => write!(formatter, "Windows refused a call: {cause}"),
             Self::NoWindow => formatter.write_str("the window was not found after it was made"),
             Self::NoSize => formatter.write_str("the window has no size"),
+            Self::NotPlaced(cause) => write!(formatter, "the window was not placed: {cause}"),
             Self::Desk(cause) => write!(formatter, "{cause}"),
         }
+    }
+}
+
+impl From<placing::Failure> for Failure {
+    fn from(cause: placing::Failure) -> Self {
+        Self::NotPlaced(cause)
     }
 }
 
@@ -80,7 +88,6 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
     let (fail, failures) = mpsc::channel();
     let mut desk: Option<Desk> = None;
     let window = Window::new(&own_title)
-        .client_size(FIRST_WIDTH, FIRST_HEIGHT)
         .visible(false)
         .on_message(move |_, number, first, second| {
             let message = Message {
@@ -90,7 +97,13 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
             };
             desk = desk.take().or_else(|| desks.try_recv().ok());
             let happening = message.happening();
-            let is_painted = desk.is_some() && happening == Some(Happening::Paint);
+            let is_done_by_the_desk = desk.is_some()
+                && happening.is_some_and(|happening| {
+                    matches!(
+                        happening,
+                        Happening::Paint | Happening::TheScaleChanged { .. }
+                    )
+                });
             if let Some(happening) = happening
                 && let Some(Err(failure)) = desk.as_mut().map(|desk| desk.take(happening))
             {
@@ -98,7 +111,7 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
                 fail.send(failure).unwrap_or_else(drop);
                 quit();
             }
-            (is_painted || message.is_kept_from_the_menu_of_windows()).then_some(0)
+            (is_done_by_the_desk || message.is_kept_from_the_menu_of_windows()).then_some(0)
         })
         .create()?;
 
@@ -106,6 +119,8 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
     let of_the_desk = titled(&own_title)?;
     let of_the_reader = titled(&own_title)?;
     own.SetWindowText(TITLE)?;
+    let scale = scale_now(&own)?;
+    place_a_new_window(&own, scale)?;
 
     let (send, came) = mpsc::channel();
     let app = AppProgram::start((&program, arguments), send, move || wake(&of_the_reader)).ok();
@@ -116,7 +131,7 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
         .unwrap_or_else(drop);
     let canvases = Canvases { given, lost };
     hand_over_the_desk
-        .send(Desk::of(of_the_desk, (app, came), canvases))
+        .send(Desk::of((of_the_desk, scale), (app, came), canvases))
         .unwrap_or_else(drop);
     own.SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;
     own.ShowWindow(co::SW::SHOWNORMAL);

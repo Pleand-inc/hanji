@@ -9,6 +9,8 @@ mod mouse;
 mod orders;
 #[path = "program_on_windows/stage.rs"]
 mod stage;
+#[path = "program_on_windows/told_scale.rs"]
+mod told_scale;
 #[path = "program_on_windows/windows_of_a_process.rs"]
 mod windows_of_a_process;
 
@@ -28,10 +30,13 @@ use winsafe::{
 use front::{alone_at_the_keyboard, come_to_the_front};
 use mouse::{PictureOnTheScreen, click, press, release, turn_the_wheel};
 use stage::{Stage, wait_until};
+use told_scale::tell_a_scale_of_150_percent;
 
 const CORNER: POINT = POINT { x: 200, y: 20 };
 const CORNER_BESIDE_IT: POINT = POINT { x: 620, y: 20 };
 const SIZE_OF_THE_WINDOW: SIZE = SIZE { cx: 400, cy: 400 };
+const SIZE_OF_A_WINDOW_TO_DRAG: SIZE = SIZE { cx: 700, cy: 640 };
+const PIXELS_INTO_THE_EDGE: i32 = 3;
 
 const PLACE: (i32, i32) = (40, 50);
 const POINT_OF_THE_PLACE: Point = Point { x: 40.0, y: 50.0 };
@@ -311,6 +316,60 @@ fn the_pointer_that_leaves_the_window_is_told_once() {
         thread::sleep(TIME_IN_WHICH_A_MESSAGE_WOULD_COME);
         assert_eq!(times_the_pointer_left(stage), before + 1);
     });
+}
+
+#[test]
+fn the_place_of_a_press_at_150_percent_is_told_in_points() {
+    with_the_mouse("scaled", |stage, _| {
+        tell_a_scale_of_150_percent(stage);
+        let picture = PictureOnTheScreen::of_the_window(stage);
+        picture.point_at((PLACE.0 * 3 / 2, PLACE.1 * 3 / 2));
+        click(Button::Left);
+        let points: Vec<Point> = presses_and_releases(stage, 2)
+            .iter()
+            .map(|mouse| mouse.point)
+            .collect();
+        assert_eq!(points, [POINT_OF_THE_PLACE; 2]);
+    });
+}
+
+fn size_after_a_drag(name: &str, drag: impl Fn((i32, i32)) -> [(i32, i32); 2]) -> [(i32, i32); 2] {
+    let mut sizes = [(0, 0); 2];
+    alone_at_the_keyboard(name, |stage| {
+        let size = SIZE_OF_A_WINDOW_TO_DRAG;
+        let picture = PictureOnTheScreen::of_the_window_moved_to(stage, CORNER, size);
+        let before = picture.width_and_height();
+        let [start, end] = drag(before);
+        picture.point_at(start);
+        press(Button::Left);
+        for place in [(start.0 - PIXELS_INTO_THE_EDGE, start.1), end] {
+            thread::sleep(TIME_IN_WHICH_A_MESSAGE_WOULD_COME);
+            picture.point_at(place);
+        }
+        thread::sleep(TIME_IN_WHICH_A_MESSAGE_WOULD_COME);
+        release(Button::Left);
+        wait_until(|| !stage.last_state(|_| true).is_moving);
+        sizes = [before, picture.width_and_height()];
+    });
+    sizes
+}
+
+#[test]
+fn a_window_that_is_dragged_to_300_by_200_takes_480_by_320_when_the_drag_ends() {
+    let edge = PIXELS_INTO_THE_EDGE;
+    let corner =
+        |(width, height): (i32, i32)| [(width + edge, height + edge), (300 + edge, 200 + edge)];
+    let [_, after] = size_after_a_drag("too-small", corner);
+    assert_eq!(after, (480, 320));
+}
+
+#[test]
+fn a_window_that_is_dragged_too_narrow_alone_keeps_its_height() {
+    let edge = PIXELS_INTO_THE_EDGE;
+    let right_edge =
+        |(width, height): (i32, i32)| [(width + edge, height / 2), (300 + edge, height / 2)];
+    let [before, after] = size_after_a_drag("too-narrow", right_edge);
+    assert_eq!(after, (480, before.1));
 }
 
 #[test]

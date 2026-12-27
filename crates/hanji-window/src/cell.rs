@@ -1,4 +1,7 @@
+use hanji_configuration::pipe::shape::Size;
 use hanji_configuration::whole_numbers::nearest_whole;
+
+use crate::extent::Extent;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct FaceFacts {
@@ -14,6 +17,17 @@ pub struct Cell {
     pub width: u16,
     pub height: u16,
     pub baseline: u16,
+}
+
+impl Cell {
+    #[must_use]
+    pub fn in_points(self, scale: f32) -> Size {
+        Extent {
+            width: self.width,
+            height: self.height,
+        }
+        .in_points(scale)
+    }
 }
 
 impl FaceFacts {

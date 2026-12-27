@@ -13,6 +13,7 @@ use windows_text::TextLayout;
 use super::faces::Faces;
 use crate::lines::turning::TurningArc;
 use crate::lines::{CellLines, POINTS_OF_A_THIN_CURSOR, middle_of_the_edge};
+use crate::scale::{area_on_whole_pixels, point_on_a_whole_pixel, whole_pixels_of};
 use field::draw_a_field;
 
 const MOST_KEPT_TEXTS: usize = 10_000;
@@ -43,22 +44,16 @@ pub fn drawn(color: Color) -> ColorF {
     ColorF::from_rgba8(color.red, color.green, color.blue, color.alpha)
 }
 
-fn on_whole_points(area: Area) -> Area {
-    let (x, y) = (area.x.round(), area.y.round());
-    Area {
-        x,
-        y,
-        width: (area.x + area.width).round() - x,
-        height: (area.y + area.height).round() - y,
-    }
-}
-
 fn box_of(area: Area) -> Rect {
     Rect::from_xywh(area.x, area.y, area.width, area.height)
 }
 
-fn placed(area: Area) -> Rect {
-    box_of(on_whole_points(area))
+fn placed(area: Area, scale: f32) -> Rect {
+    box_of(area_on_whole_pixels(area, scale))
+}
+
+fn placed_in_pixels(area: Area) -> Rect {
+    placed(area, 1.0)
 }
 
 fn vector(point: Point) -> Vector2 {
@@ -88,10 +83,10 @@ fn draw_a_turning_sign(arc: &TurningArc, (session, brush): (&DrawingSession<'_>,
     }
 }
 
-fn inside(area: Area, point: Point) -> Area {
+fn inside(area: Area, corner: Point) -> Area {
     Area {
-        x: point.x.round() + area.x,
-        y: point.y.round() + area.y,
+        x: corner.x + area.x,
+        y: corner.y + area.y,
         ..area
     }
 }
@@ -123,7 +118,7 @@ impl Painter {
     ) {
         while let Some(item) = items.next() {
             match item {
-                Item::Clip(area) => session.with_clip(&placed(*area), || {
+                Item::Clip(area) => session.with_clip(&placed(*area, self.faces.scale), || {
                     self.draw_until_the_clip_ends(items, (session, brush));
                 }),
                 Item::EndOfTheClip => return,
@@ -144,11 +139,12 @@ impl Painter {
     }
 
     fn draw_in_one_color(&mut self, item: &Item, (session, brush): (&DrawingSession<'_>, &Brush)) {
+        let scale = self.faces.scale;
         match item {
             Item::Fill { area, radius, .. } => {
-                let box_of_the_fill = placed(*area);
+                let box_of_the_fill = placed(*area, scale);
                 if *radius > 0.0 {
-                    let rounded = RoundedRect::uniform(box_of_the_fill, *radius);
+                    let rounded = RoundedRect::uniform(box_of_the_fill, *radius * scale);
                     session.fill_rounded_rect(&rounded, brush);
                 } else {
                     session.fill_rect(&box_of_the_fill, brush);
@@ -160,8 +156,8 @@ impl Painter {
                 thickness,
                 ..
             } => {
-                let shape = (on_whole_points(*area), *radius);
-                draw_an_edge(shape, thickness.round().max(1.0), (session, brush));
+                let shape = (area_on_whole_pixels(*area, scale), *radius * scale);
+                draw_an_edge(shape, whole_pixels_of(*thickness, scale), (session, brush));
             }
             Item::Cells {
                 point,
@@ -170,10 +166,11 @@ impl Painter {
                 clusters,
                 ..
             } => {
+                let corner = point_on_a_whole_pixel(*point, scale);
                 for ((column, cells), text) in clusters.each() {
                     let place = Point {
-                        x: point.x.round() + f32::from(column) * f32::from(self.faces.cell.width),
-                        y: point.y.round(),
+                        x: corner.x + f32::from(column) * f32::from(self.faces.cell.width),
+                        ..corner
                     };
                     let text = CellText {
                         text: text.to_owned(),
@@ -186,18 +183,24 @@ impl Painter {
             }
             Item::Line {
                 point, cells, kind, ..
-            } => self.draw_a_line((*point, *cells, *kind), (session, brush)),
+            } => {
+                let corner = point_on_a_whole_pixel(*point, scale);
+                self.draw_a_line((corner, *cells, *kind), (session, brush));
+            }
             Item::Label {
                 area, look, text, ..
             } => {
                 let format = self.faces.format_of_a_label(*look);
-                session.draw_text(text, &format, &placed(*area), brush);
+                session.draw_text(text, &format, &placed(*area, scale), brush);
             }
             Item::Cursor {
                 point, cells, form, ..
-            } => self.draw_a_cursor((*point, *cells, *form), (session, brush)),
+            } => {
+                let corner = point_on_a_whole_pixel(*point, scale);
+                self.draw_a_cursor((corner, *cells, *form), (session, brush));
+            }
             Item::TurningSign { area, step, .. } => {
-                let arc = TurningArc::of(on_whole_points(*area), *step);
+                let arc = TurningArc::of(area_on_whole_pixels(*area, scale), *step);
                 draw_a_turning_sign(&arc, (session, brush));
             }
             Item::Field(_) | Item::Clip(_) | Item::EndOfTheClip | Item::PlaceOfTheInput(_) => {}
@@ -230,26 +233,26 @@ impl Painter {
 
     fn draw_a_line(
         &self,
-        (point, cells, kind): (Point, u16, LineKind),
+        (corner, cells, kind): (Point, u16, LineKind),
         (session, brush): (&DrawingSession<'_>, &Brush),
     ) {
         let lines = CellLines::of(self.faces.cell);
         for area in lines.areas(kind, cells) {
-            session.fill_rect(&placed(inside(area, point)), brush);
+            session.fill_rect(&placed_in_pixels(inside(area, corner)), brush);
         }
         if kind == LineKind::Curly {
             let wave: Vec<Vector2> = lines
                 .wave(cells)
                 .into_iter()
-                .map(|part| Vector2::new(point.x.round() + part.x, point.y.round() + part.y))
+                .map(|part| Vector2::new(corner.x + part.x, corner.y + part.y))
                 .collect();
             let whole = Area {
-                x: point.x,
-                y: point.y,
+                x: corner.x,
+                y: corner.y,
                 width: f32::from(cells) * f32::from(self.faces.cell.width),
                 height: f32::from(self.faces.cell.height),
             };
-            session.with_clip(&placed(whole), || {
+            session.with_clip(&placed_in_pixels(whole), || {
                 for (start, end) in wave.iter().zip(wave.iter().skip(1)) {
                     session.draw_line(*start, *end, brush, f32::from(lines.thickness));
                 }
@@ -259,26 +262,27 @@ impl Painter {
 
     fn draw_a_cursor(
         &self,
-        (point, cells, form): (Point, u8, CursorForm),
+        (corner, cells, form): (Point, u8, CursorForm),
         (session, brush): (&DrawingSession<'_>, &Brush),
     ) {
         let height = f32::from(self.faces.cell.height);
-        let thin =
-            (height * PART_OF_A_CELL_THAT_A_THIN_CURSOR_TAKES).clamp(1.0, POINTS_OF_A_THIN_CURSOR);
+        let thin = (height * PART_OF_A_CELL_THAT_A_THIN_CURSOR_TAKES)
+            .min(whole_pixels_of(POINTS_OF_A_THIN_CURSOR, self.faces.scale))
+            .max(1.0);
         let whole = Area {
-            x: point.x.round(),
-            y: point.y.round(),
+            x: corner.x,
+            y: corner.y,
             width: f32::from(cells) * f32::from(self.faces.cell.width),
             height,
         };
         match form {
-            CursorForm::Block => session.fill_rect(&placed(whole), brush),
+            CursorForm::Block => session.fill_rect(&placed_in_pixels(whole), brush),
             CursorForm::Bar => {
                 let bar = Area {
                     width: thin,
                     ..whole
                 };
-                session.fill_rect(&placed(bar), brush);
+                session.fill_rect(&placed_in_pixels(bar), brush);
             }
             CursorForm::Underline => {
                 let line = Area {
@@ -286,10 +290,11 @@ impl Painter {
                     height: thin,
                     ..whole
                 };
-                session.fill_rect(&placed(line), brush);
+                session.fill_rect(&placed_in_pixels(line), brush);
             }
             CursorForm::Outline => {
-                draw_an_edge((whole, 0.0), (thin / 2.0).max(1.0), (session, brush));
+                let thickness = (thin / 2.0).round().max(1.0);
+                draw_an_edge((whole, 0.0), thickness, (session, brush));
             }
         }
     }

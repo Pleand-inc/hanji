@@ -222,7 +222,7 @@ fn an_item_of_a_kind_that_is_not_drawn_leaves_the_others_as_they_are() {
 
 #[test]
 fn the_reason_of_a_missing_app_is_written_in_the_window() {
-    let sheet = Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, SIZE));
+    let sheet = Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, SIZE, 1.0));
     let ground = sheet.color_at(0, 0);
     let middle = Area {
         x: 20.0,
@@ -233,7 +233,7 @@ fn the_reason_of_a_missing_app_is_written_in_the_window() {
     assert!(are_in(&sheet.places_apart_from(ground), middle));
     let without_room = Size::default();
     let elsewhere =
-        Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, without_room));
+        Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, without_room, 1.0));
     assert_ne!(
         elsewhere.places_apart_from(ground),
         sheet.places_apart_from(ground)
