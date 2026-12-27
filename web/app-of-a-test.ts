@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import type { SourceFile } from "hanji-web/files-of-a-test";
+import type { SourceFile } from "hanji-web/configuration-files";
 import { outputOfCargo } from "hanji-web/toolchain";
 import * as z from "zod";
 

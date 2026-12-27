@@ -9,7 +9,7 @@ import {
   FOLDER_OF_THE_BUILD,
   REPOSITORY,
 } from "hanji-web/folders";
-import { BYTES_OF_THE_MODULE } from "hanji-web/module-of-a-test";
+import { BYTES_OF_THE_MODULE } from "hanji-web/started-module";
 
 const JAVASCRIPT_OF_THE_MODULE = "./drawing_bg.js";
 

@@ -4,9 +4,10 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { FILES_OF_THE_REPOSITORY } from "hanji-web/files-of-a-test";
+import { FILES_OF_THE_REPOSITORY } from "hanji-web/configuration-files";
 import { FOLDER_OF_THE_BUILD } from "hanji-web/folders";
-import { BYTES_OF_THE_MODULE, drawingsOf } from "hanji-web/module-of-a-test";
+import { addressOf } from "hanji-web/server-of-a-test";
+import { BYTES_OF_THE_MODULE, drawingsOf } from "hanji-web/started-module";
 import { chromium } from "playwright-core";
 import * as z from "zod";
 
@@ -47,15 +48,6 @@ const ANSWERS = new Map([
     },
   ],
 ]);
-
-async function addressOf(server: ReturnType<typeof createServer>) {
-  await new Promise<void>((listening) => {
-    server.listen(0, "127.0.0.1", listening);
-  });
-  const address = server.address();
-  assert.ok(address !== null && typeof address === "object");
-  return `http://127.0.0.1:${address.port}/` as const;
-}
 
 test("a page starts the module from bytes, gets the drawings of Node and asks the network for nothing", async () => {
   const server = createServer((request, response) => {

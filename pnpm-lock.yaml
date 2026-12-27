@@ -306,6 +306,9 @@ importers:
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
+      hanji-bundle:
+        specifier: workspace:*
+        version: link:../bundle
       playwright-core:
         specifier: 1.66.0
         version: 1.66.0
