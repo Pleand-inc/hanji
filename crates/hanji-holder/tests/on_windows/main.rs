@@ -1,6 +1,7 @@
 #![cfg(test)]
 #![cfg(windows)]
 
+mod asking;
 mod commands;
 mod console;
 mod ends;

@@ -1,25 +1,24 @@
 #![cfg(windows)]
 #![cfg(test)]
 
+#[path = "program_on_windows/keyboard.rs"]
+mod keyboard;
 #[path = "program_on_windows/stage.rs"]
 mod stage;
 
 use std::process::Command;
 
 use hanji_configuration::pipe::told::{Key, KeyPhase, Modifier, Modifiers, Told};
-use winsafe::{HwKbMouse, KEYBDINPUT, SendInput, co};
+use winsafe::co;
 
+use keyboard::{
+    A, C, CONTROL, ENTER, SHIFT, down, send, strike, strike_the_left_arrow, strike_with,
+};
 use stage::{Stage, wait_until};
 
-const SHIFT: u16 = 0x2A;
-const CONTROL: u16 = 0x1D;
 const ALT: u16 = 0x38;
 const TAB: u16 = 0x0F;
-const ENTER: u16 = 0x1C;
-const A: u16 = 0x1E;
 const B: u16 = 0x30;
-const C: u16 = 0x2E;
-const LEFT_ARROW: u16 = 0x4B;
 const HAN: u16 = 0xD55C;
 
 #[derive(PartialEq, Debug)]
@@ -45,36 +44,6 @@ fn press((code, modifiers): (u16, &[Modifier]), text: &str) -> Arrived {
 
 fn release((code, modifiers): (u16, &[Modifier])) -> Arrived {
     arrived((KeyPhase::Release, code), modifiers, "")
-}
-
-fn send(code: u16, flags: co::KEYEVENTF) {
-    let input = HwKbMouse::Kb(KEYBDINPUT {
-        wVk: co::VK::default(),
-        wScan: code,
-        dwFlags: flags,
-        time: 0,
-        dwExtraInfo: 0,
-    });
-    assert_eq!(SendInput(&[input]).unwrap(), 1);
-}
-
-fn down(scan_code: u16) {
-    send(scan_code, co::KEYEVENTF::SCANCODE);
-}
-
-fn up(scan_code: u16) {
-    send(scan_code, co::KEYEVENTF::SCANCODE | co::KEYEVENTF::KEYUP);
-}
-
-fn strike(scan_code: u16) {
-    down(scan_code);
-    up(scan_code);
-}
-
-fn strike_with(held: u16, scan_code: u16) {
-    down(held);
-    strike(scan_code);
-    up(held);
 }
 
 fn keys(stage: &Stage) -> Vec<Arrived> {
@@ -120,9 +89,7 @@ fn keys_that_are_struck_in_the_window_arrive_at_the_app() {
     strike_with(CONTROL, C);
     strike_with(ALT, B);
     strike_with(SHIFT, TAB);
-    let extended = co::KEYEVENTF::SCANCODE | co::KEYEVENTF::EXTENDEDKEY;
-    send(LEFT_ARROW, extended);
-    send(LEFT_ARROW, extended | co::KEYEVENTF::KEYUP);
+    strike_the_left_arrow();
     down(A);
     down(A);
     strike(A);

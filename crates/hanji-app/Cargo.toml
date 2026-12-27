@@ -35,3 +35,4 @@ tungstenite = "0.30.0"
 [target.'cfg(windows)'.dev-dependencies]
 hanji-window = { path = "../hanji-window" }
 interprocess = "=2.4.11"
+winsafe = { version = "=0.0.29", features = ["user"] }

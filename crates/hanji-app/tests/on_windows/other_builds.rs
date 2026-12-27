@@ -8,14 +8,14 @@ use std::time::Instant;
 use hanji_app::holder::installation::Installation;
 use hanji_app::holder::link::{Happened, Link};
 
-use crate::stage::{HOLDER, Stage, holder_that_was_built, put_the_programs_into, wait_until};
+use crate::stage::{HOLDER, Stage, program_that_was_built, put_the_programs_into, wait_until};
 
 const COMMIT: &[u8] = b"unbuilt";
 const ANOTHER_COMMIT: &[u8] = b"another";
 const VERSION_AFTER_EVERY_OTHER: &str = "999.0.0";
 
 fn put_a_holder_of_another_commit_at(place: &Path) {
-    let mut bytes = fs::read(holder_that_was_built()).unwrap();
+    let mut bytes = fs::read(program_that_was_built(HOLDER)).unwrap();
     let places: Vec<usize> = bytes
         .windows(COMMIT.len())
         .enumerate()

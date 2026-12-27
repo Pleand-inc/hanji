@@ -1,6 +1,5 @@
 #![cfg(test)]
 
-use std::env;
 use std::fs;
 
 use hanji_configuration::pipe::told::Modifier;
@@ -26,13 +25,7 @@ fn shows_the_same_shell(window: &mut Window) {
 #[test]
 fn the_first_start_starts_the_holder_beside_the_app_and_none_of_the_path() {
     let mut stage = Stage::named("first-start");
-    let of_the_path = stage.room.at("of-the-path");
-    fs::create_dir(&of_the_path).unwrap();
-    fs::copy(stage.programs.join(HOLDER), of_the_path.join(HOLDER)).unwrap();
-    let before = env::var_os("PATH").unwrap();
-    let folders = [of_the_path].into_iter().chain(env::split_paths(&before));
-    let path = env::join_paths(folders).unwrap();
-    stage.environment.push(("PATH", path));
+    stage.has_another_holder_on_its_path();
 
     let mut window = stage.opens_a_window();
     window.until_it_shows_a_prompt();

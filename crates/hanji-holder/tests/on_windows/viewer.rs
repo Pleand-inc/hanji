@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use hanji_protocol::answer::Outcome;
 use hanji_protocol::first::FirstMessage;
@@ -11,16 +12,14 @@ use hanji_protocol::numbers::{RequestNumber, Room, Size, TerminalNumber};
 use hanji_protocol::purpose::Purpose;
 use hanji_protocol::row::{Cell, Row};
 use hanji_protocol::screen::Screen;
-use hanji_protocol::tabs::{ChangeTabs, Command, Opening, Tab, TabChange};
+use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{End, State};
 use hanji_protocol::versions::SPOKEN;
-use hanji_protocol::viewer::{FromViewer, Input, InputSource, NewRoom, Show, Shown, Start, Taken};
+use hanji_protocol::viewer::{FromViewer, Show, Shown, Taken};
 use hanji_system::{Endpoint, Interests, Received, Waiting};
 
-use crate::world::PATIENCE;
-
+const LONGEST_WAIT: Duration = Duration::from_secs(60);
 const BYTES_READ_AT_ONCE: usize = 4_096;
-const FOLDER_OF_THE_TABS: &str = r"C:\Windows";
 
 pub const fn room(columns: u16, rows: u16) -> Room {
     Room {
@@ -36,36 +35,25 @@ pub struct Viewer {
     came: Vec<u8>,
     pub tabs: Option<Vec<Tab>>,
     states: BTreeMap<TerminalNumber, State>,
-    rows: BTreeMap<TerminalNumber, Vec<String>>,
+    screens: BTreeMap<TerminalNumber, Screen>,
     outcomes: BTreeMap<RequestNumber, Outcome>,
     requests: u64,
 }
 
-fn text_of(row: &Row) -> String {
-    row.stretches
+pub fn text_of(cells: &[Cell]) -> String {
+    cells
         .iter()
-        .flat_map(|stretch| &stretch.cells)
         .filter_map(|cell| match cell {
             Cell::Empty => Some(' '),
             Cell::OneCell(character) | Cell::FirstOfTwo(character) => Some(*character),
             Cell::SecondOfTwo => None,
         })
-        .collect::<String>()
-        .trim_end()
-        .to_owned()
+        .collect()
 }
 
-fn opening(words: &[&str]) -> Opening {
-    Opening {
-        folder: FOLDER_OF_THE_TABS.to_owned(),
-        start: Command {
-            program: words[0].to_owned(),
-            arguments: words[1..].iter().map(|word| (*word).to_owned()).collect(),
-        },
-        resume: None,
-        room: room(80, 24),
-        only_when_there_is_none: false,
-    }
+fn line_of(row: &Row) -> String {
+    let texts = row.stretches.iter().map(|stretch| text_of(&stretch.cells));
+    texts.collect::<String>().trim_end().to_owned()
 }
 
 impl Viewer {
@@ -76,7 +64,7 @@ impl Viewer {
             came: Vec::new(),
             tabs: None,
             states: BTreeMap::new(),
-            rows: BTreeMap::new(),
+            screens: BTreeMap::new(),
             outcomes: BTreeMap::new(),
             requests: 0,
         };
@@ -86,7 +74,7 @@ impl Viewer {
             version_of_the_program: "0.0.1".to_owned(),
         };
         viewer.send_bytes(&first.to_bytes().unwrap());
-        viewer.until(|viewer| viewer.tabs.is_some());
+        viewer.until("the tabs", |viewer| viewer.tabs.is_some());
         viewer
     }
 
@@ -95,58 +83,71 @@ impl Viewer {
         while !rest.is_empty() {
             let mut interests = Interests::default();
             interests.wait_to_write(&self.endpoint);
-            let ready = self.waiting.until_one_is_ready(&interests, Some(PATIENCE));
+            let ready = self
+                .waiting
+                .until_one_is_ready(&interests, Some(LONGEST_WAIT));
             assert!(ready.unwrap().writes(&self.endpoint));
             let count = self.endpoint.send(rest).unwrap();
             rest = &rest[count..];
         }
     }
 
-    fn send(&mut self, message: &FromViewer) {
+    pub fn send(&mut self, message: &FromViewer) {
         self.send_bytes(&message.to_bytes().unwrap());
     }
 
-    fn next_message(&mut self) -> FromHolder {
+    fn next_message(&mut self, longest: Duration) -> Option<FromHolder> {
+        let begun = Instant::now();
         let mut bytes = [0; BYTES_READ_AT_ONCE];
         loop {
             if let Some((message, rest)) = message_at_the_start(&self.came).unwrap() {
                 let said = FromHolder::read(message).unwrap();
                 self.came = rest.to_vec();
-                return said;
+                return Some(said);
             }
             let mut interests = Interests::default();
             interests.wait_to_read(&self.endpoint);
-            let ready = self.waiting.until_one_is_ready(&interests, Some(PATIENCE));
-            assert!(ready.unwrap().reads(&self.endpoint), "{:?}", self.rows);
+            let left = longest.checked_sub(begun.elapsed())?;
+            let ready = self.waiting.until_one_is_ready(&interests, Some(left));
+            if !ready.unwrap().reads(&self.endpoint) {
+                return None;
+            }
             match self.endpoint.receive(&mut bytes).unwrap() {
                 Received::Bytes(count) => self.came.extend(&bytes[..count]),
                 Received::NothingYet => {}
-                Received::TheEnd => panic!("the holder left: {:?}", self.rows),
+                Received::TheEnd => panic!("the holder left: {}", self.text_of_each_screen()),
             }
         }
     }
 
-    fn takes_a_screen(&mut self, screen: &Screen) {
-        let rows = self.rows.entry(screen.terminal).or_default();
-        rows.resize(usize::from(screen.size.rows), String::new());
-        for changed in &screen.rows {
-            rows[usize::from(changed.place)] = text_of(&changed.row);
+    fn takes_a_screen(&mut self, mut screen: Screen) {
+        let terminal = screen.terminal;
+        let taken = FromViewer::Taken(Taken {
+            terminal,
+            sequence: screen.sequence,
+        });
+        let is_whole = !screen.more_follows;
+        if let Some(mut before) = self.screens.remove(&terminal) {
+            before.rows.retain(|row| {
+                row.place < screen.size.rows
+                    && screen.rows.iter().all(|changed| changed.place != row.place)
+            });
+            screen.rows.append(&mut before.rows);
         }
-        if !screen.more_follows {
-            self.send(&FromViewer::Taken(Taken {
-                terminal: screen.terminal,
-                sequence: screen.sequence,
-            }));
+        screen.rows.sort_by_key(|row| row.place);
+        self.screens.insert(terminal, screen);
+        if is_whole {
+            self.send(&taken);
         }
     }
 
-    fn takes_a_message(&mut self) {
-        match self.next_message() {
+    fn takes(&mut self, message: FromHolder) {
+        match message {
             FromHolder::Tabs(tabs) => self.tabs = Some(tabs),
             FromHolder::Terminal(terminal) => {
                 self.states.insert(terminal.number, terminal.state);
             }
-            FromHolder::Screen(screen) => self.takes_a_screen(&screen),
+            FromHolder::Screen(screen) => self.takes_a_screen(screen),
             FromHolder::Answer(answer) => {
                 self.outcomes.insert(answer.request, answer.outcome);
             }
@@ -161,37 +162,26 @@ impl Viewer {
         }
     }
 
-    fn until(&mut self, is_so: impl Fn(&Self) -> bool) {
+    pub fn until(&mut self, what: &str, is_so: impl Fn(&Self) -> bool) {
+        let begun = Instant::now();
         while !is_so(self) {
-            self.takes_a_message();
+            let left = LONGEST_WAIT.saturating_sub(begun.elapsed());
+            let Some(message) = self.next_message(left) else {
+                panic!("waited for {what}: {}", self.text_of_each_screen());
+            };
+            self.takes(message);
         }
     }
 
-    fn ask(&mut self, make: impl FnOnce(RequestNumber) -> FromViewer) -> Outcome {
+    pub fn ask(&mut self, make: impl FnOnce(RequestNumber) -> FromViewer) -> Outcome {
         self.requests += 1;
         let request = RequestNumber(self.requests);
         self.send(&make(request));
-        self.until(|viewer| viewer.outcomes.contains_key(&request));
+        self.until("an answer", |viewer| viewer.outcomes.contains_key(&request));
         self.outcomes[&request].clone()
     }
 
-    pub fn asks_to_open(&mut self, words: &[&str]) -> Outcome {
-        self.ask(|request| {
-            FromViewer::ChangeTabs(ChangeTabs {
-                request,
-                change: TabChange::Open(opening(words)),
-            })
-        })
-    }
-
-    pub fn opens(&mut self, words: &[&str]) -> TerminalNumber {
-        let outcome = self.asks_to_open(words);
-        let Outcome::AcceptedWithTab(number) = outcome else {
-            panic!("no tab was opened: {outcome:?}");
-        };
-        let tabs = self.tabs.as_deref().unwrap();
-        let tab = tabs.iter().find(|tab| tab.number == number).unwrap();
-        let terminal = tab.agent;
+    pub fn shows(&mut self, terminal: TerminalNumber) {
         let shown = Shown {
             terminal,
             room: room(80, 24),
@@ -204,58 +194,52 @@ impl Viewer {
             })
         });
         assert_eq!(outcome, Outcome::Accepted);
-        terminal
     }
 
-    pub fn starts_again(&mut self, terminal: TerminalNumber) -> Outcome {
-        self.ask(|request| {
-            FromViewer::Start(Start {
-                request,
-                terminal,
-                room: room(80, 24),
-            })
+    pub fn screen(&self, terminal: TerminalNumber) -> Option<&Screen> {
+        self.screens.get(&terminal)
+    }
+
+    pub fn lines(&self, terminal: TerminalNumber) -> Vec<String> {
+        self.screen(terminal).map_or_default(|screen| {
+            let rows = screen.rows.iter().map(|changed| &changed.row);
+            rows.map(line_of).collect()
         })
     }
 
-    pub fn has_room(&mut self, terminal: TerminalNumber, room: Room) {
-        self.send(&FromViewer::Size(NewRoom { terminal, room }));
-    }
-
-    pub fn types(&mut self, terminal: TerminalNumber, text: &str) {
-        self.send(&FromViewer::Input(Input {
-            terminal,
-            source: InputSource::Typed,
-            known_refusals_with_input_full: 0,
-            bytes: text.as_bytes().to_vec(),
-        }));
-    }
-
     pub fn text(&self, terminal: TerminalNumber) -> String {
-        self.rows
-            .get(&terminal)
-            .map_or_default(|rows| rows.join("\n"))
+        self.lines(terminal).join("\n")
+    }
+
+    fn text_of_each_screen(&self) -> String {
+        let terminals = self.screens.keys();
+        let texts = terminals.map(|terminal| self.text(*terminal));
+        texts.collect::<Vec<_>>().join("\n")
     }
 
     pub fn until_it_shows(&mut self, terminal: TerminalNumber, text: &str) {
-        self.until(|viewer| viewer.text(terminal).contains(text));
+        self.until(text, |viewer| viewer.text(terminal).contains(text));
     }
 
     pub fn has_the_line(&self, terminal: TerminalNumber, line: &str) -> bool {
-        self.rows
-            .get(&terminal)
-            .is_some_and(|rows| rows.iter().any(|row| row == line))
+        self.lines(terminal).iter().any(|held| held == line)
     }
 
     pub fn until_it_has_the_line(&mut self, terminal: TerminalNumber, line: &str) {
-        self.until(|viewer| viewer.has_the_line(terminal, line));
+        self.until(line, |viewer| viewer.has_the_line(terminal, line));
+    }
+
+    pub fn end(&self, terminal: TerminalNumber) -> Option<End> {
+        let Some(State::Ended(end)) = self.states.get(&terminal) else {
+            return None;
+        };
+        Some(*end)
     }
 
     pub fn until_it_ended(&mut self, terminal: TerminalNumber) -> End {
-        loop {
-            if let Some(State::Ended(end)) = self.states.get(&terminal) {
-                return *end;
-            }
-            self.takes_a_message();
-        }
+        self.until("the end of the program", |viewer| {
+            viewer.end(terminal).is_some()
+        });
+        self.end(terminal).unwrap()
     }
 }

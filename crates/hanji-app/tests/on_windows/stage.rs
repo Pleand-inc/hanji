@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use std::env;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,6 +18,7 @@ pub const HOLDER: &str = "hanji-holder.exe";
 pub const PATIENCE: Duration = Duration::from_secs(60);
 const PAUSE: Duration = Duration::from_millis(20);
 const RUNS_CMD: &str = "set new-tab-command cmd.exe";
+const STOPS_AT_AN_ERROR: &str = "$ErrorActionPreference = 'Stop';";
 
 pub struct Stage {
     pub room: Room,
@@ -33,16 +35,27 @@ pub fn wait_until(what: &str, mut is_so: impl FnMut() -> bool) {
     }
 }
 
-pub fn holder_that_was_built() -> PathBuf {
-    let holder = Path::new(env!("CARGO_BIN_EXE_hanji-app")).with_file_name(HOLDER);
-    assert!(holder.is_file(), "build hanji-holder before these tests");
-    holder
+pub fn answer_of_powershell(command: &str) -> String {
+    let told = Command::new("powershell")
+        .args(["-NoProfile", "-Command", STOPS_AT_AN_ERROR, command])
+        .output()
+        .unwrap();
+    let complaint = String::from_utf8_lossy(&told.stderr);
+    assert!(told.status.success(), "{command}: {complaint}");
+    String::from_utf8_lossy(&told.stdout).trim().to_owned()
+}
+
+pub fn program_that_was_built(name: &str) -> PathBuf {
+    let program = Path::new(env!("CARGO_BIN_EXE_hanji-app")).with_file_name(name);
+    assert!(program.is_file(), "build {name} before these tests");
+    program
 }
 
 pub fn put_the_programs_into(folder: &Path) {
     fs::create_dir_all(folder).unwrap();
-    fs::copy(env!("CARGO_BIN_EXE_hanji-app"), folder.join(APP)).unwrap();
-    fs::copy(holder_that_was_built(), folder.join(HOLDER)).unwrap();
+    for name in [APP, HOLDER] {
+        fs::copy(program_that_was_built(name), folder.join(name)).unwrap();
+    }
 }
 
 impl Stage {
@@ -67,6 +80,16 @@ impl Stage {
         let folder = self.room.at("roaming").join("hanji");
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join(file), text).unwrap();
+    }
+
+    pub fn has_another_holder_on_its_path(&mut self) {
+        let folder = self.room.at("of-the-path");
+        fs::create_dir(&folder).unwrap();
+        fs::copy(self.programs.join(HOLDER), folder.join(HOLDER)).unwrap();
+        let before = env::var_os("PATH").unwrap();
+        let folders = [folder].into_iter().chain(env::split_paths(&before));
+        let path = env::join_paths(folders).unwrap();
+        self.environment.push(("PATH", path));
     }
 
     pub fn app_in(&self, programs: &Path) -> Command {
@@ -103,13 +126,8 @@ impl Stage {
     }
 
     pub fn program_of_the_holder(&self) -> PathBuf {
-        let asked = format!("(Get-Process -Id {}).Path", self.holder());
-        let told = Command::new("powershell")
-            .args(["-NoProfile", "-Command", &asked])
-            .output()
-            .unwrap();
-        let path = String::from_utf8(told.stdout).unwrap();
-        fs::canonicalize(path.trim()).unwrap()
+        let path = answer_of_powershell(&format!("(Get-Process -Id {}).Path", self.holder()));
+        fs::canonicalize(path).unwrap()
     }
 
     pub fn ends_the_holder(&self) {
