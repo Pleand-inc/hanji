@@ -23,7 +23,9 @@ What the build of `Hanji.app` needs, by a reading of the code at the commit `ef7
 | macOS | The build starts six programs that macOS brings: `/usr/bin/codesign` and `/usr/bin/security` (`bundle/signing.ts:15-17`), `/usr/bin/sips` and `/usr/bin/iconutil` (`bundle/icon.ts:8-10`), `/usr/bin/plutil` (`bundle/checks.ts:17`), and `/usr/bin/openssl` for the certificate (`bundle/certificate.ts:14`) |
 | A certificate named `Hanji Build` in the keychain | `bundle/bundling.ts:42` and `bundle/signing.ts:40-44`: without it the build ends with an error before it compiles. `pnpm run bundle --make-certificate` makes it (`bundle/build.ts:37-41`) |
 
-The build also starts `/usr/bin/lipo` (`bundle/compiling.ts:16`), and at its end the programs that it made, to read their version. On the one Mac that was looked at, which has the command line tools of Apple, `/usr/bin/lipo`, `/usr/bin/git` and `/usr/bin/swiftc` are one and the same file, which hands over to the program of those tools. `lipo` comes with the tools that bring `swiftc`, so the page does not name it. The programs that `cargo`, `swiftc` and `pnpm install` start in their turn were not listed.
+The build also starts `/usr/bin/lipo` (`bundle/compiling.ts:16`), and at its end the programs that it made, to read their version. On the one Mac that was looked at, which has the command line tools of Apple, `/usr/bin/lipo`, `/usr/bin/git` and `/usr/bin/swiftc` are one and the same file, which hands over to the program of those tools. `lipo` comes with the tools that bring `swiftc`, so the page does not name it.
+
+The programs that `cargo`, `swiftc` and `pnpm install` start in their turn were not listed. One example: the build script of the crate `aws-lc-sys`, which `hanji-holder` needs, starts a C compiler. The command line tools that bring `swiftc` bring one too. That is a reading of the crate and of `Cargo.lock`, and no build was run to see it.
 
 `README.md` names macOS in its first sentence, rustup, and pnpm in its commands. It names neither Git, Node, Swift nor the certificate.
 
@@ -93,11 +95,11 @@ Each sentence says what a spec or the README says, in the words of the README wh
 
 ### The page says how to get hanji as it is today
 
-There is no release. The page gives the address of the source and the commands that build `Hanji.app`, in a block that a button copies, and names what the build needs. `README.md` names the same needs and the same commands. The needs are macOS, what `package.json` asks for, and each program that the build starts and that neither macOS nor another need brings. Git is one of them.
+There is no release. The page gives the address of the source and the commands that build `Hanji.app`, in a block that a button copies, and names what the build needs. `README.md` names the same needs and the same commands. The needs are macOS, what `package.json` asks for, and each program that the files of `bundle/` start and that neither macOS nor another need brings. Git is one of them. What `cargo`, `swiftc` and `pnpm install` start in their turn is no part of that promise.
 
-Reason: the page and the README are to say one thing. A person who has what the page names is to get the app, and the build ends with an error where `git` is missing.
+Reason: the page and the README are to say one thing. A person who has what the page names is to get the app, and the build ends with an error where `git` is missing. The programs that the files of `bundle/` start can be listed from these files, and those that the other programs start in their turn were not listed.
 
-Rejected: a list without Git, with the first command as the one place that shows it.
+Rejected: a list without Git, with the first command as the one place that shows it. The promise of each program that the build starts, which no scenario shows for the programs that `cargo` starts.
 
 ### The page leaves out the reach from another computer
 
@@ -123,17 +125,75 @@ Reason: WCAG 2.2 asks for 3 to 1 of a part of the interface and of what shows it
 
 Rejected: `color-border-edge`, the colour of the borders. It reaches 1.40 and 1.50 to 1 on `color-background-panel`, and 1.55 and 1.63 on the `:background` of the terminals.
 
+### The device gives the colours of a selection
+
+The styles of the page set nothing for what is selected.
+
+Reason: the level Web counts the settings of the person among the things that the maker of a page cannot decide and has to follow. The person chose the colours of a selection on the device.
+
+Rejected: colours of a selection from the tokens, with a contrast of 4.5 to 1. They would take the place of the ones that the person chose.
+
 ### The page is read whole with scripts off
 
-The one script copies the commands, and its button is not shown without scripts.
+The one script copies the commands, and its button is not shown without scripts. A policy of the host that refuses the script counts as no scripts, also in a browser whose scripts are on.
 
-Reason: not recorded.
+Reason: the reason for a page that is read whole with scripts off was not recorded. A button whose script does not run does nothing when it is pressed.
+
+### Each link opens in the tab of the page
+
+The page sets no target for a link.
+
+Reason: the level Web asks that Back returns to the page before, and a new tab has none to go back to. WCAG 2.2 counts a change of the window among the changes that can disorient a person who does not see the whole page, and lets them start only on request (3.2.5, level AAA). A person who wants a new tab asks the browser for it.
+
+Rejected: a new tab for the links to the source, which keeps the page open beside it.
+
+### The main action brings the heading to the upper edge of the window
+
+After the press the heading `How to get hanji` stands at the upper edge of the window, under no other thing of the page, or the page is scrolled to its end.
+
+Reason: the level Screen asks whether what is shown helps the action, along the core path. The person pressed to read how to get hanji, and that text stands under the heading. The level Web asks that a bar of the page does not hide what has the focus (WCAG 2.2, 2.4.11), and the page keeps the same for the heading.
+
+Rejected: a heading that is only inside the window. It can stand at the lower edge, with nothing of its section in view.
+
+### The page goes to the heading without an animation
+
+It does so for each person, whatever the device asks for with `prefers-reduced-motion`.
+
+Reason: the level Web asks to remove each motion that is not essential for a person who asks for reduced motion, and WCAG 2.2 asks that a motion that a press starts can be turned off (2.3.3, level AAA). The page says the same without the motion.
+
+Rejected: a page that glides to the heading for each person who did not ask for reduced motion.
+
+### A press of the button leaves the focus and the page where they are
+
+The button keeps the focus after a press with the keyboard, and the page stays scrolled to the same place, whether the commands were copied or selected.
+
+Reason: the level Screen asks that a change of state moves only what the person asked to move, and the person asked for a copy. The level Web asks that the focus of the keyboard is visible (WCAG 2.2, 2.4.7), and WCAG asks for an order of the focus that keeps the page operable (2.4.3): a press that drops the focus leaves the person without a place on the page.
+
+Rejected: a page that puts the focus on the commands that it selected, or scrolls to them.
+
+### The selection holds the text that the button copies
+
+After a refused copy the selection holds the five commands without a break after the last one.
+
+Reason: the level Screen asks that the recovery from a failure can be carried through to its end. The person copies the selection by hand, and is to get in the terminal what the button would have given: the last command waits for Enter.
+
+Rejected: a selection of the whole block, which can bring a break after the last command.
+
+### A screen reader is told the result of a press and not the way back
+
+It is told `Copied` or `Selected`, after each press again. When the button says `Copy` again, it is told nothing.
+
+Reason: WCAG 2.2 asks that a status message reaches a screen reader without the focus (4.1.3), and calls a status message what tells the result of an action, that something is waiting or going on, or an error. `Copied` and `Selected` tell a result. The return to `Copy` tells none of these.
+
+Rejected: a button that is a live region itself, which tells each of its words.
 
 ### The page holds at 320 pixels and in both appearances
 
-It does not scroll sideways at 320 pixels, and the contrast of each text is at least 4.5 to 1 in both appearances.
+It does not scroll sideways at 320 pixels, and the contrast of each text is at least 4.5 to 1 in both appearances. For a link and for the button the contrast holds at rest, under the pointer, with the focus and while they are held pressed.
 
-Reason: not recorded.
+Reason: the reason for the width and for the ratio was not recorded. The ratio holds in each of these states because WCAG 2.2 asks for it of each text and names no state that is free of it but an inactive one (1.4.3), and the level Screen asks for each state to be looked at.
+
+Rejected: the contrast at rest and under the pointer alone, which lets the text of a link fade while a person who uses the keyboard stands on it.
 
 ### Each thing to press is at least 44 by 44 pixels at each width
 
@@ -224,7 +284,7 @@ Rejected: a file of JavaScript, which the type check of `web/` does not read. A 
 
 | Scenario | How it is shown |
 | --- | --- |
-| "A folder from before", "Files that do not hold", "Something that the page takes is missing", "The words of the attributes", "The lines of the commands", "The needs and `package.json`", "The needs and the programs that the build starts", "The page and the README", "The files of the repository", "A changed file", "Another value in the files", "A colour in the sources", "The icons", "The fonts", "The built page" | A test in Node. For "Another value in the files" the built page is also opened in Chromium |
+| "A folder from before", "Files that do not hold", "Something that the page takes is missing", "The words of the attributes", "The lines of the commands", "The needs and `package.json`", "The needs and the programs that the build starts", "The page and the README", "The files of the repository", "A changed file", "Another value in the files", "A colour in the sources", "The styles of a selection", "The icons", "The fonts", "The built page" | A test in Node. For "Another value in the files" the built page is also opened in Chromium |
 | "A checkout that was never built" | A run of the command in a new clone with its packages, by hand, once before the unit is filed. A test cannot show it, since `web:test` builds before it tests |
 | "A module from older sources", "A module that cannot be built" | Two runs of the command in the same clone, each after a change of a source of the module, by hand, once before the unit is filed. A test would change the sources of the checkout that it runs in |
 | "A Mac that never built hanji" | The five commands by hand on a Mac, or for a user of a Mac, without the certificate, before the unit is filed. A test cannot show it: it changes a keychain, asks the network and takes minutes |
@@ -249,11 +309,12 @@ This unit touches the levels code, architecture, screen, web, layout and content
 | Architecture | Does a later step put right in silence what the product itself sent unfinished? | No. The page links to whole addresses, and the build fills in nothing that is missing | "Where the links lead", "Something that the page takes is missing" |
 | Screen | What does the person decide? | Whether hanji is worth building. The page answers what it is, what it looks like and how to get it, in this order | "The words of the built page" |
 | Screen | Do the state and the actions match? | The page has one state that changes, that of the button: at rest, copied and refused | "The word after a copy", "A second press", "The word after a refusal" |
-| Screen | Does a change of state move only what was asked to move? | The button has one width for its three words. The outline of the focus takes no place | "Nothing moves" |
-| Web | The window size, the input device, the way in and the settings of the person | One column that becomes two or three by the width of the page. Mouse, finger and keyboard do the same. One address. The appearance is followed, and nothing on the page moves by itself, so there is no motion to reduce | "The widths", "Through the page with Tab", "A press of the main action", "A change while the page is open" |
-| Web | Contrast, target and narrow width | 4.5 to 1 for a text and 3 to 1 for the outline of the focus, 44 by 44 pixels at each width, 320 pixels. A window of 1280 pixels that is enlarged to 400% has the width of 320 | "Each text and its ground", "The outline and its ground", "The things to press at three widths", "The widths" |
-| Web | Is it usable without the upper layers? | The words and the window need no script | "Scripts off" |
-| Web | Links and buttons | What goes to an address is a link, and what copies is a `<button>`. One main action | "Where the links lead", "What can be pressed or filled in" |
+| Screen | Does a change of state move only what was asked to move? | The button has one width for its three words. The outline of the focus takes no place. A press does not scroll the page | "Nothing moves" |
+| Screen | Does a change hand over the input correctly? | A press of the button leaves the focus on it. A press of the main action brings the heading to the upper edge of the window | "A press with the keyboard", "A press of the main action" |
+| Web | The window size, the input device, the way in and the settings of the person | One column that becomes two or three by the width of the page. Mouse, finger and keyboard do the same. One address. The appearance is followed, and a selection has the colours of the device. Nothing on the page moves by itself, and the page goes to the heading without an animation, so there is no motion to reduce | "The widths", "Through the page with Tab", "A press of the main action", "A change while the page is open", "The styles of a selection", "The frames after the press" |
+| Web | Contrast, target and narrow width | 4.5 to 1 for a text, also with the focus and held pressed, and 3 to 1 for the outline of the focus, 44 by 44 pixels at each width, 320 pixels. A window of 1280 pixels that is enlarged to 400% has the width of 320 | "Each text and its ground", "The outline and its ground", "The things to press at three widths", "The widths" |
+| Web | Is it usable without the upper layers? | The words and the window need no script | "Scripts off", "A host that refuses the script" |
+| Web | Links and buttons | What goes to an address is a link, which opens in the tab of the page, and what copies is a `<button>`. One main action | "Where the links lead", "A press of each link", "What can be pressed or filled in" |
 | Layout | What is the largest, and what comes next? | The statement, then the window. Every other text has the size of a heading of a section or of the body, and the commands are a little smaller than the body | A look at the page at 1440 and 390 pixels, in both appearances |
 | Layout | Which edges and spaces? | The left edges of the head, the statement, the sections and the foot stand on one line. The spaces are 8, 16, 24, 32, 48, 64 and 96 pixels. A line of text is at most 80 letters wide | The same look |
 | Layout | Where does it change with the width? | Where the content asks for it, at 600, 720 and 960 pixels of the page | "The widths" |
@@ -286,6 +347,8 @@ Tried with Chromium without a window, on a page with the two frames alone: both 
 | Whether the page looks the same in Safari and in Firefox | A look at the built page in both |
 | Whether Swift 6.2 is enough. An older version does not know the option. The trials of the unit `2026-12-24-a-terminal-for-agents` ran with 6.4.2 | A build on a Mac with Swift 6.2 |
 | Whether the five commands build the app on a Mac that never built hanji | The scenario "A Mac that never built hanji" |
+| Whether what `cargo`, `swiftc` and `pnpm install` start in their turn needs a program that the page does not name | The same scenario |
+| Whether a screen reader reads each new word of a button that has the focus, also when it says `Copy` again. The scenarios read the live region alone | A press of the button with VoiceOver on |
 | Whether the build of the page runs on Linux. Nothing in it needs macOS by a reading of `web/` | A run there |
 
 ## Domains
@@ -296,7 +359,12 @@ The domain `css` was searched for `light-dark()` and for the preference of the a
 
 One run searched the 35 requirements and the 45 scenarios of the delta spec by reading alone. It returned 69 clauses, 15 of them not shown (4 with no scenario, 11 in part), and 5 behaviors that every scenario of their requirement passed.
 
+A second run searched 17 requirements with 27 scenarios by reading alone: "The page has these words", "The headings of the page have three levels", "The page is in English on every device", "The page names what the build of the app needs", "The page asks nothing of the person", "Every link but the main action leads to the source", "The main action leads to the way to get hanji", "The window on the page is a picture with a name", "The page asks no host for anything", "The page is read whole with scripts off", "The button copies the commands", "Commands that cannot be copied are selected", "The button says what the press did", "A screen reader is told what the press did", "A press of the button moves nothing on the page", "Each text of the page can be read on its ground" and "Tab goes through the page in the order of reading". It returned 42 clauses, 8 of them not shown (1 with no scenario of its requirement, 7 in part), and 9 behaviors that every scenario of their requirement passed.
+
+Between the two searches the page came to speak English, and the caption under the window came to say that the window of hanji is in Korean. The second run searched what that changed.
+
 Ended: 2026-12-27T10:26:58Z
+Ended: 2026-12-27T10:44:58Z
 
 Cut:
 
@@ -315,6 +383,8 @@ The delta of the new spec `landing` was read against the shape and rewritten bef
 - Reworded: "The needs and the code" names `/usr/bin/codesign` for the need of macOS. "A host that forbids modules" also says that the text of the page does not hold the module. "The new words are told" names both words that the button says after a press.
 
 Added:
+
+The last 15 rows are those of the second search.
 
 | The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
 | --- | --- | --- |
@@ -337,6 +407,21 @@ Added:
 | The build starts a program that the page does not name, such as `git` | "each program that the build starts and that neither macOS nor another need of the page brings" | "The needs and the programs that the build starts". The page and the README name Git |
 | A link or the button is smaller than 44 by 44 pixels in a window 390 or 768 pixels wide | "In a window 320 pixels wide and in each wider one, each link and each button of the page is at least 44 pixels wide and 44 pixels high" | "The things to press at three widths" |
 | The outline of the focus can hardly be told from its ground | "The contrast of the outline of the focus against the ground behind it, as WCAG 2 defines it, is 3 to 1 or more in both appearances, without rounding", in the new requirement "The outline of the focus stands out from its ground" | "The outline and its ground" |
+| The first words of each of the three blocks are a heading of the third level | | "The headings" gives the words of the three |
+| The page names each program that the build starts, those that `cargo` starts in turn among them | | The sentence claims each program that the files of `bundle/` start, and no longer each that the build starts. "The needs and the programs that the build starts" shows them |
+| The page asks for nothing under the pointer, while it is left open and while it is left | | "What the browser asks for" |
+| The button is shown only where scripts run, and not where a policy of the host refuses the script | | "A host that refuses the script" |
+| The commands are copied in their order | | "The commands are copied" gives the five in their order |
+| A press while the button says `Selected`, and one after it says `Copy` again, is told | | "A second press is told" and "A press after the button says `Copy` again" |
+| A link to the source opens in a new tab or window | "A press of a link opens its address in the tab in which the page stands, and the page sets no target for a link", in the new requirement "Each link opens in the tab of the page" | "A press of each link" |
+| A press of the main action scrolls only until the heading stands at the lower edge of the window | "A press of `See how to get hanji` brings the heading `How to get hanji` to the upper edge of the window, under no other thing of the page", and "When the page ends before the heading reaches that edge, the press scrolls the page to its end" | "A press of the main action" and "The page ends before the heading is at the upper edge" |
+| The page glides to the heading, also where reduced motion is asked for | "After a press of `See how to get hanji` the page stands at its new place at once, whatever the device asks for with `prefers-reduced-motion`", in the new requirement "The page goes to the way to get hanji without an animation" | "The frames after the press" |
+| A press of `Copy` with the keyboard takes the focus off the button | "The button that has the focus keeps it when it is pressed with the keyboard, whether the commands were copied or selected", in the new requirement "The button keeps the focus after a press" | "A press with the keyboard" |
+| After a refused copy the selection reaches past the last command | "The selection holds the text that the button copies, without a break after the last command" | "The clipboard is refused" |
+| A screen reader is told the word `Copy` when the button says it again | "When the button says `Copy` again after a press, a screen reader is told nothing", in the new requirement "A screen reader is not told that the button says `Copy` again" | "The word goes back" |
+| A press of the button scrolls the page | "No press of the button changes ... the place to which the page is scrolled" | "Nothing moves" |
+| The text of a link or of the button has a contrast below 4.5 while that has the focus or is held pressed | "for the text of a link or of the button also while that has the focus and while it is held pressed" | "Each text and its ground" |
+| The selected commands can hardly be read on the ground of the selection | "The styles of the page set nothing for what is selected, so that a selection has the colours of the device", in the new requirement "The page leaves the colours of a selection to the device". "The colours of the page are those of hanji" leaves out what is selected | "The styles of a selection" |
 
 Asked:
 
@@ -344,6 +429,9 @@ Asked:
 
 Dropped:
 
-- The clause that the page holds no sign-in, of "The page asks nothing of the person": "Where the links lead" shows that no link leads to one.
+- The clause that the page holds no sign-in, of "The page asks nothing of the person": "Where the links lead" shows that no link leads to one. The second search returned it again, for a sign-in that is a link.
+- The clause that some words of the table are a link, a button or a heading of a section, of "The page has these words", by the second search: "Where the links lead", "What can be pressed or filled in" and "The headings" show it.
 
 Not searched: the requirements "The build of the page builds the module before it draws" and "The outline of the focus stands out from its ground", the scenario "The needs and `package.json`", which with "The needs and the programs that the build starts" took the place of "The needs and the code", and each sentence and scenario that the table names.
+
+Not searched after the second search: the requirements "Each link opens in the tab of the page", "The page goes to the way to get hanji without an animation", "The page leaves the colours of a selection to the device", "A screen reader is not told that the button says `Copy` again" and "The button keeps the focus after a press", and each sentence and scenario that the last 15 rows of the table name.

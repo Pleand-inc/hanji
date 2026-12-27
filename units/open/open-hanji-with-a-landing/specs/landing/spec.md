@@ -102,7 +102,7 @@ The statement is the one heading of the first level, `What hanji does` and `How 
 #### Scenario: The headings
 
 - **WHEN** the headings of the page are listed with their levels
-- **THEN** the statement alone is of the first level, `What hanji does` and `How to get hanji` are of the second, and the headings of the three blocks are of the third
+- **THEN** the statement alone is of the first level, `What hanji does` and `How to get hanji` are of the second, and `One tab for each agent`, `A shell under the agent` and `Settings you change line by line` are of the third
 
 ### Requirement: The page is in English on every device
 
@@ -115,7 +115,7 @@ The document names English as its language, and the page has the same words what
 
 ### Requirement: The page names what the build of the app needs
 
-The page names what the build of `Hanji.app` needs: macOS, the version of Node and the package manager that `package.json` asks for, and each program that the build starts and that neither macOS nor another need of the page brings. For `swiftc`, which the build starts with the option `-strict-memory-safety`, the page names a compiler of Swift from 6.2.
+The page names what the build of `Hanji.app` needs: macOS, the version of Node and the package manager that `package.json` asks for, and each program that the files of `bundle/` start and that neither macOS nor another need of the page brings. For `swiftc`, which they start with the option `-strict-memory-safety`, the page names a compiler of Swift from 6.2.
 
 #### Scenario: The needs and `package.json`
 
@@ -168,14 +168,37 @@ The page has three links beside `See how to get hanji`, and each of them leads t
 - **WHEN** the links of the page are listed with their addresses
 - **THEN** there are `See how to get hanji`, and `GitHub` and two times `See the source on GitHub` with the address `https://github.com/Pleand-inc/hanji`, and no other link
 
+### Requirement: Each link opens in the tab of the page
+
+A press of a link opens its address in the tab in which the page stands, and the page sets no target for a link.
+
+#### Scenario: A press of each link
+
+- **WHEN** the person presses each of the four links, each time on the page as it was opened, and the page is searched for the attribute `target`
+- **THEN** each time the tab of the page has the address of the link and no other tab or window was opened, and no `a` and no `base` of the page has the attribute
+
 ### Requirement: The main action leads to the way to get hanji
 
-A press of `See how to get hanji` brings the heading `How to get hanji` into view, with scripts and without.
+A press of `See how to get hanji` brings the heading `How to get hanji` to the upper edge of the window, under no other thing of the page, with scripts and without. When the page ends before the heading reaches that edge, the press scrolls the page to its end.
 
 #### Scenario: A press of the main action
 
 - **WHEN** the person presses `See how to get hanji` in a window of 390 by 844 pixels, once with scripts and once without
-- **THEN** each time the heading `How to get hanji` stands inside the window
+- **THEN** each time the upper edge of the heading `How to get hanji` is at most 1 pixel from the upper edge of the window, and no other thing of the page covers the heading
+
+#### Scenario: The page ends before the heading is at the upper edge
+
+- **WHEN** the person presses `See how to get hanji` in a window 1440 pixels wide that is higher than the part of the page from the heading `How to get hanji` to its end, and lower than the page
+- **THEN** the page is scrolled to its end, and the heading stands inside the window with no other thing of the page over it
+
+### Requirement: The page goes to the way to get hanji without an animation
+
+After a press of `See how to get hanji` the page stands at its new place at once, whatever the device asks for with `prefers-reduced-motion`.
+
+#### Scenario: The frames after the press
+
+- **WHEN** the person presses `See how to get hanji`, once on a device that asks for reduced motion and once on one that does not, and the place to which the page is scrolled is read in each frame of the second after the press
+- **THEN** each place is the one from before the press or the one at which the page stays, and none lies between them
 
 ### Requirement: The page names its address
 
@@ -257,12 +280,21 @@ In the light appearance the page has the light colours and shows the light drawi
 
 ### Requirement: The colours of the page are those of hanji
 
-Outside the drawing and the icon, each colour of the page is that of a token of `tokens.scm` or the `:background` of the terminals of `options.scm`, in the value of the appearance.
+Outside the drawing, the icon and what is selected, each colour of the page is that of a token of `tokens.scm` or the `:background` of the terminals of `options.scm`, in the value of the appearance.
 
 #### Scenario: The colours of the built page
 
 - **WHEN** the colours of the texts, the grounds, the borders and the outlines of the page are listed in light and in dark, without the drawing and the icon: at rest, while the pointer is over each link and over the button, and while each of them has the focus
 - **THEN** each is a colour of the table of that appearance in `tokens.scm`, or the `:background` of the terminals in that appearance
+
+### Requirement: The page leaves the colours of a selection to the device
+
+The styles of the page set nothing for what is selected, so that a selection has the colours of the device.
+
+#### Scenario: The styles of a selection
+
+- **WHEN** the styles of the page are searched for `::selection`, without those of the drawing
+- **THEN** none is found
 
 ### Requirement: The round corners of the page have the radius of hanji
 
@@ -293,8 +325,8 @@ After the page has arrived, it asks its own host and any other host for nothing:
 
 #### Scenario: What the browser asks for
 
-- **WHEN** the page is opened in a browser with an empty cache, scrolled to its end, and its button `Copy` is pressed
-- **THEN** the browser asked for the page itself and for nothing else
+- **WHEN** the page is opened in a browser with an empty cache, is scrolled to its end, the pointer rests on each of its links, its button `Copy` is pressed, the page is left open for five seconds, and its tab then goes to `about:blank`
+- **THEN** the browser asked for the page itself and for nothing else, also while the page was left
 
 #### Scenario: The icons
 
@@ -324,6 +356,11 @@ Without scripts the page shows every word of its table but the button `Copy`, an
 - **WHEN** the page is opened in a browser whose scripts are on
 - **THEN** the button `Copy` is shown, and each other word of the table and the drawing too
 
+#### Scenario: A host that refuses the script
+
+- **WHEN** the page is served with a policy that refuses the script of the page, and is opened in a browser whose scripts are on
+- **THEN** there is no button, and each word of the table but `Copy` and the drawing are shown
+
 ### Requirement: The button copies the commands
 
 A press of `Copy` puts the commands of the page into the clipboard, one a line in their order, without a break after the last one, so that the last command waits for Enter in a terminal.
@@ -331,16 +368,16 @@ A press of `Copy` puts the commands of the page into the clipboard, one a line i
 #### Scenario: The commands are copied
 
 - **WHEN** the person presses `Copy`
-- **THEN** the clipboard holds the five commands on five lines, each whole on its line, without a break at the end
+- **THEN** the clipboard holds five lines without a break at the end: `git clone --recursive https://github.com/Pleand-inc/hanji.git`, `cd hanji`, `pnpm install`, `pnpm run bundle --make-certificate` and `pnpm run bundle`, in this order
 
 ### Requirement: Commands that cannot be copied are selected
 
-When the browser lets nothing into the clipboard, a press of `Copy` selects the commands in the page.
+When the browser lets nothing into the clipboard, a press of `Copy` selects the commands in the page. The selection holds the text that the button copies, without a break after the last command.
 
 #### Scenario: The clipboard is refused
 
 - **WHEN** the browser refuses the page each way into the clipboard, and the person presses `Copy`
-- **THEN** the five commands are selected
+- **THEN** the text of the selection is the five commands on five lines in their order, without a break at the end and without another word of the page
 
 ### Requirement: The button says what the press did
 
@@ -372,16 +409,39 @@ A screen reader is told the words that the button says after a press, and is tol
 
 #### Scenario: A second press is told
 
-- **WHEN** the person presses the button and presses it again 1.5 seconds later
-- **THEN** the words `Copied` are put into the live region once more after the second press
+- **WHEN** the person presses the button and presses it again 1.5 seconds later, once where the browser lets the commands into the clipboard and once where it refuses the page each way into it
+- **THEN** the word `Copied`, and in the other case `Selected`, is put into the live region once more after the second press
+
+#### Scenario: A press after the button says `Copy` again
+
+- **WHEN** the person presses the button, waits until it says `Copy` again and presses it once more, once where the browser lets the commands into the clipboard and once where it refuses the page each way into it
+- **THEN** the word `Copied`, and in the other case `Selected`, is put into the live region once more after the last press
+
+### Requirement: A screen reader is not told that the button says `Copy` again
+
+When the button says `Copy` again after a press, a screen reader is told nothing.
+
+#### Scenario: The word goes back
+
+- **WHEN** the button says `Copied`, and in another case `Selected`, and then says `Copy` again
+- **THEN** each time no word is put into a live region of the page from then on until the next press, and the button stands in no live region
+
+### Requirement: The button keeps the focus after a press
+
+The button that has the focus keeps it when it is pressed with the keyboard, whether the commands were copied or selected.
+
+#### Scenario: A press with the keyboard
+
+- **WHEN** the person goes to `Copy` with Tab and presses it with Enter, and in another case with the space bar, each once where the browser lets the commands into the clipboard and once where it refuses the page each way into it
+- **THEN** each time the button has the focus right after the press, while it says `Copied` or `Selected`, and after it says `Copy` again
 
 ### Requirement: A press of the button moves nothing on the page
 
-No press of the button changes the place or the size of a thing on the page.
+No press of the button changes the place or the size of a thing on the page, or the place to which the page is scrolled.
 
 #### Scenario: Nothing moves
 
-- **WHEN** the places and the sizes of the elements of the page are read before a press, while the button says `Copied`, and while it says `Selected`, in windows 320 and 1440 pixels wide
+- **WHEN** the page is scrolled until the button stands at the lower edge of the window, and the places and the sizes of the elements of the page and the place to which it is scrolled are read before a press, while the button says `Copied`, while it says `Selected`, and after it says `Copy` again, in windows 320 and 1440 pixels wide
 - **THEN** they are the same each time
 
 ### Requirement: The page does not scroll sideways
@@ -404,11 +464,11 @@ In a window 320 pixels wide and in each wider one, each link and each button of 
 
 ### Requirement: Each text of the page can be read on its ground
 
-The contrast of each text of the page against the ground behind it, as WCAG 2 defines it, is 4.5 to 1 or more in both appearances, without rounding, at rest and while the pointer is over it.
+The contrast of each text of the page against the ground behind it, as WCAG 2 defines it, is 4.5 to 1 or more in both appearances, without rounding: at rest, while the pointer is over it, and for the text of a link or of the button also while that has the focus and while it is held pressed.
 
 #### Scenario: Each text and its ground
 
-- **WHEN** the contrast of each text of the page against its ground is computed in light and in dark, for each link and button also with the pointer over it, and for the button also while it says `Copied` and while it says `Selected`
+- **WHEN** the contrast of each text of the page against its ground is computed in light and in dark, for each link and button also with the pointer over it, while it has the focus and while it is held pressed, and for the button also while it says `Copied` and while it says `Selected`
 - **THEN** each ratio is 4.5 or more
 
 ### Requirement: Tab goes through the page in the order of reading
