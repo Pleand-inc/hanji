@@ -83,7 +83,7 @@ fn the_lines_change_nothing_of_the_default_configuration() {
         assert_eq!(layers.order_of(binding.key), default.order_of(binding.key));
     }
     let examples = default.examples();
-    assert!(!examples.is_empty());
+    assert_ne!(examples.len(), 0);
     assert_eq!(layers.examples(), examples);
     for example in examples {
         for appearance in [Appearance::Light, Appearance::Dark] {

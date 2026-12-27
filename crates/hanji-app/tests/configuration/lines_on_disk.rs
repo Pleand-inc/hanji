@@ -64,22 +64,20 @@ fn left_out(app: &App) -> Vec<(String, Kind)> {
 }
 
 fn last_word_on_the_lines_left_out(app: &App) -> Option<&Notice> {
-    let notices = app.effects.iter().filter_map(|effect| {
+    let mut notices = app.effects.iter().filter_map(|effect| {
         if let Effect::Tell(notice) = effect {
             Some(notice)
         } else {
             None
         }
     });
-    notices
-        .filter(|notice| {
-            matches!(
-                notice,
-                Notice::Lasts(LastingNotice::LinesLeftOut, _)
-                    | Notice::Ended(LastingNotice::LinesLeftOut)
-            )
-        })
-        .last()
+    notices.rfind(|notice| {
+        matches!(
+            notice,
+            Notice::Lasts(LastingNotice::LinesLeftOut, _)
+                | Notice::Ended(LastingNotice::LinesLeftOut)
+        )
+    })
 }
 
 fn is_in_time(app: &mut App, is_done: impl Fn(&App) -> bool) {

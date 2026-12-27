@@ -17,7 +17,7 @@ pub struct ReadFiles {
     pub asked: Vec<String>,
     pub held: Vec<(String, Vec<u8>)>,
     pub loading: Result<Box<Loading>, Vec<Failure>>,
-    pub lines: FilesOfLines,
+    pub lines: Box<FilesOfLines>,
 }
 
 impl ReadFiles {
@@ -60,7 +60,7 @@ impl ReadFiles {
 
     fn with_the_lines(mut self, mut content_of: impl FnMut(&str) -> Content) -> Self {
         let room = Room::beside(&self.held);
-        self.lines = FilesOfLines::read(room, |name| {
+        let lines = FilesOfLines::read(room, |name| {
             let content = content_of(name);
             self.asked.push(name.to_owned());
             if let Content::Bytes(bytes) = &content {
@@ -68,6 +68,7 @@ impl ReadFiles {
             }
             content
         });
+        self.lines = Box::new(lines);
         self
     }
 
@@ -84,7 +85,7 @@ impl ReadFiles {
             asked: reading.files(),
             held,
             loading: reading.end().map(Box::new),
-            lines: FilesOfLines::default(),
+            lines: Box::default(),
         }
     }
 

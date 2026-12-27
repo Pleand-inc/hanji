@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use std::borrow::Borrow;
 use std::collections::VecDeque;
 use std::env;
 use std::fs;
@@ -112,12 +113,16 @@ pub fn read_of_the_user(files: &[(&str, &str)]) -> Option<ReadFiles> {
     )
 }
 
-pub fn places_and_kinds<'a>(
-    left_out: impl IntoIterator<Item = &'a LeftOut>,
+pub fn places_and_kinds(
+    left_out: impl IntoIterator<Item = impl Borrow<LeftOut>>,
 ) -> Vec<(String, Kind)> {
-    let failures = left_out.into_iter().map(|left_out| &left_out.failure);
-    failures
-        .map(|failure| (failure.place.to_string(), failure.kind))
+    let place_and_kind = |left_out: &LeftOut| {
+        let failure = &left_out.failure;
+        (failure.place.to_string(), failure.kind)
+    };
+    left_out
+        .into_iter()
+        .map(|left_out| place_and_kind(left_out.borrow()))
         .collect()
 }
 

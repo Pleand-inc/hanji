@@ -1,7 +1,5 @@
 #![cfg(test)]
 
-use std::cell::RefCell;
-
 use hanji_configuration::keys::Combination;
 use hanji_configuration::layers::Layers;
 use hanji_configuration::lines::left_out::LeftOut;
@@ -210,12 +208,12 @@ fn a_name_of_another_form_reads_no_file() {
         ("look Paper", Kind::Value),
         ("look \"paper\"", Kind::Type),
     ] {
-        let asked = RefCell::new(Vec::new());
+        let mut asked = Vec::new();
         let read = ReadFiles::of_the_user(
             &language(),
             |name| name == "hanjirc",
             |name| {
-                asked.borrow_mut().push(name.to_owned());
+                asked.push(name.to_owned());
                 text(if name == "hanjirc" { line } else { "" })
             },
         );
@@ -223,7 +221,7 @@ fn a_name_of_another_form_reads_no_file() {
         let shipped = shipped_by_hanji();
         let layers = layers_of(read, (&language(), &shipped), &mut Vec::new()).unwrap();
 
-        assert_eq!(asked.into_inner(), ["hanjirc"], "{line}");
+        assert_eq!(asked, ["hanjirc"], "{line}");
         let failure = the_line_left_out(&layers).failure;
         assert_eq!(
             (failure.place.to_string(), failure.kind),

@@ -92,6 +92,27 @@ fn rgb(number: u32) -> Rgb {
     Rgb::new(red, green, blue)
 }
 
+#[derive(Clone, Copy)]
+enum PlaceOfAColour {
+    Text,
+    Background,
+    Cursor,
+    Selection,
+    Named(usize),
+}
+
+impl PlaceOfAColour {
+    fn in_the(self, colors: &mut Colors) -> &mut Rgb {
+        match self {
+            Self::Text => &mut colors.text,
+            Self::Background => &mut colors.background,
+            Self::Cursor => &mut colors.cursor,
+            Self::Selection => &mut colors.selection,
+            Self::Named(number) => &mut colors.named[number],
+        }
+    }
+}
+
 #[test]
 fn an_option_has_from_a_line_the_value_that_a_scheme_file_gives_it() {
     let by_the_lines = applied(EACH_OPTION);
@@ -164,37 +185,19 @@ fn the_colours_that_no_line_sets_stay_in_each_appearance() {
 fn each_colour_of_the_terminals_reaches_its_place_in_both_appearances() {
     let default = appearances(&world_with_the_lines(""));
     let changed = rgb(0xff_0001);
-    let named = |number: usize| {
-        move |colors: &mut Colors| {
-            colors.named[number] = changed;
-        }
-    };
-    let mut colors: Vec<(String, Box<dyn Fn(&mut Colors)>)> = vec![
-        (
-            "foreground".to_owned(),
-            Box::new(|colors| colors.text = changed),
-        ),
-        (
-            "background".to_owned(),
-            Box::new(|colors| colors.background = changed),
-        ),
-        (
-            "cursor".to_owned(),
-            Box::new(|colors| colors.cursor = changed),
-        ),
-        (
-            "selection".to_owned(),
-            Box::new(|colors| colors.selection = changed),
-        ),
-    ];
-    for number in 0..16 {
-        colors.push((format!("color-{number}"), Box::new(named(number))));
-    }
+    let of_their_own = [
+        ("foreground", PlaceOfAColour::Text),
+        ("background", PlaceOfAColour::Background),
+        ("cursor", PlaceOfAColour::Cursor),
+        ("selection", PlaceOfAColour::Selection),
+    ]
+    .map(|(name, place)| (name.to_owned(), place));
+    let named = (0..16).map(|number| (format!("color-{number}"), PlaceOfAColour::Named(number)));
 
-    for (name, change) in colors {
+    for (name, place) in of_their_own.into_iter().chain(named) {
         let mut wanted = default;
-        change(&mut wanted.light);
-        change(&mut wanted.dark);
+        *place.in_the(&mut wanted.light) = changed;
+        *place.in_the(&mut wanted.dark) = changed;
 
         let world = applied(&format!("set terminal-{name} #ff0001"));
 
