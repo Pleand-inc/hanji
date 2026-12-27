@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <meta name="color-scheme" content="light dark">
+    <title>hanji: a terminal for coding agents on macOS</title>
+    <link rel="canonical" href="https://hanji.salesmaker.co.kr/">
+    <link rel="icon" type="image/png" href="{{icon}}">
+    <style>
+{{look}}
+    </style>
+  </head>
+  <body>
+    <header class="panel">
+      <div class="held head">
+        <p class="name"><img src="{{icon}}" alt="" width="28" height="28">hanji</p>
+        <a class="link" href="https://github.com/Pleand-inc/hanji">GitHub</a>
+      </div>
+    </header>
+    <main>
+      <div class="panel opening-ground">
+        <section class="held opening" aria-labelledby="statement">
+          <div class="words">
+            <h1 id="statement">A macOS terminal that runs several coding agents and shows which ones wait for&nbsp;you</h1>
+            <a class="main-action" href="#how-to-get-hanji">See how to get hanji</a>
+          </div>
+          <figure>
+            <div class="window" role="img" aria-label="The window of hanji. The list at the left has five tabs: Login is working, Payment needs permission, Settlement is done, Deployment is idle, and Documents has ended. The terminal at the right is empty">
+              <iframe class="drawing-in-light" inert width="480" height="320" srcdoc="{{drawing-in-light}}"></iframe>
+              <iframe class="drawing-in-dark" inert width="480" height="320" srcdoc="{{drawing-in-dark}}"></iframe>
+            </div>
+            <figcaption>The agent in the tab marked&nbsp;◆ is waiting for you. The window of hanji is in Korean. The names in this drawing are examples, and its terminal is left empty.</figcaption>
+          </figure>
+        </section>
+      </div>
+      <section class="held part" aria-labelledby="what-hanji-does">
+        <h2 id="what-hanji-does">What hanji does</h2>
+        <ul class="blocks">
+          <li>
+            <h3>One tab for each agent</h3>
+            <p>Each tab runs one coding agent, and the list at the left marks each tab with the status that its agent reported.</p>
+          </li>
+          <li>
+            <h3>A shell under the agent</h3>
+            <p>Press&nbsp;⌘J to open a drawer under the agent and run shell commands without leaving the tab.</p>
+          </li>
+          <li>
+            <h3>Settings you change line by line</h3>
+            <p>Change the font, the colours and the keys, one line each, in the file hanjirc. A file that holds only colours and sizes can be passed on to another person.</p>
+          </li>
+        </ul>
+      </section>
+      <section class="held part getting-it" aria-labelledby="how-to-get-hanji">
+        <div class="words">
+          <h2 id="how-to-get-hanji">How to get hanji</h2>
+          <p>There is no release yet, so for now you build the app from the source on GitHub.</p>
+          <p>The build needs macOS, Git, Node&nbsp;26, pnpm, rustup and a compiler for Swift&nbsp;6.2 or later.</p>
+          <a class="link" href="https://github.com/Pleand-inc/hanji">See the source on GitHub</a>
+        </div>
+        <div class="ways">
+          <div class="commands">
+            <div class="head-of-the-commands">
+              <p>Commands to enter in a terminal</p>
+              <button type="button" class="copy" hidden>Copy</button>
+              <span class="told" aria-live="polite"></span>
+            </div>
+            <pre><code><span>git clone --recursive https://github.com/<wbr><span class="whole">Pleand-inc/hanji.git</span></span>
+<span>cd hanji</span>
+<span>pnpm install</span>
+<span>pnpm run bundle <span class="whole">--make-certificate</span></span>
+<span>pnpm run bundle</span></code></pre>
+          </div>
+          <p class="quiet">The certificate that signs the app is made only once and stays in the keychain of your Mac. The last command writes Hanji.app into target/bundle. The app runs on macOS&nbsp;14 and later, on Macs with an Apple processor and on Macs with an Intel processor.</p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="held foot">
+        <p>hanji</p>
+        <p class="quiet">Apache-2.0 licence</p>
+        <a class="link" href="https://github.com/Pleand-inc/hanji">See the source on GitHub</a>
+      </div>
+    </footer>
+    <script type="module">
+{{script}}
+    </script>
+  </body>
+</html>

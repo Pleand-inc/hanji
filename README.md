@@ -14,13 +14,19 @@ pnpm run comments:check
 
 ## Building the app
 
-This command writes `Hanji.app` into `target/bundle`. The one bundle runs on Macs with an Apple processor and on Macs with an Intel processor.
+The build needs macOS, Git, Node 26, pnpm, rustup and a compiler for Swift 6.2 or later. rustup reads `bundle/rust-toolchain.toml` and brings the libraries of both processors.
 
 ```sh
+git clone --recursive https://github.com/Pleand-inc/hanji.git
+cd hanji
+pnpm install
+pnpm run bundle --make-certificate
 pnpm run bundle
 ```
 
-It needs rustup, which reads `bundle/rust-toolchain.toml` and brings the libraries of both processors.
+`pnpm run bundle --make-certificate` makes the certificate that signs the app and puts it into the keychain of the Mac, where it stays. It is made only once: on a Mac that has it, this command ends with an error that says so, and the next command builds.
+
+The last command writes `Hanji.app` into `target/bundle`. The one bundle runs on macOS 14 and later, on Macs with an Apple processor and on Macs with an Intel processor.
 
 ## Shaping hanji with lines
 
@@ -70,7 +76,17 @@ initSync({ module: bytes });
 const [{ name, light, dark }] = drawings(names, texts);
 ```
 
-`pnpm run web:test` builds the module and tests it. One of the tests opens a page in Chromium, which `pnpm --filter hanji-web exec playwright-core install chromium-headless-shell` brings. The type check and the lint of `web/` read the types that the build wrote.
+`pnpm run web:test` builds the module and the landing, and tests both. Some of the tests open a page in Chromium, which `pnpm --filter hanji-web exec playwright-core install chromium-headless-shell` brings. The type check and the lint of `web/` read the types that the build wrote.
+
+## The landing
+
+The landing is the page of hanji on the web, made to be served at `https://hanji.salesmaker.co.kr/`. This command writes it into `web/landing/out`, which any host of static files serves.
+
+```sh
+pnpm run landing:build
+```
+
+It builds the module of `web/` first and draws the window on the page with it, so it needs rustup too. The words and the styles of the page are in `web/landing/`.
 
 ## A text from another program
 

@@ -8,8 +8,9 @@
   },
   "scripts": {
     "build": "node build.ts",
+    "landing:build": "node build.ts && node build-landing.ts",
     "typecheck": "tsrs --noEmit",
-    "test": "node build.ts && node --test \"*.test.ts\""
+    "test": "node build.ts && node build-landing.ts && node --test \"*.test.ts\""
   },
   "dependencies": {
     "code-checks": "workspace:*",
@@ -17,6 +18,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.11",
+    "hanji-bundle": "workspace:*",
     "playwright-core": "1.66.0",
     "tsrs": "7.1.0-rc.1"
   }
