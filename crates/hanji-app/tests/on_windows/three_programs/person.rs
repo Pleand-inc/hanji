@@ -144,14 +144,12 @@ impl Person {
     }
 
     pub fn types(&self, text: &str) {
-        self.strikes(|| {
-            for letter in text.chars() {
-                match key_of(letter) {
-                    (scan_code, true) => strike_with(SHIFT, scan_code),
-                    (scan_code, false) => strike(scan_code),
-                }
-            }
-        });
+        for letter in text.chars() {
+            self.strikes(|| match key_of(letter) {
+                (scan_code, true) => strike_with(SHIFT, scan_code),
+                (scan_code, false) => strike(scan_code),
+            });
+        }
     }
 
     pub fn types_the_line(&self, line: &str) {

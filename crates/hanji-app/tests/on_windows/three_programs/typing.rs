@@ -50,10 +50,8 @@ fn the_left_arrow_and_backspace_edit_the_line_of_the_prompt() {
     tab.until_it_shows_a_prompt();
 
     person.types("abc");
-    person.strikes(|| {
-        strike_the_left_arrow();
-        strike_the_left_arrow();
-    });
+    person.strikes(strike_the_left_arrow);
+    person.strikes(strike_the_left_arrow);
     person.types("X");
     tab.until_the_row_of_the_prompt("X behind a", |row| row.ends_with(">aXbc"));
     person.strikes(|| strike(BACKSPACE));
@@ -80,14 +78,12 @@ fn a_key_that_is_held_gives_its_letter_again_and_again() {
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
 
-    person.strikes(|| {
-        let begun = Instant::now();
-        while begun.elapsed() < TIME_OF_A_HELD_KEY {
-            down(A);
-            thread::sleep(TIME_BETWEEN_TWO_REPEATS);
-        }
-        up(A);
-    });
+    let begun = Instant::now();
+    while begun.elapsed() < TIME_OF_A_HELD_KEY {
+        person.strikes(|| down(A));
+        thread::sleep(TIME_BETWEEN_TWO_REPEATS);
+    }
+    up(A);
 
     tab.until_the_row_of_the_prompt("more than one a", |row| {
         row.split_once('>')
