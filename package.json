@@ -8,6 +8,7 @@
     "memory:compare": "node bundle/compare-memory.ts",
     "web:build": "pnpm --filter hanji-web run build",
     "web:test": "pnpm --filter hanji-web run test",
+    "landing:build": "pnpm --filter hanji-web run landing:build",
     "lint": "PATH=\"$PWD/code-checks/node_modules/.bin:$PATH\" oxlint --deny-warnings --config code-checks/oxlintrc.json relay bundle crates swift web commitlint.config.ts",
     "format:check": "code-checks/node_modules/.bin/oxfmt --check --config code-checks/oxfmtrc.json \"relay/**/*.ts\" bundle \"crates/**/*.ts\" \"swift/**/*.ts\" \"web/*.ts\" commitlint.config.ts",
     "typecheck": "tsrs --noEmit",

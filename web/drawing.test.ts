@@ -2,17 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { answersOfTheApp, drawingsOfTheApp } from "hanji-web/app-of-a-test";
-import type { SourceFile } from "hanji-web/files-of-a-test";
 import {
   FILES_OF_THE_REPOSITORY,
-  withTheFormAtTheEnd,
-  withTheText,
-} from "hanji-web/files-of-a-test";
-import {
-  drawingsFrom,
-  drawingsOf,
-  failureOf,
-} from "hanji-web/module-of-a-test";
+  type SourceFile,
+} from "hanji-web/configuration-files";
+import { failureOf } from "hanji-web/failure-of-a-test";
+import { withTheFormAtTheEnd, withTheText } from "hanji-web/files-of-a-test";
+import { drawingsFrom, drawingsOf } from "hanji-web/started-module";
 
 const DRAWN_BY_THE_FIRST_CALL = drawingsOf(FILES_OF_THE_REPOSITORY);
 

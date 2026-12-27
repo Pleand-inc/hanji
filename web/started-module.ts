@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import type { SourceFile } from "hanji-web/configuration-files";
 import { drawings, initSync } from "hanji-web/drawing";
-import type { SourceFile } from "hanji-web/files-of-a-test";
 import { FOLDER_OF_THE_BUILD } from "hanji-web/folders";
 
 export const BYTES_OF_THE_MODULE = readFileSync(
@@ -20,14 +20,4 @@ export function drawingsOf(files: SourceFile[]) {
     files.map(({ name }) => name),
     files.map(({ text }) => text),
   );
-}
-
-export function failureOf(draw: () => unknown) {
-  try {
-    draw();
-  } catch (error) {
-    if (error instanceof Error) return error.message;
-    throw error;
-  }
-  throw new Error("the call gave drawings, and a failure was expected");
 }
