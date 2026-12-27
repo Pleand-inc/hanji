@@ -16,7 +16,7 @@ use hanji_protocol::answer::Outcome;
 use hanji_protocol::numbers::RequestNumber;
 use hanji_protocol::purpose::Purpose;
 use hanji_protocol::versions::SPOKEN;
-use hanji_protocol::viewer::{FromViewer, Prompt, Secret, Session, Tell};
+use hanji_protocol::viewer::{FromViewer, Prompt, Secret, SendText, Session, Tell};
 use rustix::process::{Pid, Signal, getuid, kill_process, test_kill_process};
 use serde::Deserialize;
 
@@ -47,6 +47,8 @@ pub struct LogLine {
     pub viewer: Option<u64>,
     pub dropped_before: Option<u64>,
     pub step: Option<HandoverStep>,
+    pub session: Option<String>,
+    pub bytes: Option<usize>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Deserialize)]
@@ -102,6 +104,17 @@ fn close_the_readers_of(holder: &mut Child) {
 
 pub fn wait_until_it_is_gone(process: i32) {
     wait_until("the end of a process", || !is_there(process));
+}
+
+pub fn sending(session: &str, text: &str) -> impl FnOnce(RequestNumber) -> FromViewer {
+    let (session, text) = (session.to_owned(), text.to_owned());
+    |request| {
+        FromViewer::SendText(SendText {
+            request,
+            session,
+            text,
+        })
+    }
 }
 
 fn short_enough_for_a_socket(name: &str) -> String {
@@ -340,6 +353,10 @@ impl World {
                 place: texts.1.map(str::to_owned),
             })
         });
+    }
+
+    pub fn sends_a_text(&self, session: &str, text: &str) -> Outcome {
+        self.reporter().ask(sending(session, text))
     }
 
     pub fn channel(&self) -> UnixStream {

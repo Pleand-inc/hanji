@@ -8,6 +8,7 @@ use crate::block::{Block, BlockButton, PlacedBlock};
 use crate::computer::InPlaceOfAProgram;
 use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE_KEYPAD};
 use crate::others::texts::INPUT_WAS_DROPPED;
+use crate::pasting::question_about;
 use crate::session::Session;
 
 const NUMBER_OF_THE_QUESTION: u32 = 6;
@@ -152,7 +153,7 @@ impl Session {
             return Some(question_about_dropped_input());
         }
         if let Some(held) = &self.typing.paste_in_question {
-            return Some(question(held.paste.question(), PASTE));
+            return Some(question(question_about(&held.paste), PASTE));
         }
         let asked = self.configuration.runtime.question()?;
         Some(question(

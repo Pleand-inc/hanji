@@ -53,7 +53,7 @@ impl<E: Engine> Holder<E> {
         let purpose = match connection.stand {
             Stand::BeforeItsFirstMessage { .. } => return,
             Stand::Reporting { .. } => Purpose::Report,
-            Stand::Attached => Purpose::Attach,
+            Stand::Attached { .. } => Purpose::Attach,
         };
         connection.line.receive();
         let came = connection.line.hand_out_what_came();
@@ -98,6 +98,7 @@ impl<E: Engine> Holder<E> {
                 | FromViewer::Size(_)
                 | FromViewer::ReadHistory(_)
                 | FromViewer::Colours(_)
+                | FromViewer::SendText(_)
                 | FromViewer::StartReport(_) => false,
             }
     }

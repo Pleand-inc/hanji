@@ -14,10 +14,11 @@ use hanji_protocol::numbers::{Numbering, RequestNumber, Room, Size, TabNumber, T
 use hanji_protocol::row::{Cell, Row};
 use hanji_protocol::screen::{Screen, ScreenInUse};
 use hanji_protocol::tabs::{ChangeTabs, Command, Opening, Tab, TabChange};
+use hanji_protocol::versions::{SPOKEN, Versions};
 use hanji_protocol::viewer::{FromViewer, Input, InputSource, ReadHistory, Show, Shown, Taken};
 
 use crate::relay_of_a_test::Guest;
-use crate::visit::{Visit, first_message};
+use crate::visit::{Visit, first_message_that_names};
 use crate::world::{PATIENCE, World};
 
 pub const ROOM: Room = Room {
@@ -58,6 +59,7 @@ pub struct Shows {
 
 pub struct Desk<L> {
     pub line: L,
+    pub agreed_version: Option<u16>,
     pub tabs: Option<Vec<Tab>>,
     pub shown: BTreeMap<TerminalNumber, Shows>,
     pub outcomes: BTreeMap<RequestNumber, Outcome>,
@@ -155,11 +157,16 @@ impl Shows {
 
 impl Desk<OverAChannel> {
     pub fn elsewhere(visit: Visit, relay: Guest) -> Self {
-        Self::over(OverAChannel {
+        Self::elsewhere_that_speaks(SPOKEN, visit, relay)
+    }
+
+    pub fn elsewhere_that_speaks(versions: Versions, visit: Visit, relay: Guest) -> Self {
+        let line = OverAChannel {
             visit,
             relay,
             count_of_the_heard: 0,
-        })
+        };
+        Self::over(line, versions)
     }
 }
 
@@ -167,17 +174,19 @@ impl Desk<OverTheSocket> {
     pub fn at_the_computer(world: &World) -> Self {
         let stream = UnixStream::connect(world.socket("holder.sock")).unwrap();
         stream.set_read_timeout(Some(PAUSE)).unwrap();
-        Self::over(OverTheSocket {
+        let line = OverTheSocket {
             stream,
             came: Vec::new(),
-        })
+        };
+        Self::over(line, SPOKEN)
     }
 }
 
 impl<L: Line> Desk<L> {
-    fn over(line: L) -> Self {
+    fn over(line: L, versions: Versions) -> Self {
         let mut desk = Self {
             line,
+            agreed_version: None,
             tabs: None,
             shown: BTreeMap::new(),
             outcomes: BTreeMap::new(),
@@ -186,7 +195,7 @@ impl<L: Line> Desk<L> {
             histories: BTreeMap::new(),
             requests: 0,
         };
-        desk.line.writes(&first_message());
+        desk.line.writes(&first_message_that_names(versions));
         desk.until("the list of the tabs", |desk| desk.tabs.is_some());
         desk
     }
@@ -210,8 +219,8 @@ impl<L: Line> Desk<L> {
                     self.outcomes.insert(answer.request, answer.outcome);
                 }
                 FromHolder::Closing(closing) => self.closing = Some(closing),
-                FromHolder::FirstAnswer(_)
-                | FromHolder::Terminal(_)
+                FromHolder::FirstAnswer(first) => self.agreed_version = Some(first.agreed_version),
+                FromHolder::Terminal(_)
                 | FromHolder::InputRefused(_)
                 | FromHolder::SizeRefused(_)
                 | FromHolder::Records(_)

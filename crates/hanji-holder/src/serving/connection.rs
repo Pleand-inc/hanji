@@ -20,8 +20,8 @@ pub enum Origin {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Stand {
     BeforeItsFirstMessage { until: Instant },
-    Reporting { until: Instant },
-    Attached,
+    Reporting { until: Instant, version: u16 },
+    Attached { version: u16 },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -46,16 +46,17 @@ pub struct Connection {
 }
 
 impl Stand {
-    pub fn reports_from(now: Instant) -> Self {
+    pub fn reports_from(now: Instant, version: u16) -> Self {
         Self::Reporting {
             until: now + LONGEST_WAIT_FOR_A_MESSAGE,
+            version,
         }
     }
 
     pub fn until(self) -> Option<Instant> {
         match self {
-            Self::BeforeItsFirstMessage { until } | Self::Reporting { until } => Some(until),
-            Self::Attached => None,
+            Self::BeforeItsFirstMessage { until } | Self::Reporting { until, .. } => Some(until),
+            Self::Attached { .. } => None,
         }
     }
 }
@@ -79,13 +80,16 @@ impl Connection {
     }
 
     pub fn is_attached(&self) -> bool {
-        self.stand == Stand::Attached
+        match self.stand {
+            Stand::Attached { .. } => true,
+            Stand::BeforeItsFirstMessage { .. } | Stand::Reporting { .. } => false,
+        }
     }
 
     fn is_before_its_first_message(&self) -> bool {
         match self.stand {
             Stand::BeforeItsFirstMessage { .. } => true,
-            Stand::Reporting { .. } | Stand::Attached => false,
+            Stand::Reporting { .. } | Stand::Attached { .. } => false,
         }
     }
 
@@ -105,8 +109,8 @@ impl Connection {
         self.hearing = Hearing::Heard;
         self.has_unread_messages = true;
         match self.stand {
-            Stand::Reporting { .. } => self.stand = Stand::reports_from(now),
-            Stand::BeforeItsFirstMessage { .. } | Stand::Attached => {}
+            Stand::Reporting { version, .. } => self.stand = Stand::reports_from(now, version),
+            Stand::BeforeItsFirstMessage { .. } | Stand::Attached { .. } => {}
         }
     }
 

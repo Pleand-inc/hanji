@@ -6,6 +6,7 @@ mod refusal;
 mod shared;
 mod taking_over;
 mod trial;
+mod without_reported_sessions;
 mod without_texts;
 
 use std::collections::BTreeSet;

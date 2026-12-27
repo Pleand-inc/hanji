@@ -7,6 +7,7 @@ mod moments;
 pub mod programs;
 pub mod records;
 mod rules;
+pub mod send_text;
 pub mod serving;
 pub mod tabs;
 pub mod trusting;

@@ -24,6 +24,7 @@ pub struct Agent {
     pub title: String,
     pub status: Option<Status>,
     pub final_report: Option<FinalReport>,
+    pub has_reported_its_session: bool,
 }
 
 #[derive(Debug)]
@@ -59,6 +60,7 @@ impl Agent {
             title: String::new(),
             status: None,
             final_report: None,
+            has_reported_its_session: false,
         }
     }
 }
@@ -187,6 +189,7 @@ impl Tab {
     pub fn begin_the_agent(&mut self, asker: Asker, room: Room) -> StartRequest {
         let next = self.plan.next_command(self.session.as_deref());
         self.agent.title.clear();
+        self.agent.has_reported_its_session = false;
         self.agent.terminal.starting = Some(Starting {
             askers: vec![asker],
             program: Some(next.command.program.clone()),
@@ -229,6 +232,7 @@ impl Tab {
         }
         let changed = self.session.as_deref() != Some(session);
         self.session = Some(session.to_owned());
+        self.agent.has_reported_its_session = true;
         changed
     }
 

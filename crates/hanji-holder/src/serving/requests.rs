@@ -56,6 +56,7 @@ impl<E: Engine> Holder<E> {
                 let reaction = self.tabs.texts_are_told(Sent { by, message });
                 self.react(reaction);
             }
+            FromViewer::SendText(message) => self.take_a_text_from_outside(&message, by),
             FromViewer::Show(message) => self.show(message, by),
             FromViewer::Size(message) => self.take_a_room(message, by),
             FromViewer::Input(message) => self.take_input(message, by),
@@ -134,18 +135,9 @@ impl<E: Engine> Holder<E> {
         let refusal = if known < given {
             InputRefusal::InputFull
         } else {
-            match self
-                .programs
-                .input(programs::TerminalNumber(terminal.0), &bytes)
-            {
+            match self.give_to_the_program_in(terminal, &bytes) {
                 Ok(()) => return,
-                Err(programs::InputRefusal::NotRunning) => InputRefusal::NotRunning,
-                Err(programs::InputRefusal::Full) => {
-                    self.log.write(Event::LimitReached {
-                        limit: "input-full",
-                    });
-                    InputRefusal::InputFull
-                }
+                Err(refusal) => refusal,
             }
         };
         let Some(connection) = self.connections.get_mut(&by) else {
@@ -160,6 +152,24 @@ impl<E: Engine> Holder<E> {
         connection
             .pending
             .refusal(FromHolder::InputRefused(InputRefused { terminal, refusal }));
+    }
+
+    pub(super) fn give_to_the_program_in(
+        &mut self,
+        terminal: TerminalNumber,
+        bytes: &[u8],
+    ) -> Result<(), InputRefusal> {
+        self.programs
+            .input(programs::TerminalNumber(terminal.0), bytes)
+            .map_err(|refusal| match refusal {
+                programs::InputRefusal::NotRunning => InputRefusal::NotRunning,
+                programs::InputRefusal::Full => {
+                    self.log.write(Event::LimitReached {
+                        limit: "input-full",
+                    });
+                    InputRefusal::InputFull
+                }
+            })
     }
 
     fn was_typed_at_by(&mut self, terminal: TerminalNumber, by: ConnectionNumber) {

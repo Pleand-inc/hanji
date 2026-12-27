@@ -7,7 +7,8 @@ use std::os::unix::fs::{FileExt, OpenOptionsExt};
 use std::path::Path;
 
 const FORM_WITHOUT_TEXTS: u32 = 1;
-const PRESENT_FORM: u32 = 2;
+const FORM_WITHOUT_REPORTED_SESSIONS: u32 = 2;
+const PRESENT_FORM: u32 = 3;
 const NAME: &str = "handover-state";
 const FOR_ITS_USER_ALONE: u32 = 0o600;
 const BYTES_OF_THE_CHECK: u64 = 8;
@@ -18,6 +19,7 @@ const FACTOR_OF_THE_CHECK: u64 = 0x0000_0100_0000_01b3;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Form {
     WithoutTexts,
+    WithoutReportedSessions,
     Present,
 }
 
@@ -25,6 +27,7 @@ impl Form {
     fn numbered(number: u32) -> Result<Self, Unread> {
         match number {
             FORM_WITHOUT_TEXTS => Ok(Self::WithoutTexts),
+            FORM_WITHOUT_REPORTED_SESSIONS => Ok(Self::WithoutReportedSessions),
             PRESENT_FORM => Ok(Self::Present),
             _ => Err(Unread::OfAnotherForm(number)),
         }
@@ -298,8 +301,8 @@ mod tests {
     use std::process;
 
     use super::{
-        FORM_WITHOUT_TEXTS, Form, StateToRead, StateToWrite, TerminalInTheState, Unread, check_of,
-        head_of,
+        FORM_WITHOUT_REPORTED_SESSIONS, FORM_WITHOUT_TEXTS, Form, StateToRead, StateToWrite,
+        TerminalInTheState, Unread, check_of, head_of,
     };
 
     struct Folder(PathBuf);
@@ -359,22 +362,30 @@ mod tests {
     }
 
     #[test]
-    fn a_state_of_the_form_without_texts_is_read_as_one_of_that_form() {
+    fn a_state_of_an_older_form_is_read_as_one_of_that_form() {
         let folder = Folder::named("before");
-        let state = folder.state();
-        state.end_with(b"shared").unwrap();
-        let form = FORM_WITHOUT_TEXTS.to_le_bytes();
-        let head_after_the_form = head_of(&state.terminals).unwrap().split_off(form.len());
-        let head = [form.as_slice(), &head_after_the_form].concat();
-        let end = state.file().metadata().unwrap().len();
-        state.file().write_all_at(&form, 0).unwrap();
-        state
-            .file()
-            .write_all_at(&check_of(&head, b"shared").to_le_bytes(), end - 8)
-            .unwrap();
-        let read = read(&state).unwrap();
-        assert_eq!(read.form, Form::WithoutTexts);
-        assert_eq!(read.shared, b"shared");
+        for (number, form) in [
+            (FORM_WITHOUT_TEXTS, Form::WithoutTexts),
+            (
+                FORM_WITHOUT_REPORTED_SESSIONS,
+                Form::WithoutReportedSessions,
+            ),
+        ] {
+            let state = folder.state();
+            state.end_with(b"shared").unwrap();
+            let number = number.to_le_bytes();
+            let head_after_the_form = head_of(&state.terminals).unwrap().split_off(number.len());
+            let head = [number.as_slice(), &head_after_the_form].concat();
+            let end = state.file().metadata().unwrap().len();
+            state.file().write_all_at(&number, 0).unwrap();
+            state
+                .file()
+                .write_all_at(&check_of(&head, b"shared").to_le_bytes(), end - 8)
+                .unwrap();
+            let read = read(&state).unwrap();
+            assert_eq!(read.form, form);
+            assert_eq!(read.shared, b"shared");
+        }
     }
 
     #[test]

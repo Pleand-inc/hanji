@@ -11,7 +11,7 @@ use hanji_protocol::first::FirstMessage;
 use hanji_protocol::frame::message_at_the_start;
 use hanji_protocol::holder::FromHolder;
 use hanji_protocol::purpose::Purpose;
-use hanji_protocol::versions::SPOKEN;
+use hanji_protocol::versions::{SPOKEN, Versions};
 use hanji_trust::{Card, DeviceId, GroupId, Statement};
 
 use crate::device::Device;
@@ -35,13 +35,17 @@ pub struct Visit {
     pub data: Vec<u8>,
 }
 
-pub fn first_message() -> Vec<u8> {
+pub fn first_message_that_names(versions: Versions) -> Vec<u8> {
     let first = FirstMessage {
-        versions: SPOKEN,
+        versions,
         purpose: Purpose::Attach,
         version_of_the_program: "0.0.1".to_owned(),
     };
     first.to_bytes().unwrap()
+}
+
+pub fn first_message() -> Vec<u8> {
+    first_message_that_names(SPOKEN)
 }
 
 pub fn asks(device: &Device, (group, computer): (GroupId, &Card), relay: &mut Guest) -> Asked {

@@ -33,6 +33,18 @@ const [{ name, light, dark }] = drawings(names, texts);
 
 `pnpm run web:test` builds the module and tests it. One of the tests opens a page in Chromium, which `pnpm --filter hanji-web exec playwright-core install chromium-headless-shell` brings. The type check and the lint of `web/` read the types that the build wrote.
 
+## A text from another program
+
+A program of the same user gives a text to the agent of a session with this command. The text arrives as a paste, and Enter follows it.
+
+```sh
+echo "The title is too long." | "$HANJI_HOLDER" send-text --session 5f1c7a52-8d0e-4b7e-9a63-2f0d4c1b6e98
+```
+
+`HANJI_HOLDER` is in the environment of each agent terminal, with the path of the program `hanji-holder`. A hook of the agent hands it, with the session, to a program that runs elsewhere on the computer.
+
+The command ends with 0 when hanji took the text, and with 1 otherwise. The last word of its error line then names the reason. After `agent-blocked`, the agent waits for the person, and the text can be sent again later. After `answer-missing`, the agent may have got the text. The requirement "`hanji-holder send-text` names why a text was not sent" of the spec `holder` leads to the other names.
+
 ## The memory beside Ghostty and herdr
 
 hanji does the work of a terminal and of a holder of tabs. This command compares its memory with that of Ghostty and herdr, which do the same work together, and the memory of `hanji-app` and `hanji-holder` with that of herdr alone.

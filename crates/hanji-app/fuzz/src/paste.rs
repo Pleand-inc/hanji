@@ -1,4 +1,4 @@
-use hanji_app::pasting::Paste;
+use hanji_protocol::paste::Paste;
 
 use crate::fault::{Fault, demand};
 
@@ -17,8 +17,8 @@ pub fn paste_a_text(bytes: &[u8]) -> Result<(), Fault> {
     let unmarked = paste.bytes(false);
     check_the_letters(&text, (&unmarked, '\r'))?;
     demand(
-        paste.asks_first(false) == unmarked.contains(&b'\r'),
-        "a paste without marks asks first when it holds a line end",
+        paste.needs_marks() == unmarked.contains(&b'\r'),
+        "a paste needs marks when it holds a line end",
     )
 }
 

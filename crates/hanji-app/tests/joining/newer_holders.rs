@@ -13,6 +13,7 @@ use crate::attaching::{
     told_reason,
 };
 use crate::holder_of_a_test::{HolderOfATest, NEWER_THAN_THE_APP, VERSION_OF_THE_APP};
+use crate::pressed_keys::command;
 use crate::world::{World, tabs};
 
 const OLDER: &str = "0.0.9";
@@ -114,6 +115,30 @@ fn an_app_with_a_newer_version_is_attached_to_that_version_and_asks_no_more() {
     assert_eq!(world.holder.count_of_the_attached, 2);
     assert_eq!(world.shown_tab(), Some(1));
     assert_eq!(world.notice(), None);
+}
+
+#[test]
+fn an_app_goes_on_with_a_holder_of_the_version_before_whose_new_version_fails_in_its_trial() {
+    let mut holder = holder_of_the_version(OLDER);
+    holder.spoken = Versions {
+        lowest: 2,
+        highest: 2,
+    };
+    holder.answers_a_handover_with = Reason::TrialFailed;
+    let mut world = opened_beside(holder);
+    assert_eq!(world.holder.count_of_the_handovers, 1);
+    world.press_and_let_go(command("t"));
+    world.tell_the_tabs(tabs(2));
+    world.holder.accept_the_last_with(2);
+    world.settle();
+    assert_eq!(world.holder.agreed_versions, [2]);
+    assert_eq!(world.shown_tab(), Some(2));
+}
+
+#[test]
+fn an_app_and_a_holder_that_both_speak_the_version_3_agree_on_it() {
+    let world = World::of(tabs(1));
+    assert_eq!(world.holder.agreed_versions, [3]);
 }
 
 #[test]

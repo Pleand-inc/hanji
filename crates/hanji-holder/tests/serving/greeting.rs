@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::closing::{Reason, SpokenByTheHolder};
+use hanji_protocol::first::FirstMessage;
 use hanji_protocol::numbers::RequestNumber;
 use hanji_protocol::purpose::Purpose;
 use hanji_protocol::versions::Versions;
@@ -67,7 +68,11 @@ fn a_viewer_without_a_common_version_is_told_what_the_holder_speaks() {
 #[test]
 fn a_request_for_a_handover_needs_no_common_version() {
     let world = world_that_speaks_three_to_four("take-over");
-    let mut asker = Viewer::over(world.connection(), Purpose::TakeOver);
+    let first = FirstMessage {
+        versions: versions(2, 2),
+        ..first_message(Purpose::TakeOver)
+    };
+    let mut asker = Viewer::that_begins_with(world.connection(), &first);
     assert_eq!(asker.until_it_is_closed(), Some(Reason::NewVersionMissing));
 }
 
