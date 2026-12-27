@@ -25,9 +25,23 @@ The words of this spec:
 - **WHEN** the page is written into a folder that holds another `index.html` and a file `old.html`
 - **THEN** the folder holds the new `index.html` and nothing else
 
+### Requirement: The build of the page builds the module before it draws
+
+`pnpm run landing:build` builds the module of `web/` from the sources of the checkout before it draws the window, whatever `web/out` held.
+
+#### Scenario: A module from older sources
+
+- **WHEN** `web/out` holds a module that was built before a source of the module was changed so that it draws other documents, and `pnpm run landing:build` is run
+- **THEN** the page holds the documents that the module gives after the change, and not those from before
+
 ### Requirement: A page that cannot be made leaves the one from before
 
-When the files of the repository do not load, when they declare no example `창/좁은 창`, or when they lack a colour or a size that the page takes, the build of the page ends with an error that says which file does not hold and where, or names what is missing. The folder keeps what it held.
+When the module of `web/` cannot be built, when the files of the repository do not load, when they declare no example `창/좁은 창`, or when they lack a colour or a size that the page takes, the build of the page ends with an error that gives the failure of the build of the module, says which file does not hold and where, or names what is missing. The folder keeps what it held.
+
+#### Scenario: A module that cannot be built
+
+- **WHEN** `web/landing/out` holds a page, a source of the module leaves a brace open, and `pnpm run landing:build` is run
+- **THEN** it ends with an error that names this source, and the folder holds the page from before
 
 #### Scenario: Files that do not hold
 
@@ -36,12 +50,12 @@ When the files of the repository do not load, when they declare no example `창/
 
 #### Scenario: Something that the page takes is missing
 
-- **WHEN** the page is built into a folder that holds a page, once from files in which the example `창/좁은 창` has another name, once from files whose `tokens.scm` calls `color-text-quiet` by another name wherever it is read, and once from files whose `tokens.scm` calls `radius-control` so
-- **THEN** each build ends with an error that names `창/좁은 창`, `color-text-quiet` or `radius-control`, and the folder holds the page from before
+- **WHEN** the page is built into a folder that holds a page, once from files in which the example `창/좁은 창` has another name, once from files whose `tokens.scm` calls `color-text-quiet` by another name wherever it is read, once from files whose `tokens.scm` calls `radius-control` so, and once from files whose `options.scm` leaves the `:background` out of the light colours of the terminals
+- **THEN** each build ends with an error that names `창/좁은 창`, `color-text-quiet`, `radius-control` or `:background`, and the folder holds the page from before
 
 ### Requirement: The page has these words
 
-The page has the words of this table in this order, and no others beside those of the drawing and those that the button `복사` shows after a press. A space at which a line may not break counts as a space.
+The page has the words of this table in this order, and no others beside those of the drawing, the name of the window on the page and those that the button `복사` shows after a press. A space at which a line may not break counts as a space.
 
 | Place | Words |
 | --- | --- |
@@ -55,7 +69,7 @@ The page has the words of this table in this order, and no others beside those o
 | Second block | `에이전트 아래의 셸`, and `⌘J를 누르면 에이전트 아래에 서랍이 열려서, 탭을 떠나지 않고 셸 명령을 쓸 수 있어요.` |
 | Third block | `한 줄씩 바꾸는 설정`, and `hanjirc 파일에 한 줄씩 적어 글꼴, 색, 키를 바꾸고, 색과 크기만 모은 파일은 다른 사람에게 건넬 수 있어요.` |
 | Heading of a section | `받는 방법` |
-| Under it | `아직 릴리스가 없어서, 지금은 GitHub의 소스로 앱을 만들어요.`, then `만들려면 macOS, Node 26, pnpm, rustup, Swift 6.2 이상의 컴파일러가 필요해요.`, and the link `GitHub에서 소스 보기` |
+| Under it | `아직 릴리스가 없어서, 지금은 GitHub의 소스로 앱을 만들어요.`, then `만들려면 macOS, Git, Node 26, pnpm, rustup, Swift 6.2 이상의 컴파일러가 필요해요.`, and the link `GitHub에서 소스 보기` |
 | Head of the commands | `터미널에 입력할 명령`, and the button `복사` |
 | Commands, one a line | `git clone --recursive https://github.com/Pleand-inc/hanji.git`, `cd hanji`, `pnpm install`, `pnpm run bundle --make-certificate`, `pnpm run bundle` |
 | Under the commands | `앱에 서명할 인증서는 처음 한 번만 만들고, 이 Mac의 키체인에 둬요. Hanji.app이 target/bundle에 생겨요. macOS 14부터, Apple 프로세서와 Intel 프로세서의 Mac에서 모두 열려요.` |
@@ -65,6 +79,21 @@ The page has the words of this table in this order, and no others beside those o
 
 - **WHEN** the title and the texts of the built page are read from its start to its end, without those of the drawing
 - **THEN** they are the words of the table in its order, and nothing else
+
+#### Scenario: The words of the attributes
+
+- **WHEN** the `aria-label`, the `alt` and the `title` of each element of the built page and the `content` of each `meta` are read, without those of the drawing
+- **THEN** the name of the window on the page is the one that holds words, each other one is empty or not there, and each `content` is a setting for the browser, such as that of `viewport`, and no words
+
+#### Scenario: The place of the window
+
+- **WHEN** the page is read from its start to its end, and is opened in windows 390 and 1440 pixels wide
+- **THEN** the window on the page comes after `받는 방법 보기` and right before the words that begin with `◆가 붙은 탭`, and each time these words stand below the lower edge of the window
+
+#### Scenario: The lines of the commands
+
+- **WHEN** the block under `터미널에 입력할 명령` is read
+- **THEN** it holds five lines, and each holds one command of the table, whole and in the order of the table
 
 ### Requirement: The headings of the page have three levels
 
@@ -86,12 +115,17 @@ The document names Korean as its language, and the page has the same words whate
 
 ### Requirement: The page names what the build of the app needs
 
-The page names what the build of `Hanji.app` needs: macOS, the version of Node that `package.json` asks for, pnpm, rustup, and a compiler of Swift from 6.2, the first that takes the option `-strict-memory-safety` with which the build starts `swiftc`.
+The page names what the build of `Hanji.app` needs: macOS, the version of Node and the package manager that `package.json` asks for, and each program that the build starts and that neither macOS nor another need of the page brings. For `swiftc`, which the build starts with the option `-strict-memory-safety`, the page names a compiler of Swift from 6.2.
 
-#### Scenario: The needs and the code
+#### Scenario: The needs and `package.json`
 
-- **WHEN** the needs that the page names are compared with `devEngines` of `package.json` and with the programs that the build of the bundle starts
-- **THEN** the number of Node is the one of `package.json`, the package manager is the one of `package.json`, and the build starts `rustup`, `swiftc` with `-strict-memory-safety`, and `/usr/bin/codesign`, a program of macOS
+- **WHEN** the sentence of the page that begins with `만들려면` is compared with `devEngines` of `package.json`
+- **THEN** it names Node with the number of the version there, and pnpm, the package manager there
+
+#### Scenario: The needs and the programs that the build starts
+
+- **WHEN** the programs that the files of `bundle/` start for `pnpm run bundle --make-certificate` and for `pnpm run bundle` are listed, and the same sentence of the page is read
+- **THEN** the sentence names macOS, Git, rustup and `Swift 6.2 이상의 컴파일러`, and the list holds `git`, `rustup`, `swiftc` with `-strict-memory-safety`, and beside them only the `cargo` that rustup names, `/usr/bin/lipo`, which comes with `swiftc`, the programs that the build itself made, and `codesign`, `security`, `openssl`, `sips`, `iconutil` and `plutil` in `/usr/bin`, which macOS brings
 
 ### Requirement: The README says how to build the app as the page does
 
@@ -100,7 +134,7 @@ The page names what the build of `Hanji.app` needs: macOS, the version of Node t
 #### Scenario: The page and the README
 
 - **WHEN** the section of `README.md` on building the app is read
-- **THEN** it names macOS, Node 26, pnpm, rustup and Swift 6.2, and holds the five commands of the page in their order
+- **THEN** it names macOS, Git, Node 26, pnpm, rustup and Swift 6.2, and holds the five commands of the page in their order
 
 ### Requirement: The commands of the page build the app
 
@@ -193,14 +227,19 @@ The window on the page is one picture with one accessible name, which names the 
 - **WHEN** the picture is read by its role and its accessible name
 - **THEN** the name is `hanji의 창. 왼쪽 목록에 탭 다섯이 있어요. 로그인은 작업 중, 결제는 허락 필요, 정산은 완료, 배포는 쉬는 중, 문서는 끝남이에요. 오른쪽은 비어 있는 터미널이에요`, and the rows of the drawing have these five names with these five states in this order
 
+#### Scenario: What a screen reader is given
+
+- **WHEN** what the page gives a screen reader is listed, in light and in dark
+- **THEN** each time it holds one picture, the one with this name, and neither a row nor a text of the light or of the dark drawing
+
 ### Requirement: Nothing inside the window on the page can be used
 
 Nothing inside the window on the page takes the keyboard or answers to the pointer.
 
 #### Scenario: The pointer and the keyboard over the picture
 
-- **WHEN** the pointer rests on the row `로그인` of the drawing, and in another case the person goes through the page with Tab
-- **THEN** the picture looks as before, and no element inside it gets the focus
+- **WHEN** the pointer rests on the row `로그인` of the drawing, in another case presses it, in a third is dragged with the button held from the row `로그인` to the row `문서`, and in a fourth the person goes through the page with Tab
+- **THEN** each time the picture looks as before, no text of the drawing is selected, and no element inside the picture gets the focus
 
 ### Requirement: The page follows the appearance of the device
 
@@ -213,8 +252,8 @@ In the light appearance the page has the light colours and shows the light drawi
 
 #### Scenario: A change while the page is open
 
-- **WHEN** the device goes from light to dark while the page is open, once with scripts and once without
-- **THEN** each time the page has the dark colours and shows the dark drawing without being loaded again
+- **WHEN** the device goes from light to dark while the page is open, and then from dark to light, once with scripts and once without
+- **THEN** each time the page has the dark colours and shows the dark drawing after the first change, and the light colours and the light drawing after the second, without being loaded again
 
 ### Requirement: The colours of the page are those of hanji
 
@@ -222,7 +261,7 @@ Outside the drawing and the icon, each colour of the page is that of a token of 
 
 #### Scenario: The colours of the built page
 
-- **WHEN** the colours of the texts, the grounds and the borders of the page are listed in light and in dark, without the drawing and the icon
+- **WHEN** the colours of the texts, the grounds, the borders and the outlines of the page are listed in light and in dark, without the drawing and the icon: at rest, while the pointer is over each link and over the button, and while each of them has the focus
 - **THEN** each is a colour of the table of that appearance in `tokens.scm`, or the `:background` of the terminals in that appearance
 
 ### Requirement: The round corners of the page have the radius of hanji
@@ -241,7 +280,7 @@ The build reads the colours and the radius of the page from the files that the p
 #### Scenario: Another value in the files
 
 - **WHEN** the page is built from files with another value of `:color-text-primary` in both tables, of `:radius-control`, and of the `:background` of the terminals in both appearances
-- **THEN** the statement has the new colour, the main action the new radius, and the page the new ground, in light and in dark
+- **THEN** the statement has the new colour, the page the new ground, and each round corner outside the drawing and the icon the new radius, in light and in dark
 
 #### Scenario: A colour in the sources
 
@@ -264,12 +303,12 @@ After the page has arrived, it asks its own host and any other host for nothing:
 
 ### Requirement: The texts of the page are in the fonts of the system
 
-The texts of the page are in the fonts of the system, and the page loads no other font.
+The texts of the page are in the fonts of the system, and the page loads no other font. A font of the system is one that the styles name by a generic family of CSS, such as `sans-serif`, or by a keyword for a font of the system, such as `system-ui` and `ui-monospace`, and not by the name of a font.
 
 #### Scenario: The fonts
 
-- **WHEN** the styles of the page are read
-- **THEN** they load no font
+- **WHEN** each family that the styles of the page name is read, without those of the drawing
+- **THEN** each is a generic family or a keyword for a font of the system, and the styles load no font
 
 ### Requirement: The page is read whole with scripts off
 
@@ -324,12 +363,17 @@ After a press the button says `복사했어요` when the commands were copied, a
 
 ### Requirement: A screen reader is told what the press did
 
-A screen reader is told the words that the button says after a press.
+A screen reader is told the words that the button says after a press, and is told them again after each further press, also while the button still says them.
 
 #### Scenario: The new words are told
 
 - **WHEN** the button says `복사했어요`, and in another case `골라 뒀어요`
 - **THEN** each time these words stand in a live region of the page with the politeness `polite`
+
+#### Scenario: A second press is told
+
+- **WHEN** the person presses the button and presses it again 1.5 seconds later
+- **THEN** the words `복사했어요` are put into the live region once more after the second press
 
 ### Requirement: A press of the button moves nothing on the page
 
@@ -351,12 +395,12 @@ In a window 320 pixels wide and in each wider one the page is no wider than the 
 
 ### Requirement: Each thing to press is large enough for a finger
 
-In a window 320 pixels wide each link and each button of the page is at least 44 pixels wide and 44 pixels high.
+In a window 320 pixels wide and in each wider one, each link and each button of the page is at least 44 pixels wide and 44 pixels high.
 
-#### Scenario: The narrowest window
+#### Scenario: The things to press at three widths
 
-- **WHEN** the boxes of the four links and of the button are read in a window 320 pixels wide
-- **THEN** each is at least 44 by 44 pixels
+- **WHEN** the boxes of the four links and of the button are read in windows 320, 390 and 768 pixels wide
+- **THEN** each time each of them is at least 44 by 44 pixels
 
 ### Requirement: Each text of the page can be read on its ground
 
@@ -364,7 +408,7 @@ The contrast of each text of the page against the ground behind it, as WCAG 2 de
 
 #### Scenario: Each text and its ground
 
-- **WHEN** the contrast of each text of the page against its ground is computed in light and in dark, and for each link and button also with the pointer over it
+- **WHEN** the contrast of each text of the page against its ground is computed in light and in dark, for each link and button also with the pointer over it, and for the button also while it says `복사했어요` and while it says `골라 뒀어요`
 - **THEN** each ratio is 4.5 or more
 
 ### Requirement: Tab goes through the page in the order of reading
@@ -384,6 +428,15 @@ The link or the button that Tab gave the focus has an outline that the others do
 
 - **WHEN** the person goes with Tab to each of the four links and to the button
 - **THEN** each has an outline while it has the focus, and none before and after
+
+### Requirement: The outline of the focus stands out from its ground
+
+The contrast of the outline of the focus against the ground behind it, as WCAG 2 defines it, is 3 to 1 or more in both appearances, without rounding.
+
+#### Scenario: The outline and its ground
+
+- **WHEN** each of the four links and the button gets the focus with Tab, in light and in dark, and the contrast of its outline against the ground behind the outline is computed
+- **THEN** each ratio is 3 or more
 
 ### Requirement: The page names no folder of the person who built it
 

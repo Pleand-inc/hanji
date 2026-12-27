@@ -5,15 +5,15 @@
 hanji has no page on the web. A developer who heard the name finds the repository, whose `README.md` starts with the checks of the specs and is written for the people who change hanji.
 
 - What hanji looks like is shown nowhere outside the app.
-- The way to get it is spread over the code. There is no release, and `README.md` gives one command. On a Mac that never built hanji that command ends with an error, because the build signs with a certificate that has to be made first, and `README.md` names neither the certificate nor Node nor the compiler of Swift that the build needs.
+- The way to get it is spread over the code. There is no release, and `README.md` gives one command. On a Mac that never built hanji that command ends with an error, because the build signs with a certificate that has to be made first, and `README.md` names neither the certificate nor Git, Node and the compiler of Swift that the build needs.
 
 ## What Changes
 
 - **One page, the landing of hanji**, in Korean. It says what hanji is, shows its window, says what it does and how to get it. It has no sign-in, no form and no field.
-- **The window on the page is the drawing of the app.** The build of the page runs the module of `web/` and writes the example `창/좁은 창`, light and dark, into the page. The page loads no module.
-- **The look of hanji.** The colours of the page are those of `tokens.scm` and of the terminals, and the page is light or dark as the device is.
+- **The window on the page is the drawing of the app.** The build of the page builds the module of `web/` from the sources of the checkout, runs it, and writes the example `창/좁은 창`, light and dark, into the page. The page loads no module.
+- **The look of hanji.** The colours of the page are those of `tokens.scm` and of the terminals, and the page is light or dark as the device is. The outline of the focus is in the colour of the text, so that it stands out from its ground.
 - **It asks no other host for anything**: no font, no script, no picture and no tracker. It is read whole with scripts off. The one script copies the commands.
-- **The way to get hanji that works today**: the address of the source, what the build needs, and the commands from the clone to `Hanji.app`, in a block that a button copies. One of them makes the certificate.
+- **The way to get hanji that works today**: the address of the source, what the build needs, Git among it, and the commands from the clone to `Hanji.app`, in a block that a button copies. One of them makes the certificate.
 - **`README.md` gives the same needs and the same commands**, so that the two say one thing.
 - **`pnpm run landing:build`** writes the folder to serve, `web/landing/out`, which holds one file.
 

@@ -6,7 +6,7 @@
 
 The build of the page goes this way:
 
-1. `web/build.ts` writes the module.
+1. `web/build.ts` builds the module from the sources of the checkout and writes it. When that fails, the build of the page ends there.
 2. The script of the page reads the files of `configuration/`, starts the module in Node, calls `drawings` with the files, and takes the drawing `창/좁은 창`.
 3. It takes the colours and the radius that the page uses from the texts of `tokens.scm` and `options.scm`.
 4. It puts the words, the styles, the script that copies, the icon and the two documents into one text, and writes it as `web/landing/out/index.html`.
@@ -17,12 +17,15 @@ What the build of `Hanji.app` needs, by a reading of the code at the commit `ef7
 | --- | --- |
 | Node 26 | `package.json:33-37`: `devEngines.runtime` is `node` in the version `26.x`, and another one is an error |
 | pnpm | `package.json:28-32`: `devEngines.packageManager` is `pnpm` 12.26.0, which another version of pnpm downloads |
-| rustup | `bundle/toolchain.ts:12`: the build asks `rustup which cargo` |
+| Git | `bundle/build-facts.ts:48`: the build starts `git` for the commit that the programs name. The first command of the page starts it too |
+| rustup | `bundle/toolchain.ts:12`: the build asks `rustup which cargo`, and starts the `cargo` that rustup names, with the `rustc` beside it |
 | A compiler of Swift from 6.2 | `bundle/compiling.ts:84-90`: the build starts `swiftc` with `-swift-version 6` and `-strict-memory-safety`. The option came with Swift 6.2 ([SE-0458](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0458-strict-memory-safety.md)) |
-| macOS | `bundle/compiling.ts:16` and `bundle/signing.ts`: the build starts `/usr/bin/lipo`, `/usr/bin/codesign` and `/usr/bin/security` |
+| macOS | The build starts six programs that macOS brings: `/usr/bin/codesign` and `/usr/bin/security` (`bundle/signing.ts:15-17`), `/usr/bin/sips` and `/usr/bin/iconutil` (`bundle/icon.ts:8-10`), `/usr/bin/plutil` (`bundle/checks.ts:17`), and `/usr/bin/openssl` for the certificate (`bundle/certificate.ts:14`) |
 | A certificate named `Hanji Build` in the keychain | `bundle/bundling.ts:42` and `bundle/signing.ts:40-44`: without it the build ends with an error before it compiles. `pnpm run bundle --make-certificate` makes it (`bundle/build.ts:37-41`) |
 
-`README.md` names macOS in its first sentence, rustup, and pnpm in its commands. It names neither Node, Swift nor the certificate.
+The build also starts `/usr/bin/lipo` (`bundle/compiling.ts:16`), and at its end the programs that it made, to read their version. On the one Mac that was looked at, which has the command line tools of Apple, `/usr/bin/lipo`, `/usr/bin/git` and `/usr/bin/swiftc` are one and the same file, which hands over to the program of those tools. `lipo` comes with the tools that bring `swiftc`, so the page does not name it. The programs that `cargo`, `swiftc` and `pnpm install` start in their turn were not listed.
+
+`README.md` names macOS in its first sentence, rustup, and pnpm in its commands. It names neither Git, Node, Swift nor the certificate.
 
 ## Where the requirements stand
 
@@ -54,11 +57,11 @@ Reason: not recorded.
 
 ### The window is drawn when the page is built
 
-The build runs the module in Node and writes the light and the dark document of the example into the page. The page loads no module.
+The build builds the module from the sources of the checkout, runs it in Node, and writes the light and the dark document of the example into the page. The page loads no module.
 
-Reason: the module has 910,390 bytes and the two documents 17,464. The window is shown with scripts off, and also from a host that forbids WebAssembly by its policy.
+Reason: the module has 910,390 bytes and the two documents 17,464. The window is shown with scripts off, and also from a host that forbids WebAssembly by its policy. The module is built each time because the window on the page is the drawing of the app, and a module from older sources draws the window as it was.
 
-Rejected: a page that loads the module and draws in the browser.
+Rejected: a page that loads the module and draws in the browser. A build of the page that takes the module that stands in `web/out`, which is faster and can write an old drawing without a word.
 
 ### The window is the example `창/좁은 창`
 
@@ -86,9 +89,11 @@ Each sentence says what a spec or the README says:
 
 ### The page says how to get hanji as it is today
 
-There is no release. The page gives the address of the source and the commands that build `Hanji.app`, in a block that a button copies, and names what the build needs. `README.md` names the same needs and the same commands.
+There is no release. The page gives the address of the source and the commands that build `Hanji.app`, in a block that a button copies, and names what the build needs. `README.md` names the same needs and the same commands. The needs are macOS, what `package.json` asks for, and each program that the build starts and that neither macOS nor another need brings. Git is one of them.
 
-Reason: the page and the README are to say one thing.
+Reason: the page and the README are to say one thing. A person who has what the page names is to get the app, and the build ends with an error where `git` is missing.
+
+Rejected: a list without Git, with the first command as the one place that shows it.
 
 ### The page leaves out the reach from another computer
 
@@ -100,6 +105,20 @@ It follows the appearance of the device, uses the fonts of the system, and asks 
 
 Reason: the page and the window in it are one look, and the page of a public terminal tells no third party who opened it.
 
+The styles name a font of the system by a generic family or by a keyword, such as `system-ui` and `ui-monospace`, and by no name of a font.
+
+Reason: a keyword gives each device the font that it has, and a name gives a font that only some devices have.
+
+Rejected: the names of the fonts of macOS, such as `Menlo`.
+
+### The outline of the focus has the colour of the text
+
+It is `color-text-primary`, and stands apart from the link or the button by a gap, so that the ground behind it is that of the page and not that of the main action, which has the same colour. Its contrast is 15.19 to 1 in light and 12.57 in dark on `color-background-panel`, and 16.83 and 13.65 on the `:background` of the terminals.
+
+Reason: WCAG 2.2 asks for 3 to 1 of a part of the interface and of what shows its state (1.4.11), and a person who uses the keyboard finds the place by the outline alone.
+
+Rejected: `color-border-edge`, the colour of the borders. It reaches 1.40 and 1.50 to 1 on `color-background-panel`, and 1.55 and 1.63 on the `:background` of the terminals.
+
 ### The page is read whole with scripts off
 
 The one script copies the commands, and its button is not shown without scripts.
@@ -108,9 +127,15 @@ Reason: not recorded.
 
 ### The page holds at 320 pixels and in both appearances
 
-It does not scroll sideways at 320 pixels, each thing to press is at least 44 by 44 pixels there, and the contrast of each text is at least 4.5 to 1 in both appearances.
+It does not scroll sideways at 320 pixels, and the contrast of each text is at least 4.5 to 1 in both appearances.
 
 Reason: not recorded.
+
+### Each thing to press is at least 44 by 44 pixels at each width
+
+Reason: a phone 390 pixels wide and a tablet 768 pixels wide are pressed with a finger as a window 320 pixels wide is. 44 by 44 is the size of WCAG 2.2 at the level AAA (2.5.5), and the token `size-button` has it.
+
+Rejected: the size at 320 pixels alone, which lets a link be smaller on most phones. 24 by 24, the size of the level AA (2.5.8).
 
 ## Details that the documents settled
 
@@ -126,7 +151,7 @@ Cost: on a Mac that has the certificate, that command ends with an error, which 
 
 ### The needs are written, and a test holds them to the code
 
-Reason: the page names five things in one sentence, and a sentence that a build puts together is harder to read in the source. When `package.json` asks for another Node, the test fails and names the page.
+Reason: the page names six things in one sentence, and a sentence that a build puts together is harder to read in the source. When `package.json` asks for another Node, the test fails and names the page.
 
 ### The folder holds one file
 
@@ -195,8 +220,9 @@ Rejected: a file of JavaScript, which the type check of `web/` does not read. A 
 
 | Scenario | How it is shown |
 | --- | --- |
-| "A folder from before", "Files that do not hold", "Something that the page takes is missing", "The needs and the code", "The page and the README", "The files of the repository", "A changed file", "Another value in the files", "A colour in the sources", "The icons", "The fonts", "The built page" | A test in Node. For "Another value in the files" the built page is also opened in Chromium |
+| "A folder from before", "Files that do not hold", "Something that the page takes is missing", "The words of the attributes", "The lines of the commands", "The needs and `package.json`", "The needs and the programs that the build starts", "The page and the README", "The files of the repository", "A changed file", "Another value in the files", "A colour in the sources", "The icons", "The fonts", "The built page" | A test in Node. For "Another value in the files" the built page is also opened in Chromium |
 | "A checkout that was never built" | A run of the command in a new clone with its packages, by hand, once before the unit is filed. A test cannot show it, since `web:test` builds before it tests |
+| "A module from older sources", "A module that cannot be built" | Two runs of the command in the same clone, each after a change of a source of the module, by hand, once before the unit is filed. A test would change the sources of the checkout that it runs in |
 | "A Mac that never built hanji" | The five commands by hand on a Mac, or for a user of a Mac, without the certificate, before the unit is filed. A test cannot show it: it changes a keychain, asks the network and takes minutes |
 | "A Mac that built hanji before" | The five commands by hand on a Mac with the certificate. `bundle/certificate.test.ts` shows the part of the certificate |
 | Each other scenario | A test in Chromium |
@@ -212,16 +238,16 @@ This unit touches the levels code, architecture, screen, web, layout and content
 | Code | Is each responsibility clear, and are those with different reasons to change apart? | `landing.ts` takes files and a drawing and gives a text. `build-landing.ts` reads and writes. The words, the styles and the script are a file each | "A changed file", "A folder from before" |
 | Code | Are external values kept apart from internal assumptions? | The texts of `configuration/` are the one input. A name that is missing ends the build | "Something that the page takes is missing" |
 | Code | Does it hold on the combined path? | The tests open the file that the command wrote | "The words of the built page", "The two appearances" |
-| Architecture | Who owns the data and the rules? | `configuration/` owns the colours and the example, the module the drawing, `package.json` and `bundle/` the needs of the build. The page repeats the needs, and a test holds them | "The needs and the code", "The files of the repository" |
+| Architecture | Who owns the data and the rules? | `configuration/` owns the colours and the example, the module the drawing, `package.json` and `bundle/` the needs of the build. The page repeats the needs, and a test holds them | "The needs and `package.json`", "The needs and the programs that the build starts", "The files of the repository" |
 | Architecture | Do the dependencies point in the intended direction? | The page takes the module. Neither the module nor the app knows of the page | The tests of `web-drawing`, which do not change |
 | Architecture | What is compatible? | Nothing that exists changes. `web/out` holds the same four files | The test of `web-drawing` "no built file names a folder of the person who built it" |
-| Architecture | How far does a failure reach? | A build that fails leaves the page from before | "Files that do not hold" |
+| Architecture | How far does a failure reach? | A build that fails, that of the module included, leaves the page from before | "Files that do not hold", "A module that cannot be built" |
 | Architecture | Does a later step put right in silence what the product itself sent unfinished? | No. The page links to whole addresses, and the build fills in nothing that is missing | "Where the links lead", "Something that the page takes is missing" |
 | Screen | What does the person decide? | Whether hanji is worth building. The page answers what it is, what it looks like and how to get it, in this order | "The words of the built page" |
 | Screen | Do the state and the actions match? | The page has one state that changes, that of the button: at rest, copied and refused | "The word after a copy", "A second press", "The word after a refusal" |
 | Screen | Does a change of state move only what was asked to move? | The button has one width for its three words. The outline of the focus takes no place | "Nothing moves" |
 | Web | The window size, the input device, the way in and the settings of the person | One column that becomes two or three by the width of the page. Mouse, finger and keyboard do the same. One address. The appearance is followed, and nothing on the page moves by itself, so there is no motion to reduce | "The widths", "Through the page with Tab", "A press of the main action", "A change while the page is open" |
-| Web | Contrast, target and narrow width | 4.5 to 1, 44 by 44 pixels, 320 pixels. A window of 1280 pixels that is enlarged to 400% has the width of 320 | "Each text and its ground", "The narrowest window", "The widths" |
+| Web | Contrast, target and narrow width | 4.5 to 1 for a text and 3 to 1 for the outline of the focus, 44 by 44 pixels at each width, 320 pixels. A window of 1280 pixels that is enlarged to 400% has the width of 320 | "Each text and its ground", "The outline and its ground", "The things to press at three widths", "The widths" |
 | Web | Is it usable without the upper layers? | The words and the window need no script | "Scripts off" |
 | Web | Links and buttons | What goes to an address is a link, and what copies is a `<button>`. One main action | "Where the links lead", "What can be pressed or filled in" |
 | Layout | What is the largest, and what comes next? | The statement, then the window. Every other text has the size of a heading of a section or of the body, and the commands are a little smaller than the body | A look at the page at 1440 and 390 pixels, in both appearances |
@@ -264,4 +290,56 @@ The domain `css` was searched for `light-dark()` and for the preference of the a
 
 ## Scenario review
 
-Not made yet
+One run searched the 35 requirements and the 45 scenarios of the delta spec by reading alone. It returned 69 clauses, 15 of them not shown (4 with no scenario, 11 in part), and 5 behaviors that every scenario of their requirement passed.
+
+Ended: 2026-12-27T10:26:58Z
+
+Cut:
+
+The delta of the new spec `landing` was read against the shape and rewritten before the search. 22 requirements with 39 scenarios became 35 with 45. Nothing was taken out.
+
+- Split: "The page has these words" (the levels of the headings went to "The headings of the page have three levels").
+- Split: "The page names what the build of the app needs" (what the README says went to "The README says how to build the app as the page does", whose sentence was written).
+- Split: "The page asks nothing of the person" and its scenario "What can be pressed or filled in" (the links went to "Every link but the main action leads to the source", with the scenario "Where the links lead").
+- Split: "The window on the page is the drawing of the module" (that no module is held and started went to "The page shows its window without the module").
+- Split: "The window on the page is one picture" into "The window on the page is a picture with a name" and "Nothing inside the window on the page can be used".
+- Split: "The colours of the page are those of hanji" (the corners and the source of the values went to "The round corners of the page have the radius of hanji" and "The page takes its colours and its radius from the files").
+- Split: "The page asks no host for anything" and its scenario "The fonts and the pictures" (the fonts went to "The texts of the page are in the fonts of the system").
+- Split: "The button copies the commands" and two of its scenarios into that requirement, "Commands that cannot be copied are selected", "The button says what the press did", "A screen reader is told what the press did" and "A press of the button moves nothing on the page".
+- Split: "The page is used with the keyboard alone" and its scenario "Through the page with Tab" into "Tab goes through the page in the order of reading" and "An outline shows what has the focus".
+- Written: the scenario "The corners of the built page", which reads every round corner of the built page.
+- Reworded: "The needs and the code" names `/usr/bin/codesign` for the need of macOS. "A host that forbids modules" also says that the text of the page does not hold the module. "The new words are told" names both words that the button says after a press.
+
+Added:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| A colour that the page takes from `options.scm` is missing | | "Something that the page takes is missing" names the `:background` of the terminals |
+| No other words, in the attributes of the elements and of each `meta` | | "The words of the attributes" |
+| The places of the table, such as that under the window | | "The place of the window" |
+| The commands stand one a line | | "The lines of the commands" |
+| A compiler of Swift from 6.2, the first that takes the option `-strict-memory-safety` | | The sentence claims the option and the version that the page names, and no longer that 6.2 is the first. "The needs and the programs that the build starts" shows both |
+| The page names macOS, rustup and the compiler of Swift | | "The needs and the programs that the build starts" reads each in the sentence of the page |
+| The window is one picture | | "What a screen reader is given" |
+| Nothing inside the window answers to a press or to a drag | | "The pointer and the keyboard over the picture" |
+| The page follows a change from dark to light | | "A change while the page is open" |
+| The colour of the outline of the focus, and the colours under the pointer | | "The colours of the built page" |
+| The radius of each round corner comes from the files | | "Another value in the files" |
+| The texts are in the fonts of the system | | A sentence says what a font of the system is. "The fonts" reads each family that the styles name |
+| A second press within the 2 seconds is told | | "A second press is told" |
+| The contrast of `복사했어요` and of `골라 뒀어요` | | "Each text and its ground" |
+| The build writes the drawing of a module that was built from older sources | "`pnpm run landing:build` builds the module of `web/` from the sources of the checkout before it draws the window, whatever `web/out` held", in the new requirement "The build of the page builds the module before it draws" | "A module from older sources" |
+| A module that cannot be built leaves the folder empty | "When the module of `web/` cannot be built, ... the build of the page ends with an error", and "The folder keeps what it held" | "A module that cannot be built" |
+| The build starts a program that the page does not name, such as `git` | "each program that the build starts and that neither macOS nor another need of the page brings" | "The needs and the programs that the build starts". The page and the README name Git |
+| A link or the button is smaller than 44 by 44 pixels in a window 390 or 768 pixels wide | "In a window 320 pixels wide and in each wider one, each link and each button of the page is at least 44 pixels wide and 44 pixels high" | "The things to press at three widths" |
+| The outline of the focus can hardly be told from its ground | "The contrast of the outline of the focus against the ground behind it, as WCAG 2 defines it, is 3 to 1 or more in both appearances, without rounding", in the new requirement "The outline of the focus stands out from its ground" | "The outline and its ground" |
+
+Asked:
+
+- none
+
+Dropped:
+
+- The clause that the page holds no sign-in, of "The page asks nothing of the person": "Where the links lead" shows that no link leads to one.
+
+Not searched: the requirements "The build of the page builds the module before it draws" and "The outline of the focus stands out from its ground", the scenario "The needs and `package.json`", which with "The needs and the programs that the build starts" took the place of "The needs and the code", and each sentence and scenario that the table names.
