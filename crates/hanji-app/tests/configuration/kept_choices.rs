@@ -1,7 +1,11 @@
 #![cfg(test)]
 
-use std::fs::{self, Permissions};
+use std::fs;
+#[cfg(unix)]
+use std::fs::Permissions;
+#[cfg(unix)]
 use std::io::ErrorKind;
+#[cfg(unix)]
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 use std::sync::mpsc::{TryRecvError, channel};
@@ -47,6 +51,7 @@ fn with_the_size(size: i64) -> String {
     format!("(set-options! {SIZE} {size})\n")
 }
 
+#[cfg(unix)]
 fn allow(path: &Path, mode: u32) {
     fs::set_permissions(path, Permissions::from_mode(mode)).unwrap();
 }
@@ -161,6 +166,7 @@ fn a_reader_finds_the_file_whole_at_each_moment() {
     assert_eq!(fs::read_dir(home.configuration()).unwrap().count(), 1);
 }
 
+#[cfg(unix)]
 #[test]
 fn the_file_behind_a_link_is_written_whole_and_the_link_stays() {
     let home = Home::named("kept-linked");
@@ -193,6 +199,7 @@ fn a_file_that_holds_something_else_is_not_written_over() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn a_file_that_may_not_be_read_is_not_written_over() {
     let home = Home::named("kept-unread");
@@ -207,6 +214,7 @@ fn a_file_that_may_not_be_read_is_not_written_over() {
     assert_eq!(home.text_of(FILE), with_the_size(15));
 }
 
+#[cfg(unix)]
 #[test]
 fn a_folder_that_may_not_be_written_to_keeps_no_value() {
     let home = Home::named("kept-not-allowed");
@@ -222,6 +230,7 @@ fn a_folder_that_may_not_be_written_to_keeps_no_value() {
     assert!(!home.configuration().join(FILE).exists());
 }
 
+#[cfg(unix)]
 #[test]
 fn a_file_whose_new_bytes_cannot_be_written_keeps_the_old_ones() {
     let home = Home::named("kept-no-room");

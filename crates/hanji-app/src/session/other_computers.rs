@@ -3,8 +3,8 @@ use std::time::{Duration, Instant};
 use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_configuration::pipe::told::{Key, Modifier};
 use hanji_configuration::view::TerminalOfATab;
+use hanji_system::Interests;
 use hanji_trust::DeviceId;
-use nix::errno::Errno;
 
 use crate::announcing::Announcing;
 use crate::holder::far::Far;
@@ -12,14 +12,12 @@ use crate::holder::link::{Happened, Link};
 use crate::holder::shown::{FarHolder, ShownHolder};
 use crate::menus::MenuItem;
 use crate::notices::LastingState;
-use crate::others::held::{FromHeld, HeldNumber};
-use crate::others::pages::OfTheWindow;
-use crate::others::panel::PlacedPanel;
+use crate::others::Others;
+use crate::others::news::{FromHeld, HeldNumber, News};
+use crate::others::panel::{OfTheWindow, PlacedPanel};
 use crate::others::press::{Chosen, FromThePanel, Press};
 use crate::others::texts::INPUT_MAY_BE_LOST;
 use crate::others::why_not::{WhyNot, text_since};
-use crate::others::{News, Others};
-use crate::pipe::waiting::Interest;
 use crate::session::Session;
 use crate::session::arriving::{Arriving, NotArrived};
 use crate::session::reporting::colours_of;
@@ -96,15 +94,15 @@ impl OtherComputers {
         }
     }
 
-    pub(super) fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        let mut interests = Vec::new();
+    pub(super) fn interests(&self) -> Interests {
+        let mut interests = Interests::default();
         if let Some(others) = &self.others {
-            interests.extend(others.interests()?);
+            interests.extend(others.interests());
         }
         if let Some(arriving) = &self.arriving {
-            interests.extend(arriving.link.interests()?);
+            interests.extend(arriving.link.interests());
         }
-        Ok(interests)
+        interests
     }
 
     pub(super) fn next_change(&self, now: Instant) -> Option<Instant> {

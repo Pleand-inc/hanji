@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io::{self, ErrorKind};
 use std::os::fd::{AsFd, OwnedFd};
@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use hanji_protocol::first::HolderNumber;
 use hanji_protocol::numbers::TerminalNumber;
+use hanji_system::{Listener, StandardInput, Waiting};
 use rustix::stdio::dup2_stdin;
 
 use super::HandingOn;
@@ -35,7 +36,6 @@ use crate::serving::processes::Processes;
 use crate::serving::saving::Saves;
 use crate::serving::settings::Settings;
 use crate::serving::terminals::Terminals;
-use crate::serving::waiting::Waiting;
 use crate::tabs::Tabs;
 
 const LONGEST_READING_OF_THE_SCREENS: Duration = Duration::from_secs(10);
@@ -165,6 +165,7 @@ impl<E: Engine> Holder<E> {
             .map_err(Failure::NoThreadForTheDisk)?;
         let mut log = keeping.log();
         log.take_the_panics_of_the_program();
+        let (signals, at_the_end_of_a_program) = signals().map_err(Failure::NoSignals)?;
         let programs = Programs::handed_on(
             programs::Settings {
                 helper: settings.helper,
@@ -172,6 +173,7 @@ impl<E: Engine> Holder<E> {
                 environment: settings.environment,
                 open_files: shared.programs.open_files(),
                 most_terminals: settings.limits.terminals,
+                at_the_end_of_a_program,
             },
             (shared.programs, inherited.ends_of_the_programs),
             moments,
@@ -187,7 +189,8 @@ impl<E: Engine> Holder<E> {
             Terminals::whose_engines_are_numbered_after(shared.number_of_the_last_engine);
         terminals.in_place = engines.in_place;
         terminals.colors = shared.colors.into();
-        let door = |listener, path| Door::handed_on(listener, path, settings.user);
+        let door =
+            |listener, path| Door::of(Listener::handed_on(listener, path, settings.user.clone()));
         let mut holder = Self {
             now,
             clock: settings.clock,
@@ -205,14 +208,15 @@ impl<E: Engine> Holder<E> {
                 socket_for_acts_in(&settings.folder),
             ),
             waiting: Waiting::new().map_err(Failure::NoWait)?,
-            signals: signals().map_err(Failure::NoSignals)?,
-            input_of_its_life: inherited.input_of_its_life.map(File::from),
+            signals,
+            input_of_its_life: inherited.input_of_its_life.map(StandardInput::from),
             programs,
             rooms: Rooms::default(),
             processes: Processes::handed_on(shared.processes, settings.ps),
             tabs: Tabs::handed_on(shared.tabs, moments),
             terminals,
             sizes_tried: BTreeMap::new(),
+            sizes_that_stay: BTreeSet::new(),
             handing_on: HandingOn::from_the_folder(&settings.folder, settings.words),
             keeping,
             saves: Saves::default(),
@@ -234,7 +238,7 @@ impl<E: Engine> Holder<E> {
     fn goes_on_with(&mut self, lost: &[TerminalNumber], is_open_to_other_devices: bool) {
         self.now = (self.clock)();
         self.log_a_step(HandoverStep::TookOver);
-        self.handing_on.sizes_that_stay = self.terminals.in_place.keys().copied().collect();
+        self.sizes_that_stay = self.terminals.in_place.keys().copied().collect();
         self.keeps_awake(Want::ItIsOpenToOtherDevices, is_open_to_other_devices);
         self.saves.something_changed();
         for terminal in lost {

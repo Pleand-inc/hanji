@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use std::env::consts::EXE_SUFFIX;
 use std::env::temp_dir;
 use std::fs;
 use std::io::{Read, Write};
@@ -7,6 +8,8 @@ use std::path::PathBuf;
 use std::process::{self, Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
+
+use crate::home_of_a_program::give_the_home;
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
 const LONGEST_TIME_TO_END: Duration = Duration::from_secs(1);
@@ -25,10 +28,13 @@ impl Started {
     fn with_a_window(name: &str) -> (Self, ChildStdin, ChildStdout) {
         let home = temp_dir().join(format!("hanji-app-program-{name}-{}", process::id()));
         fs::create_dir_all(&home).unwrap();
-        let program = Command::new(PROGRAM)
+        let program_without_a_holder = home.join(format!("hanji-app{EXE_SUFFIX}"));
+        fs::copy(PROGRAM, &program_without_a_holder).unwrap();
+        let mut command = Command::new(program_without_a_holder);
+        give_the_home(&mut command, &home);
+        let program = command
             .arg("--folder")
             .arg(home.join("holder"))
-            .env("HOME", &home)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -57,6 +63,7 @@ impl Started {
 impl Drop for Started {
     fn drop(&mut self) {
         self.program.kill().unwrap_or_default();
+        self.program.wait().map_or_default(drop);
         fs::remove_dir_all(&self.home).unwrap_or_default();
     }
 }

@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 mod acts;
 mod agents;
 mod alone;
@@ -49,6 +51,7 @@ mod send_text;
 mod showing;
 mod sizes;
 mod starting;
+mod steps_of_the_program;
 mod tabs;
 mod tabs_and_programs;
 mod texts_beside_input;

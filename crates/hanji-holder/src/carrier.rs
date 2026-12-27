@@ -1,4 +1,3 @@
-mod aside;
 mod attempt;
 mod carrying;
 mod clock;
@@ -11,7 +10,6 @@ mod proof;
 mod trust;
 mod waits;
 
-pub use aside::{Aside, Standing};
 pub use attempt::MILLISECONDS_OF_AN_ATTEMPT;
 pub use carrying::{Carrier, Happened};
 pub use clock::{LONGEST_TIME_BETWEEN_TWO_LOOKS, Sleeps, now};

@@ -1,6 +1,9 @@
 #![cfg(test)]
 
-use std::fs::{self, Permissions};
+use std::fs;
+#[cfg(unix)]
+use std::fs::Permissions;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
@@ -65,6 +68,7 @@ fn a_missing_folder_gets_an_empty_first_file_and_the_guide() {
 #[test]
 fn the_guide_says_how_the_configuration_is_changed() {
     let guide = guide_naming(Path::new(PROGRAM));
+    let quote = if cfg!(windows) { '"' } else { '\'' };
 
     for part in [
         "이 폴더에는 터미널 앱 hanji의 설정이 있어요",
@@ -72,9 +76,9 @@ fn the_guide_says_how_the_configuration_is_changed() {
         "함수, 화면의 부분, 명령은 `init.scm`이나 `init.scm`이 `(load \"파일.scm\")`으로 읽는 파일에",
         "`settings.scm`은 창의 설정 화면이 쓰는 파일이에요",
         "저장한 파일은 바로 적용돼요",
-        &format!("쓸 수 있는 줄은 `'{PROGRAM}' lines`"),
-        &format!("쓸 수 있는 이름은 `'{PROGRAM}' names`"),
-        &format!("`'{PROGRAM}' check`"),
+        &format!("쓸 수 있는 줄은 `{quote}{PROGRAM}{quote} lines`"),
+        &format!("쓸 수 있는 이름은 `{quote}{PROGRAM}{quote} names`"),
+        &format!("`{quote}{PROGRAM}{quote} check`"),
     ] {
         assert!(guide.contains(part), "{part}: {guide}");
     }
@@ -210,6 +214,7 @@ fn the_folder_is_ready_when_the_tab_is_asked_for() {
     assert_eq!(names_in_the_folder(&home), FILES);
 }
 
+#[cfg(unix)]
 #[test]
 fn a_folder_that_cannot_be_made_opens_nothing() {
     let home = Home::named("ready-not-allowed");

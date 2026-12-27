@@ -2,6 +2,7 @@
 
 use std::fs;
 
+use hanji_app::configuration::log::ConfigurationLog;
 use hanji_configuration::output::Output;
 
 use crate::tools::{Checked, check, json, printed};
@@ -163,9 +164,8 @@ fn a_part_that_fails_is_printed_beside_the_line_that_is_left_out() {
 #[test]
 fn a_faulty_line_is_not_written_to_the_log() {
     let home = home_with("check-lines-log", &[("hanjirc", "sett")]);
-    let folder = home.path.join("Library/Logs/hanji");
-    fs::create_dir_all(&folder).unwrap();
-    let log = folder.join("configuration.log");
+    let log = ConfigurationLog::in_the_home(&home.path).path;
+    fs::create_dir_all(log.parent().unwrap()).unwrap();
     fs::write(&log, "a line of the app\n").unwrap();
 
     let output = check(&home, &[]);

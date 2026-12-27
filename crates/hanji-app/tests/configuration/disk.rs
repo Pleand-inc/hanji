@@ -1,11 +1,14 @@
 #![cfg(test)]
 
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::symlink;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hanji_app::configuration::on_disk::ConfigurationOnDisk;
+use hanji_app::configuration::copy::KeptCopy;
+use hanji_app::configuration::log::ConfigurationLog;
+use hanji_app::configuration::on_disk::{ConfigurationOnDisk, Places};
 use hanji_configuration::quiet::Quiet;
 use hanji_configuration::request::{Effect, Notice, Origin};
 use hanji_configuration::shipped::Shipped;
@@ -37,7 +40,7 @@ impl App {
     fn shipping(shipped: Shipped, (home, uses_it): (&Home, bool)) -> Self {
         let on_disk = ConfigurationOnDisk::start(
             (shipped, three_tabs()),
-            (&home.path, uses_it),
+            (Places::in_the_home(&home.path), uses_it),
             Instant::now(),
         )
         .unwrap();
@@ -116,15 +119,33 @@ fn a_configuration_in_force_is_copied_outside_its_folder() {
 
     App::started(&home);
 
-    let kept = home
-        .path
-        .join("Library/Application Support/hanji/configuration");
+    let kept = KeptCopy::in_the_home(&home.path).folder;
     for file in ["init.scm", "look/keys.scm"] {
         let copy = fs::read_to_string(kept.join(file)).unwrap();
         assert_eq!(copy, home.text_of(file));
     }
     let inside = fs::read_dir(home.configuration()).unwrap().count();
     assert_eq!(inside, 2);
+}
+
+#[test]
+fn the_copy_and_the_log_beside_the_records_of_a_holder_leave_the_places_in_the_home() {
+    let home = Home::named("beside-the-records");
+    home.write("init.scm", BINDS);
+    let records = home.path.join("records");
+    let places = Places::beside_the_records_in(&records, &home.path);
+    let shipped = (shipped_with(DEFAULT), three_tabs());
+
+    let mut on_disk = ConfigurationOnDisk::start(shipped, (places, false), Instant::now()).unwrap();
+    while on_disk.runtime.has_work() {
+        on_disk.advance(Instant::now());
+    }
+
+    let kept = fs::read_to_string(records.join("configuration").join("init.scm")).unwrap();
+    assert_eq!(kept, BINDS);
+    assert!(records.join("logs").join("configuration.log").is_file());
+    assert!(!KeptCopy::in_the_home(&home.path).folder.exists());
+    assert!(!ConfigurationLog::in_the_home(&home.path).path.exists());
 }
 
 #[test]
@@ -201,6 +222,7 @@ fn a_file_that_an_editor_replaces_is_applied_each_time() {
     app.waits_until(|app| !app.binds());
 }
 
+#[cfg(unix)]
 #[test]
 fn a_file_behind_a_link_is_applied() {
     let home = Home::named("linked");
@@ -287,8 +309,8 @@ fn the_log_holds_a_line_for_a_configuration_in_force() {
 
     App::started(&home);
 
-    let log = home.path.join("Library/Logs/hanji/configuration.log");
-    let written = fs::read_to_string(log).unwrap();
+    let log = ConfigurationLog::in_the_home(&home.path);
+    let written = fs::read_to_string(log.path).unwrap();
     assert!(
         written.ends_with("the default configuration is in force\n"),
         "{written}"

@@ -3,11 +3,10 @@ use std::fmt;
 use hanji_channel::{Approving, ApprovingEvent, Code, CodeOutcome, Introduction, PairingEnd};
 use hanji_holder::carrier::Room;
 use hanji_holder::serving::Reach;
+use hanji_system::Interests;
 use hanji_trust::{Approval, DeviceId, GroupKind, Record};
-use nix::errno::Errno;
 
 use crate::others::room::{FromTheRoom, RoomLine};
-use crate::pipe::waiting::Interest;
 
 const MILLISECONDS_UNTIL_THE_RELAY_IS_GIVEN_UP: u64 = 10_000;
 
@@ -359,10 +358,10 @@ impl Adding {
         }
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
+    pub fn interests(&self) -> Interests {
         match &self.stage {
             Stage::InTheRoom(room) => room.line.interests(),
-            Stage::AsksForARoom { .. } | Stage::IsOver(_) => Ok(Vec::new()),
+            Stage::AsksForARoom { .. } | Stage::IsOver(_) => Interests::default(),
         }
     }
 

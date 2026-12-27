@@ -23,7 +23,7 @@ use hanji_configuration::pipe::told::{Answer, MousePhase, Told};
 use hanji_configuration::request::{QuestionNumber, TabRequest};
 use hanji_configuration::view::{Connection, TerminalOfATab, View};
 use hanji_protocol::numbers::{RequestNumber, TabNumber, TerminalNumber};
-use nix::errno::Errno;
+use hanji_system::Interests;
 
 use crate::announcing::Announcing;
 use crate::app::{App, Deed};
@@ -36,7 +36,6 @@ use crate::holder::shown::ShownHolder;
 use crate::last_tab::LastTab;
 use crate::menus::MenuItem;
 use crate::name_field::NameField;
-use crate::pipe::waiting::Interest;
 use crate::selecting::Selected;
 use crate::session::finding::FindBar;
 use crate::session::laying_out::LaidOut;
@@ -258,6 +257,10 @@ impl Session {
         self.give_the_channel_what_is_to_send();
     }
 
+    pub fn leave_once_it_has_sent(self, by: Instant) {
+        self.link.leave_once_it_has_sent(by);
+    }
+
     fn may_draw_a_frame(&self) -> bool {
         self.app.takes_a_picture() || self.elsewhere.waits_for_the_trees
     }
@@ -369,13 +372,13 @@ impl Session {
         orders
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        let mut interests = self.link.interests()?;
-        interests.extend(self.elsewhere.interests()?);
+    pub fn interests(&self) -> Interests {
+        let mut interests = self.link.interests();
+        interests.extend(self.elsewhere.interests());
         if let Some(watching) = self.configuration.watching() {
-            interests.push(Interest::to_read(watching)?);
+            interests.wait_to_read(watching);
         }
-        Ok(interests)
+        interests
     }
 
     fn has_work(&self) -> bool {

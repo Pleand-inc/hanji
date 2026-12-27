@@ -1,17 +1,15 @@
 use std::collections::BTreeSet;
 use std::fmt;
 use std::fs;
-use std::io::{self, ErrorKind, Read, Write};
-use std::os::fd::{AsFd, BorrowedFd};
-use std::os::unix::fs::MetadataExt;
-use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime};
 
 use hanji_configuration::lines::files::FILE_OF_THE_LINES;
 use hanji_configuration::loading::{FILE_OF_THE_SETTINGS, FIRST_FILE};
 use hanji_configuration::quiet::Quiet;
+use hanji_system::files::changed_after;
+use hanji_system::{Awaited, Failure, Source, Wakes};
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher, recommended_watcher};
 
 use crate::configuration::folder::Folder;
@@ -20,7 +18,7 @@ const MOST_LINKS_IN_A_ROW: usize = 32;
 
 #[derive(Debug)]
 pub enum NotWatched {
-    NoWake(io::Error),
+    NoWake(Failure),
     NoWatcher(notify::Error),
     Folder {
         folder: PathBuf,
@@ -71,7 +69,7 @@ pub struct Watching {
     pub quiet: Quiet,
     watcher: RecommendedWatcher,
     changes: Receiver<Change>,
-    wakes: UnixStream,
+    wakes: Wakes,
     paths: BTreeSet<PathBuf>,
     folders: BTreeSet<PathBuf>,
 }
@@ -111,28 +109,15 @@ fn nearest_folder_of(path: &Path) -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
-fn changed_after(path: &Path, time: SystemTime) -> bool {
-    let since = time.duration_since(UNIX_EPOCH).unwrap_or_default();
-    let limit = (
-        i64::try_from(since.as_secs()).unwrap_or(i64::MAX),
-        i64::from(since.subsec_nanos()),
-    );
-    fs::symlink_metadata(path)
-        .is_ok_and(|metadata| (metadata.ctime(), metadata.ctime_nsec()) > limit)
-}
-
 impl Watching {
     pub fn start() -> Result<Self, NotWatched> {
         let (sender, changes) = channel();
-        let (wakes, mut waking) = UnixStream::pair().map_err(NotWatched::NoWake)?;
-        for end in [&wakes, &waking] {
-            end.set_nonblocking(true).map_err(NotWatched::NoWake)?;
-        }
+        let (wakes, mut on_a_change) = Wakes::pair().map_err(NotWatched::NoWake)?;
         let watcher = recommended_watcher(move |event| {
             if let Some(change) = Change::of(event)
                 && sender.send(change).is_ok()
             {
-                waking.write_all(&[0]).unwrap_or_else(drop);
+                on_a_change.wake().unwrap_or_else(drop);
             }
         })
         .map_err(NotWatched::NoWatcher)?;
@@ -202,17 +187,8 @@ impl Watching {
         }
     }
 
-    pub fn take_the_changes(&mut self, now: Instant) -> io::Result<()> {
-        let mut bytes = [0; 64];
-        loop {
-            match self.wakes.read(&mut bytes) {
-                Ok(0) => break,
-                Ok(_) => {}
-                Err(cause) if cause.kind() == ErrorKind::WouldBlock => break,
-                Err(cause) if cause.kind() == ErrorKind::Interrupted => {}
-                Err(cause) => return Err(cause),
-            }
-        }
+    pub fn take_the_changes(&mut self, now: Instant) -> Result<(), Failure> {
+        self.wakes.drain()?;
         let changes: Vec<Change> = self.changes.try_iter().collect();
         if changes.iter().any(|change| self.concerns(change)) {
             self.quiet.note_a_change(now);
@@ -221,8 +197,8 @@ impl Watching {
     }
 }
 
-impl AsFd for Watching {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.wakes.as_fd()
+impl Awaited for Watching {
+    fn source(&self) -> Source {
+        self.wakes.source()
     }
 }

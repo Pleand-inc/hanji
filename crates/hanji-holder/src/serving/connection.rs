@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
-use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
 use hanji_protocol::numbers::TerminalNumber;
+use hanji_system::Endpoint;
 
 use super::limits::MOST_WAITING_REFUSALS;
 use super::line::Line;
@@ -27,7 +27,9 @@ pub enum Stand {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hearing {
     Heard,
+    #[cfg(unix)]
     HeldForAHandover,
+    #[cfg(unix)]
     AskedForAHandover,
 }
 
@@ -62,9 +64,9 @@ impl Stand {
 }
 
 impl Connection {
-    pub fn over(stream: UnixStream, origin: Origin, now: Instant) -> Self {
+    pub fn over(endpoint: Endpoint, origin: Origin, now: Instant) -> Self {
         Self {
-            line: Line::over(stream),
+            line: Line::over(endpoint),
             origin,
             stand: Stand::BeforeItsFirstMessage {
                 until: now + LONGEST_WAIT_FOR_A_MESSAGE,
@@ -86,6 +88,7 @@ impl Connection {
         }
     }
 
+    #[cfg(unix)]
     fn is_before_its_first_message(&self) -> bool {
         match self.stand {
             Stand::BeforeItsFirstMessage { .. } => true,
@@ -94,17 +97,18 @@ impl Connection {
     }
 
     fn may_speak(&self) -> bool {
-        match self.hearing {
-            Hearing::Heard => true,
-            Hearing::HeldForAHandover => self.is_before_its_first_message(),
-            Hearing::AskedForAHandover => false,
+        #[cfg(unix)]
+        if self.hearing == Hearing::HeldForAHandover {
+            return self.is_before_its_first_message();
         }
+        self.hearing == Hearing::Heard
     }
 
     pub fn is_heard(&self) -> bool {
         self.may_speak() && self.pending.count_of_refusals() < MOST_WAITING_REFUSALS
     }
 
+    #[cfg(unix)]
     pub fn is_heard_again(&mut self, now: Instant) {
         self.hearing = Hearing::Heard;
         self.has_unread_messages = true;
@@ -114,6 +118,7 @@ impl Connection {
         }
     }
 
+    #[cfg(unix)]
     pub fn waits_for_an_answer(&self) -> bool {
         self.pending.holds_an_answer()
     }

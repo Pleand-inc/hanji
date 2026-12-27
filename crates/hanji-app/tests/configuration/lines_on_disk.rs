@@ -1,6 +1,9 @@
 #![cfg(test)]
 
-use std::fs::{self, Permissions};
+use std::fs;
+#[cfg(unix)]
+use std::fs::Permissions;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::time::{Duration, Instant};
 
@@ -196,6 +199,7 @@ fn a_file_that_is_too_large_or_no_text_is_applied_in_no_line() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn a_file_that_the_person_may_not_read_is_applied_in_no_line() {
     for (file, place) in [("hanjirc", "hanjirc:1:1"), ("looks/paper", "hanjirc:1:6")] {

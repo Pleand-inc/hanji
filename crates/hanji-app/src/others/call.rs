@@ -4,13 +4,11 @@ use hanji_channel::{
     Allowance, Asking, AskingEvent, Channel, ChannelEvent, ChannelSecret, Computer, EndReason,
     Message,
 };
-use hanji_holder::carrier::{Aside, Standing};
+use hanji_system::{Aside, Interests, Standing};
 use hanji_trust::{Card, DeviceId, GroupId, Statement};
-use nix::errno::Errno;
 
 use crate::others::signer::{Signed, Signer};
 use crate::others::why_not::WhyNot;
-use crate::pipe::waiting::Interest;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Called {
@@ -313,17 +311,12 @@ impl Call {
             .flatten()
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        match &self.stage {
-            Stage::Asks(_, Proof::BeingSigned(signature)) => {
-                Ok(vec![Interest::to_read(signature)?])
-            }
-            Stage::Asks(_, Proof::NotDue | Proof::Due(_) | Proof::Given)
-            | Stage::EndsOnceOpen(..)
-            | Stage::WaitsForTheWay { .. }
-            | Stage::IsOpen(_)
-            | Stage::IsOver => Ok(Vec::new()),
+    pub fn interests(&self) -> Interests {
+        let mut interests = Interests::default();
+        if let Stage::Asks(_, Proof::BeingSigned(signature)) = &self.stage {
+            interests.wait_to_read(signature);
         }
+        interests
     }
 
     #[must_use]

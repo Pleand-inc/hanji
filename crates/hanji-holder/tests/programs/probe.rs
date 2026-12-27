@@ -14,6 +14,7 @@ use hanji_holder::programs::{
     MOST_OPEN_FILES, OpenFiles, Person, Programs, Report, Room, Settings, StartRequest,
     TerminalNumber, Wanted,
 };
+use hanji_system::Wakes;
 use rustix::process::setsid;
 use rustix::termios::{OptionalActions, tcgetattr, tcgetwinsize, tcsetattr};
 
@@ -52,9 +53,9 @@ impl From<io::Error> for Failure {
     }
 }
 
-fn person_of_the_test() -> io::Result<Person> {
+fn person_of_the_test() -> Result<Person, hanji_system::Failure> {
     let text = env::var(PERSON).map_err(io::Error::other)?;
-    serde_json::from_str(&text).map_err(io::Error::from)
+    serde_json::from_str(&text).map_err(|cause| io::Error::from(cause).into())
 }
 
 fn tell(report: &Report) -> io::Result<()> {
@@ -201,7 +202,10 @@ fn live_on_detached() -> Result<(), Failure> {
 
 fn raise_the_limit() -> Result<(), Failure> {
     let given = OpenFiles::of_this_process();
-    given.raised_to(MOST_OPEN_FILES).set()?;
+    given
+        .raised_to(MOST_OPEN_FILES)
+        .set()
+        .map_err(io::Error::from)?;
     let present = OpenFiles::of_this_process();
     say(&format!("from {:?} to {:?}", given.soft, present.soft))?;
     Ok(())
@@ -226,12 +230,14 @@ fn drawer(terminal: u64) -> StartRequest {
 }
 
 fn start_without_descriptors() -> Result<(), Failure> {
+    let (_, at_the_end_of_a_program) = Wakes::pair().map_err(io::Error::from)?;
     let mut programs = Programs::new(Settings {
         helper: PathBuf::from("/usr/bin/true"),
         socket: PathBuf::from("/nowhere"),
         environment: env::vars_os().collect(),
         open_files: OpenFiles::of_this_process(),
         most_terminals: 128,
+        at_the_end_of_a_program,
     });
     let mut taken = descriptors_until_none_is_left();
     let mut answers = Vec::new();
@@ -278,7 +284,7 @@ fn act() -> Result<(), Failure> {
     }
 }
 
-fn main() -> ExitCode {
+pub fn main() -> ExitCode {
     match act() {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {

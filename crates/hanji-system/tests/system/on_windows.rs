@@ -1,0 +1,12 @@
+mod apart;
+mod commands;
+mod computer;
+mod console;
+mod ending;
+mod files;
+mod folders;
+mod listening;
+mod other_programs;
+mod programs;
+mod rights;
+mod standard_ends;

@@ -1,8 +1,7 @@
 use std::time::{Duration, Instant};
 
+use hanji_system::time_with_the_sleep;
 use serde::{Deserialize, Serialize};
-
-use crate::carrier;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Moment {
@@ -25,11 +24,11 @@ fn milliseconds_of(time: Duration) -> u64 {
 impl WrittenAt {
     #[must_use]
     pub fn now() -> Self {
-        Self(carrier::now())
+        Self(milliseconds_of(time_with_the_sleep()))
     }
 
     fn passed(self) -> Duration {
-        Duration::from_millis(carrier::now().saturating_sub(self.0))
+        Duration::from_millis(Self::now().0.saturating_sub(self.0))
     }
 }
 

@@ -2,14 +2,13 @@ use std::time::Instant;
 
 use hanji_protocol::numbers::RequestNumber;
 use hanji_protocol::viewer::FromViewer;
+use hanji_system::Interests;
 use hanji_trust::DeviceId;
-use nix::errno::Errno;
 
 use crate::holder::far::Far;
 use crate::holder::link::{Happened, Link};
-use crate::others::held::HeldNumber;
+use crate::others::news::HeldNumber;
 use crate::others::press::Chosen;
-use crate::pipe::waiting::Interest;
 
 #[derive(Debug)]
 pub struct FarHolder {
@@ -99,6 +98,13 @@ impl ShownHolder {
         }
     }
 
+    pub fn leave_once_it_has_sent(self, by: Instant) {
+        match self {
+            Self::OfThisComputer(link) => link.leave_once_it_has_sent(by),
+            Self::OfAnother(_) => {}
+        }
+    }
+
     pub fn advance(&mut self, now: Instant) -> Vec<Happened> {
         match self {
             Self::OfThisComputer(link) => link.advance(now),
@@ -106,10 +112,10 @@ impl ShownHolder {
         }
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
+    pub fn interests(&self) -> Interests {
         match self {
             Self::OfThisComputer(link) => link.interests(),
-            Self::OfAnother(_) => Ok(Vec::new()),
+            Self::OfAnother(_) => Interests::default(),
         }
     }
 

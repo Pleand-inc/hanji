@@ -1,10 +1,9 @@
 #![cfg(test)]
+#![cfg(unix)]
 
 use std::collections::{BTreeMap, VecDeque};
 use std::env;
 use std::fs;
-use std::io::{ErrorKind, Read, Write};
-use std::os::unix::net::UnixStream;
 use std::panic;
 use std::path::{Path, PathBuf};
 use std::process;
@@ -27,7 +26,7 @@ use hanji_protocol::screen::Screen;
 use hanji_protocol::tabs::{ChangeTabs, Command, Opening, Tab, TabChange};
 use hanji_protocol::versions::SPOKEN;
 use hanji_protocol::viewer::{FromViewer, Input, InputSource, Show, Shown, Taken};
-use rustix::process::getuid;
+use hanji_system::{Endpoint, Received, User};
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
@@ -151,7 +150,7 @@ struct ShownTab {
 }
 
 struct OtherViewer {
-    stream: UnixStream,
+    endpoint: Endpoint,
     came: Vec<u8>,
     requests: u64,
 }
@@ -161,7 +160,7 @@ struct World {
     holder: Holder,
     other: OtherViewer,
     tab_after_each_change: Vec<ShownTab>,
-    ends_that_nobody_reads: Vec<UnixStream>,
+    ends_that_nobody_reads: Vec<Endpoint>,
     viewer: Option<ConnectionNumber>,
     to_the_viewer: VecDeque<FromHolder>,
     to_the_holder: VecDeque<FromTheViewer>,
@@ -230,16 +229,15 @@ fn tab_in(tabs: &[Tab]) -> Option<ShownTab> {
         })
 }
 
-fn fill(mut stream: &UnixStream) {
-    stream.set_nonblocking(true).unwrap();
+fn fill(endpoint: &mut Endpoint) {
     for size in [BYTES_READ_AT_ONCE, 1] {
         let bytes = vec![0; size];
-        while matches!(stream.write(&bytes), Ok(count) if count > 0) {}
+        while endpoint.send(&bytes).unwrap() > 0 {}
     }
 }
 
-fn attach_over(holder: &mut Holder, stream: UnixStream) -> ConnectionNumber {
-    let number = holder.channel_opened(stream).unwrap();
+fn attach_over(holder: &mut Holder, endpoint: Endpoint) -> ConnectionNumber {
+    let number = holder.channel_opened(endpoint).unwrap();
     let first = FirstMessage {
         versions: SPOKEN,
         purpose: Purpose::Attach,
@@ -259,14 +257,14 @@ fn new_folder() -> PathBuf {
 
 fn holder_in(folder: &Path) -> Holder {
     let settings = Settings {
-        user: getuid().as_raw(),
+        user: User::of_this_program(),
         home: folder.to_owned(),
         folder: folder.join("held"),
         log: folder.join("holder.log"),
         helper: "/usr/bin/true".into(),
         environment: BTreeMap::new(),
         caffeinate: folder.join("caffeinate"),
-        ps: "/bin/ps".into(),
+        ps: Some("/bin/ps".into()),
         spoken: SPOKEN,
         limits: Limits::default(),
         clock: Instant::now,
@@ -337,11 +335,10 @@ impl ModelState {
 
 impl OtherViewer {
     fn of(holder: &mut Holder) -> Self {
-        let (end_of_the_holder, stream) = UnixStream::pair().unwrap();
-        stream.set_nonblocking(true).unwrap();
+        let (end_of_the_holder, endpoint) = Endpoint::pair().unwrap();
         attach_over(holder, end_of_the_holder);
         Self {
-            stream,
+            endpoint,
             came: Vec::new(),
             requests: 0,
         }
@@ -361,17 +358,17 @@ impl OtherViewer {
                 name: name.to_owned(),
             },
         });
-        self.stream.write_all(&message.to_bytes().unwrap()).unwrap();
+        let bytes = message.to_bytes().unwrap();
+        assert_eq!(self.endpoint.send(&bytes).unwrap(), bytes.len());
     }
 
     fn read(&mut self) {
         let mut bytes = [0; BYTES_READ_AT_ONCE];
         loop {
-            match self.stream.read(&mut bytes) {
-                Ok(0) => panic!("the holder closed the connection of the other viewer"),
-                Ok(count) => self.came.extend(&bytes[..count]),
-                Err(cause) if cause.kind() == ErrorKind::WouldBlock => return,
-                Err(cause) => panic!("the other viewer does not hear the holder: {cause}"),
+            match self.endpoint.receive(&mut bytes).unwrap() {
+                Received::TheEnd => panic!("the holder closed the connection of the other viewer"),
+                Received::Bytes(count) => self.came.extend(&bytes[..count]),
+                Received::NothingYet => return,
             }
         }
     }
@@ -425,8 +422,8 @@ impl World {
     }
 
     fn connect_a_viewer_that_a_turn_sends_nothing(&mut self) -> ConnectionNumber {
-        let (end_of_the_holder, end_of_the_viewer) = UnixStream::pair().unwrap();
-        fill(&end_of_the_holder);
+        let (mut end_of_the_holder, end_of_the_viewer) = Endpoint::pair().unwrap();
+        fill(&mut end_of_the_holder);
         self.ends_that_nobody_reads.push(end_of_the_viewer);
         attach_over(&mut self.holder, end_of_the_holder)
     }

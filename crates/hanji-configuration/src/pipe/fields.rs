@@ -44,9 +44,17 @@ pub fn flag(rest: &mut &[u8]) -> Result<bool, Fault> {
 
 pub fn text(rest: &mut &[u8]) -> Result<String, Fault> {
     let named = number_of_4_bytes(rest)?;
+    text_of(usize::try_from(named).ok(), rest)
+}
+
+pub fn short_text(rest: &mut &[u8]) -> Result<String, Fault> {
+    let named = number_of_2_bytes(rest)?;
+    text_of(Some(usize::from(named)), rest)
+}
+
+fn text_of(length: Option<usize>, rest: &mut &[u8]) -> Result<String, Fault> {
     let bytes = *rest;
-    let (text, after) = usize::try_from(named)
-        .ok()
+    let (text, after) = length
         .and_then(|length| bytes.split_at_checked(length))
         .ok_or(Fault::EndsEarly)?;
     *rest = after;

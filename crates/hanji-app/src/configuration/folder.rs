@@ -8,14 +8,13 @@ use hanji_configuration::lines::files::FILE_OF_THE_LINES;
 use hanji_configuration::loading::{FILE_OF_THE_SETTINGS, FIRST_FILE, ReadFiles};
 use hanji_configuration::request::NotKept;
 use hanji_lisp::{Content, Data, Language, MOST_BYTES_IN_A_FILE};
+use hanji_system::places::configuration_of_hanji_in;
 
 use crate::configuration::guide::{
     FILE_OF_THE_GUIDE, FILE_THAT_POINTS_TO_THE_GUIDE, POINTS_TO_THE_GUIDE, guide_naming,
     is_a_guide_that_hanji_wrote,
 };
 use crate::configuration::whole_files::write_whole;
-
-const FOLDER_IN_THE_HOME: &str = ".config/hanji";
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Folder {
@@ -63,7 +62,7 @@ impl Folder {
     #[must_use]
     pub fn of_the_user(home: &Path) -> Self {
         Self {
-            root: home.join(FOLDER_IN_THE_HOME),
+            root: configuration_of_hanji_in(home),
         }
     }
 

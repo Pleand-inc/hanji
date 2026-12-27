@@ -1,15 +1,15 @@
-use std::fs::{self, DirBuilder};
+use std::fs;
 use std::io::{self, ErrorKind};
-use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 
 use hanji_configuration::loading::ReadFiles;
 use hanji_lisp::Language;
+use hanji_system::files::make_folder;
+use hanji_system::places::folder_of_hanji_in;
 
 use crate::configuration::folder::Folder;
 
-const FOLDER_IN_THE_HOME: &str = "Library/Application Support/hanji/configuration";
-const FOR_THE_USER_ALONE: u32 = 0o700;
+const NAME_OF_THE_COPY: &str = "configuration";
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct KeptCopy {
@@ -23,18 +23,16 @@ fn unless_missing(done: io::Result<()>) -> io::Result<()> {
     }
 }
 
-fn make_the_folder(path: &Path) -> io::Result<()> {
-    DirBuilder::new()
-        .recursive(true)
-        .mode(FOR_THE_USER_ALONE)
-        .create(path)
-}
-
 impl KeptCopy {
     #[must_use]
     pub fn in_the_home(home: &Path) -> Self {
+        Self::beside_the_records_in(&folder_of_hanji_in(home))
+    }
+
+    #[must_use]
+    pub fn beside_the_records_in(folder_of_the_holder: &Path) -> Self {
         Self {
-            folder: home.join(FOLDER_IN_THE_HOME),
+            folder: folder_of_the_holder.join(NAME_OF_THE_COPY),
         }
     }
 
@@ -50,11 +48,11 @@ impl KeptCopy {
         let new = self.before_it_is_whole();
         let old = self.of_the_time_before();
         unless_missing(fs::remove_dir_all(&new))?;
-        make_the_folder(&new)?;
+        make_folder(&new)?;
         for (name, bytes) in files {
             let path = new.join(name);
             if let Some(folder) = path.parent() {
-                make_the_folder(folder)?;
+                make_folder(folder)?;
             }
             fs::write(path, bytes)?;
         }

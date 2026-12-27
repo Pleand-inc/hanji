@@ -61,6 +61,9 @@ impl<E: Engine> Holder<E> {
                     self.processes
                         .began(process, self.tabs.whose_agent_is_in(terminal));
                 }
+                if let Some(happened) = begun.has_happened {
+                    self.take_what_happened(&happened);
+                }
             }
             Ok(Answer::AlreadyStarting | Answer::AlreadyRunning) => {
                 self.terminals.start_failed(terminal);
@@ -73,7 +76,10 @@ impl<E: Engine> Holder<E> {
                     Failure::NoPair(_)
                     | Failure::NoSecret(_)
                     | Failure::NoOrder(_)
-                    | Failure::NoHelper(_) => Event::RequestFailed {
+                    | Failure::NoHelper(_)
+                    | Failure::NoPerson(_)
+                    | Failure::FolderMissing
+                    | Failure::NotStarted(_) => Event::RequestFailed {
                         result: failure.reason().name(),
                         error: failure.of_the_system().map(Into::into),
                     },

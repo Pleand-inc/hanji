@@ -1,3 +1,4 @@
+use std::env::consts::EXE_SUFFIX;
 use std::path::Path;
 
 use hanji_configuration::drawn_shape::Shape;
@@ -37,7 +38,8 @@ pub enum Reason {
 impl Reason {
     #[must_use]
     pub fn without_a_connection(folder_of_the_programs: &Path) -> Self {
-        if folder_of_the_programs.join(NAME_OF_THE_HOLDER).is_file() {
+        let holder = format!("{NAME_OF_THE_HOLDER}{EXE_SUFFIX}");
+        if folder_of_the_programs.join(holder).is_file() {
             Self::HolderNotStarted
         } else {
             Self::ProgramMissing

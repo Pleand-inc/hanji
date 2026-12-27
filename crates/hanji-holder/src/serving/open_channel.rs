@@ -1,12 +1,11 @@
 use std::fmt;
-use std::os::unix::net::UnixStream;
 use std::time::Instant;
 
 use hanji_channel::{Allowance, Call, Channel, ChannelEvent, EndReason, Failure};
+use hanji_system::{Endpoint, Interests, Ready};
 use hanji_trust::{DeviceId, GroupId, Statement};
 
 use super::line::Line;
-use super::waiting::{Interests, Ready};
 use crate::tabs::ConnectionNumber;
 
 const MOST_OUTPUT_THAT_WAITS: usize = 64 * 1_024;
@@ -34,12 +33,12 @@ impl fmt::Debug for OpenChannel {
 impl OpenChannel {
     pub fn of_a_viewer(
         channel: Channel,
-        (stream, viewer): (UnixStream, ConnectionNumber),
+        (endpoint, viewer): (Endpoint, ConnectionNumber),
         now: Instant,
     ) -> Self {
         Self {
             channel,
-            line: Line::over(stream),
+            line: Line::over(endpoint),
             viewer,
             not_handled: 0,
             heard_last: now,

@@ -1,12 +1,9 @@
-use std::io::{self, ErrorKind, Read, Write};
-use std::os::unix::net::UnixStream;
 use std::path::Path;
+use std::time::Instant;
 
 use hanji_protocol::fault::Fault;
 use hanji_protocol::frame::{BYTES_OF_THE_LENGTH, message_at_the_start};
-use nix::errno::Errno;
-
-use crate::pipe::waiting::Interest;
+use hanji_system::{Endpoint, Failure, Interests, Received};
 
 const BYTES_READ_AT_ONCE: usize = 65_536;
 
@@ -44,18 +41,16 @@ impl Incoming {
 
 #[derive(Debug)]
 pub struct Wire {
-    stream: UnixStream,
+    endpoint: Endpoint,
     pub incoming: Incoming,
     outgoing: Vec<u8>,
     is_ended: bool,
 }
 
 impl Wire {
-    pub fn to_the_socket(socket: &Path) -> io::Result<Self> {
-        let stream = UnixStream::connect(socket)?;
-        stream.set_nonblocking(true)?;
+    pub fn to_the_socket(socket: &Path) -> Result<Self, Failure> {
         Ok(Self {
-            stream,
+            endpoint: Endpoint::connect(socket)?,
             incoming: Incoming::default(),
             outgoing: Vec::new(),
             is_ended: false,
@@ -71,15 +66,15 @@ impl Wire {
         self.is_ended
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        let mut interests = Vec::new();
+    pub fn interests(&self) -> Interests {
+        let mut interests = Interests::default();
         if !self.is_ended {
-            interests.push(Interest::to_read(&self.stream)?);
+            interests.wait_to_read(&self.endpoint);
             if !self.outgoing.is_empty() {
-                interests.push(Interest::to_write(&self.stream)?);
+                interests.wait_to_write(&self.endpoint);
             }
         }
-        Ok(interests)
+        interests
     }
 
     pub fn move_what_can_move(&mut self) {
@@ -87,16 +82,18 @@ impl Wire {
         self.read_what_came();
     }
 
+    pub fn close_once_it_has_sent(self, by: Instant) {
+        self.endpoint.close_once_it_has_sent(by);
+    }
+
     fn write_what_fits(&mut self) {
         let mut written = 0;
         while let Some(rest) = self.outgoing.get(written..)
             && !rest.is_empty()
         {
-            match self.stream.write(rest) {
+            match self.endpoint.send(rest) {
                 Ok(0) => break,
                 Ok(count) => written += count,
-                Err(cause) if cause.kind() == ErrorKind::Interrupted => {}
-                Err(cause) if cause.kind() == ErrorKind::WouldBlock => break,
                 Err(_) => {
                     self.outgoing.clear();
                     return;
@@ -109,12 +106,12 @@ impl Wire {
     fn read_what_came(&mut self) {
         let mut buffer = vec![0; BYTES_READ_AT_ONCE];
         while !self.is_ended {
-            match self.stream.read(&mut buffer) {
-                Ok(0) => self.is_ended = true,
-                Ok(count) => self.incoming.came(buffer.get(..count).unwrap_or_default()),
-                Err(cause) if cause.kind() == ErrorKind::Interrupted => {}
-                Err(cause) if cause.kind() == ErrorKind::WouldBlock => return,
-                Err(_) => self.is_ended = true,
+            match self.endpoint.receive(&mut buffer) {
+                Ok(Received::Bytes(count)) => {
+                    self.incoming.came(buffer.get(..count).unwrap_or_default());
+                }
+                Ok(Received::NothingYet) => return,
+                Ok(Received::TheEnd) | Err(_) => self.is_ended = true,
             }
         }
     }

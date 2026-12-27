@@ -2,13 +2,11 @@ use std::collections::VecDeque;
 
 use hanji_channel::{Allowance, Envelope, FramesOnTheWay, MOST_BYTES_OF_AN_ENVELOPE, Pace};
 use hanji_protocol::trust::StandingOfARelay;
+use hanji_system::{Aside, Interests, Ready, Standing};
 use hanji_trust::{Connection, ConnectionKind, DeviceId, GroupId, Statement, StatementId, packed};
 
 use super::reach::Reach;
-use super::waiting::{Interests, Ready};
-use crate::carrier::{
-    Aside, Carrier, Cut, Happened, NotSent, Place, Standing, every_statement_was_given,
-};
+use crate::carrier::{Carrier, Cut, Happened, NotSent, Place, every_statement_was_given};
 use crate::enclave;
 use crate::trusting::removals_in;
 
@@ -95,10 +93,10 @@ impl Relayed {
     }
 
     pub fn gather(&self, interests: &mut Interests) {
-        if let Some(descriptor) = self.carrier.descriptor() {
-            interests.wait_to_read(&descriptor);
+        if let Some(source) = self.carrier.source() {
+            interests.wait_to_read(&source);
             if self.carrier.waits_for_room() {
-                interests.wait_to_write(&descriptor);
+                interests.wait_to_write(&source);
             }
         }
         if let Stage::Signing(signed) = &self.stage {
@@ -129,8 +127,8 @@ impl Relayed {
     pub fn turn(&mut self, ready: &Ready, now: u64) -> Vec<Happened> {
         let is_ready = self
             .carrier
-            .descriptor()
-            .is_some_and(|end| ready.reads(&end) || ready.writes(&end));
+            .source()
+            .is_some_and(|source| ready.reads(&source) || ready.writes(&source));
         if is_ready || self.carrier.wakes_at().is_some_and(|moment| now >= moment) {
             self.carrier.turn(now)
         } else {

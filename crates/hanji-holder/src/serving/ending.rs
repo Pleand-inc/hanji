@@ -39,7 +39,7 @@ impl<E: Engine> Holder<E> {
         self.react(reaction);
         self.saves.something_changed();
         self.programs.close_all(self.now);
-        self.awake.let_everything_go();
+        self.let_the_computer_sleep();
     }
 
     pub(super) fn has_ended(&self) -> bool {
@@ -53,7 +53,8 @@ impl<E: Engine> Holder<E> {
     pub fn end(mut self, status: u8) {
         self.give_what_changed_to_the_disk();
         self.door_for_viewers.close();
-        self.door_for_acts.close();
+        self.close_the_door_for_apps();
+        let all_that_leave = self.takes_leave_of_all();
         self.log.write(Event::HolderEnded {
             version: VERSION,
             status,
@@ -62,5 +63,8 @@ impl<E: Engine> Holder<E> {
             .end(LONGEST_END_OF_THE_DISK)
             .unwrap_or_else(drop);
         drop(self.lock);
+        for leaving in all_that_leave {
+            leaving.line.close_once_it_has_sent(leaving.until);
+        }
     }
 }

@@ -1,10 +1,8 @@
 use std::path::{Component, Path, PathBuf};
 
-use rustix::fs::{Access, access};
+pub const OF_THE_HOME: &str = "~/";
 
-const OF_THE_HOME: &str = "~/";
-
-fn inside(home: &Path, rest: &str) -> PathBuf {
+pub fn inside(home: &Path, rest: &str) -> PathBuf {
     let parts = Path::new(rest)
         .components()
         .filter(|part| *part != Component::RootDir);
@@ -26,7 +24,7 @@ fn never_leaves(rest: &str) -> bool {
         .is_some()
 }
 
-fn absolute(name: &str) -> Option<PathBuf> {
+pub fn absolute(name: &str) -> Option<PathBuf> {
     let path = Path::new(name);
     path.is_absolute().then(|| path.components().collect())
 }
@@ -38,35 +36,7 @@ pub fn folder_named(name: &str, home: &Path) -> Option<PathBuf> {
     )
 }
 
-pub fn may_be_run(path: &Path) -> bool {
-    path.is_file() && access(path, Access::EXEC_OK).is_ok()
-}
-
-fn in_a_folder_of(folders: &[PathBuf], name: &str) -> Option<PathBuf> {
-    folders
-        .iter()
-        .map(|folder| folder.join(name))
-        .find(|path| may_be_run(path))
-}
-
-pub struct Places {
-    pub home: PathBuf,
-    pub folders: Vec<PathBuf>,
-}
-
-impl Places {
-    pub fn program_named(&self, name: &str) -> Option<PathBuf> {
-        if let Some(rest) = name.strip_prefix(OF_THE_HOME) {
-            return Some(inside(&self.home, rest)).filter(|path| may_be_run(path));
-        }
-        if name.contains('/') {
-            return absolute(name).filter(|path| may_be_run(path));
-        }
-        in_a_folder_of(&self.folders, name)
-    }
-}
-
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::folder_named;
     use std::path::{Path, PathBuf};

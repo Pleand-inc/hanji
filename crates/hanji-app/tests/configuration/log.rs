@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use std::fs::{self, metadata};
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -96,6 +97,7 @@ fn a_line_end_in_a_text_is_written_as_two_signs() {
     assert_eq!(written.lines().count(), 1);
 }
 
+#[cfg(unix)]
 #[test]
 fn the_log_is_open_to_its_user_alone() {
     let home = Home::named("log-for-the-user");

@@ -33,6 +33,7 @@ use hanji_lisp::{Content, Data, Failure, Group, Kind, Language};
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Tab;
+use hanji_system::places::configuration_of_hanji_in;
 
 const MOST_SLICES: usize = 100_000;
 
@@ -663,16 +664,19 @@ pub struct Home {
 
 impl Home {
     pub fn named(name: &str) -> Self {
-        let path = env::temp_dir()
-            .canonicalize()
-            .unwrap()
-            .join(format!("hanji-app-{}-{name}", process::id()));
+        let folder = env::temp_dir();
+        let folder = if cfg!(windows) {
+            folder
+        } else {
+            folder.canonicalize().unwrap()
+        };
+        let path = folder.join(format!("hanji-app-{}-{name}", process::id()));
         fs::create_dir_all(&path).unwrap();
         Self { path }
     }
 
     pub fn configuration(&self) -> PathBuf {
-        self.path.join(".config/hanji")
+        configuration_of_hanji_in(&self.path)
     }
 
     pub fn write(&self, file: &str, text: &str) {

@@ -2,7 +2,6 @@ use std::mem;
 
 use hanji_protocol::answer::Records;
 
-use super::apps::Topic;
 use super::engine::Engine;
 use super::failure::Failure;
 use super::holder::Holder;
@@ -33,6 +32,7 @@ impl Saves {
         self.is_unsaved = true;
     }
 
+    #[cfg(unix)]
     pub fn holds_no_answer(&self) -> bool {
         self.held.is_empty()
     }
@@ -118,7 +118,7 @@ impl<E: Engine> Holder<E> {
             } => self.trust_was_settled(*number, *fate),
             News::Stands {
                 kept: Kept::Trust, ..
-            } => self.acts.tell(Topic::TrustOnDisk),
+            } => self.trust_on_disk_stands_otherwise(),
         }
     }
 

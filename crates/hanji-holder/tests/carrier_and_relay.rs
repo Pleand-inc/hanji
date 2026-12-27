@@ -1,4 +1,5 @@
 #![cfg(test)]
+#![cfg(unix)]
 
 use std::collections::VecDeque;
 use std::env;

@@ -1,20 +1,19 @@
 use std::fmt;
-use std::io;
 use std::path::Path;
+use std::time::Instant;
 
 use hanji_protocol::fault::{Fault, NotWritten};
 use hanji_protocol::first::FirstMessage;
 use hanji_protocol::holder::FromHolder;
 use hanji_protocol::purpose::Purpose;
 use hanji_protocol::versions::SPOKEN;
-use nix::errno::Errno;
+use hanji_system::Interests;
 
 use crate::holder::wire::Wire;
-use crate::pipe::waiting::Interest;
 
 #[derive(Debug)]
 pub enum Failure {
-    NotReached(io::Error),
+    NotReached(hanji_system::Failure),
     NotWritten(NotWritten),
     Misunderstood(Fault),
 }
@@ -67,12 +66,16 @@ impl Line {
         self.wire.is_ended()
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
+    pub fn interests(&self) -> Interests {
         self.wire.interests()
     }
 
     pub fn move_what_can_move(&mut self) {
         self.wire.move_what_can_move();
+    }
+
+    pub fn close_once_it_has_sent(self, by: Instant) {
+        self.wire.close_once_it_has_sent(by);
     }
 
     pub fn told(&mut self) -> Result<Option<FromHolder>, Failure> {

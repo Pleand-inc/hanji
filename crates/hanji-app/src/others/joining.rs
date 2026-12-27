@@ -1,16 +1,15 @@
 use std::fmt;
 
 use hanji_channel::{Code, Invitation, Joining, JoiningEvent, PairingEnd, TextsToSign};
-use hanji_holder::carrier::{Aside, Cut, Room, Standing};
+use hanji_holder::carrier::{Cut, Room};
 use hanji_holder::enclave::Question;
 use hanji_holder::serving::Reach;
+use hanji_system::{Aside, Interests, Standing};
 use hanji_trust::{Card, DeviceId};
-use nix::errno::Errno;
 
 use crate::others::room::{FromTheRoom, RoomLine};
 use crate::others::signer::{SignedTwice, Signer};
 use crate::others::why_not::WhyNot;
-use crate::pipe::waiting::Interest;
 
 const MILLISECONDS_UNTIL_THE_RELAY_IS_GIVEN_UP: u64 = 10_000;
 
@@ -284,12 +283,12 @@ impl Entering {
         self.ends(JoiningEnd::Joined)
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        let mut interests = self.line.interests()?;
+    pub fn interests(&self) -> Interests {
+        let mut interests = self.line.interests();
         if let Stage::Runs(_, Proof::BeingSigned(signatures)) = &self.stage {
-            interests.push(Interest::to_read(signatures)?);
+            interests.wait_to_read(signatures);
         }
-        Ok(interests)
+        interests
     }
 
     #[must_use]

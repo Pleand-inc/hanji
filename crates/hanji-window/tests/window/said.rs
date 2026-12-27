@@ -1,0 +1,93 @@
+#![cfg(test)]
+
+use hanji_configuration::pipe::frame::Incoming;
+use hanji_configuration::pipe::shape::Size;
+use hanji_configuration::pipe::told::{
+    Answer, Appearance, Key, KeyPhase, Letters, Metrics, Modifier, Modifiers, Told, WindowState,
+};
+use hanji_window::said::Said;
+
+const SIZE: Size = Size {
+    width: 1200.0,
+    height: 800.0,
+};
+
+fn told_by(said: &Said) -> Told {
+    let mut incoming = Incoming::default();
+    incoming.add(&said.message().unwrap());
+    Told::read(&incoming.message().unwrap().unwrap()).unwrap()
+}
+
+#[test]
+fn the_app_reads_the_state_of_the_window() {
+    let still = WindowState {
+        size: SIZE,
+        scale: 1.0,
+        is_active: true,
+        is_visible: false,
+        is_moving: false,
+        appearance: Appearance::Light,
+        milliseconds_of_a_double_click: 500,
+    };
+    let moving = WindowState {
+        is_active: false,
+        is_visible: true,
+        ..still
+    };
+    let dark = WindowState {
+        is_active: false,
+        is_moving: true,
+        appearance: Appearance::Dark,
+        ..still
+    };
+    for state in [still, moving, dark] {
+        assert_eq!(told_by(&Said::Window(state)), Told::Window(state));
+    }
+}
+
+#[test]
+fn the_app_reads_a_key_with_its_phase_and_letters() {
+    for phase in [KeyPhase::Press, KeyPhase::Repeat, KeyPhase::Release] {
+        let key = Key {
+            phase,
+            code: 258,
+            modifiers: Modifiers::of(&[Modifier::Control]),
+            text: "a".to_owned(),
+            letters: Letters {
+                given: "b".to_owned(),
+                without_modifiers: "c".to_owned(),
+                with_shift: "d".to_owned(),
+                with_command: "e".to_owned(),
+            },
+        };
+        assert_eq!(told_by(&Said::Key(key.clone())), Told::Key(key));
+    }
+}
+
+#[test]
+fn the_app_reads_a_text_an_answer_and_the_metrics_of_the_font() {
+    assert_eq!(
+        told_by(&Said::Text("한".to_owned())),
+        Told::Text("한".to_owned())
+    );
+    for is_done in [true, false] {
+        let answer = Answer { number: 9, is_done };
+        assert_eq!(told_by(&Said::Drawn(answer)), Told::Drawn(answer));
+    }
+    let metrics = Metrics {
+        number: 2,
+        cell: Size {
+            width: 8.0,
+            height: 17.0,
+        },
+        width_in_pixels: 8,
+        height_in_pixels: 17,
+        line_of_macos: 1.25,
+        line_of_the_terminal: 1.5,
+        families_in_use: vec!["Cascadia Mono".to_owned()],
+    };
+    assert_eq!(
+        told_by(&Said::Metrics(metrics.clone())),
+        Told::Metrics(metrics)
+    );
+}

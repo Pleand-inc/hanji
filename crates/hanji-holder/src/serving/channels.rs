@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use hanji_channel::{ChannelNumber, ChannelSecret, Openings, Strays};
 use hanji_protocol::trust::StandingOfARelay;
+use hanji_system::{Interests, Ready};
 use hanji_trust::{GroupId, GroupKind, NewerVersion, Record, Statement, Trust, Way};
 
 use super::engine::Engine;
@@ -13,7 +14,6 @@ use super::opening::Proving;
 use super::reach::Clocks;
 use super::relaying::Relayed;
 use super::trust_in_force::Source;
-use super::waiting::{Interests, Ready};
 use crate::carrier::{Happened, LONGEST_TIME_BETWEEN_TWO_LOOKS, NetworkWatch, Sleeps};
 use crate::trusting::{OwnKeys, removals_in};
 

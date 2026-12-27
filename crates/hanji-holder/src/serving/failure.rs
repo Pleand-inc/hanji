@@ -1,10 +1,9 @@
 use std::fmt;
 use std::io;
 
-use nix::errno::Errno;
+use hanji_system::FolderFailure;
 
 use crate::log::Event;
-use crate::records::FolderFailure;
 
 #[derive(Debug)]
 pub enum Failure {
@@ -14,10 +13,10 @@ pub enum Failure {
     NoLock(io::Error),
     NoSocket(io::Error),
     NoNumber(getrandom::Error),
-    NoSignals(io::Error),
-    NoInput(io::Error),
+    NoSignals(hanji_system::Failure),
+    NoInput(hanji_system::Failure),
     NoThreadForTheDisk(io::Error),
-    NoWait(Errno),
+    NoWait(hanji_system::Failure),
     DiskNotHeard(io::Error),
     NothingHandedOn(io::Error),
     StateNotRead(String),
@@ -25,10 +24,10 @@ pub enum Failure {
 
 impl Failure {
     pub(super) fn event(&self) -> Option<Event> {
-        let refused = |cause: &io::Error| {
+        let refused = |cause: Option<&io::Error>| {
             Some(Event::RequestFailed {
                 result: "holder-not-started",
-                error: Some(cause.into()),
+                error: cause.map(Into::into),
             })
         };
         match self {
@@ -40,20 +39,17 @@ impl Failure {
             Self::Folder(FolderFailure::Refused(cause))
             | Self::NoLock(cause)
             | Self::NoSocket(cause)
-            | Self::NoSignals(cause)
-            | Self::NoInput(cause)
             | Self::NoThreadForTheDisk(cause)
             | Self::DiskNotHeard(cause)
-            | Self::NothingHandedOn(cause) => refused(cause),
+            | Self::NothingHandedOn(cause) => refused(Some(cause)),
+            Self::NoSignals(cause) | Self::NoInput(cause) | Self::NoWait(cause) => {
+                refused(cause.of_the_system())
+            }
             Self::StateNotRead(_) => Some(Event::RequestFailed {
                 result: "state-not-read",
                 error: None,
             }),
-            Self::NoWait(number) => refused(&io::Error::from(*number)),
-            Self::NoNumber(_) => Some(Event::RequestFailed {
-                result: "holder-not-started",
-                error: None,
-            }),
+            Self::NoNumber(_) => refused(None),
         }
     }
 }

@@ -1,12 +1,12 @@
 use std::io;
 
 use hanji_protocol::trust::ChangeOfTheComputer;
+use hanji_system::Ready;
 
 use super::channels::Channels;
 use super::engine::Engine;
 use super::holder::Holder;
 use super::relaying::Relayed;
-use super::waiting::Ready;
 use crate::carrier::{Happened, NetworkWatch};
 use crate::log::Event;
 

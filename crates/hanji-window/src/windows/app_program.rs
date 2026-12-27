@@ -1,0 +1,94 @@
+use std::io::{self, Read, Write};
+use std::os::windows::process::CommandExt;
+use std::path::Path;
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::thread;
+
+use hanji_configuration::pipe::frame::Incoming;
+use hanji_configuration::pipe::order::Order;
+
+use crate::orders::{Misread, order_in};
+
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+const MOST_BYTES_OF_ONE_READ: usize = 65_536;
+
+#[derive(Debug)]
+pub enum Came {
+    Order(Order),
+    Misread(Misread),
+    TheEnd,
+}
+
+pub struct AppProgram {
+    child: Child,
+    to_the_app: Sender<Vec<u8>>,
+}
+
+impl AppProgram {
+    pub fn start(
+        (program, arguments): (&Path, &[String]),
+        came: Sender<Came>,
+        wake: impl Fn() + Send + 'static,
+    ) -> io::Result<Self> {
+        let mut child = Command::new(program)
+            .args(arguments)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()?;
+        if let Some(from_the_app) = child.stdout.take() {
+            thread::Builder::new().spawn(move || hear(from_the_app, (&came, &wake)))?;
+        }
+        let (to_the_app, messages) = mpsc::channel();
+        if let Some(input) = child.stdin.take() {
+            thread::Builder::new().spawn(move || say(input, &messages))?;
+        }
+        Ok(Self { child, to_the_app })
+    }
+
+    pub fn tell(&self, message: Vec<u8>) {
+        self.to_the_app.send(message).unwrap_or_else(drop);
+    }
+
+    pub fn has_ended(&mut self) -> io::Result<bool> {
+        self.child.try_wait().map(|status| status.is_some())
+    }
+}
+
+fn say(mut input: ChildStdin, messages: &Receiver<Vec<u8>>) {
+    for message in messages {
+        if input.write_all(&message).is_err() {
+            return;
+        }
+    }
+}
+
+fn hear(mut from_the_app: impl Read, (came, wake): (&Sender<Came>, &impl Fn())) {
+    let mut incoming = Incoming::default();
+    let mut bytes = vec![0; MOST_BYTES_OF_ONE_READ];
+    loop {
+        let count = from_the_app.read(&mut bytes).unwrap_or_default();
+        incoming.add(bytes.get(..count).unwrap_or_default());
+        let mut goes_on = count != 0;
+        while let Some(next) = next_of(&mut incoming) {
+            goes_on &= matches!(next, Came::Order(_));
+            if came.send(next).is_err() || !goes_on {
+                break;
+            }
+        }
+        if !goes_on {
+            came.send(Came::TheEnd).unwrap_or_else(drop);
+        }
+        wake();
+        if !goes_on {
+            return;
+        }
+    }
+}
+
+fn next_of(incoming: &mut Incoming) -> Option<Came> {
+    let message = incoming.message().map_err(Misread::from).transpose()?;
+    let order = message.and_then(|message| order_in(&message));
+    Some(order.map_or_else(Came::Misread, Came::Order))
+}

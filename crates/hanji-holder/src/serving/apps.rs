@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
-use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
+use hanji_system::Endpoint;
 use hanji_trust::{ActNumber, BYTES_OF_A_NUMBER, GroupKind};
 
 use super::line::Line;
@@ -88,9 +88,9 @@ pub struct App {
 }
 
 impl App {
-    pub fn over(stream: UnixStream) -> Self {
+    pub fn over(endpoint: Endpoint) -> Self {
         Self {
-            line: Line::over(stream),
+            line: Line::over(endpoint),
             given: None,
             untold: Topic::ALL.into(),
             has_unheard: false,

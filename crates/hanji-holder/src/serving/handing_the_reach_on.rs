@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use hanji_channel::EndReason;
 use hanji_protocol::closing::Reason;
+use hanji_system::Interests;
 use hanji_trust::GroupId;
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +13,6 @@ use super::engine::Engine;
 use super::holder::Holder;
 use super::open_channel::OpenChannel;
 use super::relaying::Relayed;
-use super::waiting::Interests;
 
 const LONGEST_FAREWELL: Duration = Duration::from_millis(500);
 const BETWEEN_TWO_LOOKS: Duration = Duration::from_millis(5);

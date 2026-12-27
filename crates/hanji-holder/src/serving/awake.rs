@@ -4,6 +4,11 @@ use std::process::{self, Child, Command, Stdio};
 
 use rustix::process::{Pid, Signal, kill_process};
 
+use super::connection::Origin;
+use super::engine::Engine;
+use super::holder::Holder;
+use crate::log::Event;
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Want {
     ADeviceIsAttached,
@@ -102,5 +107,34 @@ impl Awake {
                 .extract_if(.., |keeper| !still_runs(&mut keeper.child))
                 .map(|keeper| keeper.want),
         );
+    }
+}
+
+impl<E: Engine> Holder<E> {
+    pub fn is_open_to_other_devices(&mut self, is_open: bool) {
+        self.keeps_awake(Want::ItIsOpenToOtherDevices, is_open);
+    }
+
+    pub(super) fn keeps_awake(&mut self, want: Want, holds: bool) {
+        if let Err(cause) = self.awake.is_kept(want, holds) {
+            self.log.write(Event::CaffeinateNotStarted {
+                error: (&cause).into(),
+            });
+        }
+    }
+
+    pub(super) fn another_device_may_be_attached(&mut self) {
+        let is_attached = self.connections.values().any(|connection| {
+            connection.is_attached() && connection.origin == Origin::AnotherDevice
+        });
+        self.keeps_awake(Want::ADeviceIsAttached, is_attached);
+    }
+
+    pub(super) fn what_keeps_awake_changed(&mut self) {
+        self.awake.children_changed();
+    }
+
+    pub(super) fn let_the_computer_sleep(&mut self) {
+        self.awake.let_everything_go();
     }
 }

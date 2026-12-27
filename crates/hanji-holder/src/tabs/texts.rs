@@ -7,6 +7,7 @@ use super::characters::{breaks_a_line, can_be_seen};
 use super::names::{start_that_fits, without_hidden_characters};
 use crate::records::{Text, Texts};
 
+#[cfg(unix)]
 const MOST_BYTES_OF_A_FOLDER_THAT_IS_SENT_WHOLE: usize = 4_096;
 
 fn shows_something(text: &str) -> bool {
@@ -32,6 +33,7 @@ fn last_part_of(folder: &str) -> &str {
         .unwrap_or_default()
 }
 
+#[cfg(unix)]
 #[must_use]
 pub fn what_is_sent_of_the_folder(folder: String) -> String {
     if folder.len() <= MOST_BYTES_OF_A_FOLDER_THAT_IS_SENT_WHOLE {

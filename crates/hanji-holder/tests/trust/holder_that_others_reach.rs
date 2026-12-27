@@ -1,3 +1,4 @@
+#[path = "plan.rs"]
 mod plan;
 
 use std::env;
@@ -22,6 +23,7 @@ use hanji_holder::serving::{
     try_the_state,
 };
 use hanji_protocol::versions::SPOKEN;
+use hanji_system::User;
 use rustls::crypto::aws_lc_rs::default_provider;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, InvalidDnsNameError, pem};
@@ -176,14 +178,14 @@ fn reach_of(plan: &Plan) -> Result<Reach, Failure> {
 
 fn settings_of(plan: Plan) -> Result<Settings, Failure> {
     Ok(Settings {
-        user: plan.user,
+        user: User::numbered(plan.user),
         home: person().home,
         folder: plan.folder,
         log: plan.log,
         helper: env::current_exe().map_err(Failure::NoProgram)?,
         environment: env::vars_os().collect(),
         caffeinate: plan.caffeinate,
-        ps: "/bin/ps".into(),
+        ps: Some("/bin/ps".into()),
         spoken: SPOKEN,
         limits: Limits::default(),
         clock: now,
@@ -246,7 +248,7 @@ fn serve(begun: Result<Holder<Terminal>, serving::Failure>) -> Result<(), Failur
     Ok(())
 }
 
-fn main() -> ExitCode {
+pub fn main() -> ExitCode {
     match act() {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {

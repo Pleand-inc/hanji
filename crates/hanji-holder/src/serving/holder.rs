@@ -1,7 +1,4 @@
-use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::Read;
-use std::os::unix::net::UnixStream;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -9,14 +6,19 @@ use hanji_engine::terminal::Terminal;
 use hanji_protocol::first::HolderNumber;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::versions::Versions;
+use hanji_system::{Interests, Lock, Ready, StandardInput, Waiting, Wakes};
 
+#[cfg(unix)]
 use super::acts_on_trust::Acts;
-use super::awake::{Awake, Want};
+#[cfg(unix)]
+use super::awake::Awake;
+#[cfg(unix)]
 use super::channels::Channels;
 use super::connection::Connection;
 use super::doors::Door;
 use super::engine::Engine;
 use super::failure::Failure;
+#[cfg(unix)]
 use super::handover::HandingOn;
 use super::leaving::LeavingLine;
 use super::limits::Limits;
@@ -25,13 +27,10 @@ use super::processes::Processes;
 use super::saving::Saves;
 use super::showing::TriedSize;
 use super::terminals::Terminals;
-use super::waiting::{Interests, Ready, Waiting};
-use crate::log::{Event, Log};
+use crate::log::Log;
 use crate::programs::Programs;
 use crate::records::Keeping;
 use crate::tabs::{ConnectionNumber, Tabs};
-
-const BYTES_OF_A_SIGNAL_READ_AT_ONCE: usize = 64;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Going {
@@ -41,8 +40,8 @@ pub enum Going {
 
 #[derive(Debug)]
 pub struct Signals {
-    pub to_end: UnixStream,
-    pub of_a_child: UnixStream,
+    pub to_end: Wakes,
+    pub of_a_child: Wakes,
 }
 
 #[derive(Debug)]
@@ -53,35 +52,36 @@ pub struct Holder<E = Terminal> {
     pub(super) spoken: Versions,
     pub(super) home: PathBuf,
     pub(super) limits: Limits,
-    pub(super) lock: File,
+    pub(super) lock: Lock,
     pub(super) door_for_viewers: Door,
+    #[cfg(unix)]
     pub(super) door_for_acts: Door,
     pub(super) waiting: Waiting,
     pub(super) signals: Signals,
-    pub(super) input_of_its_life: Option<File>,
+    pub(super) input_of_its_life: Option<StandardInput>,
     pub(super) programs: Programs,
     pub(super) rooms: Rooms,
     pub(super) processes: Processes,
     pub(super) tabs: Tabs,
     pub(super) terminals: Terminals<E>,
     pub(super) sizes_tried: BTreeMap<TerminalNumber, TriedSize>,
+    pub(super) sizes_that_stay: BTreeSet<TerminalNumber>,
+    #[cfg(unix)]
     pub(super) handing_on: HandingOn,
     pub(super) keeping: Keeping,
     pub(super) saves: Saves,
     pub(super) log: Log,
+    #[cfg(unix)]
     pub(super) awake: Awake,
     pub(super) connections: BTreeMap<ConnectionNumber, Connection>,
     pub(super) connections_made: u64,
     pub(super) moments: u64,
     pub(super) leaving: Vec<LeavingLine>,
+    #[cfg(unix)]
     pub(super) acts: Acts,
+    #[cfg(unix)]
     pub(super) channels: Channels,
     pub(super) ends_by: Option<Instant>,
-}
-
-fn drained(stream: &mut UnixStream) {
-    let mut bytes = [0; BYTES_OF_A_SIGNAL_READ_AT_ONCE];
-    while stream.read(&mut bytes).is_ok_and(|count| count > 0) {}
 }
 
 impl<E: Engine> Holder<E> {
@@ -104,7 +104,7 @@ impl<E: Engine> Holder<E> {
         }
         let a_child_changed = ready.reads(&self.signals.of_a_child);
         if a_child_changed {
-            drained(&mut self.signals.of_a_child);
+            self.signals.of_a_child.drain().unwrap_or_else(drop);
         }
         if self.hands_over() {
             self.go_on_with_the_handover(&ready);
@@ -125,18 +125,6 @@ impl<E: Engine> Holder<E> {
         })
     }
 
-    pub fn is_open_to_other_devices(&mut self, is_open: bool) {
-        self.keeps_awake(Want::ItIsOpenToOtherDevices, is_open);
-    }
-
-    pub(super) fn keeps_awake(&mut self, want: Want, holds: bool) {
-        if let Err(cause) = self.awake.is_kept(want, holds) {
-            self.log.write(Event::CaffeinateNotStarted {
-                error: (&cause).into(),
-            });
-        }
-    }
-
     fn wait(&self) -> Result<Ready, Failure> {
         self.waiting
             .until_one_is_ready(&self.interests(), self.longest_wait())
@@ -148,7 +136,7 @@ impl<E: Engine> Holder<E> {
         interests.wait_to_read(&self.signals.to_end);
         interests.wait_to_read(&self.signals.of_a_child);
         interests.wait_to_read(&self.keeping);
-        if let Some(asked) = self.processes.descriptor() {
+        if let Some(asked) = self.processes.source() {
             interests.wait_to_read(&asked);
         }
         if self.hands_over() {
@@ -175,10 +163,8 @@ impl<E: Engine> Holder<E> {
         if let Some(input) = &self.input_of_its_life {
             interests.wait_to_read(input);
         }
-        for door in [&self.door_for_viewers, &self.door_for_acts] {
-            if door.rests_until().is_none() && !self.lets_nobody_in() {
-                interests.wait_to_read(door);
-            }
+        if self.door_for_viewers.rests_until().is_none() && !self.lets_nobody_in() {
+            interests.wait_to_read(&self.door_for_viewers);
         }
         for connection in self
             .connections
@@ -187,8 +173,7 @@ impl<E: Engine> Holder<E> {
         {
             interests.wait_to_read(&connection.line);
         }
-        self.acts.gather(interests);
-        self.channels.gather(interests);
+        self.gather_the_reach(interests);
     }
 
     fn longest_wait(&self) -> Option<Duration> {
@@ -230,7 +215,7 @@ impl<E: Engine> Holder<E> {
             self.tabs.wakes_at(),
             self.keeping.wakes_at(),
             self.door_for_viewers.rests_until(),
-            self.door_for_acts.rests_until(),
+            self.wakes_for_the_door_for_apps_at(),
             self.ends_by,
         ]
         .into_iter()
@@ -243,17 +228,15 @@ impl<E: Engine> Holder<E> {
     fn hear_the_signals(&mut self, ready: &Ready) {
         let is_told_to_end = ready.reads(&self.signals.to_end) || self.its_input_ended(ready);
         if is_told_to_end {
-            drained(&mut self.signals.to_end);
+            self.signals.to_end.drain().unwrap_or_else(drop);
             self.begin_its_end();
         }
     }
 
     fn its_input_ended(&mut self, ready: &Ready) -> bool {
-        let mut bytes = [0; BYTES_OF_A_SIGNAL_READ_AT_ONCE];
         self.input_of_its_life
             .as_mut()
-            .filter(|input| ready.reads(input))
-            .is_some_and(|input| input.read(&mut bytes).is_ok_and(|count| count == 0))
+            .is_some_and(|input| ready.reads(&*input) && input.has_ended_once_it_is_ready())
     }
 
     fn time_passes_for_the_programs(&mut self) {

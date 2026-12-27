@@ -1,4 +1,5 @@
 #![cfg(test)]
+#![cfg(unix)]
 
 use std::alloc::System;
 use std::env::temp_dir;

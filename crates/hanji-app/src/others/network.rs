@@ -1,10 +1,9 @@
 use std::os::fd::{AsRawFd, OwnedFd};
 
+use hanji_system::{Awaited, Source};
 use nix::errno::Errno;
 use nix::fcntl::{FcntlArg, OFlag, fcntl};
 use nix::sys::socket::{AddressFamily, MsgFlags, SockFlag, SockType, recv, socket};
-
-use crate::pipe::waiting::Interest;
 
 const BYTES_READ_AT_ONCE: usize = 2_048;
 const PLACE_OF_THE_TYPE: usize = 3;
@@ -16,6 +15,12 @@ pub struct NetworkWatch {
     changes: OwnedFd,
 }
 
+impl Awaited for NetworkWatch {
+    fn source(&self) -> Source {
+        self.changes.source()
+    }
+}
+
 impl NetworkWatch {
     pub fn begin() -> Result<Self, Errno> {
         let changes = socket(AddressFamily::Route, SockType::Raw, SockFlag::empty(), None)?;
@@ -25,10 +30,6 @@ impl NetworkWatch {
     pub fn over(changes: OwnedFd) -> Result<Self, Errno> {
         fcntl(&changes, FcntlArg::F_SETFL(OFlag::O_NONBLOCK))?;
         Ok(Self { changes })
-    }
-
-    pub fn interest(&self) -> Result<Interest, Errno> {
-        Interest::to_read(&self.changes)
     }
 
     #[must_use]

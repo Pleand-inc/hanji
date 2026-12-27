@@ -1,3 +1,4 @@
+#[path = "plan.rs"]
 mod plan;
 
 use std::env;
@@ -7,7 +8,6 @@ use std::io::{self, ErrorKind, Write};
 use std::ops::Range;
 use std::os::fd::AsFd;
 use std::os::unix::fs::FileExt;
-use std::os::unix::net::UnixListener;
 use std::os::unix::process::CommandExt;
 use std::panic;
 use std::path::{Path, PathBuf};
@@ -27,6 +27,7 @@ use hanji_holder::serving::{
     tell_the_holder, try_the_state,
 };
 use hanji_protocol::versions::Versions;
+use hanji_system::{Caller, Listener, User};
 
 use plan::{
     A_SCREEN_GOT_NO_MEMORY, BYTES_ADDED_TO_A_LARGE_STATE, CLOCK_STANDS_STILL, FOLDER_OF_THE_TEST,
@@ -52,6 +53,7 @@ enum Failure {
     NoPlan(env::VarError),
     PlanNotRead(serde_json::Error),
     NotDone(io::Error),
+    NoDoor(hanji_system::Failure),
     NotStarted(helper::Failure),
     NotServed(serving::Failure),
     NotTold(agent_commands::Failure),
@@ -63,6 +65,7 @@ impl fmt::Display for Failure {
             Self::NoPlan(cause) => write!(formatter, "no plan: {cause}"),
             Self::PlanNotRead(cause) => write!(formatter, "the plan was not read: {cause}"),
             Self::NotDone(cause) => write!(formatter, "not done: {cause}"),
+            Self::NoDoor(cause) => write!(formatter, "no door for the devices: {cause}"),
             Self::NotStarted(cause) => write!(formatter, "not started: {cause}"),
             Self::NotServed(cause) => write!(formatter, "not served: {cause}"),
             Self::NotTold(cause) => write!(formatter, "not told: {cause}"),
@@ -112,13 +115,13 @@ fn plan() -> Result<Plan, Failure> {
     serde_json::from_str(&text).map_err(Failure::PlanNotRead)
 }
 
-fn person() -> io::Result<Person> {
+fn person() -> Result<Person, hanji_system::Failure> {
     while is_told(USER_IS_NOT_LOOKED_UP) {
         thread::sleep(PAUSE);
     }
     plan()
         .map(|plan| plan.person)
-        .map_err(|failure| io::Error::other(failure.to_string()))
+        .map_err(|failure| io::Error::other(failure.to_string()).into())
 }
 
 #[derive(Debug)]
@@ -280,17 +283,6 @@ impl Disk for DiskOfATest {
     }
 }
 
-fn door_for_devices() -> io::Result<UnixListener> {
-    let path = in_the_folder(SOCKET_FOR_DEVICES);
-    match fs::remove_file(&path) {
-        Err(cause) if cause.kind() != ErrorKind::NotFound => return Err(cause),
-        Ok(()) | Err(_) => {}
-    }
-    let door = UnixListener::bind(path)?;
-    door.set_nonblocking(true)?;
-    Ok(door)
-}
-
 fn state_at_the_standard_input() -> io::Result<File> {
     io::stdin().as_fd().try_clone_to_owned().map(File::from)
 }
@@ -340,14 +332,14 @@ fn spoken_by(plan: &Plan) -> Versions {
 fn settings_of(plan: Plan) -> Result<Settings, Failure> {
     Ok(Settings {
         spoken: spoken_by(&plan),
-        user: plan.user,
+        user: User::numbered(plan.user),
         home: plan.person.home,
         folder: plan.folder,
         log: plan.log,
         helper: env::current_exe().map_err(Failure::NotDone)?,
         environment: env::vars_os().collect(),
         caffeinate: plan.caffeinate,
-        ps: plan.ps,
+        ps: Some(plan.ps),
         limits: Limits {
             terminals: plan.terminals,
             viewers: plan.viewers,
@@ -366,10 +358,11 @@ fn serve(begun: Result<Holder<EngineOfATest>, serving::Failure>) -> Result<(), F
         Err(serving::Failure::AnotherHolderRuns) => return Ok(()),
         Err(cause) => return Err(Failure::NotServed(cause)),
     };
-    let devices = door_for_devices().map_err(Failure::NotDone)?;
+    let place = in_the_folder(SOCKET_FOR_DEVICES);
+    let devices = Listener::open(place, User::of_this_program()).map_err(Failure::NoDoor)?;
     loop {
         let going = holder.turn().map_err(Failure::NotServed)?;
-        while let Ok((channel, _)) = devices.accept() {
+        while let Caller::LetIn(channel) = devices.next_caller().map_err(Failure::NoDoor)? {
             holder.channel_opened(channel);
         }
         holder.is_open_to_other_devices(is_told(IS_OPEN_TO_OTHERS));
@@ -406,7 +399,7 @@ fn act() -> Result<(), Failure> {
     }
 }
 
-fn main() -> ExitCode {
+pub fn main() -> ExitCode {
     match act() {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {
