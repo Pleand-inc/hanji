@@ -199,7 +199,7 @@ A person looks at these at the first install of a build of this unit:
 
 The unit is built. The runs that built it ran the tests of the files that they wrote or changed, each picked out by its file, and those tests passed. The built program was run on a made-up folder with a file of lines and a look: `hanji check` printed the fault of each of five lines in the order in which they are read and ended with 1, `hanji lines` printed 76 lines and ended with 0, and `hanji draw` drew the row of the shown tab 54 points high where it is 46 without the file.
 
-Not run after the last change: the tests of the whole workspace, the lints of Rust, the Swift tests and the tests of the other packages. They wait for the one run of the checks that comes before the branch is pushed.
+Each check of the repository then ran once on the tree of this unit, which stands on the unit `a-text-from-outside-reaches-a-session`, and ended with 0 after its mends: the tests of the workspace (3,100 passed, and 936 of `hanji-holder`), the tests of the reference engine and of the five fuzz packages, the tests of `relay`, `bundle` and `web`, the 143 Swift tests, and the lints, the formats and the type checks. The lint of Rust had refused eight places, one in the code and seven in tests, and `web` did not build with lock files that held the version before; both were mended before that run.
 
 | What is not known | What shows it |
 | --- | --- |
