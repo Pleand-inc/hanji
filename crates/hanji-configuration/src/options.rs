@@ -10,7 +10,7 @@ use crate::description::FontOptions;
 use crate::numbers::length_in;
 use crate::terminal::colors::{Appearances, Colors, Rgb};
 
-const COLORS_OF_A_PALETTE: usize = 16;
+pub(super) const COLORS_OF_A_PALETTE: usize = 16;
 const ENTRIES_OF_THE_COLORS: &str = ":foreground, :background, :cursor, :selection and :palette";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -48,6 +48,18 @@ pub struct TerminalColors {
     cursor: Option<Rgb>,
     selection: Option<Rgb>,
     palette: Option<[Rgb; COLORS_OF_A_PALETTE]>,
+}
+
+impl From<Colors> for TerminalColors {
+    fn from(colors: Colors) -> Self {
+        Self {
+            foreground: Some(colors.text),
+            background: Some(colors.background),
+            cursor: Some(colors.cursor),
+            selection: Some(colors.selection),
+            palette: Some(colors.named),
+        }
+    }
 }
 
 impl TerminalColors {

@@ -70,8 +70,11 @@ pub fn nearest_however_far(word: &str, known: &[String]) -> Option<String> {
 #[must_use]
 pub fn nearest_to(word: &str, known: &[String]) -> Option<String> {
     let length = word.chars().count();
+    let is_near_in_length =
+        |name: &&String| name.chars().count().abs_diff(length) <= MOST_LETTERS_THAT_DIFFER;
     known
         .iter()
+        .filter(is_near_in_length)
         .map(|name| (letters_that_differ(word, name), name))
         .filter(|(distance, _)| *distance <= MOST_LETTERS_THAT_DIFFER && *distance < length)
         .min()

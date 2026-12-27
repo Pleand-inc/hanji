@@ -65,7 +65,11 @@ fn a_state_that_was_clicked_away_comes_back_only_when_it_begins_again() {
 fn a_configuration_that_failed_again_is_told_after_its_notice_was_clicked_away() {
     let now = Instant::now();
     let mut notices = Notices::default();
-    for state in [LastingState::ConfigurationFailed, LastingState::PartFailed] {
+    for state in [
+        LastingState::ConfigurationFailed,
+        LastingState::PartFailed,
+        LastingState::LinesLeftOut,
+    ] {
         notices.tell_that_it_failed_again(state, "first".to_owned());
         notices.click_away(now);
         assert_eq!(notices.shown(now), None);

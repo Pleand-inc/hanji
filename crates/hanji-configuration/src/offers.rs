@@ -22,7 +22,22 @@ pub fn all() -> Vec<Offer> {
 
 #[must_use]
 pub fn names_of_the_options() -> [&'static str; 14] {
-    loading::properties_of_the_options().map(|(name, _)| name)
+    properties_of_the_options().map(|(name, _)| name)
+}
+
+pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 14] {
+    loading::properties_of_the_options()
+}
+
+pub(super) fn range_taken_by((offer, parameter): (&str, &str)) -> Option<(f64, f64)> {
+    let mut offers = building::offers().into_iter();
+    let shape = offers.find(|held| held.name == offer)?.shape;
+    let mut parameters = shape.properties.into_iter().chain(shape.needed);
+    if let Takes::Number { least, most } = parameters.find(|held| held.name == parameter)?.takes {
+        Some((least, most))
+    } else {
+        None
+    }
 }
 
 struct Texts {

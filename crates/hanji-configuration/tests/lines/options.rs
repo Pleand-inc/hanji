@@ -1,0 +1,191 @@
+#![cfg(test)]
+
+use hanji_configuration::description::CursorShape;
+use hanji_configuration::options::{OptionKey, Options, ResumeCommand, StartAgents};
+use hanji_lisp::{Data, Kind};
+use hanji_protocol::tabs::Command;
+
+use crate::world::{act, acts, assert_the_fault, fault, option, options_of, texts};
+
+const MOST_ARGUMENTS: usize = 1_024;
+
+fn command(words: &[&str]) -> Command {
+    Command {
+        program: words[0].to_owned(),
+        arguments: words[1..].iter().map(|word| (*word).to_owned()).collect(),
+    }
+}
+
+fn line_with_arguments(count: usize) -> String {
+    format!("set new-tab-command run{}", " a".repeat(count))
+}
+
+#[test]
+fn each_option_takes_its_value_from_a_line() {
+    let options = options_of(
+        "set new-tab-folder ~/work\n\
+         set new-tab-command codex\n\
+         set new-tab-resume-command codex resume {session}\n\
+         set start-agents at-once\n\
+         set notifications off\n\
+         set font-families Hack Menlo\n\
+         set font-size 15\n\
+         set opacity 0.9\n\
+         set cursor-shape bar\n\
+         set cursor-blink on\n\
+         set copy-on-select off\n\
+         set option-key characters",
+    );
+
+    assert_eq!(
+        options,
+        Options {
+            new_tab_folder: Some("~/work".to_owned()),
+            new_tab_command: Some(command(&["codex"])),
+            new_tab_resume_command: Some(ResumeCommand::Is(command(&[
+                "codex",
+                "resume",
+                "{session}"
+            ]))),
+            start_agents: Some(StartAgents::AtOnce),
+            notifications: Some(false),
+            font_families: Some(vec!["Hack".to_owned(), "Menlo".to_owned()]),
+            font_size: Some(15.0),
+            opacity: Some(0.9),
+            cursor_shape: Some(CursorShape::Bar),
+            cursor_blinks: Some(true),
+            copies_on_select: Some(false),
+            option_key: Some(OptionKey::Characters),
+            ..Options::default()
+        }
+    );
+}
+
+#[test]
+fn an_option_with_two_or_three_values_takes_each() {
+    let options = options_of(
+        "set start-agents when-shown\n\
+         set notifications on\n\
+         set cursor-shape underline\n\
+         set cursor-blink off\n\
+         set copy-on-select on\n\
+         set option-key alt",
+    );
+
+    assert_eq!(
+        options,
+        Options {
+            start_agents: Some(StartAgents::WhenShown),
+            notifications: Some(true),
+            cursor_shape: Some(CursorShape::Underline),
+            cursor_blinks: Some(false),
+            copies_on_select: Some(true),
+            option_key: Some(OptionKey::Alt),
+            ..Options::default()
+        }
+    );
+    assert_eq!(
+        options_of("set cursor-shape block").cursor_shape,
+        Some(CursorShape::Block)
+    );
+}
+
+#[test]
+fn a_text_in_quotes_stands_beside_one_without() {
+    assert_eq!(
+        act("set font-families \"Hack\" Menlo"),
+        option("font-families", texts(&["Hack", "Menlo"]))
+    );
+}
+
+#[test]
+fn the_word_off_alone_takes_the_resume_command_away() {
+    assert_eq!(
+        acts("set new-tab-command codex\nset new-tab-resume-command off"),
+        [
+            option("new-tab-command", texts(&["codex"])),
+            option("new-tab-resume-command", Data::Boolean(false)),
+        ]
+    );
+    assert_eq!(
+        act("set new-tab-resume-command off now"),
+        option("new-tab-resume-command", texts(&["off", "now"]))
+    );
+}
+
+#[test]
+fn a_value_that_the_option_does_not_take_is_told_with_what_it_takes() {
+    for (name, value, taken) in [
+        (
+            "new-tab-folder",
+            "work",
+            "an absolute path, or one that starts with `~/`",
+        ),
+        ("start-agents", "now", "`when-shown` or `at-once`"),
+        ("notifications", "yes", "`on` or `off`"),
+        ("font-size", "5", "a number from 6 to 72"),
+        ("font-size", "73", "a number from 6 to 72"),
+        ("font-size", "large", "a number from 6 to 72"),
+        ("opacity", "0.1", "a number from 0.2 to 1"),
+        ("opacity", "1.1", "a number from 0.2 to 1"),
+        ("cursor-shape", "box", "`block`, `bar` or `underline`"),
+        ("cursor-blink", "1", "`on` or `off`"),
+        ("option-key", "meta", "`alt` or `characters`"),
+    ] {
+        let line = format!("set {name} {value}");
+        assert_the_fault(&line, Kind::Value, value);
+        assert_eq!(fault(&line).failure.expected, taken, "{line}");
+    }
+}
+
+#[test]
+fn a_number_is_digits_with_one_point_among_them_and_one_minus_before_them() {
+    for word in [
+        "1e1", ".5", "15.", "1.5.2", "+15", "--15", "15pt", "1,5", "-", ".", "１５",
+    ] {
+        assert_the_fault(&format!("set font-size {word}"), Kind::Value, word);
+    }
+    assert_eq!(options_of("set font-size 15.5").font_size, Some(15.5));
+}
+
+#[test]
+fn the_ends_of_the_ranges_are_taken() {
+    assert_eq!(options_of("set font-size 6").font_size, Some(6.0));
+    assert_eq!(options_of("set font-size 72").font_size, Some(72.0));
+    assert_eq!(options_of("set opacity 0.2").opacity, Some(0.2));
+    assert_eq!(options_of("set opacity 1").opacity, Some(1.0));
+}
+
+#[test]
+fn a_command_takes_1024_arguments_and_no_more() {
+    let longest = options_of(&line_with_arguments(MOST_ARGUMENTS));
+    let arguments = longest.new_tab_command.unwrap().arguments;
+    assert_eq!(arguments.len(), MOST_ARGUMENTS);
+
+    let line = format!("{}b", line_with_arguments(MOST_ARGUMENTS + 1));
+    assert_the_fault(&line, Kind::Value, "ab");
+    let failure = fault(&line).failure;
+    assert!(failure.expected.contains("1,024"), "{failure}");
+}
+
+#[test]
+fn another_count_of_values_is_a_fault() {
+    for (line, at) in [
+        ("set font-size", "font-size"),
+        ("set font-size 15 16", "16"),
+        ("set new-tab-command", "new-tab-command"),
+        ("set new-tab-resume-command", "new-tab-resume-command"),
+        ("set font-families", "font-families"),
+        ("set notifications on off", "off"),
+        ("set new-tab-folder ~/a ~/b", "~/b"),
+    ] {
+        assert_the_fault(line, Kind::Arguments, at);
+    }
+}
+
+#[test]
+fn no_line_names_a_table_of_the_colours_of_the_terminals() {
+    for name in ["light-colors", "dark-colors"] {
+        assert_the_fault(&format!("set {name} #ffffff"), Kind::UnknownName, name);
+    }
+}

@@ -28,6 +28,7 @@ mod large_copies;
 mod layout;
 mod letters_of_a_composition;
 mod lines_beyond_the_kept_rows;
+mod lines_of_the_user;
 mod links;
 mod lists;
 mod macos_of_a_test;

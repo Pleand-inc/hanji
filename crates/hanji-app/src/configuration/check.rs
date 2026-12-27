@@ -6,9 +6,13 @@ use hanji_configuration::drawing::{Beside, Fault};
 use hanji_configuration::drawn_example::APPEARANCES;
 use hanji_configuration::examples::Example;
 use hanji_configuration::layers::Layers;
-use hanji_configuration::loaded::{fault_with_its_line, layers_of};
+use hanji_configuration::lines::files::FilesOfLines;
+use hanji_configuration::lines::left_out::{LeftOut, MOST_LISTED, told_of_those_not_listed};
+use hanji_configuration::loaded::{
+    fault_with_its_line, layers_of, left_out_without_the_scheme_files,
+};
 use hanji_configuration::loading::Said;
-use hanji_configuration::names::PartName;
+use hanji_configuration::names::{LayerName, PartName};
 use hanji_configuration::output::{IT_DID_NOT_WORK, Output, PrintedFailure, VERSION_OF_THE_JSON};
 use hanji_configuration::search::{AwkwardSearch, awkward_searches_for_a_word};
 use hanji_configuration::settings::{AwkwardSettings, OptionsAreSet, Settings, awkward_settings};
@@ -26,6 +30,7 @@ const USAGE: &str = "hanji check [--json] [folder]";
 struct Checked {
     files: Vec<(String, Vec<u8>)>,
     found: Vec<Fault>,
+    left_out: Vec<Fault>,
     said: Vec<Said>,
 }
 
@@ -37,15 +42,28 @@ struct Printed {
     errors: Vec<PrintedFailure>,
 }
 
+fn faults_of(left_out: impl IntoIterator<Item = LeftOut>) -> Vec<Fault> {
+    let failures = left_out.into_iter().map(|left_out| left_out.failure);
+    failures
+        .map(|failure| Fault {
+            layer: LayerName::User,
+            failure,
+        })
+        .collect()
+}
+
 impl Checked {
+    fn works(&self) -> bool {
+        self.found.is_empty() && self.left_out.is_empty()
+    }
+
     fn printed(&self) -> Printed {
+        let errors = self.found.iter().chain(&self.left_out);
         Printed {
             version: VERSION_OF_THE_JSON,
-            works: self.found.is_empty(),
+            works: self.works(),
             files: self.files.iter().map(|(name, _)| name.clone()).collect(),
-            errors: self
-                .found
-                .iter()
+            errors: errors
                 .map(|found| PrintedFailure::from(&found.failure))
                 .collect(),
         }
@@ -56,17 +74,21 @@ impl Checked {
         for Said { text, place } in &self.said {
             output.complain(&format!("{place}: {text}"));
         }
-        if !self.found.is_empty() {
+        if !self.works() {
             output.status = IT_DID_NOT_WORK;
         }
         if is_as_json {
             output.print_as_json(&self.printed());
             return output;
         }
-        for fault in &self.found {
+        let listed = self.left_out.iter().take(MOST_LISTED);
+        for fault in self.found.iter().chain(listed) {
             output.print(&fault_with_its_line(fault, (&self.files, shipped)));
         }
-        if self.found.is_empty() {
+        if let Some(others) = told_of_those_not_listed(self.left_out.len()) {
+            output.print(&others);
+        }
+        if self.works() {
             for (name, _) in &self.files {
                 output.print(name);
             }
@@ -96,6 +118,24 @@ impl Checked {
                 Some(with_the_ending(*built.err()?, &place))
             });
             self.found.extend(first);
+        }
+    }
+
+    fn note_what_did_not_load(
+        &mut self,
+        found: Vec<Fault>,
+        (lines, known): (&FilesOfLines, (&Language, &Shipped)),
+    ) {
+        self.found = found;
+        match left_out_without_the_scheme_files(lines, known) {
+            Ok(left_out) => self.left_out = faults_of(left_out),
+            Err(of_the_default) => {
+                for fault in of_the_default {
+                    if !self.found.contains(&fault) {
+                        self.found.push(fault);
+                    }
+                }
+            }
         }
     }
 }
@@ -178,12 +218,14 @@ fn checked(folder: &Folder, known: (&Language, &Shipped)) -> Option<Checked> {
         files: read.held.clone(),
         ..Checked::default()
     };
+    let lines = read.lines.clone();
     match layers_of(Some(read), known, &mut checked.said) {
         Ok(mut layers) => {
+            checked.left_out = faults_of(layers.lines.left_out().cloned());
             checked.build_the_parts(&mut layers);
             checked.build_the_examples(&mut layers);
         }
-        Err(found) => checked.found = found,
+        Err(found) => checked.note_what_did_not_load(found, (&lines, known)),
     }
     Some(checked)
 }

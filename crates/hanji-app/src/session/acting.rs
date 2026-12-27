@@ -24,6 +24,7 @@ fn state_of(notice: LastingNotice) -> LastingState {
     match notice {
         LastingNotice::ConfigurationFailed => LastingState::ConfigurationFailed,
         LastingNotice::PartFailed => LastingState::PartFailed,
+        LastingNotice::LinesLeftOut => LastingState::LinesLeftOut,
     }
 }
 

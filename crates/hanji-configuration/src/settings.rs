@@ -75,15 +75,21 @@ impl Layers {
     #[must_use]
     pub fn file_of_the_person_that_sets(&self, option: &str) -> Option<String> {
         let user = self.user.as_ref()?;
-        let set_at = user.definitions.place_of_the_option(option)?;
+        let Some(set_at) = user.definitions.place_of_the_option(option) else {
+            return self.file_of_the_line_that_sets(option);
+        };
         let file = user.configuration.place_of(set_at).file;
         Some(file).filter(|file| file != FILE_OF_THE_SETTINGS)
     }
 }
 
-fn written(color: Rgb) -> Data {
+pub(super) fn text_of_a_color(color: Rgb) -> String {
     let Rgb { red, green, blue } = color;
-    Data::Text(format!("#{red:02x}{green:02x}{blue:02x}"))
+    format!("#{red:02x}{green:02x}{blue:02x}")
+}
+
+fn written(color: Rgb) -> Data {
+    Data::Text(text_of_a_color(color))
 }
 
 fn table_of_the_colors(colors: &Colors) -> Data {
@@ -99,7 +105,7 @@ fn table_of_the_colors(colors: &Colors) -> Data {
     ])
 }
 
-fn value_of(name: &str, options: &Options) -> Data {
+pub(super) fn value_of(name: &str, options: &Options) -> Data {
     let is_on = |option: Option<bool>| Data::Boolean(option == Some(true));
     let command = |Command { program, arguments }: Command| {
         let words: Vec<String> = [program].into_iter().chain(arguments).collect();

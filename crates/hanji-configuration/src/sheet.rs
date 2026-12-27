@@ -12,7 +12,7 @@ use crate::tree::{Align, Length, Node, NodeKind, PlaceName, Style, TextOfANode, 
 
 const MOST_NODES: usize = 10_000;
 const DEEPEST_TREE: usize = 64;
-const MOST_POINTS_OF_A_NODE: f32 = 10_000.0;
+pub(super) const MOST_POINTS_OF_A_NODE: f32 = 10_000.0;
 const POINTS_OF_A_TEXT_WITHOUT_A_SIZE: f32 = 13.0;
 const A_LENGTH: &str = "points from 0 to 10,000, or `(percent n)` with `n` from 0 to 100";
 const AN_ORDER: &str =

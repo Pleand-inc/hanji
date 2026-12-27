@@ -12,6 +12,35 @@ pnpm run specs:check
 pnpm run comments:check
 ```
 
+## Shaping hanji with lines
+
+`~/.config/hanji/hanjirc` holds one thing a line. A saved file is in force within 2 seconds.
+
+```
+# my terminal
+set font-size 15
+set font-families Hack "Apple SD Gothic Neo"
+set color-background-shown #d2e3ff #24344f
+set size-row 54
+set terminal-background #fffdf7 #1f1c17
+bind cmd+k new-tab
+unbind cmd+o
+look paper
+```
+
+`set` gives a value to an option, to a colour or a size of the window, or to a colour of the terminals. Of two colours the first is for the light appearance and the second for the dark one. `look paper` reads `~/.config/hanji/looks/paper`, a file of `set` lines for colours and sizes that a person can pass on to another.
+
+Two commands help to write a line. `hanji` stands in them for the program `Contents/MacOS/hanji-app` inside `Hanji.app`:
+
+| Command | What it does |
+| --- | --- |
+| `hanji lines` | Prints each thing that a line may set, as a line with the value of the default configuration |
+| `hanji check` | Prints the place and the reason of each line that would be left out, up to 100 of them, and ends with 1 when there is one |
+
+Take from the output of `hanji lines` the lines that you change, and not the whole of it: a line that is saved keeps its value when a later version of hanji ships another.
+
+A line that cannot be applied is left out and told in the window, and the other lines are applied. A thing is set once: a line that sets what a Scheme file sets is left out too. Functions, parts of the window and commands are written in Scheme, in `~/.config/hanji/init.scm`.
+
 ## The drawings outside the app
 
 `hanji draw` writes an example of the window as a document. This command writes a module for WebAssembly into `web/out`, with its JavaScript and its types, that draws the same documents in Node and in a browser.

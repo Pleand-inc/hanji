@@ -12,6 +12,7 @@ use crate::definitions::Order;
 use crate::drawing::{Beside, Broken, Drawing, Fault};
 use crate::keys::Combination;
 use crate::layers::Layers;
+use crate::lines::left_out::{MOST_LISTED, told_of_those_not_listed};
 use crate::loading::{ReadFiles, Said};
 use crate::names::LayerName;
 use crate::pipe::told::Key;
@@ -83,6 +84,19 @@ pub struct Runtime {
     are_the_parts_out_of_date: bool,
     turns: Turns,
     is_inside_an_evaluation: bool,
+}
+
+fn sentence_on_what_is_in_force(origin: Origin, files: &[(String, Vec<u8>)]) -> String {
+    let configuration = match origin {
+        Origin::User => "the configuration of the user",
+        Origin::Copy => "the copy of the last configuration that worked",
+        Origin::Default => return "the default configuration is in force".to_owned(),
+    };
+    let files: Vec<&str> = files.iter().map(|(name, _)| name.as_str()).collect();
+    format!(
+        "{configuration} is in force, read from {}",
+        files.join(", ")
+    )
 }
 
 impl Runtime {
@@ -485,6 +499,24 @@ impl Runtime {
         self.tell(Notice::Lasts(LastingNotice::ConfigurationFailed, text));
     }
 
+    fn tell_of_the_lines_left_out(&mut self) {
+        let lines = &self.layers.lines;
+        let count = lines.left_out().count();
+        let Some(first) = lines.left_out().next() else {
+            return;
+        };
+        let text = sentences::of_the_lines_left_out(count, first);
+        let listed = lines.left_out().take(MOST_LISTED);
+        let listed: Vec<String> = listed
+            .map(|left_out| left_out.failure.to_string())
+            .chain(told_of_those_not_listed(count))
+            .collect();
+        self.tell(Notice::Lasts(LastingNotice::LinesLeftOut, text));
+        for line in listed {
+            self.log(line);
+        }
+    }
+
     fn come_into_force(&mut self, settled: Settled) {
         let Settled {
             origin,
@@ -504,7 +536,9 @@ impl Runtime {
         self.drawing = None;
         self.tell(Notice::Ended(LastingNotice::ConfigurationFailed));
         self.tell(Notice::Ended(LastingNotice::PartFailed));
-        self.log(self.sentence_on_what_is_in_force(origin));
+        self.tell(Notice::Ended(LastingNotice::LinesLeftOut));
+        self.log(sentence_on_what_is_in_force(origin, &held));
+        self.tell_of_the_lines_left_out();
         if let Some(failure) = self.failure_at_the_start.take() {
             let failed = match origin {
                 Origin::User | Origin::Copy => Failed::AtTheStartWithTheCopy,
@@ -522,18 +556,6 @@ impl Runtime {
             self.saved.a_size = false;
             self.effects.push(Effect::Do(Act::GoBackToTheDescribedSize));
         }
-    }
-
-    fn sentence_on_what_is_in_force(&self, origin: Origin) -> String {
-        let configuration = match origin {
-            Origin::User => "the configuration of the user",
-            Origin::Copy => "the copy of the last configuration that worked",
-            Origin::Default => return "the default configuration is in force".to_owned(),
-        };
-        let user = self.layers.user.as_ref();
-        let files = user.map(|layer| layer.configuration.files().join(", "));
-        let files = files.unwrap_or_default();
-        format!("{configuration} is in force, read from {files}")
     }
 
     fn running_or_next(&mut self) -> Option<Running> {

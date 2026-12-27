@@ -13,6 +13,7 @@ pub enum LastingState {
     PointerOnALink,
     ConfigurationFailed,
     PartFailed,
+    LinesLeftOut,
     AnotherComputerCut,
     DeviceAttached,
     RemovalNotAtTheRelay,

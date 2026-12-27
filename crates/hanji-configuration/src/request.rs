@@ -135,6 +135,7 @@ pub enum Act {
 pub enum LastingNotice {
     ConfigurationFailed,
     PartFailed,
+    LinesLeftOut,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]

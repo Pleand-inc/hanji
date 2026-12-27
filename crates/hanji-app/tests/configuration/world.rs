@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use std::borrow::Borrow;
 use std::collections::VecDeque;
 use std::env;
 use std::fs;
@@ -12,6 +13,7 @@ use hanji_configuration::clicks::Clicks;
 use hanji_configuration::definitions::Order;
 use hanji_configuration::keys::{Combination, HeldKey, PressedKey};
 use hanji_configuration::layout::{Layout, LinesOfOnePoint, NodePlace, Plan, Scrolls};
+use hanji_configuration::lines::left_out::LeftOut;
 use hanji_configuration::loading::ReadFiles;
 use hanji_configuration::names::PartName;
 use hanji_configuration::offers;
@@ -27,7 +29,7 @@ use hanji_configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
 use hanji_configuration::tree::{Node, NodeKind, Tree};
 use hanji_configuration::values::Values;
 use hanji_configuration::view::{Condition, Connection, View, ViewedTab};
-use hanji_lisp::{Content, Data, Failure, Group, Language};
+use hanji_lisp::{Content, Data, Failure, Group, Kind, Language};
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Tab;
@@ -109,6 +111,23 @@ pub fn read_of_the_user(files: &[(&str, &str)]) -> Option<ReadFiles> {
             })
         },
     )
+}
+
+pub fn places_and_kinds(
+    left_out: impl IntoIterator<Item = impl Borrow<LeftOut>>,
+) -> Vec<(String, Kind)> {
+    let place_and_kind = |left_out: &LeftOut| {
+        let failure = &left_out.failure;
+        (failure.place.to_string(), failure.kind)
+    };
+    left_out
+        .into_iter()
+        .map(|left_out| place_and_kind(left_out.borrow()))
+        .collect()
+}
+
+pub fn at(place: &str, kind: Kind) -> (String, Kind) {
+    (place.to_owned(), kind)
 }
 
 pub fn tab(number: u64, name: &str) -> ViewedTab {
@@ -308,8 +327,24 @@ pub struct World {
 
 impl World {
     pub fn started((default, view): (&str, View), start: Start) -> Self {
+        Self::shipping((shipped_with(default), view), start)
+    }
+
+    pub fn of_hanji(files: &[(&str, &str)]) -> Self {
+        Self::of_hanji_seeing(files, three_tabs())
+    }
+
+    pub fn of_hanji_seeing(files: &[(&str, &str)], view: View) -> Self {
+        let start = Start::With {
+            user: read_of_the_user(files),
+            copy: None,
+        };
+        Self::shipping((Shipped::with_the_default(claude()), view), start)
+    }
+
+    fn shipping((shipped, view): (Shipped, View), start: Start) -> Self {
         let mut world = Self {
-            runtime: Runtime::of((language(), shipped_with(default)), view, start),
+            runtime: Runtime::of((language(), shipped), view, start),
             now: Instant::now(),
             effects: Vec::new(),
             answers: VecDeque::new(),
@@ -343,6 +378,10 @@ impl World {
         let mut world = Self::with_the_command(body);
         world.run("go");
         world
+    }
+
+    pub fn left_out(&self) -> Vec<(String, Kind)> {
+        places_and_kinds(self.runtime.layers().lines.left_out())
     }
 
     pub fn settle(&mut self) {

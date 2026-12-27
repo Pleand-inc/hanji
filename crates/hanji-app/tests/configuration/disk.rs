@@ -8,7 +8,9 @@ use std::time::{Duration, Instant};
 use hanji_app::configuration::on_disk::ConfigurationOnDisk;
 use hanji_configuration::quiet::Quiet;
 use hanji_configuration::request::{Effect, Notice, Origin};
+use hanji_configuration::shipped::Shipped;
 
+use crate::drawing::shipped_by_hanji;
 use crate::world::{DEFAULT, Home, key, shipped_with, three_tabs};
 
 const LONGEST_WAIT: Duration = Duration::from_secs(5);
@@ -25,8 +27,16 @@ impl App {
     }
 
     pub fn started_with(home: &Home, (default, uses_it): (&str, bool)) -> Self {
+        Self::shipping(shipped_with(default), (home, uses_it))
+    }
+
+    pub fn of_hanji(home: &Home) -> Self {
+        Self::shipping(shipped_by_hanji(), (home, false))
+    }
+
+    fn shipping(shipped: Shipped, (home, uses_it): (&Home, bool)) -> Self {
         let on_disk = ConfigurationOnDisk::start(
-            (shipped_with(default), three_tabs()),
+            (shipped, three_tabs()),
             (&home.path, uses_it),
             Instant::now(),
         )
@@ -63,7 +73,7 @@ impl App {
         }
     }
 
-    fn origins(&self) -> Vec<Origin> {
+    pub fn origins(&self) -> Vec<Origin> {
         let effects = self.effects.iter();
         effects
             .filter_map(|effect| {

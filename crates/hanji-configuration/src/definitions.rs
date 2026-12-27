@@ -59,7 +59,7 @@ pub struct Definitions {
     options_at: Vec<(String, Span)>,
 }
 
-fn duplicate(what: &str, [first, second]: [Place; 2]) -> Complaint {
+pub(super) fn duplicate(what: &str, [first, second]: [Place; 2]) -> Complaint {
     Complaint::new(
         Kind::Duplicate,
         format!("{what} is set twice, at {first} and at {second}"),

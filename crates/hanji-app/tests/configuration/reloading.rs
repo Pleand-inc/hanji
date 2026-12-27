@@ -67,7 +67,7 @@ fn a_corrected_file_comes_into_force_and_ends_the_notice() {
             .iter()
             .all(|notice| matches!(notice, Notice::Ended(_)))
     );
-    assert_eq!(world.told().len(), 2);
+    assert_eq!(world.told().len(), 3);
 }
 
 #[test]
