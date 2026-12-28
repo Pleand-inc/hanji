@@ -1,6 +1,10 @@
 #![cfg(test)]
 
 const WORKFLOW: &str = include_str!("../../../.github/workflows/windows.yml");
+const IMPORT: &str =
+    include_str!("../../hanji-holder/tests/on_windows/import-the-distributions.ts");
+const TESTS_IN_A_DISTRIBUTION: &str =
+    include_str!("../../hanji-holder/tests/on_windows/in_a_distribution.rs");
 const FIRST_STEP_OF_A_PUSH: &str = "Build the programs to download";
 const CONDITION_OF_A_PUSH: &str = "        if: ${{ github.event_name == 'push' }}\n";
 const START_OF_A_STEP: &str = "\n      - ";
@@ -39,6 +43,52 @@ fn a_pull_request_and_a_push_to_develop_that_change_a_program_or_the_configurati
   pull_request:
     paths: *paths
 "
+    );
+}
+
+fn place_of(name: &str) -> usize {
+    let steps = steps();
+    steps.iter().position(|step| name_of(step) == name).unwrap()
+}
+
+#[test]
+fn the_distributions_are_imported_after_each_test_that_needs_none_and_by_the_hash_of_their_file() {
+    let import = place_of("Import two distributions of WSL");
+    let steps = steps();
+    let (before, from_the_import) = steps.split_at(import);
+    assert!(from_the_import[0].ends_with(
+        "        run: node crates/hanji-holder/tests/on_windows/import-the-distributions.ts"
+    ));
+    assert!(!before.concat().contains("in_a_distribution"));
+    let of_each_run = from_the_import
+        .iter()
+        .filter(|step| !step.contains(CONDITION_OF_A_PUSH));
+    for step in of_each_run {
+        assert!(!step.contains("cargo test") || step.contains("in_a_distribution"));
+    }
+    assert!(IMPORT.contains("refuseAnotherFile(fetched);\n  const file"));
+    assert!(IMPORT.contains("\"--version\", \"1\""));
+    assert!(IMPORT.contains("wsl([\"--set-default\", DEFAULT]);"));
+}
+
+#[test]
+fn the_tests_of_a_program_in_a_distribution_are_those_of_the_holder_and_run_after_the_import() {
+    let steps = steps();
+    let tests = &steps[place_of("Test a program that runs in a distribution")];
+    assert!(place_of("Import two distributions of WSL") < place_of(name_of(tests)));
+    assert!(
+        tests.contains(
+            "        if: ${{ !cancelled() && steps.distributions.outcome == 'success' }}\n"
+        )
+    );
+    assert!(tests.ends_with(
+        "        run: >-
+          cargo test --locked -p hanji-holder --test on_windows
+          -- --ignored --test-threads=1 in_a_distribution"
+    ));
+    assert!(
+        TESTS_IN_A_DISTRIBUTION
+            .contains("fn a_program_inside_has_the_variables_that_hanji_gives()")
     );
 }
 

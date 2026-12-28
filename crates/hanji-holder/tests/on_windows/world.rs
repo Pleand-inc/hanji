@@ -29,6 +29,7 @@ pub struct World {
     pub folder: PathBuf,
     names_its_folder: bool,
     environment: Vec<(OsString, OsString)>,
+    lacking: Vec<OsString>,
 }
 
 pub fn wait_until(what: &str, longest: Duration, is_so: impl Fn() -> bool) {
@@ -84,6 +85,7 @@ impl World {
             room,
             names_its_folder: true,
             environment: Vec::new(),
+            lacking: Vec::new(),
         }
     }
 
@@ -110,6 +112,19 @@ impl World {
         self.environment.push((variable.into(), value.into()));
     }
 
+    pub fn lacks(&mut self, variable: &str) {
+        self.lacking.push(variable.into());
+    }
+
+    pub fn whose_path_is_one_folder(name: &str, put_into: impl FnOnce(&Path)) -> Self {
+        let mut world = Self::planned(name);
+        let folder = world.room.at("the-path");
+        fs::create_dir(&folder).unwrap();
+        put_into(&folder);
+        world.has("PATH", folder);
+        world
+    }
+
     pub fn with_a_folder_of_its_path(name: &str, put_into: impl FnOnce(&Path)) -> Self {
         let mut world = Self::planned(name);
         let folder = world.room.at("in-the-path");
@@ -128,7 +143,11 @@ impl World {
         } else {
             &[]
         };
-        let process = holder_with(words)
+        let mut holder = holder_with(words);
+        for variable in &self.lacking {
+            holder.env_remove(variable);
+        }
+        let process = holder
             .envs(self.environment.clone())
             .stdin(Stdio::piped())
             .stdout(Stdio::null())

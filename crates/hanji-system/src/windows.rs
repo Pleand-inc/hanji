@@ -1,6 +1,7 @@
 mod apart;
 mod clock;
 mod command;
+mod distribution;
 mod endpoint;
 mod ends;
 pub mod files;

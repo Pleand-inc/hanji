@@ -137,6 +137,17 @@ jobs:
           name: window
           path: ${{ runner.temp }}\window.png
           if-no-files-found: error
+      - id: distributions
+        name: Import two distributions of WSL
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 10
+        run: node crates/hanji-holder/tests/on_windows/import-the-distributions.ts
+      - name: Test a program that runs in a distribution
+        if: ${{ !cancelled() && steps.distributions.outcome == 'success' }}
+        timeout-minutes: 15
+        run: >-
+          cargo test --locked -p hanji-holder --test on_windows
+          -- --ignored --test-threads=1 in_a_distribution
       - name: Build the programs to download
         if: ${{ github.event_name == 'push' }}
         env:

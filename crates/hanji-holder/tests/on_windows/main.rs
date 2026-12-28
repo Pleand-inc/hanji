@@ -5,6 +5,8 @@ mod asking;
 mod commands;
 mod console;
 mod ends;
+mod in_a_distribution;
+mod names_for_wsl;
 mod one_holder;
 mod pipe;
 mod places;
