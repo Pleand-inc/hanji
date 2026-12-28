@@ -6,10 +6,22 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
 use hanji_system::time_with_the_sleep;
+use nix::time::ClockId;
 
 const SECONDS: &str = "HANJI_SECONDS_OF_THE_TRIAL";
 const BETWEEN_TWO_LOOKS: Duration = Duration::from_millis(100);
 const WORTH_A_LINE: Duration = Duration::from_millis(1);
+
+#[cfg(target_vendor = "apple")]
+const CLOCK_OF_AN_INSTANT: ClockId = ClockId::from_raw(nix::libc::CLOCK_UPTIME_RAW);
+#[cfg(not(target_vendor = "apple"))]
+const CLOCK_OF_AN_INSTANT: ClockId = ClockId::CLOCK_MONOTONIC;
+
+fn time_of_an_instant() -> Duration {
+    CLOCK_OF_AN_INSTANT
+        .now()
+        .map_or(Duration::ZERO, Duration::from)
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 struct Apart {
@@ -35,12 +47,14 @@ impl Apart {
 struct Look {
     of_the_wall: Apart,
     with_the_sleep: Apart,
+    read_as_a_number: Apart,
 }
 
 struct Start {
     awake: Instant,
     of_the_wall: SystemTime,
     with_the_sleep: Duration,
+    read_as_a_number: Duration,
 }
 
 impl Start {
@@ -49,6 +63,7 @@ impl Start {
             awake: Instant::now(),
             of_the_wall: SystemTime::now(),
             with_the_sleep: time_with_the_sleep(),
+            read_as_a_number: time_of_an_instant(),
         }
     }
 
@@ -56,9 +71,11 @@ impl Start {
         let awake = self.awake.elapsed();
         let of_the_wall = self.of_the_wall.elapsed().unwrap_or_default();
         let with_the_sleep = time_with_the_sleep().saturating_sub(self.with_the_sleep);
+        let read_as_a_number = time_of_an_instant().saturating_sub(self.read_as_a_number);
         let look = Look {
             of_the_wall: Apart::of(of_the_wall, awake),
             with_the_sleep: Apart::of(with_the_sleep, awake),
+            read_as_a_number: Apart::of(read_as_a_number, awake),
         };
         (awake, look)
     }
