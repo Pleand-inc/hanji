@@ -11,7 +11,7 @@ use winsafe::{HKEY, HWND, RegistryValue, co};
 
 use super::message_of_a_made_button::send_the_message_of_a_made_button_to;
 use super::orders::send;
-use super::stage::Stage;
+use super::stage::{Stage, wait_until};
 use super::windows_of_a_process::visible_windows_of;
 
 fn opened(name: &str) -> Stage {
@@ -69,6 +69,22 @@ fn runs_with_a_notification_of_hanji() -> Vec<String> {
         .collect()
 }
 
+fn windows_comes_to_hold_a_notification_of(run: &str) -> bool {
+    wait_until(|| {
+        runs_with_a_notification_of_hanji()
+            .iter()
+            .any(|held| held == run)
+    })
+}
+
+fn windows_comes_to_hold_no_notification_of(run: &str) -> bool {
+    wait_until(|| {
+        runs_with_a_notification_of_hanji()
+            .iter()
+            .all(|held| held != run)
+    })
+}
+
 #[test]
 fn the_window_program_tells_what_is_allowed_and_has_written_the_name_of_hanji() {
     let stage = opened("allowed");
@@ -111,9 +127,10 @@ fn the_notification_of_a_run_is_gone_after_the_order_to_end() {
             is_done: true
         }
     );
+    assert!(windows_comes_to_hold_a_notification_of(&run));
     send(&stage, &Order::End);
     assert!(stage.hanji.wait().unwrap().success());
-    assert!(!runs_with_a_notification_of_hanji().contains(&run));
+    assert!(windows_comes_to_hold_no_notification_of(&run));
 }
 
 #[test]
@@ -122,12 +139,13 @@ fn a_window_program_that_starts_takes_away_what_a_killed_one_left() {
     let run = killed.hanji.id().to_string();
     give_a_notification(&killed);
     assert!(answer_for_the_notification(&killed).is_done);
+    assert!(windows_comes_to_hold_a_notification_of(&run));
     killed.hanji.kill().unwrap();
     killed.hanji.wait().unwrap();
     let after = opened("after-the-killed");
     send(&after, &Order::AskWhatMacosAllows);
     allowed_as_told(&after, 1);
-    assert!(!runs_with_a_notification_of_hanji().contains(&run));
+    assert!(windows_comes_to_hold_no_notification_of(&run));
 }
 
 #[test]

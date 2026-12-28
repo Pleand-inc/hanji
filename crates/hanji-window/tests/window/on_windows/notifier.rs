@@ -2,7 +2,8 @@
 
 use std::process;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::time::Duration;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use hanji_configuration::pipe::frame::Incoming;
 use hanji_configuration::pipe::order::Notification;
@@ -17,6 +18,7 @@ use windows::core::HSTRING;
 use winsafe::{HKEY, RegistryValue, co};
 
 const LONGEST_WAIT: Duration = Duration::from_secs(30);
+const PAUSE_BETWEEN_TWO_LOOKS: Duration = Duration::from_millis(100);
 const SETTINGS_OF_WINDOWS: &str =
     "Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings";
 
@@ -27,7 +29,7 @@ struct Trial {
     told: Receiver<Vec<u8>>,
 }
 
-#[derive(PartialEq, Eq, PartialOrd, Ord, Debug)]
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
 struct Held {
     number: String,
     run: String,
@@ -93,6 +95,17 @@ fn held_under(identity: &str) -> Vec<Held> {
     held
 }
 
+fn held_at_last(identity: &str, is_so: impl Fn(&[Held]) -> bool) -> Vec<Held> {
+    let begun = Instant::now();
+    loop {
+        let held = held_under(identity);
+        if is_so(&held) || begun.elapsed() > LONGEST_WAIT {
+            return held;
+        }
+        thread::sleep(PAUSE_BETWEEN_TWO_LOOKS);
+    }
+}
+
 fn notification(number: u32, [title, subtitle, text]: [&str; 3]) -> Notification {
     Notification {
         number,
@@ -141,9 +154,13 @@ impl Trial {
         }
     }
 
-    fn numbers(&self) -> Vec<String> {
-        let held = held_under(&self.identity);
-        held.into_iter().map(|held| held.number).collect()
+    fn numbers_at_last(&self, awaited: &[&str]) -> Vec<String> {
+        let numbers_of = |held: &[Held]| -> Vec<String> {
+            held.iter().map(|held| held.number.clone()).collect()
+        };
+        numbers_of(&held_at_last(&self.identity, |held| {
+            numbers_of(held) == awaited
+        }))
     }
 }
 
@@ -186,7 +203,10 @@ fn windows_holds_a_notification_with_its_lines_and_without_a_sound_and_the_app_i
         lines: ["결제", "payment", "허락 필요"].map(str::to_owned).to_vec(),
         is_silent: true,
     };
-    assert_eq!(held_under(&trial.identity), [held]);
+    assert_eq!(
+        held_at_last(&trial.identity, |all| all == [held.clone()]),
+        [held]
+    );
 }
 
 #[test]
@@ -194,7 +214,7 @@ fn windows_reads_the_lines_that_hold_markup_as_they_were_ordered() {
     let trial = trial("markup");
     trial.give(3, ["a <b>", "c & d", "\"e\" 'f'"]);
     trial.give(4, ["결제", "", "완료"]);
-    let lines: Vec<Vec<String>> = held_under(&trial.identity)
+    let lines: Vec<Vec<String>> = held_at_last(&trial.identity, |held| held.len() == 2)
         .into_iter()
         .map(|held| held.lines)
         .collect();
@@ -209,7 +229,10 @@ fn a_notification_with_a_number_that_windows_holds_takes_its_place() {
     let trial = trial("same-number");
     trial.give(3, ["결제", "", "완료"]);
     trial.give(3, ["결제", "", "오류"]);
-    let held = held_under(&trial.identity);
+    let held = held_at_last(
+        &trial.identity,
+        |held| matches!(held, [only] if only.lines == ["결제", "오류"]),
+    );
     let [only] = held.as_slice() else {
         panic!("Windows holds {held:?}");
     };
@@ -221,11 +244,11 @@ fn one_notification_is_taken_away_by_its_number_and_the_others_stay() {
     let trial = trial("two-numbers");
     trial.give(3, ["결제", "", "완료"]);
     trial.give(4, ["배포", "", "완료"]);
-    assert_eq!(trial.numbers(), ["3", "4"]);
+    assert_eq!(trial.numbers_at_last(&["3", "4"]), ["3", "4"]);
     trial.take_away(3);
-    assert_eq!(trial.numbers(), ["4"]);
+    assert_eq!(trial.numbers_at_last(&["4"]), ["4"]);
     trial.take_away(9);
-    assert_eq!(trial.numbers(), ["4"]);
+    assert_eq!(trial.numbers_at_last(&["4"]), ["4"]);
 }
 
 #[test]
@@ -279,11 +302,11 @@ fn a_notifier_that_starts_takes_away_what_a_run_before_left() {
     let identity = identity_of("left");
     let mut before = trial_of(&identity, "the-run-before");
     before.give(3, ["결제", "", "완료"]);
-    assert_eq!(before.numbers(), ["3"]);
+    assert_eq!(before.numbers_at_last(&["3"]), ["3"]);
     let still_running = before.notifier.take();
     let after = trial_of(&identity, "the-run-after");
     after.allowed();
-    assert_eq!(after.numbers(), [""; 0]);
+    assert_eq!(after.numbers_at_last(&[]), [""; 0]);
     drop(still_running);
 }
 
@@ -296,9 +319,9 @@ fn a_notifier_that_ends_takes_away_what_it_gave_and_leaves_what_another_gave() {
     second.allowed();
     first.give(3, ["결제", "", "완료"]);
     second.give(3, ["배포", "", "완료"]);
-    assert_eq!(first.numbers(), ["3", "3"]);
+    assert_eq!(first.numbers_at_last(&["3", "3"]), ["3", "3"]);
     drop(first.notifier.take());
-    let held = held_under(&identity);
+    let held = held_at_last(&identity, |held| held.len() == 1);
     let [only] = held.as_slice() else {
         panic!("Windows holds {held:?}");
     };
