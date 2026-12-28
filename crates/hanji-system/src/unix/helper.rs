@@ -50,19 +50,17 @@ fn close_one_that_is_still_open(descriptor: RawFd) -> io::Result<()> {
     }
 }
 
-fn keep_the_terminal_alone() -> io::Result<()> {
+pub fn close_what_this_program_did_not_open() -> Result<(), Failure> {
     open_descriptors()?
         .into_iter()
         .filter(|descriptor| *descriptor > LAST_DESCRIPTOR_OF_THE_TERMINAL)
         .try_for_each(close_one_that_is_still_open)
+        .map_err(Failure::from)
 }
 
 #[must_use]
 pub fn become_the_program(mut program: Command) -> Failure {
-    match keep_the_terminal_alone() {
-        Ok(()) => program.exec().into(),
-        Err(cause) => cause.into(),
-    }
+    program.exec().into()
 }
 
 #[derive(Debug)]

@@ -9,7 +9,8 @@ use std::process;
 use hanji_system::Person;
 use hanji_system::files::may_be_run;
 use hanji_system::helper::{
-    CaughtSignals, become_the_program, login_shell, take_the_terminal_at_the_standard_input,
+    CaughtSignals, become_the_program, close_what_this_program_did_not_open, login_shell,
+    take_the_terminal_at_the_standard_input,
 };
 use serde::de::DeserializeOwned;
 
@@ -59,6 +60,7 @@ pub enum Failure {
     FolderNotEntered(io::Error),
     NoSuchShell,
     NoSuchCommand,
+    DescriptorsNotClosed(hanji_system::Failure),
     SignalsNotReset(hanji_system::Failure),
     NotTold(io::Error),
     NotRun(hanji_system::Failure),
@@ -79,6 +81,9 @@ impl fmt::Display for Failure {
             }
             Self::NoSuchShell => formatter.write_str("the shell cannot be run"),
             Self::NoSuchCommand => formatter.write_str("the command was not found"),
+            Self::DescriptorsNotClosed(cause) => {
+                write!(formatter, "a descriptor was not closed: {cause}")
+            }
             Self::SignalsNotReset(cause) => write!(formatter, "a signal was not reset: {cause}"),
             Self::NotTold(cause) => write!(formatter, "the holder was not told: {cause}"),
             Self::NotRun(cause) => write!(formatter, "the program was not run: {cause}"),
@@ -98,6 +103,7 @@ impl Failure {
             | Self::NoLimit(_)
             | Self::NoPerson(_)
             | Self::NoSuchShell
+            | Self::DescriptorsNotClosed(_)
             | Self::SignalsNotReset(_)
             | Self::NotTold(_)
             | Self::NotRun(_) => Reason::ShellNotStarted,
@@ -183,6 +189,7 @@ fn prepared_shell(
     take_the_terminal_at_the_standard_input().map_err(Failure::NoTerminal)?;
     order.open_files.set().map_err(Failure::NoLimit)?;
     let person = look_up().map_err(Failure::NoPerson)?;
+    close_what_this_program_did_not_open().map_err(Failure::DescriptorsNotClosed)?;
     let folder = folder_named(&order.folder, &person.home).ok_or(Failure::NoSuchFolder)?;
     enter(&folder)?;
     if !may_be_run(&person.shell) {
@@ -207,6 +214,7 @@ fn prepared_shell(
 }
 
 fn prepared_command(order: CommandOrder, mut variables: Variables) -> Result<Prepared, Failure> {
+    close_what_this_program_did_not_open().map_err(Failure::DescriptorsNotClosed)?;
     enter(&order.folder)?;
     let places = Places {
         home: order.home,
