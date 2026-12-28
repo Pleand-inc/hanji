@@ -6,8 +6,15 @@ use std::path::{Path, PathBuf};
 
 use conpty_oxide::blocking::Command;
 
+use super::distribution::default_distribution;
 use crate::{Failure, Invocation};
 
+const PROGRAM_OF_WSL: &str = "wsl.exe";
+const RUNS_WITHOUT_A_SHELL: &str = "--exec";
+const SHELL_OF_EACH_DISTRIBUTION: &str = "/bin/sh";
+const READS_A_SCRIPT: &str = "-c";
+const BECOMES_THE_PROGRAM_IN_THE_SHELL_OF_THE_USER: &str =
+    r#"exec "${SHELL:-/bin/sh}" -l -i -c 'exec "$0" "$@"' "$0" "$@""#;
 const FOLDERS: &str = "PATH";
 const ENDINGS: &str = "PATHEXT";
 const USUAL_ENDINGS: &str = ".COM;.EXE;.BAT;.CMD";
@@ -67,8 +74,12 @@ fn with_an_ending(path: &Path, endings: &[String]) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
+fn is_named_with_a_folder(program: &Path) -> bool {
+    program.components().count() > 1 || program.is_absolute()
+}
+
 fn folders_that_may_hold(start: &Invocation) -> Vec<PathBuf> {
-    if start.program.components().count() > 1 || start.program.is_absolute() {
+    if is_named_with_a_folder(&start.program) {
         return vec![start.folder.clone().unwrap_or_default()];
     }
     value_of(FOLDERS, &start.environment).map_or_default(|folders| {
@@ -143,11 +154,57 @@ fn is_a_name(name: &OsStr) -> bool {
     !name.is_empty() && !name.as_encoded_bytes().contains(&b'=')
 }
 
+fn first_wsl_of(start: &Invocation) -> Option<PathBuf> {
+    if is_named_with_a_folder(&start.program) {
+        return None;
+    }
+    folders_that_may_hold(start)
+        .iter()
+        .map(|folder| folder.join(PROGRAM_OF_WSL))
+        .find(|file| file.is_file())
+}
+
+fn through(wsl: PathBuf, start: &Invocation) -> Invocation {
+    let of_wsl = [
+        RUNS_WITHOUT_A_SHELL,
+        SHELL_OF_EACH_DISTRIBUTION,
+        READS_A_SCRIPT,
+        BECOMES_THE_PROGRAM_IN_THE_SHELL_OF_THE_USER,
+    ];
+    let of_wsl = of_wsl.map(OsString::from).into_iter();
+    let program = start.program.clone().into_os_string();
+    Invocation {
+        program: wsl,
+        arguments: of_wsl
+            .chain([program])
+            .chain(start.arguments.iter().cloned())
+            .collect(),
+        ..start.clone()
+    }
+}
+
+fn start_in_wsl(
+    start: &Invocation,
+    distribution: impl FnOnce() -> Option<String>,
+) -> Option<Invocation> {
+    let wsl = first_wsl_of(start)?;
+    distribution().map(|_| through(wsl, start))
+}
+
 pub fn command_of(start: &Invocation) -> Result<Command, Failure> {
-    let program = program_of(start)?;
-    let mut command = if runs_in_the_command_interpreter(&program) {
+    match program_of(start) {
+        Ok(program) => command_for(&program, start),
+        Err(not_found) => {
+            let in_wsl = start_in_wsl(start, default_distribution).ok_or(not_found)?;
+            command_for(&in_wsl.program, &in_wsl)
+        }
+    }
+}
+
+fn command_for(program: &Path, start: &Invocation) -> Result<Command, Failure> {
+    let mut command = if runs_in_the_command_interpreter(program) {
         let mut command = Command::new(command_interpreter());
-        command.raw_arg(line_for_the_command_interpreter(&program, start)?);
+        command.raw_arg(line_for_the_command_interpreter(program, start)?);
         command
     } else {
         let mut command = Command::new(program);
@@ -161,4 +218,93 @@ pub fn command_of(start: &Invocation) -> Result<Command, Failure> {
         command.current_dir(folder);
     }
     Ok(command)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::process;
+    use std::slice;
+
+    use super::*;
+
+    const COMMAND: [&str; 3] = ["--resume", "two words", ""];
+
+    struct Folders(PathBuf);
+
+    impl Folders {
+        fn for_the_test(name: &str) -> Self {
+            let path = env::temp_dir().join(format!("hanji-{}-{name}", process::id()));
+            fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+
+        fn with_wsl(&self, name: &str) -> PathBuf {
+            let folder = self.0.join(name);
+            fs::create_dir_all(&folder).unwrap();
+            fs::write(folder.join(PROGRAM_OF_WSL), "").unwrap();
+            folder
+        }
+    }
+
+    impl Drop for Folders {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap_or_default();
+        }
+    }
+
+    fn start_of(program: &str, folders: &[PathBuf]) -> Invocation {
+        let path = env::join_paths(folders).unwrap();
+        Invocation {
+            program: program.into(),
+            arguments: COMMAND.map(OsString::from).into(),
+            environment: BTreeMap::from([("Path".into(), path)]),
+            folder: Some(r"C:\Windows".into()),
+        }
+    }
+
+    #[test]
+    fn a_name_that_windows_lacks_starts_the_first_wsl_of_the_path_with_the_command_as_arguments() {
+        let folders = Folders::for_the_test("first-wsl");
+        let (first, second) = (folders.with_wsl("first"), folders.with_wsl("second"));
+        let start = start_of("claude", &[first.clone(), second]);
+        let in_wsl = start_in_wsl(&start, || Some("Ubuntu".to_owned())).unwrap();
+        let words = [
+            "--exec",
+            "/bin/sh",
+            "-c",
+            r#"exec "${SHELL:-/bin/sh}" -l -i -c 'exec "$0" "$@"' "$0" "$@""#,
+            "claude",
+            "--resume",
+            "two words",
+            "",
+        ];
+        let expected = Invocation {
+            program: first.join("wsl.exe"),
+            arguments: words.map(OsString::from).into(),
+            ..start.clone()
+        };
+        assert_eq!(in_wsl, expected);
+    }
+
+    #[test]
+    fn a_user_without_a_distribution_starts_nothing_in_wsl() {
+        let folders = Folders::for_the_test("no-distribution");
+        let start = start_of("claude", &[folders.with_wsl("only")]);
+        assert_eq!(start_in_wsl(&start, || None), None);
+    }
+
+    #[test]
+    fn a_path_without_wsl_starts_nothing_in_wsl() {
+        let folders = Folders::for_the_test("no-wsl");
+        let start = start_of("claude", slice::from_ref(&folders.0));
+        assert_eq!(start_in_wsl(&start, || Some("Ubuntu".to_owned())), None);
+    }
+
+    #[test]
+    fn a_program_that_is_named_with_a_folder_is_not_started_in_wsl() {
+        let folders = Folders::for_the_test("with-a-folder");
+        let start = start_of(r"tools\nowhere-at-all", &[folders.with_wsl("only")]);
+        assert_eq!(start_in_wsl(&start, || Some("Ubuntu".to_owned())), None);
+    }
 }

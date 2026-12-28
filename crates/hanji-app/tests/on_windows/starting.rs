@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use crate::stage::{HOLDER, Stage};
+use crate::stage::{FILES_OF_THE_CONSOLE_HOST, HOLDER, Stage};
 use crate::window::Window;
 
 fn types_before_the_close(window: &mut Window) {
@@ -63,4 +63,12 @@ fn what_is_typed_right_before_the_close_reaches_the_shell() {
 
     let mut window = stage.opens_a_window();
     window.until_it_shows_the_line("typed-at-Windows_NT");
+}
+
+#[test]
+fn the_programs_of_a_stage_stand_with_the_two_files_of_the_console_host() {
+    let stage = Stage::named("with-the-host");
+    for name in FILES_OF_THE_CONSOLE_HOST {
+        assert!(stage.programs.join(name).is_file(), "{name}");
+    }
 }

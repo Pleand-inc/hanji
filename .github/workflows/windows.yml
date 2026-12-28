@@ -75,6 +75,9 @@ jobs:
       - name: Build
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: cargo build --locked -p hanji-system -p hanji-holder -p hanji-app -p hanji-window
+      - name: Put the console host beside the holder
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node crates/hanji-system/console-host-for-windows.ts target/debug
       - name: Test
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         env:
@@ -137,11 +140,25 @@ jobs:
           name: window
           path: ${{ runner.temp }}\window.png
           if-no-files-found: error
+      - id: distributions
+        name: Import two distributions of WSL
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 10
+        run: node crates/hanji-holder/tests/on_windows/import-the-distributions.ts
+      - name: Test a program that runs in a distribution
+        if: ${{ !cancelled() && steps.distributions.outcome == 'success' }}
+        timeout-minutes: 15
+        run: >-
+          cargo test --locked -p hanji-holder --test on_windows
+          -- --ignored --test-threads=1 in_a_distribution
       - name: Build the programs to download
         if: ${{ github.event_name == 'push' }}
         env:
           HANJI_COMMIT: ${{ github.sha }}
         run: cargo build --locked --release -p hanji-holder -p hanji-app -p hanji-window
+      - name: Put the console host beside the programs to download
+        if: ${{ github.event_name == 'push' }}
+        run: node crates/hanji-system/console-host-for-windows.ts target/release
       - name: Test the libraries that the programs to download load
         if: ${{ github.event_name == 'push' }}
         env:
@@ -164,4 +181,7 @@ jobs:
             target/release/hanji.exe
             target/release/hanji-app.exe
             target/release/hanji-holder.exe
+            target/release/conpty.dll
+            target/release/OpenConsole.exe
+            target/release/LICENSE-of-the-console-host.txt
           if-no-files-found: error

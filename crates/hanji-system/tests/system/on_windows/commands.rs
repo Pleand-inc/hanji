@@ -55,13 +55,21 @@ fn a_file_of_the_command_interpreter_gets_its_arguments_as_they_are() {
     );
 }
 
+fn with_the_room_as_its_path(mut start: Invocation, room: &Room) -> Invocation {
+    start
+        .environment
+        .retain(|name, _| !name.eq_ignore_ascii_case("PATH"));
+    start.environment.insert("Path".into(), room.path().into());
+    start
+}
+
 #[test]
-fn a_program_that_no_folder_holds_is_not_started_and_is_named() {
+fn a_program_that_no_folder_holds_is_not_started_and_is_named_where_the_path_holds_no_wsl() {
     let (_, waker) = Wakes::pair().unwrap();
     let mut terminal = PseudoTerminal::open(SIZE).unwrap();
-    let failure = terminal
-        .start(&invocation("nowhere-at-all", &[]), &waker)
-        .unwrap_err();
+    let room = Room::for_the_test("no-such-program");
+    let start = with_the_room_as_its_path(invocation("nowhere-at-all", &[]), &room);
+    let failure = terminal.start(&start, &waker).unwrap_err();
     assert!(failure.to_string().contains("nowhere-at-all"));
     let Failure::Refused(cause) = failure else {
         panic!("{failure:?} was told");
