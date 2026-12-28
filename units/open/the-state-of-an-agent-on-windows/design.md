@@ -57,6 +57,8 @@ A test that starts the holder from the folder of the build on a PC without the t
 
 A person without anything installed starts the host with each tab, so the two files are held to what the three programs are held to: each library that they load is in the list of the libraries of Windows that the test holds, or is an API set of Windows, which Windows resolves by itself. A release of the host that loads another library fails the test, and the library is then looked at before the release is taken.
 
+`conpty.dll` of the release that is shipped loads API sets alone. `OpenConsole.exe` loads six libraries that the three programs do not: `d3dcompiler_47.dll`, `icu.dll`, `imm32.dll`, `propsys.dll`, `usp10.dll` and `winmm.dll` (run 52261267296). On a PC with Windows 11 each of the six is in `System32` and is signed as a file of Windows itself. The test holds them in a list of their own, so that the three programs are not allowed them.
+
 Rejected: checking the two files for the runtime of Visual C++ alone. It lets through a library of another kind that a Windows 11 without anything installed lacks.
 
 ### The process of the host ends with the program of its tab

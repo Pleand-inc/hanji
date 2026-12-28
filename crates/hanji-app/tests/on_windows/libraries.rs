@@ -40,6 +40,14 @@ const LIBRARIES_OF_WINDOWS: [&str; 25] = [
 ];
 
 const BEGINNINGS_OF_THE_SETS_OF_WINDOWS: [&str; 2] = ["api-ms-win-", "ext-ms-win-"];
+const MORE_LIBRARIES_OF_WINDOWS_FOR_THE_CONSOLE_HOST: [&str; 6] = [
+    "d3dcompiler_47.dll",
+    "icu.dll",
+    "imm32.dll",
+    "propsys.dll",
+    "usp10.dll",
+    "winmm.dll",
+];
 
 const PLACE_OF_THE_PLACE_OF_THE_HEADER: usize = 0x3C;
 const COUNT_OF_SECTIONS_IN_THE_HEADER: usize = 0x06;
@@ -169,6 +177,7 @@ fn each_program_loads_libraries_that_windows_has_without_anything_installed_and_
 fn is_of_windows(library: &str) -> bool {
     let mut beginnings = BEGINNINGS_OF_THE_SETS_OF_WINDOWS.iter();
     LIBRARIES_OF_WINDOWS.contains(&library)
+        || MORE_LIBRARIES_OF_WINDOWS_FOR_THE_CONSOLE_HOST.contains(&library)
         || beginnings.any(|beginning| library.starts_with(beginning))
 }
 
