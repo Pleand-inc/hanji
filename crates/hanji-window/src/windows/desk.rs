@@ -10,11 +10,10 @@ use hanji_configuration::pipe::shape::Size;
 use hanji_configuration::pipe::told::{Answer, WindowState};
 use windows_canvas::{Result as Drawn, SwapChain, is_device_lost};
 use windows_core::Error;
-use windows_window::quit;
 use winsafe::{HWND, co};
 
 use super::app_program::{AppProgram, Came};
-use super::chooser::Asking;
+use super::chooser::{Asking, quit_also_under_a_menu};
 use super::clipboard::ErrandsAtTheClipboard;
 use super::faces::{Faces, families_of_one_width};
 use super::keyboard::{held_now, struck_now};
@@ -364,7 +363,7 @@ impl Desk {
         if let Some(app) = &mut self.app
             && app.has_ended().map_err(Failure::NoStatusOfTheApp)?
         {
-            quit();
+            quit_also_under_a_menu();
         }
         Ok(())
     }
@@ -374,7 +373,7 @@ impl Desk {
             match came {
                 Came::Order(order) => self.follow(order)?,
                 Came::Misread(cause) => return Err(Failure::Misread(cause)),
-                Came::TheEnd => quit(),
+                Came::TheEnd => quit_also_under_a_menu(),
             }
         }
         Ok(())
@@ -433,7 +432,7 @@ impl Desk {
                 Ok(())
             }
             Order::Act(Act::CloseTheWindow) | Order::End => {
-                quit();
+                quit_also_under_a_menu();
                 Ok(())
             }
             Order::Open { number, address } => {

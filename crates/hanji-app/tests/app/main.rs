@@ -16,6 +16,7 @@ mod frames;
 mod home_of_a_program;
 mod looks;
 mod motion;
+mod names_of_folders;
 mod notices;
 mod orders;
 mod pasting;

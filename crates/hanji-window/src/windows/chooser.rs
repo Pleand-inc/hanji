@@ -2,6 +2,7 @@ use std::path;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use hanji_configuration::pipe::order::{FolderPanel, LineToChoose};
+use windows_window::quit;
 use winsafe::prelude::{shell_IFileDialog, shell_IModalWindow, shell_IShellItem};
 use winsafe::{
     BmpPtrStr, CoCreateInstance, EndMenu, HMENU, HWND, HrResult, IBindCtx, IFileOpenDialog,
@@ -45,6 +46,11 @@ pub fn chooser_over(window: HWND, to_the_app: Sender<Vec<u8>>) -> (Asking, Choos
         to_the_app,
     };
     (asking, chooser)
+}
+
+pub fn quit_also_under_a_menu() {
+    EndMenu().unwrap_or_else(drop);
+    quit();
 }
 
 impl Asking {

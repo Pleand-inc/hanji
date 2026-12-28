@@ -258,13 +258,26 @@ fn a_menu_that_is_closed_before_it_opened_does_not_open_and_the_next_one_does() 
     });
 }
 
+fn hanji_ends_with_the_app(stage: &Stage) {
+    fs::write(stage.folder.join("end"), "").unwrap();
+    let process = stage.hanji.id();
+    assert!(wait_until(|| visible_windows_of(process).is_empty()));
+}
+
 #[test]
 fn hanji_ends_with_the_app_under_an_open_menu() {
     alone_at_the_keyboard("app-ends-under-a-menu", |stage| {
         menu_on_the_order(stage, 7);
-        fs::write(stage.folder.join("end"), "").unwrap();
-        let process = stage.hanji.id();
-        assert!(wait_until(|| visible_windows_of(process).is_empty()));
+        hanji_ends_with_the_app(stage);
+    });
+}
+
+#[test]
+fn hanji_ends_with_the_app_under_an_open_folder_panel() {
+    alone_at_the_keyboard("app-ends-under-a-panel", |stage| {
+        send(stage, &panel(9, String::new()));
+        window_that_opened(stage, CLASS_OF_A_DIALOG);
+        hanji_ends_with_the_app(stage);
     });
 }
 

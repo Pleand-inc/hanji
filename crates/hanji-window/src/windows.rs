@@ -23,13 +23,13 @@ use std::sync::mpsc;
 
 use windows_canvas::{GpuDevice, SwapChain};
 use windows_core::Error;
-use windows_window::{Window, quit, run_with};
+use windows_window::{Window, run_with};
 use winsafe::{AttachConsole, CoInitializeEx, HWND, PidParent, co};
 
 use crate::happening::{Happening, Message};
 use crate::missing_app::app_beside;
 use app_program::AppProgram;
-use chooser::chooser_over;
+use chooser::{chooser_over, quit_also_under_a_menu};
 use desk::{Canvases, Desk};
 use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
 use opener::opener_for;
@@ -130,7 +130,7 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
             {
                 desk = None;
                 fail.send(failure).unwrap_or_else(drop);
-                quit();
+                quit_also_under_a_menu();
             }
             (is_done_by_the_desk || message.is_kept_from_the_menu_of_windows()).then_some(0)
         })
@@ -189,7 +189,7 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
                 }
                 Err(failure) => {
                     refused = Err(failure);
-                    quit();
+                    quit_also_under_a_menu();
                 }
             }
         }
