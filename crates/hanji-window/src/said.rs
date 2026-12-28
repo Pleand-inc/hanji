@@ -17,6 +17,7 @@ pub enum Said {
     Clipboard { question: u32, holds: Clipboard },
     Drawn(Answer),
     Metrics(Metrics),
+    Opened(Answer),
     ClipboardWritten(Answer),
     WhatIsAllowed(Allowed),
     TheNotificationWasClicked(u32),
@@ -36,6 +37,7 @@ impl Said {
             Self::Clipboard { .. } => 10,
             Self::Drawn(_) => 11,
             Self::Metrics(_) => 12,
+            Self::Opened(_) => 15,
             Self::ClipboardWritten(_) => 16,
             Self::WhatIsAllowed(_) => 21,
             Self::TheNotificationWasClicked(_) => 22,
@@ -68,6 +70,7 @@ impl Said {
             }),
             Self::TheNotificationWasClicked(number) => writer.number_of_4_bytes(*number),
             Self::Drawn(answer)
+            | Self::Opened(answer)
             | Self::ClipboardWritten(answer)
             | Self::TheNotificationWasGiven(answer) => {
                 writer.number_of_4_bytes(answer.number);

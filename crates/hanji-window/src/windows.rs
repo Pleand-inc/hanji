@@ -1,9 +1,11 @@
 mod app_program;
 mod clipboard;
 mod desk;
+mod explorer;
 pub mod faces;
 mod keyboard;
 pub mod notifier;
+mod opener;
 pub mod painter;
 mod placing;
 mod pointer;
@@ -28,6 +30,7 @@ use crate::missing_app::app_beside;
 use app_program::AppProgram;
 use desk::{Canvases, Desk};
 use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
+use opener::opener_for;
 use placing::{place_a_new_window, scale_now};
 use taskbar::{discs_for, number_of_the_message_of_a_made_button};
 
@@ -143,6 +146,7 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
     });
     let line_to_the_notifier = notifier.as_ref().map(Notifier::line);
     let discs = app.as_ref().map(|_| discs_for(of_the_taskbar));
+    let opener = app.as_ref().map(|app| opener_for(app.line()));
     let (hand_over_a_canvas, given) = mpsc::channel();
     let (lost, losses) = mpsc::channel();
     hand_over_a_canvas
@@ -153,7 +157,8 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
         .send(
             Desk::of((of_the_desk, scale), (app, came), canvases)
                 .with_the_notifier(line_to_the_notifier)
-                .with_the_discs(discs),
+                .with_the_discs(discs)
+                .with_the_opener(opener),
         )
         .unwrap_or_else(drop);
     own.SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;

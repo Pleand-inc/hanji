@@ -101,6 +101,7 @@ fn the_app_reads_a_text_an_answer_and_the_metrics_of_the_font() {
     for is_done in [true, false] {
         let answer = Answer { number: 9, is_done };
         assert_eq!(told_by(&Said::Drawn(answer)), Told::Drawn(answer));
+        assert_eq!(told_by(&Said::Opened(answer)), Told::Opened(answer));
     }
     let metrics = Metrics {
         number: 2,

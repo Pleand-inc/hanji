@@ -17,6 +17,7 @@ use super::clipboard::ErrandsAtTheClipboard;
 use super::faces::Faces;
 use super::keyboard::{held_now, struck_now};
 use super::notifier;
+use super::opener;
 use super::painter::Painter;
 use super::placing;
 use super::pointer::Pointer;
@@ -94,6 +95,7 @@ pub struct Desk {
     told: Option<WindowState>,
     notifier: Option<Sender<notifier::Errand>>,
     discs: Option<Sender<u32>>,
+    opener: Option<Sender<opener::Errand>>,
     tabs_that_call: u32,
 }
 
@@ -136,6 +138,7 @@ impl Desk {
             told: None,
             notifier: None,
             discs: None,
+            opener: None,
             tabs_that_call: 0,
         }
     }
@@ -148,6 +151,11 @@ impl Desk {
     #[must_use]
     pub fn with_the_discs(self, discs: Option<Sender<u32>>) -> Self {
         Self { discs, ..self }
+    }
+
+    #[must_use]
+    pub fn with_the_opener(self, opener: Option<Sender<opener::Errand>>) -> Self {
+        Self { opener, ..self }
     }
 
     pub fn take(&mut self, happening: Happening) -> Result<(), Failure> {
@@ -414,19 +422,40 @@ impl Desk {
                 quit();
                 Ok(())
             }
+            Order::Open { number, address } => {
+                self.have_the_opener_run(opener::Errand::Open { number, address });
+                Ok(())
+            }
+            Order::ShowInTheFinder(path) => {
+                self.have_the_opener_run(opener::Errand::Show(path));
+                Ok(())
+            }
+            Order::OpenAsPlainText(path) => {
+                self.have_the_opener_run(opener::Errand::OpenAsPlainText(path));
+                Ok(())
+            }
+            Order::Act(Act::MinimiseTheWindow) => {
+                self.window
+                    .ShowWindowAsync(co::SW::MINIMIZE)
+                    .unwrap_or_else(drop);
+                Ok(())
+            }
             Order::UseKeyRules(_)
             | Order::EndTheComposition
             | Order::ShowMenus(_)
             | Order::ShowElements(_)
             | Order::Announce(_)
-            | Order::Open { .. }
-            | Order::ShowInTheFinder(_)
-            | Order::Act(Act::MinimiseTheWindow | Act::ListTheEmoji)
+            | Order::Act(Act::ListTheEmoji)
             | Order::OpenAMenu { .. }
             | Order::OpenTheFolderPanel(_)
             | Order::CloseWhatIsOpen { .. }
-            | Order::AskForTheFontsOfOneWidth
-            | Order::OpenAsPlainText(_) => Ok(()),
+            | Order::AskForTheFontsOfOneWidth => Ok(()),
+        }
+    }
+
+    fn have_the_opener_run(&self, errand: opener::Errand) {
+        if let Some(opener) = &self.opener {
+            opener.send(errand).unwrap_or_else(drop);
         }
     }
 
