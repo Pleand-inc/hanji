@@ -22,9 +22,7 @@ const MORE_THAN_A_DOUBLE_CLICK: Duration = Duration::from_millis(200);
 fn opens_a_tab_with_the_line(person: &mut Person) -> Cells {
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
-    person.types_the_line(&format!("echo {LINE}"));
-    tab.until_it_has_the_line(LINE);
-    tab.cells_of_the_line(LINE)
+    person.prints_the_line(&mut tab, LINE)
 }
 
 fn until_the_selection_is(person: &Person, (line, selected): (&Cells, Range<usize>)) {
