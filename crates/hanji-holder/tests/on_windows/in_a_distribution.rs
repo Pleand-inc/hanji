@@ -1,0 +1,111 @@
+#![cfg(test)]
+
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use hanji_protocol::terminal::End;
+
+use crate::programs::command_interpreter;
+use crate::world::World;
+
+const STATUS_OF_A_PROGRAM_THAT_A_SHELL_DOES_NOT_FIND: i32 = 127;
+
+fn folder_of_wsl() -> PathBuf {
+    command_interpreter().parent().unwrap().to_owned()
+}
+
+fn world_with(name: &str, put_into: impl FnOnce(&Path)) -> World {
+    let mut world = World::whose_path_is_one_folder(name, put_into);
+    let folders = [world.room.at("the-path"), folder_of_wsl()];
+    world.has("PATH", env::join_paths(folders).unwrap());
+    world.lacks("WSLENV");
+    world.start();
+    world
+}
+
+fn a_tab_prints(name: &str, command: &[&str], lines: &[&str]) {
+    let world = world_with(name, |_| {});
+    let mut viewer = world.viewer();
+    let terminal = viewer.opens(command);
+    for line in lines {
+        viewer.until_it_has_the_line(terminal, line);
+    }
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn a_program_that_the_distribution_alone_holds_runs_in_it() {
+    a_tab_prints("alone", &["uname", "-s"], &["Linux"]);
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn the_program_runs_in_the_default_one_of_two_distributions() {
+    let command = ["cat", "/etc/name-of-the-distribution"];
+    a_tab_prints("default", &command, &["hanji-second"]);
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn the_arguments_arrive_as_they_were_given() {
+    let command = [
+        "printf",
+        "[%s]",
+        "two words",
+        "a \"quote\"",
+        "$HOME",
+        "it's",
+        "",
+    ];
+    let line = "[two words][a \"quote\"][$HOME][it's][]";
+    a_tab_prints("arguments", &command, &[line]);
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn a_program_that_a_file_of_a_login_names_is_found() {
+    a_tab_prints("login", &["only-in-the-profile"], &["from-the-profile"]);
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn a_program_that_a_file_of_an_interactive_shell_names_is_found() {
+    let line = "from-the-interactive-file";
+    a_tab_prints("interactive", &["only-when-interactive"], &[line]);
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn the_program_is_in_the_folder_of_the_tab() {
+    a_tab_prints("folder", &["pwd"], &["/mnt/c/Windows"]);
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn a_program_inside_has_the_variables_that_hanji_gives() {
+    let command = ["printenv", "COLORTERM", "TERM_PROGRAM"];
+    a_tab_prints("variables", &command, &["truecolor", "hanji"]);
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn a_program_that_both_sides_hold_is_the_one_of_windows() {
+    let world = world_with("both", |folder| {
+        fs::copy(command_interpreter(), folder.join("uname.exe")).unwrap();
+    });
+    let mut viewer = world.viewer();
+    let terminal = viewer.opens(&["uname", "/c", "echo from-windows"]);
+    viewer.until_it_has_the_line(terminal, "from-windows");
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn a_program_that_neither_side_holds_is_told_by_the_shell_and_ends_the_tab() {
+    let world = world_with("neither", |_| {});
+    let mut viewer = world.viewer();
+    let terminal = viewer.opens(&["nowhere-at-all"]);
+    let status = End::Status(STATUS_OF_A_PROGRAM_THAT_A_SHELL_DOES_NOT_FIND);
+    assert_eq!(viewer.until_it_ended(terminal), status);
+    viewer.until_it_shows(terminal, "not found");
+}

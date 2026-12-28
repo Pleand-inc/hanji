@@ -6,6 +6,7 @@ use hanji_system::{Invocation, Person, PseudoTerminal};
 use super::environment::with_what_hanji_gives;
 use super::failure::Failure;
 use super::named::folder_named;
+use super::names_for_wsl::with_the_names_for_wsl;
 use super::run::Run;
 use super::table::{Begun, Programs};
 use super::wanted::{Command, StartRequest, Wanted};
@@ -36,7 +37,9 @@ impl Programs {
         let start = Invocation {
             program,
             arguments: arguments.into_iter().map(Into::into).collect(),
-            environment: with_what_hanji_gives(self.settings.environment.clone()),
+            environment: with_the_names_for_wsl(with_what_hanji_gives(
+                self.settings.environment.clone(),
+            )),
             folder: Some(folder),
         };
         let program = pair
