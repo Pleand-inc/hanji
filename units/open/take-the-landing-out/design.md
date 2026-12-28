@@ -30,6 +30,14 @@ The section "Building the app" stays word for word. The section "The landing" go
 - Reason: the section on the build speaks of the app and not of the page. The one from before named one command, which ends with an error on a Mac whose keychain holds no certificate of hanji, and named neither Git, Node nor the compiler for Swift.
 - Rejected: an address of the landing in place of the section. `https://hanji.salesmaker.co.kr/` answered with 404 on 2026-12-28.
 
+### No requirement holds the section on the build to the code
+
+The requirements that held the section "Building the app" go with the page: "The page names what the build of the app needs", "The README says how to build the app as the page does" and "The commands of the page build the app". The unit adds none in their place.
+
+- Reason: each of the three states what the page says, and the README only as the page does. Without the page they have no subject. A requirement on the README alone is a new behavior of the repository, and this unit removes.
+- Accepted: when `package.json` asks for another Node, or the build starts one more program, no test fails and the README is wrong until a reader meets it, as it was before the landing.
+- Rejected: a requirement of `window` that the guide of the repository says how the bundle is built, beside "The guide says how the state of the comparison is reached", with the tests "The needs and `package.json`" and "The needs and the programs that the build starts" of `web/landing.test.ts` moved into `bundle/`. It is a change of its own, with a proposal of its own.
+
 ### The folder of the spec goes in the commit that files the unit
 
 The delta removes each of the 42 requirements. After `spec-units apply`, `git rm -r -f specs/landing` takes the folder out, and both go into one commit.
@@ -79,17 +87,6 @@ What becomes of each file that `fbe5c1a` added or changed.
 | The icon | The picture of 84 by 84 pixels in `web/landing/icon.png` | `bundle/icon.png`, of 1,024 by 1,024 pixels. `sips --resampleWidth 84` made the small file from it again, byte for byte, on 2026-12-28 |
 | What the specs promise | The page, that the needs in `README.md` are those of the build, and that its commands build the app | What the build of the bundle does, in `window`, and what the module gives, in `web-drawing` |
 
-## Open
-
-### What holds the needs and the commands of the README to the build
-
-The section "Building the app" stays, and the requirements that held it go: "The page names what the build of the app needs", "The README says how to build the app as the page does" and "The commands of the page build the app". The proposal and the delta are written for the first option.
-
-| Option | What follows |
-| --- | --- |
-| No requirement holds the section, as before the landing | Nothing is added. When `package.json` asks for another Node, or the build starts one more program, no test fails and the README is wrong until a reader meets it |
-| `window` gets a requirement that the guide of the repository says how the bundle is built | The delta adds a requirement to `window`, beside "The guide says how the state of the comparison is reached". Two tests of `web/landing.test.ts`, "The needs and `package.json`" and "The needs and the programs that the build starts", move into `bundle/` and read `README.md` |
-
 ## How the removal is checked
 
 The delta adds and modifies no requirement, so no scenario shows the removal. These commands do, on the branch before the unit is filed:
@@ -120,3 +117,27 @@ This unit touches the levels code and architecture. It changes no screen of the 
 ## Not verified
 
 - The removal was made in a copy of the checkout, without the edit of `README.md`. There `pnpm install --frozen-lockfile` and `pnpm run format:check` ended with 0, and the type check of `web/` named only errors that come from the module that was not built. Neither the module was built nor a test run there.
+
+## Scenario review
+
+No run searched the delta. It removes 42 requirements and adds and modifies none, so it holds no sentence and no scenario to search: 0 requirements and 0 scenarios were searched, and 0 clauses, 0 clauses not shown and 0 behaviors were returned.
+
+Ended: 2026-12-28T06:54:49Z
+
+Cut:
+
+- Nothing was cut. The delta holds the section of removed requirements alone, with the headings of the 42 requirements of `specs/landing/spec.md`, and no sentence and no scenario.
+
+Added:
+
+none
+
+Asked:
+
+none
+
+Dropped:
+
+none
+
+Not searched: none
