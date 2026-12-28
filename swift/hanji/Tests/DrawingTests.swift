@@ -324,9 +324,12 @@ let testsOfThePicture = [
     }
     for terminalFont in [true, false] {
       for (width, shown) in [(CGFloat(60), "로그인"), (80, "로그인 화면")] {
-        let fitting = try endsAfterASyllable.filter { beginning throws(TestFailure) in
+        var fitting: [String] = []
+        for beginning in endsAfterASyllable {
           let widest = try labelled(beginning + "…", 300, terminalFont).columnsWithInk().last
-          return try present(widest, "the text \(beginning)") < Int(width) * 2
+          if try present(widest, "the text \(beginning)") < Int(width) * 2 {
+            fitting.append(beginning)
+          }
         }
         try expect(fitting.last, is: shown)
         let cut = try labelled(name, width, terminalFont)
