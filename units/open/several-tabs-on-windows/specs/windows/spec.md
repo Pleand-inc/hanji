@@ -347,7 +347,7 @@ On an order to read the clipboard, `hanji.exe` answers with the paths of the fil
 
 #### Scenario: Several lines
 
-- **WHEN** the clipboard holds the two lines `echo one` and `echo two`, the tab runs `cmd.exe`, and the person presses V with Control and Shift, and then Enter with Control and Shift
+- **WHEN** the clipboard holds the two lines `echo one` and `echo two`, each with the end of its line, the tab runs `cmd.exe`, and the person presses V with Control and Shift, and then Enter with Control and Shift
 - **THEN** the window shows the question before the second key, and the lines `one` and `two` after it
 
 #### Scenario: Files before text

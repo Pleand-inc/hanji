@@ -8,7 +8,7 @@ use crate::stage::{APP, HANJI, HOLDER, program_that_was_built};
 
 const FOLDER_OF_THE_PROGRAMS: &str = "HANJI_PROGRAMS_OF_THE_TEST";
 
-const LIBRARIES_OF_WINDOWS: [&str; 24] = [
+const LIBRARIES_OF_WINDOWS: [&str; 25] = [
     "advapi32.dll",
     "api-ms-win-core-synch-l1-2-0.dll",
     "api-ms-win-core-winrt-error-l1-1-0.dll",
@@ -32,6 +32,7 @@ const LIBRARIES_OF_WINDOWS: [&str; 24] = [
     "user32.dll",
     "userenv.dll",
     "uxtheme.dll",
+    "version.dll",
     "ws2_32.dll",
 ];
 

@@ -120,7 +120,7 @@ fn a_copied_line_is_pasted_at_the_prompt() {
 #[test]
 fn two_copied_lines_run_after_the_question_is_confirmed() {
     with_a_prompt("pasted-lines", |person, tab| {
-        put_a_text("echo one\r\necho two");
+        put_a_text("echo one\r\necho two\r\n");
 
         person.strikes_with(CMD, V);
         person.until_the_window_shows("the question", asks_before_it_pastes);
