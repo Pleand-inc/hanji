@@ -3,6 +3,7 @@
 use hanji_protocol::answer::Outcome;
 use hanji_protocol::numbers::{Room, TerminalNumber};
 use hanji_protocol::tabs::{ChangeTabs, Command, Opening, TabChange};
+use hanji_protocol::terminal::Status;
 use hanji_protocol::viewer::{FromViewer, Input, InputSource, NewRoom, Start};
 
 use crate::viewer::{Viewer, room};
@@ -42,6 +43,16 @@ impl Viewer {
         let terminal = tab.agent;
         self.shows(terminal);
         terminal
+    }
+
+    pub fn until_it_reports(&mut self, terminal: TerminalNumber, status: Status) {
+        self.until("a state of the program", |viewer| {
+            viewer.told_of(terminal).is_some_and(|told| {
+                told.records
+                    .iter()
+                    .any(|record| record.id.is_none() && record.status == status)
+            })
+        });
     }
 
     pub fn starts_again(&mut self, terminal: TerminalNumber) -> Outcome {

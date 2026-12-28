@@ -4,7 +4,10 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::stage::{APP, HANJI, HOLDER, program_that_was_built};
+use crate::stage::{
+    APP, FILES_OF_THE_CONSOLE_HOST, HANJI, HOLDER, file_of_the_console_host_beside_the_programs,
+    program_that_was_built,
+};
 
 const FOLDER_OF_THE_PROGRAMS: &str = "HANJI_PROGRAMS_OF_THE_TEST";
 
@@ -35,6 +38,9 @@ const LIBRARIES_OF_WINDOWS: [&str; 25] = [
     "version.dll",
     "ws2_32.dll",
 ];
+
+const BEGINNINGS_OF_THE_RUNTIME_OF_VISUAL_C: [&str; 6] =
+    ["vcruntime", "msvcp", "vccorlib", "concrt", "vcomp", "mfc"];
 
 const PLACE_OF_THE_PLACE_OF_THE_HEADER: usize = 0x3C;
 const COUNT_OF_SECTIONS_IN_THE_HEADER: usize = 0x06;
@@ -158,5 +164,26 @@ fn each_program_loads_libraries_that_windows_has_without_anything_installed_and_
             .filter(|library| !LIBRARIES_OF_WINDOWS.contains(&library.as_str()))
             .collect();
         assert!(others.is_empty(), "{name} loads {others:?}");
+    }
+}
+
+#[test]
+fn the_console_host_loads_no_library_of_the_runtime_of_visual_c() {
+    let folder = env::var_os(FOLDER_OF_THE_PROGRAMS).map(PathBuf::from);
+    for name in FILES_OF_THE_CONSOLE_HOST {
+        let file = folder.as_ref().map_or_else(
+            || file_of_the_console_host_beside_the_programs(name),
+            |folder| folder.join(name),
+        );
+        let libraries = libraries_that_are_loaded_by(&file);
+        assert!(!libraries.is_empty(), "{name} names no library");
+        let of_the_runtime: Vec<&String> = libraries
+            .iter()
+            .filter(|library| {
+                let mut beginnings = BEGINNINGS_OF_THE_RUNTIME_OF_VISUAL_C.iter();
+                beginnings.any(|beginning| library.starts_with(beginning))
+            })
+            .collect();
+        assert!(of_the_runtime.is_empty(), "{name} loads {libraries:?}");
     }
 }

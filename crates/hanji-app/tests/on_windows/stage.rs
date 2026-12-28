@@ -16,6 +16,7 @@ use crate::window::Window;
 pub const APP: &str = "hanji-app.exe";
 pub const HANJI: &str = "hanji.exe";
 pub const HOLDER: &str = "hanji-holder.exe";
+pub const FILES_OF_THE_CONSOLE_HOST: [&str; 2] = ["conpty.dll", "OpenConsole.exe"];
 pub const PATIENCE: Duration = Duration::from_secs(60);
 const PAUSE: Duration = Duration::from_millis(20);
 const RUNS_CMD: &str = "set new-tab-command cmd.exe";
@@ -52,10 +53,23 @@ pub fn program_that_was_built(name: &str) -> PathBuf {
     program
 }
 
+pub fn file_of_the_console_host_beside_the_programs(name: &str) -> PathBuf {
+    let file = Path::new(env!("CARGO_BIN_EXE_hanji-app")).with_file_name(name);
+    assert!(
+        file.is_file(),
+        "put {name} beside the programs before these tests"
+    );
+    file
+}
+
 pub fn put_the_programs_into(folder: &Path) {
     fs::create_dir_all(folder).unwrap();
     for name in [APP, HOLDER] {
         fs::copy(program_that_was_built(name), folder.join(name)).unwrap();
+    }
+    for name in FILES_OF_THE_CONSOLE_HOST {
+        let file = file_of_the_console_host_beside_the_programs(name);
+        fs::copy(file, folder.join(name)).unwrap();
     }
 }
 

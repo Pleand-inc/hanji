@@ -30,6 +30,7 @@ pub struct World {
     names_its_folder: bool,
     environment: Vec<(OsString, OsString)>,
     lacking: Vec<OsString>,
+    program: PathBuf,
 }
 
 pub fn wait_until(what: &str, longest: Duration, is_so: impl Fn() -> bool) {
@@ -40,8 +41,8 @@ pub fn wait_until(what: &str, longest: Duration, is_so: impl Fn() -> bool) {
     }
 }
 
-fn holder_with(words: &[&OsStr]) -> Command {
-    let mut command = Command::new(HOLDER);
+fn holder_with(program: &Path, words: &[&OsStr]) -> Command {
+    let mut command = Command::new(program);
     command
         .args(words)
         .arg("--ends-with-its-input")
@@ -50,7 +51,7 @@ fn holder_with(words: &[&OsStr]) -> Command {
 }
 
 pub fn one_more_holder_for(folder: &OsStr) -> Output {
-    holder_with(&["--folder".as_ref(), folder])
+    holder_with(HOLDER.as_ref(), &["--folder".as_ref(), folder])
         .stdin(Stdio::null())
         .output()
         .unwrap()
@@ -86,11 +87,26 @@ impl World {
             names_its_folder: true,
             environment: Vec::new(),
             lacking: Vec::new(),
+            program: HOLDER.into(),
         }
     }
 
     pub fn named(name: &str) -> Self {
         let mut world = Self::planned(name);
+        world.start();
+        world
+    }
+
+    pub fn whose_holder_stands_with((name, beside): (&str, &[&str])) -> Self {
+        let mut world = Self::planned(name);
+        let folder = world.room.at("of-the-holder");
+        fs::create_dir(&folder).unwrap();
+        world.program = folder.join("hanji-holder.exe");
+        fs::copy(HOLDER, &world.program).unwrap();
+        for file in beside {
+            let built = Path::new(HOLDER).with_file_name(file);
+            fs::copy(built, folder.join(file)).unwrap();
+        }
         world.start();
         world
     }
@@ -143,7 +159,7 @@ impl World {
         } else {
             &[]
         };
-        let mut holder = holder_with(words);
+        let mut holder = holder_with(&self.program, words);
         for variable in &self.lacking {
             holder.env_remove(variable);
         }
