@@ -57,6 +57,14 @@ Rejected: the test on both Macs. The job of that Mac would fail for the speed of
 
 Cost: no computer of GitHub shows that a holder on an Intel processor hands a large state over.
 
+### The Mac with an Intel processor runs two tests of a crate at once
+
+Reason: with four tests of the holder at once, which is what a test program chooses on that Mac of four processors, a save of the holder waited longer than the second that the holder gives it, and the holder answered `Refused(NotSaved)` where the test expects `Accepted`. That showed in 3 of 6 jobs with four at once (five of the trials and the job of run 52261421781), in tests of the program `trust` that stand side by side. With two at once it showed in none of 6 jobs of the trials. A save flushes its file and its folder to the disk, and the longest single flush that a watcher beside the tests measured was 247 to 469 ms.
+
+Rejected: a longer wait of the holder for its tests. The second is what the spec `holder` promises a person, and the tests are there to hold it. Rejected: running the tests of `trust` alone one at a time. The other test programs save too.
+
+Cost: the tests of the crates on that Mac take longer. The tests of the holder took 11, 12 and 17 minutes in three jobs with two at once, and 8, 8 and 11 minutes in three with four at once (run 52261421747).
+
 ### The helper closes each descriptor but the three of the terminal while it holds none of its own
 
 The helper lists the folder `/dev/fd` and closes each number above 2. A number that is closed already, as the one of the listing itself is, counts as closed. It does so at two moments, at which the helper has opened nothing itself: for a shell right after it looked the user up, and for a command at its start. Each is before the helper catches the signals and before it tells the holder. A name of that folder that is no number, a listing that fails and a close that fails for another reason are failures, and the program is not started.
@@ -89,6 +97,27 @@ Reason: the fault is in what the test saves, and not in the holder: a number abo
 
 Rejected: a wider range in the assertion. It would also pass a holder that saves a number far above its tabs. Rejected: leaving the test out on the Macs of GitHub.
 
+### The clock of a test that stands still is read from the clock of an instant alone
+
+A test of the holder stops the clock of its holder and moves it by an exact time. The holder of a test made that clock as `Instant::now()` less the time of the wall since the file `clock-stands-still` was written. On a Mac of GitHub whose clock of the wall is being corrected, the wall runs 0.5 ms a second ahead of `Instant`, so the clock of the test ran back, a time that the test moved it by never came, and the test waited two minutes for an answer.
+
+The test now writes the reading of the clock that `Instant` uses (`CLOCK_UPTIME_RAW` on macOS, `CLOCK_MONOTONIC` elsewhere, read with `nix`) into the file, and the holder of a test takes the time that the clock stood from that same clock.
+
+Reason: the fault is in the clock of the test, which joined two clocks of the system. The holder that is shipped reads one.
+
+Rejected: keeping the moment of the stop in a `static` of the holder of a test. The lint of the repository refuses the shared state. Rejected: running fewer tests at once, leaving the tests out, and running them again. The fault does not depend on the load.
+
+## What the failing starts on the Macs of GitHub showed
+
+Each entry is a premise that the fixes before it took as given, the observation that would differ if it were false, and what the observation showed.
+
+| The premise | The observation | What it showed |
+| --- | --- | --- |
+| With the faults mended and one slow test left out, every test of the crates passes on the Mac with an Intel processor as it does on the Mac of a session | The failures of that Mac in four runs that were no mended fault, and the times of the test programs of the holder there | It does not hold. Three runs failed in three different tests, each of which measures real time, and the programs of the holder took 226 to 292 seconds there against 138 to 165 on Apple silicon |
+| With two tests of the holder at once, they pass on that Mac | Three jobs on that Mac with `--test-threads=2` (run 52237336345) | It does not hold. Two of the three failed, in two tests of the still clock alone, each after it had waited over two minutes for an answer that did not come |
+| On that Mac the clock of the wall and `Instant` run apart, and the failures are in the tests whose clock joins the two | A test program that sets three clocks against `Instant` for 600 seconds, on both kinds of Mac (run 52245636273) | The second half holds, the first does not: on both kinds the wall ran 300 ms ahead in 600 seconds on some jobs, and the two tests failed on Apple silicon too. After the fix above, four jobs passed the two tests, two of them with the wall ahead (run 52250045782) |
+| On the Mac with an Intel processor, with four tests of the holder at once a save takes over a second and the holder refuses with `NotSaved`, and with fewer at once it does not | Six jobs on that Mac after the fix of the clock, three with `--test-threads=2` and three with 4 (run 52261421747), beside the two jobs with 4 of run 52250045782 and the three with 2 of run 52237336345 | It holds as far as the jobs show: `NotSaved` in 3 of the 5 jobs with four at once, in one to three tests of `trust` each, and in none of the 6 with two at once. That a save took over a second is a reading of `records/keeper.rs`, and no run measured a save |
+
 ## Details that the trial settled
 
 - The tests of the crates need the limit of open files raised to 10,240, the path of `quint` in `QUINT` and the reference that `fetch-the-reference.ts` fetches. The fetched library holds both processors.
@@ -111,7 +140,8 @@ This unit touches the levels code and architecture. It changes no screen.
 
 ## Risks
 
-- A test that waits a bounded time can fail on the Mac with an Intel processor, which is the slower one. In the first run of the trial `late_confirmations::an_approval_that_is_confirmed_too_late_is_kept_and_given_nowhere` failed there on a time, and passed in the two runs after it.
+- A test that waits a bounded time can fail on the Mac with an Intel processor, which is the slower one. With two tests at once the refusals for a save that took too long did not show in 6 jobs, and that is no promise for a slower day of that Mac.
+- Two failures of that Mac have no cause yet. In one run (52261421781, four at once) `most_terminals::a_holder_from_a_low_limit_of_open_files_serves_the_most_terminals_and_refuses_one_more` got `Refused(NoTerminal)` for a tab that it expected to open. The six jobs of run 52261421747 passed that test. In one run (52250045778) the job stood in the tests of the crates for 63 minutes and ended with "The hosted runner lost communication with the server", and GitHub kept no log of it.
 - More than two pull requests at once wait for a Mac, since 5 jobs on macOS run at once.
 - An image of the runner with another Swift or another macOS can fail a step that passed before, without a change of the repository.
 

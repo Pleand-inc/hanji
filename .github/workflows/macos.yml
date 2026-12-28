@@ -31,7 +31,7 @@ jobs:
           - machine: macos-26-intel
             tests: >-
               --workspace --exclude hanji-engine-reference
-              -- --skip a_state_of_a_gibibyte_is_handed_over
+              -- --test-threads=2 --skip a_state_of_a_gibibyte_is_handed_over
     name: ${{ matrix.machine }}
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 120

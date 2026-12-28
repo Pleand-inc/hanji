@@ -27,6 +27,7 @@ A first run of every test on those two Macs failed for three things that are not
 - Each pull request and each push to `develop` runs two jobs on a Mac of GitHub, also one that changes a document alone. In the two runs of the trial the job with Apple silicon took 28 and 30 minutes, and the job with an Intel processor 64 minutes with the comparison with the reference and 38 minutes without it.
 - On the Mac with an Intel processor the comparison of the engine with the reference does not run. A difference of the engine that shows on that processor alone is not found there.
 - On that Mac the test of a state of 1 GiB that is handed over does not run either. It ended with `handover-timed-out` in two of the three runs of the trial there: the Mac did not write and try that state within the 10 seconds of a handover.
+- On that Mac a test program of a crate runs two of its tests at a time, so its tests take longer than with the four that it would choose.
 - A helper that cannot list or close its descriptors does not start the program, and the start fails with the reason of a shell that was not started.
 
 ## What stays out
@@ -34,7 +35,7 @@ A first run of every test on those two Macs failed for three things that are not
 - The tests of the crates that their source marks as ignored, 13 of them in the runs of the trial on Apple silicon.
 - The Swift tests of the window that open a window, and the two tests of `hanji-enclave` that ask for a finger.
 - A build of the bundle that the workflow keeps for a download, and its signing.
-- The test `kills::a_holder_that_is_killed_at_a_hundred_moments_leaves_the_tabs_of_one_change`, which failed once in the second run of the trial on Apple silicon and passed in the three other jobs. Its cause was not looked for.
+- The cause of two failures of the Mac with an Intel processor that each showed once: a tab that was refused in the test of the most terminals, and a job that lost its runner.
 - A handover of a large state on a Mac with an Intel processor that takes less than its 10 seconds.
 - Where the descriptors came from that the program of a tab held in the test `what_a_program_has` beside the ones that the runner handed down. They are closed with the others.
 

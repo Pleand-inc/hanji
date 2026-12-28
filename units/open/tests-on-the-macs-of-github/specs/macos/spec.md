@@ -49,6 +49,15 @@ On the Mac with Apple silicon the tests of the crates are those of every crate o
 - **WHEN** the file of the workflow is read
 - **THEN** the tests of the crates leave out `a_state_of_a_gibibyte_is_handed_over` and no other test on `macos-26-intel`, and no test on `macos-26`
 
+### Requirement: The Mac with an Intel processor runs two tests of a crate at once
+
+On the Mac with an Intel processor a test program of a crate runs two of its tests at a time. On the Mac with Apple silicon it runs as many at a time as the test program chooses by itself.
+
+#### Scenario: The tests at once on each Mac
+
+- **WHEN** the file of the workflow is read
+- **THEN** the tests of the crates are given `--test-threads=2` on `macos-26-intel`, and no number of tests at once on `macos-26`
+
 ### Requirement: A failure keeps nothing else from running
 
 A test of a crate that fails does not keep the other tests of the crates from running. A test or a check that fails on a Mac does not keep the later tests and checks of that Mac from running, and a Mac that fails does not stop the other one. When the tools of a Mac cannot be installed, none of its tests and checks runs, and its run fails.
