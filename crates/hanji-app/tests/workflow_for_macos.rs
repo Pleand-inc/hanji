@@ -83,7 +83,7 @@ fn each_pull_request_and_each_push_to_develop_start_it_whatever_they_change() {
 }
 
 #[test]
-fn it_runs_on_a_mac_of_each_processor_and_on_intel_alone_leaves_two_things_out_and_runs_two_tests_at_once() {
+fn it_runs_on_both_macs_and_on_intel_alone_leaves_two_things_out_and_runs_two_tests_at_once() {
     assert_eq!(
         between("      matrix:\n", "    name: ${{ matrix.machine }}\n"),
         "        include:
