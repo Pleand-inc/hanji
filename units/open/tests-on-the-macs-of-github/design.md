@@ -65,6 +65,14 @@ Rejected: a longer wait of the holder for its tests. The second is what the spec
 
 Cost: the tests of the crates on that Mac take longer. The tests of the holder took 11, 12 and 17 minutes in three jobs with two at once, and 8, 8 and 11 minutes in three with four at once (run 52261421747).
 
+### The Mac with an Intel processor runs the tests of the holder too
+
+Reason: the tests of the holder are where a fault of that processor would show, since they start real programs in real terminals and save to the disk. The workflow is no condition of a merge, so a job of that Mac that fails for no fault of the change holds no pull request back. With two tests at once the whole workflow ran three times on that Mac: one run failed in one test of the holder (52272546112), and the two after it passed every test (52279901193, and 52296459649 with 4,230 tests).
+
+Rejected: leaving the tests of the holder out on that Mac until the failures without a cause are explained. 957 of its 4,231 tests would not run there, and a fault that shows on that Mac alone would reach a person first. Rejected: no workflow for the Macs until then. The Mac with Apple silicon passed each of its last five runs, and would guard no pull request meanwhile.
+
+Cost: a job of that Mac can fail without a fault of the change, and the log of the failed test says whether it is one of the failures that the section Risks names.
+
 ### The helper closes each descriptor but the three of the terminal while it holds none of its own
 
 The helper lists the folder `/dev/fd` and closes each number above 2. A number that is closed already, as the one of the listing itself is, counts as closed. It does so at two moments, at which the helper has opened nothing itself: for a shell right after it looked the user up, and for a command at its start. Each is before the helper catches the signals and before it tells the holder. A name of that folder that is no number, a listing that fails and a close that fails for another reason are failures, and the program is not started.
@@ -141,7 +149,8 @@ This unit touches the levels code and architecture. It changes no screen.
 ## Risks
 
 - A test that waits a bounded time can fail on the Mac with an Intel processor, which is the slower one. With two tests at once the refusals for a save that took too long did not show in 6 jobs, and that is no promise for a slower day of that Mac.
-- Two failures of that Mac have no cause yet. In one run (52261421781, four at once) `most_terminals::a_holder_from_a_low_limit_of_open_files_serves_the_most_terminals_and_refuses_one_more` got `Refused(NoTerminal)` for a tab that it expected to open. The six jobs of run 52261421747 passed that test. In one run (52250045778) the job stood in the tests of the crates for 63 minutes and ended with "The hosted runner lost communication with the server", and GitHub kept no log of it.
+- Three failures of that Mac have no cause yet. In one run (52261421781, four at once) `most_terminals::a_holder_from_a_low_limit_of_open_files_serves_the_most_terminals_and_refuses_one_more` got `Refused(NoTerminal)` for a tab that it expected to open. The six jobs of run 52261421747 passed that test. In one run (52272546112, two at once) `faults::a_program_whose_drawing_breaks_each_engine_is_told_to_draw_once` of the test program `serving` ended with "nothing more came before typed after the faults: None". In one run (52250045778) the job stood in the tests of the crates for 63 minutes and ended with "The hosted runner lost communication with the server", and GitHub kept no log of it.
+- Over the seven runs of the whole workflow that Mac passed three, the last two among them.
 - More than two pull requests at once wait for a Mac, since 5 jobs on macOS run at once.
 - An image of the runner with another Swift or another macOS can fail a step that passed before, without a change of the repository.
 
