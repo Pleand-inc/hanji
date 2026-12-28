@@ -17,7 +17,7 @@ On Windows none of the four happens. `hanji-app` sends the same orders to the wi
 ## What it costs
 
 - For each file that is shown, hanji asks Windows for the folder and then asks the window of the Explorer for the file, for at most five seconds. A window that is open on that folder is used again.
-- The window program has one more thread, which waits for the orders to open.
+- The window program has one more thread, which waits for the orders to open, so that the window goes on drawing and taking keys while Windows opens. No requirement promises that, because no test makes Windows slow at will.
 - The tests of the window program open a window of the Explorer and a window of the program for `.txt` on the computer where they run, and close them. They write one key under `HKCU\Software\Classes` for a kind of address of their own, and delete it.
 - A `file` address that a program in a distribution of WSL writes, such as `file:///home/ada/notes.md`, names no file of Windows. The notice says that the file was not found.
 

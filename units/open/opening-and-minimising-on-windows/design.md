@@ -114,7 +114,11 @@ None. A search of `domains/` of Home for `ShellExecute`, `explorer.exe` and `/se
 
 One run searched 6 requirements with 13 scenarios. It returned 21 clauses, 7 of them not shown, 2 in whole and 5 in part, and 6 behaviors.
 
+A second run searched the requirement "An address that the app orders to open is given to Windows" alone, after its scenario of a kind without a program was replaced by "A kind of address whose program is not there". It returned 4 clauses, none of them not shown, and 1 behavior.
+
 Ended: 2026-12-28T18:32:29Z
+
+Ended: 2026-12-28T20:01:17Z
 
 Cut:
 
@@ -147,5 +151,6 @@ Dropped:
 
 - A window of the Explorer that is open on the folder is used, and no other one opens: the requirement says that the Explorer shows the folder in a window, which allows both. The trial after the review showed that an open window is used again.
 - Nothing comes up when Windows cannot open the file as plain text: the proposal leaves a notice for it out, under What stays out.
+- From the second run: the window of hanji draws nothing and takes no key while Windows answers on an address. The decision "The three orders to open run on a thread of their own" of this design answers it, and the proposal now says, under What it costs, that the thread is there so that the window goes on and that no requirement promises it.
 
 Not searched: the scenarios "hanji is in front", "The window comes back", "A name in Korean" and "A share of another computer and a device", the scenario "An ending without a program and an ending with one" in the place of "A file that ends in .scm", and the sentences that the table names.
