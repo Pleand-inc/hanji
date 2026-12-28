@@ -116,7 +116,8 @@ This unit touches the levels code and architecture. It changes no screen of the 
 
 ## Not verified
 
-- The removal was made in a copy of the checkout, without the edit of `README.md`. There `pnpm install --frozen-lockfile` and `pnpm run format:check` ended with 0, and the type check of `web/` named only errors that come from the module that was not built. Neither the module was built nor a test run there.
+- The tests of `web/` were not run before the removal. That 88 tests go, 18 of `web/landing.test.ts` and 70 of `web/landing-in-a-browser.test.ts`, was counted by reading those two files, and the 22 that stay were run after the removal.
+- The commands of the section "How the removal is checked" ran on a Mac with an Apple processor. No other computer ran them before the push.
 
 ## Scenario review
 
