@@ -22,7 +22,6 @@ use super::placing;
 use super::pointer::Pointer;
 use super::reason::{GROUND_WITHOUT_A_PICTURE, draw_the_reason_of_a_missing_app};
 use super::settings::{appearance, milliseconds_of_a_double_click};
-use super::taskbar::set_the_disc;
 use crate::errands::Errand;
 use crate::extent::Extent;
 use crate::happening::Happening;
@@ -94,6 +93,7 @@ pub struct Desk {
     state: WindowState,
     told: Option<WindowState>,
     notifier: Option<Sender<notifier::Errand>>,
+    discs: Option<Sender<u32>>,
     tabs_that_call: u32,
 }
 
@@ -135,6 +135,7 @@ impl Desk {
             state: state_of_a_new_window(scale),
             told: None,
             notifier: None,
+            discs: None,
             tabs_that_call: 0,
         }
     }
@@ -142,6 +143,11 @@ impl Desk {
     #[must_use]
     pub fn with_the_notifier(self, notifier: Option<Sender<notifier::Errand>>) -> Self {
         Self { notifier, ..self }
+    }
+
+    #[must_use]
+    pub fn with_the_discs(self, discs: Option<Sender<u32>>) -> Self {
+        Self { discs, ..self }
     }
 
     pub fn take(&mut self, happening: Happening) -> Result<(), Failure> {
@@ -228,7 +234,9 @@ impl Desk {
                 self.end_with_the_app()
             }
             Happening::TheButtonWasMade => {
-                self.show_the_count_on_the_taskbar();
+                if self.tabs_that_call > 0 {
+                    self.show_the_count_on_the_taskbar();
+                }
                 Ok(())
             }
         }
@@ -444,7 +452,9 @@ impl Desk {
     }
 
     fn show_the_count_on_the_taskbar(&self) {
-        set_the_disc(&self.window, self.tabs_that_call).unwrap_or_else(drop);
+        if let Some(discs) = &self.discs {
+            discs.send(self.tabs_that_call).unwrap_or_else(drop);
+        }
     }
 
     fn answer_for_the_picture(&mut self, is_done: bool) -> Result<(), Failure> {

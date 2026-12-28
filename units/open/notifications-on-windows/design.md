@@ -56,7 +56,11 @@ Risk: Windows gives the front to a program only under conditions, one of which i
 
 The badge with a number of Windows needs a package identity, which a folder of programs has none of. The overlay icon of the taskbar needs none. The window program draws the disc itself: a circle of `#c42b1c` that touches the four edges of a square, with the digit in white from a font of 3 by 5 dots that the code holds. A count above 9 is drawn as `9` with a small `+`. It writes the pictures of 16 and of 32 pixels into one icon file in the folder for temporary files, has Windows load the file at the size of a small icon, sets it with `ITaskbarList3::SetOverlayIcon` of `winsafe`, and deletes the file.
 
-The window program keeps the last count, and sets its disc again when the window gets the message that Windows registers under the name `TaskbarButtonCreated`. The page of `SetOverlayIcon` says that an overlay is not restored when Explorer started anew, and that a program waits for that message and sets it again.
+The window program keeps the last count, and sets its disc again when the window gets the message that Windows registers under the name `TaskbarButtonCreated`. The page of `SetOverlayIcon` says that an overlay is not restored when Explorer started anew, and that a program waits for that message and sets it again. A button that is made while no tab calls gets no call: it has no disc to take away.
+
+The calls of the taskbar run on a thread of their own, which takes the counts over a channel in their order. The thread of the window sends a count and goes on.
+
+Reason for the thread: with the calls on the thread of the window, a test that presses the mouse or turns the wheel in the window waited in vain for the picture in 2 of 3 runs on the computer of GitHub (runs 52318886144 and 52322250566), each time in another test, while no kept log of the 12 runs before the change holds such a wait. That thread made the call at each start of the program then, for the message of a made button. That a press which comes during the call is lost is a reading of those runs and not a thing that a run showed apart.
 
 Reason for the file: `winsafe` 0.0.29 makes an icon from a file and from a resource of the program. A search of its sources found no function that makes one from bytes in memory, and the code for Windows holds no `unsafe`.
 

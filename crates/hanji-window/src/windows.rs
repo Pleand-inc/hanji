@@ -29,7 +29,7 @@ use app_program::AppProgram;
 use desk::{Canvases, Desk};
 use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
 use placing::{place_a_new_window, scale_now};
-use taskbar::number_of_the_message_of_a_made_button;
+use taskbar::{discs_for, number_of_the_message_of_a_made_button};
 
 const TITLE: &str = "hanji";
 const TIMER: usize = 1;
@@ -127,6 +127,7 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
     let own = titled(&own_title)?;
     let of_the_desk = titled(&own_title)?;
     let of_the_reader = titled(&own_title)?;
+    let of_the_taskbar = titled(&own_title)?;
     own.SetWindowText(TITLE)?;
     let scale = scale_now(&own)?;
     place_a_new_window(&own, scale)?;
@@ -141,6 +142,7 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
         Notifier::start(whose, app.line())
     });
     let line_to_the_notifier = notifier.as_ref().map(Notifier::line);
+    let discs = app.as_ref().map(|_| discs_for(of_the_taskbar));
     let (hand_over_a_canvas, given) = mpsc::channel();
     let (lost, losses) = mpsc::channel();
     hand_over_a_canvas
@@ -150,7 +152,8 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
     hand_over_the_desk
         .send(
             Desk::of((of_the_desk, scale), (app, came), canvases)
-                .with_the_notifier(line_to_the_notifier),
+                .with_the_notifier(line_to_the_notifier)
+                .with_the_discs(discs),
         )
         .unwrap_or_else(drop);
     own.SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;

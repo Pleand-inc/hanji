@@ -3,6 +3,8 @@ use std::fmt;
 use std::fs;
 use std::io;
 use std::process;
+use std::sync::mpsc::{self, Sender};
+use std::thread;
 
 use winsafe::guard::DestroyIconGuard;
 use winsafe::prelude::{Handle, shell_ITaskbarList, shell_ITaskbarList3};
@@ -70,7 +72,18 @@ pub fn icon_of(count: u32) -> Result<DestroyIconGuard, Failure> {
     Ok(icon?)
 }
 
-pub fn set_the_disc(window: &HWND, count: u32) -> Result<(), Failure> {
+#[must_use]
+pub fn discs_for(window: HWND) -> Sender<u32> {
+    let (counts, ordered) = mpsc::channel();
+    thread::spawn(move || {
+        for count in ordered {
+            set_the_disc(&window, count).unwrap_or_else(drop);
+        }
+    });
+    counts
+}
+
+fn set_the_disc(window: &HWND, count: u32) -> Result<(), Failure> {
     let _com = CoInitializeEx(co::COINIT::APARTMENTTHREADED)?;
     let taskbar: ITaskbarList3 = CoCreateInstance(
         &co::CLSID::TaskbarList,
