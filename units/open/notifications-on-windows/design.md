@@ -60,7 +60,9 @@ The window program keeps the last count, and sets its disc again when the window
 
 The calls of the taskbar run on a thread of their own, which takes the counts over a channel in their order. The thread of the window sends a count and goes on.
 
-Reason for the thread: with the calls on the thread of the window, a test that presses the mouse or turns the wheel in the window waited in vain for the picture in 2 of 3 runs on the computer of GitHub (runs 52318886144 and 52322250566), each time in another test, while no kept log of the 12 runs before the change holds such a wait. That thread made the call at each start of the program then, for the message of a made button. That a press which comes during the call is lost is a reading of those runs and not a thing that a run showed apart.
+Reason for the thread: the calls go to Explorer, which is another process and can wait, as the calls of the notifications do. The window draws and reads keys on its thread.
+
+What the runs on the computer of GitHub showed, counted over the jobs that ran the tests of the three programs on 2026-12-28: a test that presses the mouse or turns the wheel waited in vain for its picture in 5 of 8 jobs with the calls on the thread of the window (runs 52315733507, 52318886144, 52322250566 and 52326937967), in 2 of 26 jobs with the calls on a thread of their own (runs 52326937967, 52326895745, 52328173984 and 52329717163), and in 2 of 9 jobs with the code of `develop`, which has no notifications (runs 52320745623 and 52329717163). So those tests fail now and then without this change, and they failed more often while the thread of the window called the taskbar at each start. Why a press or a turn of the wheel is lost was not found: a picture of the screen for each second of a failed test shows the window in front and nothing over it.
 
 Reason for the file: `winsafe` 0.0.29 makes an icon from a file and from a resource of the program. A search of its sources found no function that makes one from bytes in memory, and the code for Windows holds no `unsafe`.
 
