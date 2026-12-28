@@ -1,4 +1,17 @@
+#![cfg(windows)]
 #![cfg(test)]
+
+#[path = "program_on_windows/message_of_a_made_button.rs"]
+mod message_of_a_made_button;
+#[path = "program_on_windows/orders.rs"]
+mod orders;
+#[path = "program_on_windows/stage.rs"]
+mod stage;
+#[path = "program_on_windows/windows_of_a_process.rs"]
+mod windows_of_a_process;
+
+use std::env;
+use std::fs::File;
 
 use hanji_configuration::pipe::order::{Act, Notification, Order};
 use hanji_configuration::pipe::told::{Allowed, Answer, Told};
@@ -9,10 +22,18 @@ use windows::UI::Notifications::ToastNotificationManager;
 use windows::core::HSTRING;
 use winsafe::{HKEY, HWND, RegistryValue, co};
 
-use super::message_of_a_made_button::send_the_message_of_a_made_button_to;
-use super::orders::send;
-use super::stage::{Stage, wait_until};
-use super::windows_of_a_process::visible_windows_of;
+use message_of_a_made_button::send_the_message_of_a_made_button_to;
+use orders::send;
+use stage::{Stage, wait_until};
+use windows_of_a_process::visible_windows_of;
+
+const FILE_OF_THE_ONE_WINDOW_PROGRAM: &str = "hanji-notifications-of-the-tests";
+
+fn alone_with_the_notifications_of_hanji() -> File {
+    let one = File::create(env::temp_dir().join(FILE_OF_THE_ONE_WINDOW_PROGRAM)).unwrap();
+    one.lock().unwrap();
+    one
+}
 
 fn opened(name: &str) -> Stage {
     let stage = Stage::open(name);
@@ -87,6 +108,7 @@ fn windows_comes_to_hold_no_notification_of(run: &str) -> bool {
 
 #[test]
 fn the_window_program_tells_what_is_allowed_and_has_written_the_name_of_hanji() {
+    let alone = alone_with_the_notifications_of_hanji();
     let stage = opened("allowed");
     send(&stage, &Order::AskWhatMacosAllows);
     assert_eq!(allowed_as_told(&stage, 1), Allowed::NotificationsAndMarks);
@@ -99,10 +121,12 @@ fn the_window_program_tells_what_is_allowed_and_has_written_the_name_of_hanji() 
         panic!("the registry holds no name of hanji");
     };
     assert_eq!(name, NAME_OF_HANJI);
+    drop(alone);
 }
 
 #[test]
 fn the_window_program_goes_on_after_a_mark_and_after_its_button_was_made() {
+    let alone = alone_with_the_notifications_of_hanji();
     let stage = opened("mark");
     send(&stage, &Order::MarkTheIcon(2));
     send(&stage, &Order::AskWhatMacosAllows);
@@ -111,10 +135,12 @@ fn the_window_program_goes_on_after_a_mark_and_after_its_button_was_made() {
     send(&stage, &Order::MarkTheIcon(0));
     send(&stage, &Order::AskWhatMacosAllows);
     allowed_as_told(&stage, 2);
+    drop(alone);
 }
 
 #[test]
 fn the_notification_of_a_run_is_gone_after_the_order_to_end() {
+    let alone = alone_with_the_notifications_of_hanji();
     let mut stage = opened("ends");
     let run = stage.hanji.id().to_string();
     send(&stage, &Order::AskWhatMacosAllows);
@@ -131,10 +157,12 @@ fn the_notification_of_a_run_is_gone_after_the_order_to_end() {
     send(&stage, &Order::End);
     assert!(stage.hanji.wait().unwrap().success());
     assert!(windows_comes_to_hold_no_notification_of(&run));
+    drop(alone);
 }
 
 #[test]
 fn a_window_program_that_starts_takes_away_what_a_killed_one_left() {
+    let alone = alone_with_the_notifications_of_hanji();
     let mut killed = opened("killed");
     let run = killed.hanji.id().to_string();
     give_a_notification(&killed);
@@ -146,10 +174,12 @@ fn a_window_program_that_starts_takes_away_what_a_killed_one_left() {
     send(&after, &Order::AskWhatMacosAllows);
     allowed_as_told(&after, 1);
     assert!(windows_comes_to_hold_no_notification_of(&run));
+    drop(alone);
 }
 
 #[test]
 fn a_window_as_large_as_the_screen_keeps_its_size_on_the_order_to_show_it() {
+    let alone = alone_with_the_notifications_of_hanji();
     let stage = opened("largest");
     let window = window_of(&stage);
     window.ShowWindow(co::SW::SHOWMAXIMIZED);
@@ -158,4 +188,5 @@ fn a_window_as_large_as_the_screen_keeps_its_size_on_the_order_to_show_it() {
     send(&stage, &Order::AskWhatMacosAllows);
     allowed_as_told(&stage, 1);
     assert!(window.IsZoomed());
+    drop(alone);
 }
