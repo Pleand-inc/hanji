@@ -7,10 +7,11 @@ use windows_text::{
 };
 
 use crate::cell::{Cell, FaceFacts};
-use crate::families::families_in_use;
+use crate::families::{are_of_one_width, families_in_use};
 
 const FAMILY_OF_THE_INTERFACE: &str = "Segoe UI";
 const LETTER_THAT_GIVES_THE_WIDTH: char = 'M';
+const LETTERS_THAT_DIFFER_MOST_IN_WIDTH: [char; 5] = ['i', 'l', 'M', 'W', '0'];
 
 pub struct Faces {
     order: FontOrder,
@@ -98,6 +99,24 @@ impl Faces {
             .with_weight(weight(is_bold))
             .with_fallback(&self.fallback)
     }
+}
+
+#[must_use]
+pub fn families_of_one_width() -> Vec<String> {
+    let installed = FontCollection::system();
+    let mut families = installed.family_names();
+    families.retain(|family| {
+        regular_face(&installed, family).is_some_and(|face| has_letters_of_one_width(&face))
+    });
+    families.sort();
+    families
+}
+
+fn has_letters_of_one_width(face: &FontFace) -> bool {
+    are_of_one_width(&LETTERS_THAT_DIFFER_MOST_IN_WIDTH.map(|letter| {
+        let glyph = face.glyph_index(letter)?;
+        Some(face.glyph_metrics(glyph).advance_width)
+    }))
 }
 
 #[must_use]

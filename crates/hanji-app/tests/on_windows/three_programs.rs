@@ -1,5 +1,6 @@
 mod another_scale;
 mod buttons_and_moves;
+mod choosing;
 mod clipboard;
 mod colors;
 mod drawing;

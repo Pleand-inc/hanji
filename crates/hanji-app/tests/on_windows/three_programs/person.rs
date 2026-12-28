@@ -13,10 +13,11 @@ use super::picture::Picture;
 use super::places::{Cells, Point, is_the_shown_tab};
 use super::tab::Tab;
 use crate::buttons::{press, release};
-use crate::keyboard::{ALT, CONTROL, ENTER, HeldDown, SHIFT, strike, strike_with};
+use crate::keyboard::{ALT, CONTROL, ENTER, HeldDown, SHIFT, strike_with};
 use crate::stage::{
     APP, HANJI, HOLDER, PATIENCE, Stage, answer_of_powershell, program_that_was_built, wait_until,
 };
+use crate::strokes::strike;
 use crate::windows_of_a_process::visible_windows_of;
 
 pub const CMD: &[u16] = &[CONTROL, SHIFT];

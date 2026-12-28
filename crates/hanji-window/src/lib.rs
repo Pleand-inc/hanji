@@ -1,5 +1,6 @@
 pub mod bounds;
 pub mod cell;
+pub mod choosing;
 pub mod clipboard;
 pub mod disc;
 pub mod errands;

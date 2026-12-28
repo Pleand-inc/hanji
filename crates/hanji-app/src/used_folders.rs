@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 const NAME_OF_THE_FILE: &str = "folders";
 const MOST_FOLDERS: usize = 10;
-const OF_THE_HOME: &str = "~/";
+const SIGN_OF_THE_HOME: &str = "~";
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct UsedFolders {
@@ -23,25 +23,26 @@ fn written_in(path: &Path) -> io::Result<Vec<String>> {
 
 #[must_use]
 pub fn named_from_the_home(folder: &str, home: &Path) -> String {
-    if let Some(below) = folder.strip_prefix(OF_THE_HOME) {
-        return format!("{OF_THE_HOME}{}", below.trim_end_matches('/'));
+    let path = Path::new(folder);
+    let below = path
+        .strip_prefix(SIGN_OF_THE_HOME)
+        .or_else(|_| path.strip_prefix(home));
+    if let Ok(below) = below {
+        let parts: Vec<_> = below
+            .components()
+            .map(|part| part.as_os_str().to_string_lossy())
+            .collect();
+        return format!("{SIGN_OF_THE_HOME}/{}", parts.join("/"));
     }
-    if let Ok(below) = Path::new(folder).strip_prefix(home) {
-        return format!("{OF_THE_HOME}{}", below.display());
-    }
-    let without_the_end = folder.trim_end_matches('/');
-    if without_the_end.is_empty() {
-        folder.to_owned()
-    } else {
-        without_the_end.to_owned()
-    }
+    let as_the_system_writes_it: PathBuf = path.components().collect();
+    as_the_system_writes_it.to_string_lossy().into_owned()
 }
 
 #[must_use]
 pub fn path_of(folder: &str, home: &Path) -> PathBuf {
-    folder
-        .strip_prefix(OF_THE_HOME)
-        .map_or_else(|| PathBuf::from(folder), |below| home.join(below))
+    let path = Path::new(folder);
+    path.strip_prefix(SIGN_OF_THE_HOME)
+        .map_or_else(|_| path.to_owned(), |below| home.join(below))
 }
 
 impl UsedFolders {

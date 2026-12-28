@@ -14,7 +14,10 @@ pub enum Said {
     Mouse(Mouse),
     Wheel(Wheel),
     ThePointerLeft,
-    Clipboard { question: u32, holds: Clipboard },
+    Clipboard {
+        question: u32,
+        holds: Clipboard,
+    },
     Drawn(Answer),
     Metrics(Metrics),
     Opened(Answer),
@@ -22,6 +25,15 @@ pub enum Said {
     WhatIsAllowed(Allowed),
     TheNotificationWasClicked(u32),
     TheNotificationWasGiven(Answer),
+    TheMenuEnded {
+        number: u32,
+        chosen_line: Option<u32>,
+    },
+    TheFolderPanelEnded {
+        number: u32,
+        folder: Option<String>,
+    },
+    TheFontsOfOneWidth(Vec<String>),
 }
 
 impl Said {
@@ -39,9 +51,12 @@ impl Said {
             Self::Metrics(_) => 12,
             Self::Opened(_) => 15,
             Self::ClipboardWritten(_) => 16,
+            Self::TheMenuEnded { .. } => 18,
+            Self::TheFolderPanelEnded { .. } => 19,
             Self::WhatIsAllowed(_) => 21,
             Self::TheNotificationWasClicked(_) => 22,
             Self::TheNotificationWasGiven(_) => 23,
+            Self::TheFontsOfOneWidth(_) => 24,
         }
     }
 
@@ -77,6 +92,26 @@ impl Said {
                 writer.flag(answer.is_done);
             }
             Self::Metrics(metrics) => write_the_metrics(metrics, &mut writer)?,
+            Self::TheMenuEnded {
+                number,
+                chosen_line,
+            } => {
+                writer.number_of_4_bytes(*number);
+                writer.flag(chosen_line.is_some());
+                if let Some(line) = chosen_line {
+                    writer.number_of_4_bytes(*line);
+                }
+            }
+            Self::TheFolderPanelEnded { number, folder } => {
+                writer.number_of_4_bytes(*number);
+                writer.flag(folder.is_some());
+                if let Some(folder) = folder {
+                    writer.text(folder)?;
+                }
+            }
+            Self::TheFontsOfOneWidth(families) => {
+                writer.list(families, |writer, family| writer.text(family))?;
+            }
         }
         writer.message(self.kind())
     }

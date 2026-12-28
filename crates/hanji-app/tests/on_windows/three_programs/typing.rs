@@ -8,7 +8,8 @@ use hanji_protocol::terminal::End;
 
 use super::person::Person;
 use super::tab::Tab;
-use crate::keyboard::{A, C, CONTROL, ENTER, down, strike, strike_the_left_arrow, strike_with, up};
+use crate::keyboard::{A, C, CONTROL, ENTER, LEFT_ARROW, down, strike_with, up};
+use crate::strokes::{strike, strike_the_extended};
 
 const BACKSPACE: u16 = 0x0E;
 const TIME_OF_A_HELD_KEY: Duration = Duration::from_secs(2);
@@ -50,8 +51,8 @@ fn the_left_arrow_and_backspace_edit_the_line_of_the_prompt() {
     tab.until_it_shows_a_prompt();
 
     person.types("abc");
-    person.strikes(strike_the_left_arrow);
-    person.strikes(strike_the_left_arrow);
+    person.strikes(|| strike_the_extended(LEFT_ARROW));
+    person.strikes(|| strike_the_extended(LEFT_ARROW));
     person.types("X");
     tab.until_the_row_of_the_prompt("X behind a", |row| row.ends_with(">aXbc"));
     person.strikes(|| strike(BACKSPACE));

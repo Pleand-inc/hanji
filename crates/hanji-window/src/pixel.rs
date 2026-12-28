@@ -1,4 +1,5 @@
 use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::whole_numbers::nearest_whole;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Pixel {
@@ -14,4 +15,12 @@ impl Pixel {
             y: f32::from(self.y) / scale,
         }
     }
+}
+
+#[must_use]
+pub fn nearest_pixel_to(point: Point, scale: f32) -> (i32, i32) {
+    (
+        nearest_whole(point.x * scale).into(),
+        nearest_whole(point.y * scale).into(),
+    )
 }

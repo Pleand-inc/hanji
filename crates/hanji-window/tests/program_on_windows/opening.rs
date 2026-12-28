@@ -4,7 +4,7 @@ use std::fs;
 use std::thread;
 use std::time::Duration;
 
-use hanji_configuration::pipe::order::{FontOrder, Order};
+use hanji_configuration::pipe::order::{Act, FontOrder, Order};
 use hanji_configuration::pipe::picture::{Item, Picture};
 use hanji_configuration::pipe::shape::{Area, Color, Size};
 use hanji_configuration::pipe::told::{Answer, Told};
@@ -100,6 +100,7 @@ fn a_picture_is_drawn_and_its_number_is_told_also_after_a_message_that_is_passed
 
     send(&stage, &Order::ShowMenus(Vec::new()));
     send(&stage, &Order::Announce("a".to_owned()));
+    send(&stage, &Order::Act(Act::ListTheEmoji));
     send(&stage, &picture(2));
     stage.last_told(|told| is_drawn(&told, 2));
 }
