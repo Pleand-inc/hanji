@@ -1,0 +1,103 @@
+name: macos
+
+on:
+  push:
+    branches:
+      - develop
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUST_RELEASE: 1.100.1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine:
+          - macos-26
+          - macos-26-intel
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+      - name: Install the packages
+        run: pnpm install --frozen-lockfile
+      - id: tools
+        name: Install Rust with Clippy and the target of the web
+        run: |
+          rustup toolchain install "$RUST_RELEASE" --profile minimal \
+            --component clippy --component rustfmt --target wasm32-unknown-unknown
+          rustup default "$RUST_RELEASE"
+          rustc --version --verbose
+          cargo clippy --version
+          swift --version
+          sw_vers
+          sysctl -n hw.ncpu hw.memsize
+          ulimit -n
+          id -un
+      - name: Fetch the reference
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node crates/hanji-engine-reference/fetch-the-reference.ts
+      - name: Test the crates
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 75
+        env:
+          QUINT: ${{ github.workspace }}/code-checks/node_modules/.bin/quint
+        run: |
+          ulimit -n 10240
+          cargo test --locked --no-fail-fast --workspace
+      - name: Test the web
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 20
+        run: |
+          pnpm --filter hanji-web exec playwright-core install chromium-headless-shell
+          pnpm run web:test
+      - name: Test the relay
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 10
+        run: pnpm --filter hanji-relay run test
+      - name: Test the bundle
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 20
+        run: pnpm --filter hanji-bundle run test
+      - name: Check the types
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: |
+          pnpm run typecheck
+          pnpm --filter hanji-relay run typecheck
+          pnpm --filter hanji-bundle run typecheck
+          pnpm --filter hanji-web run typecheck
+      - name: Lint
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: |
+          pnpm run lint
+          pnpm run format:check
+          pnpm run lint:swift
+          cargo fmt --check
+          node code-checks/scripts/lint-rust.ts --manifest-path Cargo.toml
+      - name: Check the comments and the specs
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: |
+          pnpm run comments:check
+          pnpm run specs:check
