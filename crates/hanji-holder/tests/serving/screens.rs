@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use hanji_protocol::screen::ScreenInUse;
 
-use crate::plan::{A_SCREEN_GOT_NO_MEMORY, CLOCK_STANDS_STILL, NO_MEMORY_FOR_A_SCREEN};
+use crate::plan::{A_SCREEN_GOT_NO_MEMORY, NO_MEMORY_FOR_A_SCREEN};
 use crate::viewer::{ROOM, Viewer, room, text_of};
 use crate::world::{PATIENCE, World, is_there, wait_until};
 
@@ -198,7 +198,7 @@ fn a_screen_that_got_no_memory_is_read_again_after_a_second_without_a_request() 
     viewer.shows(&[agent]);
     viewer.until_it_shows(agent, "before");
     gets_nothing_more_for_now(&mut viewer);
-    world.holds(CLOCK_STANDS_STILL);
+    world.stops_the_clock();
     world.time_passes(Duration::from_secs(1));
     world.holds(NO_MEMORY_FOR_A_SCREEN);
     world.holds("go");
