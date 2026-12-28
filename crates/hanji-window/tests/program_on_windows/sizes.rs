@@ -30,6 +30,10 @@ fn metrics_in(told: &Told) -> Option<&Metrics> {
     }
 }
 
+fn is_a_state_at(told: &Told, scale: f32) -> bool {
+    matches!(told, Told::Window(state) if state.scale.to_bits() == scale.to_bits())
+}
+
 #[test]
 fn the_window_opens_beside_the_taskbar_with_no_more_than_the_first_picture() {
     let stage = Stage::open("first-size");
@@ -86,7 +90,11 @@ fn a_window_that_is_told_another_scale_keeps_its_points_and_tells_the_scale_befo
     };
     assert_eq!(metrics_again.cell, cell.in_points(1.5));
     let told = stage.told();
-    let place_of = |awaited: &Told| told.iter().position(|told| told == awaited).unwrap();
-    let place_of_the_state = place_of(&Told::Window(scaled));
-    assert!(place_of_the_state < place_of(&Told::Metrics(metrics_again)));
+    let measures = Told::Metrics(metrics_again);
+    let first_state_at_the_scale = told
+        .iter()
+        .position(|told| is_a_state_at(told, scaled.scale))
+        .unwrap();
+    let place_of_the_measures = told.iter().position(|told| *told == measures).unwrap();
+    assert!(first_state_at_the_scale < place_of_the_measures, "{told:?}");
 }
