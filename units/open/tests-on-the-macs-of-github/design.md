@@ -81,6 +81,14 @@ Reason: the loop compiles with Swift 6.3 and with Swift 6.4, and collects the sa
 
 Rejected: choosing a newer Xcode in the workflow. The Macs of GitHub hold none with Swift 6.4. Rejected: leaving the lint of the Swift tests out there.
 
+### The test of a hundred kills starts at a change that no tab is numbered above
+
+The holder saves the highest tab number before the records. The test names the tabs of a change by the numbers 1 to 5 and gives the change as the highest tab number, so in the changes 1 to 4 a tab has a number above it. A holder that was killed between the two saves of the change 2, 3 or 4 left the tabs of the change before and a number two above it, which the test refuses. A disk that refuses the write of the records showed those numbers on the Mac of the session: 3 after the change 1, 4 after 2, 5 after 3. On the Mac of GitHub with Apple silicon the test failed in two of four runs of the trial. The first change of a process of the test is now 5 at least.
+
+Reason: the fault is in what the test saves, and not in the holder: a number above the tabs keeps no number from being given twice.
+
+Rejected: a wider range in the assertion. It would also pass a holder that saves a number far above its tabs. Rejected: leaving the test out on the Macs of GitHub.
+
 ## Details that the trial settled
 
 - The tests of the crates need the limit of open files raised to 10,240, the path of `quint` in `QUINT` and the reference that `fetch-the-reference.ts` fetches. The fetched library holds both processors.
@@ -112,7 +120,6 @@ This unit touches the levels code and architecture. It changes no screen.
 | What is not known | What shows it |
 | --- | --- |
 | Where the two sockets and the control socket of the network came from that the program of a tab held on the Macs of GitHub. The same test passed on a Mac with macOS 26.7.3 that is reached over a network, alone and beside the other tests of its program | A listing of the descriptors of the holder and of the helper on a runner |
-| Why `kills::a_holder_that_is_killed_at_a_hundred_moments_leaves_the_tabs_of_one_change` failed once on Apple silicon | A later unit |
 | Whether a program on Windows inherits a handle that the holder was started with. The crate that starts it there was not read to the end | A test on Windows like the one of this unit |
 | How large a state a holder on a Mac with an Intel processor hands over within 10 seconds | A measurement on such a Mac |
 | Whether the later steps run after a step was stopped for its time. No step of the trial reached its time | A run with such a step |

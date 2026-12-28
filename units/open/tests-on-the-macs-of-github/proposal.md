@@ -20,7 +20,7 @@ A first run of every test on those two Macs failed for three things that are not
 
 - **A workflow for macOS.** A workflow runs on a Mac of GitHub with Apple silicon and on one with an Intel processor, for each pull request and each push to `develop`. It runs the tests of the crates, of the web, of the relay and of the bundle, the checks of the types, the lints, the check of the comments and the check of the specs. A test or a check that fails does not keep the later ones from running. A newer commit of a pull request stops the run of the older one, as in the workflow for Windows.
 - **The descriptors of a program.** The helper of the holder, which becomes the program of a tab, closes each open descriptor but the three of the terminal while it holds none of its own: for a shell after it looked the user up, and for a command at its start. A program has those three also when the holder was started with other ones.
-- **Two tests.** The test of the name of the login compares the name in a tab with the name outside it. The test of a long name in the drawing of Swift collects the fitting beginnings in a loop, which Swift 6.3 compiles too.
+- **Three tests.** The test of the name of the login compares the name in a tab with the name outside it. The test of a long name in the drawing of Swift collects the fitting beginnings in a loop, which Swift 6.3 compiles too. The test that kills a holder at a hundred moments starts at a change that no tab is numbered above.
 
 ## What it costs
 
@@ -52,6 +52,6 @@ A first run of every test on those two Macs failed for three things that are not
 
 - `.github/workflows/macos.yml`, and `crates/hanji-app/tests/workflow_for_macos.rs`, which reads it.
 - `crates/hanji-system/src/unix/helper.rs` and `crates/hanji-holder/src/programs/helper.rs`: the descriptors are closed before the program is prepared.
-- `crates/hanji-holder/tests/`: a test of a holder that was started with other descriptors, and the test of the name of the login.
+- `crates/hanji-holder/tests/`: a test of a holder that was started with other descriptors, the test of the name of the login, and the test of a hundred kills.
 - `swift/hanji/Tests/DrawingTests.swift`: one test.
 - A branch rule of GitHub that asks for the checks of this workflow before a merge is a setting of GitHub, and no part of this unit.
