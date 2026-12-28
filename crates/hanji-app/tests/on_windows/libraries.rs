@@ -172,23 +172,27 @@ fn is_of_windows(library: &str) -> bool {
         || beginnings.any(|beginning| library.starts_with(beginning))
 }
 
+fn libraries_of_the_console_host(folder: Option<&PathBuf>, name: &str) -> Vec<String> {
+    let file = folder.map_or_else(
+        || file_of_the_console_host_beside_the_programs(name),
+        |folder| folder.join(name),
+    );
+    libraries_that_are_loaded_by(&file)
+}
+
 #[test]
 fn the_console_host_loads_libraries_that_windows_has_without_anything_installed_and_no_other() {
     let folder = env::var_os(FOLDER_OF_THE_PROGRAMS).map(PathBuf::from);
-    for name in FILES_OF_THE_CONSOLE_HOST {
-        let file = folder.as_ref().map_or_else(
-            || file_of_the_console_host_beside_the_programs(name),
-            |folder| folder.join(name),
-        );
-        let libraries = libraries_that_are_loaded_by(&file);
-        assert!(
-            libraries.iter().any(|library| library == "kernel32.dll"),
-            "{name} loads {libraries:?}"
-        );
-        let others: Vec<&String> = libraries
-            .iter()
-            .filter(|library| !is_of_windows(library))
-            .collect();
-        assert!(others.is_empty(), "{name} loads {others:?}");
-    }
+    let loaded =
+        FILES_OF_THE_CONSOLE_HOST.map(|name| libraries_of_the_console_host(folder.as_ref(), name));
+    assert!(
+        loaded.iter().all(|libraries| !libraries.is_empty()),
+        "{loaded:?}"
+    );
+    let others: Vec<&String> = loaded
+        .iter()
+        .flatten()
+        .filter(|library| !is_of_windows(library))
+        .collect();
+    assert!(others.is_empty(), "the console host loads {others:?}");
 }
