@@ -15,6 +15,7 @@ mod programs;
 mod rights;
 #[path = "../records/room.rs"]
 mod room;
+mod states;
 #[path = "../serving/the_program.rs"]
 mod the_program;
 mod viewer;
