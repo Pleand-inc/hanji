@@ -1,4 +1,5 @@
 mod app_program;
+mod chooser;
 mod clipboard;
 mod desk;
 mod explorer;
@@ -23,11 +24,12 @@ use std::sync::mpsc;
 use windows_canvas::{GpuDevice, SwapChain};
 use windows_core::Error;
 use windows_window::{Window, quit, run_with};
-use winsafe::{AttachConsole, HWND, PidParent, co};
+use winsafe::{AttachConsole, CoInitializeEx, HWND, PidParent, co};
 
 use crate::happening::{Happening, Message};
 use crate::missing_app::app_beside;
 use app_program::AppProgram;
+use chooser::chooser_over;
 use desk::{Canvases, Desk};
 use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
 use opener::opener_for;
@@ -90,6 +92,13 @@ pub fn write_to_the_console_that_started_it() {
 }
 
 pub fn serve(arguments: &[String]) -> Result<(), Failure> {
+    let com = CoInitializeEx(co::COINIT::APARTMENTTHREADED | co::COINIT::DISABLE_OLE1DDE);
+    let served = serve_the_window(arguments);
+    drop(com);
+    served
+}
+
+fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     let program = app_beside(&env::current_exe().map_err(Failure::NoFolder)?);
     let own_title = format!("{TITLE} {}", process::id());
     let (hand_over_the_desk, desks) = mpsc::channel();
@@ -131,6 +140,7 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
     let of_the_desk = titled(&own_title)?;
     let of_the_reader = titled(&own_title)?;
     let of_the_taskbar = titled(&own_title)?;
+    let of_the_chooser = titled(&own_title)?;
     own.SetWindowText(TITLE)?;
     let scale = scale_now(&own)?;
     place_a_new_window(&own, scale)?;
@@ -147,6 +157,10 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
     let line_to_the_notifier = notifier.as_ref().map(Notifier::line);
     let discs = app.as_ref().map(|_| discs_for(of_the_taskbar));
     let opener = app.as_ref().map(|app| opener_for(app.line()));
+    let (asking, chooser) = app
+        .as_ref()
+        .map(|app| chooser_over(of_the_chooser, app.line()))
+        .unzip();
     let (hand_over_a_canvas, given) = mpsc::channel();
     let (lost, losses) = mpsc::channel();
     hand_over_a_canvas
@@ -158,7 +172,8 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
             Desk::of((of_the_desk, scale), (app, came), canvases)
                 .with_the_notifier(line_to_the_notifier)
                 .with_the_discs(discs)
-                .with_the_opener(opener),
+                .with_the_opener(opener)
+                .with_the_asking(asking),
         )
         .unwrap_or_else(drop);
     own.SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;
@@ -177,6 +192,9 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
                     quit();
                 }
             }
+        }
+        if let Some(chooser) = &chooser {
+            chooser.open_what_waits();
         }
         Ok(false)
     })?;

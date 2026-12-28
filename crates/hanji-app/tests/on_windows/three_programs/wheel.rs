@@ -6,8 +6,8 @@ use super::places::{
     Cells, is_the_shown_tab, lowest_place_of_the_shown_tab, point_on_the_tab, rows_of_text,
 };
 use super::tab::Tab;
-use crate::buttons::turn_the_wheel;
 use crate::stage::answer_of_powershell;
+use crate::turns_of_the_wheel::turn_the_wheel;
 
 const DIGIT_1: u16 = 0x02;
 const NOTCH_AWAY_FROM_THE_PERSON: i32 = 120;

@@ -191,19 +191,9 @@ fn serve_the_window(asked: Asked) -> Result<ExitCode, Failure> {
 }
 
 fn tell_what_is_due(ends: &mut Ends, session: &mut Session) {
-    loop {
-        session.advance(Instant::now());
-        let mut answers = Vec::new();
-        for order in session.orders_due(Instant::now()) {
-            tell(ends, session, &order);
-            answers.extend(on_this_system::answer_in_place_of_the_window(&order));
-        }
-        if answers.is_empty() {
-            return;
-        }
-        for told in answers {
-            session.take(told, Instant::now());
-        }
+    session.advance(Instant::now());
+    for order in session.orders_due(Instant::now()) {
+        tell(ends, session, &order);
     }
 }
 

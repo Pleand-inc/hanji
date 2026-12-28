@@ -28,11 +28,6 @@ impl PictureOnTheScreen {
         Self::of_the_window(stage)
     }
 
-    pub fn width_and_height(&self) -> (i32, i32) {
-        let picture = self.window.GetClientRect().unwrap();
-        (picture.right, picture.bottom)
-    }
-
     pub fn point_at(&self, (x, y): (i32, i32)) {
         SetCursorPos(self.origin.x + x, self.origin.y + y).unwrap();
     }

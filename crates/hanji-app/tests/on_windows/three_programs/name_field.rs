@@ -12,7 +12,8 @@ use super::person::{CMD_AND_SHIFT, Person};
 use super::picture::Picture;
 use super::places::point_on_the_tab;
 use crate::buttons::click;
-use crate::keyboard::{ENTER, strike};
+use crate::keyboard::ENTER;
+use crate::strokes::strike;
 
 const R: u16 = 0x13;
 const COLUMNS_OF_THE_NAME: RangeInclusive<usize> = 36..=230;

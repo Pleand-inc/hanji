@@ -7,6 +7,8 @@ mod front;
 mod keyboard;
 #[path = "program_on_windows/stage.rs"]
 mod stage;
+#[path = "program_on_windows/strokes.rs"]
+mod strokes;
 #[path = "program_on_windows/windows_of_a_process.rs"]
 mod windows_of_a_process;
 
@@ -14,11 +16,9 @@ use hanji_configuration::pipe::told::{KeyPhase, Modifier, Modifiers, Told};
 use winsafe::co;
 
 use front::{alone_at_the_keyboard, come_to_the_front, process_and_title_of_what_is_in_front};
-use keyboard::{
-    A, ALT, C, CONTROL, ENTER, HeldDown, SHIFT, down, send, strike, strike_the_left_arrow,
-    strike_with, up,
-};
+use keyboard::{A, ALT, C, CONTROL, ENTER, HeldDown, LEFT_ARROW, SHIFT, down, strike_with, up};
 use stage::{Stage, wait_until};
+use strokes::{send, strike, strike_the_extended};
 
 const TAB: u16 = 0x0F;
 const B: u16 = 0x30;
@@ -118,7 +118,7 @@ fn keys_that_are_struck_in_the_window_arrive_at_the_app() {
         strike_with(CONTROL, C);
         strike_with(ALT, B);
         strike_with(SHIFT, TAB);
-        strike_the_left_arrow();
+        strike_the_extended(LEFT_ARROW);
         down(A);
         down(A);
         strike(A);

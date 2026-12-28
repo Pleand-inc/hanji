@@ -9,7 +9,8 @@ use super::person::{CMD, CMD_AND_SHIFT, Person};
 use super::picture::Picture;
 use super::program::{is_ready, line_that_runs_it_in_a_tab};
 use crate::clipboard_of_windows::{alone_at_the_clipboard, put};
-use crate::keyboard::{CONTROL, HeldDown, SHIFT, strike};
+use crate::keyboard::{CONTROL, HeldDown, SHIFT};
+use crate::strokes::strike;
 
 const DIGIT_1: u16 = 0x02;
 const BACKSPACE: u16 = 0x0E;

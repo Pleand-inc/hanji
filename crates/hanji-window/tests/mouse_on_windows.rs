@@ -15,6 +15,8 @@ mod orders;
 mod stage;
 #[path = "program_on_windows/told_scale.rs"]
 mod told_scale;
+#[path = "program_on_windows/turns_of_the_wheel.rs"]
+mod turns_of_the_wheel;
 #[path = "program_on_windows/windows_of_a_process.rs"]
 mod windows_of_a_process;
 
@@ -31,11 +33,12 @@ use winsafe::{
     GetDoubleClickTime, HKEY, HwKbMouse, KEYBDINPUT, POINT, RegistryValue, SIZE, SendInput, co,
 };
 
-use buttons::{click, press, release, turn_the_wheel};
+use buttons::{click, press, release};
 use front::{alone_at_the_keyboard, come_to_the_front};
 use mouse::PictureOnTheScreen;
 use stage::{Stage, wait_until};
 use told_scale::tell_a_scale_of_150_percent;
+use turns_of_the_wheel::turn_the_wheel;
 
 const CORNER: POINT = POINT { x: 200, y: 20 };
 const CORNER_BESIDE_IT: POINT = POINT { x: 620, y: 20 };
@@ -338,12 +341,17 @@ fn the_place_of_a_press_at_150_percent_is_told_in_points() {
     });
 }
 
+fn width_and_height(picture: &PictureOnTheScreen) -> (i32, i32) {
+    let room = picture.window.GetClientRect().unwrap();
+    (room.right, room.bottom)
+}
+
 fn size_after_a_drag(name: &str, drag: impl Fn((i32, i32)) -> [(i32, i32); 2]) -> [(i32, i32); 2] {
     let mut sizes = [(0, 0); 2];
     alone_at_the_keyboard(name, |stage| {
         let size = SIZE_OF_A_WINDOW_TO_DRAG;
         let picture = PictureOnTheScreen::of_the_window_moved_to(stage, CORNER, size);
-        let before = picture.width_and_height();
+        let before = width_and_height(&picture);
         let [start, end] = drag(before);
         picture.point_at(start);
         press(Button::Left);
@@ -354,7 +362,7 @@ fn size_after_a_drag(name: &str, drag: impl Fn((i32, i32)) -> [(i32, i32); 2]) -
         thread::sleep(TIME_IN_WHICH_A_MESSAGE_WOULD_COME);
         release(Button::Left);
         wait_until(|| !stage.last_state(|_| true).is_moving);
-        sizes = [before, picture.width_and_height()];
+        sizes = [before, width_and_height(&picture)];
     });
     sizes
 }

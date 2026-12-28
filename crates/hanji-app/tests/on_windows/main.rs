@@ -23,7 +23,11 @@ mod places;
 mod room;
 mod stage;
 mod starting;
+#[path = "../../../hanji-window/tests/program_on_windows/strokes.rs"]
+mod strokes;
 mod three_programs;
+#[path = "../../../hanji-window/tests/program_on_windows/turns_of_the_wheel.rs"]
+mod turns_of_the_wheel;
 #[path = "../../../hanji-holder/tests/on_windows/viewer.rs"]
 mod viewer;
 mod window;

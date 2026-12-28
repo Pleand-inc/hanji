@@ -1,6 +1,7 @@
 use std::fmt;
 use std::io;
 use std::sync::mpsc::{Receiver, Sender};
+use std::thread;
 
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::order::{Act, Order};
@@ -13,8 +14,9 @@ use windows_window::quit;
 use winsafe::{HWND, co};
 
 use super::app_program::{AppProgram, Came};
+use super::chooser::Asking;
 use super::clipboard::ErrandsAtTheClipboard;
-use super::faces::Faces;
+use super::faces::{Faces, families_of_one_width};
 use super::keyboard::{held_now, struck_now};
 use super::notifier;
 use super::opener;
@@ -23,10 +25,12 @@ use super::placing;
 use super::pointer::Pointer;
 use super::reason::{GROUND_WITHOUT_A_PICTURE, draw_the_reason_of_a_missing_app};
 use super::settings::{appearance, milliseconds_of_a_double_click};
+use crate::choosing::{Menu, ToOpen};
 use crate::errands::Errand;
 use crate::extent::Extent;
-use crate::happening::Happening;
+use crate::happening::{Happening, OfTheMouse};
 use crate::orders::Misread;
+use crate::pixel::nearest_pixel_to;
 use crate::said::Said;
 use crate::scale::scale_of;
 use crate::typing::Typing;
@@ -96,6 +100,7 @@ pub struct Desk {
     notifier: Option<Sender<notifier::Errand>>,
     discs: Option<Sender<u32>>,
     opener: Option<Sender<opener::Errand>>,
+    asking: Option<Asking>,
     tabs_that_call: u32,
 }
 
@@ -139,6 +144,7 @@ impl Desk {
             notifier: None,
             discs: None,
             opener: None,
+            asking: None,
             tabs_that_call: 0,
         }
     }
@@ -156,6 +162,11 @@ impl Desk {
     #[must_use]
     pub fn with_the_opener(self, opener: Option<Sender<opener::Errand>>) -> Self {
         Self { opener, ..self }
+    }
+
+    #[must_use]
+    pub fn with_the_asking(self, asking: Option<Asking>) -> Self {
+        Self { asking, ..self }
     }
 
     pub fn take(&mut self, happening: Happening) -> Result<(), Failure> {
@@ -236,6 +247,9 @@ impl Desk {
                 self.draw()
             }
             Happening::Tick => {
+                if let Some(asking) = &mut self.asking {
+                    asking.close_the_panel();
+                }
                 self.settle()?;
                 self.run_the_errands()?;
                 self.hear()?;
@@ -440,16 +454,53 @@ impl Desk {
                     .unwrap_or_else(drop);
                 Ok(())
             }
+            Order::OpenAMenu {
+                number,
+                point,
+                lines,
+            } => self.ask_to_open(ToOpen::Menu(Menu {
+                number,
+                corner: nearest_pixel_to(point, self.state.scale),
+                lines,
+            })),
+            Order::OpenTheFolderPanel(panel) => self.ask_to_open(ToOpen::FolderPanel(panel)),
+            Order::CloseWhatIsOpen { number } => {
+                if let Some(asking) = &mut self.asking {
+                    asking.close(number);
+                }
+                Ok(())
+            }
+            Order::AskForTheFontsOfOneWidth => {
+                self.have_the_fonts_told();
+                Ok(())
+            }
             Order::UseKeyRules(_)
             | Order::EndTheComposition
             | Order::ShowMenus(_)
             | Order::ShowElements(_)
             | Order::Announce(_)
-            | Order::Act(Act::ListTheEmoji)
-            | Order::OpenAMenu { .. }
-            | Order::OpenTheFolderPanel(_)
-            | Order::CloseWhatIsOpen { .. }
-            | Order::AskForTheFontsOfOneWidth => Ok(()),
+            | Order::Act(Act::ListTheEmoji) => Ok(()),
+        }
+    }
+
+    fn ask_to_open(&mut self, what: ToOpen) -> Result<(), Failure> {
+        self.take(Happening::Mouse(OfTheMouse::TakenAway))?;
+        let said = self.typing.leave(held_now());
+        self.tell_each(&said)?;
+        if let Some(asking) = &self.asking {
+            asking.open(what);
+        }
+        Ok(())
+    }
+
+    fn have_the_fonts_told(&self) {
+        if let Some(app) = &self.app {
+            let to_the_app = app.line();
+            thread::spawn(move || {
+                if let Ok(message) = Said::TheFontsOfOneWidth(families_of_one_width()).message() {
+                    to_the_app.send(message).unwrap_or_else(drop);
+                }
+            });
         }
     }
 

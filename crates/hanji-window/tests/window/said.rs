@@ -93,6 +93,36 @@ fn the_app_reads_what_is_allowed_a_click_and_whether_a_notification_was_given() 
 }
 
 #[test]
+fn the_app_reads_what_was_chosen_and_the_fonts_of_one_width() {
+    for chosen_line in [Some(0), None] {
+        assert_eq!(
+            told_by(&Said::TheMenuEnded {
+                number: 5,
+                chosen_line,
+            }),
+            Told::TheMenuEnded {
+                number: 5,
+                chosen_line,
+            }
+        );
+    }
+    for folder in [Some("C:\\work\\폴더".to_owned()), None] {
+        assert_eq!(
+            told_by(&Said::TheFolderPanelEnded {
+                number: 6,
+                folder: folder.clone(),
+            }),
+            Told::TheFolderPanelEnded { number: 6, folder }
+        );
+    }
+    let families = vec!["Consolas".to_owned(), "굴림체".to_owned()];
+    assert_eq!(
+        told_by(&Said::TheFontsOfOneWidth(families.clone())),
+        Told::TheFontsOfOneWidth(families)
+    );
+}
+
+#[test]
 fn the_app_reads_a_text_an_answer_and_the_metrics_of_the_font() {
     assert_eq!(
         told_by(&Said::Text("한".to_owned())),

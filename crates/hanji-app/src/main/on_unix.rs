@@ -6,8 +6,6 @@ use hanji_app::holder::installation::Installation;
 use hanji_app::others::Others;
 use hanji_app::others::network::NetworkWatch;
 use hanji_app::session::Session;
-use hanji_configuration::pipe::order::Order;
-use hanji_configuration::pipe::told::Told;
 use hanji_configuration::shipped::ClaudeCommands;
 use hanji_holder::enclave::Enclave;
 use hanji_holder::serving::Reach;
@@ -47,8 +45,4 @@ pub fn let_it_reach_others(
         (enclave(), reach, network),
         now,
     ));
-}
-
-pub fn answer_in_place_of_the_window(_order: &Order) -> Option<Told> {
-    None
 }

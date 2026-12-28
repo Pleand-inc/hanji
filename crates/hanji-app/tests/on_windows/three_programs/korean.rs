@@ -6,7 +6,8 @@ use std::time::Duration;
 use winsafe::{HwKbMouse, KEYBDINPUT, SendInput, co};
 
 use super::person::Person;
-use crate::keyboard::{ENTER, strike};
+use crate::keyboard::ENTER;
+use crate::strokes::strike;
 
 const TIME_UNTIL_THE_INPUT_METHOD_IS_READY: Duration = Duration::from_millis(800);
 const TIME_BETWEEN_TWO_KEYS: Duration = Duration::from_millis(250);

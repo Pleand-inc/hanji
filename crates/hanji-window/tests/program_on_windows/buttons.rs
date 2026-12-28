@@ -3,7 +3,7 @@
 use hanji_configuration::pipe::told::Button;
 use winsafe::{HwKbMouse, MOUSEINPUT, SendInput, co};
 
-fn send(flags: co::MOUSEEVENTF, turn: i32) {
+pub fn send(flags: co::MOUSEEVENTF, turn: i32) {
     let input = HwKbMouse::Mouse(MOUSEINPUT {
         dx: 0,
         dy: 0,
@@ -36,8 +36,4 @@ pub fn release(button: Button) {
 pub fn click(button: Button) {
     press(button);
     release(button);
-}
-
-pub fn turn_the_wheel(by: i32) {
-    send(co::MOUSEEVENTF::WHEEL, by);
 }
