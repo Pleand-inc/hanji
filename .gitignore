@@ -1,6 +1,5 @@
 node_modules/
 target/
 web/out/
-web/landing/out/
 .session/
 _apalache-out/

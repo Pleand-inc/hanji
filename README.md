@@ -76,17 +76,7 @@ initSync({ module: bytes });
 const [{ name, light, dark }] = drawings(names, texts);
 ```
 
-`pnpm run web:test` builds the module and the landing, and tests both. Some of the tests open a page in Chromium, which `pnpm --filter hanji-web exec playwright-core install chromium-headless-shell` brings. The type check and the lint of `web/` read the types that the build wrote.
-
-## The landing
-
-The landing is the page of hanji on the web, made to be served at `https://hanji.salesmaker.co.kr/`. This command writes it into `web/landing/out`, which any host of static files serves.
-
-```sh
-pnpm run landing:build
-```
-
-It builds the module of `web/` first and draws the window on the page with it, so it needs rustup too. The words and the styles of the page are in `web/landing/`.
+`pnpm run web:test` builds the module and tests it. One of the tests opens a page in Chromium, which `pnpm --filter hanji-web exec playwright-core install chromium-headless-shell` brings. The type check and the lint of `web/` read the types that the build wrote.
 
 ## A text from another program
 
