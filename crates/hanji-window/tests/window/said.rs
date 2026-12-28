@@ -3,7 +3,8 @@
 use hanji_configuration::pipe::frame::Incoming;
 use hanji_configuration::pipe::shape::Size;
 use hanji_configuration::pipe::told::{
-    Answer, Appearance, Key, KeyPhase, Letters, Metrics, Modifier, Modifiers, Told, WindowState,
+    Allowed, Answer, Appearance, Key, KeyPhase, Letters, Metrics, Modifier, Modifiers, Told,
+    WindowState,
 };
 use hanji_window::said::Said;
 
@@ -61,6 +62,33 @@ fn the_app_reads_a_key_with_its_phase_and_letters() {
             },
         };
         assert_eq!(told_by(&Said::Key(key.clone())), Told::Key(key));
+    }
+}
+
+#[test]
+fn the_app_reads_what_is_allowed_a_click_and_whether_a_notification_was_given() {
+    let answers = [
+        Allowed::NotDecided,
+        Allowed::Nothing,
+        Allowed::Notifications,
+        Allowed::NotificationsAndMarks,
+    ];
+    for allowed in answers {
+        assert_eq!(
+            told_by(&Said::WhatIsAllowed(allowed)),
+            Told::WhatMacosAllows(allowed)
+        );
+    }
+    assert_eq!(
+        told_by(&Said::TheNotificationWasClicked(3)),
+        Told::TheNotificationWasClicked(3)
+    );
+    for is_done in [true, false] {
+        let answer = Answer { number: 3, is_done };
+        assert_eq!(
+            told_by(&Said::TheNotificationWasGiven(answer)),
+            Told::TheNotificationWasGiven(answer)
+        );
     }
 }
 

@@ -1,7 +1,7 @@
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::told::{
-    Answer, Appearance, Button, Clipboard, Key, KeyPhase, Letters, Metrics, ModifierKey, Mouse,
-    MousePhase, Wheel, WheelUnit, WindowState,
+    Allowed, Answer, Appearance, Button, Clipboard, Key, KeyPhase, Letters, Metrics, ModifierKey,
+    Mouse, MousePhase, Wheel, WheelUnit, WindowState,
 };
 use hanji_configuration::pipe::writer::Writer;
 
@@ -18,6 +18,9 @@ pub enum Said {
     Drawn(Answer),
     Metrics(Metrics),
     ClipboardWritten(Answer),
+    WhatIsAllowed(Allowed),
+    TheNotificationWasClicked(u32),
+    TheNotificationWasGiven(Answer),
 }
 
 impl Said {
@@ -34,6 +37,9 @@ impl Said {
             Self::Drawn(_) => 11,
             Self::Metrics(_) => 12,
             Self::ClipboardWritten(_) => 16,
+            Self::WhatIsAllowed(_) => 21,
+            Self::TheNotificationWasClicked(_) => 22,
+            Self::TheNotificationWasGiven(_) => 23,
         }
     }
 
@@ -54,7 +60,16 @@ impl Said {
                 writer.number_of_4_bytes(*question);
                 write_what_the_clipboard_holds(holds, &mut writer)?;
             }
-            Self::Drawn(answer) | Self::ClipboardWritten(answer) => {
+            Self::WhatIsAllowed(allowed) => writer.byte(match allowed {
+                Allowed::NotDecided => 0,
+                Allowed::Nothing => 1,
+                Allowed::Notifications => 2,
+                Allowed::NotificationsAndMarks => 3,
+            }),
+            Self::TheNotificationWasClicked(number) => writer.number_of_4_bytes(*number),
+            Self::Drawn(answer)
+            | Self::ClipboardWritten(answer)
+            | Self::TheNotificationWasGiven(answer) => {
                 writer.number_of_4_bytes(answer.number);
                 writer.flag(answer.is_done);
             }

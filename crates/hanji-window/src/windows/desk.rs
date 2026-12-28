@@ -16,11 +16,13 @@ use super::app_program::{AppProgram, Came};
 use super::clipboard::ErrandsAtTheClipboard;
 use super::faces::Faces;
 use super::keyboard::{held_now, struck_now};
+use super::notifier;
 use super::painter::Painter;
 use super::placing;
 use super::pointer::Pointer;
 use super::reason::{GROUND_WITHOUT_A_PICTURE, draw_the_reason_of_a_missing_app};
 use super::settings::{appearance, milliseconds_of_a_double_click};
+use super::taskbar::set_the_disc;
 use crate::errands::Errand;
 use crate::extent::Extent;
 use crate::happening::Happening;
@@ -91,6 +93,8 @@ pub struct Desk {
     clipboard: ErrandsAtTheClipboard,
     state: WindowState,
     told: Option<WindowState>,
+    notifier: Option<Sender<notifier::Errand>>,
+    tabs_that_call: u32,
 }
 
 fn state_of_a_new_window(scale: f32) -> WindowState {
@@ -130,7 +134,14 @@ impl Desk {
             clipboard: ErrandsAtTheClipboard::default(),
             state: state_of_a_new_window(scale),
             told: None,
+            notifier: None,
+            tabs_that_call: 0,
         }
+    }
+
+    #[must_use]
+    pub fn with_the_notifier(self, notifier: Option<Sender<notifier::Errand>>) -> Self {
+        Self { notifier, ..self }
     }
 
     pub fn take(&mut self, happening: Happening) -> Result<(), Failure> {
@@ -215,6 +226,10 @@ impl Desk {
                 self.run_the_errands()?;
                 self.hear()?;
                 self.end_with_the_app()
+            }
+            Happening::TheButtonWasMade => {
+                self.show_the_count_on_the_taskbar();
+                Ok(())
             }
         }
     }
@@ -370,6 +385,23 @@ impl Desk {
                 self.show_the_window();
                 Ok(())
             }
+            Order::AskWhatMacosAllows | Order::AskForThePermission => {
+                self.have_the_notifier_run(notifier::Errand::TellWhatIsAllowed);
+                Ok(())
+            }
+            Order::GiveTheNotification(notification) => {
+                self.have_the_notifier_run(notifier::Errand::Give(notification));
+                Ok(())
+            }
+            Order::TakeAwayTheNotification { number } => {
+                self.have_the_notifier_run(notifier::Errand::TakeAway(number));
+                Ok(())
+            }
+            Order::MarkTheIcon(count) => {
+                self.tabs_that_call = count;
+                self.show_the_count_on_the_taskbar();
+                Ok(())
+            }
             Order::Act(Act::CloseTheWindow) | Order::End => {
                 quit();
                 Ok(())
@@ -385,11 +417,6 @@ impl Desk {
             | Order::OpenAMenu { .. }
             | Order::OpenTheFolderPanel(_)
             | Order::CloseWhatIsOpen { .. }
-            | Order::AskWhatMacosAllows
-            | Order::AskForThePermission
-            | Order::GiveTheNotification(_)
-            | Order::TakeAwayTheNotification { .. }
-            | Order::MarkTheIcon(_)
             | Order::AskForTheFontsOfOneWidth
             | Order::OpenAsPlainText(_) => Ok(()),
         }
@@ -407,6 +434,17 @@ impl Desk {
             co::SW::RESTORE
         };
         self.window.ShowWindowAsync(way).unwrap_or_else(drop);
+        self.window.SetForegroundWindow();
+    }
+
+    fn have_the_notifier_run(&self, errand: notifier::Errand) {
+        if let Some(notifier) = &self.notifier {
+            notifier.send(errand).unwrap_or_else(drop);
+        }
+    }
+
+    fn show_the_count_on_the_taskbar(&self) {
+        set_the_disc(&self.window, self.tabs_that_call).unwrap_or_else(drop);
     }
 
     fn answer_for_the_picture(&mut self, is_done: bool) -> Result<(), Failure> {

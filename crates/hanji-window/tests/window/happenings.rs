@@ -150,6 +150,23 @@ fn the_other_messages_that_the_window_acts_on_are_told_apart() {
 }
 
 #[test]
+fn the_message_that_windows_registered_for_a_made_button_is_told_apart_from_the_others() {
+    let of_a_made_button = 0xC0A1;
+    assert_eq!(
+        message(of_a_made_button, 0, 0).happening_beside_a_made_button(of_a_made_button),
+        Some(Happening::TheButtonWasMade)
+    );
+    assert_eq!(
+        message(0xC0A2, 0, 0).happening_beside_a_made_button(of_a_made_button),
+        None
+    );
+    assert_eq!(
+        message(0x0113, 0, 0).happening_beside_a_made_button(of_a_made_button),
+        Some(Happening::Tick)
+    );
+}
+
+#[test]
 fn alt_opens_no_menu_of_windows_but_space_and_f4_reach_windows() {
     for number in [WM_SYSKEYDOWN, WM_SYSKEYUP, WM_SYSCHAR, 0x0107] {
         assert!(message(number, VK_B.into(), 1).is_kept_from_the_menu_of_windows());
