@@ -1,0 +1,51 @@
+name: trial of wsl
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trial-of-wsl-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wsl:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      WSL_UTF8: 1
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+      - name: Say what the computer has
+        run: |
+          Get-Command wsl.exe -All | Format-List Source
+          wsl.exe --version
+          wsl.exe --status
+          wsl.exe --list --verbose
+          reg.exe query "HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss" /s
+          exit 0
+      - name: Import a distribution
+        run: |
+          $releases = "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64"
+          curl.exe --fail --silent --show-error --location --output latest.yaml "$releases/latest-releases.yaml"
+          $file = (Select-String -Path latest.yaml -Pattern 'file: (alpine-minirootfs-\S+\.tar\.gz)').Matches[0].Groups[1].Value
+          curl.exe --fail --silent --show-error --location --output "$env:RUNNER_TEMP\rootfs.tar.gz" "$releases/$file"
+          $file
+          (Get-FileHash "$env:RUNNER_TEMP\rootfs.tar.gz" -Algorithm SHA256).Hash
+          wsl.exe --import trial "$env:RUNNER_TEMP\trial" "$env:RUNNER_TEMP\rootfs.tar.gz" --version 1
+          "import ended with $LASTEXITCODE"
+          wsl.exe --list --verbose
+          reg.exe query "HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss" /s
+          exit 0
+      - name: Start programs in the distribution
+        run: node trial/wsl.ts
