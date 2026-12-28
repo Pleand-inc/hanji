@@ -15,7 +15,6 @@ pub struct Settings {
     pub home: PathBuf,
     pub folder: PathBuf,
     pub log: PathBuf,
-    #[cfg(unix)]
     pub helper: PathBuf,
     pub environment: Variables,
     #[cfg(unix)]

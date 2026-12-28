@@ -1,9 +1,8 @@
 use std::fmt;
-use std::io::{self, ErrorKind, Read, Write};
-use std::os::unix::net::UnixStream;
+use std::io::{self, ErrorKind, Write};
 use std::path::Path;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::closing::{Closing, Reason};
@@ -12,8 +11,8 @@ use hanji_protocol::kind::FIRST_VERSION_WITH_SENT_TEXTS;
 use hanji_protocol::versions::{SPOKEN, Versions};
 use hanji_protocol::viewer::{FromViewer, SendText};
 
+use super::line_until::LineUntil;
 use super::reporting::{UNTIL_THE_NEXT_TRY, first_message_of, may_be_tried_again, message_from};
-use crate::closed_ends::unless_the_other_end_has_closed;
 
 const VERSIONS_WITH_SENT_TEXTS: Versions = Versions {
     lowest: FIRST_VERSION_WITH_SENT_TEXTS,
@@ -53,45 +52,11 @@ enum Stopped {
     ForGood(NotTaken),
 }
 
-struct LineUntil {
-    stream: UnixStream,
-    last: Instant,
-}
-
-impl LineUntil {
-    fn time_left(&self) -> io::Result<Duration> {
-        self.last
-            .checked_duration_since(Instant::now())
-            .filter(|left| !left.is_zero())
-            .ok_or_else(|| ErrorKind::TimedOut.into())
-    }
-
-    fn answer_to(&mut self, message: &[u8]) -> io::Result<FromHolder> {
-        let written = self.write_all(message);
-        match (written, message_from(self)) {
-            (_, Ok(answer)) => Ok(answer),
-            (Err(cause), Err(_)) | (Ok(()), Err(cause)) => Err(cause),
-        }
-    }
-}
-
-impl Read for LineUntil {
-    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        let left = self.time_left()?;
-        unless_the_other_end_has_closed(self.stream.set_read_timeout(Some(left)))?;
-        self.stream.read(buffer)
-    }
-}
-
-impl Write for LineUntil {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        let left = self.time_left()?;
-        unless_the_other_end_has_closed(self.stream.set_write_timeout(Some(left)))?;
-        self.stream.write(bytes)
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        self.stream.flush()
+fn answer_over(line: &mut LineUntil, message: &[u8]) -> io::Result<FromHolder> {
+    let written = line.write_all(message);
+    match (written, message_from(line)) {
+        (_, Ok(answer)) => Ok(answer),
+        (Err(cause), Err(_)) | (Ok(()), Err(cause)) => Err(cause),
     }
 }
 
@@ -112,7 +77,7 @@ fn handed_over() -> io::Error {
 }
 
 fn is_greeted_over(line: &mut LineUntil, first_message: &[u8]) -> Result<(), Stopped> {
-    let said = line.answer_to(first_message).map_err(not_reached)?;
+    let said = answer_over(line, first_message).map_err(not_reached)?;
     if let FromHolder::FirstAnswer(_) = said {
         return Ok(());
     }
@@ -137,7 +102,7 @@ fn stopped_after_the_text_by(closing: Closing) -> Stopped {
 }
 
 fn is_taken_over(line: &mut LineUntil, text: &[u8]) -> Result<(), Stopped> {
-    let said = line.answer_to(text).map_err(answer_is_missing)?;
+    let said = answer_over(line, text).map_err(answer_is_missing)?;
     if let FromHolder::Closing(closing) = said {
         return Err(stopped_after_the_text_by(closing));
     }
@@ -166,8 +131,7 @@ fn send_over_one_connection(
     [first_message, text]: &[Vec<u8>; 2],
     last: Instant,
 ) -> Result<(), Stopped> {
-    let stream = UnixStream::connect(socket).map_err(not_reached)?;
-    let mut line = LineUntil { stream, last };
+    let mut line = LineUntil::to(socket, last).map_err(not_reached)?;
     is_greeted_over(&mut line, first_message)?;
     is_taken_over(&mut line, text)
 }

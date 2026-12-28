@@ -157,7 +157,6 @@ impl<E: Engine> Holder<E> {
             signals: ears.signals,
             input_of_its_life: ears.input_of_its_life,
             programs: Programs::new(programs::Settings {
-                #[cfg(unix)]
                 helper: settings.helper,
                 #[cfg(unix)]
                 socket: socket_for_viewers_in(&settings.folder),

@@ -36,6 +36,8 @@ enum Failure {
     UnknownArgument(String),
     NoFolderAfter(&'static str),
     NoFolder(io::Error),
+    #[cfg(windows)]
+    NoWholePath(hanji_app::holder::installation::Failure),
     NoHome,
     NoLanguage(NotALanguage),
     NoWait(hanji_system::Failure),
@@ -51,6 +53,8 @@ impl fmt::Display for Failure {
             Self::NoFolder(cause) => {
                 write!(formatter, "the folder of hanji-app was not found: {cause}")
             }
+            #[cfg(windows)]
+            Self::NoWholePath(cause) => write!(formatter, "{cause}"),
             Self::NoHome => formatter.write_str("the home folder of the user was not found"),
             Self::NoLanguage(cause) => {
                 write!(
@@ -148,6 +152,10 @@ fn session_for(asked: Asked, now: Instant) -> Result<Session, Failure> {
         Some(folder) => Installation::in_a_folder(folder, folder_of_the_programs()?),
         None => installation_in(&home)?,
     };
+    #[cfg(windows)]
+    let installation = installation
+        .with_the_whole_path_of_its_folder()
+        .map_err(Failure::NoWholePath)?;
     let shipped = shipped_with(&installation);
     let name = name_without_local(&name_of_this_computer()).to_owned();
     let view = View {

@@ -19,7 +19,6 @@ mod report;
 mod run;
 #[cfg(unix)]
 mod search;
-#[cfg(unix)]
 mod secret;
 mod table;
 mod waiting_input;

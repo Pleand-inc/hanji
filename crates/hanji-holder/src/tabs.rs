@@ -25,9 +25,7 @@ pub use handing_on::WrittenTabs;
 #[cfg(unix)]
 pub(crate) use handing_on::{WrittenTabsWithoutReportedSessions, WrittenTabsWithoutTexts};
 pub use reaction::{Act, Answered, ConnectionNumber, Reaction, Saving, Sent};
-#[cfg(unix)]
 pub(crate) use sessions::is_a_session;
 pub use starts::StartFailure;
 pub use table::Tabs;
-#[cfg(unix)]
 pub(crate) use texts::{what_is_kept_of, what_is_sent_of_the_folder};
