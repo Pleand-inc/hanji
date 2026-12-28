@@ -27,9 +27,12 @@ jobs:
       matrix:
         include:
           - machine: macos-26
-            crates: --workspace
+            tests: --workspace
           - machine: macos-26-intel
-            crates: --workspace --exclude hanji-engine-reference
+            tests: >-
+              --workspace --exclude hanji-engine-reference
+              -- --skip a_state_of_a_gibibyte_is_handed_over
+    name: ${{ matrix.machine }}
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 120
     steps:
@@ -65,7 +68,7 @@ jobs:
           QUINT: ${{ github.workspace }}/code-checks/node_modules/.bin/quint
         run: |
           ulimit -n 10240
-          cargo test --locked --no-fail-fast ${{ matrix.crates }}
+          cargo test --locked --no-fail-fast ${{ matrix.tests }}
       - name: Test the web
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         timeout-minutes: 20

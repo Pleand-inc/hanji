@@ -8,7 +8,7 @@ What the programs do on macOS is in the specs `tabs`, `engine`, `holder` and `wi
 
 ### Requirement: Each pull request is tested on a Mac of each processor
 
-A workflow of the repository runs for each pull request and each push to `develop`, whatever files it changes, once on a Mac of GitHub with Apple silicon and once on one with an Intel processor. On each of the two it runs the tests of the crates, of the web, of the relay and of the bundle, the checks of the types, the lints of TypeScript, of Swift and of Rust, the checks of the format, the check of the comments and the check of the specs. It compiles the tests of the Swift programs for their lint and runs none of them. The run fails when one of these tests or checks fails.
+A workflow of the repository runs for each pull request and each push to `develop`, whatever files it changes, once on a Mac of GitHub with Apple silicon and once on one with an Intel processor. On each of the two it runs the tests of the crates, of the web, of the relay and of the bundle, the checks of the types, the lints of TypeScript, of Swift and of Rust, the checks of the format, the check of the comments and the check of the specs. Of the tests of the crates it runs those that their source does not mark as ignored. It compiles the tests of the Swift programs for their lint and runs none of them. The run fails when one of these tests or checks fails.
 
 #### Scenario: A run of the workflow
 
@@ -25,19 +25,29 @@ A workflow of the repository runs for each pull request and each push to `develo
 - **WHEN** a pull request holds a test of a crate, of the web, of the relay or of the bundle that fails on macOS, or a file that a check of the types, a lint, a check of the format, the check of the comments or the check of the specs refuses, each in turn
 - **THEN** each run of the workflow fails on both Macs
 
+#### Scenario: The tests that are marked as ignored
+
+- **WHEN** the file of the workflow is read
+- **THEN** the step of the tests of the crates asks for no test that is marked as ignored
+
 #### Scenario: The tests of the Swift programs
 
 - **WHEN** the file of the workflow is read
 - **THEN** no step runs a test of `swift/hanji` or of `swift/hanji-enclave`, and the lint of Swift is the only step that reads them
 
-### Requirement: The Mac with an Intel processor leaves the comparison with the reference out
+### Requirement: The Mac with an Intel processor leaves two things out
 
-On the Mac with Apple silicon the tests of the crates are those of every crate of the workspace. On the Mac with an Intel processor they are those of every crate but `hanji-engine-reference`, which compares the engine with the reference.
+On the Mac with Apple silicon the tests of the crates are those of every crate of the workspace. On the Mac with an Intel processor they are those of every crate but `hanji-engine-reference`, which compares the engine with the reference, and among them the test `a_state_of_a_gibibyte_is_handed_over` does not run: its scenario is given a computer that writes and tries a state of 1 GiB in less than 10 seconds.
 
 #### Scenario: The crates of each Mac
 
 - **WHEN** the file of the workflow is read
 - **THEN** the tests of the crates run over the whole workspace on `macos-26`, and over the workspace without `hanji-engine-reference` on `macos-26-intel`
+
+#### Scenario: The test of a state of a gibibyte
+
+- **WHEN** the file of the workflow is read
+- **THEN** the tests of the crates leave out `a_state_of_a_gibibyte_is_handed_over` and no other test on `macos-26-intel`, and no test on `macos-26`
 
 ### Requirement: A failure keeps nothing else from running
 

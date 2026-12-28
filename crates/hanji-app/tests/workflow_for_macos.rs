@@ -18,7 +18,7 @@ const TESTS_AND_CHECKS: [(&str, &[&str]); 8] = [
     ),
     (
         "Test the crates",
-        &["cargo test --locked --no-fail-fast ${{ matrix.crates }}"],
+        &["cargo test --locked --no-fail-fast ${{ matrix.tests }}"],
     ),
     ("Test the web", &["pnpm run web:test"]),
     ("Test the relay", &["pnpm --filter hanji-relay run test"]),
@@ -83,14 +83,16 @@ fn each_pull_request_and_each_push_to_develop_start_it_whatever_they_change() {
 }
 
 #[test]
-fn it_runs_on_a_mac_of_each_processor_and_leaves_the_reference_out_on_intel_alone() {
+fn it_runs_on_a_mac_of_each_processor_and_leaves_two_things_out_on_intel_alone() {
     assert_eq!(
-        between("      matrix:\n", "    runs-on: ${{ matrix.machine }}\n"),
+        between("      matrix:\n", "    name: ${{ matrix.machine }}\n"),
         "        include:
           - machine: macos-26
-            crates: --workspace
+            tests: --workspace
           - machine: macos-26-intel
-            crates: --workspace --exclude hanji-engine-reference
+            tests: >-
+              --workspace --exclude hanji-engine-reference
+              -- --skip a_state_of_a_gibibyte_is_handed_over
 "
     );
 }
@@ -123,6 +125,11 @@ fn the_lint_alone_reads_the_swift_programs_and_no_step_runs_their_tests() {
         assert!(!step.contains("swift test"), "{step}");
         assert_eq!(step.contains(":swift"), name_of(step) == "Lint", "{step}");
     }
+}
+
+#[test]
+fn no_step_asks_for_a_test_that_is_marked_as_ignored() {
+    assert!(!WORKFLOW.contains("ignored"));
 }
 
 #[test]

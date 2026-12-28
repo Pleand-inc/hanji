@@ -49,15 +49,25 @@ Rejected: the comparison on both Macs. The job with the Intel processor took 64 
 
 Cost: a difference of the engine that shows on an Intel processor alone is not found by the workflow.
 
-### The helper closes each descriptor but the three of the terminal before it becomes the program
+### The Mac with an Intel processor leaves the test of a state of a gibibyte out
 
-The helper lists the folder `/dev/fd` and closes each number above 2. A number that is closed already, as the one of the listing itself is, counts as closed. A name of that folder that is no number, a listing that fails and a close that fails for another reason are failures, and the program is not started.
+Reason: the scenario of that test is given terminals whose state of 1 GiB is written and tried in less than 10 seconds. The Mac of GitHub with an Intel processor did not do so in two of three runs, and a Mac with an Intel processor that is reached over a network did not either. The handover then ends with `handover-timed-out`, as the spec `holder` says of a handover that takes longer.
 
-Reason: the spec `holder` promises a program three descriptors. The holder cannot know which descriptors the program that started it left open, and which ones a library of the system opened in the holder or in the helper. The helper is the last code of hanji before the program.
+Rejected: the test on both Macs. The job of that Mac would fail for the speed of the Mac in most runs. Rejected: a smaller state for that Mac. The requirement names 1 GiB.
+
+Cost: no computer of GitHub shows that a holder on an Intel processor hands a large state over.
+
+### The helper closes each descriptor but the three of the terminal while it holds none of its own
+
+The helper lists the folder `/dev/fd` and closes each number above 2. A number that is closed already, as the one of the listing itself is, counts as closed. It does so at two moments, at which the helper has opened nothing itself: for a shell right after it looked the user up, and for a command at its start. Each is before the helper catches the signals and before it tells the holder. A name of that folder that is no number, a listing that fails and a close that fails for another reason are failures, and the program is not started.
+
+Reason: the spec `holder` promises a program three descriptors. The holder cannot know which descriptors the program that started it left open, and which ones a library of the system opened in the holder or in the helper. The helper is the last code of hanji before the program, and the lookup of the user is its last call into a library that opens descriptors.
 
 Rejected: closing the descriptors in the step of the workflow, before the tests. It leaves the fault in the program, and one test still failed with it. Rejected: marking each descriptor to be closed at the start of the holder. It does not reach a descriptor that is opened later, in the holder or in the helper. Rejected: leaving the two tests out on the Macs of GitHub. The promise would be checked on no computer that hands descriptors down.
 
-Cost: a helper that cannot list or close its descriptors starts no program. It ends as a helper does whose program cannot be run, after it told the holder that the program runs.
+Rejected: closing right before the helper becomes the program. In the third run of the trial a program that the system refused to start ended with the signal 6 and not with the status 1: the helper had closed the descriptors that its own values still held, and went on after the refusal.
+
+Cost: a helper that cannot list or close its descriptors starts no program. It tells the holder so, with the reason of a shell that was not started.
 
 ### The name of the login in a tab is compared with the name of the login outside it
 
@@ -74,7 +84,7 @@ Rejected: choosing a newer Xcode in the workflow. The Macs of GitHub hold none w
 ## Details that the trial settled
 
 - The tests of the crates need the limit of open files raised to 10,240, the path of `quint` in `QUINT` and the reference that `fetch-the-reference.ts` fetches. The fetched library holds both processors.
-- The tests of the web need the headless shell of Chromium, which the step installs.
+- The tests of the web need the headless shell of Chromium, which the step installs. They build `web/out`, which the check of the types and the lint of TypeScript read, so those two come after them.
 - The Rust tools are the release that `windows.yml` names.
 
 ## The questions of the design levels
@@ -83,7 +93,7 @@ This unit touches the levels code and architecture. It changes no screen.
 
 | Level | Question | Answer | Where it is checked |
 | --- | --- | --- | --- |
-| Code | Is the responsibility clear? | `become_the_program` of the system crate leaves the terminal alone among the descriptors and then starts the program. It changes nothing else of the helper | `holder`: "A holder that was started with other descriptors" |
+| Code | Is the responsibility clear? | `close_what_this_program_did_not_open` of the system crate closes each descriptor above the terminal. The helper calls it where it holds none of its own, and nothing else of the helper changes | `holder`: "A holder that was started with other descriptors" |
 | Code | Are external values kept apart? | The names of `/dev/fd` are read once, into numbers. A name that is no number is a failure and no descriptor | The decision on the helper. No test makes such a name |
 | Code | Does success also hold on the combined path? | The test starts the real holder from a shell that holds two descriptors, and reads the descriptors of the real program of a tab | `holder`: "A holder that was started with other descriptors" |
 | Architecture | Who owns the data and the rules? | The spec `holder` owns what a program gets. The workflow closes nothing for it | `macos`: "A run of the workflow" |
@@ -93,7 +103,7 @@ This unit touches the levels code and architecture. It changes no screen.
 
 ## Risks
 
-- A test that waits a bounded time can fail on the Mac with an Intel processor, which is the slower one. In the first run of the trial `large_states::a_state_of_a_gibibyte_is_handed_over` and `late_confirmations::an_approval_that_is_confirmed_too_late_is_kept_and_given_nowhere` failed there on a time, and passed in the second run.
+- A test that waits a bounded time can fail on the Mac with an Intel processor, which is the slower one. In the first run of the trial `late_confirmations::an_approval_that_is_confirmed_too_late_is_kept_and_given_nowhere` failed there on a time, and passed in the two runs after it.
 - More than two pull requests at once wait for a Mac, since 5 jobs on macOS run at once.
 - An image of the runner with another Swift or another macOS can fail a step that passed before, without a change of the repository.
 
@@ -104,6 +114,7 @@ This unit touches the levels code and architecture. It changes no screen.
 | Where the two sockets and the control socket of the network came from that the program of a tab held on the Macs of GitHub. The same test passed on a Mac with macOS 26.7.3 that is reached over a network, alone and beside the other tests of its program | A listing of the descriptors of the holder and of the helper on a runner |
 | Why `kills::a_holder_that_is_killed_at_a_hundred_moments_leaves_the_tabs_of_one_change` failed once on Apple silicon | A later unit |
 | Whether a program on Windows inherits a handle that the holder was started with. The crate that starts it there was not read to the end | A test on Windows like the one of this unit |
+| How large a state a holder on a Mac with an Intel processor hands over within 10 seconds | A measurement on such a Mac |
 | Whether the later steps run after a step was stopped for its time. No step of the trial reached its time | A run with such a step |
 | Whether GitHub keeps the storage of artifacts free for a public repository. This workflow keeps none | The pages of GitHub |
 
@@ -113,9 +124,11 @@ No subject is new to the repository: it has workflows of GitHub, and the Rust an
 
 ## Scenario review
 
-One run searched the 4 requirements and 8 scenarios of the deltas `macos` and `holder`. It returned 14 clauses, 5 of them shown in part and none without a scenario, and 6 behaviors. The deltas hold 6 requirements and 15 scenarios now.
+One run searched the 4 requirements and 8 scenarios of the deltas `macos` and `holder`. It returned 14 clauses, 5 of them shown in part and none without a scenario, and 6 behaviors. A second run searched the requirement "The Mac with an Intel processor leaves two things out" with its 2 scenarios, after the third run of the trial brought the test of a state of a gibibyte into it. It returned 3 clauses, 1 of them shown in part, and 1 behavior. The deltas hold 6 requirements and 17 scenarios now.
 
 Ended: 2026-12-28T04:41:52Z
+
+Ended: 2026-12-28T05:23:29Z
 
 Cut:
 
@@ -135,14 +148,16 @@ Added:
 | The tests of the bundle also run the Swift tests that open a window | The proposal leaves those tests out. "It compiles the tests of the Swift programs for their lint and runs none of them" | `macos`: "The tests of the Swift programs" |
 | The tests of the crates include the two tests of `hanji-enclave` that ask for a finger | The same sentences. Those tests are tests of `swift/hanji-enclave` | `macos`: "The tests of the Swift programs" |
 | A step that installs a tool fails, and the later tests and checks do not run | The proposal said that a step that fails keeps no later one from running, which was wider than the workflow. It names a test or a check now. "When the tools of a Mac cannot be installed, none of its tests and checks runs, and its run fails" | `macos`: "Tools that cannot be installed" |
+| On the Mac with an Intel processor no scenario said that no other test is left out | | `macos`: "The test of a state of a gibibyte" names no other test |
 
 Asked:
 
 - A commit is pushed to a pull request whose run still goes on. No team member was asked: the decision "A newer commit of a pull request stops the run of the older one, and a push to `develop` stops none" answers it as the workflow for Windows does, and the requirement of that name holds it.
+- A test of a crate is marked as ignored in its source, and neither Mac runs it. No team member was asked: the tests of the crates on a Mac of the team leave those tests out too, so the sentence "Of the tests of the crates it runs those that their source does not mark as ignored" and the scenario "The tests that are marked as ignored" say so, and the proposal names them among what stays out.
 - A test does not end. No team member was asked: the decision "A step of tests is stopped after its time" answers it, and the requirement of that name holds it.
 
 Dropped:
 
-- A helper that cannot list or close its descriptors starts no program, and the tab does not say that its program was not started. The sentence of the proposal that spoke of the tab was wrong about the helper, which tells the holder that the program runs before it becomes the program. It says now that such a helper ends as one whose program cannot be run, which allows the behavior. No test can make the listing or a close fail.
+- A helper that cannot list or close its descriptors starts no program, and the tab does not say that its program was not started. The helper tells the holder of that failure as it tells of a shell that cannot be run, before it tells that a program runs, which the requirement "A start that fails names its reason" of the spec `holder` holds. No test can make the listing or a close fail, so no scenario was added.
 
-Not searched: the requirements "A step of tests is stopped after its time" and "A newer commit of a pull request stops the run of the older one", and each sentence and scenario that the table above names.
+Not searched: the requirements "A step of tests is stopped after its time" and "A newer commit of a pull request stops the run of the older one", and each sentence and scenario that the table and the list above name.
