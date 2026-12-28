@@ -163,9 +163,13 @@ No subject is new to the repository: it has workflows of GitHub, and the Rust an
 
 One run searched the 4 requirements and 8 scenarios of the deltas `macos` and `holder`. It returned 14 clauses, 5 of them shown in part and none without a scenario, and 6 behaviors. A second run searched the requirement "The Mac with an Intel processor leaves two things out" with its 2 scenarios, after the third run of the trial brought the test of a state of a gibibyte into it. It returned 3 clauses, 1 of them shown in part, and 1 behavior. The deltas hold 6 requirements and 17 scenarios now.
 
+A third run searched the requirement "The Mac with an Intel processor runs two tests of a crate at once" with its 1 scenario, which the unit got after the trial of two and of four tests at once. It returned 2 clauses, each of them shown, and no behavior.
+
 Ended: 2026-12-28T04:41:52Z
 
 Ended: 2026-12-28T05:23:29Z
+
+Ended: 2026-12-28T10:09:11Z
 
 Cut:
 
