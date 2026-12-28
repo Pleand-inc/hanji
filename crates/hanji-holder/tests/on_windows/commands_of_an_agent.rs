@@ -287,7 +287,8 @@ fn each_command_ends_in_time_when_the_pipe_takes_it_and_answers_nothing() {
         assert!(ran.took < LONGEST_COMMAND, "{:?}", ran.took);
     }
     assert_eq!(text.last_word(), "holder-not-reached");
-    in_place.leaves();
+    let callers = in_place.callers_it_took();
+    assert!(callers >= 3, "{callers}");
 }
 
 #[test]
@@ -303,7 +304,7 @@ fn a_text_that_a_holder_takes_up_and_does_not_answer_is_told_as_one_without_an_a
     assert_eq!(ran.last_word(), "answer-missing");
     assert!(ran.took >= SHORTEST_WAIT_FOR_AN_ANSWER, "{:?}", ran.took);
     assert!(ran.took < LONGEST_COMMAND, "{:?}", ran.took);
-    in_place.leaves();
+    assert_eq!(in_place.callers_it_took(), 1);
 }
 
 #[test]
@@ -317,7 +318,7 @@ fn a_text_for_a_holder_of_an_old_version_is_told_with_the_reason_of_the_closing(
 
     assert!(ran.failed_with_one_line(), "{:?}", ran.output);
     assert_eq!(ran.last_word(), "version-not-common");
-    in_place.leaves();
+    assert_eq!(in_place.callers_it_took(), 1);
 }
 
 fn the_three_commands_reach_the_holder_of(mut stage: Stage) {

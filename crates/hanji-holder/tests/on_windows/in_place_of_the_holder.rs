@@ -35,7 +35,7 @@ pub enum Way {
 
 pub struct InPlaceOfTheHolder {
     is_over: Sender<()>,
-    serving: JoinHandle<()>,
+    serving: JoinHandle<usize>,
 }
 
 pub struct ListenerAtAnOldName {
@@ -103,11 +103,14 @@ fn says(caller: &mut Endpoint, (message, waiting): (&FromHolder, &Waiting)) {
     }
 }
 
-fn serve(listener: &Listener, way: Way, is_over: &Receiver<()>) {
+fn callers_served_at(listener: &Listener, way: Way, is_over: &Receiver<()>) -> usize {
     let waiting = Waiting::new().unwrap();
     let mut held = Vec::new();
-    while is_over.try_recv() == Err(TryRecvError::Empty) {
+    loop {
         let Caller::LetIn(mut caller) = listener.next_caller().unwrap() else {
+            if is_over.try_recv() != Err(TryRecvError::Empty) {
+                return held.len();
+            }
             thread::sleep(PAUSE);
             continue;
         };
@@ -125,16 +128,16 @@ impl InPlaceOfTheHolder {
         let place = socket_for_viewers_in(folder);
         let listener = Listener::open(place, User::of_this_program()).unwrap();
         let (over, is_over) = channel();
-        let serving = thread::spawn(move || serve(&listener, way, &is_over));
+        let serving = thread::spawn(move || callers_served_at(&listener, way, &is_over));
         Self {
             is_over: over,
             serving,
         }
     }
 
-    pub fn leaves(self) {
+    pub fn callers_it_took(self) -> usize {
         self.is_over.send(()).unwrap();
-        self.serving.join().unwrap();
+        self.serving.join().unwrap()
     }
 }
 
