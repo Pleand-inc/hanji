@@ -130,9 +130,13 @@ This unit touches the levels code, architecture and content. It changes no pictu
 
 ## Scenario review
 
-One run searched the 9 requirements and 27 scenarios of the delta `windows`. It returned 30 clauses, of which 2 were shown by no scenario and 8 in part, and 9 behaviors that every scenario of their requirement passed. The verdicts of the run are from a reading: it ran nothing.
+A first run searched the 9 requirements and 27 scenarios of the delta `windows`. It returned 30 clauses, of which 2 were shown by no scenario and 8 in part, and 9 behaviors that every scenario of their requirement passed. The verdicts of the run are from a reading: it ran nothing.
 
 Ended: 2026-12-28T14:11:33Z
+
+A second run searched the 2 requirements that the first run on Windows changed, with their 12 scenarios: "What Windows allows is notifications and marks, or nothing" and "The button on the taskbar shows the count of the tabs that call". It returned 11 clauses, of which 1 was shown by no scenario and 1 in part, and 1 behavior. Its verdicts are from a reading too.
+
+Ended: 2026-12-28T15:09:28Z
 
 Cut:
 
@@ -163,6 +167,8 @@ Added:
 | A window as large as the screen comes to the front at its smaller size | The request of the work: the three systems support the same features, and the order to show the window changes no size on macOS, which is a reading of `Desk.swift` and no run | "A window that was not minimised keeps its size and its place", and "The window fills the screen" |
 | "When the window program starts, it takes away": the scenario had a notifier do so | | "A window program that was killed left a notification" |
 | A second hanji that ends takes away the notifications of one that still runs | The proposal: "it is taken away when the call ends" | "it takes away each notification that it gave, and leaves those of another window program of hanji", and "One of two ends" |
+| Second run: "the window program sets the disc of the last count again": the scenario ended in what the app is told | | "The button is made anew" has the disc as its THEN again, and the look shows it. What a test of the program shows is "A mark after a button that was made" |
+| Second run: "whether the taskbar took the disc or not": no scenario names a taskbar that did not take it | | The words are out of the requirement, since no test makes the taskbar refuse. The risks of the design hold what the code does then, as a reading |
 
 Asked:
 
@@ -173,5 +179,6 @@ Dropped:
 - The disc stays when the person turns the notifications of hanji off while it is there. The spec `attention` allows it: a permission that is taken away "holds from the next call on". The proposal now says so too.
 - A notification of a call that lasts for days expires and leaves the notification center. The proposal now names it under "What stays out", in a line that was written after the search: what Windows does by itself there was not read.
 - A second hanji that starts takes away the notifications of one that runs. The requirement asks for it, and the proposal names it under "What it costs", in a line that was written after the search.
+- Second run: a person who turned the notifications off before the first notification of hanji was shown gets the disc of the first call. The requirement allows it: no setting is told as notifications and marks. The proposal names it under "What it costs", in a line that was written after that search. What Windows gives for the setting in that state was not read.
 
-Not searched: the scenarios "hanji is in front", "A tab that calls asks for another thing", "A banner that is on the screen", "Nothing was asked yet", "Windows gives no setting", "The button is made anew", "The message of a button that was made", "A window without a button", "The banner leaves the screen by itself", "The window fills the screen", "A window program that was killed left a notification" and "One of two ends", the sentences of the table above, and the font and the places of the digits in the requirement on the disc.
+Not searched: the scenarios "hanji is in front", "A tab that calls asks for another thing", "A banner that is on the screen", "Nothing was asked yet", "Windows gives no setting", "The button is made anew", "The message of a button that was made", "A window without a button", "The banner leaves the screen by itself", "The window fills the screen", "A window program that was killed left a notification" and "One of two ends", the sentences of the table above, the font and the places of the digits in the requirement on the disc, and the scenario "A mark after a button that was made".

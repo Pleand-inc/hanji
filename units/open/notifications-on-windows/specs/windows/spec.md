@@ -129,7 +129,7 @@ The window program answers the question what the system allows from the setting 
 
 ### Requirement: The button on the taskbar shows the count of the tabs that call
 
-On Windows the window program follows the order to mark the icon with a disc on the button of hanji on the taskbar that shows the count, and for the count 0 it takes the disc away. The description of the disc is `알림 <count>개`, with the count as it was ordered. When Windows tells the window that its button on the taskbar was made, the window program sets the disc of the last count again. The window program goes on after the order, whether the taskbar took the disc or not.
+On Windows the window program follows the order to mark the icon with a disc on the button of hanji on the taskbar that shows the count, and for the count 0 it takes the disc away. The description of the disc is `알림 <count>개`, with the count as it was ordered. When Windows tells the window that its button on the taskbar was made, the window program sets the disc of the last count again. The window program goes on after the order.
 
 #### Scenario: Two tabs call
 
@@ -148,6 +148,12 @@ On Windows the window program follows the order to mark the icon with a disc on 
 - **THEN** they are `알림 1개` and `알림 12개`
 
 #### Scenario: The button is made anew
+
+- **GIVEN** a window program that was ordered the mark 2, and a button of hanji whose disc another program took away
+- **WHEN** the window gets the message of a button that was made
+- **THEN** the button has the disc with `2`
+
+#### Scenario: A mark after a button that was made
 
 - **GIVEN** a window program that was ordered the mark 2
 - **WHEN** its window gets the message of a button that was made, and the app of a test then orders the mark 0 and orders the window program to tell what the system allows

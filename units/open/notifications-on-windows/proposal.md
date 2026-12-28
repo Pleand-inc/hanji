@@ -21,6 +21,7 @@ On Windows nothing of this happens. `hanji-app` sends the same orders to the win
 - The window program depends on one more crate, `windows`, for the notifications, and on two more features of `winsafe` for the taskbar.
 - The notification shows the icon that Windows gives a program without one. The programs to download have no icon yet.
 - The tests of the window program act on the notifications of hanji of the signed-in user: a run of them on a PC where hanji is in use takes its notifications away.
+- Windows gives no setting for hanji before the first notification of hanji was shown on a computer. Until then hanji takes the notifications as allowed: a person who turned them off before that gets the disc of the first call.
 - A second hanji that starts beside one that runs, for another folder, takes the notifications of the first away. Its tabs still call in the list and on the taskbar.
 
 ## What stays out
