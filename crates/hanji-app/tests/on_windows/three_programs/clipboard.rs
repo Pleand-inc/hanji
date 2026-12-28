@@ -36,9 +36,7 @@ fn with_a_prompt(name: &str, test: impl FnOnce(&Person, &mut Tab)) {
 }
 
 fn selects_the_printed_word(person: &Person, tab: &mut Tab) {
-    person.types_the_line(&format!("echo {COPIED}"));
-    tab.until_it_has_the_line(COPIED);
-    let word = tab.cells_of_the_line(COPIED);
+    let word = person.prints_the_line(tab, COPIED);
     person.drags(word.left_of_the_first(), word.right_of_the_last());
 }
 
@@ -92,9 +90,7 @@ fn a_selection_is_not_written_while_another_program_holds_the_clipboard_and_the_
 fn a_selection_is_written_after_another_program_held_the_clipboard_for_a_moment() {
     with_a_prompt("selection-after-a-moment", |person, tab| {
         put_a_text(TEXT_BEFORE);
-        person.types_the_line(&format!("echo {COPIED}"));
-        tab.until_it_has_the_line(COPIED);
-        let word = tab.cells_of_the_line(COPIED);
+        let word = person.prints_the_line(tab, COPIED);
 
         while_the_clipboard_is_held_for(A_MOMENT, || {
             person.drags(word.left_of_the_first(), word.right_of_the_last());

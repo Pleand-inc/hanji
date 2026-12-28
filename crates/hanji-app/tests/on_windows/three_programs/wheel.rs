@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use super::person::{CMD, Person};
+use super::picture::Rgb;
 use super::places::{
     Cells, is_the_shown_tab, lowest_place_of_the_shown_tab, point_on_the_tab, rows_of_text,
 };
@@ -28,6 +29,10 @@ fn rows_that_windows_scrolls_for_a_notch() -> usize {
     told.parse().unwrap()
 }
 
+fn first_rows_at_rest(person: &Person) -> Vec<Vec<Rgb>> {
+    rows_of_text(&person.picture_at_rest(), 0..ROWS_THAT_ARE_COMPARED)
+}
+
 fn the_rows_of_a_notch_come_down_after_the_turns(name: &str, turns: &[i32]) {
     let mut person = Person::at_the_keyboard(name);
     let mut tab = person.opens_hanji();
@@ -38,14 +43,17 @@ fn the_rows_of_a_notch_come_down_after_the_turns(name: &str, turns: &[i32]) {
         columns: 20..21,
     };
     person.points_at(middle.left_of_the_first());
-    let before = person.picture_at_rest();
+    let first_rows = first_rows_at_rest(&person);
 
     for turn in turns {
+        let before_the_turn = first_rows_at_rest(&person);
         turn_the_wheel(*turn);
+        person.until_the_window_shows("other rows after a turn of the wheel", |picture| {
+            rows_of_text(picture, 0..ROWS_THAT_ARE_COMPARED) != before_the_turn
+        });
     }
 
     let turned = rows_that_windows_scrolls_for_a_notch();
-    let first_rows = rows_of_text(&before, 0..ROWS_THAT_ARE_COMPARED);
     person.until_the_window_shows("the rows of a notch lower", |picture| {
         rows_of_text(picture, turned..turned + ROWS_THAT_ARE_COMPARED) == first_rows
     });

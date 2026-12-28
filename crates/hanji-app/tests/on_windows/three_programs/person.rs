@@ -10,7 +10,7 @@ use hanji_configuration::pipe::told::Button;
 use winsafe::{HWND, POINT, SIZE, SetCursorPos};
 
 use super::picture::Picture;
-use super::places::{Point, is_the_shown_tab};
+use super::places::{Cells, Point, is_the_shown_tab};
 use super::tab::Tab;
 use crate::buttons::{press, release};
 use crate::keyboard::{ALT, CONTROL, ENTER, HeldDown, SHIFT, strike, strike_with};
@@ -217,6 +217,14 @@ impl Person {
     pub fn types_the_line(&self, line: &str) {
         self.types(line);
         self.strikes(|| strike(ENTER));
+    }
+
+    pub fn prints_the_line(&self, tab: &mut Tab, line: &str) -> Cells {
+        self.types_the_line(&format!("echo {line}"));
+        tab.until_it_has_the_line(line);
+        tab.until_it_shows_a_prompt();
+        self.picture_at_rest();
+        tab.cells_of_the_line(line)
     }
 
     pub fn picture(&self) -> Picture {

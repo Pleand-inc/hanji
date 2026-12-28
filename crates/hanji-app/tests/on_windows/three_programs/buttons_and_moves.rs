@@ -47,6 +47,7 @@ fn the_program_that_asked_for_the_mouse_gets_each_button_with_its_cell() {
     person.stage.configures("hanjirc", &line);
     let mut tab = person.opens_hanji();
     tab.until_the_row_of_the_prompt("a program that reads", is_ready);
+    person.picture_at_rest();
     let cell = Cells {
         row: 20,
         columns: 10..11,
