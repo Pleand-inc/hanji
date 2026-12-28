@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use winsafe::HWND;
+use winsafe::{GetLongPathName, HWND};
 
 use super::person::{CMD, Person};
 use super::tab::Tab;
@@ -44,7 +44,9 @@ fn a_folder_of_the_menu_and_one_of_the_panel_open_a_tab_there() {
     fs::create_dir_all(&person.stage.folder).unwrap();
     let kept = person.stage.folder.join("folders");
     fs::write(&kept, r#"["~/other"]"#).unwrap();
-    person.stage.environment.push(("USERPROFILE", home.into()));
+    let home_in_long_names = GetLongPathName(home.to_str().unwrap()).unwrap();
+    let variable = ("USERPROFILE", home_in_long_names.into());
+    person.stage.environment.push(variable);
     let line = r#"set new-tab-folder "~\\work""#;
     person.stage.runs_cmd_with_the_lines(line);
     let mut first = person.opens_hanji();

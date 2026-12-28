@@ -37,9 +37,9 @@ pub struct Shipped {
 }
 
 #[cfg(windows)]
-const FONTS_OF_THE_SYSTEM: &str = include_str!("../../../configuration/windows/fonts.scm");
+const FILE_OF_THE_SYSTEM: &str = include_str!("../../../configuration/windows/system.scm");
 #[cfg(not(windows))]
-const FONTS_OF_THE_SYSTEM: &str = include_str!("../../../configuration/fonts.scm");
+const FILE_OF_THE_SYSTEM: &str = include_str!("../../../configuration/system.scm");
 
 const FILES_OF_THE_DEFAULT: [(&str, &str); 16] = [
     ("init.scm", include_str!("../../../configuration/init.scm")),
@@ -47,7 +47,7 @@ const FILES_OF_THE_DEFAULT: [(&str, &str); 16] = [
         "options.scm",
         include_str!("../../../configuration/options.scm"),
     ),
-    ("fonts.scm", FONTS_OF_THE_SYSTEM),
+    ("system.scm", FILE_OF_THE_SYSTEM),
     ("tabs.scm", include_str!("../../../configuration/tabs.scm")),
     (
         "setting-values.scm",

@@ -7,8 +7,9 @@ use hanji_app::used_folders::{named_from_the_home, path_of};
 #[cfg(windows)]
 const HOME: &str = r"C:\Users\person";
 #[cfg(windows)]
-const NAMES: [(&str, &str); 12] = [
+const NAMES: [(&str, &str); 13] = [
     (r"C:\Users\person\work\a b", "~/work/a b"),
+    (r"C:\Users\PERSON~1\work", r"C:\Users\PERSON~1\work"),
     (r"~\work\a b", "~/work/a b"),
     ("~/work/a b/", "~/work/a b"),
     (r"C:\Users\person", "~/"),

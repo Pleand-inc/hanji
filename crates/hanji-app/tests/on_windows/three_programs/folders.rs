@@ -71,3 +71,19 @@ fn a_key_that_opens_a_tab_in_a_folder_of_windows_opens_it_there() {
     let mut tab = Tab::at(&person.stage, 1);
     tab.until_its_prompt_ends_with(&end_of_a_prompt_in(&person, "work"));
 }
+
+#[test]
+fn the_tab_for_the_settings_is_in_the_folder_of_the_configuration_that_hanji_reads() {
+    let mut person = Person::at_the_keyboard("folder-of-the-configuration");
+    let line = "bind cmd+e open-settings-agent";
+    person.stage.runs_cmd_with_the_lines(line);
+    let mut first = person.opens_hanji();
+    first.until_it_shows_a_prompt();
+
+    person.strikes_with(CMD, E);
+
+    let mut tab = Tab::at(&person.stage, 1);
+    tab.until_its_prompt_ends_with(&end_of_a_prompt_in(&person, r"roaming\hanji"));
+    let first_file = person.stage.room.at("roaming").join(r"hanji\init.scm");
+    assert!(first_file.exists());
+}

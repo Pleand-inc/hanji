@@ -110,8 +110,10 @@ fn each_entry_of_the_view_tells_what_the_window_shows() {
 
 #[test]
 fn the_other_values_of_the_window_are_told_too() {
+    let first_file = "~/.config/hanji/init.scm";
     let view = View {
         is_active: false,
+        first_file: first_file.to_owned(),
         ..three_tabs()
     };
 
@@ -123,6 +125,7 @@ fn the_other_values_of_the_window_are_told_too() {
             (":focus", word(":agent")),
             (":device", text("내 맥")),
             (":appearance", word(":light")),
+            (":first-file", text(first_file)),
         ],
     );
 }

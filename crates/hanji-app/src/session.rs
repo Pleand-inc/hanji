@@ -315,6 +315,8 @@ impl Session {
             font_size: self.app.fonts.size(),
             used_folders: self.used_folders.last_first().to_vec(),
             shows_another_computer: !self.shows_this_computer(),
+            folder_of_the_configuration: before.folder_of_the_configuration.clone(),
+            first_file: before.first_file.clone(),
         }
     }
 

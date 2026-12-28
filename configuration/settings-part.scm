@@ -31,8 +31,8 @@
      words
      (list ((button-of-setting name) "열기" command look)))))
 
-(define row-of-the-file
-  (row-that-opens "설정 파일" "~/.config/hanji/init.scm" 'open-settings-file))
+(define (row-of-the-file view)
+  (row-that-opens "설정 파일" (get view :first-file) 'open-settings-file))
 
 (define row-of-the-agent
   (row-that-opens "에이전트에게 맡기기" "" 'open-settings-agent))
@@ -62,7 +62,7 @@
       (map (lambda (setting)
              (row-of-option setting (option-of setting options) look))
            settings-in-order)
-      (row-of-the-file look)
+      ((row-of-the-file view) look)
       (row-of-the-agent look)))))
 
 (define-part :settings settings-of)

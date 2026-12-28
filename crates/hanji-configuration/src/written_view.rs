@@ -19,6 +19,7 @@ const SIZE_OF_A_WINDOW: Size = Size {
 };
 const DEVICE: &str = "이 컴퓨터";
 const FOLDER_OF_A_TAB: &str = "~/";
+const FIRST_FILE_OF_A_PERSON: &str = "~/.config/hanji/init.scm";
 const APPEARANCES: [&str; 2] = [
     word_of_an_appearance(Appearance::Light),
     word_of_an_appearance(Appearance::Dark),
@@ -145,6 +146,7 @@ const NAMES_OF_THE_VIEW: Names = Names {
         entry(":connection", Allows::OneOf(&CONNECTIONS)),
         entry(":device", Allows::Text),
         entry(":font-size", points(6.0, 72.0)),
+        entry(":first-file", Allows::Text),
     ],
 };
 
@@ -280,6 +282,7 @@ fn left_out_of_the_view(name: &str, before: &[(String, Data)]) -> Data {
         ":appearance" => word(word_of_an_appearance(Appearance::Light)),
         ":connection" => word(word_of_a_connection(Connection::Attached)),
         ":device" => text(DEVICE),
+        ":first-file" => text(FIRST_FILE_OF_A_PERSON),
         _ => Data::Boolean(false),
     }
 }

@@ -52,9 +52,9 @@ struct SettingsOfClaudeCode {
 
 const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../configuration");
 #[cfg(windows)]
-const FONTS_OF_THE_SYSTEM: &str = "windows/fonts.scm";
+const FILE_OF_THE_SYSTEM: &str = "windows/system.scm";
 #[cfg(not(windows))]
-const FONTS_OF_THE_SYSTEM: &str = "fonts.scm";
+const FILE_OF_THE_SYSTEM: &str = "system.scm";
 #[cfg(windows)]
 const DESCRIBED_FAMILIES: [&str; 0] = [];
 #[cfg(not(windows))]
@@ -144,8 +144,9 @@ fn files_in_the_folder() -> Vec<SourceFile> {
             text: fs::read_to_string(entry.path()).unwrap(),
         })
         .collect();
-    let fonts = files.iter_mut().find(|file| file.name == "fonts.scm");
-    fonts.unwrap().text = fs::read_to_string(Path::new(FOLDER).join(FONTS_OF_THE_SYSTEM)).unwrap();
+    let of_the_system = Path::new(FOLDER).join(FILE_OF_THE_SYSTEM);
+    let shipped = files.iter_mut().find(|file| file.name == "system.scm");
+    shipped.unwrap().text = fs::read_to_string(of_the_system).unwrap();
     files.sort_by(|one, other| one.name.cmp(&other.name));
     files
 }

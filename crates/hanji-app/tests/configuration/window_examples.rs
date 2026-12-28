@@ -23,9 +23,10 @@ const EACH_NAME_GIVEN: &str = "(table
   :appearance :dark
   :connection :lost
   :device \"다른 컴퓨터\"
-  :font-size 20)";
+  :font-size 20
+  :first-file \"~/c/init.scm\")";
 
-const HOLDS_WITH_EACH_NAME_GIVEN: [&str; 19] = [
+const HOLDS_WITH_EACH_NAME_GIVEN: [&str; 20] = [
     "(= (length (get view :tabs)) 2)",
     "(= (get (cadr (get view :tabs)) :id) 7)",
     "(equal? (get (cadr (get view :tabs)) :name) \"결제\")",
@@ -45,9 +46,10 @@ const HOLDS_WITH_EACH_NAME_GIVEN: [&str; 19] = [
     "(eq? (get view :appearance) ':dark)",
     "(eq? (get view :connection) ':lost)",
     "(and (equal? (get view :device) \"다른 컴퓨터\") (= (get view :font-size) 20))",
+    "(equal? (get view :first-file) \"~/c/init.scm\")",
 ];
 
-const HOLDS_WITH_A_TAB_ALONE: [&str; 19] = [
+const HOLDS_WITH_A_TAB_ALONE: [&str; 20] = [
     "(= (length (get view :tabs)) 1)",
     "(= (get (car (get view :tabs)) :id) 1)",
     "(equal? (get (car (get view :tabs)) :name) \"탭 1\")",
@@ -67,6 +69,7 @@ const HOLDS_WITH_A_TAB_ALONE: [&str; 19] = [
     "(eq? (get view :appearance) ':light)",
     "(eq? (get view :connection) ':attached)",
     "(equal? (get view :device) \"이 컴퓨터\")",
+    "(equal? (get view :first-file) \"~/.config/hanji/init.scm\")",
 ];
 
 fn declared(view: &str) -> String {
@@ -179,6 +182,7 @@ fn a_value_that_its_name_does_not_allow_fails() {
         (":appearance", &[":sepia"]),
         (":connection", &[":waiting"]),
         (":device", &["1"]),
+        (":first-file", &["1"]),
         (":font-size", &["5", "73", "\"14\""]),
     ] {
         for value in values {
