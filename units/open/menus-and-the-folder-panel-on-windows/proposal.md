@@ -13,7 +13,7 @@ A folder on Windows also has more than one way to be written. The menu of the fo
 - **A menu of a command is a menu of Windows.** It stands at the point that the app names, holds the items and the lines between them, and is chosen from with the keys and with the mouse, as each menu of Windows is.
 - **The window goes on under an open menu and under an open panel.** Pictures are drawn and orders are followed while one of them is open, as on macOS.
 - **An order closes what is open**, so that a menu and the panel give way to a question, to another holder and to a new configuration, as the spec `window` says.
-- **The folder panel is the dialog of Windows that chooses a folder**, with the text of the app as its title and the word of the app on its button. It begins at the folder that the app names.
+- **The folder panel is the dialog of Windows that chooses a folder**, with the text of the app as its title and the word of the app on its button. It begins at the folder that the app names, and the window takes no input while it is open, as on macOS.
 - **The fonts of one width are told**, so that the menu of the fonts opens.
 - **A folder has one name on Windows.** A folder in the folder of the user is kept and shown as `~/shop/api`, however it was written, and another one as Windows writes it, such as `C:\work`.
 - **`hanji-app` no longer answers in place of the window.** The code for it goes.
@@ -29,7 +29,7 @@ A folder on Windows also has more than one way to be written. The menu of the fo
 - The menu bar and the list of the emoji. They are later units, and the window program still passes their orders over.
 - A dark menu, and a line of text in the dialog beside its title.
 - The menu of a tab that a screen reader asks for. The elements for a screen reader are a later unit on Windows.
-- A folder of a distribution of WSL as the folder at which the panel begins. The dialog then begins where Windows begins it.
+- A folder that only a program inside WSL can name, such as `/home/person`, as the folder at which the panel begins. Windows does not have it, and the dialog begins elsewhere.
 
 ## Capabilities
 

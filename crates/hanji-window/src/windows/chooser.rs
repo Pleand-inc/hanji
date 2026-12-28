@@ -22,8 +22,8 @@ const CANCELLED: isize = 2;
 pub struct Asking {
     errands: Sender<Errand>,
     shown: Receiver<Option<u32>>,
-    shown_panel: Option<u32>,
-    panel_to_close: Option<u32>,
+    shown_now: Option<u32>,
+    to_close: Option<u32>,
 }
 
 pub struct Chooser {
@@ -40,8 +40,8 @@ pub fn chooser_over(window: HWND, to_the_app: Sender<Vec<u8>>) -> (Asking, Choos
     let asking = Asking {
         errands: ask,
         shown,
-        shown_panel: None,
-        panel_to_close: None,
+        shown_now: None,
+        to_close: None,
     };
     let chooser = Chooser {
         window,
@@ -75,17 +75,17 @@ impl Asking {
     }
 
     pub fn close(&mut self, number: u32) {
-        EndMenu().unwrap_or_else(drop);
         self.errands
             .send(Errand::Close { number })
             .unwrap_or_else(drop);
-        self.panel_to_close = Some(number);
-        self.close_the_panel();
+        self.to_close = Some(number);
+        self.close_what_is_shown();
     }
 
-    pub fn close_the_panel(&mut self) {
-        self.shown_panel = self.shown.try_iter().last().unwrap_or(self.shown_panel);
-        if self.shown_panel.is_some() && self.shown_panel == self.panel_to_close {
+    pub fn close_what_is_shown(&mut self) {
+        self.shown_now = self.shown.try_iter().last().unwrap_or(self.shown_now);
+        if self.shown_now.is_some() && self.shown_now == self.to_close {
+            EndMenu().unwrap_or_else(drop);
             end_the_dialogs_of_this_thread().unwrap_or_else(drop);
         }
     }
@@ -94,6 +94,7 @@ impl Asking {
 impl Chooser {
     pub fn open_what_waits(&self) {
         while let Some(what) = what_waits_after(self.errands.try_iter()) {
+            self.shown.send(Some(what.number())).unwrap_or_else(drop);
             let said = match what {
                 ToOpen::Menu(menu) => Said::TheMenuEnded {
                     number: menu.number,
@@ -104,6 +105,7 @@ impl Chooser {
                     folder: self.folder_chosen_in(&panel).ok().flatten(),
                 },
             };
+            self.shown.send(None).unwrap_or_else(drop);
             if let Ok(message) = said.message() {
                 self.to_the_app.send(message).unwrap_or_else(drop);
             }
@@ -137,10 +139,7 @@ impl Chooser {
         if let Some(folder) = folder_at(&panel.begins_at) {
             dialog.SetFolder(&folder)?;
         }
-        self.shown.send(Some(panel.number)).unwrap_or_else(drop);
-        let is_chosen = dialog.Show(&self.window);
-        self.shown.send(None).unwrap_or_else(drop);
-        if !is_chosen? {
+        if !dialog.Show(&self.window)? {
             return Ok(None);
         }
         dialog

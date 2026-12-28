@@ -7,7 +7,7 @@ use hanji_app::used_folders::{named_from_the_home, path_of};
 #[cfg(windows)]
 const HOME: &str = r"C:\Users\person";
 #[cfg(windows)]
-const NAMES: [(&str, &str); 9] = [
+const NAMES: [(&str, &str); 12] = [
     (r"C:\Users\person\work\a b", "~/work/a b"),
     (r"~\work\a b", "~/work/a b"),
     ("~/work/a b/", "~/work/a b"),
@@ -15,19 +15,23 @@ const NAMES: [(&str, &str); 9] = [
     ("~", "~/"),
     (r"C:\work\", r"C:\work"),
     ("C:/work", r"C:\work"),
+    ("C:/work//api/.", r"C:\work\api"),
+    (r"C:\work\..\api", r"C:\work\..\api"),
+    (r"C:\users\PERSON\work", r"C:\users\PERSON\work"),
     (r"C:\", r"C:\"),
-    (r"\\localhost\C$\work", r"\\localhost\C$\work"),
+    (r"\\server\share\work\", r"\\server\share\work"),
 ];
 
 #[cfg(unix)]
 const HOME: &str = "/Users/person";
 #[cfg(unix)]
-const NAMES: [(&str, &str); 7] = [
+const NAMES: [(&str, &str); 8] = [
     ("/Users/person/work/a b", "~/work/a b"),
     ("~/work/a b/", "~/work/a b"),
     ("/Users/person", "~/"),
     ("~/", "~/"),
     ("/usr/share/", "/usr/share"),
+    ("/usr//share/./doc", "/usr/share/doc"),
     ("/", "/"),
     ("/Users/person-2", "/Users/person-2"),
 ];

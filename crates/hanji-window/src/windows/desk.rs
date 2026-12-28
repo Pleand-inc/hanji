@@ -247,7 +247,7 @@ impl Desk {
             }
             Happening::Tick => {
                 if let Some(asking) = &mut self.asking {
-                    asking.close_the_panel();
+                    asking.close_what_is_shown();
                 }
                 self.settle()?;
                 self.run_the_errands()?;

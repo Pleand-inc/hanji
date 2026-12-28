@@ -32,9 +32,9 @@ Rejected: a thread of its own for the dialog. The dialog would then belong to a 
 
 The chooser reads each order that waits, drops one that a later order closes, and opens the last one that is left. So a menu that was closed before it opened does not open, and what was ordered after it does.
 
-### An order closes the panel through the windows of the thread
+### An order closes what has its number, and the panel through the windows of the thread
 
-To close a menu the desk calls `EndMenu`. To close the panel it ends each window of the class of a dialog that belongs to the thread, with `EndDialog`. It does so only while the panel that is open has the number of the order, and again at each tick until that panel ended, because the dialog may have been ordered and have no window yet.
+The chooser tells the desk the number of what it opens, and that it ended. While that number is the one of the order to close, the desk calls `EndMenu` and ends each window of the class of a dialog that belongs to the thread, with `EndDialog`. It does so again at each tick until the end is told, because the dialog may have been ordered and have no window yet. An order with another number closes nothing, as on macOS.
 
 Reason: in the second trial `IFileDialog::Close` answered three times that it closed the dialog, and the dialog stayed. `EndDialog` closed it at the first call, and the call that had opened the dialog then failed, which the chooser tells as no folder.
 
@@ -48,9 +48,9 @@ Reason: in the first trial the window stayed for 30 s after the app had ended un
 
 ### The mouse and the keys are let go before something opens
 
-Before the desk hands over what is to be opened, it tells the app that the mouse was taken away and that the keys that are held were let go.
+Before the desk hands over what is to be opened, it lets go of the button and of the keys that it holds as pressed, as it does when the person goes to another program.
 
-Reason: the release of a button and of a key goes to the menu, and the app would hold them as pressed.
+Reason: the release of a button and of a key goes to the menu, and the window program would hold them as pressed after it. `hanji-app` lets go of its own when it orders something to open, on each system.
 
 ### An `&` is doubled, and a tab character is a space
 
@@ -63,6 +63,8 @@ The window program looks at the regular face of each installed family and takes 
 Reason: Windows has no list of such fonts, and a mark in the file of a font is set by its maker. The width of the letters is what a terminal needs.
 
 Rejected: the mark `isFixedPitch` of the font. The crate that reads the fonts does not give it.
+
+A family goes by the name that it has in the language of Windows, and else by its English name, as the crate gives it. Windows finds a family by either name, so a command can write each of them into a configuration.
 
 ### `hanji-app` names a folder by its parts
 
@@ -95,16 +97,72 @@ This unit touches the levels code and architecture. It adds no text that hanji w
 - When Windows loses the device that draws, the canvas is made again only after the open menu or panel ended.
 - The class `#32770` belongs to each dialog of Windows. The window program opens no other dialog on that thread now. One that is added later would be ended by an order that closes a panel while that panel is open.
 - A family whose five letters have one width and whose other letters have not is told as one of one width.
-- The menu of the folders shows a folder of WSL as Windows writes it. A panel that is to begin at a folder that Windows does not have begins where Windows begins it.
+- A panel that is to begin at a folder that Windows does not have, such as one that a program inside WSL names, begins where Windows begins it.
 
 ## Not verified
 
 | What is not known | What shows it |
 | --- | --- |
 | How the menu and the dialog look on Windows 11, with its scale and its Korean words | A look on a PC with Windows 11 |
-| That a menu at the edge of the screen is moved by Windows | The same look. The requirement leaves the place to Windows |
+| What a click beside an open menu does in the window after it closed the menu | The same look |
 | That a menu opens over the window when the person went to another program between the key and the menu | Not looked at |
+| Under which name a font with a Korean name stands in the menu on a Korean Windows | The same look |
 
 ## Domains read
 
 `windows-app-windows` of Home. It names no menu and no dialog.
+
+## Scenario review
+
+One run searched 12 requirements with 23 scenarios. It returned 47 clauses, 18 of them not shown in whole or in part, and 13 behaviors.
+
+Ended: 2026-12-28T22:30:31Z
+
+Cut:
+
+- Split: "An open menu on Windows takes the keys and holds up nothing else" stated two behaviors, that the keys go to the menu and that the window goes on. It became "An open menu on Windows takes the keys" and "The window of Windows goes on under an open menu and under an open panel".
+- Split: the scenario "The button that opened the menu is let go" showed neither of the two. It got the requirement "A menu that opens under a held button stays open when the button is let go", under the name "The secondary button is let go".
+- Reworded: the THEN of "The fonts of a computer with Windows" names the order and the fonts in one sentence.
+
+Added:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| A menu that does not fit on the screen is moved | | "A menu at the edge of the screen" |
+| A menu under a held button, in part: the primary button | | "The button is let go" names both |
+| The menu stays open after a click beside it | The proposal: a menu is chosen from "as each menu of Windows is" | "The menu is left" names the click |
+| The keys go to the menu | | "Keys under an open menu" names the line that they choose |
+| The window follows the orders of the app under an open menu | | "Another order under an open menu" |
+| The window takes keys and presses under the open panel, so that a tab changes under it | The window program of macOS runs the panel so that its window takes none. The requirement "The window of Windows takes nothing under an open panel" now says it for Windows | "The window under the panel" |
+| What has the number of the order is closed, as to the number | | "Another number is closed". The code closed any open menu, and compares the number now |
+| What was closed before it opened does not open, in part: the panel | | "A menu and a panel that are not open yet" |
+| The app is told nothing of a menu that was closed before it opened | The requirement now says so. `hanji-app` forgets what it closed when it orders the close, so no command waits for the end, and the window program of macOS tells none | The same scenario |
+| The dialog chooses folders, in part: files | | "The folder where the panel begins is chosen" names a file that is not shown |
+| The fonts, in part: all installed families, a letter that is missing, and one letter of another width | | "The fonts of a computer with Windows" names a third font, and "One letter is missing or of another width" |
+| The name that a command gets, the folder of the user in the list, and a share | | "The name that a command gets" and "A folder outside the folder of the user" |
+| One folder stands once "however it was written", in part: another case, `//`, `/./` and `..` | | The sentence names the separators alone now, and says that another case and `..` make another name. "Another case and two dots" shows it, and `C:/work//api/.` is a case of its test |
+| A chosen folder gets a tab, in part: it was also the folder of a new tab | | "The menu and then the panel" chooses another folder |
+| Messages that are passed over, in part: the list of the emoji | | "A message that is not acted on yet" names it |
+
+Reworded after the search:
+
+- "where Windows begins it when that folder is not there" became "opens also when that folder is not there", because no test can tell where Windows begins it.
+- The place where the panel begins is said once, in the requirement on the panel and in the spec `tabs`, and no more in "A folder that the person chooses on Windows opens a tab".
+- The names of the list before this change: the requirement speaks of a folder when `hanji-app` notes it or gives it to a command, so the names from before stay, as the proposal says.
+- The proposal spoke of each folder of WSL. It means one that only a program inside WSL can name. The panel begins at a folder that Windows can reach, such as `\\wsl.localhost\Ubuntu\home`.
+
+Asked:
+
+- none
+
+Dropped:
+
+- The app holds a button or a key for pressed after the menu, in two behaviors: `hanji-app` lets go of both when it orders something to open, on each system, and the spec `window` says that a program gets the release of a key when hanji stops getting keys.
+- The click that leaves a menu also acts in the window: the proposal says that a menu is as each menu of Windows is. What Windows does with that click is under Not verified.
+- A second menu or panel is ordered without a close before it: `hanji-app` orders the close of what is open before each order to open.
+- The person chooses a place without a path in the panel: the dialog chooses folders of the file system alone, as the first decision says.
+- The person closes the window under the open panel: the window takes no press then, as the requirement on the open panel says now.
+- The Korean or the English name of a font: the decision on the fonts says which one is told, and Windows finds the font by either.
+- On macOS a folder that is written with `//` keeps it in the list: the proposal says that it does not, and the test of the names in `hanji-app` shows it on macOS. No requirement of this unit speaks of macOS.
+
+Not searched: the scenarios and the sentences that the table names, and the requirement "The window of Windows takes nothing under an open panel".

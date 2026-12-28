@@ -26,7 +26,7 @@ use hanji_configuration::pipe::order::{FolderPanel, FontOrder, LineToChoose, Ord
 use hanji_configuration::pipe::picture::Picture;
 use hanji_configuration::pipe::shape::{Color, Point, Size};
 use hanji_configuration::pipe::told::{Answer, Button, Told};
-use winsafe::{HWND, POINT, SIZE};
+use winsafe::{GetSystemMetrics, HWND, POINT, SIZE, co};
 
 use buttons::{click, press, release};
 use front::alone_at_the_keyboard;
@@ -48,6 +48,8 @@ const CORNER: POINT = POINT { x: 200, y: 20 };
 const SIZE_OF_THE_WINDOW: SIZE = SIZE { cx: 400, cy: 400 };
 const PLACE: (i32, i32) = (60, 80);
 const POINT_OF_THE_PLACE: Point = Point { x: 60.0, y: 80.0 };
+const POINT_NEAR_THE_LOWER_RIGHT_CORNER: Point = Point { x: 370.0, y: 350.0 };
+const PLACE_BESIDE_THE_MENU: (i32, i32) = (20, 40);
 const PLACE_IN_THE_FIRST_ITEM: (i32, i32) = (80, 94);
 const TIME_IN_WHICH_IT_WOULD_CLOSE: Duration = Duration::from_millis(500);
 const TEXT_OF_THE_PANEL: &str = "새 탭을 열 폴더를 골라 주세요";
@@ -63,10 +65,10 @@ fn item(text: &str) -> LineToChoose {
     LineToChoose::Item(text.to_owned())
 }
 
-fn menu(number: u32) -> Order {
+fn menu_at(point: Point, number: u32) -> Order {
     Order::OpenAMenu {
         number,
-        point: POINT_OF_THE_PLACE,
+        point,
         lines: vec![
             item("이름 바꾸기"),
             item("R&D\t폴더"),
@@ -74,6 +76,10 @@ fn menu(number: u32) -> Order {
             item("탭 닫기"),
         ],
     }
+}
+
+fn menu(number: u32) -> Order {
+    menu_at(POINT_OF_THE_PLACE, number)
 }
 
 fn panel(number: u32, begins_at: String) -> Order {
@@ -193,6 +199,16 @@ fn use_a_font(stage: &Stage) {
     );
 }
 
+fn families_told_to(stage: &Stage) -> Vec<String> {
+    send(stage, &Order::AskForTheFontsOfOneWidth);
+    stage.last_told(|told| {
+        let Told::TheFontsOfOneWidth(families) = told else {
+            return None;
+        };
+        Some(families)
+    })
+}
+
 fn folder_made_in(stage: &Stage, name: &str) -> PathBuf {
     let folder = path::absolute(&stage.folder).unwrap().join(name);
     fs::create_dir_all(&folder).unwrap();
@@ -226,11 +242,36 @@ fn a_menu_stands_at_its_point_with_its_items_and_the_keys_choose_a_line_of_it() 
 }
 
 #[test]
-fn a_menu_that_is_left_with_escape_ends_without_a_line() {
+fn a_menu_that_would_leave_the_screen_stands_on_it_as_a_whole() {
+    alone_at_the_keyboard("menu-at-the-edge", |stage| {
+        let width = GetSystemMetrics(co::SM::CXSCREEN);
+        let height = GetSystemMetrics(co::SM::CYSCREEN);
+        let SIZE { cx, cy } = SIZE_OF_THE_WINDOW;
+        let corner = POINT {
+            x: width - cx,
+            y: height - cy,
+        };
+        PictureOnTheScreen::of_the_window_moved_to(stage, corner, SIZE_OF_THE_WINDOW);
+        send(stage, &menu_at(POINT_NEAR_THE_LOWER_RIGHT_CORNER, 7));
+        let opened = window_that_opened(stage, CLASS_OF_A_MENU);
+        let place = opened.GetWindowRect().unwrap();
+        let end = (place.right, place.bottom);
+        assert!(end.0 <= width && end.1 <= height, "{end:?}");
+    });
+}
+
+#[test]
+fn a_menu_that_is_left_with_escape_or_by_a_click_beside_it_ends_without_a_line() {
     alone_at_the_keyboard("menu-that-is-left", |stage| {
+        let picture = PictureOnTheScreen::of_the_window_moved_to(stage, CORNER, SIZE_OF_THE_WINDOW);
         menu_on_the_order(stage, 7);
         strike(ESCAPE);
         assert_eq!(end_of_the_menu(stage, 7), None);
+
+        menu_on_the_order(stage, 8);
+        picture.point_at(PLACE_BESIDE_THE_MENU);
+        click(Button::Left);
+        assert_eq!(end_of_the_menu(stage, 8), None);
     });
 }
 
@@ -238,26 +279,34 @@ fn a_menu_that_is_left_with_escape_ends_without_a_line() {
 fn a_menu_under_a_held_button_stays_after_its_release_and_a_click_chooses_an_item() {
     alone_at_the_keyboard("menu-of-a-button", |stage| {
         let picture = PictureOnTheScreen::of_the_window_moved_to(stage, CORNER, SIZE_OF_THE_WINDOW);
-        picture.point_at(PLACE);
-        press(Button::Right);
-        stage.last_told(|told| matches!(told, Told::Mouse(_)).then_some(()));
-        menu_on_the_order(stage, 7);
-        release(Button::Right);
-        thread::sleep(TIME_IN_WHICH_IT_WOULD_CLOSE);
-        assert!(window_of(stage, CLASS_OF_A_MENU).is_some());
+        for (number, held) in [(7, Button::Right), (8, Button::Left)] {
+            picture.point_at(PLACE);
+            press(held);
+            stage.last_told(|told| {
+                matches!(told, Told::Mouse(mouse) if mouse.button == held).then_some(())
+            });
+            menu_on_the_order(stage, number);
+            release(held);
+            thread::sleep(TIME_IN_WHICH_IT_WOULD_CLOSE);
+            assert!(window_of(stage, CLASS_OF_A_MENU).is_some());
 
-        picture.point_at(PLACE_IN_THE_FIRST_ITEM);
-        click(Button::Left);
-        assert_eq!(end_of_the_menu(stage, 7), Some(0));
+            picture.point_at(PLACE_IN_THE_FIRST_ITEM);
+            click(Button::Left);
+            assert_eq!(end_of_the_menu(stage, number), Some(0));
+        }
     });
 }
 
 #[test]
-fn a_picture_is_drawn_under_an_open_menu_and_an_order_closes_the_menu() {
+fn under_an_open_menu_orders_are_followed_and_the_one_with_its_number_closes_it() {
     alone_at_the_keyboard("menu-that-is-closed", |stage| {
         use_a_font(stage);
         menu_on_the_order(stage, 7);
         until_a_picture_is_drawn(stage, 2);
+        assert_ne!(families_told_to(stage), Vec::<String>::new());
+
+        send(stage, &Order::CloseWhatIsOpen { number: 6 });
+        until_a_picture_is_drawn(stage, 3);
         assert!(window_of(stage, CLASS_OF_A_MENU).is_some());
 
         send(stage, &Order::CloseWhatIsOpen { number: 7 });
@@ -267,15 +316,30 @@ fn a_picture_is_drawn_under_an_open_menu_and_an_order_closes_the_menu() {
 }
 
 #[test]
-fn a_menu_that_is_closed_before_it_opened_does_not_open_and_the_next_one_does() {
+fn what_is_closed_before_it_opened_does_not_open_and_the_next_menu_does() {
     alone_at_the_keyboard("menu-that-never-opened", |stage| {
-        let orders = [menu(7), Order::CloseWhatIsOpen { number: 7 }, menu(8)];
+        let orders = [
+            menu(7),
+            Order::CloseWhatIsOpen { number: 7 },
+            panel(9, String::new()),
+            Order::CloseWhatIsOpen { number: 9 },
+            menu(8),
+        ];
         let bytes = orders.map(|order| order.message().unwrap()).concat();
         send_the_bytes(stage, &bytes);
         window_that_opened(stage, CLASS_OF_A_MENU);
         strike(ESCAPE);
         assert_eq!(end_of_the_menu(stage, 8), None);
         assert_eq!(window_of(stage, CLASS_OF_A_MENU), None);
+        assert_eq!(window_of(stage, CLASS_OF_A_DIALOG), None);
+        let is_an_end_of_what_was_closed = |told: &Told| {
+            matches!(
+                told,
+                Told::TheMenuEnded { number: 7, .. } | Told::TheFolderPanelEnded { number: 9, .. }
+            )
+        };
+        let told = stage.told();
+        assert!(!told.iter().any(is_an_end_of_what_was_closed), "{told:?}");
     });
 }
 
@@ -309,18 +373,23 @@ fn hanji_ends_with_the_app_under_a_folder_panel_that_opened_for_a_folder_that_is
 }
 
 #[test]
-fn the_folder_panel_has_its_text_and_its_button_and_gives_the_folder_where_it_began() {
+fn the_folder_panel_shows_folders_alone_and_gives_the_one_where_it_began() {
     alone_at_the_keyboard("panel", |stage| {
         let folder = folder_made_in(stage, "begins-here");
+        fs::create_dir(folder.join("folder-in-it")).unwrap();
+        fs::write(folder.join("file-in-it.txt"), "").unwrap();
         let begins_at = folder.to_str().unwrap().replace("\\begins", "/begins");
         send(stage, &panel(9, begins_at));
         let opened = window_that_opened(stage, CLASS_OF_A_DIALOG);
         assert_eq!(opened.GetWindowText().unwrap(), TEXT_OF_THE_PANEL);
-        let names = names_in(&opened);
-        assert!(
-            names.iter().any(|name| name == BUTTON_OF_THE_PANEL),
-            "{names:?}"
-        );
+        let mut names = Vec::new();
+        let shows = wait_until(|| {
+            names = names_in(&opened);
+            let has = |awaited: &str| names.iter().any(|name| name == awaited);
+            has(BUTTON_OF_THE_PANEL) && has("folder-in-it")
+        });
+        let is_the_file = |name: &String| name.starts_with("file-in-it");
+        assert!(shows && !names.iter().any(is_the_file), "{names:?}");
 
         strike(ENTER);
         assert_eq!(end_of_the_panel(stage, 9).as_deref(), folder.to_str());
@@ -328,13 +397,17 @@ fn the_folder_panel_has_its_text_and_its_button_and_gives_the_folder_where_it_be
 }
 
 #[test]
-fn a_folder_panel_that_is_left_with_escape_ends_without_a_folder() {
+fn the_window_takes_nothing_under_a_folder_panel_until_escape_ends_it_without_a_folder() {
     alone_at_the_keyboard("panel-that-is-left", |stage| {
+        let window = PictureOnTheScreen::of_the_window(stage).window;
         let folder = folder_made_in(stage, "begins-here");
         send(stage, &panel(9, folder.to_str().unwrap().to_owned()));
         window_that_opened(stage, CLASS_OF_A_DIALOG);
+        assert!(!window.IsWindowEnabled());
+
         strike(ESCAPE);
         assert_eq!(end_of_the_panel(stage, 9), None);
+        assert!(window.IsWindowEnabled());
     });
 }
 
@@ -361,17 +434,10 @@ fn a_picture_is_drawn_under_an_open_folder_panel_and_an_order_closes_the_panel()
 #[test]
 fn the_fonts_of_one_width_are_told() {
     let stage = Stage::open("fonts-of-one-width");
-    send(&stage, &Order::AskForTheFontsOfOneWidth);
-    let families = stage.last_told(|told| {
-        let Told::TheFontsOfOneWidth(families) = told else {
-            return None;
-        };
-        Some(families)
-    });
+    let families = families_told_to(&stage);
     assert!(families.is_sorted());
     let holds = |family: &str| families.iter().any(|found| found == family);
-    assert!(
-        holds("Consolas") && holds("Courier New") && !holds("Segoe UI") && !holds("Arial"),
-        "{families:?}"
-    );
+    let of_one_width = ["Consolas", "Courier New", "Lucida Console"];
+    assert!(of_one_width.into_iter().all(holds), "{families:?}");
+    assert!(!holds("Segoe UI") && !holds("Arial"), "{families:?}");
 }

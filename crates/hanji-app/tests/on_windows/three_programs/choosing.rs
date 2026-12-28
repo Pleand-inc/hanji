@@ -29,10 +29,10 @@ fn opens_the_menu_of_folders(person: &Person) {
     wait_until("a menu", || has_a_window_of(person, CLASS_OF_A_MENU));
 }
 
-fn prompt_of(person: &Person, place: usize) {
+fn is_in_the_other_folder(person: &Person, place: usize) {
     let mut tab = Tab::at(&person.stage, place);
     let room = person.stage.room.path().file_name().unwrap();
-    tab.until_its_prompt_ends_with(&format!(r"\{}\home\work>", room.to_str().unwrap()));
+    tab.until_its_prompt_ends_with(&format!(r"\{}\home\other>", room.to_str().unwrap()));
 }
 
 #[test]
@@ -40,6 +40,10 @@ fn a_folder_of_the_menu_and_one_of_the_panel_open_a_tab_there() {
     let mut person = Person::at_the_keyboard("chosen-folders");
     let home = person.stage.room.at("home");
     fs::create_dir_all(home.join("work")).unwrap();
+    fs::create_dir_all(home.join("other")).unwrap();
+    fs::create_dir_all(&person.stage.folder).unwrap();
+    let kept = person.stage.folder.join("folders");
+    fs::write(&kept, r#"["~/other"]"#).unwrap();
     person.stage.environment.push(("USERPROFILE", home.into()));
     let line = r#"set new-tab-folder "~\\work""#;
     person.stage.runs_cmd_with_the_lines(line);
@@ -48,8 +52,9 @@ fn a_folder_of_the_menu_and_one_of_the_panel_open_a_tab_there() {
 
     opens_the_menu_of_folders(&person);
     person.strikes(|| strike_the_extended(DOWN_ARROW));
+    person.strikes(|| strike_the_extended(DOWN_ARROW));
     person.strikes(|| strike(ENTER));
-    prompt_of(&person, 1);
+    is_in_the_other_folder(&person, 1);
 
     opens_the_menu_of_folders(&person);
     person.strikes(|| strike_the_extended(UP_ARROW));
@@ -58,8 +63,7 @@ fn a_folder_of_the_menu_and_one_of_the_panel_open_a_tab_there() {
         has_a_window_of(&person, CLASS_OF_A_DIALOG)
     });
     person.strikes(|| strike(ENTER));
-    prompt_of(&person, 2);
+    is_in_the_other_folder(&person, 2);
 
-    let folders = fs::read_to_string(person.stage.folder.join("folders")).unwrap();
-    assert_eq!(folders, r#"["~/work"]"#);
+    assert_eq!(fs::read_to_string(kept).unwrap(), r#"["~/other","~/work"]"#);
 }

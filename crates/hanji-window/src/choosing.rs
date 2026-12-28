@@ -14,7 +14,8 @@ pub enum ToOpen {
 }
 
 impl ToOpen {
-    fn number(&self) -> u32 {
+    #[must_use]
+    pub fn number(&self) -> u32 {
         match self {
             Self::Menu(menu) => menu.number,
             Self::FolderPanel(panel) => panel.number,
