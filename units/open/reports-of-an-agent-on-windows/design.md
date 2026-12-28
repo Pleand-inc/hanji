@@ -51,7 +51,7 @@ Rejected: the form of a hook that starts an executable with its arguments and wi
 
 Rejected: the name `hanji-holder.exe` alone, found on the `PATH`. It reads the same in every shell, PowerShell among them, and needs the folder of the programs on the `PATH` of each agent terminal and, inside a distribution, the `PATH` of Windows to be added to that of Linux, which a distribution can turn off and a startup file of a shell can undo.
 
-The folder in the hook is an absolute path. The hook runs in the folder of the agent, where a folder that was named from the folder of the app is another one.
+The folder in the hook is an absolute path. The hook runs in the folder of the agent, where a folder that was named from the folder of the app is another one. The app makes the folder of its installation whole once, on Windows alone, before it builds the commands and before it starts the holder. On macOS this change leaves the folder as it was named, in the hook too: a whole path there could pass the length that the path of a socket may have.
 
 ### A command speaks to the pipe of its holder alone
 
@@ -66,6 +66,7 @@ Nothing of what the holder does with a report, a telling or a sent text changes.
 - What a person sees of a hook that PowerShell does not read is not documented, and no PC with Claude Code on Windows without Git for Windows was at hand.
 - The tests run Claude Code nowhere. An agent of a test is a program that calls the holder as the hook does. That Claude Code gives a hook the environment that it was started with is read from its documents.
 - A computer of GitHub runs no WSL 2. The tests of a program in a distribution run in WSL 1 there.
+- The tests show the command of the hooks for a folder that was made whole, and the lines that `hanji-app.exe lines` prints for the folder of the user. No test starts the app with a folder that is named from its own folder and reads the command that a tab then gets.
 - A connection to a pipe whose instances are all taken waits up to 5 seconds for room, whatever is left of the time of the command. A command whose input ended late can so end a little after its 10 seconds.
 
 ## Scenario review

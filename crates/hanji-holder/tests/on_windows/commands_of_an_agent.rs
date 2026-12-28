@@ -10,7 +10,7 @@ use crate::agents::{
     Agent, Ran, SECRET, command_of_the_holder, run_with_an_input_that_stays_open,
     run_with_the_input,
 };
-use crate::in_place_of_the_holder::{InPlaceOfTheHolder, Way};
+use crate::in_place_of_the_holder::{InPlaceOfTheHolder, ListenerAtAnOldName, Way};
 use crate::viewer::Viewer;
 use crate::world::World;
 
@@ -278,7 +278,7 @@ fn a_text_whose_input_does_not_end_is_not_read_and_the_command_ends_in_time() {
 #[test]
 fn each_command_ends_in_time_when_the_pipe_takes_it_and_answers_nothing() {
     let world = World::planned("silent");
-    let in_place = InPlaceOfTheHolder::of(&world.folder, ("silent", Way::AnswersNothing));
+    let in_place = InPlaceOfTheHolder::of(&world.folder, Way::AnswersNothing);
 
     let [report, telling, text] = each_command_ran_for(&world);
 
@@ -287,14 +287,14 @@ fn each_command_ends_in_time_when_the_pipe_takes_it_and_answers_nothing() {
         assert!(ran.took < LONGEST_COMMAND, "{:?}", ran.took);
     }
     assert_eq!(text.last_word(), "holder-not-reached");
-    drop(in_place.bytes_of_each_caller());
+    in_place.leaves();
 }
 
 #[test]
 fn a_text_that_a_holder_takes_up_and_does_not_answer_is_told_as_one_without_an_answer() {
     let world = World::planned("greets");
     let way = Way::AnswersTheFirstMessageAlone;
-    let in_place = InPlaceOfTheHolder::of(&world.folder, ("greets", way));
+    let in_place = InPlaceOfTheHolder::of(&world.folder, way);
     let command = for_the_folder_of(&world, &["send-text", "--session", SESSION]);
 
     let ran = run_with_the_input(command, b"a");
@@ -303,21 +303,21 @@ fn a_text_that_a_holder_takes_up_and_does_not_answer_is_told_as_one_without_an_a
     assert_eq!(ran.last_word(), "answer-missing");
     assert!(ran.took >= SHORTEST_WAIT_FOR_AN_ANSWER, "{:?}", ran.took);
     assert!(ran.took < LONGEST_COMMAND, "{:?}", ran.took);
-    drop(in_place.bytes_of_each_caller());
+    in_place.leaves();
 }
 
 #[test]
 fn a_text_for_a_holder_of_an_old_version_is_told_with_the_reason_of_the_closing() {
     let world = World::planned("old-version");
     let way = Way::SpeaksAnOldVersionAlone;
-    let in_place = InPlaceOfTheHolder::of(&world.folder, ("old-version", way));
+    let in_place = InPlaceOfTheHolder::of(&world.folder, way);
     let command = for_the_folder_of(&world, &["send-text", "--session", SESSION]);
 
     let ran = run_with_the_input(command, b"a");
 
     assert!(ran.failed_with_one_line(), "{:?}", ran.output);
     assert_eq!(ran.last_word(), "version-not-common");
-    drop(in_place.bytes_of_each_caller());
+    in_place.leaves();
 }
 
 fn the_three_commands_reach_the_holder_of(mut stage: Stage) {
@@ -378,7 +378,7 @@ fn a_process_that_listens_at_the_name_of_an_ended_holder_gets_no_byte_of_a_comma
     world.kill();
     let named = format!("{name}\n{ended_holder}\n");
     fs::write(socket_for_viewers_in(&world.folder), named).unwrap();
-    let of_another = InPlaceOfTheHolder::listening_at(&name, Way::ReadsEachByte);
+    let of_another = ListenerAtAnOldName::listening_at(&name);
 
     let ran = each_command_ran_for(&world);
 
