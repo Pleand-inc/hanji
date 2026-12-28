@@ -11,6 +11,8 @@ use crate::world::World;
 
 const STATUS_OF_A_PROGRAM_THAT_A_SHELL_DOES_NOT_FIND: i32 = 127;
 const SAYS_THAT_IT_WORKS: &str = r"printf '\033]7501;state=working\033\\'; sleep 600";
+const TELLS_A_PLACE_THROUGH_ITS_HOLDER: &str =
+    r#"printf '{"place": "shop"}' | "$HANJI_HOLDER" tell --folder "$1"; echo ended-$?; sleep 600"#;
 const ASKS_WHICH_STATES_COUNT: &str = r#"stty -icanon -echo min 0 time 20; printf '\033]7501;?\033\\\033[c'; sleep 2; answer=$(dd bs=256 count=1 2>/dev/null | tr '\033' '^'); case "$answer" in *'7501;?:states='*) echo answered:yes ;; *) echo answered:no ;; esac; echo "$answer"; sleep 30"#;
 
 fn folder_of_wsl() -> PathBuf {
@@ -86,8 +88,28 @@ fn the_program_is_in_the_folder_of_the_tab() {
 #[test]
 #[ignore = "runs in the distributions that the workflow of Windows imports"]
 fn a_program_inside_has_the_variables_that_hanji_gives() {
-    let command = ["printenv", "COLORTERM", "TERM_PROGRAM"];
-    a_tab_prints("variables", &command, &["truecolor", "hanji"]);
+    let command = [
+        "printenv",
+        "COLORTERM",
+        "TERM_PROGRAM",
+        "TERM_PROGRAM_VERSION",
+    ];
+    let lines = ["truecolor", "hanji", env!("CARGO_PKG_VERSION")];
+    a_tab_prints("variables", &command, &lines);
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn a_program_inside_tells_a_place_through_the_holder_that_its_variable_names() {
+    let world = world_with("telling-from-inside", |_| {});
+    let mut viewer = world.viewer();
+    let folder = world.folder.to_str().unwrap();
+    let command = ["sh", "-c", TELLS_A_PLACE_THROUGH_ITS_HOLDER, "sh", folder];
+    let terminal = viewer.opens(&command);
+    viewer.until_it_has_the_line(terminal, "ended-0");
+    viewer.until("the place of the tab", |viewer| {
+        viewer.tab_of(terminal).place == "shop"
+    });
 }
 
 #[test]

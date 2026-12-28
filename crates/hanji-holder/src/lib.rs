@@ -1,4 +1,3 @@
-#[cfg(unix)]
 pub mod agent_commands;
 #[cfg(unix)]
 pub mod carrier;
@@ -12,7 +11,6 @@ mod moments;
 pub mod programs;
 pub mod records;
 mod rules;
-#[cfg(unix)]
 pub mod send_text;
 pub mod serving;
 pub mod tabs;

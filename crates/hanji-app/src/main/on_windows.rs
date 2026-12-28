@@ -12,8 +12,8 @@ pub fn installation_in(home: &Path, programs: PathBuf) -> Installation {
     Installation::in_the_home(home, programs)
 }
 
-pub fn claude_commands(_installation: &Installation) -> ClaudeCommands {
-    ClaudeCommands::without_reports()
+pub fn claude_commands(installation: &Installation) -> ClaudeCommands {
+    ClaudeCommands::reporting_through(&installation.command_that_reports_a_session())
 }
 
 pub fn places_of_the_configuration(installation: &Installation, home: &Path) -> Places {

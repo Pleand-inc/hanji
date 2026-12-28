@@ -8,6 +8,8 @@ use hanji_system::start_apart;
 
 const NAME_OF_THE_PROGRAM: &str = "hanji-holder.exe";
 const FOLDER: &str = "--folder";
+const HOLDER_OF_THE_TERMINAL: &str = "\"$HANJI_HOLDER\"";
+const WORD_THAT_REPORTS_A_SESSION: &str = "report";
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Installation {
@@ -41,6 +43,10 @@ pub fn quoted_for_the_shell(path: &Path) -> String {
     format!("\"{}\"", path.display())
 }
 
+fn as_one_word_of_a_posix_shell(path: &Path) -> String {
+    format!("'{}'", path.display().to_string().replace('\'', r"'\''"))
+}
+
 impl Installation {
     #[must_use]
     pub fn in_the_home(home: &Path, programs: PathBuf) -> Self {
@@ -53,6 +59,19 @@ impl Installation {
             folder,
             folder_of_the_programs: programs,
         }
+    }
+
+    pub fn with_the_whole_path_of_its_folder(self) -> Result<Self, Failure> {
+        Ok(Self {
+            folder: path::absolute(&self.folder).map_err(Failure::NoPlace)?,
+            ..self
+        })
+    }
+
+    #[must_use]
+    pub fn command_that_reports_a_session(&self) -> String {
+        let folder = as_one_word_of_a_posix_shell(&self.folder);
+        format!("{HOLDER_OF_THE_TERMINAL} {WORD_THAT_REPORTS_A_SESSION} {FOLDER} {folder}")
     }
 
     #[must_use]
