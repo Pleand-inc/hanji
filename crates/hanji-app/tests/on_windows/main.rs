@@ -8,6 +8,7 @@ mod clipboard_of_windows;
 #[path = "../../../hanji-window/tests/program_on_windows/copied_files.rs"]
 mod copied_files;
 mod ending;
+mod hooks;
 #[path = "../../../hanji-window/tests/program_on_windows/keyboard.rs"]
 mod keyboard;
 mod libraries;

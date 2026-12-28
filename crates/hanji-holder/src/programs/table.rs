@@ -1,6 +1,5 @@
 use std::collections::BTreeMap;
 use std::mem;
-#[cfg(unix)]
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -21,7 +20,6 @@ const FOR_THE_LAST_OUTPUT: Duration = if cfg!(windows) {
 
 #[derive(Debug)]
 pub struct Settings {
-    #[cfg(unix)]
     pub helper: PathBuf,
     #[cfg(unix)]
     pub socket: PathBuf,

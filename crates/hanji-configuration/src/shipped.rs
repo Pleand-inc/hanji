@@ -18,14 +18,6 @@ fn owned(words: &[&str]) -> Vec<String> {
 
 impl ClaudeCommands {
     #[must_use]
-    pub fn without_reports() -> Self {
-        Self {
-            start: owned(&["claude"]),
-            resume: owned(&["claude", "--resume", "{session}"]),
-        }
-    }
-
-    #[must_use]
     pub fn reporting_through(command: &str) -> Self {
         let command = serde_json::to_string(command).unwrap_or_default();
         let report = format!(r#"[{{"hooks":[{{"type":"command","command":{command}}}]}}]"#);

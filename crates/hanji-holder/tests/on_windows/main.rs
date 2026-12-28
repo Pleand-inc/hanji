@@ -1,11 +1,14 @@
 #![cfg(test)]
 #![cfg(windows)]
 
+mod agents;
 mod asking;
 mod commands;
+mod commands_of_an_agent;
 mod console;
 mod ends;
 mod in_a_distribution;
+mod in_place_of_the_holder;
 mod names_for_wsl;
 mod one_holder;
 mod pipe;
@@ -18,5 +21,6 @@ mod room;
 mod states;
 #[path = "../serving/the_program.rs"]
 mod the_program;
+mod variables_of_an_agent;
 mod viewer;
 mod world;

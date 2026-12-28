@@ -57,19 +57,29 @@ fn the_lines_are_those_of_the_default_configuration_beside_files_of_the_person()
 
 #[cfg(windows)]
 #[test]
-fn the_default_commands_on_windows_are_claude_without_the_settings_of_the_reports() {
+fn the_default_commands_on_windows_report_through_the_holder_of_their_terminal() {
+    use hanji_configuration::lines::writing::lines_of_the_default;
+    use hanji_configuration::shipped::{ClaudeCommands, Shipped};
+
+    use crate::world::language;
+
     let home = Home::named("lines-of-windows");
+    let folder = home.path.join("AppData").join("Local").join("hanji");
+    let hook = format!("\"$HANJI_HOLDER\" report --folder '{}'", folder.display());
+    let reporting = Shipped::with_the_default(ClaudeCommands::reporting_through(&hook));
+    let is_of_a_command = |line: &&str| line.contains("-command ");
 
     let text = text_of(&run(&home, &["lines"]).stdout);
 
-    let commands = text.lines().filter(|line| line.contains("-command "));
-    assert!(
-        commands.eq([
-            "set new-tab-command claude",
-            "set new-tab-resume-command claude --resume {session}"
-        ]),
-        "{text}"
-    );
+    let expected = lines_of_the_default((&language(), &reporting)).unwrap();
+    let expected: Vec<&str> = expected
+        .iter()
+        .map(String::as_str)
+        .filter(is_of_a_command)
+        .collect();
+    assert_eq!(expected.len(), 2, "{expected:?}");
+    let commands: Vec<&str> = text.lines().filter(is_of_a_command).collect();
+    assert_eq!(commands, expected);
 }
 
 #[test]

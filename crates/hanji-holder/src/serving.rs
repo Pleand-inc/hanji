@@ -32,6 +32,9 @@ mod kept_engine;
 mod leaving;
 mod limits;
 mod line;
+#[cfg_attr(unix, path = "serving/line_until_on_unix.rs")]
+#[cfg_attr(windows, path = "serving/line_until_on_windows.rs")]
+mod line_until;
 #[cfg(unix)]
 mod moving_bytes;
 #[cfg(unix)]
@@ -47,13 +50,13 @@ mod reacting;
 mod reading;
 #[cfg(unix)]
 mod relaying;
-#[cfg(unix)]
 mod reporting;
+#[cfg(unix)]
+mod reporting_a_start;
 mod requests;
 mod rest_of_a_screen;
 mod saving;
 mod sending;
-#[cfg(unix)]
 mod sending_a_text;
 #[cfg(unix)]
 mod setting_up;
@@ -81,14 +84,10 @@ pub use holder::{Going, Holder};
 pub use limits::Limits;
 #[cfg(unix)]
 pub use reach::{Clocks, NoReach, Reach};
-#[cfg(unix)]
 pub(crate) use reporting::tell_for_an_agent;
 #[cfg(unix)]
-pub use reporting::tell_the_holder;
-#[cfg(unix)]
+pub use reporting_a_start::tell_the_holder;
 pub use sending_a_text::NotTaken;
-#[cfg(unix)]
 pub(crate) use sending_a_text::send_from_outside;
 pub use settings::Settings;
-#[cfg(unix)]
 pub(crate) use texts_from_outside::paste_that_holds_something;

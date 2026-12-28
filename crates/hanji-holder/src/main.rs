@@ -1,3 +1,5 @@
+#[path = "main/for_an_agent.rs"]
+mod for_an_agent;
 #[cfg(unix)]
 #[path = "main/on_unix.rs"]
 mod on_this_system;
@@ -9,7 +11,7 @@ use std::env;
 use std::ffi::OsString;
 use std::fmt;
 use std::io;
-use std::path::PathBuf;
+use std::path::{self, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
@@ -30,7 +32,9 @@ enum Failure {
     UnknownWord(OsString),
     FolderNotNamed,
     NoPerson(hanji_system::Failure),
+    NoProgram(io::Error),
     Holder(serving::Failure),
+    OfAnAgent(for_an_agent::NotDone),
     #[cfg(unix)]
     OfThisSystem(on_this_system::OwnFailure),
 }
@@ -41,7 +45,9 @@ impl fmt::Display for Failure {
             Self::UnknownWord(word) => write!(formatter, "{} is no word", word.display()),
             Self::FolderNotNamed => write!(formatter, "{FOLDER} names no folder"),
             Self::NoPerson(cause) => write!(formatter, "the user was not found: {cause}"),
+            Self::NoProgram(cause) => write!(formatter, "the program was not found: {cause}"),
             Self::Holder(cause) => write!(formatter, "{cause}"),
+            Self::OfAnAgent(cause) => write!(formatter, "{cause}"),
             #[cfg(unix)]
             Self::OfThisSystem(cause) => write!(formatter, "{cause}"),
         }
@@ -77,6 +83,8 @@ fn main() -> ExitCode {
     let done = if word == Some(VERSION) {
         println!("{}", line_of_the_version());
         Ok(())
+    } else if let Some(done) = word.and_then(for_an_agent::done_for) {
+        done
     } else if let Some(done) = word.and_then(on_this_system::done_for) {
         done
     } else {
@@ -107,6 +115,12 @@ fn say(failure: &Failure) {
     writeln!(io::stderr(), "hanji-holder: {failure}").unwrap_or_else(drop);
 }
 
+fn path_of_this_program() -> Result<PathBuf, Failure> {
+    env::current_exe()
+        .and_then(path::absolute)
+        .map_err(Failure::NoProgram)
+}
+
 fn settings_in(words: &[OsString]) -> Result<Settings, Failure> {
     let wishes = Wishes::in_words(words.iter().cloned())?;
     let person = Person::of_the_user_database().map_err(Failure::NoPerson)?;
@@ -121,8 +135,7 @@ fn settings_in(words: &[OsString]) -> Result<Settings, Failure> {
             .unwrap_or_else(|| folder_of_hanji_in(&person.home)),
         home: person.home,
         log,
-        #[cfg(unix)]
-        helper: on_this_system::path_of_this_program()?,
+        helper: path_of_this_program()?,
         environment: env::vars_os().collect(),
         #[cfg(unix)]
         caffeinate: on_this_system::CAFFEINATE.into(),

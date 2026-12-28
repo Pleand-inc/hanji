@@ -8,18 +8,7 @@ use super::order::{ORDER, ShellOrder, WayBack};
 use super::run::Run;
 use super::secret;
 use super::table::{Begun, Programs};
-use super::wanted::{StartRequest, Wanted};
-
-fn drawn_secret() -> Result<String, Failure> {
-    secret::draw().map_err(|cause| Failure::NoSecret(cause.into()))
-}
-
-fn secret_of(wanted: &Wanted) -> Result<Option<String>, Failure> {
-    match wanted {
-        Wanted::Agent(_) => drawn_secret().map(Some),
-        Wanted::DrawerShell => Ok(None),
-    }
-}
+use super::wanted::StartRequest;
 
 impl Programs {
     fn start_the_helper(
@@ -42,8 +31,8 @@ impl Programs {
 
     pub(super) fn begin(&mut self, request: StartRequest, now: Instant) -> Result<Begun, Failure> {
         let mut pair = PseudoTerminal::open(request.room.into()).map_err(Failure::NoPair)?;
-        let secret = drawn_secret()?;
-        let agent_secret = secret_of(&request.wanted)?;
+        let secret = secret::draw()?;
+        let agent_secret = secret::of_an_agent_that_is(&request.wanted)?;
         let is_a_command = agent_secret.is_some();
         let order = ShellOrder {
             way_back: WayBack {
