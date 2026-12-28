@@ -162,7 +162,7 @@ fn answer_of_the_opening(stage: &Stage) -> Answer {
     })
 }
 
-fn order_to_show_and_see_it_selected(stage: &Stage, item: &Path) {
+fn folder_shown_on_the_order_with_selected(stage: &Stage, item: &Path) -> FolderInTheExplorer {
     let folder = FolderInTheExplorer(item.parent().unwrap().to_owned());
 
     send(stage, &Order::ShowInTheFinder(text_of(item)));
@@ -170,6 +170,7 @@ fn order_to_show_and_see_it_selected(stage: &Stage, item: &Path) {
     let is_selected = wait_until(|| folder.has_selected(item));
     let shown = folders_of_the_explorer_with_what_is_selected();
     assert!(is_selected, "the explorer shows {shown:?}");
+    folder
 }
 
 fn is_minimised(stage: &Stage) -> bool {
@@ -238,9 +239,8 @@ fn a_file_that_would_run_is_selected_in_a_window_of_the_explorer_in_front_and_do
         let written = folder.join("ran");
         let file = folder.join("run.cmd");
         fs::write(&file, format!("echo ran> \"{}\"\r\n", written.display())).unwrap();
-        let shown = FolderInTheExplorer(folder);
 
-        order_to_show_and_see_it_selected(stage, &file);
+        let shown = folder_shown_on_the_order_with_selected(stage, &file);
 
         let is_in_front = wait_until(|| shown.is_in_front());
         let in_front = process_and_title_of_what_is_in_front();
@@ -257,7 +257,7 @@ fn a_file_at_a_path_with_a_space_and_a_comma_is_selected() {
         let file = folder.join("a b.txt");
         fs::write(&file, "").unwrap();
 
-        order_to_show_and_see_it_selected(stage, &file);
+        drop(folder_shown_on_the_order_with_selected(stage, &file));
     });
 }
 
@@ -267,7 +267,7 @@ fn a_folder_is_selected_in_the_folder_that_holds_it() {
         let inside = folder_of(stage).join("shown").join("inside");
         fs::create_dir_all(&inside).unwrap();
 
-        order_to_show_and_see_it_selected(stage, &inside);
+        drop(folder_shown_on_the_order_with_selected(stage, &inside));
     });
 }
 
