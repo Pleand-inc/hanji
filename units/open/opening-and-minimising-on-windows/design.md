@@ -14,6 +14,8 @@ Nothing of this unit ran on Windows before it was written. The calls below pass 
 
 The window program gives the address to `ShellExecuteEx` of `winsafe` 0.0.29, which hanji already depends on with the feature `shell`. The call has the flags `NOASYNC`, because the thread that makes it runs no message loop, and `FLAG_NO_UI`, so that Windows shows no message of its own for an address that it does not take. What the call returns is the answer to the app.
 
+Windows takes an address of a kind that no program takes: in the first run of the tests on Windows, the call answered that such an address was taken. What Windows then shows the person, such as a window that asks for a program, was not looked at, and no requirement promises it. An address that Windows does not take is one whose program cannot start.
+
 Reason: it is the call with which a program of Windows opens an address in the program of the person, and it is a safe function of a crate that the window program has.
 
 Rejected: `HWND::ShellExecute` of the same crate. By a reading of its source, it drops the strings of the parameters and of the folder before the call, so it is sound only without them, and it gives no flag.
@@ -68,7 +70,7 @@ Reason: to look for a file on a share is to call the other computer, which a cli
 
 ### The tests use a kind of address, an ending and files of their own
 
-The test of an opened address writes a kind of address under `HKCU\Software\Classes`, with a command of Windows PowerShell that writes the address that it gets into a file, and deletes the key at its end. The test of an address without a program looks for a process `OpenWith.exe`, which is the program with which Windows asks a person for a program. The tests of a shown file ask the windows of the Explorer, through the object `Shell.Application` in Windows PowerShell, for their folder and for what is selected, and close the window that they opened. The test of plain text writes an ending of its own with a program under the same key, waits for the windows whose titles name its two files, and closes them. Each test names its folder, its files, its kind of address and its ending with the number of its process, so that two runs do not meet.
+The test of an opened address writes a kind of address under `HKCU\Software\Classes`, with a command of Windows PowerShell that writes the address that it gets into a file, and deletes the key at its end. The test of an address that Windows does not take writes a kind whose command names a file that is not there, and looks at which window is in front. The tests of a shown file ask the windows of the Explorer, through the object `Shell.Application` in Windows PowerShell, for their folder and for what is selected, and close the window that they opened. The test of plain text writes an ending of its own with a program under the same key, waits for the windows whose titles name its two files, and closes them. Each test names its folder, its files, its kind of address and its ending with the number of its process, so that two runs do not meet.
 
 Reason: a real address of the web would start a browser on the computer of the test, and what is selected in a window of the Explorer is not read from its picture.
 
@@ -81,15 +83,15 @@ This unit touches the levels code and architecture. It draws nothing in the wind
 | Code | Is the responsibility clear? | The opener makes the calls of Windows that open. The desk hands the orders on and minimises. `addresses.rs` makes the path | `windows`: "A kind of address that has a program", "The order", "A file on a drive" |
 | Code | Are external values kept apart? | An address and a path come from a program in a tab. The address is given to Windows as one text and to no shell. The path is written between quotes in the argument of the Explorer, and a path of Windows holds no quote | `windows`: "A path with a space and a comma" |
 | Code | Does success also hold on the combined path? | The tests of the program start the real window program with the app of a test. One test presses the key with the three programs | `windows`: "The key of the person" |
-| Architecture | Who owns the data and the rules? | `hanji-app` owns which address is opened or shown and at which path. The window program owns how Windows is asked. Windows owns which program opens | `windows`: "A kind of address that has no program", "A file that ends in .scm" |
+| Architecture | Who owns the data and the rules? | `hanji-app` owns which address is opened or shown and at which path. The window program owns how Windows is asked. Windows owns which program opens | `windows`: "A kind of address that has a program", "An ending without a program and an ending with one" |
 | Architecture | What is compatible? | The orders and the answer are those of the window program of macOS, byte for byte. No message is new | `windows`: "A kind of address that has a program" |
-| Architecture | How far does a failure reach? | An address that Windows does not take is told to the app as not opened. A file that the Explorer or the program for `.txt` does not open changes nothing else: the opener drops the failure, as the window program of macOS does | `windows`: "A kind of address that has no program" |
+| Architecture | How far does a failure reach? | An address that Windows does not take is told to the app as not opened. A file that the Explorer or the program for `.txt` does not open changes nothing else: the opener drops the failure, as the window program of macOS does | `windows`: "A kind of address whose program is not there" |
 | Architecture | Does a later step put right in silence what the product itself sent unfinished? | No. The opener gives Windows what was ordered | `windows`: "A file that would run" |
 
 ## Risks
 
 - `explorer.exe /select,` was read on no page of Microsoft and was not run for this unit. The tests show whether it selects a file, and one at a path with a space and a comma.
-- Whether `FLAG_NO_UI` keeps Windows from asking the person for a program, for a kind of address without one, was not run. The test of such an address fails when Windows answers that it took the address.
+- A person who clicks an address of a kind without a program, such as `mailto` on a computer without a program for mail, gets what Windows does with it, and `hanji-app` is told that the address was opened.
 - Whether the Explorer opens one more window for a folder that it already shows was not looked at. If it does, a person who clicks many links gets as many windows.
 - That the window of the Explorer comes in front of the window of hanji rests on what Windows lets a program do that the program in front started. The test "hanji is in front" shows it on the computer of GitHub.
 - That Windows writes `C:\work\NUL` as `\\.\NUL` was not run. The test of a device shows it.
@@ -128,7 +130,7 @@ Added:
 | The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
 | --- | --- | --- |
 | "gives the address to Windows", in part: no scenario named the address that the program got | | "A kind of address that has a program" names an address with `%20` and `&`, and the file holds it letter for letter |
-| Windows puts up a window of its own that asks for a program | The proposal: "the person sees nothing". The requirement now says that the window program asks Windows to show no window of its own | "A kind of address that has no program": Windows asks the person for no program |
+| Windows puts up a window of its own that asks for a program | The proposal: "the person sees nothing". The requirement now says that the window program asks Windows to show no window of its own | "A kind of address whose program is not there": the window of hanji is still in front. The scenario of a kind without a program stood here until the first run on Windows, in which Windows took such an address |
 | "The file is not opened and does not run", in part: nothing showed "is not opened" | | The sentence now says that the window program does not have Windows open the file, so a file that Windows would run does not run, which "A file that would run" shows |
 | The window of the Explorer opens behind the window of hanji | The proposal: a person who clicks "sees the underline and then nothing". The requirement now says that the window comes in front of the window of hanji | "hanji is in front" |
 | "whatever the ending of the file", in part: an ending with a program of its own was not named | | "An ending without a program and an ending with one" |

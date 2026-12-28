@@ -27,6 +27,7 @@ On Windows none of the four happens. `hanji-app` sends the same orders to the wi
 - A file of a distribution of WSL that a `file` address names.
 - An address that writes a drive in the place of the host, such as `file://C:/work/notes.md`. It stays refused as a file of another computer.
 - A notice for an address that Windows did not take, and for a file that the Explorer or the program for `.txt` did not open. As on macOS, the person sees nothing then, and for an address `hanji-app` writes a line to its error output.
+- What Windows does with an address of a kind that no program takes, such as asking the person for a program. Windows takes such an address, and `hanji-app` is told that it was opened.
 - That the program which opens an address or the file of the configuration comes in front of the window of hanji. Windows and that program decide it.
 - The words `macOS` and `Finder` in the names of the orders and in that line.
 

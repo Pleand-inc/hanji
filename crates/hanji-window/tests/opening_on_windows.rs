@@ -11,7 +11,7 @@ mod stage;
 mod windows_of_a_process;
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{self, Path, PathBuf};
 use std::process::{self, Command};
 
 use hanji_configuration::pipe::order::{Act, Order};
@@ -24,11 +24,11 @@ use stage::{Stage, wait_until};
 use windows_of_a_process::visible_windows_of;
 
 const POWERSHELL: &str = "powershell.exe";
-const PROGRAM_THAT_ASKS_FOR_A_PROGRAM: &str = "OpenWith.exe";
 const COMMAND_OF_A_CLASS: &str = "\\shell\\open\\command";
 const MARK_OF_A_KIND_OF_ADDRESS: &str = "URL Protocol";
+const VALUE_OF_THE_MARK: &str = "of a test";
 const WINDOWS_OF_THE_EXPLORER: &str = "(New-Object -ComObject Shell.Application).Windows()";
-const EACH_FOLDER_WITH_WHAT_IS_SELECTED: &str = "ForEach-Object { $folder = $_.Document.Folder.Self.Path; $_.Document.SelectedItems() | ForEach-Object { $folder + '|' + $_.Path } }";
+const EACH_FOLDER_WITH_WHAT_IS_SELECTED: &str = "ForEach-Object { $folder = $_.Document.Folder.Self.Path; $selected = @($_.Document.SelectedItems() | ForEach-Object { $_.Path }); $folder + '|' + ($selected -join '|') }";
 
 fn named(what: &str) -> String {
     format!("hanji-{what}-{}", process::id())
@@ -36,6 +36,10 @@ fn named(what: &str) -> String {
 
 fn text_of(path: &Path) -> String {
     path.to_str().unwrap().to_owned()
+}
+
+fn folder_of(stage: &Stage) -> PathBuf {
+    path::absolute(&stage.folder).unwrap()
 }
 
 fn answer_of_powershell(command: &str) -> String {
@@ -53,13 +57,14 @@ fn command_that_writes_what_it_gets(file: &Path) -> String {
     )
 }
 
-fn runs(program: &str) -> bool {
-    let named_so = format!("IMAGENAME eq {program}");
-    let told = Command::new("tasklist")
-        .args(["/FI", &named_so, "/NH"])
-        .output()
-        .unwrap();
-    String::from_utf8_lossy(&told.stdout).contains(program)
+fn folders_of_the_explorer_with_what_is_selected() -> String {
+    answer_of_powershell(&format!(
+        "{WINDOWS_OF_THE_EXPLORER} | {EACH_FOLDER_WITH_WHAT_IS_SELECTED}"
+    ))
+}
+
+fn hanji_is_in_front(stage: &Stage) -> bool {
+    process_and_title_of_what_is_in_front().is_some_and(|(process, _)| process == stage.hanji.id())
 }
 
 struct ClassOfATest(String);
@@ -67,6 +72,12 @@ struct ClassOfATest(String);
 impl ClassOfATest {
     fn named(name: &str) -> Self {
         Self(format!("Software\\Classes\\{name}"))
+    }
+
+    fn of_a_kind_of_address(name: &str) -> Self {
+        let class = Self::named(name);
+        class.set(("", Some(MARK_OF_A_KIND_OF_ADDRESS)), VALUE_OF_THE_MARK);
+        class
     }
 
     fn set(&self, (below, name): (&str, Option<&str>), value: &str) {
@@ -96,9 +107,8 @@ struct FolderInTheExplorer(PathBuf);
 
 impl FolderInTheExplorer {
     fn has_selected(&self, item: &Path) -> bool {
-        let command = format!("{WINDOWS_OF_THE_EXPLORER} | {EACH_FOLDER_WITH_WHAT_IS_SELECTED}");
         let awaited = format!("{}|{}", self.0.display(), item.display());
-        answer_of_powershell(&command)
+        folders_of_the_explorer_with_what_is_selected()
             .lines()
             .any(|line| line.trim() == awaited)
     }
@@ -152,10 +162,14 @@ fn answer_of_the_opening(stage: &Stage) -> Answer {
     })
 }
 
-fn is_selected_after_the_order_to_show_it(stage: &Stage, item: &Path) -> bool {
+fn order_to_show_and_see_it_selected(stage: &Stage, item: &Path) {
     let folder = FolderInTheExplorer(item.parent().unwrap().to_owned());
+
     send(stage, &Order::ShowInTheFinder(text_of(item)));
-    wait_until(|| folder.has_selected(item))
+
+    let is_selected = wait_until(|| folder.has_selected(item));
+    let shown = folders_of_the_explorer_with_what_is_selected();
+    assert!(is_selected, "the explorer shows {shown:?}");
 }
 
 fn is_minimised(stage: &Stage) -> bool {
@@ -168,9 +182,8 @@ fn is_minimised(stage: &Stage) -> bool {
 fn an_address_of_a_kind_with_a_program_reaches_that_program_as_it_was_ordered() {
     alone_at_the_keyboard("opens", |stage| {
         let kind = named("kind");
-        let got = stage.folder.join("got");
-        let class = ClassOfATest::named(&kind);
-        class.set(("", Some(MARK_OF_A_KIND_OF_ADDRESS)), "");
+        let got = folder_of(stage).join("got");
+        let class = ClassOfATest::of_a_kind_of_address(&kind);
         class.set(
             (COMMAND_OF_A_CLASS, None),
             &command_that_writes_what_it_gets(&got),
@@ -194,9 +207,16 @@ fn an_address_of_a_kind_with_a_program_reaches_that_program_as_it_was_ordered() 
 }
 
 #[test]
-fn an_address_of_a_kind_without_a_program_is_told_as_not_opened_and_windows_asks_for_none() {
+fn an_address_whose_program_is_not_there_is_told_as_not_opened_and_windows_shows_nothing() {
     alone_at_the_keyboard("opens-nothing", |stage| {
-        let address = format!("{}:nothing", named("no-kind"));
+        let kind = named("kind-without-its-program");
+        let missing = folder_of(stage).join("missing.exe");
+        let class = ClassOfATest::of_a_kind_of_address(&kind);
+        class.set(
+            (COMMAND_OF_A_CLASS, None),
+            &format!("\"{}\" \"%1\"", missing.display()),
+        );
+        let address = format!("{kind}:nothing");
 
         send(stage, &Order::Open { number: 8, address });
 
@@ -205,23 +225,23 @@ fn an_address_of_a_kind_without_a_program_is_told_as_not_opened_and_windows_asks
             is_done: false,
         };
         assert_eq!(answer_of_the_opening(stage), not_opened);
-        assert!(!runs(PROGRAM_THAT_ASKS_FOR_A_PROGRAM));
+        let in_front = process_and_title_of_what_is_in_front();
+        assert!(hanji_is_in_front(stage), "in front is {in_front:?}");
     });
 }
 
 #[test]
 fn a_file_that_would_run_is_selected_in_a_window_of_the_explorer_in_front_and_does_not_run() {
     alone_at_the_keyboard("shows", |stage| {
-        let folder = stage.folder.join(named("shown"));
+        let folder = folder_of(stage).join(named("shown"));
         fs::create_dir_all(&folder).unwrap();
         let written = folder.join("ran");
         let file = folder.join("run.cmd");
         fs::write(&file, format!("echo ran> \"{}\"\r\n", written.display())).unwrap();
         let shown = FolderInTheExplorer(folder);
 
-        send(stage, &Order::ShowInTheFinder(text_of(&file)));
+        order_to_show_and_see_it_selected(stage, &file);
 
-        assert!(wait_until(|| shown.has_selected(&file)));
         let is_in_front = wait_until(|| shown.is_in_front());
         let in_front = process_and_title_of_what_is_in_front();
         assert!(is_in_front, "in front is {in_front:?}");
@@ -232,22 +252,22 @@ fn a_file_that_would_run_is_selected_in_a_window_of_the_explorer_in_front_and_do
 #[test]
 fn a_file_at_a_path_with_a_space_and_a_comma_is_selected() {
     alone_at_the_keyboard("shows-a-comma", |stage| {
-        let folder = stage.folder.join("shown, here");
+        let folder = folder_of(stage).join("shown, here");
         fs::create_dir_all(&folder).unwrap();
         let file = folder.join("a b.txt");
         fs::write(&file, "").unwrap();
 
-        assert!(is_selected_after_the_order_to_show_it(stage, &file));
+        order_to_show_and_see_it_selected(stage, &file);
     });
 }
 
 #[test]
 fn a_folder_is_selected_in_the_folder_that_holds_it() {
     alone_at_the_keyboard("shows-a-folder", |stage| {
-        let inside = stage.folder.join("shown").join("inside");
+        let inside = folder_of(stage).join("shown").join("inside");
         fs::create_dir_all(&inside).unwrap();
 
-        assert!(is_selected_after_the_order_to_show_it(stage, &inside));
+        order_to_show_and_see_it_selected(stage, &inside);
     });
 }
 
@@ -255,7 +275,7 @@ fn a_folder_is_selected_in_the_folder_that_holds_it() {
 fn a_file_opens_in_the_program_for_txt_also_when_its_ending_has_a_program() {
     alone_at_the_keyboard("plain-text", |stage| {
         let ending = named("ending");
-        let ran = stage.folder.join("ran");
+        let ran = folder_of(stage).join("ran");
         let of_the_ending = ClassOfATest::named(&format!(".{ending}"));
         let class = ClassOfATest::named(&named("class"));
         of_the_ending.set(("", None), &named("class"));
@@ -269,7 +289,7 @@ fn a_file_opens_in_the_program_for_txt_also_when_its_ending_has_a_program() {
         ];
 
         for name in names {
-            let file = stage.folder.join(&name);
+            let file = folder_of(stage).join(&name);
             fs::write(&file, "(define a 1)\r\n").unwrap();
             let opened = WindowsThatName(name);
             send(stage, &Order::OpenAsPlainText(text_of(&file)));

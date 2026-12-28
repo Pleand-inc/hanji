@@ -10,10 +10,11 @@ On the order to open an address, the window program of Windows gives the address
 - **WHEN** the app of a test orders with the number 7 that the address `a%20b?c=1&d=2` of that kind is opened
 - **THEN** the file holds that address, letter for letter, and the app is told that the address 7 was opened
 
-#### Scenario: A kind of address that has no program
+#### Scenario: A kind of address whose program is not there
 
-- **WHEN** the app of a test orders with the number 8 that an address is opened whose kind no program of the computer takes
-- **THEN** the app is told that the address 8 was not opened, and Windows asks the person for no program
+- **GIVEN** a kind of address that the user set a program for, and the file of that program is not there
+- **WHEN** the app of a test orders with the number 8 that an address of that kind is opened
+- **THEN** the app is told that the address 8 was not opened, and the window of hanji is still in front
 
 ### Requirement: A file that the app orders to show is selected in a window of the Explorer
 

@@ -1,5 +1,6 @@
 use std::io;
 use std::os::windows::process::CommandExt;
+use std::path;
 use std::process::Command;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
@@ -56,8 +57,9 @@ fn have_windows_open(what: &str, class: Option<&str>) -> SysResult<()> {
 }
 
 fn select_in_the_explorer(path: &str) -> io::Result<()> {
+    let as_windows_writes_it = path::absolute(path)?;
     Command::new(EXPLORER)
-        .raw_arg(format!("/select,\"{path}\""))
+        .raw_arg(format!("/select,\"{}\"", as_windows_writes_it.display()))
         .spawn()
         .map(drop)
 }
