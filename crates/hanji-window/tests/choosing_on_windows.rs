@@ -283,6 +283,11 @@ fn hanji_ends_with_the_app(stage: &Stage) {
     fs::write(stage.folder.join("end"), "").unwrap();
     let process = stage.hanji.id();
     assert!(wait_until(|| visible_windows_of(process).is_empty()));
+    let asked = format!(
+        "Get-Process -Id {process} -ErrorAction SilentlyContinue \
+         | Where-Object {{ -not $_.HasExited }} | ForEach-Object Id"
+    );
+    assert!(wait_until(|| lines_of_powershell(&asked).is_empty()));
 }
 
 #[test]
@@ -294,9 +299,10 @@ fn hanji_ends_with_the_app_under_an_open_menu() {
 }
 
 #[test]
-fn hanji_ends_with_the_app_under_an_open_folder_panel() {
+fn hanji_ends_with_the_app_under_a_folder_panel_that_opened_for_a_folder_that_is_not_there() {
     alone_at_the_keyboard("app-ends-under-a-panel", |stage| {
-        send(stage, &panel(9, String::new()));
+        let not_there = stage.folder.join("not-there");
+        send(stage, &panel(9, not_there.to_str().unwrap().to_owned()));
         window_that_opened(stage, CLASS_OF_A_DIALOG);
         hanji_ends_with_the_app(stage);
     });
@@ -362,6 +368,7 @@ fn the_fonts_of_one_width_are_told() {
         };
         Some(families)
     });
+    assert!(families.is_sorted());
     let holds = |family: &str| families.iter().any(|found| found == family);
     assert!(
         holds("Consolas") && holds("Courier New") && !holds("Segoe UI") && !holds("Arial"),
