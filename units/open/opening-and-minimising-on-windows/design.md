@@ -26,13 +26,13 @@ The window program does not look at the kind of an address. `hanji-app` orders a
 
 Reason: the rule has one owner. A second copy in the window program would have to change with the first.
 
-### A file is shown by `explorer.exe /select,`
+### A file is shown by the launcher of Windows, and selected through the view of its window
 
-The window program starts `explorer.exe` with the argument `/select,"<path>"`, written as one raw argument, since the Explorer reads its command line itself. The path is absolute, with `\` between its parts, because `hanji-app` orders it so on Windows.
+The window program has `Launcher::LaunchFolderPathAsync` of the crate `windows` show the folder that holds the file, which takes the feature `System` of that crate. It then looks, ten times a second and for five seconds, for the window of the Explorer that shows that folder, through the object `Shell.Application` and the calls of `IDispatch` that `winsafe` has as safe functions. It asks the view of that window to select the item alone, and stops when the view holds that item as its one selected item. The path is made absolute first, so that it is written as the Explorer writes it.
 
-Reason: it needs no new crate and no new feature, and a file is selected and not run.
+Reason: a trial on a computer of GitHub with Windows 10.0.26100 showed what each way does. A window that the launcher shows comes in front, and a window that is open on the folder is used again. A view that is asked to select while its window still loads takes the call and selects nothing, and one that is asked after that keeps the selection. So the window program asks until the view holds the item.
 
-Rejected: `SHOpenFolderAndSelectItems`, which no crate of hanji has as a safe function. `Launcher::LaunchFolderPathWithOptionsAsync` of the crate `windows`, which would take three more features of that crate and a wait on the thread; it is the way to take when `explorer.exe /select,` does not select a path that the tests give it.
+Rejected: `explorer.exe /select,<path>`, with and without quotes: in that trial it opened the folder and selected nothing, and the first file of the folder had the focus. `Launcher::LaunchFolderPathWithOptionsAsync` with the item in `ItemsToSelect`: in a window that it opened it selected nothing in three of three cases, and in a window that was open it selected the item. `SHOpenFolderAndSelectItems`, which no crate of hanji has as a safe function.
 
 ### Plain text is the program of `.txt`, by the class of `ShellExecuteEx`
 
@@ -58,7 +58,7 @@ The desk follows the order with `ShowWindowAsync` and `SW::MINIMIZE`. It already
 
 After the bytes of the path are read, `hanji-app` on Windows leaves out the `/` before the letter of a drive and makes the path absolute with `std::path::absolute`, which asks Windows for the full path: `\` between the parts, the drive of the folder of the app for a path without a drive, and that folder for a path that does not begin with `/`. That path is looked for and ordered. On macOS the path stays as it was read.
 
-Reason: the Explorer selects only a path that is absolute and written with `\`. `hanji-app` owns what a `file` address means, so the path is made there and not in the window program.
+Reason: the folder that the Explorer shows is compared with a path that is absolute and written with `\`. `hanji-app` owns what a `file` address means, so the path is made there and not in the window program.
 
 Rejected: taking a drive in the place of the host, as in `file://C:/work/notes.md`. `addresses.rs` reads what stands between `//` and the next `/` as the host on each system, and such an address stays refused as a file of another computer.
 
@@ -81,7 +81,7 @@ This unit touches the levels code and architecture. It draws nothing in the wind
 | Level | Question | Answer | Where it is checked |
 | --- | --- | --- | --- |
 | Code | Is the responsibility clear? | The opener makes the calls of Windows that open. The desk hands the orders on and minimises. `addresses.rs` makes the path | `windows`: "A kind of address that has a program", "The order", "A file on a drive" |
-| Code | Are external values kept apart? | An address and a path come from a program in a tab. The address is given to Windows as one text and to no shell. The path is written between quotes in the argument of the Explorer, and a path of Windows holds no quote | `windows`: "A path with a space and a comma" |
+| Code | Are external values kept apart? | An address and a path come from a program in a tab. The address is given to Windows as one text and to no shell. The path is given to Windows and to the Explorer as a value of a call, and is part of no command line | `windows`: "A path with a space and a comma" |
 | Code | Does success also hold on the combined path? | The tests of the program start the real window program with the app of a test. One test presses the key with the three programs | `windows`: "The key of the person" |
 | Architecture | Who owns the data and the rules? | `hanji-app` owns which address is opened or shown and at which path. The window program owns how Windows is asked. Windows owns which program opens | `windows`: "A kind of address that has a program", "An ending without a program and an ending with one" |
 | Architecture | What is compatible? | The orders and the answer are those of the window program of macOS, byte for byte. No message is new | `windows`: "A kind of address that has a program" |
@@ -90,10 +90,10 @@ This unit touches the levels code and architecture. It draws nothing in the wind
 
 ## Risks
 
-- `explorer.exe /select,` was read on no page of Microsoft and was not run for this unit. The tests show whether it selects a file, and one at a path with a space and a comma.
+- The opener looks at the windows of the Explorer for at most five seconds for each file that it shows. An order to open that comes in that time waits for it. A window that takes longer to load keeps the folder and has no item selected.
+- When two windows of the Explorer show the folder, the item is selected in the first that the Explorer names, which may be another than the one that came in front.
 - A person who clicks an address of a kind without a program, such as `mailto` on a computer without a program for mail, gets what Windows does with it, and `hanji-app` is told that the address was opened.
-- Whether the Explorer opens one more window for a folder that it already shows was not looked at. If it does, a person who clicks many links gets as many windows.
-- That the window of the Explorer comes in front of the window of hanji rests on what Windows lets a program do that the program in front started. The test "hanji is in front" shows it on the computer of GitHub.
+- That the window of the Explorer comes in front of the window of hanji rests on what Windows lets a program do that the program in front started. The trial and the test "hanji is in front" show it on the computer of GitHub.
 - That Windows writes `C:\work\NUL` as `\\.\NUL` was not run. The test of a device shows it.
 - A program that the person set for `http` and that starts slowly holds up the next order to open, and nothing else.
 
@@ -145,7 +145,7 @@ Asked:
 
 Dropped:
 
-- A window of the Explorer that is open on the folder is used, and no other one opens: the requirement says that the Explorer shows the folder in a window, which allows both, and the proposal now says that it was not looked at.
+- A window of the Explorer that is open on the folder is used, and no other one opens: the requirement says that the Explorer shows the folder in a window, which allows both. The trial after the review showed that an open window is used again.
 - Nothing comes up when Windows cannot open the file as plain text: the proposal leaves a notice for it out, under What stays out.
 
 Not searched: the scenarios "hanji is in front", "The window comes back", "A name in Korean" and "A share of another computer and a device", the scenario "An ending without a program and an ending with one" in the place of "A file that ends in .scm", and the sentences that the table names.

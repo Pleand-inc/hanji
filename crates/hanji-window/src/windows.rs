@@ -1,6 +1,7 @@
 mod app_program;
 mod clipboard;
 mod desk;
+mod explorer;
 pub mod faces;
 mod keyboard;
 pub mod notifier;

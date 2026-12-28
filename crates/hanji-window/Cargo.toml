@@ -13,7 +13,7 @@ path = "src/main.rs"
 hanji-configuration = { path = "../hanji-configuration" }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "=0.101.0", features = ["Data_Xml_Dom", "UI_Notifications"] }
+windows = { version = "=0.101.0", features = ["Data_Xml_Dom", "System", "UI_Notifications"] }
 windows-canvas = { version = "=0.101.0", features = ["system"] }
 windows-core = "=0.101.0"
 windows-text = "=0.101.0"

@@ -16,7 +16,7 @@ On Windows none of the four happens. `hanji-app` sends the same orders to the wi
 
 ## What it costs
 
-- For each file that is shown, hanji starts `explorer.exe`. Whether the Explorer then uses a window that is open on that folder, or opens one more, was not looked at.
+- For each file that is shown, hanji asks Windows for the folder and then asks the window of the Explorer for the file, for at most five seconds. A window that is open on that folder is used again.
 - The window program has one more thread, which waits for the orders to open.
 - The tests of the window program open a window of the Explorer and a window of the program for `.txt` on the computer where they run, and close them. They write one key under `HKCU\Software\Classes` for a kind of address of their own, and delete it.
 - A `file` address that a program in a distribution of WSL writes, such as `file:///home/ada/notes.md`, names no file of Windows. The notice says that the file was not found.
@@ -40,7 +40,7 @@ On Windows none of the four happens. `hanji-app` sends the same orders to the wi
 ## Impact
 
 - `crates/hanji-window/src/said.rs`: the answer that an address was opened.
-- `crates/hanji-window/src/windows/`: an opener on a thread of its own, and the order to minimise in the desk.
+- `crates/hanji-window/src/windows/`: an opener on a thread of its own, the calls that select an item in the Explorer, and the order to minimise in the desk.
 - `crates/hanji-app/src/addresses.rs`: the path of a `file` address on Windows.
 - `crates/hanji-window/tests/` and `crates/hanji-app/tests/`: tests of the answer, of the program on Windows and of the path.
 - No code of `hanji-holder` and no Swift code changes.
