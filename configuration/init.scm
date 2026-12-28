@@ -1,4 +1,5 @@
 (load "options.scm")
+(load "fonts.scm")
 (load "tabs.scm")
 (load "setting-values.scm")
 (load "commands.scm")

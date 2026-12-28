@@ -2,12 +2,8 @@
 
 use std::fs;
 
-use hanji_configuration::pipe::told::Modifier;
-
 use crate::stage::{HOLDER, Stage};
 use crate::window::Window;
-
-const CODE_OF_Y: u16 = 0x10;
 
 fn types_before_the_close(window: &mut Window) {
     window.until_it_shows_a_prompt();
@@ -67,18 +63,4 @@ fn what_is_typed_right_before_the_close_reaches_the_shell() {
 
     let mut window = stage.opens_a_window();
     window.until_it_shows_the_line("typed-at-Windows_NT");
-}
-
-#[test]
-fn a_paste_that_the_window_does_not_answer_holds_no_typing_back() {
-    let stage = Stage::named("paste");
-    let bound = "(define-command 'put (lambda () (paste))) (bind-key \"ctrl+y\" 'put)";
-    stage.configures("init.scm", bound);
-    let mut window = stage.opens_a_window();
-    window.until_it_shows_a_prompt();
-
-    window.strikes((CODE_OF_Y, "y"), &[Modifier::Control]);
-    window.types_the_line("echo after-the-paste-%OS%");
-
-    window.until_it_shows_the_line("after-the-paste-Windows_NT");
 }

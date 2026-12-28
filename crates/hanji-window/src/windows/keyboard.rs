@@ -18,11 +18,16 @@ pub fn struck_now(key: MovedKey) -> Struck {
             ..key
         },
         letter: letter_of(key.virtual_key),
-        held: Held {
-            shift: is_held(co::VK::SHIFT),
-            control: is_held(co::VK::CONTROL),
-            alt: is_held(co::VK::MENU),
-        },
+        held: held_now(),
+    }
+}
+
+#[must_use]
+pub fn held_now() -> Held {
+    Held {
+        shift: is_held(co::VK::SHIFT),
+        control: is_held(co::VK::CONTROL),
+        alt: is_held(co::VK::MENU),
     }
 }
 

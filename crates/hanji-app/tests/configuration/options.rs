@@ -13,6 +13,11 @@ use hanji_protocol::tabs::Command;
 
 use crate::world::{World, claude, failure_of, fault_of, node_of, text, works};
 
+#[cfg(windows)]
+const ABSOLUTE_FOLDER: &str = r"C:\work";
+#[cfg(not(windows))]
+const ABSOLUTE_FOLDER: &str = "/usr/share";
+
 fn command(words: &[&str]) -> Command {
     Command {
         program: words[0].to_owned(),
@@ -143,7 +148,7 @@ fn each_other_option_refuses_a_value_that_it_does_not_take() {
     let palette = "\"#000000\" ".repeat(15);
     let colors = format!(":dark-colors (table :palette (list {palette}))");
     let cases = [
-        (":new-tab-folder \"work\"", "`~/`"),
+        (":new-tab-folder \"work\"", "one that starts with `~"),
         (":new-tab-resume-command \"claude\"", "a list of strings"),
         (":notifications :done", "#t or #f"),
         (":font-families \"Menlo\"", "a list of strings"),
@@ -188,9 +193,9 @@ fn the_size_and_the_opacity_take_each_end_of_their_range() {
 
 #[test]
 fn a_new_tab_has_an_absolute_folder_and_the_resume_command_of_the_user() {
-    let of_codex = ":new-tab-folder \"/usr/share\" :new-tab-command '(\"codex\")";
+    let of_codex = format!(":new-tab-folder {ABSOLUTE_FOLDER:?} :new-tab-command '(\"codex\")");
     let request = |resume: Option<Command>| TabRequest::Open {
-        folder: "/usr/share".to_owned(),
+        folder: ABSOLUTE_FOLDER.to_owned(),
         folder_source: FolderSource::TheConfiguration,
         start: command(&["codex"]),
         resume,
@@ -205,6 +210,23 @@ fn a_new_tab_has_an_absolute_folder_and_the_resume_command_of_the_user() {
     assert_eq!(
         new_tab_with(&format!("{of_codex} :new-tab-resume-command #f")),
         request(None)
+    );
+}
+
+#[test]
+fn a_command_opens_a_tab_in_the_absolute_folder_that_it_names() {
+    let world = World::after(&format!(
+        "(open-tab :folder {ABSOLUTE_FOLDER:?} :command '(\"codex\"))"
+    ));
+
+    assert_eq!(
+        world.requests(),
+        [TabRequest::Open {
+            folder: ABSOLUTE_FOLDER.to_owned(),
+            folder_source: FolderSource::TheCall,
+            start: command(&["codex"]),
+            resume: None,
+        }]
     );
 }
 

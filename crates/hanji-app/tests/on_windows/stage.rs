@@ -14,6 +14,7 @@ use crate::room::Room;
 use crate::window::Window;
 
 pub const APP: &str = "hanji-app.exe";
+pub const HANJI: &str = "hanji.exe";
 pub const HOLDER: &str = "hanji-holder.exe";
 pub const PATIENCE: Duration = Duration::from_secs(60);
 const PAUSE: Duration = Duration::from_millis(20);
@@ -80,6 +81,10 @@ impl Stage {
         let folder = self.room.at("roaming").join("hanji");
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join(file), text).unwrap();
+    }
+
+    pub fn runs_cmd_with_the_lines(&self, lines: &str) {
+        self.configures("hanjirc", &format!("{RUNS_CMD}\n{lines}\n"));
     }
 
     pub fn has_another_holder_on_its_path(&mut self) {

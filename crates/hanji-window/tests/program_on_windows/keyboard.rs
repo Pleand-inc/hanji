@@ -7,7 +7,25 @@ pub const CONTROL: u16 = 0x1D;
 pub const ENTER: u16 = 0x1C;
 pub const A: u16 = 0x1E;
 pub const C: u16 = 0x2E;
+pub const ALT: u16 = 0x38;
 const LEFT_ARROW: u16 = 0x4B;
+
+pub struct HeldDown {
+    scan_code: u16,
+}
+
+impl HeldDown {
+    pub fn from_now_on(scan_code: u16) -> Self {
+        down(scan_code);
+        Self { scan_code }
+    }
+}
+
+impl Drop for HeldDown {
+    fn drop(&mut self) {
+        up(self.scan_code);
+    }
+}
 
 pub fn send(code: u16, flags: co::KEYEVENTF) {
     let input = HwKbMouse::Kb(KEYBDINPUT {

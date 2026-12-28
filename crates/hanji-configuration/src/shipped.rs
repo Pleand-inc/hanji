@@ -44,12 +44,18 @@ pub struct Shipped {
     pub claude: ClaudeCommands,
 }
 
-const FILES_OF_THE_DEFAULT: [(&str, &str); 15] = [
+#[cfg(windows)]
+const FONTS_OF_THE_SYSTEM: &str = include_str!("../../../configuration/windows/fonts.scm");
+#[cfg(not(windows))]
+const FONTS_OF_THE_SYSTEM: &str = include_str!("../../../configuration/fonts.scm");
+
+const FILES_OF_THE_DEFAULT: [(&str, &str); 16] = [
     ("init.scm", include_str!("../../../configuration/init.scm")),
     (
         "options.scm",
         include_str!("../../../configuration/options.scm"),
     ),
+    ("fonts.scm", FONTS_OF_THE_SYSTEM),
     ("tabs.scm", include_str!("../../../configuration/tabs.scm")),
     (
         "setting-values.scm",

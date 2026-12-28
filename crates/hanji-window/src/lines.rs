@@ -1,3 +1,6 @@
+pub mod field;
+pub mod turning;
+
 use std::f32::consts::TAU;
 
 use hanji_configuration::pipe::picture::LineKind;
@@ -6,11 +9,23 @@ use hanji_configuration::whole_numbers::nearest_whole;
 
 use crate::cell::Cell;
 
+pub const POINTS_OF_A_THIN_CURSOR: f32 = 2.0;
 const LINES_IN_THE_HEIGHT_OF_A_CELL: f32 = 16.0;
 const PART_OF_THE_BASELINE_ABOVE_WHICH_A_LINE_STRIKES: f32 = 0.3;
 const POINTS_OF_A_WAVE: u16 = 8;
 const LINES_IN_A_DASH: u16 = 3;
 const LINES_IN_A_DOUBLE_LINE: u16 = 3;
+
+#[must_use]
+pub fn middle_of_the_edge(area: Area, thickness: f32) -> Option<Area> {
+    let has_room = thickness <= area.width && thickness <= area.height;
+    has_room.then(|| Area {
+        x: area.x + thickness / 2.0,
+        y: area.y + thickness / 2.0,
+        width: area.width - thickness,
+        height: area.height - thickness,
+    })
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct CellLines {

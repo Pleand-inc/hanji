@@ -1,0 +1,100 @@
+#![cfg(test)]
+
+use std::ops::RangeInclusive;
+use std::thread;
+use std::time::Duration;
+
+use hanji_configuration::pipe::told::Button;
+use winsafe::GetDoubleClickTime;
+
+use super::colors::ColorsOfTheWindow;
+use super::person::{CMD_AND_SHIFT, Person};
+use super::picture::Picture;
+use super::places::point_on_the_tab;
+use crate::buttons::click;
+use crate::keyboard::{ENTER, strike};
+
+const R: u16 = 0x13;
+const COLUMNS_OF_THE_NAME: RangeInclusive<usize> = 36..=230;
+const HEIGHTS_OF_THE_FIRST_NAME: RangeInclusive<usize> = 16..=27;
+const NARROWEST_NAME: usize = 10;
+const MORE_THAN_A_DOUBLE_CLICK: Duration = Duration::from_millis(200);
+
+fn place_of_the_cursor_in_the_first_name(picture: &Picture) -> Option<usize> {
+    let text = ColorsOfTheWindow::of(picture)?.text;
+    COLUMNS_OF_THE_NAME.into_iter().find(|x| {
+        let mut heights = HEIGHTS_OF_THE_FIRST_NAME;
+        heights.all(|y| picture.at(*x, y) == text)
+    })
+}
+
+fn has_a_selected_part_in_the_first_name(picture: &Picture) -> bool {
+    ColorsOfTheWindow::of(picture).is_some_and(|colors| {
+        let mut heights = HEIGHTS_OF_THE_FIRST_NAME;
+        heights.any(|y| {
+            let mut columns = COLUMNS_OF_THE_NAME;
+            columns.any(|x| picture.at(x, y) == colors.selection)
+        })
+    })
+}
+
+fn is_a_field_with_its_whole_name_selected(picture: &Picture) -> bool {
+    place_of_the_cursor_in_the_first_name(picture).is_some()
+        && has_a_selected_part_in_the_first_name(picture)
+}
+
+fn is_a_field_with_a_typed_name_and_the_cursor_behind_it(picture: &Picture) -> bool {
+    let start = *COLUMNS_OF_THE_NAME.start();
+    place_of_the_cursor_in_the_first_name(picture)
+        .is_some_and(|cursor| cursor > start + NARROWEST_NAME)
+        && !has_a_selected_part_in_the_first_name(picture)
+}
+
+#[test]
+fn the_key_that_renames_a_tab_shows_the_typed_name_in_a_field_with_its_cursor() {
+    let mut person = Person::at_the_keyboard("name-of-a-tab");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+
+    for name in ["one", "two"] {
+        person.strikes_with(CMD_AND_SHIFT, R);
+        person.until_the_window_shows(
+            "the field of the name",
+            is_a_field_with_its_whole_name_selected,
+        );
+        person.types(name);
+        person.until_the_window_shows(
+            "the typed name in the field",
+            is_a_field_with_a_typed_name_and_the_cursor_behind_it,
+        );
+        person.strikes(|| strike(ENTER));
+        tab.until_its_name_is(name);
+    }
+    tab.until_it_shows_a_prompt();
+}
+
+#[test]
+fn two_presses_on_a_tab_open_the_field_of_its_name_within_the_time_of_a_double_click_alone() {
+    let mut person = Person::at_the_keyboard("two-presses-on-a-tab");
+    let [mut first, _] = person.opens_hanji_with_two_tabs();
+    let longest = Duration::from_millis(GetDoubleClickTime().into());
+
+    person.points_at(point_on_the_tab(0));
+    click(Button::Left);
+    thread::sleep(longest + MORE_THAN_A_DOUBLE_CLICK);
+    click(Button::Left);
+    person.until_the_shown_tab_is(0);
+    person.types("typed");
+    first.until_the_row_of_the_prompt("typed", |row| row.ends_with(">typed"));
+
+    thread::sleep(longest + MORE_THAN_A_DOUBLE_CLICK);
+    click(Button::Left);
+    click(Button::Left);
+    person.until_the_window_shows(
+        "the field of the name",
+        is_a_field_with_its_whole_name_selected,
+    );
+    person.types("two");
+    person.strikes(|| strike(ENTER));
+    first.until_its_name_is("two");
+}

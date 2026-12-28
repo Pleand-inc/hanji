@@ -7,27 +7,31 @@ use hanji_configuration::pipe::order::{Act, Order};
 use hanji_configuration::pipe::picture::Picture;
 use hanji_configuration::pipe::shape::Size;
 use hanji_configuration::pipe::told::{Answer, WindowState};
-use hanji_configuration::whole_numbers::nearest_whole;
 use windows_canvas::{Result as Drawn, SwapChain, is_device_lost};
 use windows_core::Error;
 use windows_window::quit;
 use winsafe::{HWND, co};
 
 use super::app_program::{AppProgram, Came};
+use super::clipboard::ErrandsAtTheClipboard;
 use super::faces::Faces;
-use super::keyboard::struck_now;
+use super::keyboard::{held_now, struck_now};
 use super::painter::Painter;
+use super::placing;
+use super::pointer::Pointer;
 use super::reason::{GROUND_WITHOUT_A_PICTURE, draw_the_reason_of_a_missing_app};
 use super::settings::{appearance, milliseconds_of_a_double_click};
+use crate::errands::Errand;
+use crate::extent::Extent;
 use crate::happening::Happening;
 use crate::orders::Misread;
 use crate::said::Said;
+use crate::scale::scale_of;
 use crate::typing::Typing;
-
-const SCALE: f32 = 1.0;
 
 #[derive(Debug)]
 pub enum Failure {
+    NotPlaced(placing::Failure),
     NoFamily,
     Misread(Misread),
     NotWritten(NotWritten),
@@ -38,6 +42,7 @@ pub enum Failure {
 impl fmt::Display for Failure {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::NotPlaced(cause) => write!(formatter, "the window was not placed: {cause}"),
             Self::NoFamily => formatter.write_str("this computer has no font for the terminal"),
             Self::Misread(cause) => write!(formatter, "a message was not understood: {cause}"),
             Self::NotWritten(cause) => write!(formatter, "a message was not written: {cause}"),
@@ -46,6 +51,12 @@ impl fmt::Display for Failure {
                 write!(formatter, "whether hanji-app runs was not told: {cause}")
             }
         }
+    }
+}
+
+impl From<placing::Failure> for Failure {
+    fn from(cause: placing::Failure) -> Self {
+        Self::NotPlaced(cause)
     }
 }
 
@@ -76,14 +87,16 @@ pub struct Desk {
     picture: Option<Picture>,
     waits_for_an_answer: Option<u32>,
     typing: Typing,
+    pointer: Pointer,
+    clipboard: ErrandsAtTheClipboard,
     state: WindowState,
     told: Option<WindowState>,
 }
 
-fn state_of_a_new_window() -> WindowState {
+fn state_of_a_new_window(scale: f32) -> WindowState {
     WindowState {
         size: Size::default(),
-        scale: SCALE,
+        scale,
         is_active: false,
         is_visible: false,
         is_moving: false,
@@ -92,10 +105,14 @@ fn state_of_a_new_window() -> WindowState {
     }
 }
 
+fn extent_of(state: WindowState) -> Extent {
+    Extent::of_the_points(state.size, state.scale)
+}
+
 impl Desk {
     #[must_use]
     pub fn of(
-        window: HWND,
+        (window, scale): (HWND, f32),
         (app, came): (Option<AppProgram>, Receiver<Came>),
         canvases: Canvases,
     ) -> Self {
@@ -109,13 +126,20 @@ impl Desk {
             picture: None,
             waits_for_an_answer: None,
             typing: Typing::default(),
-            state: state_of_a_new_window(),
+            pointer: Pointer::of_a_new_window(),
+            clipboard: ErrandsAtTheClipboard::default(),
+            state: state_of_a_new_window(scale),
             told: None,
         }
     }
 
     pub fn take(&mut self, happening: Happening) -> Result<(), Failure> {
         match happening {
+            Happening::Mouse(happened) => {
+                self.settle()?;
+                let said = self.pointer.take(happened, (&self.window, self.state));
+                self.tell_each(&said)
+            }
             Happening::Key(key) => {
                 let said = self.typing.strike(&struck_now(key));
                 if self.typing.waits_for_a_letter() {
@@ -137,23 +161,18 @@ impl Desk {
                 ..self.state
             }),
             Happening::Unfocused => {
-                self.settle()?;
+                let said = self.typing.leave(held_now());
+                self.tell_each(&said)?;
                 self.tell_the_state(WindowState {
                     is_active: false,
                     ..self.state
                 })
             }
-            Happening::Sized { width, height } => {
-                self.tell_the_state(WindowState {
-                    size: Size {
-                        width: width.into(),
-                        height: height.into(),
-                    },
-                    is_visible: true,
-                    ..self.state
-                })?;
-                self.give_room_to_the_canvas()
-            }
+            Happening::Sized { width, height } => self.take_the_size(WindowState {
+                size: Extent { width, height }.in_points(self.state.scale),
+                is_visible: true,
+                ..self.state
+            }),
             Happening::Minimised => {
                 self.tell_the_state(WindowState {
                     is_visible: false,
@@ -161,21 +180,39 @@ impl Desk {
                 })?;
                 self.answer_for_the_picture(false)
             }
-            Happening::BeganToMove => self.tell_whether_it_moves(true),
-            Happening::EndedToMove => self.tell_whether_it_moves(false),
-            Happening::TheSettingsChanged => self.tell_the_state(WindowState {
-                appearance: appearance(),
-                milliseconds_of_a_double_click: milliseconds_of_a_double_click(),
+            Happening::BeganToMove => self.tell_the_state(WindowState {
+                is_moving: true,
                 ..self.state
             }),
+            Happening::EndedToMove => {
+                let size = self.size_after_the_move()?;
+                self.take_the_size(WindowState {
+                    size,
+                    is_moving: false,
+                    ..self.state
+                })
+            }
+            Happening::TheScaleChanged { dots_of_an_inch } => {
+                self.use_the_scale(scale_of(dots_of_an_inch))
+            }
+            Happening::TheSettingsChanged => {
+                self.pointer.read_the_settings();
+                self.tell_the_state(WindowState {
+                    appearance: appearance(),
+                    milliseconds_of_a_double_click: milliseconds_of_a_double_click(),
+                    ..self.state
+                })
+            }
             Happening::Paint => {
                 self.window.ValidateRect(None).unwrap_or_else(drop);
+                self.notice_that_it_is_shown()?;
                 self.settle()?;
                 self.hear()?;
                 self.draw()
             }
             Happening::Tick => {
                 self.settle()?;
+                self.run_the_errands()?;
                 self.hear()?;
                 self.end_with_the_app()
             }
@@ -199,11 +236,70 @@ impl Desk {
         said.iter().try_for_each(|said| self.tell(said))
     }
 
-    fn tell_whether_it_moves(&mut self, is_moving: bool) -> Result<(), Failure> {
-        self.tell_the_state(WindowState {
-            is_moving,
+    fn take_the_size(&mut self, state: WindowState) -> Result<(), Failure> {
+        let has_the_same_pixels = extent_of(state) == extent_of(self.state);
+        self.tell_the_state(state)?;
+        if has_the_same_pixels {
+            return Ok(());
+        }
+        self.give_room_to_the_canvas()
+    }
+
+    fn notice_that_it_is_shown(&mut self) -> Result<(), Failure> {
+        if self.state.is_visible || self.window.IsIconic() {
+            return Ok(());
+        }
+        self.take_the_size(WindowState {
+            size: placing::picture_now(&self.window)?.in_points(self.state.scale),
+            is_visible: true,
             ..self.state
         })
+    }
+
+    fn has_a_size_of_its_own(&self) -> bool {
+        self.state.is_visible && !self.window.IsZoomed()
+    }
+
+    fn size_after_the_move(&self) -> Result<Size, Failure> {
+        let scale = self.state.scale;
+        let put_back = extent_of(self.state).to_put_back(scale);
+        let Some(put_back) = put_back.filter(|_| self.has_a_size_of_its_own()) else {
+            return Ok(self.state.size);
+        };
+        placing::put_back(&self.window, put_back)?;
+        Ok(placing::picture_now(&self.window)?.in_points(scale))
+    }
+
+    fn size_at_the_scale(&self, scale: f32) -> Result<Size, Failure> {
+        if !self.state.is_visible {
+            return Ok(self.state.size);
+        }
+        if self.has_a_size_of_its_own() {
+            let picture = Extent::of_the_points(self.state.size, scale);
+            placing::keep_the_middle(&self.window, picture)?;
+        }
+        Ok(placing::picture_now(&self.window)?.in_points(scale))
+    }
+
+    fn use_the_scale(&mut self, scale: f32) -> Result<(), Failure> {
+        let size = self.size_at_the_scale(scale)?;
+        self.take_the_size(WindowState {
+            size,
+            scale,
+            ..self.state
+        })?;
+        if let Some(painter) = self.painter.take() {
+            self.use_the_faces(painter.faces.at_the_scale(scale))?;
+        }
+        self.ask_for_a_paint();
+        Ok(())
+    }
+
+    fn use_the_faces(&mut self, faces: Faces) -> Result<(), Failure> {
+        let metrics = faces.metrics();
+        self.painter = Some(Painter::with(faces));
+        self.pointer.use_rows_of(metrics.height_in_pixels);
+        self.tell(&Said::Metrics(metrics))
     }
 
     fn tell_the_state(&mut self, state: WindowState) -> Result<(), Failure> {
@@ -253,10 +349,22 @@ impl Desk {
                 }
             }
             Order::UseFonts(fonts) => {
-                let faces = Faces::of(&fonts).ok_or(Failure::NoFamily)?;
-                let metrics = faces.metrics();
-                self.painter = Some(Painter::with(faces));
-                self.tell(&Said::Metrics(metrics))
+                let faces = Faces::of(&fonts, self.state.scale).ok_or(Failure::NoFamily)?;
+                self.use_the_faces(faces)
+            }
+            Order::WriteTheClipboard { number, text } => {
+                self.clipboard.add(Errand::Write { number, text });
+                self.run_the_errands()
+            }
+            Order::ReadTheClipboard {
+                question,
+                most_bytes,
+            } => {
+                self.clipboard.add(Errand::Read {
+                    question,
+                    most_bytes,
+                });
+                self.run_the_errands()
             }
             Order::Act(Act::ShowTheWindow) => {
                 self.show_the_window();
@@ -271,8 +379,6 @@ impl Desk {
             | Order::ShowMenus(_)
             | Order::ShowElements(_)
             | Order::Announce(_)
-            | Order::WriteTheClipboard { .. }
-            | Order::ReadTheClipboard { .. }
             | Order::Open { .. }
             | Order::ShowInTheFinder(_)
             | Order::Act(Act::MinimiseTheWindow | Act::ListTheEmoji)
@@ -287,6 +393,11 @@ impl Desk {
             | Order::AskForTheFontsOfOneWidth
             | Order::OpenAsPlainText(_) => Ok(()),
         }
+    }
+
+    fn run_the_errands(&mut self) -> Result<(), Failure> {
+        let said = self.clipboard.run(&self.window);
+        self.tell_each(&said)
     }
 
     fn show_the_window(&self) {
@@ -306,11 +417,11 @@ impl Desk {
     }
 
     fn give_room_to_the_canvas(&mut self) -> Result<(), Failure> {
-        let Size { width, height } = self.state.size;
+        let Extent { width, height } = extent_of(self.state);
         let Some(canvas) = &mut self.canvas else {
             return Ok(());
         };
-        let given = canvas.resize(nearest_whole(width).into(), nearest_whole(height).into());
+        let given = canvas.resize(width.into(), height.into());
         self.is_shown(given.map(|()| true)).map(drop)
     }
 
@@ -334,7 +445,8 @@ impl Desk {
         match (&self.picture, &mut self.painter) {
             (Some(picture), Some(painter)) => painter.draw(picture, &session)?,
             (Some(_) | None, None) | (None, Some(_)) if self.app.is_none() => {
-                draw_the_reason_of_a_missing_app(&session, self.state.size)?;
+                let WindowState { size, scale, .. } = self.state;
+                draw_the_reason_of_a_missing_app(&session, size, scale)?;
             }
             (Some(_) | None, None) | (None, Some(_)) => session.clear(GROUND_WITHOUT_A_PICTURE),
         }

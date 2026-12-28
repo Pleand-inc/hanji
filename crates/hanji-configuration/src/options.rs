@@ -7,6 +7,7 @@ use crate::description::CursorOptions;
 use crate::description::CursorShape;
 use crate::description::Description;
 use crate::description::FontOptions;
+use crate::folders::{FORMS_OF_A_FOLDER, is_a_folder};
 use crate::numbers::length_in;
 use crate::terminal::colors::{Appearances, Colors, Rgb};
 
@@ -209,13 +210,13 @@ pub fn resume_command_in(data: &Data) -> Result<ResumeCommand, Complaint> {
 
 pub fn folder_in(data: &Data) -> Result<String, Complaint> {
     let folder = if let Data::Text(folder) = data {
-        Some(folder).filter(|path| path.starts_with('/') || path.starts_with("~/"))
+        Some(folder).filter(|path| is_a_folder(path))
     } else {
         None
     };
     folder.cloned().ok_or_else(|| {
         Complaint::new(Kind::Value, "the folder of a new tab is no path")
-            .expecting("an absolute path, or one that starts with `~/`")
+            .expecting(FORMS_OF_A_FOLDER)
             .finding(found(data))
     })
 }

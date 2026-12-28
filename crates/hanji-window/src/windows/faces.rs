@@ -1,6 +1,5 @@
 use hanji_configuration::pipe::order::FontOrder;
 use hanji_configuration::pipe::picture::TextLook;
-use hanji_configuration::pipe::shape::Size;
 use hanji_configuration::pipe::told::Metrics;
 use windows_text::{
     FontCollection, FontFace, FontFallback, FontStyle, FontWeight, LineSpacing, ParagraphAlignment,
@@ -17,12 +16,13 @@ pub struct Faces {
     order: FontOrder,
     facts: FaceFacts,
     fallback: FontFallback,
+    pub scale: f32,
     pub cell: Cell,
 }
 
 impl Faces {
     #[must_use]
-    pub fn of(order: &FontOrder) -> Option<Self> {
+    pub fn of(order: &FontOrder, scale: f32) -> Option<Self> {
         let installed = FontCollection::system();
         let families = families_in_use(&order.families, |family| {
             regular_face(&installed, family).is_some()
@@ -32,11 +32,21 @@ impl Faces {
         let others: Vec<&str> = others.iter().map(String::as_str).collect();
         let fallback = FontFallback::new(&installed, &others);
         Some(Self {
-            cell: facts.cell_at(order.size),
+            scale,
+            cell: facts.cell_at(order.size * scale),
             facts,
             fallback,
             order: FontOrder { families, ..*order },
         })
+    }
+
+    #[must_use]
+    pub fn at_the_scale(self, scale: f32) -> Self {
+        Self {
+            scale,
+            cell: self.facts.cell_at(self.order.size * scale),
+            ..self
+        }
     }
 
     #[must_use]
@@ -45,10 +55,7 @@ impl Faces {
         let interface = interface.as_ref().and_then(facts_of);
         Metrics {
             number: self.order.number,
-            cell: Size {
-                width: f32::from(self.cell.width),
-                height: f32::from(self.cell.height),
-            },
+            cell: self.cell.in_points(self.scale),
             width_in_pixels: self.cell.width,
             height_in_pixels: self.cell.height,
             line_of_macos: interface.unwrap_or(self.facts).height_of_a_line_at(1.0),
@@ -59,7 +66,7 @@ impl Faces {
 
     #[must_use]
     pub fn format_of_the_cells(&self, is_bold: bool, is_italic: bool) -> TextFormat {
-        self.format_of_the_terminal(self.order.size, is_bold)
+        self.format_of_the_terminal(self.order.size * self.scale, is_bold)
             .with_style(if is_italic {
                 FontStyle::Italic
             } else {
@@ -73,10 +80,11 @@ impl Faces {
 
     #[must_use]
     pub fn format_of_a_label(&self, look: TextLook) -> TextFormat {
+        let size = look.size * self.scale;
         let format = if look.is_in_the_font_of_the_terminal {
-            self.format_of_the_terminal(look.size, look.is_bold)
+            self.format_of_the_terminal(size, look.is_bold)
         } else {
-            format_of_the_interface(look.size, look.is_bold)
+            format_of_the_interface(size, look.is_bold)
         };
         format
             .with_trimming(Trimming::Character)

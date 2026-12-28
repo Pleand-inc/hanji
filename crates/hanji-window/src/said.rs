@@ -1,6 +1,7 @@
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::told::{
-    Answer, Appearance, Key, KeyPhase, Letters, Metrics, WindowState,
+    Answer, Appearance, Button, Clipboard, Key, KeyPhase, Letters, Metrics, ModifierKey, Mouse,
+    MousePhase, Wheel, WheelUnit, WindowState,
 };
 use hanji_configuration::pipe::writer::Writer;
 
@@ -8,9 +9,15 @@ use hanji_configuration::pipe::writer::Writer;
 pub enum Said {
     Window(WindowState),
     Key(Key),
+    ModifierKey(ModifierKey),
     Text(String),
+    Mouse(Mouse),
+    Wheel(Wheel),
+    ThePointerLeft,
+    Clipboard { question: u32, holds: Clipboard },
     Drawn(Answer),
     Metrics(Metrics),
+    ClipboardWritten(Answer),
 }
 
 impl Said {
@@ -18,9 +25,15 @@ impl Said {
         match self {
             Self::Window(_) => 1,
             Self::Key(_) => 2,
+            Self::ModifierKey(_) => 3,
             Self::Text(_) => 4,
+            Self::Mouse(_) => 6,
+            Self::Wheel(_) => 7,
+            Self::ThePointerLeft => 8,
+            Self::Clipboard { .. } => 10,
             Self::Drawn(_) => 11,
             Self::Metrics(_) => 12,
+            Self::ClipboardWritten(_) => 16,
         }
     }
 
@@ -29,8 +42,19 @@ impl Said {
         match self {
             Self::Window(state) => write_the_state(*state, &mut writer),
             Self::Key(key) => write_the_key(key, &mut writer)?,
+            Self::ModifierKey(key) => {
+                writer.number_of_2_bytes(key.code);
+                writer.number_of_4_bytes(key.modifiers_after_it.0);
+            }
             Self::Text(text) => writer.text(text)?,
-            Self::Drawn(answer) => {
+            Self::Mouse(mouse) => write_the_mouse(*mouse, &mut writer),
+            Self::Wheel(wheel) => write_the_wheel(*wheel, &mut writer),
+            Self::ThePointerLeft => {}
+            Self::Clipboard { question, holds } => {
+                writer.number_of_4_bytes(*question);
+                write_what_the_clipboard_holds(holds, &mut writer)?;
+            }
+            Self::Drawn(answer) | Self::ClipboardWritten(answer) => {
                 writer.number_of_4_bytes(answer.number);
                 writer.flag(answer.is_done);
             }
@@ -67,6 +91,55 @@ fn write_the_letters(letters: &Letters, writer: &mut Writer) -> Result<(), NotWr
     writer.text(&letters.without_modifiers)?;
     writer.text(&letters.with_shift)?;
     writer.text(&letters.with_command)
+}
+
+fn write_the_mouse(mouse: Mouse, writer: &mut Writer) {
+    writer.byte(match mouse.phase {
+        MousePhase::Press => 1,
+        MousePhase::Release => 2,
+        MousePhase::Drag => 3,
+        MousePhase::Motion => 4,
+        MousePhase::PressThatActivates => 5,
+    });
+    writer.byte(match mouse.button {
+        Button::Left => 0,
+        Button::Right => 1,
+        Button::Middle => 2,
+        Button::Other(number) => number,
+    });
+    writer.byte(mouse.clicks);
+    writer.number_of_4_bytes(mouse.modifiers.0);
+    writer.point(mouse.point);
+    for byte in mouse.milliseconds.to_le_bytes() {
+        writer.byte(byte);
+    }
+}
+
+fn write_the_wheel(wheel: Wheel, writer: &mut Writer) {
+    writer.point(wheel.point);
+    writer.number_of_4_bytes(wheel.modifiers.0);
+    writer.length(wheel.right);
+    writer.length(wheel.down);
+    writer.flag(wheel.unit == WheelUnit::Points);
+}
+
+fn write_what_the_clipboard_holds(
+    holds: &Clipboard,
+    writer: &mut Writer,
+) -> Result<(), NotWritten> {
+    match holds {
+        Clipboard::NeitherTextNorFiles => writer.byte(0),
+        Clipboard::Text(text) => {
+            writer.byte(1);
+            writer.text(text)?;
+        }
+        Clipboard::Files(files) => {
+            writer.byte(2);
+            writer.list(files, |writer, file| writer.text(file))?;
+        }
+        Clipboard::MoreThanAskedFor => writer.byte(3),
+    }
+    Ok(())
 }
 
 fn write_the_metrics(metrics: &Metrics, writer: &mut Writer) -> Result<(), NotWritten> {

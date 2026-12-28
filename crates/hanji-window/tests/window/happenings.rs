@@ -1,5 +1,7 @@
 #![cfg(test)]
 
+use std::num::NonZeroU16;
+
 use hanji_configuration::pipe::told::KeyPhase;
 use hanji_window::happening::{Happening, Message};
 use hanji_window::places_of_the_keys::Place;
@@ -117,6 +119,16 @@ fn a_window_is_sized_and_minimised() {
         message(0x0005, 1, 0).happening(),
         Some(Happening::Minimised)
     );
+}
+
+#[test]
+fn another_scale_comes_with_its_dots_of_an_inch() {
+    let dots_of_an_inch = NonZeroU16::new(144).unwrap();
+    assert_eq!(
+        message(0x02E0, 0x0090_0090, 0).happening(),
+        Some(Happening::TheScaleChanged { dots_of_an_inch })
+    );
+    assert_eq!(message(0x02E0, 0, 0).happening(), None);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_configuration::pipe::picture::{Clusters, CursorForm, Field, Item, LineKind, TextLook};
+use hanji_configuration::pipe::picture::{Clusters, CursorForm, Item, LineKind, TextLook};
 use hanji_configuration::pipe::shape::{Area, Point, Size};
 use hanji_window::windows::reason::draw_the_reason_of_a_missing_app;
 
@@ -208,31 +208,9 @@ fn a_label_is_cut_at_the_end_of_its_area() {
 }
 
 #[test]
-fn an_item_that_is_not_drawn_yet_leaves_the_others_as_they_are() {
+fn an_item_of_a_kind_that_is_not_drawn_leaves_the_others_as_they_are() {
     let items = vec![
         fill(Area { x: 100.0, ..AREA }),
-        Item::Outline {
-            area: AREA,
-            radius: 0.0,
-            color: RED,
-            thickness: 1.0,
-        },
-        Item::Field(Field {
-            area: AREA,
-            look: LOOK,
-            color: RED,
-            color_of_the_cursor: RED,
-            color_of_the_selection: RED,
-            before: "a".to_owned(),
-            selected: "b".to_owned(),
-            composition: String::new(),
-            after: "c".to_owned(),
-        }),
-        Item::TurningSign {
-            area: AREA,
-            step: 1,
-            color: RED,
-        },
         Item::PlaceOfTheInput(AREA),
         fill(Area { x: 200.0, ..AREA }),
     ];
@@ -244,7 +222,7 @@ fn an_item_that_is_not_drawn_yet_leaves_the_others_as_they_are() {
 
 #[test]
 fn the_reason_of_a_missing_app_is_written_in_the_window() {
-    let sheet = Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, SIZE));
+    let sheet = Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, SIZE, 1.0));
     let ground = sheet.color_at(0, 0);
     let middle = Area {
         x: 20.0,
@@ -255,7 +233,7 @@ fn the_reason_of_a_missing_app_is_written_in_the_window() {
     assert!(are_in(&sheet.places_apart_from(ground), middle));
     let without_room = Size::default();
     let elsewhere =
-        Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, without_room));
+        Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, without_room, 1.0));
     assert_ne!(
         elsewhere.places_apart_from(ground),
         sheet.places_apart_from(ground)

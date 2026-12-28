@@ -31,12 +31,16 @@ pub struct Sheet {
 }
 
 pub fn faces(families: &[&str], size: f32) -> Faces {
-    Faces::of(&FontOrder {
+    faces_at((families, size), 1.0)
+}
+
+pub fn faces_at((families, size): (&[&str], f32), scale: f32) -> Faces {
+    let order = FontOrder {
         number: 5,
         size,
         families: families.iter().map(ToString::to_string).collect(),
-    })
-    .unwrap()
+    };
+    Faces::of(&order, scale).unwrap()
 }
 
 impl Sheet {
@@ -52,12 +56,16 @@ impl Sheet {
     }
 
     pub fn with(items: Vec<Item>) -> Self {
+        Self::written_in(faces(&[], 20.0), items)
+    }
+
+    pub fn written_in(faces: Faces, items: Vec<Item>) -> Self {
         let picture = Picture {
             size: SIZE,
             base: BASE,
             items,
         };
-        let mut painter = Painter::with(faces(&[], 20.0));
+        let mut painter = Painter::with(faces);
         Self::drawn_by(|session| painter.draw(&picture, session))
     }
 

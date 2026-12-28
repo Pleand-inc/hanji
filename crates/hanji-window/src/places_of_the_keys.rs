@@ -1,4 +1,5 @@
 const EXTENDED: u16 = 0xE000;
+const RIGHT_SHIFT: u16 = 0x36;
 
 const NUMBERS_OF_THE_SCAN_CODES: &[(u16, u16)] = &[
     (0x01, 0x35),
@@ -119,6 +120,11 @@ impl Place {
     #[must_use]
     pub fn is_told(self) -> bool {
         self.scan_code & !EXTENDED != 0
+    }
+
+    #[must_use]
+    pub fn is_of_a_right_modifier(self) -> bool {
+        self.scan_code == RIGHT_SHIFT || self.scan_code & EXTENDED == EXTENDED
     }
 
     #[must_use]

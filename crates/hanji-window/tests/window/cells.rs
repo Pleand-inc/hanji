@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use hanji_configuration::pipe::picture::LineKind;
+use hanji_configuration::pipe::shape::Size;
 use hanji_window::cell::{Cell, FaceFacts};
 use hanji_window::lines::CellLines;
 
@@ -47,6 +48,17 @@ fn a_cell_of_the_smallest_font_still_has_a_width_and_a_height() {
     }
     .cell_at(0.1);
     assert_eq!((cell.width, cell.height), (1, 1));
+}
+
+#[test]
+fn a_cell_that_is_measured_for_a_scale_is_whole_in_pixels_and_that_count_by_the_scale_in_points() {
+    let cell = FACTS.cell_at(14.0 * 1.25);
+    assert_eq!((cell.width, cell.height), (11, 21));
+    let in_points = Size {
+        width: 8.8,
+        height: 16.8,
+    };
+    assert_eq!(cell.in_points(1.25), in_points);
 }
 
 #[test]

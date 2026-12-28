@@ -1,13 +1,9 @@
 use hanji_configuration::pipe::order::{FolderPanel, Order};
-use hanji_configuration::pipe::told::{Clipboard, Told};
+use hanji_configuration::pipe::told::Told;
 
 #[must_use]
 pub fn answer_to_an_order_that_is_passed_over(order: &Order) -> Option<Told> {
     match order {
-        Order::ReadTheClipboard { question, .. } => Some(Told::Clipboard {
-            question: *question,
-            holds: Clipboard::NeitherTextNorFiles,
-        }),
         Order::OpenAMenu { number, .. } => Some(Told::TheMenuEnded {
             number: *number,
             chosen_line: None,
@@ -25,6 +21,7 @@ pub fn answer_to_an_order_that_is_passed_over(order: &Order) -> Option<Told> {
         | Order::ShowElements(_)
         | Order::Announce(_)
         | Order::WriteTheClipboard { .. }
+        | Order::ReadTheClipboard { .. }
         | Order::Open { .. }
         | Order::ShowInTheFinder(_)
         | Order::Act(_)

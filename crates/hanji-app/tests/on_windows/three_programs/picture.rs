@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use winsafe::{GetSystemMetrics, RECT, co};
@@ -18,6 +19,7 @@ const COLORS_THAT_ARE_TOLD: usize = 8;
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub struct Rgb(pub u8, pub u8, pub u8);
 
+#[derive(PartialEq, Eq)]
 pub struct Picture {
     rows: Vec<Vec<Rgb>>,
 }
@@ -67,6 +69,15 @@ impl Picture {
 
     pub fn at(&self, x: usize, y: usize) -> Rgb {
         self.rows[y][x]
+    }
+
+    pub fn height(&self) -> usize {
+        self.rows.len()
+    }
+
+    pub fn part(&self, columns: Range<usize>, heights: Range<usize>) -> Vec<Vec<Rgb>> {
+        let rows = self.rows[heights].iter();
+        rows.map(|row| row[columns.clone()].to_vec()).collect()
     }
 
     pub fn colors_from_left_to_right_at(&self, y: usize) -> Vec<Rgb> {

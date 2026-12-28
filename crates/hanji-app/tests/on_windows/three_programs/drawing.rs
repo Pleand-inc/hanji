@@ -7,12 +7,13 @@ use std::time::Duration;
 
 use hanji_protocol::look::{Attribute, Attributes, Color, Look, Underline};
 
+use super::colors::ColorsOfTheWindow;
 use super::person::Person;
 use super::picture::{KeptAtTheEnd, Picture, Rgb};
+use super::places::is_the_shown_tab;
 
 const FILE_OF_THE_KEPT_PICTURE: &str = "HANJI_PICTURE_OF_THE_TEST";
 const HEIGHT_OVER_THE_ROW_OF_THE_TAB: usize = 4;
-const HEIGHT_OVER_THE_NAME_OF_THE_TAB: usize = 11;
 const HEIGHT_BELOW_EVERY_TEXT: usize = 400;
 const PLACE_IN_THE_LIST: usize = 100;
 const FEWEST_PIXELS_OF_A_WORD: usize = 20;
@@ -32,31 +33,11 @@ const BLUE: Color = Color::Direct {
     blue: 255,
 };
 
-struct ColorsOfTheWindow {
-    list: Rgb,
-    shown_tab: Rgb,
-    line: Rgb,
-    terminal: Rgb,
-}
-
-const LIGHT: ColorsOfTheWindow = ColorsOfTheWindow {
-    list: Rgb(0xF3, 0xF3, 0xF5),
-    shown_tab: Rgb(0xDC, 0xDC, 0xE2),
-    line: Rgb(0xCF, 0xCF, 0xD6),
-    terminal: Rgb(0xFF, 0xFF, 0xFF),
-};
-const DARK: ColorsOfTheWindow = ColorsOfTheWindow {
-    list: Rgb(0x23, 0x23, 0x26),
-    shown_tab: Rgb(0x3F, 0x3F, 0x46),
-    line: Rgb(0x3F, 0x3F, 0x46),
-    terminal: Rgb(0x1C, 0x1C, 0x1E),
-};
-
 fn shows_the_list_with_a_tab_and_a_line_beside_it(picture: &Picture) -> bool {
-    [LIGHT, DARK].iter().any(|colors| {
+    ColorsOfTheWindow::of(picture).is_some_and(|colors| {
         let from_left_to_right = [colors.list, colors.line, colors.terminal];
         picture.at(PLACE_IN_THE_LIST, HEIGHT_OVER_THE_ROW_OF_THE_TAB) == colors.list
-            && picture.at(PLACE_IN_THE_LIST, HEIGHT_OVER_THE_NAME_OF_THE_TAB) == colors.shown_tab
+            && is_the_shown_tab(picture, 0)
             && picture.colors_from_left_to_right_at(HEIGHT_BELOW_EVERY_TEXT) == from_left_to_right
     })
 }

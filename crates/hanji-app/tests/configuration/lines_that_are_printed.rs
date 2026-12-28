@@ -6,6 +6,9 @@ use crate::home_of_a_program::give_the_home;
 use crate::world::Home;
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
+#[cfg(windows)]
+const OPTIONS: usize = 11;
+#[cfg(not(windows))]
 const OPTIONS: usize = 12;
 const TOKENS: usize = 25;
 const COLOURS_OF_THE_TERMINALS: usize = 20;
