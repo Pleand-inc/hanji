@@ -53,16 +53,8 @@ jobs:
           rustup default "$RUST_RELEASE"
           rustc --version --verbose
           cargo clippy --version
-          ls -d /Applications/Xcode*
-          xcode-select --print-path
-          newest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
-          echo "DEVELOPER_DIR=$newest/Contents/Developer" >> "$GITHUB_ENV"
-          DEVELOPER_DIR="$newest/Contents/Developer" swift --version
+          swift --version
           sw_vers
-          sysctl -n hw.ncpu hw.memsize
-          ulimit -n
-          id -un
-          logname
       - name: Fetch the reference
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node crates/hanji-engine-reference/fetch-the-reference.ts
@@ -73,9 +65,7 @@ jobs:
           QUINT: ${{ github.workspace }}/code-checks/node_modules/.bin/quint
         run: |
           ulimit -n 10240
-          perl -MPOSIX -e 'POSIX::close($_) for 3 .. 4096; exec @ARGV' \
-            cargo test --locked --no-fail-fast ${{ matrix.crates }} \
-            -- --skip a_program_learns_the_name_of_the_login
+          cargo test --locked --no-fail-fast ${{ matrix.crates }}
       - name: Test the web
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         timeout-minutes: 20
