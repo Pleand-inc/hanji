@@ -876,6 +876,7 @@ version = "0.3.0"
 dependencies = [
  "hanji-app",
  "hanji-configuration",
+ "windows",
  "windows-canvas",
  "windows-core",
  "windows-text",
@@ -2030,6 +2031,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "windows"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fa86febe1d5f623619e56067e9c6f84c368cf94f9f36df738875a0dc5affd752"
+dependencies = [
+ "windows-collections",
+ "windows-core",
+ "windows-future",
+ "windows-numerics",
+ "windows-reference",
+ "windows-time",
+]
+
+[[package]]
 name = "windows-canvas"
 version = "0.101.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2075,6 +2090,17 @@ dependencies = [
  "windows-link 0.101.0",
  "windows-result",
  "windows-strings",
+]
+
+[[package]]
+name = "windows-future"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c1de418ec955682054a08c9a2925719c76af9408397fd89fc7c2418bd3b2551"
+dependencies = [
+ "windows-core",
+ "windows-link 0.101.0",
+ "windows-threading",
 ]
 
 [[package]]
@@ -2134,6 +2160,16 @@ checksum = "9e2ccdc3c6bf4d4a094e031b63fadd08d8e42abd259940eb8aa5fdc09d4bf9be"
 dependencies = [
  "bitflags 1.3.2",
  "winapi",
+]
+
+[[package]]
+name = "windows-reference"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0a017bb8eab108f37103deaa4eaad24ce324c30c6f72628a59250be24c87466"
+dependencies = [
+ "windows-core",
+ "windows-time",
 ]
 
 [[package]]
@@ -2214,6 +2250,15 @@ checksum = "051e974f103f1be4e3d6dedbb616e594d7729125ecb34034e6cd69023c72e7a0"
 dependencies = [
  "windows-core",
  "windows-numerics",
+]
+
+[[package]]
+name = "windows-threading"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4e1e41d72a0564ebe2cbb9487ed918acfc71d541683b84816a424dc3c7939592"
+dependencies = [
+ "windows-link 0.101.0",
 ]
 
 [[package]]

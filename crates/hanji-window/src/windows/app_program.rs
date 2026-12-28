@@ -47,6 +47,11 @@ impl AppProgram {
         Ok(Self { child, to_the_app })
     }
 
+    #[must_use]
+    pub fn line(&self) -> Sender<Vec<u8>> {
+        self.to_the_app.clone()
+    }
+
     pub fn tell(&self, message: Vec<u8>) {
         self.to_the_app.send(message).unwrap_or_else(drop);
     }

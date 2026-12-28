@@ -1,6 +1,7 @@
 pub mod bounds;
 pub mod cell;
 pub mod clipboard;
+pub mod disc;
 pub mod errands;
 pub mod extent;
 pub mod families;
@@ -15,6 +16,7 @@ pub mod pointing;
 pub mod presses;
 pub mod said;
 pub mod scale;
+pub mod toast;
 pub mod typing;
 pub mod wheel;
 #[cfg(windows)]

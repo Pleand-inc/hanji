@@ -91,9 +91,18 @@ pub enum Happening {
     TheScaleChanged { dots_of_an_inch: NonZeroU16 },
     Paint,
     Tick,
+    TheButtonWasMade,
 }
 
 impl Message {
+    #[must_use]
+    pub fn happening_beside_a_made_button(self, number_of_a_made_button: u32) -> Option<Happening> {
+        if self.number == number_of_a_made_button {
+            return Some(Happening::TheButtonWasMade);
+        }
+        self.happening()
+    }
+
     #[must_use]
     pub fn happening(self) -> Option<Happening> {
         if self.is_for_windows() {
