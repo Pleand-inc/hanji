@@ -38,7 +38,7 @@ use plan::{
     STATE_IS_WRITTEN_IN_PART, TITLE_OF_A_SCREEN_THAT_GETS_DAMAGED,
     TITLE_OF_A_SCREEN_THAT_GETS_NO_MEMORY, TITLE_OF_A_SCREEN_THAT_IS_NEVER_WRITTEN,
     TITLE_OF_A_SCREEN_THAT_IS_READ_SLOWLY, TITLE_OF_A_SCREEN_WITH_A_LARGE_STATE,
-    USER_IS_NOT_LOOKED_UP, WORDS_THAT_MAKE_THE_ENGINE_FAIL,
+    USER_IS_NOT_LOOKED_UP, WORDS_THAT_MAKE_THE_ENGINE_FAIL, time_of_an_instant,
 };
 
 const PAUSE: Duration = Duration::from_millis(5);
@@ -91,11 +91,12 @@ fn rest_while_it_is_told() {
 }
 
 fn time_that_the_clock_stands_still() -> Duration {
-    fs::metadata(in_the_folder(CLOCK_STANDS_STILL))
-        .and_then(|facts| facts.modified())
+    fs::read_to_string(in_the_folder(CLOCK_STANDS_STILL))
         .ok()
-        .and_then(|since| since.elapsed().ok())
-        .unwrap_or_default()
+        .and_then(|text| text.trim().parse().ok())
+        .map_or(Duration::ZERO, |since| {
+            time_of_an_instant().saturating_sub(Duration::from_nanos(since))
+        })
 }
 
 fn now() -> Instant {

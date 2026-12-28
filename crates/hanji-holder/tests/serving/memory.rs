@@ -6,7 +6,7 @@ use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{Room, TerminalNumber};
 use hanji_protocol::tabs::TabChange;
 
-use crate::plan::{CLOCK_STANDS_STILL, NO_MEMORY_FOR_A_SIZE, NO_MEMORY_FOR_A_TERMINAL};
+use crate::plan::{NO_MEMORY_FOR_A_SIZE, NO_MEMORY_FOR_A_TERMINAL};
 use crate::viewer::{ROOM, Viewer, room};
 use crate::world::{World, is_there};
 
@@ -94,7 +94,7 @@ fn tries_without_memory_for_5_seconds(world: &mut World) {
 fn a_size_that_got_no_memory_comes_a_second_after_there_is_some_without_a_message() {
     let mut world = World::named("memory-again");
     let (mut first, _second, agent) = two_viewers(&world);
-    world.holds(CLOCK_STANDS_STILL);
+    world.stops_the_clock();
     world.holds(NO_MEMORY_FOR_A_SIZE);
     first.has_room(agent, WIDE);
     first.until("a refusal", |viewer| viewer.size_refusals == [agent]);

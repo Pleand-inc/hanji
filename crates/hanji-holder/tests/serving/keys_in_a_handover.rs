@@ -22,7 +22,6 @@ use crate::newer::{
     a_new_version_takes_over, asks_for_a_handover, lies_ready, lies_ready_and_acts,
     wait_for_the_step,
 };
-use crate::plan::CLOCK_STANDS_STILL;
 use crate::viewer::Viewer;
 use crate::world::{HandoverStep, PATIENCE, World};
 
@@ -146,7 +145,7 @@ fn viewer_that_names_a_tab_while_nothing_more_fits(
 }
 
 fn passes_its_trial_while_the_clock_stands_still(world: &World) -> Viewer {
-    world.holds(CLOCK_STANDS_STILL);
+    world.stops_the_clock();
     lies_ready(world);
     let asker = asks_for_a_handover(world);
     wait_for_the_step(world, &HandoverStep::TrialSucceeded);

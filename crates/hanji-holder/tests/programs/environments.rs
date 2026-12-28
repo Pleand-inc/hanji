@@ -9,6 +9,7 @@ use crate::holder::{BASH, Holder, NUMBERED_PROMPTS, PROBE, Plan, command, lines_
 
 const OF_THE_HOLDER_ALONE: [&str; 3] = ["XPC_SERVICE_NAME", "XPC_FLAGS", "OSC7577_TOKEN"];
 const LANGUAGES: [&str; 3] = ["LANG", "LC_ALL", "LC_CTYPE"];
+const LOGNAME: &str = "/usr/bin/logname";
 const PRINT_AND_END: &str = "/usr/bin/env; echo printed $((1 + 1)) times";
 
 fn variables_shown(holder: &mut Holder, terminal: TerminalNumber) -> BTreeMap<String, String> {
@@ -148,12 +149,9 @@ fn korean_is_typed_and_printed_at_a_new_shell() {
 #[test]
 fn a_program_learns_the_name_of_the_login() {
     let mut holder = Holder::new(&Plan::named("logname"));
-    let told = process::Command::new("/usr/bin/id")
-        .arg("-un")
-        .output()
-        .unwrap();
+    let told = process::Command::new(LOGNAME).output().unwrap();
     let name = String::from_utf8(told.stdout).unwrap();
-    let terminal = holder.begin(command(&["/usr/bin/logname"]));
+    let terminal = holder.begin(command(&[LOGNAME]));
     holder.until_it_ended(terminal);
     assert_eq!(holder.text(terminal).trim(), name.trim());
 }

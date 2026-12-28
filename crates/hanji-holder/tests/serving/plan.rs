@@ -1,6 +1,8 @@
 use std::path::PathBuf;
+use std::time::Duration;
 
 use hanji_holder::programs::Person;
+use nix::time::ClockId;
 use serde::{Deserialize, Serialize};
 
 pub const PLAN: &str = "TEST_PLAN";
@@ -20,6 +22,17 @@ pub const LOG_FINDS_NO_ROOM: &str = "log-finds-no-room";
 pub const USER_IS_NOT_LOOKED_UP: &str = "user-is-not-looked-up";
 
 pub const CLOCK_STANDS_STILL: &str = "clock-stands-still";
+
+#[cfg(target_vendor = "apple")]
+const CLOCK_OF_AN_INSTANT: ClockId = ClockId::from_raw(nix::libc::CLOCK_UPTIME_RAW);
+#[cfg(not(target_vendor = "apple"))]
+const CLOCK_OF_AN_INSTANT: ClockId = ClockId::CLOCK_MONOTONIC;
+
+pub fn time_of_an_instant() -> Duration {
+    CLOCK_OF_AN_INSTANT
+        .now()
+        .map_or(Duration::ZERO, Duration::from)
+}
 pub const HOLDER_RESTS: &str = "holder-rests";
 pub const HOLDER_IS_AT_REST: &str = "holder-is-at-rest";
 

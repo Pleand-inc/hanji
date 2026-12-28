@@ -21,8 +21,8 @@ use rustix::process::{Pid, Signal, getuid, kill_process, test_kill_process};
 use serde::Deserialize;
 
 use crate::plan::{
-    FOLDER_OF_THE_TEST, HOLDER_IS_AT_REST, HOLDER_RESTS, LEAD_OF_THE_CLOCK, PLAN, Plan,
-    RECORDS_DO_NOT_RETURN, SOCKET_FOR_DEVICES,
+    CLOCK_STANDS_STILL, FOLDER_OF_THE_TEST, HOLDER_IS_AT_REST, HOLDER_RESTS, LEAD_OF_THE_CLOCK,
+    PLAN, Plan, RECORDS_DO_NOT_RETURN, SOCKET_FOR_DEVICES, time_of_an_instant,
 };
 use crate::viewer::Viewer;
 
@@ -288,6 +288,14 @@ impl World {
 
     pub fn wake(&self) {
         drop(UnixStream::connect(self.socket()));
+    }
+
+    pub fn stops_the_clock(&self) {
+        let beside = self.base.join("next-stop-of-the-clock");
+        let since = time_of_an_instant().as_nanos().to_string();
+        fs::write(&beside, since).unwrap();
+        fs::rename(beside, self.base.join(CLOCK_STANDS_STILL)).unwrap();
+        self.wake();
     }
 
     pub fn time_passes(&mut self, time: Duration) {
