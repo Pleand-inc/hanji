@@ -51,7 +51,9 @@ jobs:
         run: cargo test --locked -p hanji-holder --test on_windows --no-run
       - name: With the host of the system, a program of Windows tells its state and asks
         if: ${{ !cancelled() && steps.built.outcome == 'success' }}
-        run: cargo test --locked -p hanji-holder --test on_windows -- states::
+        run: >-
+          cargo test --locked -p hanji-holder --test on_windows
+          -- states::
       - id: distributions
         name: Import two distributions of WSL
         if: ${{ !cancelled() && steps.built.outcome == 'success' }}
@@ -69,7 +71,9 @@ jobs:
         run: node trial/console-host.ts target/debug
       - name: With the newer host, a program of Windows tells its state and asks
         if: ${{ !cancelled() && steps.host.outcome == 'success' }}
-        run: cargo test --locked -p hanji-holder --test on_windows -- states::
+        run: >-
+          cargo test --locked -p hanji-holder --test on_windows
+          -- states::
       - name: With the newer host, a program in a distribution tells its state and asks
         if: ${{ !cancelled() && steps.host.outcome == 'success' && steps.distributions.outcome == 'success' }}
         timeout-minutes: 10
