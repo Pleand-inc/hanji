@@ -7,7 +7,9 @@ use std::time::Duration;
 use windows::System::Launcher;
 use windows::core::HSTRING;
 use winsafe::prelude::oleaut_IDispatch;
-use winsafe::{CLSIDFromProgID, CoCreateInstance, IDispatch, IUnknown, Variant, co};
+use winsafe::{
+    CLSIDFromProgID, CoCreateInstance, EnumWindows, HWND, IDispatch, IUnknown, Variant, co,
+};
 
 const SHELL: &str = "Shell.Application";
 const SELECTED_ALONE_VISIBLE_AND_FOCUSED: i32 = 1 | 4 | 8 | 16;
@@ -87,34 +89,58 @@ fn part_of(object: &IDispatch, name: &str) -> Result<IDispatch, Failure> {
     object_of(value_of(object, name)?)
 }
 
-fn folder_shown_in(view: &IDispatch) -> Result<String, Failure> {
-    let folder = part_of(&part_of(view, "Folder")?, "Self")?;
+fn folder_shown_in(window: &IDispatch) -> Result<String, Failure> {
+    let view = part_of(window, "Document")?;
+    let folder = part_of(&part_of(&view, "Folder")?, "Self")?;
     text_of(value_of(&folder, "Path")?)
 }
 
-fn views_of_the_explorer() -> Result<Vec<IDispatch>, Failure> {
+fn windows_of_the_explorer() -> Result<Vec<IDispatch>, Failure> {
     let shell = CoCreateInstance::<IDispatch>(
         &CLSIDFromProgID(SHELL)?,
         None::<&IUnknown>,
         co::CLSCTX::INPROC_SERVER,
     )?;
-    let windows = object_of(answer_of(&shell, "Windows", &[])?)?;
-    let Variant::I4(count) = value_of(&windows, "Count")? else {
+    let all = object_of(answer_of(&shell, "Windows", &[])?)?;
+    let Variant::I4(count) = value_of(&all, "Count")? else {
         return Err(Failure::OfAnotherKind);
     };
-    let views = (0..count).filter_map(|place| {
-        let window = answer_of(&windows, "Item", &[&Variant::I4(place)]).ok()?;
-        part_of(&object_of(window).ok()?, "Document").ok()
+    let windows = (0..count).filter_map(|place| {
+        let window = answer_of(&all, "Item", &[&Variant::I4(place)]).ok()?;
+        object_of(window).ok()
     });
-    Ok(views.collect())
+    Ok(windows.collect())
 }
 
-fn view_that_shows(folder: &Path) -> Result<Option<IDispatch>, Failure> {
+fn window_that_shows(folder: &Path) -> Result<Option<IDispatch>, Failure> {
     let folder = folder.to_string_lossy();
-    let shows_it = |view: &IDispatch| {
-        folder_shown_in(view).is_ok_and(|shown| shown.eq_ignore_ascii_case(&folder))
+    let shows_it = |window: &IDispatch| {
+        folder_shown_in(window).is_ok_and(|shown| shown.eq_ignore_ascii_case(&folder))
     };
-    Ok(views_of_the_explorer()?.into_iter().find(shows_it))
+    Ok(windows_of_the_explorer()?.into_iter().find(shows_it))
+}
+
+fn top_window_at(address: usize) -> Option<HWND> {
+    let mut found = None;
+    EnumWindows(|top| {
+        if top.ptr().addr() == address {
+            found = Some(top);
+        }
+        true
+    })
+    .ok()?;
+    found
+}
+
+fn put_in_front(window: &IDispatch) -> Result<(), Failure> {
+    let Variant::I8(address) = value_of(window, "HWND")? else {
+        return Err(Failure::OfAnotherKind);
+    };
+    let address = usize::try_from(address).or(Err(Failure::OfAnotherKind))?;
+    if let Some(top) = top_window_at(address) {
+        top.SetForegroundWindow();
+    }
+    Ok(())
 }
 
 fn ask_for(view: &IDispatch, name: &str) -> Result<(), Failure> {
@@ -138,13 +164,15 @@ fn holds_selected_alone(view: &IDispatch, item: &Path) -> Result<bool, Failure> 
     Ok(path.eq_ignore_ascii_case(&item.to_string_lossy()))
 }
 
-fn is_selected_when_asked(item: &Path) -> Result<bool, Failure> {
+fn is_selected_in_front_when_asked(item: &Path) -> Result<bool, Failure> {
     let (Some(folder), Some(name)) = (item.parent(), item.file_name()) else {
         return Ok(false);
     };
-    let Some(view) = view_that_shows(folder)? else {
+    let Some(window) = window_that_shows(folder)? else {
         return Ok(false);
     };
+    put_in_front(&window)?;
+    let view = part_of(&window, "Document")?;
     ask_for(&view, &name.to_string_lossy())?;
     holds_selected_alone(&view, item)
 }
@@ -156,7 +184,7 @@ pub fn show_selected(path: &str) -> Result<(), Failure> {
         .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
     Launcher::LaunchFolderPathAsync(&HSTRING::from(folder))?.join()?;
     for _ in 0..LOOKS_AT_THE_WINDOW {
-        if is_selected_when_asked(&item)? {
+        if is_selected_in_front_when_asked(&item)? {
             return Ok(());
         }
         thread::sleep(BETWEEN_TWO_LOOKS);
