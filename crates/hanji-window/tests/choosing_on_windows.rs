@@ -42,6 +42,8 @@ const ESCAPE: u16 = 0x01;
 const DOWN_ARROW: u16 = 0x50;
 const CLASS_OF_A_MENU: &str = "#32768";
 const CLASS_OF_A_DIALOG: &str = "#32770";
+const MESSAGE_THAT_GIVES_THE_MENU: u32 = 0x01E1;
+const BY_ITS_PLACE: u32 = 0x0400;
 const CORNER: POINT = POINT { x: 200, y: 20 };
 const SIZE_OF_THE_WINDOW: SIZE = SIZE { cx: 400, cy: 400 };
 const PLACE: (i32, i32) = (60, 80);
@@ -125,15 +127,8 @@ fn end_of_the_panel(stage: &Stage, awaited: u32) -> Option<String> {
     })
 }
 
-fn names_in(window: &HWND) -> Vec<String> {
-    let handle = window.ptr().addr();
-    let command = format!(
-        "[Console]::OutputEncoding = [Text.Encoding]::UTF8; \
-         Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes; \
-         [Windows.Automation.AutomationElement]::FromHandle([IntPtr]{handle}).FindAll(\
-         [Windows.Automation.TreeScope]::Descendants, \
-         [Windows.Automation.Condition]::TrueCondition) | ForEach-Object {{ $_.Current.Name }}"
-    );
+fn lines_of_powershell(script: &str) -> Vec<String> {
+    let command = format!("[Console]::OutputEncoding = [Text.Encoding]::UTF8; {script}");
     let told = Command::new("powershell.exe")
         .args(["-NoProfile", "-Command", &command])
         .output()
@@ -142,6 +137,32 @@ fn names_in(window: &HWND) -> Vec<String> {
         .lines()
         .map(str::to_owned)
         .collect()
+}
+
+fn names_in(window: &HWND) -> Vec<String> {
+    let handle = window.ptr().addr();
+    lines_of_powershell(&format!(
+        "Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes; \
+         [Windows.Automation.AutomationElement]::FromHandle([IntPtr]{handle}).FindAll(\
+         [Windows.Automation.TreeScope]::Descendants, \
+         [Windows.Automation.Condition]::TrueCondition) | ForEach-Object {{ $_.Current.Name }}"
+    ))
+}
+
+fn texts_that_windows_holds_for(menu: &HWND) -> Vec<String> {
+    let handle = menu.ptr().addr();
+    lines_of_powershell(&format!(
+        "$user = Add-Type -PassThru -Name User -Namespace Tests -MemberDefinition \
+         '[DllImport(\"user32.dll\")] \
+         public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr first, IntPtr second); \
+         [DllImport(\"user32.dll\")] public static extern int GetMenuItemCount(IntPtr menu); \
+         [DllImport(\"user32.dll\", CharSet = CharSet.Unicode)] \
+         public static extern int GetMenuString(IntPtr menu, uint place, System.Text.StringBuilder text, int most, uint by);'; \
+         $menu = $user::SendMessage([IntPtr]{handle}, {MESSAGE_THAT_GIVES_THE_MENU}, [IntPtr]::Zero, [IntPtr]::Zero); \
+         for ($place = 0; $place -lt $user::GetMenuItemCount($menu); $place++) {{ \
+         $text = New-Object System.Text.StringBuilder 100; \
+         [void]$user::GetMenuString($menu, $place, $text, 100, {BY_ITS_PLACE}); $text.ToString() }}"
+    ))
 }
 
 fn until_a_picture_is_drawn(stage: &Stage, number: u32) {
@@ -187,10 +208,10 @@ fn a_menu_stands_at_its_point_with_its_items_and_the_keys_choose_a_line_of_it() 
         let (x, y) = PLACE;
         let awaited = picture.window.ClientToScreen(POINT { x, y }).unwrap();
         assert_eq!((place.left, place.top), (awaited.x, awaited.y));
-        let names = names_in(&opened);
-        for name in ["이름 바꾸기", "R&D 폴더", "탭 닫기"] {
-            assert!(names.iter().any(|found| found == name), "{names:?}");
-        }
+        assert_eq!(
+            texts_that_windows_holds_for(&opened),
+            ["이름 바꾸기", "R&&D 폴더", "", "탭 닫기"]
+        );
 
         strike(A);
         for _ in 0..3 {
@@ -320,8 +341,13 @@ fn a_picture_is_drawn_under_an_open_folder_panel_and_an_order_closes_the_panel()
         window_that_opened(stage, CLASS_OF_A_DIALOG);
         until_a_picture_is_drawn(stage, 2);
 
+        let begins_at = folder.to_str().unwrap().to_owned();
         send(stage, &Order::CloseWhatIsOpen { number: 9 });
+        send(stage, &panel(10, begins_at));
         assert_eq!(end_of_the_panel(stage, 9), None);
+        window_that_opened(stage, CLASS_OF_A_DIALOG);
+        strike(ENTER);
+        assert_eq!(end_of_the_panel(stage, 10).as_deref(), folder.to_str());
         assert!(wait_until(|| window_of(stage, CLASS_OF_A_DIALOG).is_none()));
     });
 }
