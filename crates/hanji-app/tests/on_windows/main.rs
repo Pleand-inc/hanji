@@ -1,6 +1,7 @@
 #![cfg(test)]
 #![cfg(windows)]
 
+mod addresses;
 #[path = "../../../hanji-window/tests/program_on_windows/buttons.rs"]
 mod buttons;
 #[path = "../../../hanji-window/tests/program_on_windows/clipboard_of_windows.rs"]

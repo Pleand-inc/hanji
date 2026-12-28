@@ -18,6 +18,7 @@ const CLOSING_BRACKET: u16 = 0x1B;
 const F: u16 = 0x21;
 const Z: u16 = 0x2C;
 const V: u16 = 0x2F;
+const M: u16 = 0x32;
 const COMMA: u16 = 0x33;
 const AN_ADDRESS: &str = "https://example.com/page";
 const SOUGHT: &str = "needle";
@@ -64,6 +65,17 @@ fn a_bracket_with_control_shift_and_alt_shows_the_tab_after_the_shown_one() {
     person.until_the_shown_tab_is(1);
     person.types_the_line("echo typed-after-the-key");
     second.until_it_has_the_line("typed-after-the-key");
+}
+
+#[test]
+fn m_with_control_and_shift_minimises_the_window() {
+    let mut person = Person::at_the_keyboard("key-of-minimising");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+
+    person.strikes_with(CMD, M);
+
+    person.until_the_window_is_minimised();
 }
 
 #[test]

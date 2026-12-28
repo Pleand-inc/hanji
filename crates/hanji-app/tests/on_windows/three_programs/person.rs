@@ -153,6 +153,10 @@ impl Person {
         windows.pop().unwrap()
     }
 
+    pub fn until_the_window_is_minimised(&self) {
+        wait_until("a minimised window", || self.window().IsIconic());
+    }
+
     pub fn gives_the_window(&self, width: i32, height: i32) {
         let size = SIZE {
             cx: width,
