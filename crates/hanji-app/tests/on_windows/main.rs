@@ -1,9 +1,18 @@
 #![cfg(test)]
 #![cfg(windows)]
 
+#[path = "../../../hanji-window/tests/program_on_windows/buttons.rs"]
+mod buttons;
+#[path = "../../../hanji-window/tests/program_on_windows/clipboard_of_windows.rs"]
+mod clipboard_of_windows;
+#[path = "../../../hanji-window/tests/program_on_windows/copied_files.rs"]
+mod copied_files;
 mod ending;
 #[path = "../../../hanji-window/tests/program_on_windows/keyboard.rs"]
 mod keyboard;
+mod libraries;
+#[path = "../../../hanji-window/tests/program_on_windows/message_of_a_scale.rs"]
+mod message_of_a_scale;
 mod old_names;
 mod other_builds;
 mod pastes;

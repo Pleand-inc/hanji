@@ -6,21 +6,28 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use winsafe::{HWND, POINT, SIZE};
+use hanji_configuration::pipe::told::Button;
+use winsafe::{HWND, POINT, SIZE, SetCursorPos};
 
 use super::picture::Picture;
+use super::places::{Point, is_the_shown_tab};
 use super::tab::Tab;
-use crate::keyboard::{ENTER, SHIFT, strike, strike_with};
+use crate::buttons::{press, release};
+use crate::keyboard::{ALT, CONTROL, ENTER, HeldDown, SHIFT, strike, strike_with};
 use crate::stage::{
-    APP, HOLDER, PATIENCE, Stage, answer_of_powershell, program_that_was_built, wait_until,
+    APP, HANJI, HOLDER, PATIENCE, Stage, answer_of_powershell, program_that_was_built, wait_until,
 };
 use crate::windows_of_a_process::visible_windows_of;
 
-const HANJI: &str = "hanji.exe";
+pub const CMD: &[u16] = &[CONTROL, SHIFT];
+pub const CMD_AND_SHIFT: &[u16] = &[CONTROL, SHIFT, ALT];
+const T: u16 = 0x14;
+
 const FILE_OF_THE_ONE_KEYBOARD: &str = "hanji-keyboard-of-the-tests";
 const WIDTH_THAT_THE_SCREEN_HOLDS: i32 = 1_000;
 const HEIGHT_THAT_THE_SCREEN_HOLDS: i32 = 680;
 const PAUSE_BETWEEN_TWO_PICTURES: Duration = Duration::from_millis(200);
+const PAUSE_IN_A_DRAG: Duration = Duration::from_millis(50);
 
 const ROWS_OF_THE_KEYBOARD: [(u16, &str, &str); 5] = [
     (0x02, "1234567890-=", "!@#$%^&*()_+"),
@@ -59,6 +66,18 @@ fn process_and_title_of_what_is_in_front() -> Option<(u32, String)> {
     let window = HWND::GetForegroundWindow()?;
     let (_, process) = window.GetWindowThreadProcessId();
     Some((process, window.GetWindowText().unwrap_or_default()))
+}
+
+fn is_in_front(process: u32) -> bool {
+    process_and_title_of_what_is_in_front().is_some_and(|(in_front, _)| in_front == process)
+}
+
+pub fn bring_to_the_front(process: u32) {
+    let activation = format!("(New-Object -ComObject WScript.Shell).AppActivate({process})");
+    wait_until("a window in front", || {
+        answer_of_powershell(&activation);
+        is_in_front(process)
+    });
 }
 
 impl Person {
@@ -102,8 +121,31 @@ impl Person {
             !visible_windows_of(process).is_empty()
         });
         self.gives_the_window(WIDTH_THAT_THE_SCREEN_HOLDS, HEIGHT_THAT_THE_SCREEN_HOLDS);
-        self.brings_the_window_to_the_front();
+        bring_to_the_front(process);
         Tab::of(&self.stage)
+    }
+
+    pub fn opens_a_tab(&self, place: usize) -> Tab {
+        self.strikes_with(CMD, T);
+        let mut tab = Tab::at(&self.stage, place);
+        tab.until_it_shows_a_prompt();
+        self.until_the_shown_tab_is(place);
+        tab
+    }
+
+    pub fn opens_hanji_with_two_tabs(&mut self) -> [Tab; 2] {
+        let mut first = self.opens_hanji();
+        first.until_it_shows_a_prompt();
+        let second = self.opens_a_tab(1);
+        [first, second]
+    }
+
+    pub fn until_the_shown_tab_is(&self, place: usize) {
+        self.until_the_window_shows("another tab", |picture| is_the_shown_tab(picture, place));
+    }
+
+    pub fn process_of_the_window(&self) -> u32 {
+        self.hanji.unwrap()
     }
 
     fn window(&self) -> HWND {
@@ -120,18 +162,27 @@ impl Person {
         self.window().MoveWindow(corner, size, true).unwrap();
     }
 
-    fn is_at_the_window(&self) -> bool {
-        let in_front = process_and_title_of_what_is_in_front();
-        in_front.map(|(process, _)| process) == self.hanji
+    pub fn width_and_height_of_the_picture(&self) -> (i32, i32) {
+        let picture = self.window().GetClientRect().unwrap();
+        (picture.right, picture.bottom)
     }
 
-    fn brings_the_window_to_the_front(&self) {
-        let process = self.hanji.unwrap();
-        let activation = format!("(New-Object -ComObject WScript.Shell).AppActivate({process})");
-        wait_until("the window of hanji.exe in front", || {
-            answer_of_powershell(&activation);
-            self.is_at_the_window()
-        });
+    pub fn is_at_the_window(&self) -> bool {
+        self.hanji.is_some_and(is_in_front)
+    }
+
+    pub fn points_at(&self, (x, y): Point) {
+        let corner = self.window().ClientToScreen(POINT::default()).unwrap();
+        SetCursorPos(corner.x + x, corner.y + y).unwrap();
+    }
+
+    pub fn drags(&self, from: Point, to: Point) {
+        self.points_at(from);
+        press(Button::Left);
+        thread::sleep(PAUSE_IN_A_DRAG);
+        self.points_at(to);
+        thread::sleep(PAUSE_IN_A_DRAG);
+        release(Button::Left);
     }
 
     pub fn strikes(&self, keys: impl FnOnce()) {
@@ -141,6 +192,17 @@ impl Person {
             process_and_title_of_what_is_in_front()
         );
         keys();
+    }
+
+    pub fn strikes_with(&self, held: &[u16], scan_code: u16) {
+        self.strikes(|| {
+            let held: Vec<HeldDown> = held
+                .iter()
+                .map(|scan_code| HeldDown::from_now_on(*scan_code))
+                .collect();
+            strike(scan_code);
+            drop(held);
+        });
     }
 
     pub fn types(&self, text: &str) {
@@ -157,13 +219,31 @@ impl Person {
         self.strikes(|| strike(ENTER));
     }
 
-    pub fn until_the_window_shows(&self, what: &str, is_so: impl Fn(&Picture) -> bool) {
+    pub fn picture(&self) -> Picture {
+        let window = self.window();
+        let inside = window.GetClientRect().unwrap();
         let file = self.stage.room.at("picture.bmp");
+        Picture::of(window.ClientToScreenRc(inside).unwrap(), &file)
+    }
+
+    pub fn picture_at_rest(&self) -> Picture {
+        let mut before = self.picture();
+        let begun = Instant::now();
+        while begun.elapsed() < PATIENCE {
+            thread::sleep(PAUSE_BETWEEN_TWO_PICTURES);
+            let now = self.picture();
+            if now == before {
+                return now;
+            }
+            before = now;
+        }
+        panic!("the window never came to rest");
+    }
+
+    pub fn until_the_window_shows(&self, what: &str, is_so: impl Fn(&Picture) -> bool) {
         let begun = Instant::now();
         loop {
-            let window = self.window();
-            let inside = window.GetClientRect().unwrap();
-            let picture = Picture::of(window.ClientToScreenRc(inside).unwrap(), &file);
+            let picture = self.picture();
             if is_so(&picture) {
                 return;
             }

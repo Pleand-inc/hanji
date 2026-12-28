@@ -15,11 +15,11 @@ use winsafe::co;
 
 use front::{alone_at_the_keyboard, come_to_the_front, process_and_title_of_what_is_in_front};
 use keyboard::{
-    A, C, CONTROL, ENTER, SHIFT, down, send, strike, strike_the_left_arrow, strike_with, up,
+    A, ALT, C, CONTROL, ENTER, HeldDown, SHIFT, down, send, strike, strike_the_left_arrow,
+    strike_with, up,
 };
 use stage::{Stage, wait_until};
 
-const ALT: u16 = 0x38;
 const TAB: u16 = 0x0F;
 const B: u16 = 0x30;
 const R: u16 = 0x13;
@@ -47,23 +47,6 @@ enum Arrived {
         code: u16,
         after_it: Modifiers,
     },
-}
-
-struct HeldDown {
-    scan_code: u16,
-}
-
-impl HeldDown {
-    fn from_now_on(scan_code: u16) -> Self {
-        down(scan_code);
-        Self { scan_code }
-    }
-}
-
-impl Drop for HeldDown {
-    fn drop(&mut self) {
-        up(self.scan_code);
-    }
 }
 
 fn arrived((phase, code): (KeyPhase, u16), modifiers: &[Modifier], text: &str) -> Arrived {

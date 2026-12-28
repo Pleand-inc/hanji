@@ -1,8 +1,12 @@
 #![cfg(windows)]
 #![cfg(test)]
 
+#[path = "program_on_windows/buttons.rs"]
+mod buttons;
 #[path = "program_on_windows/front.rs"]
 mod front;
+#[path = "program_on_windows/message_of_a_scale.rs"]
+mod message_of_a_scale;
 #[path = "program_on_windows/mouse.rs"]
 mod mouse;
 #[path = "program_on_windows/orders.rs"]
@@ -27,8 +31,9 @@ use winsafe::{
     GetDoubleClickTime, HKEY, HwKbMouse, KEYBDINPUT, POINT, RegistryValue, SIZE, SendInput, co,
 };
 
+use buttons::{click, press, release, turn_the_wheel};
 use front::{alone_at_the_keyboard, come_to_the_front};
-use mouse::{PictureOnTheScreen, click, press, release, turn_the_wheel};
+use mouse::PictureOnTheScreen;
 use stage::{Stage, wait_until};
 use told_scale::tell_a_scale_of_150_percent;
 

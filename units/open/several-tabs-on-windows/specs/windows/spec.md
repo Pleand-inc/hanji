@@ -22,7 +22,7 @@
 #### Scenario: The field of a name
 
 - **WHEN** the person presses the key that renames the shown tab, whose name is `one`, and types `two`
-- **THEN** the row of the tab shows `two` in a field with an outline around it and a cursor behind the text
+- **THEN** the row of the tab shows `two` where the name stood, with a cursor behind the text
 
 #### Scenario: A selected part of a field
 

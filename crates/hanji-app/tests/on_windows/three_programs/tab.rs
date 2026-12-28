@@ -6,6 +6,7 @@ use hanji_protocol::screen::Cursor;
 use hanji_protocol::terminal::End;
 use hanji_system::Endpoint;
 
+use super::places::Cells;
 use crate::stage::{Stage, wait_until};
 use crate::viewer::{Viewer, text_of};
 
@@ -23,17 +24,48 @@ fn row_of_the_prompt(lines: &[String]) -> &str {
 
 impl Tab {
     pub fn of(stage: &Stage) -> Self {
-        let place = stage.file_of_the_pipe();
-        wait_until("a holder that listens", || {
-            Endpoint::connect(&place).is_ok()
+        let tab = Self::at(stage, 0);
+        assert_eq!(tab.count_of_the_tabs(), 1);
+        tab
+    }
+
+    pub fn at(stage: &Stage, place: usize) -> Self {
+        let pipe = stage.file_of_the_pipe();
+        wait_until("a holder that listens", || Endpoint::connect(&pipe).is_ok());
+        let mut viewer = Viewer::attached_at(&pipe);
+        viewer.until("a tab at its place", |viewer| {
+            viewer.tabs.as_ref().is_some_and(|tabs| tabs.len() > place)
         });
-        let mut viewer = Viewer::attached_at(&place);
-        viewer.until("a tab", |viewer| viewer.tabs != Some(Vec::new()));
-        let tabs = viewer.tabs.as_deref().unwrap();
-        assert_eq!(tabs.len(), 1);
-        let terminal = tabs[0].agent;
+        let terminal = viewer.tabs.as_ref().unwrap()[place].agent;
         viewer.shows(terminal);
         Self { viewer, terminal }
+    }
+
+    pub fn count_of_the_tabs(&self) -> usize {
+        self.viewer.tabs.as_ref().unwrap().len()
+    }
+
+    pub fn until_its_name_is(&mut self, name: &str) {
+        let terminal = self.terminal;
+        self.viewer.until(name, |viewer| {
+            let mut tabs = viewer.tabs.iter().flatten();
+            tabs.any(|tab| tab.agent == terminal && tab.name == name)
+        });
+    }
+
+    pub fn until_its_prompt_ends_with(&mut self, end: &str) {
+        let terminal = self.terminal;
+        self.viewer
+            .until(end, |viewer| viewer.lines(terminal).concat().ends_with(end));
+    }
+
+    pub fn cells_of_the_line(&self, line: &str) -> Cells {
+        let lines = self.lines();
+        let row = lines.iter().position(|held| held == line).unwrap();
+        Cells {
+            row,
+            columns: 0..line.chars().count(),
+        }
     }
 
     pub fn until_the_row_of_the_prompt(&mut self, what: &str, is_so: impl Fn(&str) -> bool) {
