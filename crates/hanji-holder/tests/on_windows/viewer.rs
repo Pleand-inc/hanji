@@ -13,7 +13,7 @@ use hanji_protocol::purpose::Purpose;
 use hanji_protocol::row::{Cell, Row};
 use hanji_protocol::screen::Screen;
 use hanji_protocol::tabs::Tab;
-use hanji_protocol::terminal::{End, State};
+use hanji_protocol::terminal::{End, State, Terminal};
 use hanji_protocol::versions::SPOKEN;
 use hanji_protocol::viewer::{FromViewer, Show, Shown, Taken};
 use hanji_system::{Endpoint, Interests, Received, Waiting};
@@ -34,7 +34,7 @@ pub struct Viewer {
     waiting: Waiting,
     came: Vec<u8>,
     pub tabs: Option<Vec<Tab>>,
-    states: BTreeMap<TerminalNumber, State>,
+    terminals: BTreeMap<TerminalNumber, Terminal>,
     screens: BTreeMap<TerminalNumber, Screen>,
     outcomes: BTreeMap<RequestNumber, Outcome>,
     requests: u64,
@@ -63,7 +63,7 @@ impl Viewer {
             waiting: Waiting::new().unwrap(),
             came: Vec::new(),
             tabs: None,
-            states: BTreeMap::new(),
+            terminals: BTreeMap::new(),
             screens: BTreeMap::new(),
             outcomes: BTreeMap::new(),
             requests: 0,
@@ -145,7 +145,7 @@ impl Viewer {
         match message {
             FromHolder::Tabs(tabs) => self.tabs = Some(tabs),
             FromHolder::Terminal(terminal) => {
-                self.states.insert(terminal.number, terminal.state);
+                self.terminals.insert(terminal.number, terminal);
             }
             FromHolder::Screen(screen) => self.takes_a_screen(screen),
             FromHolder::Answer(answer) => {
@@ -229,11 +229,15 @@ impl Viewer {
         self.until(line, |viewer| viewer.has_the_line(terminal, line));
     }
 
+    pub fn told_of(&self, terminal: TerminalNumber) -> Option<&Terminal> {
+        self.terminals.get(&terminal)
+    }
+
     pub fn end(&self, terminal: TerminalNumber) -> Option<End> {
-        let Some(State::Ended(end)) = self.states.get(&terminal) else {
+        let State::Ended(end) = self.told_of(terminal)?.state else {
             return None;
         };
-        Some(*end)
+        Some(end)
     }
 
     pub fn until_it_ended(&mut self, terminal: TerminalNumber) -> End {

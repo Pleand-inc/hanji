@@ -5,6 +5,7 @@ const IMPORT: &str =
     include_str!("../../hanji-holder/tests/on_windows/import-the-distributions.ts");
 const TESTS_IN_A_DISTRIBUTION: &str =
     include_str!("../../hanji-holder/tests/on_windows/in_a_distribution.rs");
+const CONSOLE_HOST: &str = include_str!("../../hanji-system/console-host-for-windows.ts");
 const FIRST_STEP_OF_A_PUSH: &str = "Build the programs to download";
 const CONDITION_OF_A_PUSH: &str = "        if: ${{ github.event_name == 'push' }}\n";
 const START_OF_A_STEP: &str = "\n      - ";
@@ -29,6 +30,7 @@ fn name_of(step: &str) -> &str {
 
 #[test]
 fn a_pull_request_and_a_push_to_develop_that_change_a_program_or_the_configuration_start_it() {
+    assert!(WORKFLOW.contains("\n    runs-on: windows-latest\n"));
     assert_eq!(
         between("\non:\n", "\npermissions:"),
         "  push:
@@ -54,6 +56,7 @@ fn place_of(name: &str) -> usize {
 #[test]
 fn the_distributions_are_imported_after_each_test_that_needs_none_and_by_the_hash_of_their_file() {
     let import = place_of("Import two distributions of WSL");
+    assert!(place_of("Keep the picture") < import);
     let steps = steps();
     let (before, from_the_import) = steps.split_at(import);
     assert!(from_the_import[0].ends_with(
@@ -111,6 +114,36 @@ fn the_programs_to_download_are_built_and_kept_last_for_a_push_whose_steps_all_p
             target/release/hanji.exe
             target/release/hanji-app.exe
             target/release/hanji-holder.exe
+            target/release/conpty.dll
+            target/release/OpenConsole.exe
+            target/release/LICENSE-of-the-console-host.txt
 "
+    ));
+}
+
+#[test]
+fn the_console_host_is_beside_the_holder_before_each_test_and_is_taken_by_the_hash_of_its_package()
+{
+    let steps = steps();
+    let put = place_of("Put the console host beside the holder");
+    assert_eq!(put, place_of("Build") + 1);
+    assert!(steps[put].ends_with(
+        "        run: node crates/hanji-system/console-host-for-windows.ts target/debug"
+    ));
+    assert!(!steps[..put].concat().contains("cargo test"));
+    assert!(CONSOLE_HOST.contains("refuseAnotherFile(fetched);\n  mkdirSync"));
+    assert_eq!(CONSOLE_HOST.matches("const RELEASE = ").count(), 1);
+    assert_eq!(CONSOLE_HOST.matches("const SHA_256 =").count(), 1);
+    assert!(CONSOLE_HOST.contains("join(\"runtimes\", \"win-x64\", \"native\")"));
+    assert!(CONSOLE_HOST.contains("join(\"build\", \"native\", \"runtimes\", \"x64\")"));
+}
+
+#[test]
+fn the_console_host_is_beside_the_programs_to_download_before_they_are_tested_and_kept() {
+    let steps = steps();
+    let put = place_of("Put the console host beside the programs to download");
+    assert_eq!(put, place_of(FIRST_STEP_OF_A_PUSH) + 1);
+    assert!(steps[put].ends_with(
+        "        run: node crates/hanji-system/console-host-for-windows.ts target/release"
     ));
 }

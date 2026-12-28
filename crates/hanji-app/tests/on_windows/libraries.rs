@@ -4,7 +4,10 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::stage::{APP, HANJI, HOLDER, program_that_was_built};
+use crate::stage::{
+    APP, FILES_OF_THE_CONSOLE_HOST, HANJI, HOLDER, file_of_the_console_host_beside_the_programs,
+    program_that_was_built,
+};
 
 const FOLDER_OF_THE_PROGRAMS: &str = "HANJI_PROGRAMS_OF_THE_TEST";
 
@@ -34,6 +37,16 @@ const LIBRARIES_OF_WINDOWS: [&str; 25] = [
     "uxtheme.dll",
     "version.dll",
     "ws2_32.dll",
+];
+
+const BEGINNINGS_OF_THE_SETS_OF_WINDOWS: [&str; 2] = ["api-ms-win-", "ext-ms-win-"];
+const MORE_LIBRARIES_OF_WINDOWS_FOR_THE_CONSOLE_HOST: [&str; 6] = [
+    "d3dcompiler_47.dll",
+    "icu.dll",
+    "imm32.dll",
+    "propsys.dll",
+    "usp10.dll",
+    "winmm.dll",
 ];
 
 const PLACE_OF_THE_PLACE_OF_THE_HEADER: usize = 0x3C;
@@ -159,4 +172,36 @@ fn each_program_loads_libraries_that_windows_has_without_anything_installed_and_
             .collect();
         assert!(others.is_empty(), "{name} loads {others:?}");
     }
+}
+
+fn is_of_windows(library: &str) -> bool {
+    let mut beginnings = BEGINNINGS_OF_THE_SETS_OF_WINDOWS.iter();
+    LIBRARIES_OF_WINDOWS.contains(&library)
+        || MORE_LIBRARIES_OF_WINDOWS_FOR_THE_CONSOLE_HOST.contains(&library)
+        || beginnings.any(|beginning| library.starts_with(beginning))
+}
+
+fn libraries_of_the_console_host(folder: Option<&PathBuf>, name: &str) -> Vec<String> {
+    let file = folder.map_or_else(
+        || file_of_the_console_host_beside_the_programs(name),
+        |folder| folder.join(name),
+    );
+    libraries_that_are_loaded_by(&file)
+}
+
+#[test]
+fn the_console_host_loads_libraries_that_windows_has_without_anything_installed_and_no_other() {
+    let folder = env::var_os(FOLDER_OF_THE_PROGRAMS).map(PathBuf::from);
+    let loaded =
+        FILES_OF_THE_CONSOLE_HOST.map(|name| libraries_of_the_console_host(folder.as_ref(), name));
+    assert!(
+        loaded.iter().all(|libraries| !libraries.is_empty()),
+        "{loaded:?}"
+    );
+    let others: Vec<&String> = loaded
+        .iter()
+        .flatten()
+        .filter(|library| !is_of_windows(library))
+        .collect();
+    assert!(others.is_empty(), "the console host loads {others:?}");
 }

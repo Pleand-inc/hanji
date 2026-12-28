@@ -4,12 +4,14 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use hanji_protocol::terminal::End;
+use hanji_protocol::terminal::{End, Status};
 
 use crate::programs::command_interpreter;
 use crate::world::World;
 
 const STATUS_OF_A_PROGRAM_THAT_A_SHELL_DOES_NOT_FIND: i32 = 127;
+const SAYS_THAT_IT_WORKS: &str = r"printf '\033]7501;state=working\033\\'; sleep 600";
+const ASKS_WHICH_STATES_COUNT: &str = r#"stty -icanon -echo min 0 time 20; printf '\033]7501;?\033\\\033[c'; sleep 2; answer=$(dd bs=256 count=1 2>/dev/null | tr '\033' '^'); case "$answer" in *'7501;?:states='*) echo answered:yes ;; *) echo answered:no ;; esac; echo "$answer"; sleep 30"#;
 
 fn folder_of_wsl() -> PathBuf {
     command_interpreter().parent().unwrap().to_owned()
@@ -108,4 +110,23 @@ fn a_program_that_neither_side_holds_is_told_by_the_shell_and_ends_the_tab() {
     let status = End::Status(STATUS_OF_A_PROGRAM_THAT_A_SHELL_DOES_NOT_FIND);
     assert_eq!(viewer.until_it_ended(terminal), status);
     viewer.until_it_shows(terminal, "not found");
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn a_state_that_a_program_inside_tells_is_told_to_a_viewer() {
+    let world = world_with("state", |_| {});
+    let mut viewer = world.viewer();
+    let terminal = viewer.opens(&["sh", "-c", SAYS_THAT_IT_WORKS]);
+    viewer.until_it_reports(terminal, Status::Working);
+}
+
+#[test]
+#[ignore = "runs in the distributions that the workflow of Windows imports"]
+fn a_program_inside_that_asks_which_states_count_gets_the_answer() {
+    let world = world_with("question", |_| {});
+    let mut viewer = world.viewer();
+    let terminal = viewer.opens(&["sh", "-c", ASKS_WHICH_STATES_COUNT]);
+    viewer.until_it_shows(terminal, "answered:");
+    viewer.until_it_has_the_line(terminal, "answered:yes");
 }
