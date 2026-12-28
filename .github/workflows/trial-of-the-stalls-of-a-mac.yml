@@ -22,9 +22,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [macos-26, macos-26-intel]
-        trial: [1, 2]
-    name: stalls on ${{ matrix.machine }}, trial ${{ matrix.trial }}
+        machine: [macos-26-intel]
+        at_once: [2, 4]
+        trial: [1, 2, 3]
+    name: ${{ matrix.at_once }} tests at once on ${{ matrix.machine }}, trial ${{ matrix.trial }}
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 90
     steps:
@@ -45,35 +46,19 @@ jobs:
           rustup toolchain install "$RUST_RELEASE" --profile minimal
           rustup default "$RUST_RELEASE"
       - name: Build the tests of the holder
-        run: |
-          cargo test --locked -p hanji-holder --no-run
-          built="$(cargo test --locked -p hanji-holder --test trial_of_the_clocks --no-run --message-format=json \
-            | jq --raw-output 'select(.executable != null and .target.name == "trial_of_the_clocks") | .executable')"
-          cp "$built" "$RUNNER_TEMP/clocks"
-      - name: Look at the clocks and the disk while nothing else runs
+        run: cargo test --locked -p hanji-holder --no-run
+      - name: Run the tests of the holder, so many at once, and look at the disk
         env:
-          HANJI_SECONDS_OF_THE_TRIAL: 120
-        run: |
-          node trial/stalls.ts > "$RUNNER_TEMP/at-rest.txt" &
-          watcher=$!
-          "$RUNNER_TEMP/clocks" --ignored --nocapture
-          kill "$watcher"
-          wait "$watcher" || true
-          cat "$RUNNER_TEMP/at-rest.txt"
-      - name: Look at the clocks and the disk while the tests of the holder run
-        env:
-          HANJI_SECONDS_OF_THE_TRIAL: 600
           QUINT: ${{ github.workspace }}/code-checks/node_modules/.bin/quint
         run: |
+          sysctl -n hw.ncpu
           ulimit -n 10240
           node trial/stalls.ts > "$RUNNER_TEMP/under-the-tests.txt" &
           watcher=$!
-          "$RUNNER_TEMP/clocks" --ignored --nocapture > "$RUNNER_TEMP/clocks.txt" &
-          clocks=$!
           status=0
           cargo test --locked --no-fail-fast -p hanji-holder \
-            -- --skip a_state_of_a_gibibyte_is_handed_over || status=$?
+            -- --test-threads=${{ matrix.at_once }} --skip a_state_of_a_gibibyte_is_handed_over || status=$?
           kill "$watcher"
-          wait "$watcher" "$clocks" || true
-          cat "$RUNNER_TEMP/under-the-tests.txt" "$RUNNER_TEMP/clocks.txt"
+          wait "$watcher" || true
+          cat "$RUNNER_TEMP/under-the-tests.txt"
           exit "$status"
