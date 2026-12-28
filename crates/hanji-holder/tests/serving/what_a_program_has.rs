@@ -17,6 +17,7 @@ const LINES_THAT_TELL_THE_SIGNALS_AND_THE_LIMIT: &str = r#"
     '
     echo "files $(ulimit -n)"
     exec cat"#;
+const TWO_DESCRIPTORS_OF_THE_STARTER: &str = "-S -n 256; exec 7</dev/null 8>/dev/null";
 
 #[test]
 fn a_program_has_its_terminal_alone_and_no_signal_and_no_limit_of_the_holder() {
@@ -44,4 +45,17 @@ fn a_program_has_its_terminal_alone_and_no_signal_and_no_limit_of_the_holder() {
     for other in &mut others {
         other.ping();
     }
+}
+
+#[test]
+fn a_program_has_no_descriptor_that_the_holder_was_started_with() {
+    let mut world = World::planned("of-the-starter");
+    world.limit_of_open_files = Some(TWO_DESCRIPTORS_OF_THE_STARTER);
+    world.start();
+    let mut viewer = world.viewer();
+    let agent = viewer.opens_lines("echo runs; exec cat").agent;
+    viewer.shows(&[agent]);
+    viewer.until_it_shows(agent, "runs");
+    let program = *world.programs_that_ran().last().unwrap();
+    has_its_terminal_three_times_and_nothing_else(program);
 }
