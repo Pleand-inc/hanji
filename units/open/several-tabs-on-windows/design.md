@@ -134,6 +134,13 @@ Each is a detail of Windows that no sentence answered before the review. The spe
 - The lines that Windows scrolls for a notch are read from the registry of the person, at the start and when Windows tells that a setting changed. The call that asks Windows for them is `unsafe` in `winsafe`.
 - The time of a press is the time at which the window program handles it. `winsafe` has no call for the time of the message.
 - Control with the left button stays a secondary click on Windows, as the message of the mouse counts it for every system. A press of that kind on a row shows no tab. What a secondary click is on Windows belongs to the unit of the menus.
+- The scale of a change is read from the message that tells it, and the window program reads the size of its window back itself, so that the scale and the size are told in one state.
+- At another scale the window keeps its middle, with its corner inside the room of the display. Rejected: keeping the corner, which can send a window that shrinks back to the display that it left.
+- A window that is put back to its smallest size is moved inside its display. A maximised window is not resized.
+- The count of columns of a tab holds across a change of the scale only where the cell rounds alike at both scales. It holds for the font and the size of the default configuration.
+- A read and a write of the clipboard are tried again on a timer of the window, every 10 ms, so the window goes on meanwhile without a thread of its own. The orders are done in the order in which they came, each with its own 200 ms. A program that holds the content of the clipboard and hangs can still hold the window during a read; only a thread would avoid that, and the window program has none.
+- The bytes that a paste may hold count the paths of files too, as on macOS.
+- A path between double quotes is still read by `cmd.exe` where it holds `%NAME%`, and by PowerShell where it holds `$` or a backtick. Quotes that fit the shell of the tab are left to a later unit.
 
 ## The questions of the design levels
 

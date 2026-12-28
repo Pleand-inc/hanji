@@ -28,6 +28,9 @@ This unit brings what a person needs to work in several tabs on a Windows comput
 - A key that a configuration names with `cmd` and `opt`, or with `cmd` and `ctrl`, has no keys on Windows. No default key is one.
 - On a layout whose key AltGr gives letters, a key that gives a letter with AltGr and Shift types that letter, and cannot be a key of `cmd` with `shift`.
 - The window cannot be kept from being made smaller than its smallest size while it is dragged. It takes the smallest size when the drag ends.
+- A press of the left button with Control held counts as a secondary click, as on macOS, so it shows no tab.
+- A pasted path of a file that holds `%NAME%`, `$` or a backtick can be read by the shell of the tab as another path, also between its quotes.
+- A tab can change its count of columns when the window comes to a display of another scale, with a font or a size other than the default.
 - The file to download is not signed. Windows asks before it starts a program that a browser downloaded.
 - Each push to `develop` that changes the code or the default configuration builds the programs a second time, optimised, on the Windows computer of GitHub. A change of `configuration/` starts the workflow from now on, also for a pull request.
 
