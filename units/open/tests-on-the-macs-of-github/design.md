@@ -59,7 +59,7 @@ Cost: no computer of GitHub shows that a holder on an Intel processor hands a la
 
 ### The Mac with an Intel processor runs two tests of a crate at once
 
-Reason: with four tests of the holder at once, which is what a test program chooses on that Mac of four processors, a save of the holder waited longer than the second that the holder gives it, and the holder answered `Refused(NotSaved)` where the test expects `Accepted`. That showed in 3 of 6 jobs with four at once (five of the trials and the job of run 52261421781), in tests of the program `trust` that stand side by side. With two at once it showed in none of 6 jobs of the trials. A save flushes its file and its folder to the disk, and the longest single flush that a watcher beside the tests measured was 247 to 469 ms.
+Reason: with four tests of the holder at once, which is what a test program chooses on that Mac of four processors, a save of the holder waited longer than the second that the holder gives it, and the holder answered `Refused(NotSaved)` where the test expects `Accepted`. That showed in 3 of 6 jobs with four at once (five of the trials and the job of run 52261421781), in tests of the program `trust` that stand side by side. With two at once it showed in none of 6 jobs of the trials. A save flushes its file and its folder to the disk, and the longest single flush that a watcher beside the tests measured was 247 to 478 ms.
 
 Rejected: a longer wait of the holder for its tests. The second is what the spec `holder` promises a person, and the tests are there to hold it. Rejected: running the tests of `trust` alone one at a time. The other test programs save too.
 
