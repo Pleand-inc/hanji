@@ -94,7 +94,7 @@ The three programs of the artifact `hanji-for-windows`, and the two files of the
 #### Scenario: The libraries of the console host
 
 - **WHEN** the libraries that `conpty.dll` and `OpenConsole.exe` of the artifact load are listed
-- **THEN** each of them is in the list of the libraries of Windows that the test holds, or is an API set of Windows, whose name begins with `api-ms-win-` or `ext-ms-win-`
+- **THEN** each of them is in the list of the libraries of Windows that the test holds for the three programs, is one of the six more libraries of Windows that the test holds for the console host alone, or is an API set of Windows, whose name begins with `api-ms-win-` or `ext-ms-win-`
 
 ### Requirement: The programs of develop are kept as a file to download
 
