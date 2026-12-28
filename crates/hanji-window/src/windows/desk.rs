@@ -13,6 +13,7 @@ use windows_window::quit;
 use winsafe::{HWND, co};
 
 use super::app_program::{AppProgram, Came};
+use super::clipboard::ErrandsAtTheClipboard;
 use super::faces::Faces;
 use super::keyboard::{held_now, struck_now};
 use super::painter::Painter;
@@ -20,6 +21,7 @@ use super::placing;
 use super::pointer::Pointer;
 use super::reason::{GROUND_WITHOUT_A_PICTURE, draw_the_reason_of_a_missing_app};
 use super::settings::{appearance, milliseconds_of_a_double_click};
+use crate::errands::Errand;
 use crate::extent::Extent;
 use crate::happening::Happening;
 use crate::orders::Misread;
@@ -86,6 +88,7 @@ pub struct Desk {
     waits_for_an_answer: Option<u32>,
     typing: Typing,
     pointer: Pointer,
+    clipboard: ErrandsAtTheClipboard,
     state: WindowState,
     told: Option<WindowState>,
 }
@@ -124,6 +127,7 @@ impl Desk {
             waits_for_an_answer: None,
             typing: Typing::default(),
             pointer: Pointer::of_a_new_window(),
+            clipboard: ErrandsAtTheClipboard::default(),
             state: state_of_a_new_window(scale),
             told: None,
         }
@@ -208,6 +212,7 @@ impl Desk {
             }
             Happening::Tick => {
                 self.settle()?;
+                self.run_the_errands()?;
                 self.hear()?;
                 self.end_with_the_app()
             }
@@ -347,6 +352,20 @@ impl Desk {
                 let faces = Faces::of(&fonts, self.state.scale).ok_or(Failure::NoFamily)?;
                 self.use_the_faces(faces)
             }
+            Order::WriteTheClipboard { number, text } => {
+                self.clipboard.add(Errand::Write { number, text });
+                self.run_the_errands()
+            }
+            Order::ReadTheClipboard {
+                question,
+                most_bytes,
+            } => {
+                self.clipboard.add(Errand::Read {
+                    question,
+                    most_bytes,
+                });
+                self.run_the_errands()
+            }
             Order::Act(Act::ShowTheWindow) => {
                 self.show_the_window();
                 Ok(())
@@ -360,8 +379,6 @@ impl Desk {
             | Order::ShowMenus(_)
             | Order::ShowElements(_)
             | Order::Announce(_)
-            | Order::WriteTheClipboard { .. }
-            | Order::ReadTheClipboard { .. }
             | Order::Open { .. }
             | Order::ShowInTheFinder(_)
             | Order::Act(Act::MinimiseTheWindow | Act::ListTheEmoji)
@@ -376,6 +393,11 @@ impl Desk {
             | Order::AskForTheFontsOfOneWidth
             | Order::OpenAsPlainText(_) => Ok(()),
         }
+    }
+
+    fn run_the_errands(&mut self) -> Result<(), Failure> {
+        let said = self.clipboard.run(&self.window);
+        self.tell_each(&said)
     }
 
     fn show_the_window(&self) {

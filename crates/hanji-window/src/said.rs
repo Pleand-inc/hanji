@@ -1,7 +1,7 @@
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::told::{
-    Answer, Appearance, Button, Key, KeyPhase, Letters, Metrics, ModifierKey, Mouse, MousePhase,
-    Wheel, WheelUnit, WindowState,
+    Answer, Appearance, Button, Clipboard, Key, KeyPhase, Letters, Metrics, ModifierKey, Mouse,
+    MousePhase, Wheel, WheelUnit, WindowState,
 };
 use hanji_configuration::pipe::writer::Writer;
 
@@ -14,8 +14,10 @@ pub enum Said {
     Mouse(Mouse),
     Wheel(Wheel),
     ThePointerLeft,
+    Clipboard { question: u32, holds: Clipboard },
     Drawn(Answer),
     Metrics(Metrics),
+    ClipboardWritten(Answer),
 }
 
 impl Said {
@@ -28,8 +30,10 @@ impl Said {
             Self::Mouse(_) => 6,
             Self::Wheel(_) => 7,
             Self::ThePointerLeft => 8,
+            Self::Clipboard { .. } => 10,
             Self::Drawn(_) => 11,
             Self::Metrics(_) => 12,
+            Self::ClipboardWritten(_) => 16,
         }
     }
 
@@ -46,7 +50,11 @@ impl Said {
             Self::Mouse(mouse) => write_the_mouse(*mouse, &mut writer),
             Self::Wheel(wheel) => write_the_wheel(*wheel, &mut writer),
             Self::ThePointerLeft => {}
-            Self::Drawn(answer) => {
+            Self::Clipboard { question, holds } => {
+                writer.number_of_4_bytes(*question);
+                write_what_the_clipboard_holds(holds, &mut writer)?;
+            }
+            Self::Drawn(answer) | Self::ClipboardWritten(answer) => {
                 writer.number_of_4_bytes(answer.number);
                 writer.flag(answer.is_done);
             }
@@ -113,6 +121,25 @@ fn write_the_wheel(wheel: Wheel, writer: &mut Writer) {
     writer.length(wheel.right);
     writer.length(wheel.down);
     writer.flag(wheel.unit == WheelUnit::Points);
+}
+
+fn write_what_the_clipboard_holds(
+    holds: &Clipboard,
+    writer: &mut Writer,
+) -> Result<(), NotWritten> {
+    match holds {
+        Clipboard::NeitherTextNorFiles => writer.byte(0),
+        Clipboard::Text(text) => {
+            writer.byte(1);
+            writer.text(text)?;
+        }
+        Clipboard::Files(files) => {
+            writer.byte(2);
+            writer.list(files, |writer, file| writer.text(file))?;
+        }
+        Clipboard::MoreThanAskedFor => writer.byte(3),
+    }
+    Ok(())
 }
 
 fn write_the_metrics(metrics: &Metrics, writer: &mut Writer) -> Result<(), NotWritten> {

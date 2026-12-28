@@ -1,6 +1,9 @@
 #![cfg(windows)]
 #![cfg(test)]
 
+mod clipboard;
+mod clipboard_of_windows;
+mod copied_files;
 mod ending;
 mod opening;
 mod orders;

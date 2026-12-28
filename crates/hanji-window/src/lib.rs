@@ -1,5 +1,7 @@
 pub mod bounds;
 pub mod cell;
+pub mod clipboard;
+pub mod errands;
 pub mod extent;
 pub mod families;
 pub mod happening;

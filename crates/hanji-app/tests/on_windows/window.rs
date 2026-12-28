@@ -8,7 +8,6 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::frame::Incoming;
 use hanji_configuration::pipe::order::Order;
 use hanji_configuration::pipe::picture::{Item, Picture};
@@ -17,7 +16,6 @@ use hanji_configuration::pipe::told::{
     Answer, Appearance, Clipboard, Key, KeyPhase, Letters, Metrics, Modifier, Modifiers,
     WindowState,
 };
-use hanji_configuration::pipe::writer::Writer;
 use hanji_window::orders::order_in;
 use hanji_window::said::Said;
 
@@ -26,7 +24,6 @@ use crate::stage::PATIENCE;
 const LONGEST_TIME_TO_END: Duration = Duration::from_secs(1);
 const PAUSE: Duration = Duration::from_millis(5);
 const BYTES_READ_AT_ONCE: usize = 65_536;
-const KIND_OF_THE_CLIPBOARD: u8 = 10;
 
 pub const ENTER: (u16, &str) = (0x24, "\r");
 
@@ -124,24 +121,6 @@ fn labels_of(picture: &Picture) -> Vec<String> {
         .collect()
 }
 
-fn answer_about_the_clipboard(question: u32, holds: &Clipboard) -> Result<Vec<u8>, NotWritten> {
-    let mut writer = Writer::default();
-    writer.number_of_4_bytes(question);
-    match holds {
-        Clipboard::NeitherTextNorFiles => writer.byte(0),
-        Clipboard::Text(text) => {
-            writer.byte(1);
-            writer.text(text)?;
-        }
-        Clipboard::Files(files) => {
-            writer.byte(2);
-            writer.list(files, |writer, file| writer.text(file))?;
-        }
-        Clipboard::MoreThanAskedFor => writer.byte(3),
-    }
-    writer.message(KIND_OF_THE_CLIPBOARD)
-}
-
 impl Window {
     pub fn opened_by(mut app: Command) -> Self {
         let mut app = app
@@ -164,12 +143,9 @@ impl Window {
         window
     }
 
-    fn send(&mut self, message: &[u8]) {
-        self.input.as_mut().unwrap().write_all(message).unwrap();
-    }
-
     fn say(&mut self, said: &Said) {
-        self.send(&said.message().unwrap());
+        let message = said.message().unwrap();
+        self.input.as_mut().unwrap().write_all(&message).unwrap();
     }
 
     fn follow(&mut self, order: Order) {
@@ -232,7 +208,10 @@ impl Window {
 
     pub fn answers_that_the_clipboard_holds(&mut self, holds: &Clipboard) {
         let question = self.question_about_the_clipboard.take().unwrap();
-        self.send(&answer_about_the_clipboard(question, holds).unwrap());
+        self.say(&Said::Clipboard {
+            question,
+            holds: holds.clone(),
+        });
     }
 
     pub fn types(&mut self, text: &str) {

@@ -3,7 +3,7 @@
 use hanji_configuration::pipe::told::Button;
 use winsafe::{HWND, HwKbMouse, MOUSEINPUT, POINT, SIZE, SendInput, SetCursorPos, co};
 
-use super::stage::Stage;
+use super::stage::{Stage, wait_until};
 use super::windows_of_a_process::visible_windows_of;
 
 pub struct PictureOnTheScreen {
@@ -52,7 +52,12 @@ pub fn turn_the_wheel(by: i32) {
 
 impl PictureOnTheScreen {
     pub fn of_the_window(stage: &Stage) -> Self {
-        let window = visible_windows_of(stage.hanji.id()).pop().unwrap();
+        let mut window = None;
+        wait_until(|| {
+            window = visible_windows_of(stage.hanji.id()).pop();
+            window.is_some()
+        });
+        let window = window.unwrap();
         let origin = window.ClientToScreen(POINT::default()).unwrap();
         Self { window, origin }
     }

@@ -1,4 +1,5 @@
 mod app_program;
+mod clipboard;
 mod desk;
 pub mod faces;
 mod keyboard;

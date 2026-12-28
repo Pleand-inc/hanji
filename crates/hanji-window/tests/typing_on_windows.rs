@@ -7,11 +7,13 @@ mod front;
 mod keyboard;
 #[path = "program_on_windows/stage.rs"]
 mod stage;
+#[path = "program_on_windows/windows_of_a_process.rs"]
+mod windows_of_a_process;
 
 use hanji_configuration::pipe::told::{KeyPhase, Modifier, Modifiers, Told};
 use winsafe::co;
 
-use front::{alone_at_the_keyboard, come_to_the_front};
+use front::{alone_at_the_keyboard, come_to_the_front, process_and_title_of_what_is_in_front};
 use keyboard::{
     A, C, CONTROL, ENTER, SHIFT, down, send, strike, strike_the_left_arrow, strike_with, up,
 };
@@ -122,7 +124,8 @@ fn assert_that_the_keys_arrive(stage: &Stage, (strike_them, expected): (fn(), &[
         come = keys_and_modifiers(stage).split_off(before);
         come.len() >= expected.len()
     });
-    assert_eq!(come, expected);
+    let in_front = process_and_title_of_what_is_in_front();
+    assert_eq!(come, expected, "in front is {in_front:?}");
 }
 
 #[test]
