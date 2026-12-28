@@ -32,7 +32,7 @@ On Windows the window program follows the order to give a notification with a no
 
 #### Scenario: Windows refuses the notification
 
-- **GIVEN** a notifier with an identity of 300 letters, which Windows refuses
+- **GIVEN** a notifier with an empty identity, which Windows refuses
 - **WHEN** the notification 3 is given
 - **THEN** the answer says that the notification 3 was not given
 
@@ -104,7 +104,7 @@ When the app asks what the system allows, the window program writes the name `ha
 
 ### Requirement: What Windows allows is notifications and marks, or nothing
 
-The window program answers the question what the system allows from the setting that Windows holds for the notifications of hanji: notifications and marks when they are enabled, and nothing for each other setting and when Windows gives no setting. It does not answer that the person has not decided.
+The window program answers the question what the system allows from the setting that Windows holds for the notifications of hanji: nothing when the setting says that they are turned off, and notifications and marks when they are enabled and while Windows gives no setting, which it does until the first notification of hanji was shown. It does not answer that the person has not decided.
 
 #### Scenario: The notifications of hanji are enabled
 
@@ -119,11 +119,17 @@ The window program answers the question what the system allows from the setting 
 #### Scenario: Windows gives no setting
 
 - **WHEN** Windows gives no setting
-- **THEN** the answer is nothing
+- **THEN** the answer is notifications and marks
+
+#### Scenario: No notification was shown yet
+
+- **GIVEN** an identity under which no notification was shown
+- **WHEN** a notifier with that identity is asked what the system allows
+- **THEN** it answers notifications and marks
 
 ### Requirement: The button on the taskbar shows the count of the tabs that call
 
-On Windows the window program follows the order to mark the icon with a disc on the button of hanji on the taskbar that shows the count, and for the count 0 it takes the disc away. The description of the disc is `알림 <count>개`, with the count as it was ordered. When Windows tells the window that its button on the taskbar was made, the window program sets the disc of the last count again. A window that has no button on the taskbar gets no disc, and that ends nothing: the window program goes on.
+On Windows the window program follows the order to mark the icon with a disc on the button of hanji on the taskbar that shows the count, and for the count 0 it takes the disc away. The description of the disc is `알림 <count>개`, with the count as it was ordered. When Windows tells the window that its button on the taskbar was made, the window program sets the disc of the last count again. The window program goes on after the order, whether the taskbar took the disc or not.
 
 #### Scenario: Two tabs call
 
@@ -151,11 +157,6 @@ On Windows the window program follows the order to mark the icon with a disc on 
 
 - **WHEN** a message of the window has the number that Windows registered under the name `TaskbarButtonCreated`, and another message has another number above 49,151
 - **THEN** the first is read as the button that was made, and the second as nothing
-
-#### Scenario: A window without a button
-
-- **WHEN** the disc of the count 2 is set for a window that does not exist
-- **THEN** the answer says that no disc was set
 
 #### Scenario: A mark and then a question
 

@@ -79,10 +79,11 @@ pub fn key_of(identity: &str) -> String {
 
 #[must_use]
 pub fn allowed_by(setting: Option<NotificationSetting>) -> Allowed {
-    if setting == Some(NotificationSetting::Enabled) {
-        Allowed::NotificationsAndMarks
-    } else {
+    let is_turned_off = setting.is_some_and(|setting| setting != NotificationSetting::Enabled);
+    if is_turned_off {
         Allowed::Nothing
+    } else {
+        Allowed::NotificationsAndMarks
     }
 }
 

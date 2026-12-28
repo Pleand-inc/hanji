@@ -150,6 +150,9 @@ impl Trial {
 impl Drop for Trial {
     fn drop(&mut self) {
         drop(self.notifier.take());
+        if self.identity.is_empty() {
+            return;
+        }
         let history = ToastNotificationManager::History().unwrap();
         history
             .ClearWithId(&HSTRING::from(self.identity.as_str()))
@@ -235,14 +238,26 @@ fn the_name_of_hanji_is_written_when_the_notifier_is_asked_and_not_before() {
 }
 
 #[test]
-fn an_identity_that_is_too_long_for_a_key_is_allowed_nothing_and_given_nothing() {
+fn an_identity_that_is_too_long_for_a_key_is_allowed_nothing() {
     let trial = trial(&"a".repeat(300));
     assert_eq!(trial.allowed(), Allowed::Nothing);
-    assert!(!trial.give(3, ["결제", "", "완료"]).is_done);
 }
 
 #[test]
-fn only_enabled_notifications_are_told_as_allowed() {
+fn the_app_is_told_that_a_notification_that_windows_refuses_was_not_given() {
+    let without_an_identity = trial_of("", "the-run");
+    let answer = without_an_identity.give(3, ["결제", "", "완료"]);
+    assert_eq!(
+        answer,
+        Answer {
+            number: 3,
+            is_done: false
+        }
+    );
+}
+
+#[test]
+fn notifications_are_allowed_unless_windows_says_that_they_are_turned_off() {
     assert_eq!(
         allowed_by(Some(NotificationSetting::Enabled)),
         Allowed::NotificationsAndMarks
@@ -256,7 +271,7 @@ fn only_enabled_notifications_are_told_as_allowed() {
     for setting in turned_off {
         assert_eq!(allowed_by(Some(setting)), Allowed::Nothing);
     }
-    assert_eq!(allowed_by(None), Allowed::Nothing);
+    assert_eq!(allowed_by(None), Allowed::NotificationsAndMarks);
 }
 
 #[test]

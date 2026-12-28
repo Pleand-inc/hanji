@@ -68,7 +68,11 @@ Rejected: a flash of the button (`FlashWindowEx`). It tells that something asks 
 
 ### What Windows allows is two answers
 
-`Enabled` is told as notifications and marks, and each other setting as nothing. Windows has no question to the person and no setting for the disc of its own, so the answers "not decided" and "notifications without marks" are never given, and `hanji-app` never orders the question.
+A setting that says that the notifications are turned off is told as nothing, and `Enabled` as notifications and marks. Windows has no question to the person and no setting for the disc of its own, so the answers "not decided" and "notifications without marks" are never given, and `hanji-app` never orders the question.
+
+No setting is told as notifications and marks too. On the computer of GitHub, `Setting` of an identity under which nothing was shown failed with `Element not found`, before and after the name was written and 3 seconds later, and gave `Enabled` after the first `Show` (run 52318886144). `hanji-app` gives a notification only after an answer that allows it, so an answer of nothing for no setting would keep the first notification from ever being shown.
+
+Cost: a computer whose Windows has no notifications at all is told as one that allows them. The notification is then not taken, the app is told so, and `hanji-app` writes its line.
 
 Rejected: a disc for a person who turned the notifications of hanji off in the settings of Windows. On macOS such a person gets no mark either, and `hanji-app` holds that rule once.
 
@@ -108,14 +112,13 @@ This unit touches the levels code, architecture and content. It changes no pictu
 - A person who uses small buttons on the taskbar sees no overlay, as the page of `SetOverlayIcon` says.
 - Whether Windows takes a notification out of the notification center by itself, and after how long, was not read: the page of `ToastNotification.ExpirationTime` does not say it. A tab that calls for longer than that keeps its row and its disc.
 - Whether Windows shows the banner again for a notification that takes the place of one with the same tag was not read. The look shows it.
-- The computer of GitHub may have no notification platform, since it runs Windows Server. The tests of the notifier then show that on their first run, and the design is changed with what they show.
+- No test makes the taskbar refuse a disc. On the computer of GitHub the call for a window that does not exist ended without a failure (run 52318886144), so what the window program does after a failure is a reading of `desk.rs`: it drops the failure.
 
 ## Not verified
 
 | What is not known | What shows it |
 | --- | --- |
 | That the calls of the crate `windows` behave as those of Windows PowerShell did in the trial | The tests of the notifier on Windows, and the look |
-| That an identity of 300 letters is refused by `CreateToastNotifierWithId` or by `Show` | The test "Windows refuses the notification" on Windows |
 | That a click on a notification in the notification center, after its banner went, reaches the program | The look |
 | That the disc is read at the scales 100, 125 and 150 percent | The look, at the scale of that PC |
 | What a screen reader says for the disc, and that the disc carries its description | A run with Narrator |
