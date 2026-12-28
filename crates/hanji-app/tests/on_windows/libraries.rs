@@ -39,8 +39,7 @@ const LIBRARIES_OF_WINDOWS: [&str; 25] = [
     "ws2_32.dll",
 ];
 
-const BEGINNINGS_OF_THE_RUNTIME_OF_VISUAL_C: [&str; 6] =
-    ["vcruntime", "msvcp", "vccorlib", "concrt", "vcomp", "mfc"];
+const BEGINNINGS_OF_THE_SETS_OF_WINDOWS: [&str; 2] = ["api-ms-win-", "ext-ms-win-"];
 
 const PLACE_OF_THE_PLACE_OF_THE_HEADER: usize = 0x3C;
 const COUNT_OF_SECTIONS_IN_THE_HEADER: usize = 0x06;
@@ -167,8 +166,14 @@ fn each_program_loads_libraries_that_windows_has_without_anything_installed_and_
     }
 }
 
+fn is_of_windows(library: &str) -> bool {
+    let mut beginnings = BEGINNINGS_OF_THE_SETS_OF_WINDOWS.iter();
+    LIBRARIES_OF_WINDOWS.contains(&library)
+        || beginnings.any(|beginning| library.starts_with(beginning))
+}
+
 #[test]
-fn the_console_host_loads_no_library_of_the_runtime_of_visual_c() {
+fn the_console_host_loads_libraries_that_windows_has_without_anything_installed_and_no_other() {
     let folder = env::var_os(FOLDER_OF_THE_PROGRAMS).map(PathBuf::from);
     for name in FILES_OF_THE_CONSOLE_HOST {
         let file = folder.as_ref().map_or_else(
@@ -176,14 +181,14 @@ fn the_console_host_loads_no_library_of_the_runtime_of_visual_c() {
             |folder| folder.join(name),
         );
         let libraries = libraries_that_are_loaded_by(&file);
-        assert!(!libraries.is_empty(), "{name} names no library");
-        let of_the_runtime: Vec<&String> = libraries
+        assert!(
+            libraries.iter().any(|library| library == "kernel32.dll"),
+            "{name} loads {libraries:?}"
+        );
+        let others: Vec<&String> = libraries
             .iter()
-            .filter(|library| {
-                let mut beginnings = BEGINNINGS_OF_THE_RUNTIME_OF_VISUAL_C.iter();
-                beginnings.any(|beginning| library.starts_with(beginning))
-            })
+            .filter(|library| !is_of_windows(library))
             .collect();
-        assert!(of_the_runtime.is_empty(), "{name} loads {libraries:?}");
+        assert!(others.is_empty(), "{name} loads {others:?}");
     }
 }

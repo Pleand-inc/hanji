@@ -30,6 +30,7 @@ fn name_of(step: &str) -> &str {
 
 #[test]
 fn a_pull_request_and_a_push_to_develop_that_change_a_program_or_the_configuration_start_it() {
+    assert!(WORKFLOW.contains("\n    runs-on: windows-latest\n"));
     assert_eq!(
         between("\non:\n", "\npermissions:"),
         "  push:
@@ -55,6 +56,7 @@ fn place_of(name: &str) -> usize {
 #[test]
 fn the_distributions_are_imported_after_each_test_that_needs_none_and_by_the_hash_of_their_file() {
     let import = place_of("Import two distributions of WSL");
+    assert!(place_of("Keep the picture") < import);
     let steps = steps();
     let (before, from_the_import) = steps.split_at(import);
     assert!(from_the_import[0].ends_with(
@@ -130,6 +132,10 @@ fn the_console_host_is_beside_the_holder_before_each_test_and_is_taken_by_the_ha
     ));
     assert!(!steps[..put].concat().contains("cargo test"));
     assert!(CONSOLE_HOST.contains("refuseAnotherFile(fetched);\n  mkdirSync"));
+    assert_eq!(CONSOLE_HOST.matches("const RELEASE = ").count(), 1);
+    assert_eq!(CONSOLE_HOST.matches("const SHA_256 =").count(), 1);
+    assert!(CONSOLE_HOST.contains("join(\"runtimes\", \"win-x64\", \"native\")"));
+    assert!(CONSOLE_HOST.contains("join(\"build\", \"native\", \"runtimes\", \"x64\")"));
 }
 
 #[test]

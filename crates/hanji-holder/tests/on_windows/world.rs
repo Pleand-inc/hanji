@@ -178,6 +178,10 @@ impl World {
         });
     }
 
+    pub fn number_of_the_holder(&self) -> u32 {
+        self.holder.as_ref().unwrap().process.id()
+    }
+
     fn file_of_the_pipe(&self) -> PathBuf {
         socket_for_viewers_in(&self.folder)
     }
