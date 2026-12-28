@@ -14,7 +14,7 @@ use hanji_protocol::viewer::Prompt;
 
 use crate::commands_of_an_agent::{ASKED, PLACE, opens_with_its_secret_in};
 use crate::ending::opens_with_a_session;
-use crate::plan::{CLOCK_STANDS_STILL, RECORDS_DO_NOT_RETURN, RECORDS_FIND_NO_ROOM};
+use crate::plan::{RECORDS_DO_NOT_RETURN, RECORDS_FIND_NO_ROOM};
 use crate::viewer::{Viewer, opening};
 use crate::world::{World, wait_until_it_is_gone};
 
@@ -249,7 +249,7 @@ fn an_answer_that_waits_for_the_disk_holds_no_screen_back() {
         "until [ -e {go} ]; do sleep 0.02; done; echo ready; exec cat"
     ));
     viewer.shows(&[tab.agent]);
-    world.holds(CLOCK_STANDS_STILL);
+    world.stops_the_clock();
     world.holds(RECORDS_DO_NOT_RETURN);
     let request = viewer.begins_to_change(named(tab.number, "renamed"));
     world.viewer().ping();

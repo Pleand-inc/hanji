@@ -25,6 +25,7 @@ rustls-platform-verifier = "0.7.1"
 tungstenite = "0.30.0"
 
 [target.'cfg(unix)'.dev-dependencies]
+nix = { version = "0.32.0", features = ["time"] }
 p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
 rustls-platform-verifier = { version = "0.7.1", features = ["dbg"] }
 serde_json = { version = "1.0.157", features = ["raw_value"] }
