@@ -50,17 +50,17 @@ async function until<Found>(
 }
 
 function whatRuns(mac: Mac) {
-  const all = mac.processes();
-  const window = all.find(isTheWindow);
+  const window = mac.processes().find(isTheWindow);
   const id = window && mac.shellInTheWindowOf(window);
-  const shell = all.find((process) => process.id === id);
+  const behindTheWindow = mac.processes();
+  const shell = behindTheWindow.find((process) => process.id === id);
   if (window === undefined || shell === undefined) {
     return undefined;
   }
   return {
     window,
     shell,
-    processes: all.filter(isAProgramOfHanji),
+    processes: behindTheWindow.filter(isAProgramOfHanji),
   } satisfies Running;
 }
 

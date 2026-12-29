@@ -158,15 +158,7 @@ export class MacOfATest implements Mac {
   ];
 
   readonly opensHanji = (app: string) => {
-    for (const program of ["hanji", "hanji-app"]) {
-      const { id } = this.begin(program);
-      const file = `Contents/MacOS/${program}` as const;
-      this.nodes.set(id, filesOf(app)[file] ?? "");
-    }
-    if (!this.running.some(({ name }) => name === "hanji-holder")) {
-      this.begin("hanji-holder");
-      this.begin("sh");
-    }
+    this.beginOnce("hanji", app);
   };
 
   readonly quitsHanji = () => {
@@ -177,8 +169,12 @@ export class MacOfATest implements Mac {
     }
   };
 
-  readonly shellInTheWindowOf = () =>
-    this.running.find(({ name }) => name === "sh")?.id;
+  readonly shellInTheWindowOf = () => {
+    for (const name of ["hanji-app", "hanji-holder", "sh"]) {
+      this.beginOnce(name, this.installed);
+    }
+    return this.running.find(({ name }) => name === "sh")?.id;
+  };
 
   readonly watches = async (app: string) => {
     const before = filesOf(app);
@@ -204,6 +200,14 @@ export class MacOfATest implements Mac {
     const process = { name, id: String(this.lastId), begun: "today" };
     this.running.push(process);
     return process;
+  }
+
+  private beginOnce(name: string, app: string) {
+    if (!this.running.some((process) => process.name === name)) {
+      const { id } = this.begin(name);
+      const file = `Contents/MacOS/${name}` as const;
+      this.nodes.set(id, filesOf(app)[file] ?? "");
+    }
   }
 
   leavesAFileFromBefore() {
