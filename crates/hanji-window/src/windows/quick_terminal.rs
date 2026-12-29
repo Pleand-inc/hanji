@@ -2,6 +2,7 @@ use std::fmt;
 use std::path::PathBuf;
 use std::process;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::time::Instant;
 
 use hanji_configuration::description::POINTS_WITHOUT_A_SETTING;
 use hanji_configuration::pipe::order::{FontOrder, KeyFromEveryApp};
@@ -9,7 +10,7 @@ use hanji_configuration::pipe::told::KeysNotTaken;
 use hanji_configuration::quick_terminal::{PlaceAtAnEdge, QuickTerminalOptions};
 use windows_core::Error;
 use windows_window::Window;
-use winsafe::{DwmAttr, EnumWindows, HWND, co};
+use winsafe::{DwmAttr, EnumWindows, GetQueueStatus, HIWORD, HWND, co};
 
 use super::app_program::{AppProgram, Came, look_for_the_app_of_this_build};
 use super::canvas::Compositing;
@@ -17,7 +18,6 @@ use super::chooser::Chooser;
 use super::desk::{self, Desk, Leaving, WindowToServe};
 use super::faces::Faces;
 use super::hot_key::{HotKeysOf, layout_now};
-use super::keyboard::held_now;
 use super::placing::{
     self, Display, display_in_use, dots_now, has_a_display, picture_now, stand_on_top,
 };
@@ -32,17 +32,16 @@ use crate::quick_terminal::happening::{Happening, TIMER_OF_A_PRESS_THAT_WAITS};
 use crate::quick_terminal::keys::KeysToHold;
 use crate::quick_terminal::place::bounds_of;
 use crate::quick_terminal::presses::{Order, Presses, Stage};
-use crate::quick_terminal::waiting::PressesAfterTheKeysBefore;
+use crate::quick_terminal::waiting::{KeysStruckBefore, PressesAfterTheKeysBefore};
 use crate::said::Said;
 use crate::scale::scale_of;
-use crate::typing::Held;
 
 const TITLE: &str = "빠른 터미널";
 const TIMER: usize = 1;
 const MILLISECONDS_BETWEEN_TWO_TICKS: u32 = 500;
 const TIMER_OF_WHAT_WAITS: usize = 2;
 const MILLISECONDS_TO_WHAT_WAITS: u32 = 1;
-const LONGEST_WAIT_OF_A_PRESS_IN_MILLISECONDS: u32 = 200;
+const MILLISECONDS_BETWEEN_TWO_LOOKS_OF_A_PRESS_THAT_WAITS: u32 = 10;
 
 #[derive(Debug)]
 pub enum Failure {
@@ -276,6 +275,15 @@ fn faces_without_a_setting() -> Option<Faces> {
     Faces::of(&order, 1.0)
 }
 
+fn keys_struck_before() -> KeysStruckBefore {
+    let kinds_in_the_queue = u32::from(HIWORD(GetQueueStatus(co::QS::KEY)));
+    if kinds_in_the_queue & co::QS::KEY.raw() == 0 {
+        KeysStruckBefore::HaveGone
+    } else {
+        KeysStruckBefore::StillWait
+    }
+}
+
 fn have_painted(window: &HWND) {
     window.InvalidateRect(None, false).unwrap_or_else(drop);
 }
@@ -289,7 +297,6 @@ impl QuickTerminal {
     }
 
     fn answer_to_all_of(&mut self, message: Message) -> Result<(), Failure> {
-        self.notice_the_keys_before_the_press();
         if let Some(happening) = Happening::told_by(message) {
             self.answer_to(happening)?;
         }
@@ -301,25 +308,11 @@ impl QuickTerminal {
 
     fn answer_to(&mut self, happening: Happening) -> Result<(), Failure> {
         match happening {
-            Happening::TheKeyWasPressed { held } => {
-                self.follow_the_keyboard()?;
-                if self.presses.stage() != Stage::WithTheKeyboard {
-                    return self.press();
-                }
-                self.waiting_presses.add(held);
-                self.window.SetTimer(
-                    TIMER_OF_A_PRESS_THAT_WAITS,
-                    LONGEST_WAIT_OF_A_PRESS_IN_MILLISECONDS,
-                    None,
-                )?;
-                self.notice_the_keys_before_the_press();
-                Ok(())
+            Happening::TheKeyWasPressed => {
+                self.waiting_presses.add(Instant::now());
+                self.press_after_the_keys_struck_before()
             }
-            Happening::ThePressHasWaitedLongEnough => {
-                self.follow_the_keyboard()?;
-                let presses = self.waiting_presses.take_all();
-                self.press_as_often_as(presses)
-            }
+            Happening::APressThatWaitsLooksAgain => self.press_after_the_keys_struck_before(),
             Happening::TheCloseWasAsked => {
                 self.follow_the_keyboard()?;
                 self.leave()
@@ -339,13 +332,9 @@ impl QuickTerminal {
             Happening::Tick => {
                 self.do_what_was_asked()?;
                 self.follow_the_layout();
-                Ok(())
+                self.follow_the_keyboard()
             }
-            Happening::Paint => {
-                self.follow_the_keyboard()?;
-                let presses = self.waiting_presses.take_those_that_may_go();
-                self.press_as_often_as(presses)
-            }
+            Happening::Paint => self.follow_the_keyboard(),
         }
     }
 
@@ -361,9 +350,7 @@ impl QuickTerminal {
                     let not_taken = self.keys.ask(&mut HotKeysOf(&self.window));
                     self.tell_the_main_app(not_taken);
                 }
-                Asked::ShowOrHide => self.answer_to(Happening::TheKeyWasPressed {
-                    held: Held::default(),
-                })?,
+                Asked::ShowOrHide => self.answer_to(Happening::TheKeyWasPressed)?,
             }
         }
         Ok(())
@@ -420,22 +407,26 @@ impl QuickTerminal {
         self.follow_the_keyboard()
     }
 
-    fn notice_the_keys_before_the_press(&mut self) {
-        if self.waiting_presses.come_with(held_now()) {
-            self.ask_for_a_paint();
-        }
-    }
-
-    fn press_as_often_as(&mut self, presses: u32) -> Result<(), Failure> {
-        if presses > 0 {
+    fn press_after_the_keys_struck_before(&mut self) -> Result<(), Failure> {
+        let presses = self
+            .waiting_presses
+            .take_those_that_may_go(keys_struck_before(), Instant::now());
+        if self.waiting_presses.is_one_waiting() {
+            self.window.SetTimer(
+                TIMER_OF_A_PRESS_THAT_WAITS,
+                MILLISECONDS_BETWEEN_TWO_LOOKS_OF_A_PRESS_THAT_WAITS,
+                None,
+            )?;
+        } else {
             self.window
                 .KillTimer(TIMER_OF_A_PRESS_THAT_WAITS)
                 .unwrap_or_else(drop);
         }
-        if self.presses.stage() == Stage::WithTheKeyboard {
-            for _ in 0..presses {
-                self.press()?;
-            }
+        if presses > 0 {
+            self.follow_the_keyboard()?;
+        }
+        for _ in 0..presses {
+            self.press()?;
         }
         Ok(())
     }
