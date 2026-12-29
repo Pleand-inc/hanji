@@ -375,8 +375,7 @@ fn the_largest_terminal_and_its_state_stay_below_their_ceiling() {
     });
 }
 
-#[test]
-fn a_terminal_lives_with_the_memory_that_it_is_given() {
+fn main() {
     a_new_terminal_without_memory_is_refused();
     a_change_of_the_size_without_memory_leaves_the_terminal_as_it_was();
     the_history_makes_room_for_new_lines();
