@@ -111,31 +111,37 @@ impl TextServices {
         if self.changes.try_iter().count() == 0 {
             return Vec::new();
         }
-        self.said_after(Question::TakeWhatWasTyped)
+        self.line
+            .answer_to(Question::TakeWhatWasTyped)
+            .unwrap_or_default()
+    }
+
+    pub fn forget_what_is_finished(&self) -> Vec<Said> {
+        self.said_at_the_end(Question::ForgetWhatIsFinished)
     }
 
     pub fn end_the_composition(&self) -> Vec<Said> {
-        self.said_after(Question::EndTheComposition)
+        self.said_at_the_end(Question::EndTheComposition)
     }
 
-    fn said_after(&self, question: impl FnOnce(Sender<Typed>) -> Question) -> Vec<Said> {
+    fn said_at_the_end(&self, question: impl FnOnce(Sender<Typed>) -> Question) -> Vec<Said> {
         let Ok(typed) = self.line.answer_to(question) else {
             return Vec::new();
         };
-        self.forget(&typed).unwrap_or_else(drop);
+        if typed.forgotten > 0 {
+            self.say_that_nothing_is_left_of(typed.forgotten)
+                .unwrap_or_else(drop);
+        }
         typed.said
     }
 
-    fn forget(&self, typed: &Typed) -> Result<()> {
-        if typed.forgotten == 0 {
-            return Ok(());
-        }
-        let forgotten = range_of(Part {
+    fn say_that_nothing_is_left_of(&self, length: usize) -> Result<()> {
+        let whole = range_of(Part {
             start: 0,
-            end: typed.forgotten,
+            end: length,
         })?;
         self.context
-            .NotifyTextChanged(forgotten, 0, range_of(typed.selection)?)
+            .NotifyTextChanged(whole, 0, CoreTextRange::default())
     }
 }
 

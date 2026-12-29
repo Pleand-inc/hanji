@@ -39,6 +39,22 @@ pub enum Said {
 }
 
 impl Said {
+    #[must_use]
+    pub fn ends_a_word(&self) -> bool {
+        matches!(
+            self,
+            Self::Text(_)
+                | Self::Key(Key {
+                    phase: KeyPhase::Press | KeyPhase::Repeat,
+                    ..
+                })
+                | Self::Mouse(Mouse {
+                    phase: MousePhase::Press | MousePhase::PressThatActivates,
+                    ..
+                })
+        )
+    }
+
     fn kind(&self) -> u8 {
         match self {
             Self::Window(_) => 1,
