@@ -14,6 +14,7 @@ use crate::buttons::click;
 use crate::keyboard::ENTER;
 use crate::strokes::strike;
 
+const ESCAPE: u16 = 0x01;
 const BACKSPACE: u16 = 0x0E;
 const R: u16 = 0x13;
 const TIME_UNTIL_THE_INPUT_METHOD_IS_READY: Duration = Duration::from_millis(800);
@@ -204,18 +205,64 @@ fn a_window_that_is_in_front_again_composes_from_the_first_letter() {
 
 #[test]
 #[ignore = "the input language of the computer has to be Korean"]
-fn a_chosen_hanja_takes_the_place_of_the_syllable_in_work_alone() {
+fn a_key_that_opens_a_tab_sends_the_syllable_in_work_to_the_tab_before_it() {
+    let mut person = Person::at_the_keyboard("syllable-and-a-new-tab");
+    let mut first = person.opens_hanji();
+    first.until_it_shows_a_prompt();
+
+    turns_to_hangul(&person);
+    types_slowly(&person, KEYS_OF_HAN);
+    let mut second = person.opens_a_tab(1);
+
+    first.until_the_row_of_the_prompt("한", |row| row.ends_with(">한"));
+    second.until_it_shows_a_prompt();
+}
+
+fn opens_the_list_of_the_hanja_of_guk(person: &Person, tab: &mut Tab) -> Cells {
+    turns_to_hangul(person);
+    types_slowly(person, KEYS_OF_HANGUK);
+    tab.until_the_row_of_the_prompt("한", |row| row.ends_with(">한"));
+    let of_the_syllable = cells_from_the_cursor(tab);
+    assert!(of_the_syllable.have_only_ground_below_them(&person.picture_at_rest()));
+
+    person.strikes(|| strike_the_key(co::VK::HANJA));
+    person.until_the_window_shows("the list of the hanja below the syllable", |picture| {
+        !of_the_syllable.have_only_ground_below_them(picture)
+    });
+    thread::sleep(TIME_UNTIL_THE_INPUT_METHOD_IS_READY);
+    of_the_syllable
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
+fn a_hanja_from_the_list_below_the_syllable_in_work_takes_the_place_of_that_syllable_alone() {
     let mut person = Person::at_the_keyboard("hanja");
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
 
-    turns_to_hangul(&person);
-    types_slowly(&person, KEYS_OF_HANGUK);
-    person.strikes(|| strike_the_key(co::VK::HANJA));
-    thread::sleep(TIME_UNTIL_THE_INPUT_METHOD_IS_READY);
+    opens_the_list_of_the_hanja_of_guk(&person, &mut tab);
     person.types("1");
 
     tab.until_the_row_of_the_prompt("한國", |row| row.ends_with(">한國"));
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
+fn escape_closes_the_list_of_the_hanja_and_leaves_the_syllable_in_work() {
+    let mut person = Person::at_the_keyboard("no-hanja");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+
+    let of_the_syllable = opens_the_list_of_the_hanja_of_guk(&person, &mut tab);
+    person.strikes(|| strike(ESCAPE));
+    person.until_the_window_shows("the syllable in work without a list", |picture| {
+        of_the_syllable.have_only_ground_below_them(picture)
+            && of_the_syllable.have_a_line_under_them(picture)
+    });
+    tab.until_the_row_of_the_prompt("한", |row| row.ends_with(">한"));
+
+    person.types(" ");
+    tab.until_the_row_of_the_prompt("한국", |row| row.ends_with(">한국"));
 }
 
 #[test]

@@ -16,6 +16,7 @@ const WIDTH_OF_A_CELL: usize = 8;
 const HEIGHT_OF_A_CELL: usize = 17;
 const MIDDLE_OF_A_CELL: usize = 8;
 const UNDER_THE_LETTERS_OF_A_CELL: Range<usize> = 12..HEIGHT_OF_A_CELL;
+const ROWS_BELOW_A_CELL: usize = 4;
 const COLUMNS_THAT_TELL_ONE_ROW_FROM_ANOTHER: usize = 40;
 
 pub type Point = (i32, i32);
@@ -106,5 +107,20 @@ impl Cells {
         UNDER_THE_LETTERS_OF_A_CELL
             .map(|height| self.row * HEIGHT_OF_A_CELL + height)
             .any(|y| columns.clone().all(|x| picture.at(x, y) != colors.terminal))
+    }
+
+    pub fn have_only_ground_below_them(&self, picture: &Picture) -> bool {
+        let columns = start_of(self.columns.start)..start_of(self.columns.end);
+        let rows = self.row + 1..self.row + 1 + ROWS_BELOW_A_CELL;
+        let below = picture.part(
+            columns,
+            rows.start * HEIGHT_OF_A_CELL..rows.end * HEIGHT_OF_A_CELL,
+        );
+        ColorsOfTheWindow::of(picture).is_some_and(|colors| {
+            below
+                .iter()
+                .flatten()
+                .all(|color| *color == colors.terminal)
+        })
     }
 }
