@@ -44,7 +44,6 @@ const WM_DPICHANGED: u32 = 0x02E0;
 
 const KEYS_WITH_ALT: [u32; 4] = [WM_SYSKEYDOWN, WM_SYSKEYUP, WM_SYSCHAR, WM_SYSDEADCHAR];
 const HTCLIENT: u16 = 1;
-const SIZE_MINIMIZED: usize = 1;
 const VK_SPACE: usize = 0x20;
 const VK_F4: usize = 0x73;
 const VK_PROCESSKEY: usize = 0xE5;
@@ -76,7 +75,6 @@ pub enum OfTheMouse {
     Moved(Pixel),
     Turned { by: i16, on_the_screen: Pixel },
     Left,
-    TakenAway,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -86,20 +84,13 @@ pub enum Happening {
     KeyOfTheInputMethod,
     Character(u16),
     DeadCharacter,
-    Focused,
-    Unfocused,
-    Sized { width: u16, height: u16 },
-    Minimised,
-    BeganToMove,
-    EndedToMove,
+    TheStateChanged,
     TheSettingsChanged,
     TheScaleChanged { dots_of_an_inch: NonZeroU16 },
     Paint,
     Tick,
     TheButtonWasMade,
-    AMenuOpened,
     AMenuClosed(usize),
-    AMenuEnded,
     ChosenInTheMenus(u32),
 }
 
@@ -122,15 +113,10 @@ impl Message {
             WM_KEYUP | WM_SYSKEYUP => self.moved_key(KeyPhase::Release),
             WM_CHAR | WM_SYSCHAR => u16::try_from(self.first).ok().map(Happening::Character),
             WM_DEADCHAR | WM_SYSDEADCHAR => Some(Happening::DeadCharacter),
-            WM_SETFOCUS => Some(Happening::Focused),
-            WM_KILLFOCUS => Some(Happening::Unfocused),
-            WM_SIZE if self.first == SIZE_MINIMIZED => Some(Happening::Minimised),
-            WM_SIZE => {
-                let [width, height] = halves_of(bits_of(self.second));
-                Some(Happening::Sized { width, height })
+            WM_SIZE | WM_SETFOCUS | WM_KILLFOCUS | WM_ENTERMENULOOP | WM_EXITMENULOOP
+            | WM_CAPTURECHANGED | WM_ENTERSIZEMOVE | WM_EXITSIZEMOVE => {
+                Some(Happening::TheStateChanged)
             }
-            WM_ENTERSIZEMOVE => Some(Happening::BeganToMove),
-            WM_EXITSIZEMOVE => Some(Happening::EndedToMove),
             WM_SETTINGCHANGE => Some(Happening::TheSettingsChanged),
             WM_DPICHANGED => {
                 let [dots_across, _] = halves_of(u32::try_from(self.first & 0xFFFF_FFFF).ok()?);
@@ -139,9 +125,7 @@ impl Message {
             }
             WM_PAINT => Some(Happening::Paint),
             WM_TIMER => Some(Happening::Tick),
-            WM_ENTERMENULOOP => Some(Happening::AMenuOpened),
             WM_UNINITMENUPOPUP => Some(Happening::AMenuClosed(self.first)),
-            WM_EXITMENULOOP => Some(Happening::AMenuEnded),
             WM_SYSCOMMAND => number_of_the_chosen_item(self.first).map(Happening::ChosenInTheMenus),
             _ => self.of_the_mouse().map(Happening::Mouse),
         }
@@ -172,7 +156,6 @@ impl Message {
                     .map(OfTheMouse::WillActivateBy)
             }
             WM_MOUSELEAVE => Some(OfTheMouse::Left),
-            WM_CAPTURECHANGED => Some(OfTheMouse::TakenAway),
             _ => None,
         }
     }

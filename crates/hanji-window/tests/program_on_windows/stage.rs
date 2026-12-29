@@ -50,6 +50,17 @@ impl Stage {
     }
 
     pub fn open_with_the_app_in(name: &str, folder_of_the_app: &str) -> Self {
+        Self::open_by((name, folder_of_the_app), |program| {
+            let mut command = Command::new(program);
+            command.args(ARGUMENTS);
+            command
+        })
+    }
+
+    pub fn open_by(
+        (name, folder_of_the_app): (&str, &str),
+        command_for: impl FnOnce(&Path) -> Command,
+    ) -> Self {
         let folder = Path::new(env!("CARGO_TARGET_TMPDIR"))
             .join(format!("hanji-window-{}-{name}", process::id()));
         let programs = folder.join("programs");
@@ -64,8 +75,7 @@ impl Stage {
             folder.join(folder_of_the_app).join("hanji-app.exe"),
         )
         .unwrap();
-        let hanji = Command::new(&program)
-            .args(ARGUMENTS)
+        let hanji = command_for(&program)
             .env("HANJI_FOLDER_OF_THE_TEST", &folder)
             .env("PATH", path_that_begins_with(&elsewhere))
             .stderr(Stdio::piped())

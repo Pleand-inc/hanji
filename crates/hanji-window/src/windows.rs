@@ -15,6 +15,7 @@ mod pointer;
 pub mod reason;
 pub mod refreshes;
 mod settings;
+mod state_now;
 pub mod taskbar;
 mod text_services;
 
@@ -31,13 +32,14 @@ use winsafe::{AttachConsole, CoInitializeEx, HWND, PidParent, co};
 
 use crate::happening::{Happening, Message};
 use crate::missing_app::app_beside;
+use crate::scale::scale_of;
 use app_program::AppProgram;
 use canvas::Canvas;
 use chooser::{chooser_over, quit_also_under_a_menu};
 use desk::Desk;
 use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
 use opener::opener_for;
-use placing::{place_a_new_window, scale_now};
+use placing::{dots_now, place_a_new_window};
 use refreshes::answers_after_a_refresh;
 use taskbar::{discs_for, number_of_the_message_of_a_made_button};
 use text_services::TextServices;
@@ -150,8 +152,8 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     let of_the_chooser = titled(&own_title)?;
     let of_the_text_services = titled(&own_title)?;
     own.SetWindowText(TITLE)?;
-    let scale = scale_now(&own)?;
-    place_a_new_window(&own, scale)?;
+    let dots_of_an_inch = dots_now(&own)?;
+    place_a_new_window(&own, scale_of(dots_of_an_inch))?;
 
     let (send, came) = mpsc::channel();
     let app = AppProgram::start((&program, arguments), send, move || wake(&of_the_reader)).ok();
@@ -173,7 +175,7 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     let canvas = Canvas::over(&window)?;
     hand_over_the_desk
         .send(
-            Desk::of((of_the_desk, scale), (app, came), canvas)
+            Desk::of((of_the_desk, dots_of_an_inch), (app, came), canvas)
                 .with_the_answers(answers)
                 .with_the_notifier(line_to_the_notifier)
                 .with_the_discs(discs)

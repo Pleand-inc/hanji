@@ -72,15 +72,16 @@ impl Pointer {
                 .into_iter()
                 .collect(),
             OfTheMouse::Left => return self.pointing.leave().into_iter().collect(),
-            OfTheMouse::TakenAway => {
-                self.capture = None;
-                return self.pointing.lose_the_mouse();
-            }
         };
         if !said.is_empty() {
             ask_to_be_told_when_the_pointer_leaves(window);
         }
         said
+    }
+
+    pub fn let_go(&mut self) -> Vec<Said> {
+        self.capture = None;
+        self.pointing.lose_the_mouse()
     }
 
     fn turn(&self, by: i16, (pixel, state): (Pixel, WindowState)) -> Said {

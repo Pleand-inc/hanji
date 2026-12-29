@@ -22,20 +22,22 @@ mod windows_of_a_process;
 
 use std::process::Command;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use hanji_configuration::pipe::order::{FontOrder, Order};
-use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::order::{Act, FontOrder, Order};
+use hanji_configuration::pipe::shape::{Point, Size};
 use hanji_configuration::pipe::told::{
     Button, Modifier, Modifiers, Mouse, MousePhase, Told, Wheel, WheelUnit,
 };
 use winsafe::{
-    GetDoubleClickTime, HKEY, HwKbMouse, KEYBDINPUT, POINT, RegistryValue, SIZE, SendInput, co,
+    GetDoubleClickTime, HKEY, HwKbMouse, KEYBDINPUT, POINT, RegistryValue, SIZE, SendInput,
+    SetDoubleClickTime, co,
 };
 
 use buttons::{click, press, release};
 use front::{alone_at_the_keyboard, come_to_the_front};
 use mouse::PictureOnTheScreen;
+use orders::send;
 use stage::{Stage, wait_until};
 use told_scale::tell_a_scale_of_150_percent;
 use turns_of_the_wheel::turn_the_wheel;
@@ -45,6 +47,7 @@ const CORNER_BESIDE_IT: POINT = POINT { x: 620, y: 20 };
 const SIZE_OF_THE_WINDOW: SIZE = SIZE { cx: 400, cy: 400 };
 const SIZE_OF_A_WINDOW_TO_DRAG: SIZE = SIZE { cx: 700, cy: 640 };
 const PIXELS_INTO_THE_EDGE: i32 = 3;
+const PLACE_ON_THE_TITLE: (i32, i32) = (250, -15);
 
 const PLACE: (i32, i32) = (40, 50);
 const POINT_OF_THE_PLACE: Point = Point { x: 40.0, y: 50.0 };
@@ -53,6 +56,8 @@ const POINT_BEFORE_THE_WINDOW: Point = Point { x: -100.0, y: 60.0 };
 
 const NOTCH: i32 = 120;
 const A_SCREEN: u32 = u32::MAX;
+const KEEPS_THEM_WITHOUT_A_MESSAGE: u32 = 1;
+const KEEPS_THEM_AND_SENDS_A_MESSAGE: u32 = 3;
 const TIME_IN_WHICH_A_MESSAGE_WOULD_COME: Duration = Duration::from_millis(500);
 const MORE_THAN_A_DOUBLE_CLICK: Duration = Duration::from_millis(100);
 
@@ -60,6 +65,16 @@ struct HeldShift;
 
 struct LinesOfTheComputer {
     lines: u32,
+}
+
+struct TimeOfADoubleClick {
+    milliseconds: u32,
+}
+
+impl Drop for TimeOfADoubleClick {
+    fn drop(&mut self) {
+        SetDoubleClickTime(self.milliseconds).unwrap_or_else(drop);
+    }
 }
 
 fn send_shift(flags: co::KEYEVENTF) {
@@ -87,11 +102,15 @@ impl Drop for HeldShift {
 }
 
 fn set_the_lines_of_a_notch(lines: u32) {
+    give_the_lines_of_a_notch(lines, KEEPS_THEM_AND_SENDS_A_MESSAGE);
+}
+
+fn give_the_lines_of_a_notch(lines: u32, way: u32) {
     let script = format!(
         "$user = Add-Type -PassThru -Name User -Namespace Tests -MemberDefinition \
          '[DllImport(\"user32.dll\")] public static extern bool SystemParametersInfo(\
          uint action, uint lines, IntPtr nothing, uint told);'; \
-         $user::SystemParametersInfo(0x69, {lines}, [IntPtr]::Zero, 3)"
+         $user::SystemParametersInfo(0x69, {lines}, [IntPtr]::Zero, {way})"
     );
     let output = Command::new("powershell")
         .args(["-NoProfile", "-Command", &script])
@@ -269,6 +288,52 @@ fn a_drag_out_of_the_window_and_the_release_there_are_told() {
 }
 
 #[test]
+fn a_window_that_is_minimised_under_a_held_button_lets_the_button_go() {
+    with_the_mouse("minimised-under-a-button", |stage, _| {
+        press(Button::Left);
+        let is_pressed = is_told_in(stage, (MousePhase::Press, POINT_OF_THE_PLACE));
+        send(stage, &Order::Act(Act::MinimiseTheWindow));
+        let is_let_go = is_told_in(stage, (MousePhase::Release, POINT_OF_THE_PLACE));
+        release(Button::Left);
+        assert!(is_pressed && is_let_go);
+        stage.last_state(|state| !state.is_visible && !state.is_active);
+        send(stage, &Order::Act(Act::ShowTheWindow));
+        let is_back = || {
+            let state = stage.last_state(|_| true);
+            state.is_visible && state.is_active
+        };
+        assert!(wait_until(is_back));
+    });
+}
+
+#[test]
+fn a_time_of_a_double_click_that_no_message_told_reaches_the_app() {
+    alone_at_the_keyboard("time-of-a-double-click", |stage| {
+        let kept = TimeOfADoubleClick {
+            milliseconds: GetDoubleClickTime(),
+        };
+        let is_told_within_a_second = |more: u32| {
+            let another = kept.milliseconds + more;
+            let start = Instant::now();
+            SetDoubleClickTime(another).unwrap();
+            stage.last_state(|state| state.milliseconds_of_a_double_click == another);
+            start.elapsed() < Duration::from_secs(1)
+        };
+        assert!((1..=5).any(is_told_within_a_second));
+    });
+}
+
+#[test]
+fn the_lines_of_a_notch_that_no_message_told_are_used() {
+    with_the_mouse("notch-without-a-message", |stage, _| {
+        let kept = LinesOfTheComputer::kept();
+        give_the_lines_of_a_notch(7, KEEPS_THEM_WITHOUT_A_MESSAGE);
+        until_a_notch_is(stage, 7.0);
+        drop(kept);
+    });
+}
+
+#[test]
 fn the_press_that_makes_the_window_active_is_told_apart_and_the_next_one_is_a_press() {
     with_the_mouse("activates", |stage, picture| {
         let other = Stage::open("active-beside");
@@ -346,6 +411,11 @@ fn width_and_height(picture: &PictureOnTheScreen) -> (i32, i32) {
     (room.right, room.bottom)
 }
 
+fn size_in_points((width, height): (i32, i32)) -> Size {
+    let [width, height] = [width, height].map(|length| f32::from(u16::try_from(length).unwrap()));
+    Size { width, height }
+}
+
 fn size_after_a_drag(name: &str, drag: impl Fn((i32, i32)) -> [(i32, i32); 2]) -> [(i32, i32); 2] {
     let mut sizes = [(0, 0); 2];
     alone_at_the_keyboard(name, |stage| {
@@ -359,12 +429,37 @@ fn size_after_a_drag(name: &str, drag: impl Fn((i32, i32)) -> [(i32, i32); 2]) -
             thread::sleep(TIME_IN_WHICH_A_MESSAGE_WOULD_COME);
             picture.point_at(place);
         }
+        let is_told_as_dragged = wait_until(|| stage.last_state(|_| true).is_moving);
         thread::sleep(TIME_IN_WHICH_A_MESSAGE_WOULD_COME);
         release(Button::Left);
-        wait_until(|| !stage.last_state(|_| true).is_moving);
-        sizes = [before, width_and_height(&picture)];
+        assert!(is_told_as_dragged);
+        assert!(wait_until(|| !stage.last_state(|_| true).is_moving));
+        let after = width_and_height(&picture);
+        let is_told = || stage.last_state(|_| true).size == size_in_points(after);
+        assert!(wait_until(is_told));
+        sizes = [before, after];
     });
     sizes
+}
+
+#[test]
+fn a_window_that_is_moved_by_its_title_is_told_as_dragged_until_the_button_goes_up() {
+    alone_at_the_keyboard("moved-by-its-title", |stage| {
+        let size = SIZE_OF_A_WINDOW_TO_DRAG;
+        let picture = PictureOnTheScreen::of_the_window_moved_to(stage, CORNER, size);
+        let is_dragged = || stage.last_state(|_| true).is_moving;
+        let (x, y) = PLACE_ON_THE_TITLE;
+        picture.point_at((x, y));
+        press(Button::Left);
+        for moved_by in [10, 40] {
+            thread::sleep(TIME_IN_WHICH_A_MESSAGE_WOULD_COME);
+            picture.point_at((x + moved_by, y));
+        }
+        let is_told = wait_until(is_dragged);
+        release(Button::Left);
+        assert!(is_told);
+        assert!(wait_until(|| !is_dragged()));
+    });
 }
 
 #[test]

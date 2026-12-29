@@ -19,6 +19,7 @@ pub mod pointing;
 pub mod presses;
 pub mod said;
 pub mod scale;
+pub mod state_in_windows;
 pub mod toast;
 pub mod typing;
 pub mod wheel;

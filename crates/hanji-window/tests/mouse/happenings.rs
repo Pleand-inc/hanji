@@ -12,7 +12,6 @@ const WM_MBUTTONDOWN: u16 = 0x0207;
 const WM_MOUSEWHEEL: u32 = 0x020A;
 const WM_XBUTTONDOWN: u16 = 0x020B;
 const WM_XBUTTONUP: u16 = 0x020C;
-const WM_CAPTURECHANGED: u32 = 0x0215;
 const WM_MOUSELEAVE: u32 = 0x02A3;
 
 const HTCLIENT: i16 = 1;
@@ -115,10 +114,6 @@ fn a_press_in_the_picture_and_not_one_on_the_title_is_awaited_as_the_one_that_ac
 }
 
 #[test]
-fn the_pointer_that_leaves_and_the_mouse_that_is_taken_away_are_told_apart() {
+fn the_pointer_that_leaves_is_told() {
     assert_eq!(of_the_mouse(WM_MOUSELEAVE, 0, 0), Some(OfTheMouse::Left));
-    assert_eq!(
-        of_the_mouse(WM_CAPTURECHANGED, 0, 0),
-        Some(OfTheMouse::TakenAway)
-    );
 }
