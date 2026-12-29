@@ -19,7 +19,7 @@ hanji takes no key while another app is active. The spec `window` says so, and n
 ## What it costs
 
 - A second `hanji-app` from the first press on, until hanji is quit. Its memory is measured by the trial, before the code. Without a press nothing is added.
-- Version 4 of the protocol between the app and the holder, and version 0.4.0 of the programs.
+- Version 5 of the protocol between the app and the holder, and version 0.5.0 of the programs.
 - On Windows the key ends with the main window, because `hanji.exe` ends with it.
 
 ## What stays out

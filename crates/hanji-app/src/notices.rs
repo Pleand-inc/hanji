@@ -19,6 +19,7 @@ pub enum LastingState {
     AnotherComputerCut,
     DeviceAttached,
     RemovalNotAtTheRelay,
+    ChangeNotTold,
     TrustNotSaved,
     AccessNotLogged,
     NewerVersionNeeded,

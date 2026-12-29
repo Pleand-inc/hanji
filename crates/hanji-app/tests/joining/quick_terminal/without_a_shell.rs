@@ -176,7 +176,7 @@ fn the_try_to_reach_the_holder_leaves_the_terminal_empty() {
 
 #[test]
 fn a_holder_that_does_not_know_the_quick_shell_is_not_asked_for_it() {
-    for highest in [2, 3] {
+    for highest in [2, 3, 4] {
         let mut holder = holder_that_starts_the_shell();
         holder.spoken = Versions { lowest: 2, highest };
         let mut world = hidden(holder, "");

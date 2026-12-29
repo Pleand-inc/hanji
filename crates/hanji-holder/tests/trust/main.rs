@@ -3,6 +3,7 @@
 
 mod access_log;
 mod acts;
+mod another_relay;
 mod app;
 mod attached_devices;
 mod beside_open_channels;
@@ -25,6 +26,7 @@ mod lost_laptops;
 mod lost_ways;
 #[path = "../serving/memory_of_a_process.rs"]
 mod memory_of_a_process;
+mod named_relays;
 mod names;
 mod new_version;
 mod newer_kinds;
@@ -54,4 +56,5 @@ mod visited;
 mod vouched_for;
 mod whole_sessions;
 mod window;
+mod without_a_relay;
 mod world;

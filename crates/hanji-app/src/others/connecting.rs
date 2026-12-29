@@ -31,8 +31,8 @@ impl Others {
     }
 
     pub fn call(&mut self, device: DeviceId) -> Result<HeldNumber, WhyNot> {
-        if self.reach.is_none() {
-            return Err(WhyNot::RelayNotNamed);
+        if self.way.is_none() {
+            return Err(self.why_there_is_no_way());
         }
         if self.signer.is_none() {
             return Err(WhyNot::NoOwnKeys);
@@ -48,13 +48,13 @@ impl Others {
 
     pub(super) fn has_to_reach(&mut self, group: GroupId) {
         let now = self.milliseconds();
-        let (Some(reach), Some(signer)) = (&self.reach, &self.signer) else {
+        let (Some(to_the_relay), Some(signer)) = (&self.way, &self.signer) else {
             return;
         };
         let way = self
             .ways
             .entry(group)
-            .or_insert_with(|| Way::to(group, (signer.device(), reach)));
+            .or_insert_with(|| Way::to(group, (signer.device(), to_the_relay)));
         let statements = self.records.get(&group).map_or_default(Record::to_give);
         let happened = way.connect(now);
         drop(way.take(happened, (signer, &statements)));

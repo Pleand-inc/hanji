@@ -344,9 +344,13 @@ impl World {
         self.show_the_window();
     }
 
-    pub fn start_the_app_again_with_the_default_configuration(&mut self) {
+    pub fn begin_the_session_again_with_the_default_configuration(&mut self) {
         self.arguments.uses_the_default = true;
         self.session = self.session_with(None);
+    }
+
+    pub fn start_the_app_again_with_the_default_configuration(&mut self) {
+        self.begin_the_session_again_with_the_default_configuration();
         self.show_the_window();
     }
 

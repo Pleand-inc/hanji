@@ -30,19 +30,14 @@ pub fn let_it_reach_others(
     (installation, name): (&Installation, String),
     now: Instant,
 ) {
-    let enclave = || {
-        let programs = &installation.folder_of_the_programs;
-        Enclave::reached_by(programs.join(PROGRAM_OF_THE_ENCLAVE))
-    };
-    let reach = Reach::over(option_env!("HANJI_RELAY"), enclave())
-        .inspect_err(|cause| eprintln!("hanji-app: no other computer is reached: {cause:?}"))
-        .ok();
+    let programs = &installation.folder_of_the_programs;
+    let enclave = Enclave::reached_by(programs.join(PROGRAM_OF_THE_ENCLAVE));
     let network = NetworkWatch::begin()
         .inspect_err(|cause| eprintln!("hanji-app: the network is not watched: {cause}"))
         .ok();
     session.reaches_others_by(Others::of(
         (&installation.folder, name),
-        (enclave(), reach, network),
+        (Reach::with(enclave), network),
         now,
     ));
 }

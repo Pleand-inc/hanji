@@ -31,6 +31,7 @@ pub enum WhyNot {
     RelayNotAsExpected,
     #[cfg(unix)]
     RelayRefused(Refusal),
+    OwnHolderIsOlder,
     OpenedOnceMore,
     NoOwnKeys,
 }
@@ -110,6 +111,7 @@ impl WhyNot {
             | Self::RelayNotNamed
             | Self::RelayNotVerified
             | Self::RelayNotAsExpected
+            | Self::OwnHolderIsOlder
             | Self::OpenedOnceMore
             | Self::NoOwnKeys => true,
             #[cfg(unix)]
@@ -155,7 +157,7 @@ impl WhyNot {
             }
             Self::TooManyViewers => without_a_holder::Reason::TooManyViewers.text().to_owned(),
             Self::RelayNotNamed => {
-                "이 hanji에는 중계 서버가 정해져 있지 않아서 다른 컴퓨터를 열 수 없어요. 중계 서버가 정해진 hanji를 설치해 주세요".to_owned()
+                "중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. ~/.config/hanji/hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요".to_owned()
             }
             Self::RelayNotReached => {
                 "중계 서버가 응답하지 않아요. 인터넷 연결을 확인하고 다시 시도해 주세요".to_owned()
@@ -168,6 +170,9 @@ impl WhyNot {
             }
             #[cfg(unix)]
             Self::RelayRefused(refusal) => of_the_relay::text_of_a_refusal(refusal).to_owned(),
+            Self::OwnHolderIsOlder => {
+                "터미널이 앱보다 이전 버전이라서 다른 컴퓨터와 연결할 수 없어요. hanji를 종료하고 다시 열어 주세요".to_owned()
+            }
             Self::OpenedOnceMore => {
                 "이 컴퓨터에서 hanji가 한 번 더 열려서 여기의 연결이 끊겼어요. 여기서 다시 열려면 컴퓨터 선택에서 골라 주세요".to_owned()
             }

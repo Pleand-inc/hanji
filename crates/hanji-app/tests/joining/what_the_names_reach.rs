@@ -109,6 +109,8 @@ impl Home {
   (subpath "{home}/Library/Application Support/hanji/configuration")
   (subpath "{home}/Library/Application Support/hanji/configuration.new")
   (subpath "{home}/Library/Application Support/hanji/configuration.old")
+  (literal "{home}/Library/Application Support/hanji/configuration.relay")
+  (literal "{home}/Library/Application Support/hanji/configuration.relay.hanji-new")
   (subpath "{home}/Library/Logs/hanji")
   (literal "{home}/holder/shown-tab")
   (literal "{home}/holder/shown-tab.new")

@@ -17,7 +17,7 @@ use super::canvas::Compositing;
 use super::chooser::Chooser;
 use super::desk::{self, Desk, Leaving, WindowToServe};
 use super::faces::Faces;
-use super::hot_key::{HotKeysOf, layout_now};
+use super::hot_key::layout_now;
 use super::placing::{
     self, Display, display_in_use, dots_now, has_a_display, picture_now, stand_on_top,
 };
@@ -347,7 +347,7 @@ impl QuickTerminal {
                 Asked::UseTheOptions(options) => self.options = options,
                 Asked::HoldTheKeys(keys) => self.hold(keys)?,
                 Asked::AskWindowsAgain => {
-                    let not_taken = self.keys.ask(&mut HotKeysOf(&self.window));
+                    let not_taken = self.keys.ask(&mut self.window);
                     self.tell_the_main_app(not_taken);
                 }
                 Asked::ShowOrHide => self.answer_to(Happening::TheKeyWasPressed)?,
@@ -357,8 +357,7 @@ impl QuickTerminal {
     }
 
     fn hold(&mut self, keys: Vec<KeyFromEveryApp>) -> Result<(), Failure> {
-        let mut windows = HotKeysOf(&self.window);
-        let not_taken = self.keys.hold(keys, (&layout_now(), &mut windows));
+        let not_taken = self.keys.hold(keys, (&layout_now(), &mut self.window));
         self.tell_the_main_app(not_taken);
         if self.keys.hang_on_the_layout() {
             self.window
@@ -371,8 +370,7 @@ impl QuickTerminal {
         if !self.keys.hang_on_the_layout() {
             return;
         }
-        let mut windows = HotKeysOf(&self.window);
-        if let Some(not_taken) = self.keys.follow((&layout_now(), &mut windows)) {
+        if let Some(not_taken) = self.keys.follow((&layout_now(), &mut self.window)) {
             self.tell_the_main_app(not_taken);
         }
     }

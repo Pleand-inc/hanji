@@ -22,7 +22,7 @@ const WRITTEN: &str = "
    (map (lambda (name) (written (get option name))) '(:option :value :set-in :refused))
    \" \"))";
 const EACH_OPTION: &str = "(column (map (lambda (option) (text (written-option option))) options))";
-const OPTIONS: [&str; 19] = [
+const OPTIONS: [&str; 20] = [
     ":new-tab-folder",
     ":new-tab-command",
     ":new-tab-resume-command",
@@ -42,6 +42,7 @@ const OPTIONS: [&str; 19] = [
     ":quick-terminal-position",
     ":quick-terminal-size",
     ":quick-terminal-autohide",
+    ":relay",
 ];
 
 fn settings_with(node: &str) -> String {
@@ -103,7 +104,10 @@ fn the_function_gets_a_table_for_each_option_with_the_file_that_sets_it() {
             "(set-options! :font-size 15) (load \"look/cursor.scm\")",
         ),
         ("look/cursor.scm", "(set-options! :cursor-shape :bar)"),
-        ("settings.scm", "(set-options! :opacity 0.9)"),
+        (
+            "settings.scm",
+            "(set-options! :opacity 0.9 :relay \"wss://Relay.Example.org\")",
+        ),
     ]);
 
     open(&mut world, Notifications::AreAllowed);
@@ -118,6 +122,7 @@ fn the_function_gets_a_table_for_each_option_with_the_file_that_sets_it() {
         (":new-tab-folder", "~/ #f #f"),
         (":start-agents", ":when-shown #f #f"),
         (":light-colors", "a table #f #f"),
+        (":relay", "Relay.Example.org #f #f"),
     ] {
         assert_eq!(told(&world, option), format!("{option} {wanted}"));
     }

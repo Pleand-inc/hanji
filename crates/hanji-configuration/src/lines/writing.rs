@@ -63,7 +63,8 @@ fn written_option(value: &Data, taken: &TakenByAnOption) -> String {
         | TakenByAnOption::Texts
         | TakenByAnOption::Switch
         | TakenByAnOption::Number { .. }
-        | TakenByAnOption::OneOf(_) => written(value),
+        | TakenByAnOption::OneOf(_)
+        | TakenByAnOption::RelayOrOff => written(value),
     }
 }
 

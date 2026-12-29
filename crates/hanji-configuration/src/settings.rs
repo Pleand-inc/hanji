@@ -150,6 +150,10 @@ pub(super) fn value_of(name: &str, options: &Options) -> Data {
         ":quick-terminal-position" => word(quick_terminal.place.edge.word()),
         ":quick-terminal-size" => data_of(quick_terminal.place.percent),
         ":quick-terminal-autohide" => Data::Boolean(quick_terminal.hides_without_the_keyboard),
+        ":relay" => {
+            let host = options.host_of_the_relay();
+            or_false(host.map(|host| text(host.as_written())))
+        }
         _ => Data::Boolean(false),
     }
 }

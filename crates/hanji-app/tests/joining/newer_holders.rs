@@ -25,6 +25,10 @@ const FROM_2_TO_3: Versions = Versions {
     lowest: 2,
     highest: 3,
 };
+const FROM_2_TO_4: Versions = Versions {
+    lowest: 2,
+    highest: 4,
+};
 
 fn holder_of_the_version(version: &str) -> HolderOfATest {
     let mut holder = HolderOfATest::with(tabs(1));
@@ -126,9 +130,9 @@ fn an_app_with_a_newer_version_is_attached_to_that_version_and_asks_no_more() {
 }
 
 #[test]
-fn the_holder_of_the_version_0_3_0_gives_its_place_to_that_of_this_app() {
-    let mut holder = holder_of_the_version("0.3.0");
-    holder.spoken = FROM_2_TO_3;
+fn the_holder_of_the_version_0_4_0_gives_its_place_to_that_of_this_app() {
+    let mut holder = holder_of_the_version("0.4.0");
+    holder.spoken = FROM_2_TO_4;
     holder.answers_a_handover_with = Reason::HandedOver;
     let world = opened_beside(holder);
     assert_eq!(world.holder.version, VERSION_OF_THE_APP);
@@ -139,7 +143,7 @@ fn the_holder_of_the_version_0_3_0_gives_its_place_to_that_of_this_app() {
 
 #[test]
 fn an_app_goes_on_with_a_holder_of_a_version_before_whose_new_version_fails_in_its_trial() {
-    for (spoken, agreed) in [(FROM_2_TO_2, 2), (FROM_2_TO_3, 3)] {
+    for (spoken, agreed) in [(FROM_2_TO_2, 2), (FROM_2_TO_3, 3), (FROM_2_TO_4, 4)] {
         let mut holder = holder_of_the_version(OLDER);
         holder.spoken = spoken;
         holder.answers_a_handover_with = Reason::TrialFailed;
@@ -155,9 +159,9 @@ fn an_app_goes_on_with_a_holder_of_a_version_before_whose_new_version_fails_in_i
 }
 
 #[test]
-fn an_app_and_a_holder_of_one_build_agree_on_the_version_4() {
+fn an_app_and_a_holder_of_one_build_agree_on_the_version_5() {
     let world = World::of(tabs(1));
-    assert_eq!(world.holder.agreed_versions, [4]);
+    assert_eq!(world.holder.agreed_versions, [5]);
 }
 
 #[test]

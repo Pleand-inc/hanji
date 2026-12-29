@@ -141,7 +141,7 @@ pub struct Link {
     waiting: Vec<FromViewer>,
     last_request: u64,
     holder: Option<HolderNumber>,
-    agreed_version: u16,
+    agreed_version: Option<u16>,
     taking_over: Option<TakingOver>,
     asked_to_take_over: bool,
 }
@@ -157,7 +157,7 @@ impl Link {
             waiting: Vec::new(),
             last_request: 0,
             holder: None,
-            agreed_version: 0,
+            agreed_version: None,
             taking_over: None,
             asked_to_take_over: false,
         }
@@ -171,6 +171,11 @@ impl Link {
     #[must_use]
     pub fn version(&self) -> &str {
         &self.version
+    }
+
+    #[must_use]
+    pub const fn agreed_version(&self) -> Option<u16> {
+        self.agreed_version
     }
 
     pub fn try_to_attach(&mut self, now: Instant) {
@@ -187,7 +192,8 @@ impl Link {
 
     #[must_use]
     pub fn knows_the_quick_terminal(&self) -> bool {
-        self.agreed_version >= FIRST_VERSION_WITH_THE_QUICK_TERMINAL
+        self.agreed_version
+            .is_some_and(|version| version >= FIRST_VERSION_WITH_THE_QUICK_TERMINAL)
     }
 
     #[must_use]
@@ -363,7 +369,7 @@ impl Link {
     ) -> Vec<Happened> {
         let is_another_holder = self.holder != Some(answer.number_of_the_holder);
         self.holder = Some(answer.number_of_the_holder);
-        self.agreed_version = answer.agreed_version;
+        self.agreed_version = Some(answer.agreed_version);
         if is_another_holder {
             self.waiting.clear();
         }

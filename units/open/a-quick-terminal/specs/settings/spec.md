@@ -4,30 +4,38 @@
 
 ### Requirement: The settings offer the options that can be chosen
 
-The settings hold one row for each option whose value is one of a few, a size, a folder or a font, in this order. The commands of a new tab, the colours, and the key and the options of the quick terminal are written in a file.
+The settings hold one row for each option whose value is one of a few, a size, a folder or a font, in the groups and in the order of the table. The commands of a new tab, the relay, the colours, and the key and the options of the quick terminal are written in a file. No group shows a title.
 
 The row `글자 크기` shows the size that the window draws, and a choice steps from that size. The size that `cmd+=` or `cmd+-` gave the window for now ends with the choice. While the window shows another computer, `고르기` in the row `새 탭의 폴더` opens no panel, and the notice of the spec `tabs` for the folders of another computer is shown.
 
-| Row | Option | What is offered |
-| --- | --- | --- |
-| `새 탭의 폴더` | `:new-tab-folder` | `고르기`, which opens the folder panel of macOS |
-| `에이전트 시작` | `:start-agents` | `볼 때` for `:when-shown`, `바로` for `:at-once` |
-| `시작할 때 최대화` | `:start-maximised` | `켬`, `끔` |
-| `알림` | `:notifications` | `켬`, `끔` |
-| `글꼴` | `:font-families` | `고르기`, which opens a menu of the fonts of one width that are installed |
-| `글자 크기` | `:font-size` | `작게` and `크게`, one point each, from 6 to 72 |
-| `굵은 글자 밝게` | `:bright-bold` | `켬`, `끔` |
-| `배경의 진하기` | `:opacity` | `100%`, `90%`, `80%` |
-| `커서 모양` | `:cursor-shape` | `네모` for `:block`, `막대` for `:bar`, `밑줄` for `:underline` |
-| `커서 깜빡임` | `:cursor-blink` | `켬`, `끔` |
-| `선택하면 복사` | `:copy-on-select` | `켬`, `끔` |
-| `Option 키` | `:option-key` | `Alt` for `:alt`, `글자` for `:characters` |
+| Group | Row | Option | What is offered |
+| --- | --- | --- | --- |
+| 1 | `새 탭의 폴더` | `:new-tab-folder` | `고르기`, which opens the folder panel of macOS |
+| 1 | `에이전트 시작` | `:start-agents` | `볼 때` for `:when-shown`, `바로` for `:at-once` |
+| 1 | `알림` | `:notifications` | `켬`, `끔` |
+| 1 | `시작할 때 최대화` | `:start-maximised` | `켬`, `끔` |
+| 2 | `글꼴` | `:font-families` | `고르기`, which opens a menu of the fonts of one width that are installed |
+| 2 | `글자 크기` | `:font-size` | `작게` and `크게`, one point each, from 6 to 72 |
+| 2 | `배경의 진하기` | `:opacity` | `100%`, `90%`, `80%` |
+| 2 | `커서 모양` | `:cursor-shape` | `네모` for `:block`, `막대` for `:bar`, `밑줄` for `:underline` |
+| 2 | `커서 깜빡임` | `:cursor-blink` | `켬`, `끔` |
+| 2 | `굵은 글자 밝게` | `:bright-bold` | `켬`, `끔` |
+| 3 | `선택하면 복사` | `:copy-on-select` | `켬`, `끔` |
+| 3 | `Option 키` | `:option-key` | `Alt` for `:alt`, `글자` for `:characters` |
+
+A fourth group holds the rows `설정 파일` and `에이전트에게 맡기기`, which belong to no option.
 
 #### Scenario: The rows without a configuration of the user
 
 - **WHEN** a person without a configuration opens the settings
-- **THEN** they hold the twelve rows of the table in its order, with the folder `~/`, `볼 때`, `끔`, `켬`, `Menlo`, 14, `끔`, `100%`, `네모`, `끔`, `켬` and `Alt` as the values in force
+- **THEN** they hold the twelve rows of the table in its order, with the folder `~/`, `볼 때`, `켬`, `끔`, `Menlo`, 14, `100%`, `네모`, `끔`, `끔`, `켬` and `Alt` as the values in force
 - **AND** under them stand the rows `설정 파일` and `에이전트에게 맡기기`, and the settings hold no other row
+
+#### Scenario: The groups without a configuration of the user
+
+- **WHEN** a person without a configuration opens the settings on macOS
+- **THEN** they hold four groups, of 4, 6, 2 and 2 rows, whose first rows are `새 탭의 폴더`, `글꼴`, `선택하면 복사` and `설정 파일`
+- **AND** the settings show no word but `설정` outside the rows and the button `닫기`
 
 #### Scenario: Each value of each row is chosen
 

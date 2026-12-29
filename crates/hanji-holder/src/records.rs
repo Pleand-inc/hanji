@@ -5,6 +5,7 @@ mod folder;
 mod form;
 mod keeper;
 mod keeping;
+mod relay;
 mod shelf;
 pub(crate) mod utc;
 #[cfg(unix)]

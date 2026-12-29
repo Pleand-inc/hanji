@@ -120,7 +120,7 @@ fn keys() -> Vec<Offer> {
     ]
 }
 
-pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 19] {
+pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 20] {
     [
         (":new-tab-folder", Takes::Anything),
         (":new-tab-command", Takes::Anything),
@@ -144,6 +144,7 @@ pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 19] {
         ),
         (":quick-terminal-size", number(10.0, 100.0)),
         (":quick-terminal-autohide", Takes::Boolean),
+        (":relay", Takes::Anything),
     ]
 }
 
@@ -160,8 +161,8 @@ fn options() -> Offer {
         &Texts {
             gives: "#t",
             sentence: "Sets what no part draws: the new tab, the window at the start, the \
-                       notifications, the fonts, the colours, the cursor, the Option key and the \
-                       quick terminal.",
+                       notifications, the fonts, the colours, the cursor, the Option key, the \
+                       quick terminal and the relay.",
             example: "(set-options! :new-tab-folder \"~/work\" :font-size 13)",
         },
     )

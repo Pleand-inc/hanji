@@ -59,7 +59,7 @@ On Windows an app ends no holder, and a holder hands its terminals to no newer o
 
 #### Scenario: A holder of the version before runs on Windows
 
-- **GIVEN** a holder that speaks the version 3 of the protocol and no later one runs for the folder
+- **GIVEN** a holder that speaks the version 4 of the protocol and no later one runs for the folder
 - **WHEN** hanji is started for that folder on Windows and the key of the quick terminal is pressed
 - **THEN** the quick terminal shows `이전 버전의 터미널이 아직 돌고 있어요. Windows에서 로그아웃했다가 다시 로그인하면 쓸 수 있어요. 열려 있는 탭은 그때 끝나요`, and the tabs of the main window are as before
 

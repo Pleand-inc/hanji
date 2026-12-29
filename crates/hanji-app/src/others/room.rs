@@ -1,5 +1,5 @@
 use hanji_holder::carrier::{Carrier, Cut, Happened, Place, Refusal, Room};
-use hanji_holder::serving::Reach;
+use hanji_holder::serving::WayToARelay;
 use hanji_system::Interests;
 
 const THE_OTHER_END_ENTERED: &str = "other end entered";
@@ -22,9 +22,9 @@ pub struct RoomLine {
 
 impl RoomLine {
     #[must_use]
-    pub fn to(room: Room, reach: &Reach) -> Self {
+    pub fn to(room: Room, way: &WayToARelay) -> Self {
         Self {
-            carrier: Carrier::at_rest(reach.relay.clone(), Place::Room(room), reach.tls.clone()),
+            carrier: Carrier::at_rest(way.relay.clone(), Place::Room(room), way.tls.clone()),
             unsent: Vec::new(),
             is_over: false,
         }

@@ -1,4 +1,5 @@
 use hanji_lisp::Data;
+use hanji_protocol::relay::RelayHost;
 use hanji_protocol::tabs::MOST_ARGUMENTS_OF_A_COMMAND;
 
 use crate::lines::left_out::LeftOut;
@@ -7,6 +8,7 @@ use crate::lines::meaning::words::{is_off, only_word_without_quotes, wrong_count
 use crate::lines::number::{expected_percentage, number_between, percentage_between};
 use crate::lines::reading::Word;
 use crate::options::{command_in, folder_in};
+use crate::relay::FORMS_OF_A_RELAY;
 
 pub(in crate::lines) const ON: &str = "on";
 pub(in crate::lines) const OFF: &str = "off";
@@ -49,6 +51,20 @@ fn folder_of(name: &Word, values: &[Word]) -> Result<Data, Box<LeftOut>> {
     match folder_in(&folder) {
         Ok(_) => Ok(folder),
         Err(complaint) => Err(LeftOut::at(&only.place, complaint)),
+    }
+}
+
+fn relay_of(name: &Word, values: &[Word]) -> Result<Data, Box<LeftOut>> {
+    let expected = format!("{FORMS_OF_A_RELAY}, or `{OFF}` for none");
+    let [only] = values else {
+        return Err(wrong_count(name, (values, 1), &expected));
+    };
+    if is_off(only) {
+        return Ok(Data::Boolean(false));
+    }
+    match RelayHost::named_by(&only.text) {
+        Some(_) => Ok(Data::Text(only.text.clone())),
+        None => Err(wrong_value(name, only, &expected)),
     }
 }
 
@@ -97,5 +113,6 @@ pub(super) fn value_in(
                 Err(wrong_value(name, &word, &expected))
             }
         }
+        TakenByAnOption::RelayOrOff => relay_of(name, values),
     }
 }

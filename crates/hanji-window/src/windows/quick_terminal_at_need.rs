@@ -8,20 +8,19 @@ use super::quick_terminal::{Opened, Surroundings, open_hidden, tell_the_keys_not
 use crate::both_windows::OtherWindow;
 use crate::quick_terminal::asked::Asked;
 
-pub struct QuickTerminalAtNeed<'a> {
+pub struct QuickTerminalAtNeed {
     pub asked: Receiver<Asked>,
     pub to_the_main_app: Option<Sender<Vec<u8>>>,
     pub options: Option<QuickTerminalOptions>,
-    pub compositing: &'a Compositing,
     pub not_opened_yet: Option<(Surroundings, OtherWindow)>,
     pub opened: Option<Opened>,
 }
 
-impl QuickTerminalAtNeed<'_> {
-    pub fn do_what_was_asked(&mut self) {
+impl QuickTerminalAtNeed {
+    pub fn do_what_was_asked(&mut self, compositing: &Compositing) {
         while let Ok(asked) = self.asked.try_recv() {
             if asked.needs_the_quick_terminal() {
-                self.open();
+                self.open(compositing);
             }
             match (&self.opened, asked) {
                 (Some(opened), asked) => opened.ask(asked),
@@ -38,11 +37,11 @@ impl QuickTerminalAtNeed<'_> {
         }
     }
 
-    fn open(&mut self) {
+    fn open(&mut self, compositing: &Compositing) {
         if let Some(options) = self.options
             && let Some(parts) = self.not_opened_yet.take()
         {
-            self.opened = open_hidden(options, parts, self.compositing).ok();
+            self.opened = open_hidden(options, parts, compositing).ok();
         }
     }
 }

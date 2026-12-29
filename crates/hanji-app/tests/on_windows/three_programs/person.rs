@@ -2,6 +2,7 @@
 
 use std::env;
 use std::fs::{self, File};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -23,6 +24,7 @@ use crate::windows_of_a_process::visible_windows_of;
 pub const CMD: &[u16] = &[CONTROL, SHIFT];
 pub const CMD_AND_SHIFT: &[u16] = &[CONTROL, SHIFT, ALT];
 const T: u16 = 0x14;
+const KEY_AFTER_WHICH_WINDOWS_LETS_A_WINDOW_COME_IN_FRONT: u16 = ALT;
 
 const FILE_OF_THE_ONE_KEYBOARD: &str = "hanji-keyboard-of-the-tests";
 const WIDTH_THAT_THE_SCREEN_HOLDS: i32 = 1_000;
@@ -91,18 +93,29 @@ fn is_in_front(process: u32) -> bool {
 
 pub fn bring_to_the_front(process: u32) {
     let activation = format!("(New-Object -ComObject WScript.Shell).AppActivate({process})");
-    wait_until("a window in front", || {
+    let begun = Instant::now();
+    answer_of_powershell(&activation);
+    while !is_in_front(process) {
+        assert!(
+            begun.elapsed() < PATIENCE,
+            "{process} does not come in front of {:?}",
+            process_and_title_of_what_is_in_front()
+        );
+        strike(KEY_AFTER_WHICH_WINDOWS_LETS_A_WINDOW_COME_IN_FRONT);
         answer_of_powershell(&activation);
-        is_in_front(process)
-    });
+    }
 }
 
 impl Person {
     pub fn at_the_keyboard(name: &str) -> Self {
-        let keyboard = File::create(env::temp_dir().join(FILE_OF_THE_ONE_KEYBOARD)).unwrap();
-        keyboard.lock().unwrap();
         let stage = Stage::named(name);
         fs::copy(program_that_was_built(HANJI), stage.programs.join(HANJI)).unwrap();
+        Self::on(stage)
+    }
+
+    pub fn on(stage: Stage) -> Self {
+        let keyboard = File::create(env::temp_dir().join(FILE_OF_THE_ONE_KEYBOARD)).unwrap();
+        keyboard.lock().unwrap();
         Self {
             stage,
             hanji: None,
@@ -318,6 +331,34 @@ impl Person {
             .collect();
         programs.sort();
         programs
+    }
+
+    pub fn opens_hanji_by_the_entry(&mut self, entry: &Path) -> Tab {
+        let start = format!("Start-Process -FilePath '{}'", entry.display());
+        let status = Command::new("powershell")
+            .args(["-NoProfile", "-Command", &start])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .status()
+            .unwrap();
+        assert!(status.success());
+        wait_until("a window of the hanji.exe of the entry", || {
+            let mut programs = self.programs_that_run().into_iter();
+            self.hanji = programs
+                .find(|(name, _)| name == HANJI)
+                .map(|(_, process)| process);
+            self.window = self
+                .hanji
+                .and_then(|process| visible_windows_of(process).pop());
+            self.window.is_some()
+        });
+        self.gives_the_window(WIDTH_THAT_THE_SCREEN_HOLDS, HEIGHT_THAT_THE_SCREEN_HOLDS);
+        self.comes_back_to_the_window();
+        Tab::of(&self.stage)
+    }
+
+    pub fn comes_back_to_the_window(&self) {
+        bring_to_the_front(self.process_of_the_window());
     }
 
     pub fn waits_until_only_the_holder_runs(&mut self) {

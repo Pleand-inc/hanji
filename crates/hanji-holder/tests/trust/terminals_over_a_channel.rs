@@ -37,7 +37,7 @@ fn attached_from_elsewhere_that_speaks(
 #[test]
 fn a_viewer_of_a_version_before_opens_a_tab_over_a_channel() {
     let laptop = Device::named("집 맥북", 182);
-    for version in [2, 3] {
+    for version in [2, 3, 4] {
         let alone = Versions {
             lowest: version,
             highest: version,

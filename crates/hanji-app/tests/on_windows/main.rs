@@ -12,6 +12,7 @@ mod ending;
 mod file_of_a_program;
 mod hooks;
 mod icons;
+mod installer;
 #[path = "../../../hanji-window/tests/program_on_windows/keyboard.rs"]
 mod keyboard;
 mod libraries;
@@ -25,6 +26,7 @@ mod pastes;
 mod places;
 #[path = "../../../hanji-window/tests/program_on_windows/powershell.rs"]
 mod powershell;
+mod relay;
 #[path = "../../../hanji-window/tests/window/resource_file.rs"]
 mod resource_file;
 #[path = "../../../hanji-system/tests/system/room.rs"]

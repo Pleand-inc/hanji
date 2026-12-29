@@ -25,8 +25,8 @@ use crate::world::{World, sending};
 
 type WayToAttach = (&'static str, fn(&World) -> UnixStream);
 
-const PRESENT_VERSION: u16 = 4;
-const VERSIONS_BEFORE: [u16; 2] = [2, 3];
+const PRESENT_VERSION: u16 = 5;
+const VERSIONS_BEFORE: [u16; 3] = [2, 3, 4];
 const TWO_AND_THREE: Versions = Versions {
     lowest: 2,
     highest: 3,
@@ -249,13 +249,15 @@ fn each_message_of_a_program_of_each_version_before_is_answered() {
 }
 
 #[test]
-fn a_program_of_the_version_3_sends_a_text() {
-    let world = World::named("text-under-3");
-    let mut viewer = world.viewer();
-    let agent = Agent::that_says((&world, &mut viewer), "s2", IS_IDLE);
-    let mut reporter = reporter_under(3, &world);
-    assert_eq!(reporter.ask(sending("s2", "ls")), Outcome::Accepted);
-    agent.has_read_only((&world, &mut viewer), "ls\r");
+fn a_program_of_each_version_before_from_3_on_sends_a_text() {
+    for version in VERSIONS_BEFORE.into_iter().filter(|version| *version >= 3) {
+        let world = World::named(&format!("text-under-{version}"));
+        let mut viewer = world.viewer();
+        let agent = Agent::that_says((&world, &mut viewer), "s2", IS_IDLE);
+        let mut reporter = reporter_under(version, &world);
+        assert_eq!(reporter.ask(sending("s2", "ls")), Outcome::Accepted);
+        agent.has_read_only((&world, &mut viewer), "ls\r");
+    }
 }
 
 fn gets_each_kind_under(version: u16) {

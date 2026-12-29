@@ -387,8 +387,9 @@ A key is a string of the modifiers `cmd`, `ctrl`, `opt` and `shift` in any order
 | `:cursor-shape` | `:block`, `:bar` or `:underline`, while a program sets none |
 | `:cursor-blink`, `:copy-on-select` | `#t` or `#f` |
 | `:option-key` | `:alt`, or `:characters` for the characters that macOS gives |
+| `:relay` | a string, the host of the relay of the spec `remote`, as the requirement "The option `:relay` takes the name of a host" says, or `#f` for none |
 
-`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`. The default configuration sets `:notifications` to `#t`, and `:start-maximised` and `:bright-bold` to `#f`.
+`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`. The default configuration sets `:notifications` to `#t`, and `:start-maximised`, `:bright-bold` and `:relay` to `#f`.
 
 #### Scenario: The folder and the command of a new tab
 
@@ -427,8 +428,13 @@ A key is a string of the modifiers `cmd`, `ctrl`, `opt` and `shift` in any order
 
 #### Scenario: A value that each of the other options refuses
 
-- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:notifications` to `:done`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:start-maximised`, `:bright-bold`, `:cursor-blink` or `:copy-on-select` to 1, or `:option-key` to `:meta`
+- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:notifications` to `:done`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:start-maximised`, `:bright-bold`, `:cursor-blink` or `:copy-on-select` to 1, `:option-key` to `:meta`, or `:relay` to `:off` or to `#t`
 - **THEN** loading ends with an error at that value that gives what the option takes
+
+#### Scenario: No relay in a Scheme file
+
+- **WHEN** a file sets `:relay` to `#f`
+- **THEN** the configuration works, and names no relay
 
 #### Scenario: The ends of the size and of the opacity
 
@@ -505,7 +511,7 @@ No name of the language or of the app reads or writes a file, opens a connection
 - `edit-configuration`, which has macOS open `init.scm` in an app;
 - `used-folders`, which gives folders that the app read from a file of its own, and `choose-folder` and `choose-font`, which give what the user chose among the folders and the fonts of the computer.
 
-When an operation shows another tab of this computer, the app keeps the number of that tab in a file of its own, because it shows again the tab it showed last, as the spec `tabs` says. When one opens a tab of this computer, the app keeps the folder in another such file, as that spec says too.
+When an operation shows another tab of this computer, the app keeps the number of that tab in a file of its own, because it shows again the tab it showed last, as the spec `tabs` says. When one opens a tab of this computer, the app keeps the folder in another such file, as that spec says too. When a configuration of the person comes into force, the app keeps the relay that it names, or that it names none, in a file of its own beside the copy of that configuration, because what the person named last goes on while the default configuration is in force, as the spec `remote` says.
 
 #### Scenario: The names are listed
 
@@ -515,8 +521,8 @@ When an operation shows another tab of this computer, the app keeps the number o
 #### Scenario: What the names reach
 
 - **WHEN** each name of the language and of the app is called with accepted arguments, with a holder of the tests
-- **THEN** the app opens no file but those of the configuration, their copy, the files that the spec `settings` has it write, the log, the one in which it keeps the tab that it showed last and the one with the folders used before, opens no connection to another computer and none to a program of this computer but the holder, and starts no program
-- **AND** the holder gets input for a terminal from `send-text` and `paste` alone, and macOS is asked to open a file by `edit-configuration` alone
+- **THEN** the app opens no file but those of the configuration, their copy, the file with the relay beside that copy, the files that the spec `settings` has it write, the log, the one in which it keeps the tab that it showed last and the one with the folders used before, opens no connection to another computer and none to a program of this computer but the holder, and starts no program
+- **AND** the holder gets input for a terminal from `send-text` and `paste` alone, and macOS is asked to open `init.scm` and no other file, by `edit-configuration` alone
 
 #### Scenario: The environment, the time and chance change no result
 
@@ -537,6 +543,16 @@ When an operation shows another tab of this computer, the app keeps the number o
 
 - **WHEN** a command calls `(open-tab :folder "~/shop")` while the window shows this computer, and another calls `(open-tab :folder "~/blog")` while it shows `회사 맥`
 - **THEN** the file in which the app keeps the folders used before holds `~/shop` and not `~/blog`
+
+#### Scenario: The relay of the person is kept
+
+- **WHEN** a configuration of the person that names `relay.example.org` came into force, and the app is started with the default configuration
+- **THEN** that app uses `relay.example.org`
+
+#### Scenario: That the person names no relay is kept
+
+- **WHEN** a configuration of the person that names `relay.example.org` came into force, after it one whose file of lines holds `set relay off`, and the app is then started with the default configuration
+- **THEN** that app uses no relay
 
 #### Scenario: What is given of the folders and the fonts of the computer
 

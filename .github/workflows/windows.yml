@@ -117,6 +117,19 @@ jobs:
           cargo test --locked -p hanji-app --test on_windows
           -- --ignored --exact
           three_programs::drawing::a_typed_command_and_its_output_are_in_a_kept_picture_of_the_screen
+      - id: installer
+        name: Make the installer
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 10
+        run: node crates/hanji-window/installer/make-the-installer.ts target/debug target/installer
+      - name: Test the installer
+        if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
+        timeout-minutes: 25
+        env:
+          HANJI_INSTALLER_OF_THE_TEST: ${{ github.workspace }}\target\installer
+        run: >-
+          cargo test --locked -p hanji-app --test on_windows
+          -- --ignored --test-threads=1 installer::
       - name: Set the input language to Korean
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         shell: powershell

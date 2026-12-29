@@ -81,9 +81,9 @@ A holder that starts after a failure has no quick shell, and does not end one th
 
 Reason: the records bring back tabs. A shell without its screen and its commands has nothing to bring back, and the next press gives a new one. The holder ends a program that outlived a failure so that no agent runs twice, and a second shell does no harm.
 
-### The protocol gets the version 4
+### The protocol gets the version 5
 
-A message of an unknown kind ends its viewer. So the new request needs a new version, and by the rule of the spec `holder` a newer version of the programs, 0.4.0. When another unit takes the version 4 first, this one takes the next.
+A message of an unknown kind ends its viewer. So the new request needs a new version, and by the rule of the spec `holder` a newer version of the programs, 0.5.0. The version 4 and 0.4.0 belong to the message that names the relay, which was in `develop` first: a holder of the version 4 knows the relay and no quick terminal.
 
 ### The key is written with `global:` in `bind`
 
@@ -246,7 +246,7 @@ This unit touches the levels code, architecture, screen and content.
 | Code | Are external values kept apart? | The configuration refuses a key by its form. What the system refuses comes back as a message and becomes a notice | `lisp`: "The rules of a key". `quick-terminal`: "A key without a form on Windows" |
 | Code | Does success also hold on the combined path? | A test with the three programs presses the key and reads the prompt | `quick-terminal`: "Another app is in front" |
 | Architecture | Who owns the data and the rules? | `hanji-app` owns the configuration, the holder the shell, the window program the key and whether the window is shown | `quick-terminal`: "The program of the quick terminal fails" |
-| Architecture | What is compatible? | The versions 2 and 3 are spoken on, and never hear of the quick shell | `holder`: "A viewer of the version before attaches" |
+| Architecture | What is compatible? | The versions 2, 3 and 4 are spoken on, and never hear of the quick shell | `holder`: "A viewer of the version before attaches" |
 | Architecture | How far does a failure reach? | The end of the second `hanji-app` hides the quick terminal and nothing else | `quick-terminal`: "The program of the quick terminal fails" |
 | Architecture | Does a later step repair what the product sent? | No such step is added | No scenario |
 | Screen | Do the state and the actions match? | Hidden, shown with the keyboard and shown without it, with one thing that a press does in each. A shell that did not start has its text and its button | `quick-terminal`: "The person tries again" |
@@ -313,7 +313,7 @@ Each part ends with something that runs.
 
 1. The key and an empty window. The window program of macOS takes one key that is written in the code of a trial build, and shows and hides an empty panel. The model of the presses and `Presses` in Swift belong to it. A person can press it in any app.
 2. The same on Windows, with `Presses` in Rust.
-3. The quick shell. The holder with `open-quick-terminal` and the version 4, and `hanji-app` with the argument for the quick terminal, started by the first press. From here on it is a terminal, on both systems.
+3. The quick shell. The holder with `open-quick-terminal` and the version 5, and `hanji-app` with the argument for the quick terminal, started by the first press. From here on it is a terminal, on both systems.
 4. The key in the configuration: `global:`, the command, the message to the window program, the look-up in the layout, and giving keys back. The key in the code goes away.
 5. The three options, the screens and the desktops.
 6. What goes wrong: the notice for a key, a shell that does not start or ends at once, a holder of before, the end of the second `hanji-app`, the commands that need a tab.
@@ -323,7 +323,7 @@ The key in the code of the first three parts is never merged: the unit goes into
 
 ## Risks
 
-- The deltas on `hanji lines`, on the options of `lisp` and on the rows of the settings are written on the text that the unit `colours-of-bold-cursor-and-selected-text-and-a-maximised-start` gives these requirements, with its counts. This unit can be filed only after that one is in `develop`.
+- The deltas on `hanji lines`, on the options of `lisp`, on the rows of the settings and on the versions of the protocol are written on the text that `develop` gives these requirements after the unit `a-line-names-the-relay`, with its counts. A unit that changes one of them in `develop` before this one is filed has these deltas written anew.
 - On macOS a key that a shortcut of the system uses does nothing in hanji, and nothing says so.
 - A program that takes keys without registering them, such as one that reads the events of the keyboard, may act on the same press. hanji tells what the system refuses, and does not see such a program.
 - On Windows a holder of the version before lives on beside the new hanji, because an app ends no holder there and a holder hands its terminals to no newer one. Until a unit gives Windows that handover, the quick terminal says there that signing out of Windows and in again helps, and that the open tabs end then. That signing out ends the holder is a fact of Windows that no run of this unit showed.
@@ -388,7 +388,7 @@ Cut:
 - Split, `holder`, requirement "The holder has one quick shell": the scenario "The environment of the quick shell" showed a behavior that no sentence held. The new requirement "The quick shell has the environment of a drawer shell" holds the sentence and that scenario, whose lines are unchanged.
 - Split, `holder`, requirement "The quick shell ends with its holder and is not saved": the handover and the records are two behaviors. They are now "A handover carries the quick shell" and "The quick shell is in no record".
 - Reworded, `holder`, scenario "The computer is restarted", now "The holder starts again": its name spoke of the computer and its lines of the holder. The clause treats both alike, and the scenario names both.
-- Reworded, `holder`, scenario "The quick shell is asked for under the version 3", now "The quick shell is asked for under an older version": the clause names the versions 2 and 3 and treats them alike.
+- Reworded, `holder`, scenario "The quick shell is asked for under the version 3", now "The quick shell is asked for under an older version": the clause names the versions 2, 3 and 4 and treats them alike.
 - Written, `holder`, scenario "A viewer attaches while the quick shell runs" of the modified requirement "A viewer that attaches gets the present state": the unit changes the clause to the terminals of a tab, and no scenario had a terminal of no tab.
 - Split, `windows`, requirement "A key of the quick terminal has the keys of its form on Windows": F12 has its form and is refused for another reason. The new requirement "F12 is no key of the quick terminal on Windows" holds it with the scenario "F12", whose lines are unchanged.
 - Reworded, `windows`, scenario "Each form": the clause names Control alone, and no key of the scenario had it.
@@ -433,8 +433,8 @@ Added:
 | `quick-terminal`, "A quick terminal without a shell says why": Not in the file of findings, number 17: a new build was put in place while hanji runs, and the key is pressed for the first time. | \| Another build was put in the place of hanji since hanji was started \| `hanji가 업데이트됐어요. hanji를 종료하고 다시 열어 주세요` \| | hanji was updated while it runs |
 | `holder`, "The holder has one quick shell": The holder ends the quick shell when the last viewer that asked for it leaves. | The quick shell needs no viewer: it runs on when the last one that asked for it leaves. | The last viewer that asked leaves |
 | `holder`, "The quick shell is told to the viewers that asked for it alone": The list of the tabs does not hold the quick shell. |  | The list of the tabs changes |
-| `holder`, "The version 3 of the protocol is spoken beside the version 4": Every message other than open-quick-terminal has under the version 3 the form that it has under the version 4. |  | A viewer of the version before attaches (its WHEN and THEN name the other messages of a viewer), A program of the version before reports, The holder tells a viewer of the version before |
-| `holder`, "The version 3 of the protocol is spoken beside the version 4": On Windows the app of 0.4.0 attaches to a holder of 0.3.0 that stays, and each press shows a notice whose advice, to quit hanji and open it again, changes nothing. | Where the holder that runs is of a version that does not know the quick shell, the quick terminal shows on Windows a text that names signing out and in again, and that the open tabs end then. | `windows`: "A holder of the version before runs on Windows" |
+| `holder`, "The version 4 of the protocol is spoken beside the version 5": Every message other than open-quick-terminal has under the version 4 the form that it has under the version 5. |  | A viewer of the version before attaches (its WHEN and THEN name the other messages of a viewer), A program of the version before reports, The holder tells a viewer of the version before |
+| `holder`, "The version 4 of the protocol is spoken beside the version 5": On Windows the app of 0.5.0 attaches to a holder of 0.4.0 that stays, and each press shows a notice whose advice, to quit hanji and open it again, changes nothing. | Where the holder that runs is of a version that does not know the quick shell, the quick terminal shows on Windows a text that names signing out and in again, and that the open tabs end then. | `windows`: "A holder of the version before runs on Windows" |
 | `holder`, "A program that outlived a failed holder is ended by the next one": The holder ends no program that the agent started in another process group, while the agent itself still runs. |  | A program that the agent started is in another process group |
 | `holder`, "A program that outlived a failed holder is ended by the next one": A program that was started while the records could not be saved is in them, and is ended, once a write succeeded. |  | The records are saved after the start |
 | `window`, "hanji takes keys only while it is active": cmd+q in the quick terminal quits hanji while another app is active. | While another app is active, no key does anything in hanji, except a key that the configuration binds with `global:` and each key that the person presses while the quick terminal has the keyboard, of which the spec `quick-terminal` tells. |  |
@@ -479,7 +479,7 @@ Dropped:
 - `quick-terminal`, "A press of the key shows the quick terminal with the keyboard": The main window stays as it is, also when it is open behind the app in front. Shown by: A key with `global:` in another app (delta window)
 - `quick-terminal`, "No key is taken from the other apps until the person sets one": The default configuration binds no key with `global:`. Shown by: The lines of the default configuration (delta lines)
 - `holder`, "The holder has one quick shell": The quick shell belongs to no tab. Shown by: tabs: The quick shell runs beside a tab
-- `holder`, "The version 3 of the protocol is spoken beside the version 4": The app speaks the version 2 too. Shown by: holder, The version 2 of the protocol is spoken beside the version 3: The app attaches to a holder of the version before
+- `holder`, "The version 4 of the protocol is spoken beside the version 5": The app speaks the version 2 too. Shown by: holder, The version 2 of the protocol is spoken beside the version 3: The app attaches to a holder of the version before
 - `holder`, "A viewer sends these messages": The message open quick terminal carries a request number and the room for the quick shell. Shown by: holder, The holder has one quick shell: The first request
 - `holder`, "The holder sends these messages": The answer accepted names the terminal for an open-quick-terminal. Shown by: holder, The holder has one quick shell: The first request
 - `window`, "Hanji.app holds its four programs": The quick terminal has a second hanji-app. Shown by: quick-terminal, The quick terminal runs beside the main window: After the first press

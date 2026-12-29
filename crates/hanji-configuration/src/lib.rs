@@ -34,6 +34,7 @@ pub mod pipe;
 pub mod quick_terminal;
 pub mod quiet;
 pub mod reference;
+pub mod relay;
 pub mod request;
 pub mod runtime;
 pub mod search;

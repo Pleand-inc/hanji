@@ -14,7 +14,8 @@
  :option-key :alt
  :quick-terminal-position :top
  :quick-terminal-size 40
- :quick-terminal-autohide #t)
+ :quick-terminal-autohide #t
+ :relay #f)
 
 (define named-colors
   '("#000000" "#c23621" "#258224" "#916e00"

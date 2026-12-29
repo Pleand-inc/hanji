@@ -8,10 +8,11 @@ use crate::frame::{framed, kind_and_body};
 use crate::kind::{
     ACT, ANSWER_TO_AN_ACT, ANSWER_TO_SETTING_UP, ATTACHED, CHANGE_OF_THE_COMPUTER, CONNECT_AGAIN,
     LET_IN, LOG_OF_ACCESS, NUMBER_FOR_AN_ACT, OPEN_REMOVALS, OPEN_TO_OTHERS, OWN_KEYS, PAIRING,
-    RECORD_OF_A_GROUP, RELAY_OF_A_GROUP, REQUEST_FOR_A_NUMBER, SET_UP, STATEMENTS_OF_A_MEMBER,
-    TRUST_ON_DISK,
+    RECORD_OF_A_GROUP, RELAY, RELAY_OF_A_GROUP, REQUEST_FOR_A_NUMBER, SET_UP,
+    STATEMENTS_OF_A_MEMBER, TRUST_ON_DISK,
 };
 use crate::parts::{MOST_BYTES_OF_A_PART, in_parts};
+use crate::relay::RelayHost;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
 pub struct ActNumber(pub [u8; 16]);
@@ -81,6 +82,7 @@ pub enum FromApp {
     StatementsOfAMember(StatementsOfAMember),
     ConnectAgain,
     ChangeOfTheComputer(ChangeOfTheComputer),
+    Relay(Option<RelayHost>),
 }
 
 impl FromApp {
@@ -102,6 +104,7 @@ impl FromApp {
                 Ok(Self::ConnectAgain)
             }
             CHANGE_OF_THE_COMPUTER => read(body).map(Self::ChangeOfTheComputer),
+            RELAY => read(body).map(Self::Relay),
             other => Err(Fault::UnknownKind(other)),
         }
     }
@@ -115,6 +118,7 @@ impl FromApp {
             Self::StatementsOfAMember(body) => written(STATEMENTS_OF_A_MEMBER, body),
             Self::ConnectAgain => framed(CONNECT_AGAIN, &[]),
             Self::ChangeOfTheComputer(body) => written(CHANGE_OF_THE_COMPUTER, body),
+            Self::Relay(body) => written(RELAY, body),
         }
     }
 }

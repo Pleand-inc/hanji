@@ -34,7 +34,7 @@ fn a_kind_that_the_version_does_not_have_is_malformed() {
 #[test]
 fn a_version_knows_no_kind_that_a_later_one_brought() {
     let sent = [what_an_attached_viewer_sends(), reports()].concat();
-    for (version, brought_later) in [(2, [14, 15].as_slice()), (3, &[15]), (4, &[])] {
+    for (version, brought_later) in [(2, [14, 15].as_slice()), (3, &[15]), (4, &[15]), (5, &[])] {
         for (message, kind, _) in &sent {
             let expected = if brought_later.contains(kind) {
                 Err(Fault::UnknownKind(*kind))

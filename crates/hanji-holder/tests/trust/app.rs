@@ -6,6 +6,7 @@ use std::os::unix::net::UnixStream;
 use std::time::Instant;
 
 use hanji_protocol::frame::message_at_the_start;
+use hanji_protocol::relay::RelayHost;
 use hanji_protocol::trust::{
     AnswerToAnAct, AnswerToSettingUp, DeviceIdentity, FromApp, GroupKind as Kind, LogOfAccess,
     OpenRemoval, OwnKeys, SetUp, StandingOfARelay, ToApp, TrustOnDisk,
@@ -62,6 +63,20 @@ impl App {
 
     pub fn sends(&mut self, message: &FromApp) {
         self.stream.write_all(&message.to_bytes().unwrap()).unwrap();
+    }
+
+    pub fn names_the_relay(&mut self, name: &str) {
+        let host = RelayHost::named_by(name);
+        assert!(host.is_some(), "{name}");
+        self.sends(&FromApp::Relay(host));
+    }
+
+    pub fn names_no_relay(&mut self) {
+        self.sends(&FromApp::Relay(None));
+    }
+
+    pub fn is_answered(&mut self) {
+        self.number();
     }
 
     fn take(&mut self, message: ToApp) {

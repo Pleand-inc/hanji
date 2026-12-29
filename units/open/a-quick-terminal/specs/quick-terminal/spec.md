@@ -483,7 +483,7 @@ When the quick shell cannot be started, the quick terminal is shown with the rea
 
 #### Scenario: The holder of before runs on
 
-- **GIVEN** a holder on macOS that speaks the version 3 of the protocol and no newer one, and that no newer holder replaced
+- **GIVEN** a holder on macOS that speaks the version 4 of the protocol and no newer one, and that no newer holder replaced
 - **WHEN** the person presses the key
 - **THEN** the quick terminal shows `이전 버전의 터미널이 아직 돌고 있어요. hanji를 종료하고 다시 열어 주세요` and the button `다시 시도`, the main window shows no notice for it, and its tabs are as before
 

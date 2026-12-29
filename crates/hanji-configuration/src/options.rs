@@ -1,4 +1,5 @@
 use hanji_lisp::{Argument, Data, Kind, Written};
+use hanji_protocol::relay::RelayHost;
 use hanji_protocol::tabs::{Command, MOST_ARGUMENTS_OF_A_COMMAND};
 
 use crate::color::{opaque_color_in, opaque_color_or_none_in};
@@ -10,6 +11,7 @@ use crate::description::FontOptions;
 use crate::folders::{FORMS_OF_A_FOLDER, is_a_folder};
 use crate::numbers::length_in;
 use crate::quick_terminal::{Edge, PlaceAtAnEdge, QuickTerminalOptions};
+use crate::relay::{NamedRelay, relay_in};
 use crate::terminal::colors::{Appearances, Colors, Rgb};
 
 pub(super) const COLORS_OF_A_PALETTE: usize = 16;
@@ -317,6 +319,7 @@ pub struct Options {
     pub quick_terminal_position: Option<Edge>,
     pub quick_terminal_size: Option<f32>,
     pub quick_terminal_autohide: Option<bool>,
+    pub relay: Option<NamedRelay>,
 }
 
 impl Options {
@@ -373,6 +376,7 @@ impl Options {
             }
             ":quick-terminal-size" => self.quick_terminal_size = length_in(data),
             ":quick-terminal-autohide" => self.quick_terminal_autohide = Some(is_on),
+            ":relay" => self.relay = Some(relay_in(data)?),
             _ => {
                 return Err(Complaint::new(
                     Kind::Internal,
@@ -414,6 +418,7 @@ impl Options {
             quick_terminal_autohide: self
                 .quick_terminal_autohide
                 .or(below.quick_terminal_autohide),
+            relay: self.relay.or(below.relay.clone()),
         }
     }
 
@@ -429,6 +434,11 @@ impl Options {
                 .quick_terminal_autohide
                 .unwrap_or(without.hides_without_the_keyboard),
         }
+    }
+
+    #[must_use]
+    pub fn host_of_the_relay(&self) -> Option<RelayHost> {
+        self.relay.as_ref().and_then(NamedRelay::host)
     }
 
     #[must_use]

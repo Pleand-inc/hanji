@@ -6,8 +6,8 @@ use hanji_protocol::viewer::FromViewer;
 use super::world_with_others::{AT_WORK, WorldWithOthers};
 use crate::pressed_keys::command;
 
-const CODEX_IN_WORK: &str =
-    r#"(set-options! :new-tab-folder "~/work" :new-tab-command '("codex"))"#;
+const CODEX_IN_WORK: &str = r#"(set-options! :relay "relay.example.org"
+              :new-tab-folder "~/work" :new-tab-command '("codex"))"#;
 
 fn openings_in(heard: &[FromViewer]) -> Vec<&Opening> {
     heard

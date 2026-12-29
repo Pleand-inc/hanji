@@ -47,6 +47,14 @@ impl ShownHolder {
         }
     }
 
+    #[must_use]
+    pub fn version_agreed_with_this_computer(&self) -> Option<u16> {
+        match self {
+            Self::OfThisComputer(link) => link.agreed_version(),
+            Self::OfAnother(_) => None,
+        }
+    }
+
     pub fn try_to_attach(&mut self, now: Instant) {
         if let Self::OfThisComputer(link) = self {
             link.try_to_attach(now);

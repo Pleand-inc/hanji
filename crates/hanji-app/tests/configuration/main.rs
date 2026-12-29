@@ -44,6 +44,8 @@ mod places;
 mod quick_terminal;
 mod read_document;
 mod ready_folder;
+mod relay;
+mod relay_on_disk;
 mod reloading;
 mod saving;
 mod settings;

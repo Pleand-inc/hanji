@@ -167,6 +167,8 @@ fn each_other_option_refuses_a_value_that_it_does_not_take() {
         (":quick-terminal-size 9", "10 to 100"),
         (":quick-terminal-size 101", "10 to 100"),
         (":quick-terminal-autohide 1", "#t or #f"),
+        (":relay :off", "the name of a host"),
+        (":relay #t", "or #f for none"),
     ];
     for (option, expected) in cases {
         let failure = failure_of(&format!("(set-options! {option})"));

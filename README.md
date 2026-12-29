@@ -1,6 +1,6 @@
 # hanji
 
-A terminal for coding agents on macOS: one window with tabs, each tab an agent with a shell beside it, and a list of the agents at the left.
+A terminal for coding agents on macOS and Windows: one window with tabs, each tab an agent with a shell beside it, and a list of the agents at the left.
 
 The specs are in `specs/`, one folder a part, and a change to them is a unit in `units/`, kept with `spec-units`.
 
@@ -11,6 +11,39 @@ pnpm install
 pnpm run specs:check
 pnpm run comments:check
 ```
+
+## Installing
+
+A release holds an installer for Windows. It holds no file for macOS: on a Mac, build hanji as [Building the app](#building-the-app) says.
+
+### On Windows
+
+hanji runs on Windows 11 on an x86_64 processor. This address gives the newest installer:
+
+<https://github.com/Pleand-inc/hanji/releases/latest/download/hanji-setup.exe>
+
+This command, run in PowerShell in the folder of the downloaded file, prints its checksum. `SHA256SUMS` of the [release](https://github.com/Pleand-inc/hanji/releases/latest) holds the one to compare it with.
+
+```powershell
+(Get-FileHash hanji-setup.exe).Hash.ToLower()
+```
+
+The installer carries no signature, so Windows shows a warning when it is started for the first time after the download: `Windows protected your PC`, in Korean `Windows의 PC 보호`. Press `More info` (`추가 정보`) and then `Run anyway` (`실행`). Where Smart App Control is on, Windows does not start the installer.
+
+The installer puts hanji into `%LOCALAPPDATA%\Programs\hanji` for the user who runs it, and an entry `hanji` into the start menu.
+
+### A newer version
+
+Run the installer of the newer version. The tabs that run go on in the holder of the version before, which is the program that keeps them. The holder of the new version runs after you signed out of Windows and in again. Until then hanji shows one of these:
+
+- The tabs, with the notice `새 버전으로 바꾸지 못했어요. 지금 버전으로 계속 쓸 수 있어요` at each start.
+- When the new version does not speak the protocol of the holder of before, `앱과 터미널의 버전이 맞지 않아요. hanji를 새 버전으로 설치해 주세요` in the place of the terminals.
+
+Neither text tells of a failed update, and signing out and in ends both.
+
+### Removing hanji
+
+Remove hanji among the installed apps in the settings of Windows. The programs of the open tabs end then. Two folders stay: `%LOCALAPPDATA%\hanji` with the tabs and the logs, and `%APPDATA%\hanji` with the configuration.
 
 ## Building the app
 
@@ -39,12 +72,15 @@ set font-families Hack "Apple SD Gothic Neo"
 set color-background-shown #d2e3ff #24344f
 set size-row 54
 set terminal-background #fffdf7 #1f1c17
+set relay relay.example.org
 bind cmd+k new-tab
 unbind cmd+o
 look paper
 ```
 
 `set` gives a value to an option, to a colour or a size of the window, or to a colour of the terminals. Of two colours the first is for the light appearance and the second for the dark one. `look paper` reads `looks/paper` in that folder, a file of `set` lines for colours and sizes that a person can pass on to another.
+
+`set relay` names the host of the relay, over which computers with hanji reach each other, alone or with `wss://` before it. It takes no path and no port. `set relay off` names none. In Scheme the option is `:relay`, and `#f` is none. "Connecting two computers" says what to do with it.
 
 Two commands help to write a line. `hanji` stands in them for the program `Contents/MacOS/hanji-app` inside `Hanji.app`, and for `hanji-app.exe` on Windows:
 
@@ -79,6 +115,29 @@ On a Mac hanji takes no key from other apps yet. A key with `global:` works ther
 | `quick-terminal-autohide` | `on` or `off`; `on` at first | Whether it hides when another window gets the keyboard |
 
 Another edge or another size holds from the next time that the quick terminal is shown.
+
+## Connecting two computers
+
+On macOS the window can show the tabs of another computer with hanji. Both connect to one relay, and hanji ships without the name of one.
+
+1. Write the same line into `~/.config/hanji/hanjirc` on each of the two computers. Computers that name two different relays do not reach each other.
+
+   ```
+   set relay relay.example.org
+   ```
+
+2. Open `컴퓨터 선택` from the menu. Its part `이 컴퓨터의 연결 설정` begins with `중계 서버 relay.example.org`, the relay that this computer uses.
+3. On one computer press `내 기기 만들기`, then `기기 추가`, which shows a code. On the other press `코드 입력` and enter the code. Compare the digits that both show, and confirm on each.
+4. On the computer that is to be opened, press `켜기` beside `다른 기기에서 열기가 꺼져 있어요`.
+5. On the other one, choose that computer in the list.
+
+While no relay is named, no connection is begun, and a press that needs one, such as `기기 추가` or `켜기`, shows this notice alone:
+
+> 중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. ~/.config/hanji/hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요
+
+The connection settings of this computer begin with the same text while other devices may open it, and while a device that was removed on it is not yet known to the others.
+
+`set relay off` takes the relay away and cuts what goes over it, and so does deleting the line from a file that is still there and loads. The default configuration does not: hanji goes on with the relay that your last configuration named, also after you deleted the only file of the configuration.
 
 ## The drawings outside the app
 
@@ -154,3 +213,5 @@ The design and the specs of a unit cite files such as `pty/limits.md` and `termi
 ## Licence
 
 Apache-2.0, in `LICENSE`. The seeds in `crates/hanji-engine/fuzz/seeds` come from Ghostty and keep its MIT licence beside them.
+
+`THIRD-PARTY-NOTICES.txt` in `%LOCALAPPDATA%\Programs\hanji`, the folder of the installed programs, holds the licences of the libraries that the programs for Windows link.

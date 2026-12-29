@@ -95,6 +95,7 @@ pub fn names() -> Names {
             },
         ),
         ("quick-terminal-autohide", TakenByAnOption::Switch),
+        ("relay", TakenByAnOption::RelayOrOff),
     ];
     let drawer = TakenByAToken::Percentage {
         least: 0.0,

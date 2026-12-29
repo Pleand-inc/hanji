@@ -2,7 +2,7 @@ use std::fmt;
 
 use hanji_channel::{Approving, ApprovingEvent, Code, CodeOutcome, Introduction, PairingEnd};
 use hanji_holder::carrier::Room;
-use hanji_holder::serving::Reach;
+use hanji_holder::serving::WayToARelay;
 use hanji_system::Interests;
 use hanji_trust::{Approval, DeviceId, GroupKind, Record};
 
@@ -169,7 +169,11 @@ impl Adding {
         }
     }
 
-    pub fn the_room_is_open(&mut self, room: Room, (reach, now): (&Reach, u64)) -> Vec<FromAdding> {
+    pub fn the_room_is_open(
+        &mut self,
+        room: Room,
+        (way, now): (&WayToARelay, u64),
+    ) -> Vec<FromAdding> {
         if !matches!(self.stage, Stage::AsksForARoom { .. }) {
             return Vec::new();
         }
@@ -181,7 +185,7 @@ impl Adding {
         let Some(code) = code else {
             return self.ends(AddingEnd::CodeWasNotDrawn);
         };
-        let mut line = RoomLine::to(room, reach);
+        let mut line = RoomLine::to(room, way);
         let from_the_room = line.connect(now);
         self.stage = Stage::InTheRoom(Box::new(InTheRoom {
             line,
@@ -217,6 +221,14 @@ impl Adding {
             }
         }
         self.ends(AddingEnd::RelayWasLost)
+    }
+
+    pub fn the_relay_is_left(&mut self) -> Vec<FromAdding> {
+        let mut told = self.the_way_is_cut();
+        if !self.is_over() {
+            told.extend(self.ends(AddingEnd::RelayWasLost));
+        }
+        told
     }
 
     pub fn advance(&mut self, now: u64) -> Vec<FromAdding> {

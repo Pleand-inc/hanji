@@ -204,12 +204,11 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
         asked,
         to_the_main_app,
         options: None,
-        compositing: &compositing,
         not_opened_yet: Some((surroundings, seen_from_the_quick_terminal)),
         opened: None,
     };
 
-    turn_until_the_end((chooser.as_ref(), &choosers), quick_terminal)?;
+    turn_until_the_end((chooser.as_ref(), &choosers), quick_terminal, &compositing)?;
     failures
         .try_recv()
         .map_or(Ok(()), |failure| Err(Failure::Desk(failure)))
@@ -238,11 +237,12 @@ fn notifier_for(app: &AppProgram) -> Notifier {
 
 fn turn_until_the_end(
     (of_the_main_window, of_the_quick_terminal): (Option<&Chooser>, &Receiver<Option<Chooser>>),
-    mut quick_terminal: QuickTerminalAtNeed<'_>,
+    mut quick_terminal: QuickTerminalAtNeed,
+    compositing: &Compositing,
 ) -> Result<(), Failure> {
     let mut in_the_quick_terminal = None;
     Ok(run_with(|| {
-        quick_terminal.do_what_was_asked();
+        quick_terminal.do_what_was_asked(compositing);
         if let Some(latest) = of_the_quick_terminal.try_iter().last() {
             in_the_quick_terminal = latest;
         }

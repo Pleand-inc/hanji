@@ -106,8 +106,6 @@ const KEYS_WITH_A_NAME: [co::VK; 33] = [
     co::VK::F20,
 ];
 
-pub struct HotKeysOf<'a>(pub &'a HWND);
-
 #[must_use]
 pub fn layout_now() -> Vec<LetterOfAKey> {
     KEYS_WITH_A_LETTER
@@ -137,11 +135,10 @@ fn modifiers_of(held: Held) -> co::MOD {
     .fold(co::MOD::NOREPEAT, |all, (_, modifier)| all | modifier)
 }
 
-impl HoldsKeys for HotKeysOf<'_> {
+impl HoldsKeys for HWND {
     fn take(&mut self, number: i32, form: Form) -> Result<(), Refusal> {
         let key = key_numbered(form.virtual_key).ok_or(Refusal::Other)?;
-        self.0
-            .RegisterHotKey(number, modifiers_of(form.held), key)
+        self.RegisterHotKey(number, modifiers_of(form.held), key)
             .map_err(|cause| {
                 if cause == co::ERROR::HOTKEY_ALREADY_REGISTERED {
                     Refusal::AnotherProgramHasIt
@@ -152,6 +149,6 @@ impl HoldsKeys for HotKeysOf<'_> {
     }
 
     fn give_back(&mut self, number: i32) {
-        self.0.UnregisterHotKey(number).unwrap_or_else(drop);
+        self.UnregisterHotKey(number).unwrap_or_else(drop);
     }
 }

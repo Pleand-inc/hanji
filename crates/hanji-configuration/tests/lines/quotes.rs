@@ -72,6 +72,16 @@ fn a_program_may_have_the_name_of_a_word_of_the_setting() {
 }
 
 #[test]
+fn the_host_of_a_relay_may_stand_in_quotes_and_have_the_name_off() {
+    for host in ["relay.example.org", "off"] {
+        assert_eq!(
+            act(&format!("set relay \"{host}\"")),
+            option("relay", text(host))
+        );
+    }
+}
+
+#[test]
 fn quotes_around_what_is_no_text_are_a_fault() {
     for (line, quoted) in [
         ("set font-size \"15\"", "\"15\""),

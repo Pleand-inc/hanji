@@ -20,6 +20,7 @@ use hanji_configuration::names::PartName;
 use hanji_configuration::offers;
 use hanji_configuration::options::{OptionKey, Options, StartAgents, TerminalColors};
 use hanji_configuration::quick_terminal::Edge;
+use hanji_configuration::relay::NamedRelay;
 use hanji_configuration::runtime::{Runtime, Start};
 use hanji_configuration::settings::{OptionsAreSet, Settings};
 use hanji_configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
@@ -372,6 +373,7 @@ fn the_other_options_have_the_values_of_the_spec() {
     assert_eq!(options.quick_terminal_position, Some(Edge::Top));
     assert_eq!(options.quick_terminal_size, Some(40.0));
     assert_eq!(options.quick_terminal_autohide, Some(true));
+    assert_eq!(options.relay, Some(NamedRelay::None));
 }
 
 #[test]
