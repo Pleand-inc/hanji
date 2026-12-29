@@ -91,9 +91,9 @@ impl Stage {
         stage
     }
 
-    pub fn of_the_installed_hanji(name: &str, programs: PathBuf, folder: PathBuf) -> Self {
+    pub fn in_the_room(room: Room, programs: PathBuf, folder: PathBuf) -> Self {
         Self {
-            room: Room::for_the_test(&format!("installed-{name}")),
+            room,
             programs,
             folder,
             environment: Vec::new(),

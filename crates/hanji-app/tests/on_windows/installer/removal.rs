@@ -13,6 +13,7 @@ use super::processes::{
     consoles_of_hanji, count_of_cmd_in, holder_and_its_programs, programs_of_hanji, runs,
 };
 use super::question::BoxOnTheScreen;
+use crate::room::Room;
 use crate::stage::{Stage, wait_until};
 
 const QUESTION: &str =
@@ -54,8 +55,11 @@ fn a_removal_without_a_question_ends_the_tabs_and_leaves_the_records_and_the_set
 #[test]
 #[ignore = "it changes the hanji of the user"]
 fn a_removal_goes_past_the_holder_of_another_folder() {
-    let computer = Computer::with_the_installed("removed-beside", &Made::of_this_run());
-    let other = Stage::named("beside");
+    let made = Made::of_this_run();
+    let _computer = Computer::with_the_installed("removed-beside", &made);
+    let room = Room::for_the_test("beside");
+    let tabs = room.at("held");
+    let other = Stage::in_the_room(room, made.folder_of_the_files(), tabs);
     let mut window = other.opens_a_window();
     window.until_it_shows_a_prompt();
     let running = holder_and_its_programs(&other.holder());
@@ -64,7 +68,6 @@ fn a_removal_goes_past_the_holder_of_another_folder() {
     assert!(Computer::is_uninstalled_without_a_question().success());
 
     assert_eq!(holder_and_its_programs(&other.holder()), running);
-    drop(computer);
 }
 
 #[test]

@@ -8,6 +8,7 @@ use std::process::{Child, Command, ExitStatus};
 use std::thread;
 
 use super::made::{Made, Marks, marks_of_the_files_in};
+use crate::room::Room;
 use crate::stage::{Stage, answer_of_powershell, wait_until};
 use crate::three_programs::person::Person;
 use crate::three_programs::tab::Tab;
@@ -180,7 +181,8 @@ impl Computer {
         take_hanji_and_its_folders_away();
         fs::create_dir_all(folder_of_the_settings()).unwrap();
         fs::write(file_of_the_settings(), RUNS_CMD).unwrap();
-        let stage = Stage::of_the_installed_hanji(name, installed_folder(), folder_of_the_tabs());
+        let room = Room::for_the_test(&format!("installed-{name}"));
+        let stage = Stage::in_the_room(room, installed_folder(), folder_of_the_tabs());
         Self {
             person: Person::on(stage),
         }

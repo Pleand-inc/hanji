@@ -7,7 +7,7 @@ use super::computer::{
 };
 use super::made::{Made, Marks, marks_of_the_files_in};
 use super::processes::{count_of_cmd_in, holder_and_its_programs, programs_of_hanji};
-use crate::stage::{APP, HANJI, HOLDER, put_the_programs_into};
+use crate::stage::{APP, HANJI, HOLDER};
 use crate::window::Window;
 
 const FILES_OF_A_HOLDER_WITH_A_TAB: [&str; 3] = [HOLDER, "conpty.dll", "OpenConsole.exe"];
@@ -104,8 +104,8 @@ fn an_open_window_goes_on_through_an_update_and_its_holder_opens_tabs_and_takes_
 #[ignore = "it changes the hanji of the user"]
 fn an_installed_hanji_attaches_to_a_holder_that_runs_from_another_folder() {
     let mut computer = Computer::without_hanji("elsewhere");
-    let elsewhere = computer.person.stage.room.at("elsewhere");
-    put_the_programs_into(&elsewhere);
+    let made = Made::of_this_run();
+    let elsewhere = made.folder_of_the_files();
     let mut window = Window::opened_by(computer.person.stage.app_in(&elsewhere));
     window.until_it_shows_a_prompt();
     window.types_the_line("echo of-the-other-folder");
@@ -114,7 +114,7 @@ fn an_installed_hanji_attaches_to_a_holder_that_runs_from_another_folder() {
     let holder = computer.holder();
     let running = holder_and_its_programs(&holder);
 
-    computer.installs(&Made::of_this_run());
+    computer.installs(&made);
     let mut tab = computer.opens_hanji();
 
     tab.until_it_has_the_line("of-the-other-folder");

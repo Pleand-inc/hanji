@@ -127,10 +127,12 @@ end;
 
 procedure EndTheInstalledPrograms;
 var
-  Processes, Process: Variant;
+  Locator, Service, Processes, Process: Variant;
   I: Integer;
 begin
-  Processes := CreateOleObject('WbemScripting.SWbemLocator').ConnectServer('.', 'root\cimv2').ExecQuery('SELECT * FROM Win32_Process');
+  Locator := CreateOleObject('WbemScripting.SWbemLocator');
+  Service := Locator.ConnectServer('.', 'root\cimv2');
+  Processes := Service.ExecQuery('SELECT * FROM Win32_Process');
   for I := 0 to Processes.Count - 1 do
     try
       Process := Processes.ItemIndex(I);
