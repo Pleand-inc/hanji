@@ -1,4 +1,10 @@
+use std::char::decode_utf16;
+
+use hanji_configuration::pipe::told::{Key, KeyPhase, Letters, Modifiers};
+
 use crate::said::Said;
+
+const NUMBER_OF_BACKSPACE: u16 = 0x33;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Part {
@@ -10,7 +16,6 @@ pub struct Part {
 pub struct Typed {
     pub said: Vec<Said>,
     pub forgotten: usize,
-    pub selection: Part,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -24,6 +29,7 @@ enum Composed {
 #[derive(Debug, Default)]
 pub struct KeptText {
     units: Vec<u16>,
+    sent: Vec<u16>,
     selection: Part,
     composed: Composed,
     told_composition: String,
@@ -46,13 +52,6 @@ impl Part {
         Self {
             start: self.start.min(other.start),
             end: self.end.max(other.end),
-        }
-    }
-
-    fn moved_back(self, by: usize) -> Self {
-        Self {
-            start: self.start.saturating_sub(by),
-            end: self.end.saturating_sub(by),
         }
     }
 }
@@ -110,46 +109,77 @@ impl KeptText {
         self.units.get(start..end).unwrap_or_default().to_vec()
     }
 
-    pub fn take_what_was_typed(&mut self) -> Typed {
+    pub fn take_what_was_typed(&mut self) -> Vec<Said> {
         match self.composed {
-            Composed::Nothing => self.finish_until(self.units.len()),
-            Composed::NothingYet => Typed {
-                selection: self.selection,
-                ..Typed::default()
-            },
-            Composed::Part(composed) => self.finish_until(composed.start),
+            Composed::Nothing => self.said_with_the_work_from(self.units.len()),
+            Composed::NothingYet => Vec::new(),
+            Composed::Part(composed) => self.said_with_the_work_from(composed.start),
+        }
+    }
+
+    pub fn forget_what_is_finished(&mut self) -> Typed {
+        match self.composed {
+            Composed::Nothing => self.end_the_composition(),
+            Composed::NothingYet | Composed::Part(_) => Typed::default(),
         }
     }
 
     pub fn end_the_composition(&mut self) -> Typed {
-        self.composed = Composed::Nothing;
-        self.finish_until(self.units.len())
+        let forgotten = self.units.len();
+        let said = self.said_with_the_work_from(forgotten);
+        *self = Self::default();
+        Typed { said, forgotten }
     }
 
-    fn finish_until(&mut self, end: usize) -> Typed {
-        let finished: Vec<u16> = self.units.drain(..end).collect();
-        self.selection = self.selection.moved_back(end);
-        if let Composed::Part(composed) = self.composed {
-            self.composed = Composed::Part(composed.moved_back(end));
-        }
-        Typed {
-            said: self.said_of(&String::from_utf16_lossy(&finished)),
-            forgotten: end,
-            selection: self.selection,
-        }
-    }
-
-    fn said_of(&mut self, finished: &str) -> Vec<Said> {
-        let mut said = Vec::new();
-        let composition = String::from_utf16_lossy(&self.units);
-        let begins_anew = !finished.is_empty() && !composition.is_empty();
+    fn said_with_the_work_from(&mut self, start: usize) -> Vec<Said> {
+        let mut finished = self.units_in(Part {
+            start: 0,
+            end: start,
+        });
+        let still_there = length_of_the_same_start(&self.sent, &finished);
+        let taken_back = self.sent.split_off(still_there);
+        let finished = finished.split_off(still_there);
+        let mut said: Vec<Said> = decode_utf16(taken_back)
+            .flat_map(|_| strike_backspace())
+            .collect();
         if !finished.is_empty() {
-            said.push(Said::Text(finished.to_owned()));
+            said.push(Said::Text(String::from_utf16_lossy(&finished)));
         }
+        let composition = String::from_utf16_lossy(&self.units_in(Part {
+            start,
+            end: self.units.len(),
+        }));
+        let begins_anew = !finished.is_empty() && !composition.is_empty();
         if begins_anew || composition != self.told_composition {
             self.told_composition.clone_from(&composition);
             said.push(Said::Composition(composition));
         }
+        self.sent.extend(finished);
         said
     }
+}
+
+fn length_of_the_same_start(one: &[u16], other: &[u16]) -> usize {
+    decode_utf16(one.iter().copied())
+        .zip(decode_utf16(other.iter().copied()))
+        .take_while(|(one, other)| one == other)
+        .map(|(letter, _)| letter.map_or(1, char::len_utf16))
+        .sum()
+}
+
+fn strike_backspace() -> [Said; 2] {
+    [KeyPhase::Press, KeyPhase::Release].map(|phase| {
+        Said::Key(Key {
+            phase,
+            code: NUMBER_OF_BACKSPACE,
+            modifiers: Modifiers::default(),
+            text: String::new(),
+            letters: Letters {
+                given: String::new(),
+                without_modifiers: String::new(),
+                with_shift: String::new(),
+                with_command: String::new(),
+            },
+        })
+    })
 }

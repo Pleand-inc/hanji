@@ -7,7 +7,10 @@ use hanji_configuration::pipe::told::Button;
 use hanji_window::clipboard::bytes_of;
 use winsafe::{HwKbMouse, KEYBDINPUT, SendInput, co};
 
-use super::name_field::{has_a_line_under_the_start_of_the_first_name, part_below_the_first_tab};
+use super::name_field::{
+    has_a_line_under_the_start_of_the_first_name, opens_the_field_of_the_name,
+    part_below_the_first_tab,
+};
 use super::other_window::OtherWindow;
 use super::person::{CMD, CMD_AND_SHIFT, Person, bring_to_the_front};
 use super::places::{Cells, point_on_the_tab};
@@ -22,6 +25,7 @@ const BACKSPACE: u16 = 0x0E;
 const R: u16 = 0x13;
 const V: u16 = 0x2F;
 const UP_ARROW: u16 = 0x48;
+const END: u16 = 0x4F;
 const TIME_UNTIL_THE_INPUT_METHOD_IS_READY: Duration = Duration::from_millis(800);
 const TIME_BETWEEN_TWO_KEYS: Duration = Duration::from_millis(250);
 const CELLS_OF_A_SYLLABLE: usize = 2;
@@ -31,6 +35,9 @@ const KEYS_OF_HANA: &str = "gksk";
 const KEYS_OF_HANAN: &str = "gksks";
 const KEYS_OF_HANGUL: &str = "gksrmf";
 const KEYS_OF_HANGUK: &str = "gksrnr";
+const KEYS_OF_GUK: &str = "rnr";
+
+type EndOfAWord = fn(&Person, &Tab);
 
 fn strike_the_key(name: co::VK) {
     for flags in [co::KEYEVENTF::default(), co::KEYEVENTF::KEYUP] {
@@ -278,42 +285,95 @@ fn a_key_that_opens_a_tab_sends_the_syllable_in_work_to_the_tab_before_it() {
     second.until_it_shows_a_prompt();
 }
 
-fn opens_the_list_of_the_hanja_of_guk(person: &Person, tab: &mut Tab) -> Cells {
+fn opens_the_list_of_the_hanja_of_hanguk(person: &Person, tab: &mut Tab) -> Cells {
     turns_to_hangul(person);
     types_slowly(person, KEYS_OF_HANGUK);
     tab.until_the_row_of_the_prompt("한", |row| row.ends_with(">한"));
-    let of_the_syllable = cells_from_the_cursor(tab);
-    assert!(of_the_syllable.have_only_ground_below_them(&person.picture_at_rest()));
+    opens_the_list_of_the_hanja(person, tab)
+}
+
+fn opens_the_list_of_the_hanja(person: &Person, tab: &Tab) -> Cells {
+    let of_the_last_syllable = cells_from_the_cursor(tab);
+    assert!(of_the_last_syllable.have_only_ground_below_them(&person.picture_at_rest()));
 
     person.strikes(|| strike_the_key(co::VK::HANJA));
-    person.until_the_window_shows("the list of the hanja below the syllable", |picture| {
-        !of_the_syllable.have_only_ground_below_them(picture)
+    person.until_the_window_shows("the list of the hanja below the word", |picture| {
+        !of_the_last_syllable.have_only_ground_below_them(picture)
     });
     thread::sleep(TIME_UNTIL_THE_INPUT_METHOD_IS_READY);
-    of_the_syllable
+    of_the_last_syllable
 }
 
 #[test]
 #[ignore = "the input language of the computer has to be Korean"]
-fn a_hanja_from_the_list_below_the_syllable_in_work_takes_the_place_of_that_syllable_alone() {
+fn a_word_from_the_list_of_the_hanja_takes_the_place_of_the_sent_syllable_too() {
     let mut person = Person::at_the_keyboard("hanja");
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
 
-    opens_the_list_of_the_hanja_of_guk(&person, &mut tab);
+    opens_the_list_of_the_hanja_of_hanguk(&person, &mut tab);
+    tab.until_it_shows_a_prompt();
     person.types("1");
 
-    tab.until_the_row_of_the_prompt("한國", |row| row.ends_with(">한國"));
+    tab.until_the_row_of_the_prompt("寒國", |row| row.ends_with(">寒國"));
+}
+
+fn types_a_space(person: &Person, _: &Tab) {
+    types_slowly(person, " ");
+}
+
+fn presses_the_end_key(person: &Person, _: &Tab) {
+    person.strikes(|| strike_the_extended(END));
+}
+
+fn presses_in_the_terminal(person: &Person, tab: &Tab) {
+    person.points_at(cells_from_the_cursor(tab).left_of_the_first());
+    click(Button::Left);
+}
+
+fn goes_to_another_window_and_back(person: &Person, _: &Tab) {
+    drop(OtherWindow::in_front());
+    bring_to_the_front(person.process_of_the_window());
+    thread::sleep(TIME_UNTIL_THE_INPUT_METHOD_IS_READY);
 }
 
 #[test]
 #[ignore = "the input language of the computer has to be Korean"]
-fn escape_closes_the_list_of_the_hanja_and_leaves_the_syllable_as_it_was_typed() {
+fn a_syllable_before_the_end_of_a_word_stays_when_the_next_one_gets_its_hanja() {
+    let mut person = Person::at_the_keyboard("hanja-after-a-word");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+    turns_to_hangul(&person);
+
+    let ways: [(EndOfAWord, &str, &str); 4] = [
+        (types_a_space, ">한", ">한 國"),
+        (presses_the_end_key, ">한 國한", ">한 國한國"),
+        (presses_in_the_terminal, ">한 國한國한", ">한 國한國한國"),
+        (
+            goes_to_another_window_and_back,
+            ">한 國한國한國한",
+            ">한 國한國한國한國",
+        ),
+    ];
+    for (ends_the_word, before, after) in ways {
+        types_slowly(&person, KEYS_OF_HAN);
+        ends_the_word(&person, &tab);
+        tab.until_the_row_of_the_prompt(before, |row| row.ends_with(before));
+        types_slowly(&person, KEYS_OF_GUK);
+        opens_the_list_of_the_hanja(&person, &tab);
+        types_slowly(&person, "1");
+        tab.until_the_row_of_the_prompt(after, |row| row.ends_with(after));
+    }
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
+fn escape_closes_the_list_of_the_hanja_and_leaves_the_word_as_it_was_typed() {
     let mut person = Person::at_the_keyboard("no-hanja");
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
 
-    let of_the_syllable = opens_the_list_of_the_hanja_of_guk(&person, &mut tab);
+    let of_the_syllable = opens_the_list_of_the_hanja_of_hanguk(&person, &mut tab);
     person.strikes(|| strike(ESCAPE));
     person.until_the_window_shows("no list", |picture| {
         of_the_syllable.have_only_ground_below_them(picture)
@@ -329,7 +389,7 @@ fn an_arrow_in_the_list_of_the_hanja_brings_no_earlier_command_back() {
     tab.until_it_shows_a_prompt();
     person.prints_the_line(&mut tab, "earlier");
 
-    opens_the_list_of_the_hanja_of_guk(&person, &mut tab);
+    opens_the_list_of_the_hanja_of_hanguk(&person, &mut tab);
     person.strikes(|| strike_the_extended(UP_ARROW));
     thread::sleep(TIME_BETWEEN_TWO_KEYS);
     strikes_slowly(&person, ESCAPE);
@@ -343,7 +403,7 @@ fn a_press_on_another_tab_closes_the_list_of_the_hanja() {
     let mut person = Person::at_the_keyboard("hanja-and-another-tab");
     let [_, mut second] = person.opens_hanji_with_two_tabs();
 
-    let of_the_syllable = opens_the_list_of_the_hanja_of_guk(&person, &mut second);
+    let of_the_syllable = opens_the_list_of_the_hanja_of_hanguk(&person, &mut second);
     person.points_at(point_on_the_tab(0));
     click(Button::Left);
 
@@ -356,11 +416,29 @@ fn a_press_on_another_tab_closes_the_list_of_the_hanja() {
 
 #[test]
 #[ignore = "the input language of the computer has to be Korean"]
+fn another_window_closes_the_list_of_the_hanja() {
+    let mut person = Person::at_the_keyboard("hanja-and-another-window");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+
+    let of_the_syllable = opens_the_list_of_the_hanja_of_hanguk(&person, &mut tab);
+    let other = OtherWindow::in_front();
+
+    tab.until_the_row_of_the_prompt("한국", |row| row.ends_with(">한국"));
+    drop(other);
+    bring_to_the_front(person.process_of_the_window());
+    person.until_the_window_shows("no list", |picture| {
+        of_the_syllable.have_only_ground_below_them(picture)
+    });
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
 fn enter_in_the_list_of_the_hanja_below_a_field_leaves_the_field_open() {
     let mut person = Person::at_the_keyboard("hanja-in-a-field");
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
-    person.strikes_with(CMD_AND_SHIFT, R);
+    opens_the_field_of_the_name(&person);
     turns_to_hangul(&person);
     types_slowly(&person, KEYS_OF_HANGUK);
     let without_a_list = part_below_the_first_tab(&person.picture_at_rest());
@@ -374,7 +452,7 @@ fn enter_in_the_list_of_the_hanja_below_a_field_leaves_the_field_open() {
     types_slowly(&person, "1");
     person.strikes(|| strike(ENTER));
 
-    tab.until_its_name_is("한國1");
+    tab.until_its_name_is("寒國1");
 }
 
 #[test]
@@ -404,7 +482,7 @@ fn a_name_is_written_in_hangul_in_its_field() {
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
 
-    person.strikes_with(CMD_AND_SHIFT, R);
+    opens_the_field_of_the_name(&person);
     turns_to_hangul(&person);
     types_slowly(&person, KEYS_OF_HAN);
     person.until_the_window_shows(
@@ -425,7 +503,7 @@ fn backspace_takes_one_letter_of_a_syllable_back_in_a_field() {
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
 
-    person.strikes_with(CMD_AND_SHIFT, R);
+    opens_the_field_of_the_name(&person);
     person.types("ab");
     turns_to_hangul(&person);
     types_slowly(&person, KEYS_OF_HAN);

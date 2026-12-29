@@ -4,6 +4,7 @@ use hanji_configuration::pipe::shape::Area;
 use winsafe::{HWND, POINT};
 
 use crate::kept_text::{KeptText, Part, Typed};
+use crate::said::Said;
 
 pub enum Change {
     Replace(Part, Vec<u16>),
@@ -18,7 +19,8 @@ pub enum Question {
     Units(Part, Sender<Vec<u16>>),
     Selection(Sender<Part>),
     PlaceOnTheScreen(Sender<Area>),
-    TakeWhatWasTyped(Sender<Typed>),
+    TakeWhatWasTyped(Sender<Vec<Said>>),
+    ForgetWhatIsFinished(Sender<Typed>),
     EndTheComposition(Sender<Typed>),
 }
 
@@ -40,6 +42,9 @@ pub fn keep_a_text_for(window: &HWND, questions: Receiver<Question>) {
             Question::Selection(answer) => answer.send(kept.selection()).is_ok(),
             Question::PlaceOnTheScreen(answer) => answer.send(on_the_screen(window, place)).is_ok(),
             Question::TakeWhatWasTyped(answer) => answer.send(kept.take_what_was_typed()).is_ok(),
+            Question::ForgetWhatIsFinished(answer) => {
+                answer.send(kept.forget_what_is_finished()).is_ok()
+            }
             Question::EndTheComposition(answer) => answer.send(kept.end_the_composition()).is_ok(),
         };
         if !is_heard {

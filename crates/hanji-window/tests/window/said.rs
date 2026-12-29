@@ -1,10 +1,10 @@
 #![cfg(test)]
 
 use hanji_configuration::pipe::frame::Incoming;
-use hanji_configuration::pipe::shape::Size;
+use hanji_configuration::pipe::shape::{Point, Size};
 use hanji_configuration::pipe::told::{
-    Allowed, Answer, Appearance, Key, KeyPhase, Letters, Metrics, Modifier, Modifiers, Told,
-    WindowState,
+    Allowed, Answer, Appearance, Button, Key, KeyPhase, Letters, Metrics, Modifier, Modifiers,
+    Mouse, MousePhase, Told, WindowState,
 };
 use hanji_window::said::Said;
 
@@ -90,6 +90,51 @@ fn the_app_reads_what_is_allowed_a_click_and_whether_a_notification_was_given() 
             Told::TheNotificationWasGiven(answer)
         );
     }
+}
+
+#[test]
+fn a_struck_key_a_letter_and_a_press_end_a_word_and_a_release_and_a_motion_do_not() {
+    let key = |phase| {
+        Said::Key(Key {
+            phase,
+            code: 0x31,
+            modifiers: Modifiers::default(),
+            text: " ".to_owned(),
+            letters: Letters {
+                given: " ".to_owned(),
+                without_modifiers: " ".to_owned(),
+                with_shift: " ".to_owned(),
+                with_command: " ".to_owned(),
+            },
+        })
+    };
+    let mouse = |phase| {
+        Said::Mouse(Mouse {
+            phase,
+            button: Button::Left,
+            clicks: 1,
+            modifiers: Modifiers::default(),
+            point: Point { x: 1.0, y: 2.0 },
+            milliseconds: 3,
+        })
+    };
+    let ends = [
+        key(KeyPhase::Press),
+        key(KeyPhase::Repeat),
+        Said::Text("a".to_owned()),
+        mouse(MousePhase::Press),
+        mouse(MousePhase::PressThatActivates),
+    ];
+    let does_not = [
+        key(KeyPhase::Release),
+        Said::Composition("하".to_owned()),
+        mouse(MousePhase::Release),
+        mouse(MousePhase::Drag),
+        mouse(MousePhase::Motion),
+        Said::ThePointerLeft,
+    ];
+    assert!(ends.iter().all(Said::ends_a_word));
+    assert!(!does_not.iter().any(Said::ends_a_word));
 }
 
 #[test]
