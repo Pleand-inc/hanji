@@ -25,6 +25,7 @@ const BACKSPACE: u16 = 0x0E;
 const R: u16 = 0x13;
 const V: u16 = 0x2F;
 const UP_ARROW: u16 = 0x48;
+const END: u16 = 0x4F;
 const TIME_UNTIL_THE_INPUT_METHOD_IS_READY: Duration = Duration::from_millis(800);
 const TIME_BETWEEN_TWO_KEYS: Duration = Duration::from_millis(250);
 const CELLS_OF_A_SYLLABLE: usize = 2;
@@ -321,6 +322,10 @@ fn types_a_space(person: &Person, _: &Tab) {
     types_slowly(person, " ");
 }
 
+fn presses_the_end_key(person: &Person, _: &Tab) {
+    person.strikes(|| strike_the_extended(END));
+}
+
 fn presses_in_the_terminal(person: &Person, tab: &Tab) {
     person.points_at(cells_from_the_cursor(tab).left_of_the_first());
     click(Button::Left);
@@ -340,13 +345,14 @@ fn a_syllable_before_the_end_of_a_word_stays_when_the_next_one_gets_its_hanja() 
     tab.until_it_shows_a_prompt();
     turns_to_hangul(&person);
 
-    let ways: [(EndOfAWord, &str, &str); 3] = [
+    let ways: [(EndOfAWord, &str, &str); 4] = [
         (types_a_space, ">한", ">한 國"),
-        (presses_in_the_terminal, ">한 國한", ">한 國한國"),
+        (presses_the_end_key, ">한 國한", ">한 國한國"),
+        (presses_in_the_terminal, ">한 國한國한", ">한 國한國한國"),
         (
             goes_to_another_window_and_back,
-            ">한 國한國한",
-            ">한 國한國한國",
+            ">한 國한國한國한",
+            ">한 國한國한國한國",
         ),
     ];
     for (ends_the_word, before, after) in ways {
@@ -406,6 +412,24 @@ fn a_press_on_another_tab_closes_the_list_of_the_hanja() {
         of_the_syllable.have_only_ground_below_them(picture)
     });
     second.until_the_row_of_the_prompt("한국", |row| row.ends_with(">한국"));
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
+fn another_window_closes_the_list_of_the_hanja() {
+    let mut person = Person::at_the_keyboard("hanja-and-another-window");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+
+    let of_the_syllable = opens_the_list_of_the_hanja_of_hanguk(&person, &mut tab);
+    let other = OtherWindow::in_front();
+
+    tab.until_the_row_of_the_prompt("한국", |row| row.ends_with(">한국"));
+    drop(other);
+    bring_to_the_front(person.process_of_the_window());
+    person.until_the_window_shows("no list", |picture| {
+        of_the_syllable.have_only_ground_below_them(picture)
+    });
 }
 
 #[test]

@@ -139,6 +139,26 @@ fn a_composition_that_takes_a_sent_word_in_takes_it_back_with_backspace() {
 }
 
 #[test]
+fn the_choice_takes_back_the_sent_syllables_that_the_list_is_for_and_no_other() {
+    for (list, choice, sent_ones_of_the_list) in [((1, 3), "寒國", 1), ((0, 3), "羅韓國", 2)] {
+        let kept = with_the_next_syllable(begun_with("나"), ["나", "한"]);
+        let mut kept = with_the_next_syllable(kept, ["한", "국"]);
+        kept.complete_the_composition();
+        kept.begin_a_composition();
+        kept.select(part(list.0, list.1));
+        writes(&mut kept, list, choice);
+        kept.complete_the_composition();
+        let mut expected = Vec::new();
+        for _ in 0..sent_ones_of_the_list {
+            expected.extend(backspace_struck());
+        }
+        expected.push(text(choice));
+        expected.push(composition(""));
+        assert_eq!(kept.take_what_was_typed(), expected);
+    }
+}
+
+#[test]
 fn a_sent_syllable_that_is_replaced_without_a_look_in_between_is_taken_back() {
     let mut kept = finished_with("하나");
     kept.begin_a_composition();
@@ -168,8 +188,12 @@ fn a_next_syllable_that_looks_like_the_one_before_it_is_told_again() {
 }
 
 #[test]
-fn a_composition_that_was_taken_back_leaves_no_text() {
-    let mut kept = begun_with("ㅇ");
+fn a_syllable_that_loses_its_letters_is_told_as_it_shrinks_and_leaves_no_text() {
+    let mut kept = begun_with("안");
+    for left in ["아", "ㅇ"] {
+        writes(&mut kept, (0, 1), left);
+        assert_eq!(kept.take_what_was_typed(), [composition(left)]);
+    }
     writes(&mut kept, (0, 1), "");
     kept.complete_the_composition();
     assert_eq!(kept.take_what_was_typed(), [composition("")]);

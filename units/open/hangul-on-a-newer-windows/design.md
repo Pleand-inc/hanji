@@ -61,6 +61,20 @@ Rejected: to give the list the last syllable alone, as until now. On build 26300
 
 Reason: the desk tells the app in one place what a hand did, and asks there.
 
+### A press of a button ends the composition
+
+The desk ends the composition before it tells the press. The spec `window` promises it: after a click in the terminal the program has the text that was in work, and the next letter begins a new composition.
+
+Reason: on Windows Server 2025 the test of the end of a word waited for `한` after a press in the terminal, and the syllable was still in work. A text box of Windows ends it because the box moves the cursor. hanji moves none, so nothing told the input method.
+
+### The app ends a word whose terminal is gone
+
+The app keeps for whom the last text of the input method was, until a key is pressed. When that terminal no longer has the keys, it orders the end of the composition as it does for a syllable in work, and the window forgets the word.
+
+Reason: another device can close the shown tab while the person does nothing. The window does not know which terminal has the keys. Without the order a choice of the Hanja key would send Backspace to the program of the next tab for a syllable that this program never got.
+
+Rejected: a new order of the app for a word alone. The window does the same thing for both, and on macOS the order finds nothing in work and does nothing.
+
 ## The questions of the design levels
 
 This unit touches the level code.
@@ -86,6 +100,42 @@ The tests of the input method run on each change on Windows Server 2025. The com
 | --- | --- |
 | Why the list of the Hanja key was not seen below the field for a name once, on Windows Server 2025. The same build passed that test 11 times after it | The test now waits for the field before the first letter, so a field that did not open is told apart from a list at another place |
 | The input methods of Japanese and Chinese | Keys with such an input method |
+
+## Scenario review
+
+2 requirements with 14 scenarios were searched. The run returned 17 clauses, of which 5 were shown in part and none was without a scenario, and 2 behaviors that every scenario passed.
+
+Ended: 2026-12-29T05:10:30Z
+
+Cut:
+
+- Reworded: "The second of two syllables" said that the choice replaces `국` alone. The choice replaces the word now, and the scenario names the Backspace that the program gets
+- Reworded: "Escape in the list", "An arrow in the list", "Enter in the list below a field" and "Another tab while the list is open" named a sent `한` beside the list for `국`. They name the word `한국`, which the list is for now
+- Written: "A word on two builds of Windows", because no scenario named a build
+- Written: "A syllable before the end of a word", because the sentence on what ends a word had none
+- Nothing was split, and nothing was taken out
+
+Added:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| The text in work is told each time it changes, for the letters after each Backspace | | The letters in work in "Backspace in a syllable" |
+| The next syllable stays whole on each build of Windows | | The sentence names no build any more. "A word on two builds of Windows" names the two that were tried |
+| Backspace once for each character that was sent, for two characters | | "A list for a part of three syllables" |
+| A key other than those of the input method ends the word, for a key that is no letter | | The End key in "A syllable before the end of a word" |
+| The list closes when the person turns to something else, for another window | | "Another window while the list is open". The sentence names the two ways |
+| Windows takes the last two of three syllables, and hanji takes all three away | "What the person chooses takes the place of the syllables that Windows took, and of no other" | "A list for a part of three syllables" |
+| Another device closes the tab of a word, and the program of the next tab gets a Backspace | "another terminal or field that gets the keys end the word" | "Another device closes the tab of a word" |
+
+Asked:
+
+- none
+
+Dropped:
+
+- none
+
+Not searched: "A list for a part of three syllables", "Another device closes the tab of a word", "Another window while the list is open", and the words that were added to the two sentences and to the scenarios named above
 
 ## Domains read
 

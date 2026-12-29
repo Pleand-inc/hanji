@@ -186,7 +186,10 @@ impl Desk {
             Happening::Mouse(happened) => {
                 self.settle()?;
                 let said = self.pointer.take(happened, (&self.window, self.state));
-                self.tell_what_a_hand_did(&said)
+                if said.iter().any(Said::ends_a_word) {
+                    self.end_the_composition()?;
+                }
+                self.tell_each(&said)
             }
             Happening::Key(key) => {
                 let said = self.typing.strike(&struck_now(key));
