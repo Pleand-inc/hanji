@@ -10,6 +10,7 @@ const NAME_OF_THE_PROGRAM: &str = "hanji-holder.exe";
 const FOLDER: &str = "--folder";
 const HOLDER_OF_THE_TERMINAL: &str = "\"$HANJI_HOLDER\"";
 const WORD_THAT_REPORTS_A_SESSION: &str = "report";
+const HOME_OF_THE_SHELL: &str = "--home \"$HOME\"";
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Installation {
@@ -43,7 +44,8 @@ pub fn quoted_for_the_shell(path: &Path) -> String {
     format!("\"{}\"", path.display())
 }
 
-fn as_one_word_of_a_posix_shell(path: &Path) -> String {
+#[must_use]
+pub fn as_one_word_of_a_posix_shell(path: &Path) -> String {
     format!("'{}'", path.display().to_string().replace('\'', r"'\''"))
 }
 
@@ -71,7 +73,8 @@ impl Installation {
     #[must_use]
     pub fn command_that_reports_a_session(&self) -> String {
         let folder = as_one_word_of_a_posix_shell(&self.folder);
-        format!("{HOLDER_OF_THE_TERMINAL} {WORD_THAT_REPORTS_A_SESSION} {FOLDER} {folder}")
+        let report = format!("{HOLDER_OF_THE_TERMINAL} {WORD_THAT_REPORTS_A_SESSION}");
+        format!("{report} {FOLDER} {folder} {HOME_OF_THE_SHELL}")
     }
 
     #[must_use]

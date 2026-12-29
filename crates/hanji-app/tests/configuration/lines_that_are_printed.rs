@@ -65,7 +65,10 @@ fn the_default_commands_on_windows_report_through_the_holder_of_their_terminal()
 
     let home = Home::named("lines-of-windows");
     let folder = home.path.join("AppData").join("Local").join("hanji");
-    let hook = format!("\"$HANJI_HOLDER\" report --folder '{}'", folder.display());
+    let hook = format!(
+        "\"$HANJI_HOLDER\" report --folder '{}' --home \"$HOME\"",
+        folder.display()
+    );
     let reporting = Shipped::with_the_default(ClaudeCommands::reporting_through(&hook));
     let is_of_a_command = |line: &&str| line.contains("-command ");
 
