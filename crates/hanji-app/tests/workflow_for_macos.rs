@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 const WORKFLOW: &str = include_str!("../../../.github/workflows/macos.yml");
+const SCRIPTS: &str = include_str!("../../../package.json");
 const START_OF_A_STEP: &str = "\n      - ";
 const RUNS_AFTER_A_FAILED_STEP: &str =
     "        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}\n";
@@ -18,7 +19,7 @@ const TESTS_AND_CHECKS: [(&str, &[&str]); 8] = [
     ),
     (
         "Test the crates",
-        &["cargo test --locked --no-fail-fast ${{ matrix.tests }}"],
+        &["cargo test --locked --no-fail-fast --workspace"],
     ),
     ("Test the web", &["pnpm run web:test"]),
     ("Test the relay", &["pnpm --filter hanji-relay run test"]),
@@ -83,18 +84,15 @@ fn each_pull_request_and_each_push_to_develop_start_it_whatever_they_change() {
 }
 
 #[test]
-fn it_runs_on_both_macs_and_on_intel_alone_leaves_two_things_out_and_runs_two_tests_at_once() {
+fn its_one_job_runs_on_a_mac_with_apple_silicon() {
     assert_eq!(
-        between("      matrix:\n", "    name: ${{ matrix.machine }}\n"),
-        "        include:
-          - machine: macos-26
-            tests: --workspace
-          - machine: macos-26-intel
-            tests: >-
-              --workspace --exclude hanji-engine-reference
-              -- --test-threads=2 --skip a_state_of_a_gibibyte_is_handed_over
+        between("\njobs:\n", "    timeout-minutes:"),
+        "  macos:
+    name: macos-26
+    runs-on: macos-26
 "
     );
+    assert_eq!(WORKFLOW.matches("runs-on:").count(), 1);
 }
 
 #[test]
@@ -109,7 +107,7 @@ fn a_newer_commit_stops_the_run_of_a_pull_request_alone() {
 
 #[test]
 fn the_job_and_each_step_of_tests_name_their_time() {
-    assert!(WORKFLOW.contains("    runs-on: ${{ matrix.machine }}\n    timeout-minutes: 120\n"));
+    assert!(WORKFLOW.contains("    runs-on: macos-26\n    timeout-minutes: 120\n"));
     let steps = steps();
     for (name, minutes) in TIMES_OF_THE_TESTS {
         let step = steps.iter().find(|step| name_of(step) == name).unwrap();
@@ -128,13 +126,17 @@ fn the_lint_alone_reads_the_swift_programs_and_no_step_runs_their_tests() {
 }
 
 #[test]
-fn no_step_asks_for_a_test_that_is_marked_as_ignored() {
-    assert!(!WORKFLOW.contains("ignored"));
+fn the_lint_of_swift_is_given_the_tests_of_the_window_program() {
+    let lint_of_swift = SCRIPTS.lines().find(|line| line.contains("\"lint:swift\""));
+    assert!(
+        lint_of_swift.is_some_and(|script| script.contains("node swift/hanji/lint-tests.ts")),
+        "{lint_of_swift:?}"
+    );
 }
 
 #[test]
-fn a_mac_goes_on_after_the_other_one_failed() {
-    assert!(WORKFLOW.contains("    strategy:\n      fail-fast: false\n"));
+fn no_step_asks_for_a_test_that_is_marked_as_ignored() {
+    assert!(!WORKFLOW.contains("ignored"));
 }
 
 #[test]
