@@ -267,6 +267,26 @@ fn escape_closes_the_list_of_the_hanja_and_leaves_the_syllable_in_work() {
 
 #[test]
 #[ignore = "the input language of the computer has to be Korean"]
+fn the_key_of_the_hanja_opens_no_list_for_a_syllable_that_was_sent() {
+    let mut person = Person::at_the_keyboard("hanja-of-a-sent-syllable");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+
+    turns_to_hangul(&person);
+    types_slowly(&person, KEYS_OF_HAN);
+    person.types(" ");
+    tab.until_the_row_of_the_prompt("한", |row| row.ends_with(">한"));
+    person.strikes(|| strike_the_key(co::VK::HANJA));
+    thread::sleep(TIME_UNTIL_THE_INPUT_METHOD_IS_READY);
+    assert!(cells_from_the_cursor(&tab).have_only_ground_below_them(&person.picture_at_rest()));
+
+    types_slowly(&person, KEYS_OF_AN);
+    person.types(" ");
+    tab.until_the_row_of_the_prompt("한 안", |row| row.ends_with(">한 안"));
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
 fn a_name_is_written_in_hangul_in_its_field() {
     let mut person = Person::at_the_keyboard("name-in-hangul");
     let mut tab = person.opens_hanji();
