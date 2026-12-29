@@ -62,9 +62,22 @@ Reason: Windows opens the menu of the window itself, and the release of Alt goes
 
 ### The menu of the window ends with its last open menu
 
-When the menu of the window closes, the window program ends the state in which Windows sends the keys to a menu.
+When the menu of the window closes, the window program ends the state in which Windows sends the keys to a menu. It does so at the next paint, which it asks for at that moment.
 
 Reason: Windows leaves that state on after Escape, for the menu bar that a window may have. On a PC with Windows 11 the letter `q` after Escape was lost, and `w` after it reached the tab. A menu that the app ordered meanwhile did not open. This window has no menu bar, so nothing is left to choose from.
+
+A window with such a menu printed what Windows sent on that PC, for each moment at which `EndMenu` was called.
+
+| The moment of the call | What came of it |
+| --- | --- |
+| None | The first letter after Escape was lost, and the menu state ended with it |
+| While `WM_UNINITMENUPOPUP` is handled | The call succeeded, and the first letter was lost all the same |
+| At a message that was posted then | The state ended at once, and the first letter came |
+| At the paint that was asked for then | The same |
+
+`WM_UNINITMENUPOPUP` says `MF_SYSMENU` of a menu inside the menu of the window too. The handle of the menu tells the two apart.
+
+Rejected: a message of its own that is posted. The window program has no such message, and `PostMessage` is an unsafe function of the library. It wakes itself with a paint already, when something came from the app.
 
 ### The order to list the emoji strikes the Windows key with the period
 

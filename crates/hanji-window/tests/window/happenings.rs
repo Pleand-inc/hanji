@@ -188,12 +188,11 @@ fn a_menu_opens_and_ends_and_an_item_of_the_app_is_told_apart_from_those_of_wind
 }
 
 #[test]
-fn the_menu_of_the_window_closes_apart_from_the_menus_inside_it() {
+fn a_menu_that_closes_is_named_by_its_handle() {
     assert_eq!(
-        message(WM_UNINITMENUPOPUP, 1, 0x2000_0000).happening(),
-        Some(Happening::TheMenuOfTheWindowClosed)
+        message(WM_UNINITMENUPOPUP, 0x0001_0023, 0x2000_0000).happening(),
+        Some(Happening::AMenuClosed(0x0001_0023))
     );
-    assert_eq!(message(WM_UNINITMENUPOPUP, 1, 0).happening(), None);
 }
 
 #[test]

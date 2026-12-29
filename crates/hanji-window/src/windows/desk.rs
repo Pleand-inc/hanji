@@ -10,7 +10,7 @@ use hanji_configuration::pipe::shape::Size;
 use hanji_configuration::pipe::told::{Answer, WindowState};
 use windows_canvas::Result as Drawn;
 use windows_core::Error;
-use winsafe::{EndMenu, HWND, co};
+use winsafe::{HWND, co};
 
 use super::app_program::{AppProgram, Came};
 use super::canvas::Canvas;
@@ -248,6 +248,7 @@ impl Desk {
             }
             Happening::Paint => {
                 self.window.ValidateRect(None).unwrap_or_else(drop);
+                self.menu_of_the_window.give_the_keys_back();
                 self.notice_that_it_is_shown()?;
                 self.settle()?;
                 self.hear()?;
@@ -272,8 +273,8 @@ impl Desk {
                 self.menu_of_the_window.a_menu_opened();
                 self.let_go_of_what_is_held()
             }
-            Happening::TheMenuOfTheWindowClosed => {
-                EndMenu().unwrap_or_else(drop);
+            Happening::AMenuClosed(menu) => {
+                self.menu_of_the_window.a_menu_closed(menu, &self.window);
                 Ok(())
             }
             Happening::AMenuEnded => {

@@ -1,5 +1,7 @@
+use std::mem::take;
+
 use hanji_configuration::pipe::order::{Menu, MenuEntry, MenuLine};
-use winsafe::{BmpPtrStr, HMENU, HWND, IdMenu, SysResult, co};
+use winsafe::{BmpPtrStr, EndMenu, HMENU, HWND, IdMenu, SysResult, co};
 
 use crate::choosing::text_of_an_item;
 use crate::menus_of_the_app::{number_in_the_menu, text_with_its_key};
@@ -8,6 +10,7 @@ use crate::menus_of_the_app::{number_in_the_menu, text_with_its_key};
 pub struct MenuOfTheWindow {
     waiting: Option<Vec<Menu>>,
     is_a_menu_open: bool,
+    still_takes_the_keys: bool,
 }
 
 impl MenuOfTheWindow {
@@ -20,8 +23,23 @@ impl MenuOfTheWindow {
         self.is_a_menu_open = true;
     }
 
+    pub fn a_menu_closed(&mut self, closed: usize, window: &HWND) {
+        let of_the_window = window.GetSystemMenu(false);
+        self.still_takes_the_keys = of_the_window.is_some_and(|menu| menu.ptr().addr() == closed);
+        if self.still_takes_the_keys {
+            window.InvalidateRect(None, false).unwrap_or_else(drop);
+        }
+    }
+
+    pub fn give_the_keys_back(&mut self) {
+        if take(&mut self.still_takes_the_keys) {
+            EndMenu().unwrap_or_else(drop);
+        }
+    }
+
     pub fn a_menu_ended(&mut self, window: &HWND) {
         self.is_a_menu_open = false;
+        self.still_takes_the_keys = false;
         self.write_what_waits(window);
     }
 
