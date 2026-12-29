@@ -71,6 +71,14 @@ test("a window that shows the shell of the trial names its number", () => {
   assert.ok(asked[0]?.some((word) => word.includes("unix id is 7")));
 });
 
+test("a window that shows no shell of the trial is told with its parts", () => {
+  const answering = macOfThisRun(() => "AXTextArea\nsh-3.2$ \n");
+  assert.throws(
+    () => answering.shellInTheWindowOf({ name: "hanji", id: "7", begun: "" }),
+    /names no shell of the trial: AXTextArea\nsh-3\.2\$/,
+  );
+});
+
 test("the configuration of the trial has a new tab name its shell", (context) => {
   const home = folderOf(context);
   writeTheConfigurationOfTheTrialIn(home);

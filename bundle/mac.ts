@@ -82,9 +82,11 @@ function toldBySystemEvents(id: string, sentences: string[]) {
   ].flatMap((sentence) => ["-e", sentence]);
 }
 
-const TELLS_THE_TEXTS_OF_THE_TERMINALS = [
+const TELLS_THE_PARTS_OF_THE_WINDOW = [
   'set told to ""',
-  "repeat with one in (entire contents of window 1)",
+  "set parts to entire contents of window 1",
+  "repeat with one in parts",
+  "set told to told & (role of one) & linefeed",
   'if role of one is "AXTextArea" then set told to told & (value of one) & linefeed',
   "end repeat",
   "return told",
@@ -179,13 +181,17 @@ export function macOfThisRun(start: Start) {
         toldBySystemEvents(id, PRESSES_THE_ITEM_THAT_QUITS),
       );
     },
-    shellInTheWindowOf: ({ id }) =>
-      SHELL_IN_THE_WINDOW.exec(
-        answerTo(
-          "/usr/bin/osascript",
-          toldBySystemEvents(id, TELLS_THE_TEXTS_OF_THE_TERMINALS),
-        ),
-      )?.[1],
+    shellInTheWindowOf: ({ id }) => {
+      const told = answerTo(
+        "/usr/bin/osascript",
+        toldBySystemEvents(id, TELLS_THE_PARTS_OF_THE_WINDOW),
+      );
+      const shell = SHELL_IN_THE_WINDOW.exec(told)?.[1];
+      if (shell === undefined) {
+        throw new Error(`the window names no shell of the trial: ${told}`);
+      }
+      return shell;
+    },
     watches: watch,
     waits: () => pause(MILLISECONDS_BETWEEN_TWO_QUESTIONS),
   } satisfies Mac;
