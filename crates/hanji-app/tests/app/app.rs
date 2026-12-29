@@ -34,6 +34,7 @@ fn description() -> Description {
                 ..colors()
             },
             opacity: 1.0,
+            bold_is_bright: false,
         },
         ..Description::default()
     }

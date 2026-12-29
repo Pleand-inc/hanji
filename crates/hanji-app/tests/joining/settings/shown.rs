@@ -11,12 +11,14 @@ use crate::holder_of_a_test::HolderOfATest;
 use crate::pressed_keys::command;
 use crate::world::World;
 
-pub const NAMES: [&str; 12] = [
+pub const NAMES: [&str; 14] = [
     "새 탭의 폴더",
     "에이전트 시작",
+    "시작할 때 최대화",
     "알림",
     "글꼴",
     "글자 크기",
+    "굵은 글자 밝게",
     "배경의 진하기",
     "커서 모양",
     "커서 깜빡임",

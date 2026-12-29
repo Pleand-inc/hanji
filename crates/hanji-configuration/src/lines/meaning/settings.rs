@@ -12,11 +12,8 @@ const THE_NAME_OF_A_SETTING: &str = "the name of a setting";
 fn unknown_setting(name: &Word, names: &Names) -> Box<LeftOut> {
     let options = names.options.iter().map(|(option, _)| option);
     let tokens = names.tokens.iter().map(|(token, _)| token);
-    let known: Vec<String> = options
-        .chain(tokens)
-        .chain(&names.colors)
-        .cloned()
-        .collect();
+    let colors = names.colors.iter().map(|(color, _)| color);
+    let known: Vec<String> = options.chain(tokens).chain(colors).cloned().collect();
     let nearest = nearest_to(&name.text, &known);
     let message = format!("no setting has the name {}", told(name));
     let complaint = match &nearest {
@@ -44,8 +41,8 @@ fn act_of(name: &Word, values: &[Word], names: &Names) -> Result<Act, Box<LeftOu
             value: tokens::value_in(name, values, *takes)?,
         });
     }
-    if let Some(held) = names.colors.iter().find(|held| is_named(held)) {
-        let [light, dark] = tokens::opaque_colors_in(name, values)?;
+    if let Some((held, takes)) = names.colors.iter().find(|(held, _)| is_named(held)) {
+        let [light, dark] = tokens::opaque_colors_in(name, values, *takes)?;
         return Ok(Act::SetsAColor {
             name: held.clone(),
             light,

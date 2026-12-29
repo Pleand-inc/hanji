@@ -398,9 +398,12 @@ fn rows_and_commands_in(state: &str) -> Vec<usize> {
 #[test]
 fn the_examples_of_the_settings_show_what_each_row_offers() {
     for (state, wanted) in [
-        ("고를 수 있음", [1, 2, 2, 1, 2, 3, 3, 2, 2, 2, 1, 1]),
-        ("파일이 정한 값", [1, 2, 2, 0, 0, 3, 3, 2, 2, 2, 1, 1]),
-        ("기본 설정을 쓰는 중", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1]),
+        ("고를 수 있음", [1, 2, 2, 2, 1, 2, 2, 3, 3, 2, 2, 2, 1, 1]),
+        ("파일이 정한 값", [1, 2, 2, 2, 0, 0, 2, 3, 3, 2, 2, 2, 1, 1]),
+        (
+            "기본 설정을 쓰는 중",
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+        ),
     ] {
         assert_eq!(rows_and_commands_in(state), wanted, "{state}");
     }
@@ -420,9 +423,9 @@ fn the_narrow_settings_show_the_head_and_the_rows_that_fit_under_it() {
     let shown = words_in("설정 화면/좁은 화면");
 
     assert_eq!(shown[..2], ["설정", "닫기"]);
-    let names = ["새 탭의 폴더", "글자 크기", "배경의 진하기", "커서 모양"];
+    let names = ["새 탭의 폴더", "글자 크기", "배경의 진하기"];
     let are_shown = names.map(|name| shown.iter().any(|words| words == name));
-    assert_eq!(are_shown, [true, true, true, false]);
+    assert_eq!(are_shown, [true, true, false]);
 }
 
 #[test]

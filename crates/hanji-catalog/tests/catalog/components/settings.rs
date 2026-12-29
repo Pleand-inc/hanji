@@ -14,13 +14,15 @@ use crate::world::FILE_OF_MACOS;
 
 const PLACE: (u16, u16) = (960, 800);
 const LOW_PLACE: (u16, u16) = (240, 320);
-const ROWS_OF_THE_OPTIONS: usize = 10;
-const NAMES_OF_THE_ROWS: [&str; 12] = [
+const ROWS_OF_THE_OPTIONS: usize = 12;
+const NAMES_OF_THE_ROWS: [&str; 14] = [
     "새 탭의 폴더",
     "에이전트 시작",
+    "시작할 때 최대화",
     "알림",
     "글꼴",
     "글자 크기",
+    "굵은 글자 밝게",
     "배경의 진하기",
     "커서 모양",
     "커서 깜빡임",
@@ -157,7 +159,7 @@ fn every_free_option_and_the_two_ways_beside_them_have_a_row_that_is_whole() {
     assert_eq!(names, NAMES_OF_THE_ROWS);
     let placed = settings.placed_rows(&Scrolls::default()).into_iter();
     let are_whole = placed.map(|row| row.seen == Some(row.area));
-    assert_eq!(are_whole.collect::<Vec<_>>(), [true; 12]);
+    assert_eq!(are_whole.collect::<Vec<_>>(), [true; 14]);
     assert_eq!(chosen_in(&settings.row("알림")), ["켬"]);
     assert_eq!(settings.row("글자 크기").words, "14");
     for row in &rows[ROWS_OF_THE_OPTIONS..] {
@@ -238,7 +240,7 @@ fn an_option_that_a_file_sets_shows_the_file_and_changes_no_other_row() {
 fn the_default_configuration_leaves_the_two_ways_beside_the_options_alone() {
     let rows = Settings::built("options-of-the-default", PLACE).rows();
 
-    assert_eq!(rows[2].words, "기본 설정을 쓰고 있어요: 켬");
+    assert_eq!(rows[3].words, "기본 설정을 쓰고 있어요: 켬");
     let counts = rows.iter().map(|row| row.controls.len());
     let wanted = [[0; ROWS_OF_THE_OPTIONS].as_slice(), &[1, 1]].concat();
     assert_eq!(counts.collect::<Vec<_>>(), wanted);

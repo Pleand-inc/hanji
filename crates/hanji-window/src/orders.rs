@@ -9,7 +9,7 @@ use hanji_configuration::pipe::fields::{
 };
 use hanji_configuration::pipe::order::{
     Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyRules, LineToChoose, Menu, MenuEntry,
-    MenuLine, Notification, Order,
+    MenuLine, Notification, OpeningOfTheWindow, Order,
 };
 use hanji_configuration::pipe::told::Modifiers;
 
@@ -101,6 +101,9 @@ pub fn order_in(message: &[u8]) -> Result<Order, Misread> {
         21 => Order::MarkTheIcon(number_of_4_bytes(rest)?),
         22 => Order::AskForTheFontsOfOneWidth,
         23 => Order::OpenAsPlainText(text(rest)?),
+        24 => Order::OpenTheWindow(OpeningOfTheWindow {
+            fills_its_screen: flag(rest)?,
+        }),
         other => return Err(Fault::UnknownKind(other).into()),
     };
     if rest.is_empty() {

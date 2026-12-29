@@ -12,13 +12,23 @@ use crate::world::{CELL, World, tabs};
 
 type WordsAndWritten = (&'static str, &'static str);
 
-const EACH_VALUE_OF_EACH_ROW: [(&str, &str, &[WordsAndWritten]); 7] = [
+const EACH_VALUE_OF_EACH_ROW: [(&str, &str, &[WordsAndWritten]); 9] = [
     (
         "에이전트 시작",
         ":start-agents",
         &[("볼 때", ":when-shown"), ("바로", ":at-once")],
     ),
+    (
+        "시작할 때 최대화",
+        ":start-maximised",
+        &[("켬", "#t"), ("끔", "#f")],
+    ),
     ("알림", ":notifications", &[("켬", "#t"), ("끔", "#f")]),
+    (
+        "굵은 글자 밝게",
+        ":bright-bold",
+        &[("켬", "#t"), ("끔", "#f")],
+    ),
     (
         "배경의 진하기",
         ":opacity",
@@ -74,7 +84,9 @@ fn the_rows_stand_in_their_order_with_the_values_in_force() {
     }
     for (name, chosen) in [
         ("에이전트 시작", "볼 때"),
+        ("시작할 때 최대화", "끔"),
         ("알림", "켬"),
+        ("굵은 글자 밝게", "끔"),
         ("배경의 진하기", "100%"),
         ("커서 모양", "네모"),
         ("커서 깜빡임", "끔"),

@@ -317,10 +317,14 @@ impl World {
         world
     }
 
-    pub fn start_the_app_again(&mut self) {
+    pub fn begin_the_session_again(&mut self) {
         let with_the_shipped_one = (self.configuration.as_str(), None);
         self.macos.take_everything_away();
         self.session = session_in(&self.folder, with_the_shipped_one, self.now);
+    }
+
+    pub fn start_the_app_again(&mut self) {
+        self.begin_the_session_again();
         self.show_the_window();
     }
 

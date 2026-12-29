@@ -19,6 +19,7 @@ pub struct Situation {
     pub font_size: f32,
     pub colors: Colors,
     pub opacity: f32,
+    pub bold_is_bright: bool,
     pub cursor: CursorOptions,
     pub is_active: bool,
     pub a_question_or_field_takes_the_keys: bool,
