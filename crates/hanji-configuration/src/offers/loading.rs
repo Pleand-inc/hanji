@@ -117,15 +117,17 @@ fn keys() -> Vec<Offer> {
     ]
 }
 
-pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 14] {
+pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 16] {
     [
         (":new-tab-folder", Takes::Anything),
         (":new-tab-command", Takes::Anything),
         (":new-tab-resume-command", Takes::Anything),
         (":start-agents", one_of(&[":when-shown", ":at-once"])),
+        (":start-maximised", Takes::Boolean),
         (":notifications", Takes::Boolean),
         (":font-families", Takes::Texts),
         (":font-size", number(6.0, 72.0)),
+        (":bright-bold", Takes::Boolean),
         (":light-colors", Takes::Anything),
         (":dark-colors", Takes::Anything),
         (":opacity", number(0.2, 1.0)),
@@ -148,8 +150,8 @@ fn options() -> Offer {
         },
         &Texts {
             gives: "#t",
-            sentence: "Sets what no part draws: the new tab, the notifications, the fonts, the \
-                       colours, the cursor and the Option key.",
+            sentence: "Sets what no part draws: the new tab, the window at the start, the \
+                       notifications, the fonts, the colours, the cursor and the Option key.",
             example: "(set-options! :new-tab-folder \"~/work\" :font-size 13)",
         },
     )

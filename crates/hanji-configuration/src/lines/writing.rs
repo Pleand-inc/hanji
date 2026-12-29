@@ -57,11 +57,9 @@ fn written_token(value: ValueOfAToken) -> String {
     }
 }
 
-fn written_color(color: ColorOfTheTerminals, appearances: &Appearances) -> Option<String> {
-    let mut appearances = *appearances;
-    let light = *color.place_in(&mut appearances.light)?;
-    let dark = *color.place_in(&mut appearances.dark)?;
-    Some(one_color_or_two([light, dark].map(text_of_a_color)))
+fn written_color(color: ColorOfTheTerminals, appearances: &Appearances) -> String {
+    let in_each = [&appearances.light, &appearances.dark].map(|colors| color.color_in(colors));
+    one_color_or_two(in_each.map(|color| color.map_or_else(|| OFF.to_owned(), text_of_a_color)))
 }
 
 fn line_of_the_key(binding: &Binding) -> String {
@@ -97,8 +95,7 @@ pub fn lines_of_the_default(
         .map(|(name, value)| (name, written_token(value)));
     let appearances = layers.options.description().appearances;
     let colors = ColorOfTheTerminals::all().into_iter();
-    let colors =
-        colors.filter_map(|color| Some((color.name(), written_color(color, &appearances)?)));
+    let colors = colors.map(|color| (color.name(), written_color(color, &appearances)));
     let settings = options
         .chain(tokens)
         .chain(colors)

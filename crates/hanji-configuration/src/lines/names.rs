@@ -49,7 +49,7 @@ impl Names {
         Self {
             options: options.collect(),
             tokens: Tokens::of(shipped).map_or_default(|tokens| tokens.taken()),
-            colors: colors.map(ColorOfTheTerminals::name).collect(),
+            colors: colors.map(|color| (color.name(), color.taken())).collect(),
         }
     }
 }

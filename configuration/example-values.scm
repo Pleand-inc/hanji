@@ -20,9 +20,11 @@
   (list
    free-folder
    (free-option :start-agents :when-shown)
+   (free-option :start-maximised #f)
    free-notifications
    (free-option :font-families '("Menlo" "Apple SD Gothic Neo"))
    free-size
+   (free-option :bright-bold #f)
    (free-option :opacity 1)
    (free-option :cursor-shape :block)
    (free-option :cursor-blink #f)

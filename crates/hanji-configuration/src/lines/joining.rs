@@ -181,11 +181,8 @@ impl Layers {
             ..
         } = self.options.description().appearances;
         for (color, in_the_light, in_the_dark) in set {
-            for (colors, value) in [(&mut light, in_the_light), (&mut dark, in_the_dark)] {
-                if let Some(place) = color.place_in(colors) {
-                    *place = value;
-                }
-            }
+            color.put_into(&mut light, in_the_light);
+            color.put_into(&mut dark, in_the_dark);
         }
         self.options.light_colors = light.into();
         self.options.dark_colors = dark.into();

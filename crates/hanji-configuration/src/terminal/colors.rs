@@ -66,9 +66,12 @@ impl Rgb {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Colors {
     pub text: Rgb,
+    pub bold: Option<Rgb>,
     pub background: Rgb,
     pub cursor: Rgb,
+    pub cursor_text: Option<Rgb>,
     pub selection: Rgb,
+    pub selection_text: Option<Rgb>,
     pub named: [Rgb; 16],
 }
 
@@ -108,6 +111,7 @@ pub struct Appearances {
     pub light: Colors,
     pub dark: Colors,
     pub opacity: f32,
+    pub bold_is_bright: bool,
 }
 
 impl Appearances {
@@ -143,22 +147,29 @@ impl Default for Appearances {
     fn default() -> Self {
         let light = Colors {
             text: Rgb::new(29, 29, 31),
+            bold: None,
             background: Rgb::new(255, 255, 255),
             cursor: Rgb::new(29, 29, 31),
+            cursor_text: None,
             selection: Rgb::new(179, 215, 255),
+            selection_text: None,
             named: NAMED_WITHOUT_A_CONFIGURATION,
         };
         let dark = Colors {
             text: Rgb::new(230, 230, 232),
+            bold: None,
             background: Rgb::new(28, 28, 30),
             cursor: Rgb::new(230, 230, 232),
+            cursor_text: None,
             selection: Rgb::new(63, 99, 139),
+            selection_text: None,
             named: NAMED_WITHOUT_A_CONFIGURATION,
         };
         Self {
             light,
             dark,
             opacity: 1.0,
+            bold_is_bright: false,
         }
     }
 }

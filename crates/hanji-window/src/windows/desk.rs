@@ -590,7 +590,10 @@ impl Desk {
                 Ok(())
             }
             Order::EndTheComposition => self.end_the_composition(),
-            Order::UseKeyRules(_) | Order::ShowElements(_) | Order::Announce(_) => Ok(()),
+            Order::UseKeyRules(_)
+            | Order::ShowElements(_)
+            | Order::Announce(_)
+            | Order::OpenTheWindow(_) => Ok(()),
         }
     }
 

@@ -26,6 +26,7 @@ use std::os::windows::io::AsRawHandle;
 use std::process;
 use std::sync::mpsc;
 
+use hanji_configuration::pipe::order::OpeningOfTheWindow;
 use windows_core::Error;
 use windows_window::{Window, run_with};
 use winsafe::{AttachConsole, CoInitializeEx, HWND, PidParent, co};
@@ -39,7 +40,7 @@ use chooser::{chooser_over, quit_also_under_a_menu};
 use desk::Desk;
 use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
 use opener::opener_for;
-use placing::{dots_now, place_a_new_window};
+use placing::{dots_now, open, place_a_new_window};
 use refreshes::answers_after_a_refresh;
 use taskbar::{discs_for, number_of_the_message_of_a_made_button};
 use text_services::TextServices;
@@ -47,6 +48,9 @@ use text_services::TextServices;
 const TITLE: &str = "hanji";
 const TIMER: usize = 1;
 const MILLISECONDS_BETWEEN_TWO_TICKS: u32 = 500;
+const OPENING_WITHOUT_AN_APP: OpeningOfTheWindow = OpeningOfTheWindow {
+    fills_its_screen: false,
+};
 
 #[derive(Debug)]
 pub enum Failure {
@@ -156,7 +160,8 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     place_a_new_window(&own, scale_of(dots_of_an_inch))?;
 
     let (send, came) = mpsc::channel();
-    let app = AppProgram::start((&program, arguments), send, move || wake(&of_the_reader)).ok();
+    let started = AppProgram::start((&program, arguments), send, move || wake(&of_the_reader));
+    let (app, openings) = started.ok().unzip();
     let notifier = app.as_ref().map(|app| {
         let whose = Whose {
             identity: IDENTITY_OF_HANJI.to_owned(),
@@ -185,7 +190,12 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
         )
         .unwrap_or_else(drop);
     own.SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;
-    own.ShowWindow(co::SW::SHOWNORMAL);
+    let opening = openings.map_or(Some(OPENING_WITHOUT_AN_APP), |openings| {
+        openings.recv().ok()
+    });
+    if let Some(opening) = opening {
+        open(&own, opening)?;
+    }
 
     run_with(|| {
         if let Some(chooser) = &chooser {

@@ -1,6 +1,6 @@
 use std::mem;
 
-use hanji_configuration::pipe::order::{Act as ActOfTheWindow, Order};
+use hanji_configuration::pipe::order::{Act as ActOfTheWindow, OpeningOfTheWindow, Order};
 use hanji_configuration::pipe::told::{Key, KeyPhase, Letters, Modifiers};
 use hanji_configuration::request::{
     Act, Effect, EndOfTheRows, LastingNotice, Notice, QuestionNumber, TabRequest, Typed,
@@ -57,9 +57,15 @@ impl Session {
             Effect::Tell(notice) => self.tell_of(notice),
             Effect::CameIntoForce { .. } => {
                 self.close_what_is_open();
-                let description = self.configuration.runtime.layers().options.description();
-                self.app.describe(description);
-                self.has_a_configuration = true;
+                let options = &self.configuration.runtime.layers().options;
+                let opening = OpeningOfTheWindow {
+                    fills_its_screen: options.start_maximised == Some(true),
+                };
+                self.app.describe(options.description());
+                let had_one_before = mem::replace(&mut self.has_a_configuration, true);
+                if !had_one_before {
+                    self.orders.push(Order::OpenTheWindow(opening));
+                }
             }
             Effect::Log(_) | Effect::ReadTheConfigurationAgain | Effect::AskTheFolder { .. } => {}
         }

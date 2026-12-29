@@ -4,9 +4,9 @@ use crate::color::color_written;
 use crate::complaint::Complaint;
 use crate::lines::left_out::LeftOut;
 use crate::lines::meaning::words::{
-    check_that_no_quotes_hold, only_word_without_quotes, told, wrong_count, wrong_value,
+    check_that_no_quotes_hold, is_off, only_word_without_quotes, told, wrong_count, wrong_value,
 };
-use crate::lines::meaning::{TakenByAToken, ValueOfAToken};
+use crate::lines::meaning::{OFF, TakenByAColor, TakenByAToken, ValueOfAToken};
 use crate::lines::number::number_between;
 use crate::lines::reading::Word;
 use crate::pipe::shape::Color;
@@ -24,13 +24,13 @@ fn light_and_dark(name: &Word, values: &[Word]) -> Result<[Word; 2], Box<LeftOut
     }
 }
 
-fn color_at(name: &Word, value: &Word) -> Result<Color, Box<LeftOut>> {
-    check_that_no_quotes_hold(value, A_COLOR)?;
-    color_written(&value.text).ok_or_else(|| wrong_value(name, value, A_COLOR))
+fn color_at(name: &Word, value: &Word, expected: &str) -> Result<Color, Box<LeftOut>> {
+    check_that_no_quotes_hold(value, expected)?;
+    color_written(&value.text).ok_or_else(|| wrong_value(name, value, expected))
 }
 
-fn opaque_color_at(name: &Word, value: &Word) -> Result<Rgb, Box<LeftOut>> {
-    let color = color_at(name, value)?;
+fn opaque_color_at(name: &Word, value: &Word, expected: &str) -> Result<Rgb, Box<LeftOut>> {
+    let color = color_at(name, value, expected)?;
     if color.alpha == u8::MAX {
         return Ok(Rgb::new(color.red, color.green, color.blue));
     }
@@ -45,12 +45,20 @@ fn opaque_color_at(name: &Word, value: &Word) -> Result<Rgb, Box<LeftOut>> {
     ))
 }
 
-pub(super) fn opaque_colors_in(name: &Word, values: &[Word]) -> Result<[Rgb; 2], Box<LeftOut>> {
+pub(super) fn opaque_colors_in(
+    name: &Word,
+    values: &[Word],
+    takes: TakenByAColor,
+) -> Result<[Option<Rgb>; 2], Box<LeftOut>> {
     let [light, dark] = light_and_dark(name, values)?;
-    Ok([
-        opaque_color_at(name, &light)?,
-        opaque_color_at(name, &dark)?,
-    ])
+    let color_of = |value: &Word| match takes {
+        TakenByAColor::ColorOrOff if is_off(value) => Ok(None),
+        TakenByAColor::ColorOrOff => {
+            opaque_color_at(name, value, &format!("{A_COLOR}, or `{OFF}`")).map(Some)
+        }
+        TakenByAColor::Color => opaque_color_at(name, value, A_COLOR).map(Some),
+    };
+    Ok([color_of(&light)?, color_of(&dark)?])
 }
 
 pub(super) fn value_in(
@@ -61,8 +69,8 @@ pub(super) fn value_in(
     match takes {
         TakenByAToken::Color => {
             let [light, dark] = light_and_dark(name, values)?;
-            color_at(name, &light)?;
-            color_at(name, &dark)?;
+            color_at(name, &light, A_COLOR)?;
+            color_at(name, &dark, A_COLOR)?;
             Ok(ValueOfAToken::Colors {
                 light: light.text,
                 dark: dark.text,

@@ -232,6 +232,12 @@ pub enum Order {
     MarkTheIcon(u32),
     AskForTheFontsOfOneWidth,
     OpenAsPlainText(String),
+    OpenTheWindow(OpeningOfTheWindow),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct OpeningOfTheWindow {
+    pub fills_its_screen: bool,
 }
 
 impl Order {
@@ -260,6 +266,7 @@ impl Order {
             Self::MarkTheIcon(_) => 21,
             Self::AskForTheFontsOfOneWidth => 22,
             Self::OpenAsPlainText(_) => 23,
+            Self::OpenTheWindow(_) => 24,
         }
     }
 
@@ -315,6 +322,10 @@ impl Order {
             }
             Self::OpenTheFolderPanel(panel) => panel.write(writer),
             Self::GiveTheNotification(notification) => notification.write(writer),
+            Self::OpenTheWindow(opening) => {
+                writer.flag(opening.fills_its_screen);
+                Ok(())
+            }
             Self::CloseWhatIsOpen { number }
             | Self::TakeAwayTheNotification { number }
             | Self::MarkTheIcon(number) => {

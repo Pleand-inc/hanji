@@ -93,7 +93,7 @@ Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `�
 #### Scenario: The examples of the settings
 
 - **WHEN** the documents of the examples of `설정의 줄` and of `설정 화면` are written
-- **THEN** each row of a setting shows its name and what the table names, `긴 값` a second line that ends with an ellipsis, `고를 수 있음` twelve rows, `파일이 정한 값` two rows without a button that name `init.scm`, `기본 설정을 쓰는 중` ten rows without a choice and a button, and `좁은 화면` the head and the rows that fit under it
+- **THEN** each row of a setting shows its name and what the table names, `긴 값` a second line that ends with an ellipsis, `고를 수 있음` fourteen rows, `파일이 정한 값` two rows without a button that name `init.scm`, `기본 설정을 쓰는 중` twelve rows without a choice and a button, and `좁은 화면` the head and the rows that fit under it
 
 #### Scenario: An example without a background of its own stands on the panel
 
@@ -519,7 +519,7 @@ The settings take the view and the list of options that the spec `lisp` gives. T
 #### Scenario: The settings of a person without a configuration
 
 - **WHEN** the settings are built in a place of 960 by 800 points with every option free, in the light appearance
-- **THEN** they show `설정` and `닫기` at the top, and under them the ten rows of the spec `settings` in its order and the rows `설정 파일` and `에이전트에게 맡기기`, all twelve whole
+- **THEN** they show `설정` and `닫기` at the top, and under them the twelve rows of the spec `settings` in its order and the rows `설정 파일` and `에이전트에게 맡기기`, all fourteen whole
 - **AND** `켬` is the chosen one in the row `알림`, and the second line of the row `글자 크기` shows `14`
 - **AND** the rows `설정 파일` and `에이전트에게 맡기기` each hold the button `열기` and no other
 

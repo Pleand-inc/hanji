@@ -45,6 +45,20 @@ fn a_start_from_the_explorer_opens_the_one_window_of_hanji_and_no_console() {
 }
 
 #[test]
+fn a_start_from_the_explorer_follows_the_option_of_the_file_as_it_is_then() {
+    let mut person = Person::at_the_keyboard("starts-maximised");
+    for (line, is_maximised) in [
+        ("set start-maximised on", true),
+        ("set start-maximised off", false),
+    ] {
+        person.stage.runs_cmd_with_the_lines(line);
+        let seen = person.starts_hanji_and_sees_whether_it_is_maximised();
+        assert_eq!(seen, is_maximised, "{line}");
+        person.closes_the_window();
+    }
+}
+
+#[test]
 fn the_first_start_of_hanji_starts_the_holder_beside_it_and_shows_a_tab() {
     let mut person = Person::at_the_keyboard("first-start-of-hanji");
     person.stage.has_another_holder_on_its_path();

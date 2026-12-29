@@ -6,7 +6,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
 use hanji_configuration::pipe::frame::Incoming;
-use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::order::{OpeningOfTheWindow, Order};
 
 use crate::orders::{Misread, order_in};
 
@@ -30,21 +30,22 @@ impl AppProgram {
         (program, arguments): (&Path, &[String]),
         came: Sender<Came>,
         wake: impl Fn() + Send + 'static,
-    ) -> io::Result<Self> {
+    ) -> io::Result<(Self, Receiver<OpeningOfTheWindow>)> {
         let mut child = Command::new(program)
             .args(arguments)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()?;
+        let (open, openings) = mpsc::channel();
         if let Some(from_the_app) = child.stdout.take() {
-            thread::Builder::new().spawn(move || hear(from_the_app, (&came, &wake)))?;
+            thread::Builder::new().spawn(move || hear(from_the_app, (&came, &open), &wake))?;
         }
         let (to_the_app, messages) = mpsc::channel();
         if let Some(input) = child.stdin.take() {
             thread::Builder::new().spawn(move || say(input, &messages))?;
         }
-        Ok(Self { child, to_the_app })
+        Ok((Self { child, to_the_app }, openings))
     }
 
     #[must_use]
@@ -69,7 +70,11 @@ fn say(mut input: ChildStdin, messages: &Receiver<Vec<u8>>) {
     }
 }
 
-fn hear(mut from_the_app: impl Read, (came, wake): (&Sender<Came>, &impl Fn())) {
+fn hear(
+    mut from_the_app: impl Read,
+    (came, open): (&Sender<Came>, &Sender<OpeningOfTheWindow>),
+    wake: &impl Fn(),
+) {
     let mut incoming = Incoming::default();
     let mut bytes = vec![0; MOST_BYTES_OF_ONE_READ];
     loop {
@@ -77,6 +82,10 @@ fn hear(mut from_the_app: impl Read, (came, wake): (&Sender<Came>, &impl Fn())) 
         incoming.add(bytes.get(..count).unwrap_or_default());
         let mut goes_on = count != 0;
         while let Some(next) = next_of(&mut incoming) {
+            if let Came::Order(Order::OpenTheWindow(opening)) = next {
+                open.send(opening).unwrap_or_else(drop);
+                continue;
+            }
             goes_on &= matches!(next, Came::Order(_));
             if came.send(next).is_err() || !goes_on {
                 break;

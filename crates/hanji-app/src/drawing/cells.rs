@@ -4,13 +4,14 @@ use hanji_configuration::pipe::elements::CellPlace;
 use hanji_configuration::pipe::picture::{Clusters, Item, LineKind};
 use hanji_configuration::pipe::shape::Point;
 use hanji_configuration::terminal::colors::{Colors, Rgb};
-use hanji_configuration::terminal::look::{Attribute, Look, Underline};
+use hanji_configuration::terminal::look::{Attribute, ColorOfACell, Look, Underline};
 
 use crate::drawing::grid::Grid;
 use crate::drawing::runs::Runs;
 use crate::drawing::screen::{Kind, Row};
 
 pub const BLANK: &str = " ";
+const NAMED_COLORS_WITH_A_BRIGHT_ONE: u8 = 8;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct ColorsOfACell {
@@ -44,23 +45,46 @@ pub struct Painter {
     pub grid: Grid,
     pub origin: Point,
     pub colors: Colors,
+    pub bold_is_bright: bool,
     pub is_faint: bool,
 }
 
 impl Painter {
+    fn color_of_the_text(&self, look: Look) -> Rgb {
+        let is_bold = look.has(Attribute::Bold);
+        let color = match look.text {
+            ColorOfACell::OfThePalette(number)
+                if is_bold && self.bold_is_bright && number < NAMED_COLORS_WITH_A_BRIGHT_ONE =>
+            {
+                ColorOfACell::OfThePalette(number + NAMED_COLORS_WITH_A_BRIGHT_ONE)
+            }
+            ColorOfACell::Default | ColorOfACell::OfThePalette(_) | ColorOfACell::Direct { .. } => {
+                look.text
+            }
+        };
+        let of_bold_text = self.colors.bold.filter(|_| is_bold);
+        self.colors
+            .of(color)
+            .or(of_bold_text)
+            .unwrap_or(self.colors.text)
+    }
+
     #[must_use]
     pub fn colors_of(&self, look: Look, is_selected: bool) -> ColorsOfACell {
-        let text = self.colors.of(look.text).unwrap_or(self.colors.text);
+        let text = self.color_of_the_text(look);
         let background = self.colors.of(look.background);
         let (text, background) = if look.has(Attribute::Reversed) {
             (background.unwrap_or(self.colors.background), Some(text))
         } else {
             (text, background)
         };
-        let background = if is_selected {
-            Some(self.colors.selection)
+        let (text, background) = if is_selected {
+            (
+                self.colors.selection_text.unwrap_or(text),
+                Some(self.colors.selection),
+            )
         } else {
-            background
+            (text, background)
         };
         let text = if look.has(Attribute::Faint) {
             text.halfway_to(background.unwrap_or(self.colors.background))
