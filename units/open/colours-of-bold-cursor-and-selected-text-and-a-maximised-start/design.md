@@ -261,7 +261,7 @@ Not searched by a third run: the sentences and the two scenarios that the second
 | What is not known | What shows it |
 | --- | --- |
 | The zoom at the start in the window program of macOS itself, on a screen with room for 1200 by 800 points. The trial ran a program of its own on a screen of 1024 by 768 points, and no workflow runs the tests of `swift/hanji` | The tests of `swift/hanji/Tests/OpeningTests.swift`, run by a person on a Mac, and a look at the built app |
-| Whether Windows takes the command to maximise at the first showing of a window when the start names a way to show it, and whether a window that was started minimised is maximised when it is opened from the taskbar, on a PC with a person and not on a computer of GitHub alone | The tests of `crates/hanji-window/tests/program_on_windows/starting_maximised.rs` run on a computer of GitHub; a look on a PC with Windows 11 |
+| Whether Windows takes the command to maximise at the first showing of a window when the start names a way to show it, and whether a window that was started minimised is maximised when it is opened from the taskbar, on a PC with a person and not on a computer of GitHub alone | The seven tests of `crates/hanji-window/tests/program_on_windows/starting_maximised.rs` passed on a computer of GitHub with Windows Server 2025. A look on a PC with Windows 11 shows the rest |
 | How much later the window is seen with a configuration of a person, and on Windows | A measurement of the start before and after, with the built programs |
 | How the two rows and the four settings of colour look | A look at the built app on macOS and on Windows |
 
