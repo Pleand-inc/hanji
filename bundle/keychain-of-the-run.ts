@@ -154,6 +154,8 @@ export function lookAtTheSignatureOf(
   { folderOfTheRun, temporary }: { folderOfTheRun: string; temporary: string },
   start: Start,
 ) {
+  refuseAFileWithTheCertificateIn(folderOfTheRun);
+  refuseAFileWithTheCertificateIn(temporary);
   const place = placeOfTheKeychain(folderOfTheRun);
   const scratch = mkdtempSync(join(folderOfTheRun, "hanji-signature-"));
   try {
@@ -169,8 +171,6 @@ export function lookAtTheSignatureOf(
         `${app} is signed with ${signed.fingerprint256} and not with ${taken.fingerprint256}`,
       );
     }
-    refuseAFileWithTheCertificateIn(folderOfTheRun);
-    refuseAFileWithTheCertificateIn(temporary);
     refuseAKeyThatCanBeTakenOut(place, scratch, start);
     return taken.fingerprint256;
   } finally {

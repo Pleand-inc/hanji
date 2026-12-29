@@ -7,6 +7,7 @@ import { test, type TestContext } from "node:test";
 import { makeAnIdentityIn } from "hanji-bundle/certificate";
 import { type Command, outputOf } from "hanji-bundle/command";
 import {
+  lookAtTheSignatureOf,
   takeTheCertificateIn,
   takeTheKeychainAway,
 } from "hanji-bundle/keychain-of-the-run";
@@ -14,7 +15,12 @@ import {
   KEYCHAIN_OF_THE_COMPUTER,
   KeychainsOfATest,
 } from "hanji-bundle/keychains-of-a-test";
-import { folderOf, IDENTITY } from "hanji-bundle/world-of-a-test";
+import { CODESIGN } from "hanji-bundle/signing";
+import {
+  folderOf,
+  IDENTITY,
+  newCertificateIn,
+} from "hanji-bundle/world-of-a-test";
 
 const ANOTHER_IDENTITY = IDENTITY.replaceAll("0", "9");
 
@@ -172,6 +178,58 @@ for (const value of [undefined, "false"]) {
     }
     assert.deepEqual(keychains.started, []);
   });
+}
+
+function signedAppOf(context: TestContext) {
+  const folderOfTheRun = folderOf(context);
+  const temporary = folderOf(context);
+  const signing = newCertificateIn(folderOf(context));
+  const look = (taken = signing, canBeTakenOut = false) =>
+    lookAtTheSignatureOf(
+      join(temporary, "Hanji.app"),
+      { folderOfTheRun, temporary },
+      ({ program, words }) => {
+        if (program === CODESIGN) {
+          const [, prefix = ""] = words[1]?.split("=") ?? [];
+          writeFileSync(`${prefix}0`, signing.raw);
+          return "";
+        }
+        if (words[0] === "export" && !canBeTakenOut) {
+          throw new Error("security ended with 1");
+        }
+        return taken.toString();
+      },
+    );
+  return { folderOfTheRun, temporary, signing, look };
+}
+
+test("the look at the signature gives the certificate that is in the keychain and signed the four programs, and leaves nothing", (context) => {
+  const { folderOfTheRun, signing, look } = signedAppOf(context);
+  assert.equal(look(), signing.fingerprint256);
+  assert.deepEqual(readdirSync(folderOfTheRun), []);
+});
+
+test("the look at the signature refuses another certificate than that of the keychain", (context) => {
+  const { look } = signedAppOf(context);
+  assert.throws(
+    () => look(newCertificateIn(folderOf(context))),
+    /is signed with .+ and not with/,
+  );
+});
+
+test("the look at the signature refuses a key that can be taken out", (context) => {
+  const { signing, look } = signedAppOf(context);
+  assert.throws(() => look(signing, true),/the key can be taken out/);
+});
+
+for (const place of ["folderOfTheRun", "temporary"] as const) {
+  for (const name of ["identity.p12", "hanji-certificate-a1b2c3"]) {
+    test(`the look at the signature names ${name} that is left in the folder ${place}`, (context) => {
+      const app = signedAppOf(context);
+      writeFileSync(join(app[place], name), "left");
+      assert.throws(() => app.look(), new RegExp(`holds ${name}`));
+    });
+  }
 }
 
 test("the keychain of the run is taken away, and those of the computer stay", (context) => {
