@@ -1,4 +1,5 @@
 use hanji_lisp::Data;
+use hanji_protocol::relay::RelayHost;
 use hanji_protocol::tabs::MOST_ARGUMENTS_OF_A_COMMAND;
 
 use crate::lines::left_out::LeftOut;
@@ -7,7 +8,7 @@ use crate::lines::meaning::words::{is_off, only_word_without_quotes, wrong_count
 use crate::lines::number::number_between;
 use crate::lines::reading::Word;
 use crate::options::{command_in, folder_in};
-use crate::relay::{FORMS_OF_A_RELAY, RelayHost};
+use crate::relay::FORMS_OF_A_RELAY;
 
 pub(in crate::lines) const ON: &str = "on";
 pub(in crate::lines) const OFF: &str = "off";

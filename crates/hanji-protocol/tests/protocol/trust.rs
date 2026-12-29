@@ -6,6 +6,7 @@ use hanji_protocol::first::{FirstFault, FirstMessage};
 use hanji_protocol::frame::message_at_the_start;
 use hanji_protocol::parts::MOST_BYTES_OF_A_PART;
 use hanji_protocol::purpose::Purpose;
+use hanji_protocol::relay::RelayHost;
 use hanji_protocol::trust::{
     ActNumber, ActRefusal, AnswerToAnAct, AnswerToSettingUp, ChangeOfTheComputer, DeviceIdentity,
     FromApp, GroupKind, LogOfAccess, OpenRemoval, OpenRemovals, OwnKeys, Pairing, PairingResult,
@@ -52,6 +53,12 @@ fn what_the_app_sends() -> Vec<(FromApp, u8, Vec<u8>)> {
         (FromApp::ConnectAgain, 70, Vec::new()),
         (changed(ChangeOfTheComputer::TheNetworkChanged), 71, vec![0]),
         (changed(ChangeOfTheComputer::ItWoke), 71, vec![1]),
+        (FromApp::Relay(None), 72, vec![0]),
+        (
+            FromApp::Relay(RelayHost::named_by("relay.example.org")),
+            72,
+            b"\x01\x11relay.example.org".to_vec(),
+        ),
         (set_up(false), 68, vec![0]),
         (set_up(true), 68, vec![1]),
         (statements, 69, [&MEMBER.0[..], b"\x03abc"].concat()),
@@ -116,6 +123,16 @@ fn a_faulty_message_of_the_app_is_told_as_a_fault() {
     assert_eq!(FromApp::read(&[70, 0]), Err(Fault::LeftOver(1)));
     assert!(matches!(FromApp::read(&[67, 1]), Err(Fault::Body(_))));
     assert_eq!(FromApp::read(&[7]), Err(Fault::UnknownKind(7)));
+}
+
+#[test]
+fn a_relay_whose_name_is_no_host_is_malformed() {
+    for name in ["other.example.org/group", ""] {
+        let length = u8::try_from(name.len()).unwrap();
+        let message = [&[72, 1, length], name.as_bytes()].concat();
+        let fault = FromApp::read(&message).unwrap_err();
+        assert_eq!(fault.reason(), Reason::MessageMalformed, "{name}");
+    }
 }
 
 #[test]

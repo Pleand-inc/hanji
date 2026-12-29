@@ -2,8 +2,9 @@
 
 use hanji_configuration::description::CursorShape;
 use hanji_configuration::options::{OptionKey, Options, ResumeCommand, StartAgents};
-use hanji_configuration::relay::{NamedRelay, RelayHost};
+use hanji_configuration::relay::NamedRelay;
 use hanji_lisp::{Data, Kind};
+use hanji_protocol::relay::RelayHost;
 use hanji_protocol::tabs::Command;
 
 use crate::world::{act, acts, assert_the_fault, fault, option, options_of, text, texts};

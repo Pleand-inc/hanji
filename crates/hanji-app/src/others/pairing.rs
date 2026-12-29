@@ -257,8 +257,8 @@ impl Others {
 
     pub(super) fn a_room_was_opened(&mut self, room: Room) {
         let now = self.milliseconds();
-        let told = match (&mut self.adding, &self.reach) {
-            (Some(adding), Some(reach)) => adding.the_room_is_open(room, (reach, now)),
+        let told = match (&mut self.adding, &self.way) {
+            (Some(adding), Some(way)) => adding.the_room_is_open(room, (way, now)),
             (Some(_) | None, _) => Vec::new(),
         };
         self.take_from_adding(told);
@@ -372,13 +372,13 @@ impl Others {
             keys.digits()
         );
         let card = Card::new(keys, self.name_of_this_computer.clone());
-        match (card, &self.reach) {
-            (Ok(card), Some(reach)) => {
+        match (card, &self.way) {
+            (Ok(card), Some(way)) => {
                 let now = self.milliseconds();
-                self.entering = Some(Entering::with((code, card), question, (reach, now)));
+                self.entering = Some(Entering::with((code, card), question, (way, now)));
                 self.show(Page::Joining);
             }
-            (Ok(_), None) => self.tell(super::why_not::WhyNot::RelayNotNamed.text("")),
+            (Ok(_), None) => self.tell(self.why_there_is_no_way().text("")),
             (Err(cause), _) => {
                 eprintln!("hanji-app: this computer has no name for a group: {cause}");
                 self.tell(texts::NOT_SIGNED);

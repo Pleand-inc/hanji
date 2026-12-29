@@ -12,7 +12,8 @@ use crate::pressed_keys::command;
 use crate::world::tabs;
 
 const NAME_THE_THIRD: &str = "(define-command 'review (lambda () (name-tab 3 \"review\")))
-     (bind-key \"cmd+g\" 'review)";
+     (bind-key \"cmd+g\" 'review)
+     (set-options! :relay \"relay.example.org\")";
 
 fn changes_in(heard: &[FromViewer]) -> Vec<&TabChange> {
     heard

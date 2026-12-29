@@ -5,7 +5,7 @@ use hanji_holder::carrier::{
     Carrier, Cut, FromTheRelay, Happened, NotSent, Place, Room, answer_to_a_challenge,
     every_statement_was_given, request_for_a_room,
 };
-use hanji_holder::serving::Reach;
+use hanji_holder::serving::WayToARelay;
 use hanji_system::{Aside, Interests, Standing};
 use hanji_trust::{
     Connection, ConnectionKind, DeviceId, GroupId, Statement, packed, text_of_a_challenge,
@@ -50,18 +50,14 @@ pub struct Way {
 
 impl Way {
     #[must_use]
-    pub fn to(group: GroupId, (own, reach): (DeviceId, &Reach)) -> Self {
+    pub fn to(group: GroupId, (own, way): (DeviceId, &WayToARelay)) -> Self {
         let connection = Connection {
             group,
             device: own,
             kind: ConnectionKind::Viewer,
         };
         Self {
-            carrier: Carrier::at_rest(
-                reach.relay.clone(),
-                Place::Group(connection),
-                reach.tls.clone(),
-            ),
+            carrier: Carrier::at_rest(way.relay.clone(), Place::Group(connection), way.tls.clone()),
             connection,
             stage: Stage::NotConnected,
             pace: Pace::of_a_new_connection(),

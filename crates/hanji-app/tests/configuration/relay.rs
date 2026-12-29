@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_configuration::relay::RelayHost;
 use hanji_lisp::Kind;
+use hanji_protocol::relay::RelayHost;
 
 use crate::world::{World, failure_of, works};
 

@@ -294,6 +294,14 @@ impl RelayOfATest {
         self.member = None;
     }
 
+    pub fn has_a_member(&self) -> bool {
+        self.is_proven
+            && self
+                .member
+                .as_ref()
+                .is_some_and(|member| !member.has_left())
+    }
+
     pub fn the_room_was_left(&self) -> bool {
         self.room.as_ref().is_some_and(Guest::has_left)
     }

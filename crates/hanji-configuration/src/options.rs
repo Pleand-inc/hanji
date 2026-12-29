@@ -1,4 +1,5 @@
 use hanji_lisp::{Argument, Data, Kind, Written};
+use hanji_protocol::relay::RelayHost;
 use hanji_protocol::tabs::{Command, MOST_ARGUMENTS_OF_A_COMMAND};
 
 use crate::color::{opaque_color_in, opaque_color_or_none_in};
@@ -9,7 +10,7 @@ use crate::description::Description;
 use crate::description::FontOptions;
 use crate::folders::{FORMS_OF_A_FOLDER, is_a_folder};
 use crate::numbers::length_in;
-use crate::relay::{NamedRelay, RelayHost, relay_in};
+use crate::relay::{NamedRelay, relay_in};
 use crate::terminal::colors::{Appearances, Colors, Rgb};
 
 pub(super) const COLORS_OF_A_PALETTE: usize = 16;

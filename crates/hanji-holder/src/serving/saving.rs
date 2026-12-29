@@ -119,6 +119,12 @@ impl<E: Engine> Holder<E> {
             News::Stands {
                 kept: Kept::Trust, ..
             } => self.trust_on_disk_stands_otherwise(),
+            News::Settled {
+                kept: Kept::Relay, ..
+            }
+            | News::Stands {
+                kept: Kept::Relay, ..
+            } => {}
         }
     }
 

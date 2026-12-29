@@ -152,6 +152,16 @@ pub enum Origin {
     Default,
 }
 
+impl Origin {
+    #[must_use]
+    pub const fn is_of_the_person(self) -> bool {
+        match self {
+            Self::User | Self::Copy => true,
+            Self::Default => false,
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Debug)]
 pub enum Effect {
     Ask {

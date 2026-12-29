@@ -167,3 +167,54 @@ A string for `:relay` is the name of a host, alone or with `wss://` before it. T
 
 - **WHEN** a file sets `:cursor-shape` to `:underline`, and a program sets a bar
 - **THEN** the cursor of that program is a bar
+
+### Requirement: The Lisp reaches nothing but the operations
+
+No name of the language or of the app reads or writes a file, opens a connection, starts a program, reads a variable of the environment, reads a clock or gives a random number. The exceptions are:
+
+- `load`, which reads the files of the configuration;
+- `open-tab`, `open-drawer` and `open-tab-in-configuration`, which ask the holder to start a program in a terminal;
+- `select-tab` and `close-tab`, after which the app asks the holder to start the agent of the tab that the window then shows when that tab is `off`, as the spec `tabs` says;
+- `send-text` and `paste`, which give input to the program of a terminal, so that a shell runs the commands in it;
+- `log-message`, which writes to the log;
+- `save-option`, `edit-configuration` and `open-tab-in-configuration`, which write the files that the spec `settings` names, into the folder of the configuration;
+- `edit-configuration`, which has macOS open `init.scm` in an app;
+- `used-folders`, which gives folders that the app read from a file of its own, and `choose-folder` and `choose-font`, which give what the user chose among the folders and the fonts of the computer.
+
+When an operation shows another tab of this computer, the app keeps the number of that tab in a file of its own, because it shows again the tab it showed last, as the spec `tabs` says. When one opens a tab of this computer, the app keeps the folder in another such file, as that spec says too. When a configuration of the person comes into force, the app keeps the relay that it names in a file of its own beside the copy of that configuration, because that relay goes on while the default configuration is in force, as the spec `remote` says.
+
+#### Scenario: The names are listed
+
+- **WHEN** the list of all names of `hanji names` is compared with the names in this spec
+- **THEN** the two hold the same names
+
+#### Scenario: What the names reach
+
+- **WHEN** each name of the language and of the app is called with accepted arguments, with a holder of the tests
+- **THEN** the app opens no file but those of the configuration, their copy, the file with the relay beside that copy, the files that the spec `settings` has it write, the log, the one in which it keeps the tab that it showed last and the one with the folders used before, opens no connection to another computer and none to a program of this computer but the holder, and starts no program
+- **AND** the holder gets input for a terminal from `send-text` and `paste` alone, and macOS is asked to open a file by `edit-configuration` alone
+
+#### Scenario: The environment, the time and chance change no result
+
+- **WHEN** each name of the language and of the app is called with the same arguments in two runs of the app, which have different variables in their environment and start at different times, with the same holder of the tests and the same files of the app
+- **THEN** each call gives the same in both runs
+
+#### Scenario: The names after which the holder starts a program
+
+- **WHEN** a command calls `(select-tab 3)` for a tab that is `off`, another closes the shown tab, after which the window shows the tab 4, which is `off` too, and each other name of the app is called while the agent of the shown tab runs
+- **THEN** the holder is asked to start the agent of the tab 3 and that of the tab 4, and apart from these a program for `open-tab`, `open-drawer` and `open-tab-in-configuration` alone
+
+#### Scenario: The number of the shown tab is kept
+
+- **WHEN** a command calls `(select-tab 2)` while the window shows this computer, and another calls `(select-tab 3)` while it shows `회사 맥`
+- **THEN** the file in which the app keeps the tab that it showed last holds 2 after the first command and after the second
+
+#### Scenario: The folder of an opened tab is kept
+
+- **WHEN** a command calls `(open-tab :folder "~/shop")` while the window shows this computer, and another calls `(open-tab :folder "~/blog")` while it shows `회사 맥`
+- **THEN** the file in which the app keeps the folders used before holds `~/shop` and not `~/blog`
+
+#### Scenario: What is given of the folders and the fonts of the computer
+
+- **WHEN** commands call `(choose-folder "폴더를 골라 주세요" 'open-in)` and `(choose-font 'use-font)`, and the user chooses `/Users/person/work` in the panel and `Monaco` in the menu
+- **THEN** `open-in` gets `"~/work"` and `use-font` gets `"Monaco"`, and neither the calls nor the two commands get another folder or font of the computer

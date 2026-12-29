@@ -17,6 +17,7 @@ const COMMANDS: [&str; 3] = [
     "x509 -req -sha256 -in server.csr -CA authority.pem -CAkey authority.key -set_serial 7 -days 30 -extfile extensions -out server.pem",
 ];
 
+#[derive(Clone)]
 pub struct Certificates {
     pub server: ServerConfig,
     pub authority: PathBuf,

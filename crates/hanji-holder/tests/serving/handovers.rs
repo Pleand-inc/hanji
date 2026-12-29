@@ -310,13 +310,13 @@ fn a_handover_keeps_the_number_of_the_holder_and_gives_no_number_of_a_tab_again(
 #[test]
 fn a_handover_needs_no_common_version() {
     let mut world = World::planned("no-common");
-    (world.plan.lowest_version, world.plan.highest_version) = (4, 5);
+    (world.plan.lowest_version, world.plan.highest_version) = (5, 6);
     world.start();
-    let speaks_four = Versions {
-        lowest: 4,
-        highest: 4,
+    let speaks_five = Versions {
+        lowest: 5,
+        highest: 5,
     };
-    let mut viewer = Viewer::that_speaks(world.connection(), speaks_four);
+    let mut viewer = Viewer::that_speaks(world.connection(), speaks_five);
     viewer.ping();
     viewer.opens_lines("exec cat");
     a_new_version_takes_over(&world);

@@ -8,7 +8,7 @@ use super::acts_on_trust::WaitsFor;
 use super::apps::{AppNumber, Topic};
 use super::engine::Engine;
 use super::holder::Holder;
-use super::reach::{NoReach, Reach};
+use super::reach::Reach;
 use crate::log::Event;
 use crate::trusting::{AccessEvent, KeysStand, NotMade, NotRead, OnDisk, OwnKeys, Removals};
 
@@ -48,13 +48,7 @@ impl<E: Engine> Holder<E> {
             }),
         }
         self.acts.reach = Some(reach);
-    }
-
-    pub fn reaches_nobody(&mut self, cause: &NoReach) {
-        self.log.write(Event::RequestFailed {
-            result: cause.result(),
-            error: None,
-        });
+        self.goes_over_the_relay_that_is_named();
     }
 
     pub fn keeps_the_enclave_that_is_there(&mut self, cause: &io::Error) {
