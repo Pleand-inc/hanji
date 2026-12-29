@@ -54,6 +54,12 @@ Reason: a message is missed only while a handler runs. A question at the end of 
 
 Rejected: a question of its own for each part that is found missing, as was done for the keyboard. It mends the part that failed and leaves the others. Rejected: keeping the missed messages and handling them later. The crate does not tell of them, and a crate of our own in its place would need `unsafe`, which hanji does not hold.
 
+### The window has the keyboard when it is in front and has the focus
+
+The question takes both: `GetForegroundWindow` names the window, and the focus of its thread is on it.
+
+Reason: each alone answers wrongly at some moment. The focus of a thread stays on its window while Windows keeps another window in front. A window that comes to the front is in front before it has the focus: at the start of the window of the trial on the PC, Windows answered that it is in front 10 milliseconds before it answered that it has the focus. With the front alone, the input method was told that the window has the keyboard earlier than with the message of the focus, which was the moment before this change. On the PC with Windows 11 one run of 20 tests of the Korean input method then failed, because the Hangul key had not turned Hangul on, and a second run of 21 passed. Whether the earlier moment was its cause was not shown.
+
 ### The parts are followed in one order
 
 First the mouse, then a menu, the keyboard, the scale, the size, and last the drag. What is held is let go before the app is told that the window lost the keyboard. The size is followed before the end of a drag, because the end of a drag decides from the size whether the window is too small.
