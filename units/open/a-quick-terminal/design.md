@@ -83,7 +83,7 @@ Reason: the records bring back tabs. A shell without its screen and its commands
 
 ### The protocol gets the version 5
 
-A message of an unknown kind ends its viewer. So the new request needs a new version, and by the rule of the spec `holder` a newer version of the programs, 0.5.0. The version 4 and 0.4.0 belong to the message that names the relay, which was in `develop` first: a holder of the version 4 knows the relay and no quick terminal.
+A message of an unknown kind ends its viewer. So the new request needs a new version, and by the rule of the spec `holder` a newer version of the programs, 0.5.0. The version 4 and 0.4.0 belong to the message that names the relay, which was in `develop` first: a holder of the version 4 knows the relay and no quick terminal. No other message changes its form with the version 5, under any version, so that an app and a viewer of 0.4.0 go on beside a holder of 0.5.0. The tests of the protocol hold the bytes of each message, and a changed form fails there.
 
 ### The key is written with `global:` in `bind`
 
@@ -344,7 +344,11 @@ The key in the code of the first three parts is never merged: the unit goes into
 
 Three runs searched the 72 requirements and 262 scenarios of the eight delta specs: one the delta `quick-terminal`, one the deltas `holder`, `window`, `windows` and `tabs`, and one the deltas `lisp`, `lines` and `settings`. They returned 291 clauses, 46 of them not shown or shown in part, and 25 behaviors.
 
+A fourth run searched the three requirements of the delta `holder` whose sentences the version 5 of the protocol changed after that review: "The version 4 of the protocol is spoken beside the version 5", "A new version of the protocol comes with a newer version of the programs" and "The version 4 of the protocol brings the message that names the relay". It returned 17 clauses, 12 of them shown in part, and 1 behavior.
+
 Ended: 2026-12-29T11:58:32Z
+
+Ended: 2026-12-29T16:36:02Z
 
 Cut:
 
@@ -469,6 +473,15 @@ Added:
 | `settings`, "The settings offer the options that can be chosen": The size that `cmd+-` gave the window for now ends with the choice. |  | The size is changed after a key changed it |
 | `quick-terminal`, "The settings of the terminals hold in the quick terminal": The default configuration is chosen in the main window, and the quick terminal keeps the files of the person. | While the main window uses the default configuration, the quick terminal uses it too. | The default configuration is chosen |
 | `lisp`, "The Lisp reaches nothing but the operations": The first `(toggle-quick-terminal)` has a second `hanji-app` and the quick shell started, which the main requirement on what the Lisp reaches did not name. | `toggle-quick-terminal`, after which `hanji` starts the `hanji-app` of the quick terminal, which asks the holder to start the quick shell. | The operation of the quick terminal starts no program by itself |
+| `holder`, "The version 4 of the protocol is spoken beside the version 5": The holder speaks the versions 2 and 3, which stood in the WHEN of one scenario alone. |  | A viewer of the version before attaches, The holder tells a viewer of the version before (each names the versions 4, 3 and 2), A program of the version before reports (the versions 4 and 3) |
+| `holder`, "The version 4 of the protocol is spoken beside the version 5": The app sends no `open-quick-terminal` to a holder with which it agreed on an older version. |  | The key is pressed beside a holder of the version before |
+| `holder`, "The version 4 of the protocol is spoken beside the version 5": The messages of the second socket have under the version 4 the form that they have under the version 5. |  | The other messages keep their bytes |
+| `holder`, "The version 4 of the protocol is spoken beside the version 5": A build of 0.5.0 gives a message such as `history` another form under the version 4 and under the version 5 alike, and an app of 0.4.0 cannot read it. | Every other message, those of the second socket among them, has under the versions 4 and 5 the form that it had before the version 5. | The other messages keep their bytes |
+| `holder`, "A new version of the protocol comes with a newer version of the programs": The list leaves out its first version, or holds no entry. |  | The list leaves out a version (it names the three lists) |
+| `holder`, "A new version of the protocol comes with a newer version of the programs": An entry names an older version than the entry before it, and the entry stands before the last. |  | An entry before the last names no newer version |
+| `holder`, "A new version of the protocol comes with a newer version of the programs": The scenario "A holder from before the raised version runs" named no system, and on Windows a holder hands its terminals to no newer one. |  | A holder from before the raised version runs (it names macOS), and of the delta `windows`: A holder of the version before runs on Windows |
+| `holder`, "The version 4 of the protocol brings the message that names the relay": The app sends no `relay` to a holder whose first answer named the version 2. |  | The holder is of the version before (it names a holder of the version 2 alone) |
+| `holder`, "The version 4 of the protocol brings the message that names the relay": Every other message has under the versions 2 and 3 the form from before the version 4: the messages under the version 2, `start report`, and what the holder tells unasked. |  | Of the requirement on the versions 4 and 5: A viewer of the version before attaches, A program of the version before reports, The holder tells a viewer of the version before, The other messages keep their bytes |
 
 Asked:
 
@@ -487,5 +500,10 @@ Dropped:
 - `lisp`, "Options set the place of the quick terminal": `:quick-terminal-position` names the edge of the screen for each of its four values. Shown by: spec quick-terminal: The default; Each other edge
 - `lisp`, "Options set the place of the quick terminal": `:quick-terminal-size` is the share of the width at the left and at the right edge. Shown by: spec quick-terminal: Each other edge
 - `lisp`, "Options set the place of the quick terminal": With `:quick-terminal-autohide` at `#t` the quick terminal hides when it loses the keyboard. Shown by: spec quick-terminal: A click into another window
+- `holder`, "The version 4 of the protocol is spoken beside the version 5": The app speaks the versions 2 and 3. Shown by: holder, The version 2 of the protocol is spoken beside the version 3: The app attaches to a holder of the version before, and holder, The version 4 of the protocol brings the message that names the relay: The holder is of the version before
+- `holder`, "A new version of the protocol comes with a newer version of the programs": A later build speaks the lower versions too. Shown by: holder, The version 4 of the protocol is spoken beside the version 5: A viewer of the version before attaches
+- `holder`, "A new version of the protocol comes with a newer version of the programs": The app brings its own holder beside a holder of 0.2.0 or of 0.3.0. The clause treats each older holder alike, and the requirement "The app brings the newer holder" has its scenarios. Shown by: A holder from before the raised version runs
+- `holder`, "The version 4 of the protocol brings the message that names the relay": The holder of this build speaks the versions 2 and 4. Shown by: holder, The version 4 of the protocol is spoken beside the version 5: A viewer of the version before attaches
+- `holder`, "The version 4 of the protocol brings the message that names the relay": The app agrees on the version 2. Shown by: The holder is of the version before
 
 Not searched: each scenario and each sentence that the table names, the requirements "The quick terminal shows a lost holder", "The mouse works in the quick terminal" and "A key for the whole of hanji works in the quick terminal" of the delta `quick-terminal`, the requirement "The notice of a holder of the version before names signing out on Windows" of the delta `windows`, and the modified requirement "The Lisp reaches nothing but the operations" of the delta `lisp`.

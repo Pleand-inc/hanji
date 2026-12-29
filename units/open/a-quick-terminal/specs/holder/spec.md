@@ -89,7 +89,7 @@ No record holds the quick shell, so a holder that starts after another one ended
 
 ### Requirement: The version 4 of the protocol is spoken beside the version 5
 
-The holder and the app speak the versions 2, 3, 4 and 5 of the protocol. Under the versions 2, 3 and 4 there is no `open-quick-terminal`, and every other message has under the version 4 the form that it has under the version 5.
+The holder and the app speak the versions 2, 3, 4 and 5 of the protocol. Under the versions 2, 3 and 4 there is no `open-quick-terminal`, and the app sends none to a holder with which it agreed on one of them. Every other message, those of the second socket among them, has under the versions 4 and 5 the form that it had before the version 5.
 
 #### Scenario: Both speak the version 5
 
@@ -99,18 +99,18 @@ The holder and the app speak the versions 2, 3, 4 and 5 of the protocol. Under t
 #### Scenario: A viewer of the version before attaches
 
 - **GIVEN** a quick shell that runs
-- **WHEN** a viewer that speaks the version 4 alone attaches, on this computer or through the carrier of the spec `remote`, opens a tab, types into it, and sends one of each other kind from the requests on the tabs to `colours`, in the form that the requirement "A viewer sends these messages" gives them
-- **THEN** the first answer names the version 4, the tab is opened and its program gets what was typed, the holder carries out each of the others, and nothing that the viewer gets names the quick shell
+- **WHEN** a viewer that speaks the version 4 alone, the version 3 alone or the version 2 alone attaches, on this computer or through the carrier of the spec `remote`, opens a tab, types into it, and sends one of each other kind from the requests on the tabs to `colours`, in the form that the requirement "A viewer sends these messages" gives them
+- **THEN** the first answer names that version, the tab is opened and its program gets what was typed, the holder carries out each of the others, and nothing that the viewer gets names the quick shell
 
 #### Scenario: A program of the version before reports
 
 - **GIVEN** an agent terminal, and a second one whose agent is `idle` and has a session
-- **WHEN** a process that speaks the version 4 alone connects with `report` and sends a `session` and a `tell` with the secret of the first, a `send text` for the session of the second, and a `start report` with a secret that belongs to no start, in the form that the requirement "A viewer sends these messages" gives them
-- **THEN** the first answer names the version 4, the first three get `accepted`, and the fourth gets `terminal-unknown`
+- **WHEN** a process that speaks the version 4 alone, or the version 3 alone, connects with `report` and sends a `session` and a `tell` with the secret of the first, a `send text` for the session of the second, and a `start report` with a secret that belongs to no start, in the form that the requirement "A viewer sends these messages" gives them
+- **THEN** the first answer names that version, the first three get `accepted`, and the fourth gets `terminal-unknown`
 
 #### Scenario: The holder tells a viewer of the version before
 
-- **GIVEN** a viewer that speaks the version 4 alone, attached, and shows a tab that it opened with a drawer
+- **GIVEN** a viewer that speaks the version 4 alone, the version 3 alone or the version 2 alone, attached, and shows a tab that it opened with a drawer
 - **WHEN** the program of the tab prints a line, sets a title, reports a status, rings and asks to copy a text, the viewer reads the history, sends input to a terminal whose program ended and a room of 0 columns, the records cannot be written, and a new version takes over
 - **THEN** the viewer gets `tabs`, `terminal`, `bell`, `clipboard`, `screen`, `history`, `answer`, `input refused`, `size refused`, `records` and `closing`, each in the form in which a viewer under the version 5 gets it
 
@@ -124,6 +124,17 @@ The holder and the app speak the versions 2, 3, 4 and 5 of the protocol. Under t
 - **GIVEN** a running holder that speaks the versions 2, 3 and 4, and a new version that lies ready and fails in its trial
 - **WHEN** the app is opened, and the person opens a tab
 - **THEN** the first answer names the version 4, and the window shows the tab
+
+#### Scenario: The key is pressed beside a holder of the version before
+
+- **GIVEN** a running holder whose highest version of the protocol is 4, 3 or 2
+- **WHEN** the person presses the key of the quick terminal, and then `다시 시도`
+- **THEN** the holder gets no `open-quick-terminal`
+
+#### Scenario: The other messages keep their bytes
+
+- **WHEN** the tests of the protocol write each message of a viewer, of the holder and of the second socket other than `open-quick-terminal` and the answer that names the quick shell, and read it back
+- **THEN** each has the bytes that those tests held for it before the version 5
 
 ## MODIFIED Requirements
 
@@ -409,8 +420,8 @@ The repository holds a list that names, for each version of the protocol from 2 
 
 #### Scenario: The list leaves out a version
 
-- **WHEN** the check runs with programs of the version 0.4.0 that speak the version 4 of the protocol, and the list holds the version 2 with 0.2.0 and the version 4 with 0.4.0
-- **THEN** it fails and names the version 3 of the protocol and 0.4.0
+- **WHEN** the check runs with programs of the version 0.4.0 that speak the version 4 of the protocol, and the list holds the version 2 with 0.2.0 and the version 4 with 0.4.0, or the version 3 with 0.3.0 and the version 4 with 0.4.0, or no entry
+- **THEN** it fails each time and names 0.4.0, with the version 3 of the protocol for the first list and the version 2 for the two others
 
 #### Scenario: The tests of the repository are run
 
@@ -422,6 +433,11 @@ The repository holds a list that names, for each version of the protocol from 2 
 
 - **WHEN** the check runs with programs of the version 0.2.0 that speak the version 3, and the entry of 3 names 0.2.0, or names 0.3.0
 - **THEN** it fails each time and names the version 3 of the protocol and 0.2.0, for the first because 0.2.0 is not newer than the entry before, and for the second because the programs are older than their entry
+
+#### Scenario: An entry before the last names no newer version
+
+- **WHEN** the check runs with programs of the version 0.4.0 that speak the version 4, and the list holds the version 2 with 0.2.0, the version 3 with 0.2.0 or with 0.1.0, and the version 4 with 0.4.0
+- **THEN** it fails each time and names the version 3 of the protocol and the version of its entry
 
 #### Scenario: Both are raised
 
@@ -435,7 +451,7 @@ The repository holds a list that names, for each version of the protocol from 2 
 
 #### Scenario: A holder from before the raised version runs
 
-- **GIVEN** a running holder of the version 0.4.0 that speaks the versions 2, 3 and 4 of the protocol, with programs in its tabs
+- **GIVEN** on macOS a running holder of the version 0.4.0 that speaks the versions 2, 3 and 4 of the protocol, with programs in its tabs
 - **WHEN** the app of the version 0.5.0, which speaks the versions 2 to 5, is opened
 - **THEN** the holder of 0.5.0 takes over, the window shows the tabs, and each program runs on
 
@@ -493,7 +509,7 @@ The holder and the app speak the versions 2, 3, 4 and 5 of the protocol. An app 
 
 #### Scenario: The holder is of the version before
 
-- **GIVEN** a running holder that speaks the versions 2 and 3, and a new version that lies ready and fails in its trial
+- **GIVEN** a running holder that speaks the versions 2 and 3, or the version 2 alone, and a new version that lies ready and fails in its trial
 - **WHEN** the app is opened with a configuration that names `relay.example.org`
 - **THEN** the holder gets no `relay`, its connection to the second socket stays open, and the window shows the tabs
 
