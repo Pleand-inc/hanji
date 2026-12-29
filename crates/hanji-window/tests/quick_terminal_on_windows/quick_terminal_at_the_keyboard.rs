@@ -112,6 +112,17 @@ fn show_by_the_key(stage: &Stage) -> HWND {
     quick_terminal_with_the_keyboard(stage)
 }
 
+fn strike_a_letter_that_its_app_gets(stage: &Stage) {
+    strike(A);
+    let has_arrived = wait_until(|| !codes_of_the_keys_pressed_in_it(stage).is_empty());
+    let main = keys_and_states_among(stage.told());
+    let its_own = keys_and_states_among(told_to_the_app_in(&stage.folder.join("quick")));
+    assert!(
+        has_arrived,
+        "the main app was told {main:?}, and its app {its_own:?}"
+    );
+}
+
 fn assert_hidden(stage: &Stage) {
     let is_hidden = wait_until(|| shown_quick_terminal(stage).is_none());
     let in_front = process_and_title_of_what_is_in_front();
@@ -187,7 +198,7 @@ fn a_press_shows_it_over_another_program_with_the_keyboard_and_the_next_press_gi
 
         show_by_the_key(stage);
         assert!(is_above(&other.window, &main_window));
-        strike(A);
+        strike_a_letter_that_its_app_gets(stage);
 
         press_the_key();
         assert_hidden(stage);
@@ -222,7 +233,7 @@ fn it_takes_the_keyboard_from_the_main_window_and_gives_it_back() {
     alone_with_the_key("quick-over-the-main", |stage| {
         show_by_the_key(stage);
         assert!(wait_until(|| !stage.last_state(|_| true).is_active));
-        strike(A);
+        strike_a_letter_that_its_app_gets(stage);
 
         press_the_key();
         assert_hidden(stage);
@@ -443,7 +454,12 @@ fn it_goes_with_the_main_window_and_the_key_is_given_back() {
 
         other.come_to_the_front();
         press_the_key();
+        let in_front = process_and_title_of_what_is_in_front();
         strike(A);
-        assert_eq!(other.got_until('a'), [Got::Enter, Got::Letter('a')]);
+        assert_eq!(
+            other.got_until('a'),
+            [Got::Enter, Got::Letter('a')],
+            "after the press, in front was {in_front:?}"
+        );
     });
 }
