@@ -103,7 +103,7 @@ The variables differ in three points. `PWD` and `SHLVL` are added when they were
 
 ## Which test shows what
 
-The workflow for macOS runs the tests of the bundle on both of its Macs, and runs no test of `swift/hanji`. A new file of tests in `bundle/` builds the window program for the processor of its Mac with the command that the bundle is built with, puts it into a folder of its own beside a small script named `hanji-app`, and starts it from Node. The script writes down the bytes of each word and answers. No window opens, because each start is a command. These tests bring no change of the spec `macos`: they are tests of the bundle, and run none of `swift/hanji/Tests`.
+The workflow for macOS runs the tests of the bundle on its Mac, and runs no test of `swift/hanji`. A new file of tests in `bundle/` builds the window program for the processor of its Mac with the command that the bundle is built with, puts it into a folder of its own beside a small script named `hanji-app`, and starts it from Node. The script writes down the bytes of each word and answers. No window opens, because each start is a command. These tests bring no change of the spec `macos`: they are tests of the bundle, and run none of `swift/hanji/Tests`.
 
 | The scenario | The test | Where it runs |
 | --- | --- | --- |
@@ -122,8 +122,8 @@ The workflow for macOS runs the tests of the bundle on both of its Macs, and run
 ## Not verified
 
 - No code of this change was compiled or linted, and no program of hanji was started. That `posix_spawn` and `execv` are refused, and that the way chosen passes, is a reading.
-- How long the new tests need to build the window program on the Macs of GitHub was not measured. The step of the bundle is stopped after 20 minutes.
-- The trial ran on one Mac with macOS 27.2.1. The Macs of GitHub show the scenarios on the versions that they have. macOS 14, the oldest one that the bundle runs on, is shown by none of them.
+- How long the new tests need to build the window program on the Mac of GitHub was not measured. The step of the bundle is stopped after 20 minutes.
+- The trial ran on one Mac with macOS 27.2.1. The Mac of GitHub shows the scenarios on the version that it has. macOS 14, the oldest one that the bundle runs on, is shown by none of them.
 - `hanji draw '창/탭 여럿'` with the real `hanji-app` is to be run once by hand from a built bundle, and the example is to be drawn.
 
 ## Risks
