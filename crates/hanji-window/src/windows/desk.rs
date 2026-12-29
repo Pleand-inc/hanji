@@ -265,7 +265,7 @@ impl Desk {
         {
             self.follow(changed)?;
         }
-        Ok(())
+        self.tell_the_state(self.state)
     }
 
     fn follow(&mut self, changed: Part) -> Result<(), Failure> {

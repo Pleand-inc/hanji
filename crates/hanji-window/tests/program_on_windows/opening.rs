@@ -1,10 +1,12 @@
 #![cfg(test)]
 
 use std::fs;
+use std::path::Path;
+use std::process::Command;
 use std::thread;
 use std::time::Duration;
 
-use hanji_configuration::pipe::order::{FontOrder, Order};
+use hanji_configuration::pipe::order::{Act, FontOrder, Order};
 use hanji_configuration::pipe::picture::{Item, Picture};
 use hanji_configuration::pipe::shape::{Area, Color, Size};
 use hanji_configuration::pipe::told::{Answer, Told};
@@ -18,6 +20,7 @@ const PLACE_OF_THE_PLACE_OF_THE_HEADER: usize = 0x3C;
 const PLACE_OF_THE_SUBSYSTEM_IN_THE_HEADER: usize = 0x5C;
 const SUBSYSTEM_OF_A_PROGRAM_WITHOUT_A_CONSOLE: u16 = 2;
 const TIME_IN_WHICH_AN_APP_WOULD_START: Duration = Duration::from_secs(2);
+const TIME_IN_WHICH_A_SHOWN_WINDOW_WOULD_BE_TOLD: Duration = Duration::from_secs(2);
 
 const COLOR: Color = Color {
     red: 200,
@@ -115,6 +118,32 @@ fn a_window_of_another_size_tells_its_new_room() {
     let [width, height] =
         [room.right, room.bottom].map(|length| f32::from(u16::try_from(length).unwrap()));
     stage.last_state(|state| state.size == Size { width, height });
+}
+
+fn starts_it_minimised_and_waits_for_its_end(program: &Path) -> Command {
+    let script = format!(
+        "Start-Process -Wait -WindowStyle Minimized -FilePath '{}' -ArgumentList {}",
+        program.display(),
+        ARGUMENTS.join(",")
+    );
+    let mut command = Command::new("powershell");
+    command.args(["-NoProfile", "-Command", &script]);
+    command
+}
+
+#[test]
+fn a_window_that_starts_minimised_is_told_as_not_shown_until_it_is_shown() {
+    let mut stage = Stage::open_by(("starts-minimised", "programs"), |program| {
+        starts_it_minimised_and_waits_for_its_end(program)
+    });
+    stage.last_state(|state| !state.is_visible);
+    thread::sleep(TIME_IN_WHICH_A_SHOWN_WINDOW_WOULD_BE_TOLD);
+    let is_shown = stage.last_state(|_| true).is_visible;
+    send(&stage, &Order::Act(Act::ShowTheWindow));
+    stage.last_state(|state| state.is_visible);
+    send(&stage, &Order::End);
+    stage.hanji.wait().unwrap();
+    assert!(!is_shown);
 }
 
 #[test]
