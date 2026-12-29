@@ -26,6 +26,7 @@ import {
   VERSION,
   write,
 } from "hanji-bundle/world-of-a-test";
+import { keptLicensesIn } from "hanji-installer/notices";
 import * as z from "zod";
 
 const REPOSITORY = resolve(import.meta.dirname, "..");
@@ -169,6 +170,17 @@ for (const [condition, library] of [
     assert.deepEqual(readdirSync(order.into), [NAME_OF_THE_BUNDLE]);
   });
 }
+
+test("a kept folder that holds no file of a license is an error that names it", (context) => {
+  const kept = join(folderOf(context), "a-library-1.2.3");
+  write(join(kept, "README.md"), "no license");
+  assert.throws(
+    () => keptLicensesIn(kept),
+    /\/a-library-1\.2\.3 holds no text of a license$/,
+  );
+  write(join(kept, "LICENSE-MIT"), "the license");
+  assert.deepEqual(keptLicensesIn(kept), [join(kept, "LICENSE-MIT")]);
+});
 
 test("the signature covers the file with the licenses", (context) => {
   const app = wholeAppIn(realpathSync(folderOf(context)), VERSION);

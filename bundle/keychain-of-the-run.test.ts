@@ -50,17 +50,40 @@ function secretsOf(context: TestContext, prepare = (_command: Command) => {}) {
 function worldOf(context: TestContext) {
   const folder = folderOf(context);
   const { fingerprint, ...secrets } = secretsOf(context);
+  const said = new Array<string>();
   return {
     folder,
     fingerprint,
     keychains: new KeychainsOfATest(),
     environment: { GITHUB_ACTIONS: "true", RUNNER_TEMP: folder, ...secrets },
+    said,
+    say: (sentence: string) => {
+      said.push(sentence);
+    },
   };
 }
 
+type Values = Partial<ReturnType<typeof worldOf>["environment"]>;
+
+function refuseAValueIn(told: string, values: Values) {
+  for (const secret of [
+    values.HANJI_BUILD_CERTIFICATE,
+    values.HANJI_BUILD_CERTIFICATE_PASSWORD,
+  ]) {
+    assert.ok(!secret || !told.includes(secret));
+  }
+}
+
+test("the certificate is taken in: the output names its fingerprint and holds neither value", (context) => {
+  const { fingerprint, keychains, environment, said, say } = worldOf(context);
+  takeTheCertificateIn(environment, keychains.start, say);
+  assert.deepEqual(said, [`certificate ${fingerprint}`]);
+  refuseAValueIn(said.join("\n"), environment);
+});
+
 test("the certificate is taken in: the new keychain stands before those of the computer, holds a key for codesign alone that cannot be taken out, and no other file is left", (context) => {
-  const { folder, fingerprint, keychains, environment } = worldOf(context);
-  assert.equal(takeTheCertificateIn(environment, keychains.start), fingerprint);
+  const { folder, keychains, environment, say } = worldOf(context);
+  takeTheCertificateIn(environment, keychains.start, say);
   const place = join(folder, "hanji-build.keychain-db");
   assert.deepEqual(keychains.list, [place, KEYCHAIN_OF_THE_COMPUTER]);
   assert.deepEqual(readdirSync(folder), ["hanji-build.keychain-db"]);
@@ -76,33 +99,27 @@ test("the certificate is taken in: the new keychain stands before those of the c
 });
 
 test("the import into the keychain of the run names no format, because security then lets the key be exported in spite of -x", (context) => {
-  const { keychains, environment } = worldOf(context);
-  takeTheCertificateIn(environment, keychains.start);
+  const { keychains, environment, say } = worldOf(context);
+  takeTheCertificateIn(environment, keychains.start, say);
   const [words = []] = keychains.wordsOf("import");
   assert.ok(words.includes("-x"));
   assert.ok(!words.includes("-f"));
 });
 
-type Values = ReturnType<typeof worldOf>["environment"];
-
-function refusalOf(context: TestContext, change: (values: Values) => object) {
-  const { folder, keychains, environment } = worldOf(context);
+function refusalOf(context: TestContext, change: (values: Values) => Values) {
+  const { folder, keychains, environment, said, say } = worldOf(context);
   const values = { ...environment, ...change(environment) };
-  let told = "";
+  let refusal = "";
   try {
-    takeTheCertificateIn(values, keychains.start);
+    takeTheCertificateIn(values, keychains.start, say);
   } catch (error) {
-    told = String(error);
+    refusal = String(error);
   }
   assert.deepEqual(keychains.list, [KEYCHAIN_OF_THE_COMPUTER]);
   assert.deepEqual(readdirSync(folder), []);
-  for (const secret of [
-    values.HANJI_BUILD_CERTIFICATE,
-    values.HANJI_BUILD_CERTIFICATE_PASSWORD,
-  ]) {
-    assert.ok(!secret || !told.includes(secret));
-  }
-  return told;
+  assert.deepEqual(said, []);
+  refuseAValueIn(refusal, values);
+  return refusal;
 }
 
 for (const [condition, value] of [
@@ -164,25 +181,54 @@ test("a value that cannot be used: a certificate with another name", (context) =
 });
 
 test("a computer that has a certificate of that name already gets no second one", (context) => {
-  const { folder, keychains, environment } = worldOf(context);
+  const { folder, keychains, environment, say } = worldOf(context);
   keychains.identitiesOfTheComputer = [ANOTHER_IDENTITY];
-  assert.throws(
-    () => takeTheCertificateIn(environment, keychains.start),
-    /holds 2 certificates "Hanji Build"/,
-  );
+  assert.throws(() => {
+    takeTheCertificateIn(environment, keychains.start, say);
+  }, /holds 2 certificates "Hanji Build"/);
   assert.deepEqual(keychains.list, [KEYCHAIN_OF_THE_COMPUTER]);
   assert.deepEqual(readdirSync(folder), []);
 });
 
+test("a keychain that cannot be taken away after a failure is named, and the failure stays the error of the script", (context) => {
+  const { folder, keychains, environment, say } = worldOf(context);
+  keychains.identitiesOfTheComputer = [ANOTHER_IDENTITY];
+  const named = context.mock.method(console, "error", () => {});
+  assert.throws(() => {
+    takeTheCertificateIn(
+      environment,
+      (command) => {
+        if (command.words[0] === "delete-keychain") {
+          throw new Error("security ended with 51");
+        }
+        return keychains.start(command);
+      },
+      say,
+    );
+  }, /holds 2 certificates "Hanji Build"/);
+  assert.deepEqual(
+    named.mock.calls.map((call) => call.arguments),
+    [
+      [
+        `${join(folder, "hanji-build.keychain-db")} was not taken away: Error: security ended with 51`,
+      ],
+    ],
+  );
+});
+
 for (const value of [undefined, "false"]) {
   test(`the computer of a person: where GITHUB_ACTIONS is ${value} nothing is started`, (context) => {
-    const { keychains, environment } = worldOf(context);
+    const { keychains, environment, say } = worldOf(context);
     const person = { ...environment, GITHUB_ACTIONS: value };
-    for (const script of [takeTheCertificateIn, takeTheKeychainAway]) {
-      assert.throws(
-        () => script(person, keychains.start),
-        /on a computer of GitHub alone/,
-      );
+    for (const script of [
+      () => {
+        takeTheCertificateIn(person, keychains.start, say);
+      },
+      () => {
+        takeTheKeychainAway(person, keychains.start);
+      },
+    ]) {
+      assert.throws(script, /on a computer of GitHub alone/);
     }
     assert.deepEqual(keychains.started, []);
   });
@@ -253,16 +299,16 @@ for (const place of ["folderOfTheRun", "temporary"] as const) {
 }
 
 test("the keychain of the run is taken away, and those of the computer stay", (context) => {
-  const { folder, keychains, environment } = worldOf(context);
-  takeTheCertificateIn(environment, keychains.start);
+  const { folder, keychains, environment, say } = worldOf(context);
+  takeTheCertificateIn(environment, keychains.start, say);
   takeTheKeychainAway(environment, keychains.start);
   assert.deepEqual(keychains.list, [KEYCHAIN_OF_THE_COMPUTER]);
   assert.deepEqual(readdirSync(folder), []);
 });
 
 test("a certificate that is still found after the taking away is an error", (context) => {
-  const { keychains, environment } = worldOf(context);
-  takeTheCertificateIn(environment, keychains.start);
+  const { keychains, environment, say } = worldOf(context);
+  takeTheCertificateIn(environment, keychains.start, say);
   keychains.identitiesOfTheComputer = [ANOTHER_IDENTITY];
   assert.throws(
     () => takeTheKeychainAway(environment, keychains.start),

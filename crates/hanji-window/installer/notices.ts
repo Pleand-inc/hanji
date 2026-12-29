@@ -120,6 +120,14 @@ function filesOfLicensesIn(folder: string) {
   });
 }
 
+export function keptLicensesIn(folder: string) {
+  const files = filesOfLicensesIn(folder);
+  if (files.length === 0) {
+    throw new Error(`${folder} holds no text of a license`);
+  }
+  return files;
+}
+
 function licensesOf({ name, version, manifest_path }: Package) {
   const ofThePackage = filesOfLicensesIn(dirname(manifest_path));
   if (ofThePackage.length > 0) {
@@ -131,7 +139,7 @@ function licensesOf({ name, version, manifest_path }: Package) {
       `the package of ${name} ${version} holds no text of its license, and ${kept} keeps none`,
     );
   }
-  return filesOfLicensesIn(kept);
+  return keptLicensesIn(kept);
 }
 
 function noticeOf(
@@ -150,7 +158,7 @@ function noticeOfTheStandardLibrary(answerOf: AnswerOf) {
   return noticeOf(
     `standard library of Rust ${version}`,
     "(MIT OR Apache-2.0) AND Apache-2.0 WITH LLVM-exception AND Unicode-3.0",
-    filesOfLicensesIn(LICENSES_OF_THE_STANDARD_LIBRARY),
+    keptLicensesIn(LICENSES_OF_THE_STANDARD_LIBRARY),
   );
 }
 

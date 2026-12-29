@@ -53,6 +53,7 @@ jobs:
           done
           rm -r "$folder"
       - name: Take the certificate into a keychain of the run
+        timeout-minutes: 5
         run: node bundle/take-the-certificate-in.ts
       - name: Build the app
         timeout-minutes: 60
@@ -61,10 +62,13 @@ jobs:
         timeout-minutes: 5
         run: node bundle/look-at-the-signature.ts target/bundle/Hanji.app
       - name: Make the package
+        timeout-minutes: 5
         run: node bundle/make-the-package.ts target/bundle/Hanji.app target/package
       - name: Make the other versions of the trial
+        timeout-minutes: 5
         run: node bundle/make-the-other-versions.ts target/bundle/Hanji.app target/other-versions
       - name: Take the keychain of the run away
+        timeout-minutes: 5
         run: node bundle/take-the-keychain-away.ts
       - name: Try the package
         timeout-minutes: 20

@@ -183,6 +183,23 @@ for (const [name, spoil, refusal] of [
   });
 }
 
+test("an installation that breaks off while the app is watched ends the watch, and the trial with the error of the installation", async (context) => {
+  const { mac, tried } = worldOf(context);
+  let wasWatched = false;
+  mac.afterAnInstallation = () => {
+    if (mac.isInUse) {
+      wasWatched = mac.isWatched;
+      throw new Error("the installer ended with 1");
+    }
+  };
+  await assert.rejects(
+    tryThePackage(tried, mac, () => {}),
+    /^Error: the installer ended with 1$/,
+  );
+  assert.equal(wasWatched, true);
+  assert.equal(mac.isWatched, false);
+});
+
 test("the trial on the computer of a person: it ends with an error before it does anything", (context) => {
   const { status, stderr } = spawnSync(
     process.execPath,

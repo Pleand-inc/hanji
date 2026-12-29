@@ -22,6 +22,7 @@ import {
   NAME_OF_THE_CERTIFICATE,
   SECURITY,
 } from "hanji-bundle/signing";
+import type { Say } from "hanji-bundle/tried";
 
 const PLACE_OF_A_KEYCHAIN = /^\s*"(.+)"$/gm;
 
@@ -78,6 +79,18 @@ function makeTheKeychain(place: string, identity: Identity, start: Start) {
   );
 }
 
+function takeAwayWhatWasMade(place: string, before: string[], start: Start) {
+  if (!existsSync(place)) {
+    return;
+  }
+  try {
+    security(["delete-keychain", place], start);
+    use(before, start);
+  } catch (error) {
+    console.error(`${place} was not taken away: ${String(error)}`);
+  }
+}
+
 function importInto(place: string, identity: Identity, start: Start) {
   const before = keychainsInUse(start);
   try {
@@ -85,10 +98,7 @@ function importInto(place: string, identity: Identity, start: Start) {
     use([place, ...before], start);
     identityThatSigns(start);
   } catch (error) {
-    if (existsSync(place)) {
-      security(["delete-keychain", place], start);
-      use(before, start);
-    }
+    takeAwayWhatWasMade(place, before, start);
     throw error;
   }
 }
@@ -96,6 +106,7 @@ function importInto(place: string, identity: Identity, start: Start) {
 export function takeTheCertificateIn(
   environment: NodeJS.ProcessEnv,
   start: Start,
+  say: Say,
 ) {
   const folderOfTheRun = folderOfTheRunIn(environment);
   const secrets = secretsIn(environment);
@@ -104,7 +115,7 @@ export function takeTheCertificateIn(
     const identity = writeTheIdentityInto(work, secrets);
     const { fingerprint256 } = certificateIn(identity, start);
     importInto(placeOfTheKeychain(folderOfTheRun), identity, start);
-    return fingerprint256;
+    say(`certificate ${fingerprint256}`);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

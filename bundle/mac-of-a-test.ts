@@ -81,6 +81,7 @@ export class MacOfATest implements Mac {
   filesBetween = [{}];
   keepsTheShell = true;
   running = new Array<Process>();
+  isWatched = false;
   private lastId = 100;
   private isOfAnInstallation = false;
   private readonly nodes = new Map<string, string>();
@@ -178,8 +179,10 @@ export class MacOfATest implements Mac {
 
   readonly watches = async (app: string) => {
     const before = filesOf(app);
-    return async () =>
-      listOfListings.parse(
+    this.isWatched = true;
+    return async () => {
+      this.isWatched = false;
+      return listOfListings.parse(
         [before, ...this.filesBetween, filesOf(app)].map((files, place) => ({
           files,
           first: { begun: place * 10, ended: place * 10 + 1 },
@@ -187,6 +190,7 @@ export class MacOfATest implements Mac {
           alike: 2,
         })),
       );
+    };
   };
 
   readonly waits = async () => {};
