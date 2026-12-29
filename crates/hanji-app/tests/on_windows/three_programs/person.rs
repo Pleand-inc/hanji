@@ -19,7 +19,7 @@ use crate::stage::{
     APP, HANJI, HOLDER, PATIENCE, Stage, answer_of_powershell, program_that_was_built, wait_until,
 };
 use crate::strokes::strike;
-use crate::windows_of_a_process::visible_windows_of;
+use crate::windows_of_a_process::{visible_windows_from_the_front, visible_windows_of};
 
 pub const CMD: &[u16] = &[CONTROL, SHIFT];
 pub const CMD_AND_SHIFT: &[u16] = &[CONTROL, SHIFT, ALT];
@@ -385,6 +385,12 @@ impl Person {
 
 impl Drop for Person {
     fn drop(&mut self) {
+        if thread::panicking() {
+            eprintln!(
+                "the visible windows from the front: {:#?}",
+                visible_windows_from_the_front()
+            );
+        }
         if let Some(process) = self.hanji {
             taskkill(&["/f", "/pid", &process.to_string()]);
         }

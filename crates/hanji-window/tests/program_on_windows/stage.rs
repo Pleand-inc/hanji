@@ -12,6 +12,8 @@ use hanji_configuration::pipe::frame::Incoming;
 use hanji_configuration::pipe::order::{OpeningOfTheWindow, Order};
 use hanji_configuration::pipe::told::{Told, WindowState};
 
+use super::windows_of_a_process::visible_windows_from_the_front;
+
 pub const ARGUMENTS: [&str; 2] = ["--folder", "a-folder-of-the-test"];
 const LONGEST_WAIT: Duration = Duration::from_secs(30);
 const PAUSE: Duration = Duration::from_millis(10);
@@ -134,6 +136,12 @@ impl Stage {
 
 impl Drop for Stage {
     fn drop(&mut self) {
+        if thread::panicking() {
+            eprintln!(
+                "the visible windows from the front: {:#?}",
+                visible_windows_from_the_front()
+            );
+        }
         self.hanji.kill().unwrap_or_default();
         self.hanji.wait().map_or_default(drop);
         wait_until(|| fs::remove_dir_all(&self.folder).is_ok());
