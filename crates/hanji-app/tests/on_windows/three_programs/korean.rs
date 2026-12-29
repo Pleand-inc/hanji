@@ -4,19 +4,24 @@ use std::thread;
 use std::time::Duration;
 
 use hanji_configuration::pipe::told::Button;
+use hanji_window::clipboard::bytes_of;
 use winsafe::{HwKbMouse, KEYBDINPUT, SendInput, co};
 
+use super::name_field::has_a_line_under_the_start_of_the_first_name;
 use super::other_window::OtherWindow;
-use super::person::{CMD_AND_SHIFT, Person, bring_to_the_front};
+use super::person::{CMD, CMD_AND_SHIFT, Person, bring_to_the_front};
 use super::places::{Cells, point_on_the_tab};
 use super::tab::Tab;
 use crate::buttons::click;
+use crate::clipboard_of_windows::{alone_at_the_clipboard, put};
 use crate::keyboard::ENTER;
-use crate::strokes::strike;
+use crate::strokes::{strike, strike_the_extended};
 
 const ESCAPE: u16 = 0x01;
 const BACKSPACE: u16 = 0x0E;
 const R: u16 = 0x13;
+const V: u16 = 0x2F;
+const UP_ARROW: u16 = 0x48;
 const TIME_UNTIL_THE_INPUT_METHOD_IS_READY: Duration = Duration::from_millis(800);
 const TIME_BETWEEN_TWO_KEYS: Duration = Duration::from_millis(250);
 const CELLS_OF_A_SYLLABLE: usize = 2;
@@ -122,6 +127,26 @@ fn a_syllable_in_work_stands_underlined_at_the_cursor_and_only_the_one_before_it
 
 #[test]
 #[ignore = "the input language of the computer has to be Korean"]
+fn a_syllable_in_work_shows_the_letters_that_it_shows_when_it_was_sent() {
+    let mut person = Person::at_the_keyboard("letters-in-work");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+    let of_the_syllable = cells_from_the_cursor(&tab);
+
+    turns_to_hangul(&person);
+    types_slowly(&person, KEYS_OF_HAN);
+    let in_work = of_the_syllable.letters_in(&person.picture_at_rest());
+    person.types(" ");
+    tab.until_the_row_of_the_prompt("한", |row| row.ends_with(">한"));
+
+    person.until_the_window_shows("the letters that it showed in work", |picture| {
+        of_the_syllable.letters_in(picture) == in_work
+            && !of_the_syllable.have_a_line_under_them(picture)
+    });
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
 fn a_last_letter_moves_to_the_next_syllable() {
     let mut person = Person::at_the_keyboard("moved-letter");
     let mut tab = person.opens_hanji();
@@ -195,12 +220,47 @@ fn a_window_that_is_in_front_again_composes_from_the_first_letter() {
     thread::sleep(TIME_UNTIL_THE_INPUT_METHOD_IS_READY);
 
     let of_the_syllable = cells_from_the_cursor(&tab);
-    types_slowly(&person, KEYS_OF_AN);
+    types_slowly(&person, KEYS_OF_HAN);
     person.until_the_window_shows("a line under the syllable", |picture| {
         of_the_syllable.have_a_line_under_them(picture)
     });
     person.types(" ");
-    tab.until_the_row_of_the_prompt("한안", |row| row.ends_with(">한안"));
+    tab.until_the_row_of_the_prompt("한한", |row| row.ends_with(">한한"));
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
+fn a_paste_comes_after_the_syllable_in_work() {
+    let mut person = Person::at_the_keyboard("syllable-and-a-paste");
+    let clipboard = alone_at_the_clipboard();
+    put(&[(co::CF::UNICODETEXT, &bytes_of("ab"))]);
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+
+    turns_to_hangul(&person);
+    types_slowly(&person, KEYS_OF_HAN);
+    person.strikes_with(CMD, V);
+
+    tab.until_the_row_of_the_prompt("한ab", |row| row.ends_with(">한ab"));
+    drop(clipboard);
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
+fn the_key_that_renames_a_tab_leaves_the_syllable_in_work_at_the_prompt() {
+    let mut person = Person::at_the_keyboard("syllable-and-a-name");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+
+    turns_to_hangul(&person);
+    types_slowly(&person, KEYS_OF_HAN);
+    person.strikes_with(CMD_AND_SHIFT, R);
+    tab.until_the_row_of_the_prompt("한", |row| row.ends_with(">한"));
+    types_slowly(&person, KEYS_OF_HANAN);
+    person.strikes(|| strike(ENTER));
+
+    tab.until_its_name_is("하난");
+    tab.until_the_row_of_the_prompt("한", |row| row.ends_with(">한"));
 }
 
 #[test]
@@ -267,6 +327,23 @@ fn escape_closes_the_list_of_the_hanja_and_leaves_the_syllable_in_work() {
 
 #[test]
 #[ignore = "the input language of the computer has to be Korean"]
+fn an_arrow_in_the_list_of_the_hanja_brings_no_earlier_command_back() {
+    let mut person = Person::at_the_keyboard("arrow-in-the-hanja");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+    person.prints_the_line(&mut tab, "earlier");
+
+    opens_the_list_of_the_hanja_of_guk(&person, &mut tab);
+    person.strikes(|| strike_the_extended(UP_ARROW));
+    thread::sleep(TIME_BETWEEN_TWO_KEYS);
+    strikes_slowly(&person, ESCAPE);
+    person.types(" ");
+
+    tab.until_the_row_of_the_prompt("한국", |row| row.ends_with(">한국"));
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
 fn the_key_of_the_hanja_opens_no_list_for_a_syllable_that_was_sent() {
     let mut person = Person::at_the_keyboard("hanja-of-a-sent-syllable");
     let mut tab = person.opens_hanji();
@@ -294,9 +371,31 @@ fn a_name_is_written_in_hangul_in_its_field() {
 
     person.strikes_with(CMD_AND_SHIFT, R);
     turns_to_hangul(&person);
-    types_slowly(&person, KEYS_OF_HANGUL);
+    types_slowly(&person, KEYS_OF_HAN);
+    person.until_the_window_shows(
+        "a line under the syllable in the field",
+        has_a_line_under_the_start_of_the_first_name,
+    );
+    types_slowly(&person, KEYS_OF_HANGUL.trim_start_matches(KEYS_OF_HAN));
     person.strikes(|| strike(ENTER));
 
     tab.until_its_name_is("한글");
     tab.until_it_shows_a_prompt();
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
+fn backspace_takes_one_letter_of_a_syllable_back_in_a_field() {
+    let mut person = Person::at_the_keyboard("letters-taken-back-in-a-field");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+
+    person.strikes_with(CMD_AND_SHIFT, R);
+    person.types("ab");
+    turns_to_hangul(&person);
+    types_slowly(&person, KEYS_OF_HAN);
+    strikes_slowly(&person, BACKSPACE);
+    person.strikes(|| strike(ENTER));
+
+    tab.until_its_name_is("ab하");
 }

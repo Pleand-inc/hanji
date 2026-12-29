@@ -109,6 +109,12 @@ impl Cells {
             .any(|y| columns.clone().all(|x| picture.at(x, y) != colors.terminal))
     }
 
+    pub fn letters_in(&self, picture: &Picture) -> Vec<Vec<Rgb>> {
+        let columns = start_of(self.columns.start)..start_of(self.columns.end);
+        let top = self.row * HEIGHT_OF_A_CELL;
+        picture.part(columns, top..top + UNDER_THE_LETTERS_OF_A_CELL.start)
+    }
+
     pub fn have_only_ground_below_them(&self, picture: &Picture) -> bool {
         let columns = start_of(self.columns.start)..start_of(self.columns.end);
         let rows = self.row + 1..self.row + 1 + ROWS_BELOW_A_CELL;

@@ -18,6 +18,8 @@ use crate::strokes::strike;
 const R: u16 = 0x13;
 const COLUMNS_OF_THE_NAME: RangeInclusive<usize> = 36..=230;
 const HEIGHTS_OF_THE_FIRST_NAME: RangeInclusive<usize> = 16..=27;
+const HEIGHTS_UNDER_THE_FIRST_NAME: RangeInclusive<usize> = 24..=33;
+const COLUMNS_OF_THE_FIRST_SYLLABLE: RangeInclusive<usize> = 37..=46;
 const NARROWEST_NAME: usize = 10;
 const MORE_THAN_A_DOUBLE_CLICK: Duration = Duration::from_millis(200);
 
@@ -36,6 +38,14 @@ fn has_a_selected_part_in_the_first_name(picture: &Picture) -> bool {
             let mut columns = COLUMNS_OF_THE_NAME;
             columns.any(|x| picture.at(x, y) == colors.selection)
         })
+    })
+}
+
+pub fn has_a_line_under_the_start_of_the_first_name(picture: &Picture) -> bool {
+    HEIGHTS_UNDER_THE_FIRST_NAME.into_iter().any(|y| {
+        let ground = picture.at(*COLUMNS_OF_THE_NAME.end(), y);
+        let mut columns = COLUMNS_OF_THE_FIRST_SYLLABLE;
+        columns.all(|x| picture.at(x, y) != ground)
     })
 }
 
