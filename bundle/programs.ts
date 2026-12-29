@@ -19,6 +19,8 @@ export const OLDEST_MACOS = "14.0";
 
 export const IDENTIFIER = "kr.co.salesmaker.hanji";
 
+export const IDENTIFIER_OF_THE_PACKAGE = `${IDENTIFIER}.package` as const;
+
 export function identifierOf(program: Program) {
   if (program === PROGRAM_OF_THE_WINDOW) {
     return IDENTIFIER;
