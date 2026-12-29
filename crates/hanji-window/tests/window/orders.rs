@@ -9,7 +9,7 @@ use hanji_configuration::pipe::order::{
     MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order,
 };
 use hanji_configuration::pipe::picture::{
-    Clusters, CursorForm, Field, Item, LineKind, Picture, TextLook,
+    Clusters, CursorForm, Field, Item, LineKind, Picture, TextAlign, TextLook,
 };
 use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
 use hanji_configuration::pipe::told::Modifiers;
@@ -43,6 +43,9 @@ const KIND_OF_AN_ACT: u8 = 12;
 const KIND_OF_THE_END: u8 = 13;
 const KIND_OF_THE_QUICK_TERMINAL_OPTIONS: u8 = 27;
 const ITEMS_OF_AN_UNKNOWN_KIND: [u8; 2] = [0, 12];
+const KIND_OF_A_LABEL: u8 = 5;
+const BYTES_OF_AN_AREA: usize = 16;
+const BYTES_OF_A_LOOK: usize = 6;
 
 fn read(message: &[u8]) -> Result<Order, Misread> {
     let mut incoming = Incoming::default();
@@ -96,6 +99,13 @@ fn every_item_of_a_picture_is_read() {
         form,
         color: COLOR,
     };
+    let label = |align| Item::Label {
+        area: AREA,
+        look: LOOK,
+        align,
+        color: COLOR,
+        text: "탭".to_owned(),
+    };
     comes_back_whole(&drawn(vec![
         Item::Clip(AREA),
         Item::Fill {
@@ -124,12 +134,8 @@ fn every_item_of_a_picture_is_read() {
         line(LineKind::ThroughTheLetters),
         line(LineKind::AboveTheLetters),
         Item::EndOfTheClip,
-        Item::Label {
-            area: AREA,
-            look: LOOK,
-            color: COLOR,
-            text: "탭".to_owned(),
-        },
+        label(TextAlign::Start),
+        label(TextAlign::Center),
         Item::Field(Field {
             area: AREA,
             look: LOOK,
@@ -354,6 +360,23 @@ fn a_kind_without_a_meaning_is_refused() {
         assert_eq!(
             read(&options.unwrap()),
             Err(Misread::Field(Fault::NotAValue(edge)))
+        );
+    }
+}
+
+#[test]
+fn a_label_whose_words_stand_nowhere_is_refused() {
+    for number in [0, 3] {
+        let label = [
+            &[KIND_OF_A_LABEL][..],
+            &[0; BYTES_OF_AN_AREA],
+            &[0; BYTES_OF_A_LOOK],
+            &[number],
+        ]
+        .concat();
+        assert_eq!(
+            read(&message_of_a_picture_with_one_item(&label)),
+            Err(Misread::Field(Fault::NotAValue(number)))
         );
     }
 }

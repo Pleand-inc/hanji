@@ -1,6 +1,8 @@
 #![cfg(test)]
 
-use hanji_configuration::pipe::picture::{Clusters, CursorForm, Field, Item, LineKind, TextLook};
+use hanji_configuration::pipe::picture::{
+    Clusters, CursorForm, Field, Item, LineKind, TextAlign, TextLook,
+};
 use hanji_configuration::pipe::shape::{Area, Point, Size};
 use hanji_window::both_windows::WindowOfHanji;
 use hanji_window::missing_app::{MissingApp, PlacesOfTheReason};
@@ -59,6 +61,7 @@ fn label(area: Area, look: TextLook) -> Item {
     Item::Label {
         area,
         look,
+        align: TextAlign::Start,
         color: RED,
         text: "a label".to_owned(),
     }

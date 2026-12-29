@@ -7,18 +7,20 @@ use hanji_catalog::tokens::probe::Probe;
 use crate::json::Json;
 use crate::world::{catalogue_after, committed, shipped};
 
-const TOKENS_OF_THE_BUTTON: [&str; 8] = [
+const TOKENS_OF_THE_BUTTON: [&str; 9] = [
     "T-size-button",
     "T-size-control",
     "T-spacing-control",
     "T-radius-control",
     "T-text-small",
     "T-color-text-primary",
+    "T-color-border-edge",
     "T-color-background-hover",
     "T-color-background-panel",
 ];
-const TOKENS_OF_THE_FRAME_ITSELF: [&str; 3] =
-    ["T-size-list", "T-size-drawer", "T-color-border-edge"];
+const TOKENS_OF_THE_FRAME_ALONE: [&str; 2] = ["T-size-list", "T-size-drawer"];
+const HOLDERS_OF_THE_GROUPS: &[&str] = &["C-9"];
+const HOLDERS_OF_THE_CHOICES: &[&str] = &["C-7", "C-8", "C-9"];
 
 fn tokens_of(catalogue: &Catalogue, number: &str) -> Vec<String> {
     let pieces = catalogue.patterns.iter().chain(&catalogue.components);
@@ -71,33 +73,50 @@ fn the_button_and_the_frame_name_their_tokens() {
     let of_the_list = tokens_of(&catalogue, "C-4");
 
     assert_eq!(tokens_of(&catalogue, "C-3"), TOKENS_OF_THE_BUTTON);
-    let mut wanted: Vec<&str> = TOKENS_OF_THE_FRAME_ITSELF.into();
+    let mut wanted: Vec<&str> = TOKENS_OF_THE_FRAME_ALONE.into();
     wanted.extend(of_the_list.iter().map(String::as_str));
     wanted.sort_unstable();
     let mut held: Vec<&str> = of_the_frame.iter().map(String::as_str).collect();
     held.sort_unstable();
     assert_eq!(held, wanted);
+    assert!(held.contains(&"T-color-border-edge"));
     assert!(!held.contains(&"T-spacing-bar"));
+}
+
+fn entries_that_name(token: &str) -> Vec<&'static str> {
+    let catalogue = committed();
+    let numbers = [
+        "P-1", "C-1", "C-2", "C-3", "C-4", "C-5", "C-6", "C-7", "C-8", "C-9",
+    ];
+    let numbers = numbers.into_iter();
+    numbers
+        .filter(|number| {
+            let tokens = tokens_of(&catalogue, number);
+            tokens.iter().any(|held| held == token)
+        })
+        .collect()
 }
 
 #[test]
 fn the_space_between_the_lines_is_named_by_the_row_and_by_what_holds_it() {
-    let catalogue = committed();
+    assert_eq!(
+        entries_that_name("T-spacing-lines"),
+        ["P-1", "C-1", "C-4", "C-8", "C-9"]
+    );
+}
 
-    for (number, names_it) in [
-        ("P-1", true),
-        ("C-1", true),
-        ("C-2", false),
-        ("C-3", false),
-        ("C-4", true),
-        ("C-5", false),
-        ("C-6", false),
-        ("C-7", false),
-        ("C-8", true),
-        ("C-9", true),
+#[test]
+fn the_tokens_of_the_groups_and_of_the_choices_are_named_by_what_holds_them_alone() {
+    for (token, wanted) in [
+        ("T-spacing-groups", HOLDERS_OF_THE_GROUPS),
+        ("T-radius-group", HOLDERS_OF_THE_GROUPS),
+        ("T-size-choice", HOLDERS_OF_THE_CHOICES),
+        ("T-spacing-track", HOLDERS_OF_THE_CHOICES),
+        ("T-radius-choice", HOLDERS_OF_THE_CHOICES),
+        ("T-color-background-raised", HOLDERS_OF_THE_CHOICES),
     ] {
-        let tokens = tokens_of(&catalogue, number);
-        let is_named = tokens.iter().any(|token| token == "T-spacing-lines");
-        assert_eq!(is_named, names_it, "{number}");
+        assert_eq!(entries_that_name(token), wanted, "{token}");
     }
+    assert!(!entries_that_name("T-size-button").contains(&"C-7"));
+    assert!(!entries_that_name("T-spacing-rows").contains(&"C-9"));
 }

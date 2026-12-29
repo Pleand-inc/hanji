@@ -52,6 +52,11 @@ struct LabelText: Hashable {
   let width: CGFloat
 }
 
+struct LaidLabel {
+  let line: InkedLine
+  let spareWidth: CGFloat
+}
+
 @MainActor
 struct Painter {
   private(set) var settings = FontSettings(number: 0, families: [], size: sizeWithoutASetting)
@@ -59,7 +64,7 @@ struct Painter {
   private(set) var cell: CellSize
   private(set) var inputPlace: CGRect?
   private var cellTexts = Kept<CellText, LaidText>(mostBytes: mostBytesOfCellTexts)
-  private var labels = Kept<LabelText, InkedLine?>(mostBytes: mostBytesOfLabels)
+  private var labels = Kept<LabelText, LaidLabel?>(mostBytes: mostBytesOfLabels)
 
   init(scale: CGFloat) {
     cell = fonts.cell(at: scale)
@@ -319,31 +324,40 @@ extension Painter {
   }
 
   private mutating func draw(_ label: Label, on surface: Surface) {
-    let line = laid(LabelText(text: label.text, look: label.look, width: label.box.width))
-    guard let line else {
+    let text = LabelText(text: label.text, look: label.look, width: label.box.width)
+    guard let drawn = laid(text) else {
       return
     }
+    let roomBefore: CGFloat =
+      switch label.align {
+      case .start: 0
+      case .center: drawn.spareWidth / 2
+      }
     let context = surface.context
     let color = label.color.drawn
     context.setFillColor(color)
     context.setStrokeColor(color)
     context.textMatrix = .identity
     let place = CGPoint(
-      x: surface.snapped(label.box.minX), y: baseline(of: label.look, in: label.box, on: surface))
-    line.draw(at: place, on: context)
+      x: surface.snapped(label.box.minX + roomBefore),
+      y: baseline(of: label.look, in: label.box, on: surface))
+    drawn.line.draw(at: place, on: context)
   }
 
-  private mutating func laid(_ label: LabelText) -> InkedLine? {
+  private mutating func laid(_ label: LabelText) -> LaidLabel? {
     let fonts = fonts
     return labels.value(for: label) {
       let line = Painter.line(label.text, label.look, fonts: fonts)
       let bytes = mostBytes(of: line)
-      if widthOf(line) <= label.width {
-        return Weighed(value: InkedLine(line), bytes: bytes)
+      let spareWidth = label.width - widthOf(line)
+      if spareWidth >= 0 {
+        let whole = LaidLabel(line: InkedLine(line), spareWidth: spareWidth)
+        return Weighed(value: whole, bytes: bytes)
       }
       let ellipsis = Painter.line("…", label.look, fonts: fonts)
       let cut = CTLineCreateTruncatedLine(line, label.width, .end, ellipsis)
-      return Weighed(value: cut.map(InkedLine.init), bytes: bytes)
+      return Weighed(
+        value: cut.map { LaidLabel(line: InkedLine($0), spareWidth: 0) }, bytes: bytes)
     }
   }
 

@@ -2,7 +2,7 @@ use std::fmt::{self, Display, Formatter};
 
 use crate::drawn_node::{DrawnNode, Ground};
 use crate::drawn_shape::Shape;
-use crate::pipe::picture::TextLook;
+use crate::pipe::picture::{TextAlign, TextLook};
 use crate::pipe::shape::{Area, Color, Point, Size};
 
 const FONT_OF_MACOS: &str = "-apple-system,system-ui,sans-serif";
@@ -86,7 +86,7 @@ fn place(area: Area, origin: Point) -> String {
 }
 
 fn text_drawn(
-    (text, look): (&str, TextLook),
+    (text, look, align): (&str, TextLook, TextAlign),
     place: &str,
     (height, color): (f32, Color),
 ) -> String {
@@ -96,9 +96,13 @@ fn text_drawn(
         "text"
     };
     let weight = if look.is_bold { 700 } else { 400 };
+    let align = match align {
+        TextAlign::Start => "",
+        TextAlign::Center => ";text-align:center",
+    };
     format!(
         "<div class=\"{class}\" style=\"{place};font-size:{}px;font-weight:{weight};\
-         line-height:{height}px;color:{}\">{}</div>\n",
+         line-height:{height}px;color:{}{align}\">{}</div>\n",
         look.size,
         color_written(color),
         escaped(text)
@@ -148,9 +152,14 @@ fn shape_drawn(shape: &Shape, origin: Point) -> String {
         Shape::Text {
             area,
             look,
+            align,
             color,
             text,
-        } => text_drawn((text, *look), &place(*area, origin), (area.height, *color)),
+        } => text_drawn(
+            (text, *look, *align),
+            &place(*area, origin),
+            (area.height, *color),
+        ),
         Shape::TurningSign { area, color } => sign_drawn(*area, origin, *color),
         Shape::Group { area, shapes } => format!(
             "<div class=\"cut\" style=\"{}\">\n{}</div>\n",

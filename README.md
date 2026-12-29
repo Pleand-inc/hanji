@@ -53,7 +53,7 @@ Two commands help to write a line. `hanji` stands in them for the program `Conte
 | `hanji lines` | Prints each thing that a line may set, as a line with the value of the default configuration |
 | `hanji check` | Prints the place and the reason of each line that would be left out, up to 100 of them, and ends with 1 when there is one |
 
-Take from the output of `hanji lines` the lines that you change, and not the whole of it: a line that is saved keeps its value when a later version of hanji ships another.
+Take from the output of `hanji lines` the lines that you change, and not the whole of it: a line that is saved keeps its value when a later version of hanji ships another. A file that holds every line sets every colour, `color-background-raised` among them. The groups of the settings, which have that colour, then keep it when you change `color-background-panel`. In a file without a line for `color-background-raised` they have the colour that you give the panel.
 
 A line that cannot be applied is left out and told in the window, and the other lines are applied. A thing is set once: a line that sets what a Scheme file sets is left out too. Functions, parts of the window and commands are written in Scheme, in `init.scm` of the same folder.
 

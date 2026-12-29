@@ -1,6 +1,6 @@
 use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::pipe::elements::{Element, ElementKind};
-use hanji_configuration::pipe::picture::{Field, TextLook};
+use hanji_configuration::pipe::picture::{Field, TextAlign, TextLook};
 use hanji_configuration::pipe::shape::{Area, Color, Point};
 use hanji_configuration::terminal::colors::Colors;
 
@@ -215,6 +215,7 @@ impl Placing {
                 is_bold: points > POINTS_OF_A_TEXT,
                 size: points,
             },
+            align: TextAlign::Start,
             color,
             text: text.to_owned(),
         });

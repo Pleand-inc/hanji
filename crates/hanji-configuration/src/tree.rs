@@ -2,6 +2,7 @@ use hanji_protocol::numbers::TabNumber;
 
 use crate::definitions::Order;
 use crate::names::PartName;
+use crate::pipe::picture::TextAlign;
 use crate::pipe::shape::Color;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -62,6 +63,7 @@ pub struct TextOfANode {
     pub color: Option<Color>,
     pub is_bold: bool,
     pub is_in_the_font_of_the_terminal: bool,
+    pub align: TextAlign,
     pub name_of: Option<TabNumber>,
     pub is_the_find_field: bool,
 }

@@ -80,11 +80,14 @@
 (define (color-of-state state look)
   (get look (get colors-of-states state :color-text-quiet)))
 
-(define (centred-on-panel child look)
+(define (centred-on background child)
   (column
    :align :center
-   :background (get look :color-background-panel)
+   :background background
    (row :grow 1 :align :center child)))
+
+(define (centred-on-panel child look)
+  (centred-on (get look :color-background-panel) child))
 
 (define (mark-of state name look)
   (let ((color (color-of-state state look)))
@@ -141,12 +144,15 @@
      :padding (get sizes :spacing-control)
      :radius (get sizes :radius-control)
      :align :center
+     :border (get look :color-border-edge)
      :hover-background (get look :color-background-hover)
      :label label
      :on-click (list command)
      (text
+      :grow 1
       :size (get sizes :text-small)
       :color (get look :color-text-primary)
+      :text-align :center
       words))))
 
 (define (button-of words command look)
@@ -161,23 +167,50 @@
    (append (list name words) (if is-chosen (list "고름") '()))
    ", "))
 
+(define (fill-of-choice is-chosen look)
+  (if is-chosen
+      (list :background (get look :color-background-shown))
+      '()))
+
 (define (choice-of-setting name look)
   (lambda (words is-chosen command)
-    (row
-     :width (get sizes :size-button)
-     :height (get sizes :size-control)
+    (apply
+     row
+     :width (get sizes :size-choice)
      :padding (get sizes :spacing-control)
-     :radius (get sizes :radius-control)
+     :radius (get sizes :radius-choice)
      :align :center
-     :background (background-of is-chosen look)
      :hover-background (hover-background-of is-chosen look)
      :label (accessible-name-of-choice name words is-chosen)
      :on-click command
-     (text
-      :size (get sizes :text-small)
-      :weight (name-weight is-chosen)
-      :color (get look :color-text-primary)
-      words))))
+     (append
+      (fill-of-choice is-chosen look)
+      (list
+       (text
+        :grow 1
+        :size (get sizes :text-small)
+        :weight (name-weight is-chosen)
+        :color (get look :color-text-primary)
+        :text-align :center
+        words))))))
+
+(define (frame-of-choices choices look)
+  (row
+   :height (get sizes :size-control)
+   :padding (get sizes :spacing-track)
+   :radius (get sizes :radius-control)
+   :align :stretch
+   :border (get look :color-border-edge)
+   choices))
+
+(define (line-under-the-name words look)
+  (if (is-not-empty words)
+      (list
+       (text
+        :size (get sizes :text-small)
+        :color (get look :color-text-quiet)
+        words))
+      '()))
 
 (define (row-of-setting name look)
   (lambda (words controls)
@@ -186,7 +219,6 @@
      :padding (get sizes :spacing-row)
      :gap (get sizes :spacing-in-row)
      :align :center
-     :border-bottom (get look :color-border-edge)
      (column
       :grow 1
       :gap (get sizes :spacing-lines)
@@ -194,10 +226,7 @@
        :size (get sizes :text-name)
        :color (get look :color-text-primary)
        name)
-      (text
-       :size (get sizes :text-small)
-       :color (get look :color-text-quiet)
-       words))
+      (line-under-the-name words look))
      (row
       :gap (get sizes :spacing-control)
       controls))))

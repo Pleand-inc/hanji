@@ -11,34 +11,40 @@ use hanji_lisp::{Argument, Data, Kind, Span};
 pub const FILE: &str = "hanjirc";
 pub const LOOK: &str = "looks/paper";
 
-const COLORS_OF_THE_WINDOW: [&str; 9] = [
+const COLORS_OF_THE_WINDOW: [&str; 10] = [
     "color-text-primary",
     "color-text-quiet",
     "color-text-waiting",
     "color-text-error",
     "color-text-done",
     "color-background-panel",
+    "color-background-raised",
     "color-background-shown",
     "color-background-hover",
     "color-border-edge",
 ];
 const SIZES_OF_TEXT: [&str; 2] = ["text-name", "text-small"];
-const SIZES: [&str; 5] = [
+const SIZES: [&str; 6] = [
     "size-list",
     "size-row",
     "size-mark",
     "size-control",
     "size-button",
+    "size-choice",
 ];
-const GAPS_AND_CORNERS: [&str; 8] = [
+const GAPS_AND_CORNERS: [&str; 12] = [
     "spacing-list",
     "spacing-rows",
+    "spacing-groups",
     "spacing-row",
     "spacing-in-row",
     "spacing-lines",
     "spacing-control",
+    "spacing-track",
     "spacing-bar",
     "radius-control",
+    "radius-choice",
+    "radius-group",
 ];
 
 fn one_of(words: &[&str]) -> TakenByAnOption {
