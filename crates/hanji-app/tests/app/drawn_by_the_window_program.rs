@@ -6,7 +6,7 @@ use std::time::Instant;
 use hanji_app::drawing::scene::Scene;
 use hanji_app::fonts::Fonts;
 use hanji_app::notices::Notices;
-use hanji_app::pipe::order::Order;
+use hanji_configuration::pipe::order::Order;
 
 use crate::world::{cursor_at, situation, terminal_with_the_cursor};
 

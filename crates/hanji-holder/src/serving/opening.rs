@@ -1,17 +1,16 @@
 use std::fmt;
-use std::os::unix::net::UnixStream;
 
 use hanji_channel::{
     Carried, ChannelNumber, Envelope, KnownRequest, Message, ProvenOpening, Request,
     refusal_of_another_version,
 };
+use hanji_system::{Aside, Endpoint, Standing};
 use hanji_trust::{Answer, DeviceId, GroupId, GroupKind, Signature, Statement, Trust, Way};
 
 use super::engine::Engine;
 use super::holder::Holder;
 use super::open_channel::OpenChannel;
 use super::relaying::Signed;
-use crate::carrier::{Aside, Standing};
 use crate::log::Event;
 use crate::tabs::ConnectionNumber;
 use crate::trusting::AccessEvent;
@@ -56,7 +55,7 @@ impl<E: Engine> Holder<E> {
             .inspect_err(|cause| {
                 self.log.write(Event::RequestFailed {
                     result: "signature-not-begun",
-                    error: Some(cause.into()),
+                    error: cause.of_the_system().map(Into::into),
                 });
             })
             .ok()
@@ -242,13 +241,13 @@ impl<E: Engine> Holder<E> {
         });
     }
 
-    fn viewer_for_a_channel(&mut self) -> Option<(UnixStream, ConnectionNumber)> {
-        match UnixStream::pair() {
+    fn viewer_for_a_channel(&mut self) -> Option<(Endpoint, ConnectionNumber)> {
+        match Endpoint::pair() {
             Ok((kept, given)) => self.channel_opened(given).map(|viewer| (kept, viewer)),
             Err(cause) => {
                 self.log.write(Event::RequestFailed {
                     result: "channel-not-joined",
-                    error: Some((&cause).into()),
+                    error: cause.of_the_system().map(Into::into),
                 });
                 None
             }

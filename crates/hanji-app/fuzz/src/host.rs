@@ -1,4 +1,4 @@
-use hanji_app::configuration::offers::{self, NODE, PERCENTAGE};
+use hanji_configuration::offers::{self, NODE, PERCENTAGE};
 use hanji_lisp::{Call, Data, Function, Kind, Object, Objection, Reply};
 use hanji_lisp_rules::Purpose;
 

@@ -143,6 +143,7 @@ fn the_title_and_the_records_go_with_the_engine_that_failed() {
                 if told.number == tab.agent && told.title.is_none() && told.records.is_empty())
         })
     });
+    wait_until("the fault", || failures_in_the_log(&world) >= 1);
     assert_eq!(failures_in_the_log(&world), 1);
 }
 

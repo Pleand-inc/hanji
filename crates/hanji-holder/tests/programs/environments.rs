@@ -5,10 +5,11 @@ use std::process;
 
 use hanji_holder::programs::{Answer, TerminalNumber, Wanted};
 
-use crate::holder::{BASH, Holder, NUMBERED_PROMPTS, Plan, command, lines_of};
+use crate::holder::{BASH, Holder, NUMBERED_PROMPTS, PROBE, Plan, command, lines_of};
 
 const OF_THE_HOLDER_ALONE: [&str; 3] = ["XPC_SERVICE_NAME", "XPC_FLAGS", "OSC7577_TOKEN"];
 const LANGUAGES: [&str; 3] = ["LANG", "LC_ALL", "LC_CTYPE"];
+const LOGNAME: &str = "/usr/bin/logname";
 const PRINT_AND_END: &str = "/usr/bin/env; echo printed $((1 + 1)) times";
 
 fn variables_shown(holder: &mut Holder, terminal: TerminalNumber) -> BTreeMap<String, String> {
@@ -60,6 +61,7 @@ fn plan_with_what_the_system_gave(name: &'static str) -> Plan {
             ("XPC_FLAGS", "0x0"),
             ("OSC7577_TOKEN", "token"),
             ("HANJI_AGENT_SECRET", "of another holder"),
+            ("HANJI_HOLDER", "/of/another/holder"),
             ("HOME", "/nowhere"),
             ("USER", "grace"),
             ("LOGNAME", "grace"),
@@ -70,7 +72,7 @@ fn plan_with_what_the_system_gave(name: &'static str) -> Plan {
 }
 
 #[test]
-fn an_agent_has_the_variables_of_the_holder_and_its_secret() {
+fn an_agent_has_the_variables_of_the_holder_its_secret_and_the_path_of_the_holder() {
     let mut holder = Holder::new(&plan_with_what_the_system_gave("agent-variables"));
     let request = holder.request(lines_of(PRINT_AND_END), "/usr/share");
     let terminal = request.terminal;
@@ -84,16 +86,19 @@ fn an_agent_has_the_variables_of_the_holder_and_its_secret() {
         begun.agent_secret.as_ref()
     );
     assert!(begun.agent_secret.is_some());
+    let path_of_the_holder = variables.get("HANJI_HOLDER");
+    assert_eq!(path_of_the_holder.map(String::as_str), Some(PROBE));
 }
 
 #[test]
-fn a_drawer_has_the_variables_of_the_holder_and_no_secret() {
+fn a_drawer_has_the_variables_of_the_holder_and_neither_a_secret_nor_its_path() {
     let mut holder = Holder::new(&plan_with_what_the_system_gave("drawer-variables"));
     let terminal = holder.run(Wanted::DrawerShell);
     holder.send(terminal, format!("{PRINT_AND_END}\n").as_bytes());
     let variables = variables_shown(&mut holder, terminal);
     has_what_the_holder_makes(&variables, &holder);
     assert!(!variables.contains_key("HANJI_AGENT_SECRET"));
+    assert!(!variables.contains_key("HANJI_HOLDER"));
 }
 
 #[test]
@@ -144,12 +149,9 @@ fn korean_is_typed_and_printed_at_a_new_shell() {
 #[test]
 fn a_program_learns_the_name_of_the_login() {
     let mut holder = Holder::new(&Plan::named("logname"));
-    let told = process::Command::new("/usr/bin/id")
-        .arg("-un")
-        .output()
-        .unwrap();
+    let told = process::Command::new(LOGNAME).output().unwrap();
     let name = String::from_utf8(told.stdout).unwrap();
-    let terminal = holder.begin(command(&["/usr/bin/logname"]));
+    let terminal = holder.begin(command(&[LOGNAME]));
     holder.until_it_ended(terminal);
     assert_eq!(holder.text(terminal).trim(), name.trim());
 }

@@ -1,8 +1,6 @@
 use std::collections::VecDeque;
-use std::io;
-use std::os::fd::BorrowedFd;
 
-use rustix::io::{Errno, write};
+use hanji_system::{Failure, PseudoTerminal};
 
 use crate::rules::input_fits;
 
@@ -14,12 +12,14 @@ pub struct WaitingInput {
 }
 
 impl WaitingInput {
+    #[cfg(unix)]
     pub fn that_holds(bytes: Vec<u8>) -> Self {
         Self {
             bytes: bytes.into(),
         }
     }
 
+    #[cfg(unix)]
     pub fn bytes(&self) -> Vec<u8> {
         self.bytes.iter().copied().collect()
     }
@@ -40,18 +40,15 @@ impl WaitingInput {
         self.bytes = VecDeque::new();
     }
 
-    pub fn write_to(&mut self, primary: BorrowedFd<'_>) -> io::Result<()> {
+    pub fn write_to(&mut self, terminal: &mut PseudoTerminal) -> Result<(), Failure> {
         let mut written = 0;
         while written < MOST_WRITTEN_A_ROUND && !self.bytes.is_empty() {
-            match write(primary, self.bytes.as_slices().0) {
-                Ok(count) => {
-                    self.bytes.drain(..count);
-                    written += count;
-                }
-                Err(Errno::INTR) => {}
-                Err(Errno::AGAIN) => return Ok(()),
-                Err(cause) => return Err(cause.into()),
+            let count = terminal.write(self.bytes.as_slices().0)?;
+            if count == 0 {
+                return Ok(());
             }
+            self.bytes.drain(..count);
+            written += count;
         }
         if self.bytes.is_empty() {
             self.drop_all();

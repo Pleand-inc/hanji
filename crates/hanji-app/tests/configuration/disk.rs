@@ -1,33 +1,46 @@
 #![cfg(test)]
 
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::symlink;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hanji_app::configuration::on_disk::ConfigurationOnDisk;
-use hanji_app::configuration::quiet::Quiet;
-use hanji_app::configuration::request::{Effect, Notice, Origin};
+use hanji_app::configuration::copy::KeptCopy;
+use hanji_app::configuration::log::ConfigurationLog;
+use hanji_app::configuration::on_disk::{ConfigurationOnDisk, Places};
+use hanji_configuration::quiet::Quiet;
+use hanji_configuration::request::{Effect, Notice, Origin};
+use hanji_configuration::shipped::Shipped;
 
+use crate::drawing::shipped_by_hanji;
 use crate::world::{DEFAULT, Home, key, shipped_with, three_tabs};
 
 const LONGEST_WAIT: Duration = Duration::from_secs(5);
 const BINDS: &str = "(bind-key \"cmd+r\" 'new-tab)";
 
-struct App {
-    on_disk: ConfigurationOnDisk,
-    effects: Vec<Effect>,
+pub struct App {
+    pub on_disk: ConfigurationOnDisk,
+    pub effects: Vec<Effect>,
 }
 
 impl App {
-    fn started(home: &Home) -> Self {
-        Self::started_with(home, false)
+    pub fn started(home: &Home) -> Self {
+        Self::started_with(home, (DEFAULT, false))
     }
 
-    fn started_with(home: &Home, uses_the_default: bool) -> Self {
+    pub fn started_with(home: &Home, (default, uses_it): (&str, bool)) -> Self {
+        Self::shipping(shipped_with(default), (home, uses_it))
+    }
+
+    pub fn of_hanji(home: &Home) -> Self {
+        Self::shipping(shipped_by_hanji(), (home, false))
+    }
+
+    fn shipping(shipped: Shipped, (home, uses_it): (&Home, bool)) -> Self {
         let on_disk = ConfigurationOnDisk::start(
-            (shipped_with(DEFAULT), three_tabs()),
-            (&home.path, uses_the_default),
+            (shipped, three_tabs()),
+            (Places::in_the_home(&home.path), uses_it),
             Instant::now(),
         )
         .unwrap();
@@ -40,7 +53,7 @@ impl App {
         app
     }
 
-    fn settle(&mut self) {
+    pub fn settle(&mut self) {
         loop {
             self.on_disk.runtime.a_frame_is_due();
             self.effects.extend(self.on_disk.advance(Instant::now()));
@@ -50,11 +63,11 @@ impl App {
         }
     }
 
-    fn binds(&self) -> bool {
+    pub fn binds(&self) -> bool {
         self.on_disk.runtime.binds(&key("cmd+r"))
     }
 
-    fn waits_until(&mut self, is_done: impl Fn(&Self) -> bool) {
+    pub fn waits_until(&mut self, is_done: impl Fn(&Self) -> bool) {
         let end = Instant::now() + LONGEST_WAIT;
         while !is_done(self) {
             assert!(Instant::now() < end, "nothing happened: {:?}", self.effects);
@@ -63,7 +76,7 @@ impl App {
         }
     }
 
-    fn origins(&self) -> Vec<Origin> {
+    pub fn origins(&self) -> Vec<Origin> {
         let effects = self.effects.iter();
         effects
             .filter_map(|effect| {
@@ -76,7 +89,7 @@ impl App {
             .collect()
     }
 
-    fn notices(&self) -> usize {
+    pub fn notices(&self) -> usize {
         let is_shown = |effect: &&Effect| {
             matches!(
                 effect,
@@ -106,15 +119,33 @@ fn a_configuration_in_force_is_copied_outside_its_folder() {
 
     App::started(&home);
 
-    let kept = home
-        .path
-        .join("Library/Application Support/hanji/configuration");
+    let kept = KeptCopy::in_the_home(&home.path).folder;
     for file in ["init.scm", "look/keys.scm"] {
         let copy = fs::read_to_string(kept.join(file)).unwrap();
         assert_eq!(copy, home.text_of(file));
     }
     let inside = fs::read_dir(home.configuration()).unwrap().count();
     assert_eq!(inside, 2);
+}
+
+#[test]
+fn the_copy_and_the_log_beside_the_records_of_a_holder_leave_the_places_in_the_home() {
+    let home = Home::named("beside-the-records");
+    home.write("init.scm", BINDS);
+    let records = home.path.join("records");
+    let places = Places::beside_the_records_in(&records, &home.path);
+    let shipped = (shipped_with(DEFAULT), three_tabs());
+
+    let mut on_disk = ConfigurationOnDisk::start(shipped, (places, false), Instant::now()).unwrap();
+    while on_disk.runtime.has_work() {
+        on_disk.advance(Instant::now());
+    }
+
+    let kept = fs::read_to_string(records.join("configuration").join("init.scm")).unwrap();
+    assert_eq!(kept, BINDS);
+    assert!(records.join("logs").join("configuration.log").is_file());
+    assert!(!KeptCopy::in_the_home(&home.path).folder.exists());
+    assert!(!ConfigurationLog::in_the_home(&home.path).path.exists());
 }
 
 #[test]
@@ -136,7 +167,7 @@ fn the_argument_for_the_default_configuration_reads_no_file() {
     let home = Home::named("default-by-argument");
     home.write("init.scm", "(bind-key");
 
-    let app = App::started_with(&home, true);
+    let app = App::started_with(&home, (DEFAULT, true));
 
     assert_eq!(app.origins(), [Origin::Default]);
     assert_eq!(app.notices(), 0);
@@ -191,6 +222,7 @@ fn a_file_that_an_editor_replaces_is_applied_each_time() {
     app.waits_until(|app| !app.binds());
 }
 
+#[cfg(unix)]
 #[test]
 fn a_file_behind_a_link_is_applied() {
     let home = Home::named("linked");
@@ -277,8 +309,8 @@ fn the_log_holds_a_line_for_a_configuration_in_force() {
 
     App::started(&home);
 
-    let log = home.path.join("Library/Logs/hanji/configuration.log");
-    let written = fs::read_to_string(log).unwrap();
+    let log = ConfigurationLog::in_the_home(&home.path);
+    let written = fs::read_to_string(log.path).unwrap();
     assert!(
         written.ends_with("the default configuration is in force\n"),
         "{written}"

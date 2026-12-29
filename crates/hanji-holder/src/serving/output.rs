@@ -2,12 +2,12 @@ use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use hanji_protocol::numbers::TerminalNumber;
+use hanji_system::{Interests, Ready};
 
 use super::engine::Engine;
 use super::holder::Holder;
 use super::kept_engine::Told;
 use super::pending::MadeBy;
-use super::waiting::{Interests, Ready};
 use crate::log::{self, Event};
 use crate::programs::{self, End, Happened, RunNumber};
 
@@ -45,14 +45,14 @@ fn end_in_the_log(end: End) -> log::End {
 impl<E: Engine> Holder<E> {
     pub(super) fn gather_the_programs(&self, interests: &mut Interests) {
         for wait in self.programs.waits() {
-            let Some(primary) = self.programs.primary(wait.run) else {
+            let Some(source) = self.programs.source_of(wait.run) else {
                 continue;
             };
             if wait.for_output {
-                interests.wait_to_read(&primary);
+                interests.wait_to_read(&source);
             }
             if wait.for_room && !self.rooms.told_in_vain.contains(&wait.run) {
-                interests.wait_to_write(&primary);
+                interests.wait_to_write(&source);
             }
         }
     }
@@ -73,8 +73,8 @@ impl<E: Engine> Holder<E> {
         for wait in self.programs.waits() {
             let has_printed = self
                 .programs
-                .primary(wait.run)
-                .is_some_and(|primary| ready.reads(&primary));
+                .source_of(wait.run)
+                .is_some_and(|source| ready.reads(&source));
             if wait.for_output && has_printed {
                 for happened in self.programs.output_is_ready(wait.run, self.now) {
                     self.take_what_happened(&happened);
@@ -92,8 +92,8 @@ impl<E: Engine> Holder<E> {
         for wait in self.programs.waits() {
             let is_told = self
                 .programs
-                .primary(wait.run)
-                .is_some_and(|primary| ready.writes(&primary));
+                .source_of(wait.run)
+                .is_some_and(|source| ready.writes(&source));
             if !wait.for_room || !(is_told || is_a_look) {
                 continue;
             }
@@ -117,7 +117,7 @@ impl<E: Engine> Holder<E> {
     }
 
     pub(super) fn children_changed(&mut self) {
-        self.awake.children_changed();
+        self.what_keeps_awake_changed();
         for happened in self.programs.children_changed(self.now) {
             self.take_what_happened(&happened);
         }
@@ -145,9 +145,7 @@ impl<E: Engine> Holder<E> {
                 });
                 self.terminals.start_succeeded(number_of(*terminal));
                 self.sizes_tried.remove(&number_of(*terminal));
-                self.handing_on
-                    .sizes_that_stay
-                    .remove(&number_of(*terminal));
+                self.sizes_that_stay.remove(&number_of(*terminal));
             }
             Happened::NotStarted { terminal, reason } => {
                 self.log.write(Event::RequestFailed {

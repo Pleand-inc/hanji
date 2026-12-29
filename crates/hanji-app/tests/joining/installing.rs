@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use hanji_app::holder::installation::Installation;
 use hanji_protocol::tabs::{Command, TabChange};
+use hanji_system::User;
 
 use crate::holder_of_a_test::HolderOfATest;
 use crate::typing::changes;
@@ -98,7 +99,8 @@ fn an_installation_a_start_and_a_new_tab_leave_the_settings_of_claude_code() {
 #[test]
 fn a_session_is_reported_through_the_copy_of_the_holder_that_outlives_the_bundle() {
     let programs = PathBuf::from("/Applications/hanji.app/Contents/MacOS");
-    let in_the_home = Installation::in_the_home(Path::new("/Users/o'hara"), (programs, 501));
+    let user = User::numbered(501);
+    let in_the_home = Installation::in_the_home(Path::new("/Users/o'hara"), (programs, user));
     assert_eq!(
         in_the_home.command_that_reports_a_session(),
         r"'/Users/o'\''hara/Library/Application Support/hanji/hanji-holder' report"

@@ -1,0 +1,199 @@
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
+
+use hanji_lisp::{Data, Evaluation, Kind, Place, Purpose, Reply};
+use hanji_protocol::answer::WouldStop;
+use hanji_protocol::numbers::TabNumber;
+
+use crate::complaint::Complaint;
+use crate::definitions::Order;
+use crate::layers::Layers;
+use crate::names::LayerName;
+use crate::request::{CameFrom, QuestionNumber, Request};
+
+const MOST_THAT_WAIT: usize = 64;
+const LONGEST_WAIT: Duration = Duration::from_secs(15);
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct Waiting {
+    pub question: QuestionNumber,
+    pub request: Request,
+    pub place: Place,
+    since: Instant,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Refused {
+    pub reason: String,
+    pub text: Option<String>,
+}
+
+#[derive(Debug)]
+pub struct Running {
+    pub name: String,
+    pub layer: LayerName,
+    pub came_from: CameFrom,
+    pub evaluation: Evaluation,
+    pub refused: Vec<Refused>,
+    pub reads_the_files_after_it: bool,
+    waiting: Option<Waiting>,
+    waited: Duration,
+}
+
+impl Running {
+    #[must_use]
+    pub fn of((order, came_from): (Order, CameFrom), layers: &Layers) -> Option<Self> {
+        let (layer, defined) = match came_from {
+            CameFrom::TheMenuBar => {
+                let shipped = &layers.default.definitions;
+                (LayerName::Default, shipped.command(&order.command)?)
+            }
+            CameFrom::AClick | CameFrom::Elsewhere => layers.command(&order.command)?,
+        };
+        Some(Self {
+            name: order.command,
+            layer,
+            came_from,
+            evaluation: Evaluation::of(defined.function, Purpose::Running, order.arguments),
+            refused: Vec::new(),
+            reads_the_files_after_it: false,
+            waiting: None,
+            waited: Duration::ZERO,
+        })
+    }
+
+    #[must_use]
+    pub fn waits(&self) -> bool {
+        self.waiting.is_some()
+    }
+
+    pub fn wait_for(
+        &mut self,
+        (question, request): (QuestionNumber, Request),
+        (place, since): (Place, Instant),
+    ) {
+        self.waiting = Some(Waiting {
+            question,
+            request,
+            place,
+            since,
+        });
+    }
+
+    #[must_use]
+    pub fn longest_wait_ends_at(&self) -> Option<Instant> {
+        let waiting = self.waiting.as_ref()?;
+        Some(waiting.since + LONGEST_WAIT.saturating_sub(self.waited))
+    }
+
+    pub fn stop_a_wait_that_is_too_long(&mut self, now: Instant) {
+        if self.longest_wait_ends_at().is_none_or(|end| now < end) {
+            return;
+        }
+        self.waiting = None;
+        let complaint = Complaint::new(
+            Kind::LimitWaiting,
+            "the holder did not answer in time, and it may still do what was asked",
+        )
+        .expecting("answers that take at most 15 seconds together")
+        .finding("a longer wait");
+        self.evaluation.reply(Reply::Fails(complaint.into()));
+    }
+
+    pub fn take_what_was_awaited(
+        &mut self,
+        question: QuestionNumber,
+        now: Instant,
+    ) -> Option<Waiting> {
+        self.stop_a_wait_that_is_too_long(now);
+        let waiting = self
+            .waiting
+            .take_if(|waiting| waiting.question == question)?;
+        self.waited += now.saturating_duration_since(waiting.since);
+        Some(waiting)
+    }
+
+    pub fn refuse(&mut self, reason: &str, text: Option<String>) -> Reply {
+        self.refused.push(Refused {
+            reason: reason.to_owned(),
+            text,
+        });
+        Reply::Refusal(reason.to_owned())
+    }
+
+    #[must_use]
+    pub fn notice_of(&self, result: &Data) -> Option<String> {
+        let Data::Refusal(reason) = result else {
+            return None;
+        };
+        self.refused
+            .iter()
+            .rfind(|refused| refused.reason == *reason)
+            .and_then(|refused| refused.text.clone())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct OpenQuestion {
+    pub tab: TabNumber,
+    pub stops: WouldStop,
+}
+
+#[derive(Debug, Default)]
+pub struct Commands {
+    pub running: Option<Running>,
+    questions: VecDeque<OpenQuestion>,
+    waiting: VecDeque<(Order, CameFrom)>,
+    last_question: u64,
+}
+
+impl Commands {
+    pub fn add(&mut self, order: Order, came_from: CameFrom) -> bool {
+        let is_room_left = self.waiting.len() < MOST_THAT_WAIT;
+        if is_room_left {
+            self.waiting.push_back((order, came_from));
+        }
+        is_room_left
+    }
+
+    pub fn take_the_next(&mut self) -> Option<(Order, CameFrom)> {
+        self.waiting.pop_front()
+    }
+
+    #[must_use]
+    pub fn can_go_on(&self) -> bool {
+        self.running
+            .as_ref()
+            .map_or(!self.waiting.is_empty(), |running| !running.waits())
+    }
+
+    pub fn next_question(&mut self) -> QuestionNumber {
+        self.last_question += 1;
+        QuestionNumber(self.last_question)
+    }
+
+    #[must_use]
+    pub fn question(&self) -> Option<OpenQuestion> {
+        self.questions.front().copied()
+    }
+
+    pub fn ask(&mut self, question: OpenQuestion) {
+        self.questions.retain(|asked| asked.tab != question.tab);
+        self.questions.push_back(question);
+    }
+
+    pub fn close_the_question(&mut self) -> Option<OpenQuestion> {
+        self.questions.pop_front()
+    }
+
+    pub fn keep_the_questions_about(&mut self, is_there: impl Fn(TabNumber) -> bool) {
+        self.questions.retain(|question| is_there(question.tab));
+    }
+
+    pub fn end_all(&mut self) -> Vec<String> {
+        self.questions.clear();
+        let running = self.running.take().map(|running| running.name);
+        let waiting = self.waiting.drain(..).map(|(order, _)| order.command);
+        running.into_iter().chain(waiting).collect()
+    }
+}

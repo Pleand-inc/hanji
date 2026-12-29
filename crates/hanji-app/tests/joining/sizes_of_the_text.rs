@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::shape::{Point, Size};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::shape::{Point, Size};
 use hanji_protocol::terminal::{Status, StatusRecord};
 
 use crate::drawn::{PLAIN_WINDOW, cursors, described, labels, last_picture};

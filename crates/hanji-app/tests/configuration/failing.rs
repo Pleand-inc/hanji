@@ -2,14 +2,14 @@
 
 use std::time::Duration;
 
-use hanji_app::configuration::layout::Scrolls;
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::request::{Act, LastingNotice, Notice};
-use hanji_app::configuration::runtime::Start;
-use hanji_app::configuration::sentences::{GONE_AFTER_A_RELOAD, TOO_MANY_WAIT};
-use hanji_app::configuration::tree::{PlaceName, Trees};
-use hanji_app::configuration::view::{Connection, View};
-use hanji_app::pipe::shape::Area;
+use hanji_configuration::layout::Scrolls;
+use hanji_configuration::names::PartName;
+use hanji_configuration::pipe::shape::Area;
+use hanji_configuration::request::{Act, LastingNotice, Notice};
+use hanji_configuration::runtime::Start;
+use hanji_configuration::sentences::{GONE_AFTER_A_RELOAD, TOO_MANY_WAIT};
+use hanji_configuration::tree::{PlaceName, Trees};
+use hanji_configuration::view::{Connection, View};
 use hanji_protocol::answer::{Refusal, WouldStop};
 use hanji_protocol::numbers::TabNumber;
 

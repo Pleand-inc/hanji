@@ -1,0 +1,365 @@
+# settings
+
+## Purpose
+
+A person fits hanji to themselves in one of three ways: they choose values in the window, they write the files of the configuration in an editor, or they ask an agent to write them. This spec says what the settings in the window offer, where a chosen value is kept, how it lives beside the files that the person writes, and how the two other ways are opened.
+
+The words of this spec:
+
+- The settings are the part of the window in which values are chosen. How they look is in the spec `components`, and the part that draws them in the spec `lisp`.
+- The folder of the configuration is `~/.config/hanji/`. What its files hold and how they are applied is in the spec `lisp`.
+- `settings.scm` is the file of that folder that holds what was chosen in the settings. The other files are those of the person.
+- An option is a property of `set-options!` of the spec `lisp`.
+
+## ADDED Requirements
+
+### Requirement: The settings stand in the place of the terminals
+
+`cmd+,` and the item `설정…` of the menu `hanji` show the settings in the place of the terminals of the shown tab. The agent list stays beside them. The programs run on, and none is told of another room.
+
+#### Scenario: The settings are opened
+
+- **GIVEN** a tab whose agent prints, with an open drawer
+- **WHEN** the person presses `cmd+,`
+- **THEN** the settings take the regions of the agent terminal and of the drawer, and the agent list is where it was
+- **AND** the agent goes on printing, and no program is told of another room
+
+#### Scenario: There is no tab
+
+- **WHEN** the person chooses `설정…` in a window without a tab
+- **THEN** the settings are shown
+
+### Requirement: The settings close for the terminals
+
+Escape, a second `cmd+,`, `cmd+w`, the button `닫기` of the settings, and anything that shows a tab close the settings. The keyboard is then in the terminals that are shown. `cmd+w` closes no tab and no drawer while the settings are open. How the find bar takes the place of the settings is in the spec `finding`.
+
+#### Scenario: Each way that leaves the shown tab
+
+- **GIVEN** open settings beside the shown tab `결제`
+- **WHEN** the person presses Escape, presses `cmd+,`, or clicks `닫기`
+- **THEN** the terminals of `결제` are shown, and the next key goes to the one that had the keyboard
+
+#### Scenario: A row of the list is clicked
+
+- **GIVEN** open settings beside the shown tab `결제`
+- **WHEN** the person clicks the row `결제`, or the row `정산`
+- **THEN** the settings are closed, and the terminals of the clicked tab are shown
+
+#### Scenario: The key to close is pressed
+
+- **GIVEN** open settings beside the shown tab `결제`, whose drawer is open and had the keyboard
+- **WHEN** the person presses `cmd+w`
+- **THEN** the settings are closed, and the window shows `결제` with its open drawer, which has the keyboard
+
+### Requirement: The settings offer the options that can be chosen
+
+The settings hold one row for each option whose value is one of a few, a size, a folder or a font, in this order. The commands of a new tab and the colours are written in a file.
+
+The row `글자 크기` shows the size that the window draws, and a choice steps from that size. The size that `cmd+=` or `cmd+-` gave the window for now ends with the choice. While the window shows another computer, `고르기` in the row `새 탭의 폴더` opens no panel, and the notice of the spec `tabs` for the folders of another computer is shown.
+
+| Row | Option | What is offered |
+| --- | --- | --- |
+| `새 탭의 폴더` | `:new-tab-folder` | `고르기`, which opens the folder panel of macOS |
+| `에이전트 시작` | `:start-agents` | `볼 때` for `:when-shown`, `바로` for `:at-once` |
+| `알림` | `:notifications` | `켬`, `끔` |
+| `글꼴` | `:font-families` | `고르기`, which opens a menu of the fonts of one width that are installed |
+| `글자 크기` | `:font-size` | `작게` and `크게`, one point each, from 6 to 72 |
+| `배경의 진하기` | `:opacity` | `100%`, `90%`, `80%` |
+| `커서 모양` | `:cursor-shape` | `네모` for `:block`, `막대` for `:bar`, `밑줄` for `:underline` |
+| `커서 깜빡임` | `:cursor-blink` | `켬`, `끔` |
+| `선택하면 복사` | `:copy-on-select` | `켬`, `끔` |
+| `Option 키` | `:option-key` | `Alt` for `:alt`, `글자` for `:characters` |
+
+#### Scenario: The rows without a configuration of the user
+
+- **WHEN** a person without a configuration opens the settings
+- **THEN** they hold the ten rows of the table in its order, with the folder `~/`, `볼 때`, `켬`, `Menlo`, 14, `100%`, `네모`, `끔`, `켬` and `Alt` as the values in force
+
+#### Scenario: Each value of each row is chosen
+
+- **WHEN** the person chooses each value of each row that offers a few, one after the other
+- **THEN** the option of the row has that value after each choice, and the row shows it as the chosen one
+
+#### Scenario: A folder is chosen
+
+- **WHEN** the person clicks `고르기` in the row `새 탭의 폴더` and chooses `/Users/person/work` in the panel
+- **THEN** the row shows `~/work`, and the next `cmd+t` opens a tab there
+
+#### Scenario: The folder panel is cancelled
+
+- **WHEN** the person clicks `고르기` in the row `새 탭의 폴더` and cancels the panel
+- **THEN** the row shows the folder from before
+
+#### Scenario: A folder is asked for while another computer is shown
+
+- **WHEN** the window shows the holder of 회사 맥, and the person clicks `고르기` in the row `새 탭의 폴더`
+- **THEN** no panel opens, the folder in force stays, and the notice shows `다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`
+
+#### Scenario: The fonts that are offered
+
+- **GIVEN** a Mac on which `Menlo` and `Monaco`, whose letters have one width, and `Helvetica`, whose letters have not, are installed
+- **WHEN** the person clicks `고르기` in the row `글꼴`
+- **THEN** a menu opens that holds `Menlo` and `Monaco`, and not `Helvetica`
+
+#### Scenario: The size is changed
+
+- **GIVEN** the size 14
+- **WHEN** the person clicks `크게` twice and `작게` once
+- **THEN** the row shows 15, 16 and 15, and the terminals are drawn at that size each time
+
+#### Scenario: The size is changed after a key changed it
+
+- **GIVEN** the size 14, and a window that draws the text at 20 after `cmd+=`
+- **WHEN** the person opens the settings, clicks `크게`, and then presses `cmd+0`
+- **THEN** the row shows 20 before the click and 21 after it, `settings.scm` holds the size 21, and the terminals are drawn at 21 after the click and after the key
+
+#### Scenario: The size is at an end
+
+- **GIVEN** the size 72, or the size 6
+- **WHEN** the person clicks `크게`, or `작게`
+- **THEN** the size stays
+
+### Requirement: A chosen font has Apple SD Gothic Neo after it
+
+A choice in the row `글꼴` sets the chosen font with `Apple SD Gothic Neo` after it, in which the Hangul is drawn that the chosen font lacks.
+
+#### Scenario: A font is chosen
+
+- **WHEN** the person clicks `고르기` in the row `글꼴` and chooses `Monaco`
+- **THEN** the terminals are drawn in Monaco, and Hangul in Apple SD Gothic Neo
+
+### Requirement: A chosen value is kept in `settings.scm`
+
+A choice writes the value into `~/.config/hanji/settings.scm`, and is in force within 2 seconds and after each later start. The folder and the file are made when they are missing. While a file of the person fails to load, the choice is kept in the same way, the configuration in force stays, as the spec `lisp` says, and the choice comes into force when the files load again.
+
+#### Scenario: The first choice of a person without a configuration
+
+- **GIVEN** a person without the folder `~/.config/hanji/`
+- **WHEN** they choose `끔` in the row `선택하면 복사`
+- **THEN** the folder holds `settings.scm` and no other file, and the end of a selection leaves the clipboard as it was within 2 seconds
+- **AND** the same holds after the app was quit and started again
+
+#### Scenario: A second value is chosen
+
+- **GIVEN** a `settings.scm` that holds the size 16
+- **WHEN** the person chooses `끔` in the row `알림`
+- **THEN** the size is still 16, and the notifications are off
+
+#### Scenario: A file of the person fails to load
+
+- **GIVEN** the size 14 in force, and an `init.scm` that was saved with a `)` missing after that
+- **WHEN** the person clicks `크게` in the row `글자 크기`, and saves `init.scm` with the `)` in its place a minute later
+- **THEN** `settings.scm` holds the size 15 after the click, the terminals are drawn at 14 until `init.scm` is saved, and at 15 within 2 seconds after that
+
+### Requirement: A choice changes no file of the person
+
+The app writes to no file of the person for a choice.
+
+#### Scenario: A person with files of their own
+
+- **GIVEN** an `init.scm` that binds a key and loads `keys.scm`
+- **WHEN** the person chooses a value in the settings
+- **THEN** both files have the bytes that they had, the value is in force, and so is the key
+
+### Requirement: `settings.scm` holds one form with the chosen options
+
+`settings.scm` holds one `set-options!` form with the options that were chosen, each on a line of its own in the order of the settings. Another option that the form holds stays at a choice.
+
+#### Scenario: Two choices
+
+- **WHEN** the person chooses the size 15 and then `끔` in the row `알림`
+- **THEN** the file holds one form with `:notifications #f` on a line above `:font-size 15`, and `hanji check` ends with 0
+
+#### Scenario: An option that the settings do not offer
+
+- **GIVEN** a `settings.scm` whose form also holds `:new-tab-command '("codex")`
+- **WHEN** the person chooses a value
+- **THEN** the form still holds `:new-tab-command '("codex")`
+
+### Requirement: A reader finds `settings.scm` whole
+
+At each choice the app writes the file anew, so that a reader finds the file from before or the whole new one. When `settings.scm` is a symbolic link, the file that it points to is written in this way, and the link stays.
+
+#### Scenario: The file is read while a choice is written
+
+- **GIVEN** a `settings.scm` that holds the size 15
+- **WHEN** a program reads the file again and again while the person chooses the size 16
+- **THEN** each reading gives the whole file with the size 15 or the whole file with the size 16
+
+#### Scenario: The file is a symbolic link
+
+- **GIVEN** a `settings.scm` that is a symbolic link to `/Users/person/dotfiles/settings.scm`, which holds the size 15
+- **WHEN** a program reads that file again and again while the person chooses the size 16
+- **THEN** each reading gives the whole file with the size 15 or the whole file with the size 16, the last one with 16, and `settings.scm` is still a symbolic link to that file
+
+### Requirement: A `settings.scm` that holds something else is not written over
+
+When the file may not be read, or holds something other than one `set-options!` form with written values, such as a call in the place of a value, a choice changes nothing. It is refused with `not-read`, and a notice shows `settings.scm을 읽지 못해서 저장하지 못했어요. 파일을 지우고 다시 시도해 주세요`.
+
+#### Scenario: The file holds something else
+
+- **GIVEN** a `settings.scm` into which someone wrote a `bind-key` form
+- **WHEN** the person chooses a value
+- **THEN** the file has the bytes that it had, the value from before is in force, and the notice shows `settings.scm을 읽지 못해서 저장하지 못했어요. 파일을 지우고 다시 시도해 주세요`
+
+#### Scenario: A value is a call
+
+- **GIVEN** a `settings.scm` whose form holds `:new-tab-command (claude-command)`
+- **WHEN** the person chooses a value
+- **THEN** the choice is refused with `not-read`, the file has the bytes that it had, and the notice shows `settings.scm을 읽지 못해서 저장하지 못했어요. 파일을 지우고 다시 시도해 주세요`
+
+#### Scenario: The file may not be read
+
+- **GIVEN** a `settings.scm` that the person may not read, in a folder that they may write to
+- **WHEN** the person chooses a value
+- **THEN** the choice is refused with `not-read`, the file has the bytes that it had, and the notice shows `settings.scm을 읽지 못해서 저장하지 못했어요. 파일을 지우고 다시 시도해 주세요`
+
+### Requirement: A value that a file of the person sets is not chosen in the settings
+
+The row of an option that a file of the person sets shows the value that the file sets and the name of that file, as `init.scm에서 정한 값이에요`, and offers nothing. In the row `알림` a sentence of the spec `attention` on what macOS allows comes before the name of the file. So a choice never sets an option that is set already, which the spec `lisp` refuses as `duplicate`.
+
+#### Scenario: `init.scm` sets the size
+
+- **GIVEN** an `init.scm` with `(set-options! :font-size 15)`
+- **WHEN** the person opens the settings
+- **THEN** the row `글자 크기` shows 15 and `init.scm에서 정한 값이에요`, and offers neither `작게` nor `크게`
+
+#### Scenario: `init.scm` sets the size, and a key changed it for now
+
+- **GIVEN** an `init.scm` with `(set-options! :font-size 15)`, and a window that draws the text at 18 after `cmd+=`
+- **WHEN** the person opens the settings
+- **THEN** the row `글자 크기` shows 15 and `init.scm에서 정한 값이에요`
+
+#### Scenario: A loaded file sets the font
+
+- **GIVEN** an `init.scm` that loads `look/fonts.scm`, which sets `:font-families`
+- **WHEN** the person opens the settings
+- **THEN** the row `글꼴` shows `look/fonts.scm에서 정한 값이에요`
+
+#### Scenario: The person takes the option out of their file
+
+- **GIVEN** open settings whose row `글자 크기` names `init.scm`
+- **WHEN** the person saves `init.scm` without that option
+- **THEN** the row offers `작게` and `크게` within 2 seconds
+
+### Requirement: An option that a file sets after it was chosen is told with both places
+
+When a file of the person sets an option that `settings.scm` holds, the configuration does not come into force, as the spec `lisp` says of an option that is set twice, and the notice gives the place in each of the two files.
+
+#### Scenario: The person sets an option that was chosen before
+
+- **GIVEN** a `settings.scm` that holds the size 16
+- **WHEN** the person saves an `init.scm` that sets the size 15
+- **THEN** the configuration does not come into force, and the notice gives the error of the kind `duplicate` with a place in each of the two files
+
+### Requirement: The settings offer nothing while the default configuration is chosen
+
+While the item `기본 설정 사용` has its check mark, each row shows the value of the default configuration and `기본 설정을 쓰고 있어요`, and offers nothing. In the row `알림` a sentence of the spec `attention` on what macOS allows comes before these words.
+
+#### Scenario: The default configuration is chosen
+
+- **GIVEN** a `settings.scm` that holds the size 16
+- **WHEN** the person chooses `기본 설정 사용` and opens the settings
+- **THEN** the row `글자 크기` shows 14 and `기본 설정을 쓰고 있어요`, and no row offers a value
+
+### Requirement: A value that cannot be kept is told
+
+When the file or its folder cannot be written, the value in force stays, the choice is refused with `not-saved`, and a notice shows `설정을 저장하지 못했어요. 디스크의 빈 공간과 폴더의 권한을 확인해 주세요`.
+
+#### Scenario: The folder cannot be written to
+
+- **GIVEN** a folder of the configuration that the person may not write to
+- **WHEN** they choose the size 15 in place of 14
+- **THEN** the choice is refused with `not-saved`, the row still shows 14, and the notice shows `설정을 저장하지 못했어요. 디스크의 빈 공간과 폴더의 권한을 확인해 주세요`
+
+#### Scenario: The disk is full
+
+- **GIVEN** a `settings.scm` that holds the size 14, on a disk without free space
+- **WHEN** the person chooses the size 15
+- **THEN** the choice is refused with `not-saved`, the file has the bytes that it had, the row still shows 14, and the notice shows `설정을 저장하지 못했어요. 디스크의 빈 공간과 폴더의 권한을 확인해 주세요`
+
+### Requirement: The file of the person opens in an editor
+
+The row `설정 파일` of the settings with its button `열기`, and the item `설정 파일 열기` of the menu `hanji`, open `~/.config/hanji/init.scm` in the app that macOS opens plain text with. Without that file the app makes it first, empty.
+
+#### Scenario: The file is there
+
+- **GIVEN** an `init.scm`
+- **WHEN** the person clicks `열기` in the row `설정 파일`, or chooses the item of the menu
+- **THEN** the app for plain text is asked to open that file, and the file has the bytes that it had
+
+#### Scenario: There is no file yet
+
+- **GIVEN** a person without the folder of the configuration
+- **WHEN** they choose the item
+- **THEN** the folder holds an empty `init.scm`, which the app for plain text is asked to open, and no notice is shown
+
+### Requirement: An agent opens in the folder of the configuration
+
+The row `에이전트에게 맡기기` of the settings with its button `열기`, and the item `에이전트에게 설정 맡기기` of the menu `hanji`, open a tab in `~/.config/hanji/` with the start command and the resume command of the options, as a tab in a chosen folder gets them, and show it. Without the folder, or without an `init.scm`, the app makes them first.
+
+#### Scenario: A person asks an agent
+
+- **GIVEN** a person without a configuration
+- **WHEN** they click `열기` in the row `에이전트에게 맡기기`, or choose the item of the menu
+- **THEN** the settings are closed, and the window shows a new tab whose agent runs in `~/.config/hanji/`, which holds an `init.scm`
+
+#### Scenario: The options set the commands
+
+- **GIVEN** an `init.scm` that sets the start command `codex` and the resume command `codex resume {session}`
+- **WHEN** the person opens an agent for the settings, and a viewer shows the tab again after it became `off` with the session `s1`
+- **THEN** `codex` runs in `~/.config/hanji/` at first, and `codex resume s1` in the same folder after that
+
+### Requirement: No agent for the settings opens on another computer
+
+While the window shows another computer, the row and the item open no tab, and a notice shows `설정은 이 컴퓨터에 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`.
+
+#### Scenario: The window shows another computer
+
+- **WHEN** the window shows the holder of 회사 맥, and the person clicks `열기` in the row `에이전트에게 맡기기`, or chooses the item of the menu
+- **THEN** no tab opens on either computer, and the notice shows `설정은 이 컴퓨터에 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`
+
+### Requirement: A guide for the agent lies in the folder
+
+Before it opens the file or the agent, the app writes `AGENTS.md` and `CLAUDE.md` into the folder of the configuration, each only when it is missing. An `AGENTS.md` that holds exactly what hanji wrote for another path of the program is written anew with the path of the program that runs. A guide that a person changed is left as it is.
+
+#### Scenario: The folder has no guide
+
+- **GIVEN** a folder of the configuration without the two files
+- **WHEN** the person opens the file, or an agent
+- **THEN** the folder holds `AGENTS.md` and `CLAUDE.md`
+
+#### Scenario: The person changed the guide
+
+- **GIVEN** an `AGENTS.md` that the person wrote, and no `CLAUDE.md`
+- **WHEN** they open an agent in the folder
+- **THEN** `AGENTS.md` has the bytes that it had, and the folder holds a `CLAUDE.md`
+
+#### Scenario: The guide is there before anything opens
+
+- **GIVEN** a folder of the configuration without the two files, and a start command that prints the names of the files of its folder when it starts
+- **WHEN** the person opens an agent, or opens the file
+- **THEN** the first output of the agent names `AGENTS.md` and `CLAUDE.md`, or both are in the folder when the app for plain text is asked to open `init.scm`
+
+#### Scenario: The app was moved after it wrote the guide
+
+- **GIVEN** an `AGENTS.md` that hanji wrote while `Hanji.app` was in another folder, and that nobody changed
+- **WHEN** the person opens the file, or an agent
+- **THEN** `AGENTS.md` names the commands `names` and `check` with the path of the program that runs, and the old path no more
+
+#### Scenario: The app was moved after the person added to the guide
+
+- **GIVEN** an `AGENTS.md` that hanji wrote while `Hanji.app` was in another folder, and to which the person added a line
+- **WHEN** the person opens the file, or an agent
+- **THEN** `AGENTS.md` has the bytes that it had
+
+### Requirement: The guide says how the configuration is changed
+
+`AGENTS.md` says in Korean what the folder is for, that the changes go into `init.scm` and the files that it loads, that `settings.scm` belongs to the settings, how `hanji names` lists the names and `hanji check` tests a change, each with the path of the program that runs, and that a saved file is applied at once. `CLAUDE.md` points to `AGENTS.md`.
+
+#### Scenario: The guide is written
+
+- **GIVEN** a folder of the configuration without the two files
+- **WHEN** the person opens an agent in it
+- **THEN** `AGENTS.md` names in Korean what the folder is for, `init.scm` and the files that it loads as the place of a change, `settings.scm` as the file of the settings, the commands `names` and `check` with the path of the running program, and that a saved file is applied at once
+- **AND** `CLAUDE.md` holds the line `@AGENTS.md`

@@ -1,10 +1,10 @@
-use hanji_app::drawing::colors::Rgb;
-use hanji_app::drawing::look::{Attribute, ColorOfACell, Look, Underline};
 use hanji_app::drawing::scene::Situation;
 use hanji_app::drawing::screen::{Kind, Row};
 use hanji_app::drawing::terminal::Selection;
-use hanji_app::pipe::elements::CellPlace;
-use hanji_app::pipe::picture::{Item, LineKind};
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::picture::{Item, LineKind};
+use hanji_configuration::terminal::colors::Rgb;
+use hanji_configuration::terminal::look::{Attribute, ColorOfACell, Look, Underline};
 
 use crate::world::{
     BACKGROUND, SELECTION, TEXT, add_letters, cells, clusters, colors, fills_in, letters_in,
@@ -218,6 +218,28 @@ fn selected_cells_have_the_color_of_the_selection() {
         fills_in(&terminal.items(&situation())),
         [(cells(1, 0, 2), SELECTION.opaque())]
     );
+}
+
+#[test]
+fn each_match_has_a_line_under_it_and_the_current_one_the_color_of_the_selection() {
+    let [first, second] = [0, 3].map(|column| Selection {
+        start: CellPlace { row: 0, column },
+        end: CellPlace {
+            row: 0,
+            column: column + 2,
+        },
+    });
+    let mut terminal = terminal_with_a_row(row_of("ab ab"));
+    terminal.matches = vec![first, second];
+    terminal.current_match = Some(second);
+
+    let items = terminal.items(&situation());
+
+    assert_eq!(
+        lines_in(&items),
+        [(LineKind::Straight, 2, TEXT.opaque()); 2]
+    );
+    assert_eq!(fills_in(&items), [(cells(3, 0, 2), SELECTION.opaque())]);
 }
 
 #[test]

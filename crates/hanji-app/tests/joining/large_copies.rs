@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::{Modifier, Modifiers, Mouse, MousePhase, Told};
+use hanji_configuration::pipe::told::{Modifier, Modifiers, Mouse, MousePhase, Told};
 use hanji_protocol::numbers::Size;
 use hanji_protocol::screen::Screen;
 

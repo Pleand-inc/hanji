@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use hanji_app::drawing::scene::Shape;
 use hanji_app::keys::{Forms, bytes_of};
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::told::{Clipboard, Key, Told};
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::{Clipboard, Key, Told};
 use hanji_protocol::answer::{Outcome, Refusal, WouldStop};
 use hanji_protocol::numbers::{RequestNumber, TabNumber};
 use hanji_protocol::screen::Modes;

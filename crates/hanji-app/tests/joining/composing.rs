@@ -1,10 +1,10 @@
 #![cfg(test)]
 
-use hanji_app::pipe::elements::CellPlace;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::{Item, LineKind, Picture};
-use hanji_app::pipe::shape::Point;
-use hanji_app::pipe::told::{Clipboard, Modifier, Told};
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::{Item, LineKind, Picture};
+use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::told::{Clipboard, Modifier, Told};
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::TabChange;
 use hanji_protocol::viewer::FromViewer;
@@ -198,6 +198,36 @@ fn a_composition_whose_terminal_is_gone_is_dropped() {
     world.confirm("하");
     assert_eq!(world.holder.typed_into(20), b"");
     assert_eq!(world.typed(10), "");
+}
+
+#[test]
+fn a_word_ends_when_another_device_closes_its_tab_after_a_finished_syllable() {
+    let mut world = World::of(tabs(2));
+    world.forget();
+    world.confirm("한");
+    world.tell_the_tabs(vec![tab(1), tab(2)]);
+    assert!(!world.has_told(&Order::EndTheComposition));
+    world.tell_the_tabs(vec![tab(2)]);
+    assert!(world.has_told(&Order::EndTheComposition));
+    world.confirm("국");
+    assert_eq!(world.typed(20), "국");
+}
+
+#[test]
+fn a_word_ends_before_a_paste_from_the_menu_and_a_key_leaves_none_to_end() {
+    for (key, is_ended_by_the_app) in [(None, true), (Some(letter(" ")), false)] {
+        let mut world = World::of(tabs(1));
+        world.forget();
+        world.confirm("한");
+        if let Some(key) = key {
+            world.press_and_let_go(key);
+        }
+        world.tell(Told::Chosen(5));
+        assert_eq!(
+            world.has_told(&Order::EndTheComposition),
+            is_ended_by_the_app
+        );
+    }
 }
 
 #[test]

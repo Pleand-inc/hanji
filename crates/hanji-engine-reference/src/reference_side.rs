@@ -200,18 +200,17 @@ impl Reference {
     }
 
     pub fn row_of_the_history_is_empty(&self, row: usize) -> Result<bool, Failure> {
+        let cells = self.row_of_the_history(row)?;
+        Ok(cells.iter().all(|cell| cell.kind == Kind::Empty))
+    }
+
+    pub fn row_of_the_history(&self, row: usize) -> Result<Vec<ShownCell>, Failure> {
         let y = u32::try_from(row).unwrap_or(u32::MAX);
-        for x in 0..self.size.columns {
-            let cell = self
-                .terminal
-                .grid_ref(Point::History(Coordinate { x, y }))
-                .and_then(|place| shown_cell_at(&place))
-                .map_err(Failure::Reference)?;
-            if cell.kind != Kind::Empty {
-                return Ok(false);
-            }
-        }
-        Ok(true)
+        (0..self.size.columns)
+            .map(|x| self.terminal.grid_ref(Point::History(Coordinate { x, y })))
+            .map(|place| place.and_then(|place| shown_cell_at(&place)))
+            .collect::<Result<_, _>>()
+            .map_err(Failure::Reference)
     }
 
     pub fn screen(&self) -> Result<Shown, Failure> {

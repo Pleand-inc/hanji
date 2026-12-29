@@ -254,6 +254,39 @@ fn a_gap_that_a_narrower_character_filled_stays_a_cell_on_the_screen_and_not_in_
 }
 
 #[test]
+fn a_gap_stays_one_when_a_pending_wrap_behind_it_brings_a_wide_character() {
+    let pending_behind_the_gap = "\x1B[1;5Hx\x1B7\x1B[1;1H\x1B[2Kabcd한\x1B8";
+    for (written, line) in [
+        ("글", "abcd글"),
+        ("\u{1F1F7}", "abcd\u{1F1F7}"),
+        ("\x1B[4h글", "abcd글한"),
+    ] {
+        let text = format!("{pending_behind_the_gap}{written}");
+        assert_eq!(first_line_after((5, 3), &text, 10).1, line, "{written}");
+    }
+}
+
+#[test]
+fn a_gap_is_a_cell_once_a_pending_wrap_behind_it_brought_a_narrower_character_into_an_empty_row() {
+    let pending_behind_the_gap_in_the_last_row_of_the_region =
+        "\x1B[2;5Hx\x1B7\x1B[2;1H\x1B[2Kabcd한\x1B[1;2r\x1B8";
+    for narrower in ["x", "\u{E9}", "\x1B[4hx\x1B[4l"] {
+        let text = format!("{pending_behind_the_gap_in_the_last_row_of_the_region}{narrower}\r한");
+        let (terminal, _) = first_line_after((5, 3), &text, 10);
+        assert_eq!(row_of(&terminal, 2), "abcd.한", "{narrower}");
+    }
+}
+
+#[test]
+fn a_gap_keeps_its_look_when_a_pending_wrap_behind_it_brings_a_wide_character() {
+    let text = "\x1B[1;5Hx\x1B7\x1B[1;1H\x1B[2Kabcd\x1B[4;31m한\x1B8글";
+    let terminal = after((5, 3), text);
+    let red_and_underlined = look_at(&after((5, 1), "\x1B[4;31mx"), 1, 1);
+    assert_eq!(look_at(&terminal, 1, 5), red_and_underlined);
+    assert_eq!(look_at(&terminal, 2, 1), Look::default());
+}
+
+#[test]
 fn a_gap_that_became_a_cell_keeps_its_look() {
     for rows in [3, 1] {
         let text = "\x1B[4;44mabcd한\r\x1B[mx";
@@ -276,9 +309,9 @@ fn looks_of_the_last_cell_and_the_next_character(terminal: &Terminal) -> [Look; 
 
 #[test]
 fn a_cell_that_a_wide_character_leaves_empty_at_another_width_has_the_look_of_that_character() {
-    let red_and_underlined = after((1_000, 1), "\x1B[4;31mx");
-    let look = look_at(&red_and_underlined, 1, 1);
-    let line = "abc\x1B[4;31m한\x1B[mxyz";
+    let red_and_underlined_on_blue = after((1_000, 1), "\x1B[4;31;44mx");
+    let look = look_at(&red_and_underlined_on_blue, 1, 1);
+    let line = "abc\x1B[4;31;44m한\x1B[mxyz";
     for (text, rows) in [
         (line.to_owned(), 3),
         (line.to_owned(), 1),

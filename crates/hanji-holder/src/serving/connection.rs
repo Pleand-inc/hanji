@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
-use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
 use hanji_protocol::numbers::TerminalNumber;
+use hanji_system::Endpoint;
 
 use super::limits::MOST_WAITING_REFUSALS;
 use super::line::Line;
@@ -20,14 +20,16 @@ pub enum Origin {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Stand {
     BeforeItsFirstMessage { until: Instant },
-    Reporting { until: Instant },
-    Attached,
+    Reporting { until: Instant, version: u16 },
+    Attached { version: u16 },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hearing {
     Heard,
+    #[cfg(unix)]
     HeldForAHandover,
+    #[cfg(unix)]
     AskedForAHandover,
 }
 
@@ -46,24 +48,25 @@ pub struct Connection {
 }
 
 impl Stand {
-    pub fn reports_from(now: Instant) -> Self {
+    pub fn reports_from(now: Instant, version: u16) -> Self {
         Self::Reporting {
             until: now + LONGEST_WAIT_FOR_A_MESSAGE,
+            version,
         }
     }
 
     pub fn until(self) -> Option<Instant> {
         match self {
-            Self::BeforeItsFirstMessage { until } | Self::Reporting { until } => Some(until),
-            Self::Attached => None,
+            Self::BeforeItsFirstMessage { until } | Self::Reporting { until, .. } => Some(until),
+            Self::Attached { .. } => None,
         }
     }
 }
 
 impl Connection {
-    pub fn over(stream: UnixStream, origin: Origin, now: Instant) -> Self {
+    pub fn over(endpoint: Endpoint, origin: Origin, now: Instant) -> Self {
         Self {
-            line: Line::over(stream),
+            line: Line::over(endpoint),
             origin,
             stand: Stand::BeforeItsFirstMessage {
                 until: now + LONGEST_WAIT_FOR_A_MESSAGE,
@@ -79,37 +82,43 @@ impl Connection {
     }
 
     pub fn is_attached(&self) -> bool {
-        self.stand == Stand::Attached
+        match self.stand {
+            Stand::Attached { .. } => true,
+            Stand::BeforeItsFirstMessage { .. } | Stand::Reporting { .. } => false,
+        }
     }
 
+    #[cfg(unix)]
     fn is_before_its_first_message(&self) -> bool {
         match self.stand {
             Stand::BeforeItsFirstMessage { .. } => true,
-            Stand::Reporting { .. } | Stand::Attached => false,
+            Stand::Reporting { .. } | Stand::Attached { .. } => false,
         }
     }
 
     fn may_speak(&self) -> bool {
-        match self.hearing {
-            Hearing::Heard => true,
-            Hearing::HeldForAHandover => self.is_before_its_first_message(),
-            Hearing::AskedForAHandover => false,
+        #[cfg(unix)]
+        if self.hearing == Hearing::HeldForAHandover {
+            return self.is_before_its_first_message();
         }
+        self.hearing == Hearing::Heard
     }
 
     pub fn is_heard(&self) -> bool {
         self.may_speak() && self.pending.count_of_refusals() < MOST_WAITING_REFUSALS
     }
 
+    #[cfg(unix)]
     pub fn is_heard_again(&mut self, now: Instant) {
         self.hearing = Hearing::Heard;
         self.has_unread_messages = true;
         match self.stand {
-            Stand::Reporting { .. } => self.stand = Stand::reports_from(now),
-            Stand::BeforeItsFirstMessage { .. } | Stand::Attached => {}
+            Stand::Reporting { version, .. } => self.stand = Stand::reports_from(now, version),
+            Stand::BeforeItsFirstMessage { .. } | Stand::Attached { .. } => {}
         }
     }
 
+    #[cfg(unix)]
     pub fn waits_for_an_answer(&self) -> bool {
         self.pending.holds_an_answer()
     }

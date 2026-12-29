@@ -1,4 +1,5 @@
 import type { BuildFacts } from "hanji-bundle/build-facts";
+import { NAME_OF_THE_ICON } from "hanji-bundle/icon";
 import {
   IDENTIFIER,
   OLDEST_MACOS,
@@ -49,6 +50,7 @@ export function informationOf({
     CFBundleIdentifier: IDENTIFIER,
     CFBundleName: "hanji",
     CFBundleExecutable: PROGRAM_OF_THE_WINDOW,
+    CFBundleIconFile: NAME_OF_THE_ICON,
     CFBundleShortVersionString: version,
     CFBundleVersion: version,
     HanjiCommit: commit,

@@ -118,7 +118,7 @@ fn a_device_that_left_makes_no_further_attempt() {
     driven.fails();
     driven.carrier.disconnect();
     assert_eq!(driven.carrier.wakes_at(), None);
-    assert!(driven.carrier.descriptor().is_none());
+    assert!(driven.carrier.source().is_none());
     assert!(driven.carrier.turn(driven.now + HOUR).is_empty());
 }
 

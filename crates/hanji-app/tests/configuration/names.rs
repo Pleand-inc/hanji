@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use hanji_app::configuration::shipped::Shipped;
 use hanji_app::configuration::tools::Tool;
+use hanji_configuration::shipped::Shipped;
 use serde::Deserialize;
 
 use crate::world::language;
@@ -28,7 +28,8 @@ const ON_VALUES: [&str; 7] = [
 
 const OF_THE_APP: [(&str, [bool; 3]); 6] = [
     (
-        "load define-command define-part define-value bind-key unbind-key set-options!",
+        "load define-command define-part define-value define-example define-window-example \
+         bind-key unbind-key set-options!",
         [true, false, false],
     ),
     (
@@ -40,7 +41,8 @@ const OF_THE_APP: [(&str, [bool; 3]); 6] = [
     (
         "view set-value! open-tab close-tab move-tab name-tab open-drawer close-drawer send-text \
          select-tab focus copy paste scroll-by scroll-to set-font-size! edit-name close-window \
-         reload-configuration",
+         reload-configuration show-menu used-folders choose-folder open-find open-settings \
+         close-settings choose-font save-option edit-configuration open-tab-in-configuration",
         [false, false, true],
     ),
     ("log-message", [true, true, true]),

@@ -1,9 +1,9 @@
 use std::ops::Range;
 
+use hanji_configuration::terminal::look::{Attribute, ColorOfACell, Look, Underline};
 use hanji_protocol::look as told;
 use hanji_protocol::row::{Cell, Row as ToldRow};
 
-use crate::drawing::look::{Attribute, ColorOfACell, Look, Underline};
 use crate::drawing::screen::{Kind, Row};
 
 const ATTRIBUTES: [(told::Attribute, Attribute); 8] = [

@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use hanji_channel::Code;
+use hanji_configuration::pipe::told::Key;
 use hanji_protocol::numbers::TabNumber;
 use hanji_trust::{Body, DeviceId, GroupKind, Narrowing, Record, Removal, Widening};
 
@@ -12,7 +13,6 @@ use crate::others::refused_groups::as_the_operator_lists_it;
 use crate::others::texts::{LET_IT_OPEN, spoken_name};
 use crate::others::time_of_day::day_and_time;
 use crate::others::{AfterTheSetUp, Doing, Others};
-use crate::pipe::told::Key;
 
 const NO_TAB: TabNumber = TabNumber(0);
 
@@ -91,7 +91,7 @@ impl Others {
 
     pub fn compose(&mut self, text: &str) {
         if let Some(field) = self.field() {
-            text.clone_into(&mut field.composition);
+            field.compose(text);
         }
     }
 
@@ -111,6 +111,12 @@ impl Others {
     }
 
     pub fn press(&mut self, press: Press) -> Option<FromThePanel> {
+        if press.needs_a_relay()
+            && let Some(why) = self.why_no_relay_is_used()
+        {
+            self.tell(why.text(""));
+            return None;
+        }
         match press {
             Press::Choose(chosen) => {
                 self.close();
@@ -184,6 +190,11 @@ impl Others {
         }
     }
 
+    fn change_the_organisation(&mut self, body: Body, question: String) {
+        let stated = (GroupKind::Organisation, body, question);
+        self.state(Doing::ChangesTheOrganisation, stated);
+    }
+
     fn press_for_an_act(&mut self, press: Press) {
         match press {
             Press::TurnOn => {
@@ -203,8 +214,7 @@ impl Others {
             }
             Press::MakeAnAdministrator(device) => {
                 let question = self.question("관리자로 지정", device);
-                let body = Body::MakeAdministrator(device);
-                self.state(Doing::Changes, (GroupKind::Organisation, body, question));
+                self.change_the_organisation(Body::MakeAdministrator(device), question);
             }
             Press::Renew => {
                 let places = self.places_to_renew();
@@ -215,8 +225,7 @@ impl Others {
                     })
                     .collect();
                 let question = format!("연장: {}", named.join(", "));
-                let body = Body::Renew(places);
-                self.state(Doing::Changes, (GroupKind::Organisation, body, question));
+                self.change_the_organisation(Body::Renew(places), question);
             }
             Press::Close
             | Press::GoBack

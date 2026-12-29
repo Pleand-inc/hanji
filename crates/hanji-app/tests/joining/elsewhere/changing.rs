@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::told::{Modifier, Told};
 use hanji_channel::EndReason;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::{Modifier, Told};
 use hanji_protocol::numbers::LinkNumber;
 use hanji_protocol::row::{Cell, Link, Row, Style};
 use hanji_protocol::viewer::FromViewer;

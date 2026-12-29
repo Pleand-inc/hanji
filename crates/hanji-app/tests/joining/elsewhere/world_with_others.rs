@@ -3,27 +3,24 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::net::UnixDatagram;
-use std::path::Path;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
+use hanji_app::configuration::copy::KeptCopy;
 use hanji_app::menus::MenuItem;
 use hanji_app::others::Others;
 use hanji_app::others::network::NetworkWatch;
 use hanji_app::others::panel::FIRST_NUMBER_OF_THE_PANEL;
 use hanji_app::others::press::Chosen;
-use hanji_app::pipe::shape::Point;
-use hanji_app::pipe::told::Told;
 use hanji_channel::Envelope;
-use hanji_holder::carrier::Relay;
+use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::told::Told;
 use hanji_holder::enclave::Enclave;
 use hanji_holder::serving::Reach;
 use hanji_holder::trusting::{OwnKeys, keys_in};
+use hanji_protocol::relay::RelayHost;
+use hanji_protocol::trust::FromApp;
 use hanji_trust::{Body, DeviceId, GroupId, GroupKind, Record};
-use rustls::crypto::aws_lc_rs::default_provider;
-use rustls::pki_types::CertificateDer;
-use rustls::pki_types::pem::PemObject;
-use rustls::{ClientConfig, RootCertStore};
 
 use super::certificates::certificates_in;
 use super::clocks_of_a_test::{LeadOfTheClocks, clocks, milliseconds, seconds};
@@ -31,6 +28,7 @@ use super::device::{Device, Person, approve};
 use super::enclave_of_a_test::{EnclaveOfATest, person_with};
 use super::far_computer::FarComputer;
 use super::late_frames::LateFrames;
+use super::named_relays::{NAME_OF_THE_OTHER_RELAY, NAME_OF_THE_RELAY, NamedRelays, way_to};
 use super::relay_of_a_test::RelayOfATest;
 use super::tampering::{Direction, Tampering};
 use super::trust_of_a_test::TrustOfATest;
@@ -59,6 +57,8 @@ pub struct WorldWithOthers {
     pub world: World,
     pub trust: TrustOfATest,
     pub relay: RelayOfATest,
+    pub other_relay: RelayOfATest,
+    named_relays: NamedRelays,
     pub enclave: EnclaveOfATest,
     pub computers: Vec<FarComputer>,
     pub tampering: Tampering,
@@ -78,23 +78,11 @@ fn reaches_others(world: &mut World, (name, reach): (&str, &Reach)) -> UnixDatag
     let watch = NetworkWatch::over(watched.into()).unwrap();
     let others = Others::of(
         (&world.folder.join("h"), name.to_owned()),
-        (reach.enclave.clone(), Some(reach.clone()), Some(watch)),
+        (reach.clone(), Some(watch)),
         world.now,
     );
     world.session.reaches_others_by(others);
     network
-}
-
-fn trust_in(authority: &Path) -> ClientConfig {
-    let mut authorities = RootCertStore::empty();
-    authorities
-        .add(CertificateDer::from_pem_file(authority).unwrap())
-        .unwrap();
-    ClientConfig::builder_with_provider(default_provider().into())
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .with_root_certificates(authorities)
-        .with_no_client_auth()
 }
 
 pub fn record_founded_by(founder: &Device, (kind, others): (GroupKind, &[&Person])) -> Record {
@@ -110,8 +98,26 @@ pub fn record_founded_by(founder: &Device, (kind, others): (GroupKind, &[&Person
 
 impl WorldWithOthers {
     pub fn of(names: &[&str]) -> Self {
+        Self::beside(HolderOfATest::with(tabs(2)), names)
+    }
+
+    pub fn beside(holder: HolderOfATest, names: &[&str]) -> Self {
+        let world = World::unattached(holder, "");
+        Self::around(world, (names, Some(NAME_OF_THE_RELAY)))
+    }
+
+    pub fn without_a_relay(names: &[&str]) -> Self {
+        let world = World::unattached(HolderOfATest::with(tabs(2)), "");
+        Self::around(world, (names, None))
+    }
+
+    pub fn as_shipped(names: &[&str]) -> Self {
+        let world = World::unattached_as_shipped(HolderOfATest::with(tabs(2)));
+        Self::around(world, (names, Some(NAME_OF_THE_RELAY)))
+    }
+
+    fn around(mut world: World, (names, name_of_the_relay): (&[&str], Option<&str>)) -> Self {
         let lead_of_the_clocks = LeadOfTheClocks::begin();
-        let mut world = World::unattached(HolderOfATest::with(tabs(2)), "");
         let folder = world.folder.clone();
         let of_the_holder = folder.join("h");
         let enclave = EnclaveOfATest::in_folder(&folder);
@@ -134,12 +140,23 @@ impl WorldWithOthers {
         }
         let group = trust.personal.as_ref().map_or(NO_GROUP, Record::group);
         let certificates = certificates_in(&folder.join("c"));
-        let relay = RelayOfATest::for_the_group(group, certificates.server);
+        let relay = RelayOfATest::for_the_group(group, certificates.server.clone());
+        let other_relay = RelayOfATest::for_the_group(group, certificates.server);
+        let named_relays = NamedRelays {
+            ports: [
+                (NAME_OF_THE_RELAY, relay.port),
+                (NAME_OF_THE_OTHER_RELAY, other_relay.port),
+            ],
+        };
+        named_relays.are_verified_by(&certificates.authority);
+        KeptCopy::in_the_home(&folder)
+            .keep_the_relay(name_of_the_relay.and_then(RelayHost::named_by).as_ref())
+            .unwrap();
+        world.begin_the_session_again();
         let reach = Reach {
-            relay: Relay::at("localhost", relay.port).unwrap(),
-            tls: trust_in(&certificates.authority),
             enclave: reached,
             clocks: clocks(),
+            way_to,
         };
         let computers = devices
             .into_iter()
@@ -157,6 +174,8 @@ impl WorldWithOthers {
             world,
             trust,
             relay,
+            other_relay,
+            named_relays,
             enclave,
             computers,
             tampering: Tampering::default(),
@@ -183,9 +202,20 @@ impl WorldWithOthers {
     }
 
     pub fn start_the_app_again_as(&mut self, name_of_this_computer: &str) {
-        self.world.start_the_app_again();
+        self.world.begin_the_session_again();
+        self.opens_the_window_as(name_of_this_computer);
+    }
+
+    pub fn start_the_app_again_with_the_default_configuration(&mut self) {
+        self.world
+            .begin_the_session_again_with_the_default_configuration();
+        self.opens_the_window_as(NAME_OF_THIS_COMPUTER);
+    }
+
+    fn opens_the_window_as(&mut self, name_of_this_computer: &str) {
         self.trust.loses_the_app();
         self.network = reaches_others(&mut self.world, (name_of_this_computer, &self.reach));
+        self.world.show_the_window();
         self.wait_until("the holder of this computer again", |others| {
             others.trust.is_reached()
         });
@@ -194,8 +224,62 @@ impl WorldWithOthers {
 
     pub fn no_longer_trusts_the_authority_of_the_relay(&mut self) {
         let of_another_authority = certificates_in(&self.world.folder.join("c-of-another"));
-        self.reach.tls = trust_in(&of_another_authority.authority);
+        self.named_relays
+            .are_verified_by(&of_another_authority.authority);
         self.start_the_app_again();
+    }
+
+    pub fn write_the_lines_of_the_user(&self, lines: &str) {
+        let folder = self.world.folder.join(".config/hanji");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("hanjirc"), lines).unwrap();
+    }
+
+    fn every_told_relay(&self) -> Vec<Option<RelayHost>> {
+        let heard = self.trust.heard.iter();
+        heard
+            .filter_map(|message| {
+                if let FromApp::Relay(relay) = message {
+                    Some(relay.clone())
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
+    pub fn told_relays_that_differ_from_the_one_before(&self) -> Vec<Option<RelayHost>> {
+        let mut told = self.every_told_relay();
+        told.dedup();
+        told
+    }
+
+    pub fn saves_the_lines(&mut self, (lines, name): (&str, Option<&str>)) {
+        let before = self.every_told_relay().len();
+        let relay = name.and_then(RelayHost::named_by);
+        self.write_the_lines_of_the_user(lines);
+        self.wait_until("the relay of the saved lines", |others| {
+            let told = others.every_told_relay();
+            told.len() > before && told.last() == Some(&relay)
+        });
+    }
+
+    pub fn names_the_relay(&mut self, name: &str) {
+        self.saves_the_lines((&format!("set relay {name}"), Some(name)));
+    }
+
+    pub fn names_no_relay(&mut self) {
+        self.saves_the_lines(("set relay off", None));
+    }
+
+    pub fn chooses_the_default_configuration(&mut self) {
+        let item = MenuItem::UseTheDefaultConfiguration.number();
+        self.world.tell(Told::Chosen(item));
+        self.steps(5);
+    }
+
+    pub fn the_other_computers_go_over_to_the_other_relay(&mut self) {
+        std::mem::swap(&mut self.relay, &mut self.other_relay);
     }
 
     fn begins(&mut self) {
@@ -217,6 +301,7 @@ impl WorldWithOthers {
     fn every_clock_goes_on_by(&mut self, time: Duration) {
         self.lead_of_the_app += time;
         self.lead_of_the_clocks.grows_by(time);
+        self.quiet_for = Duration::ZERO;
     }
 
     pub fn time_passes(&mut self, time: Duration) {
@@ -283,6 +368,11 @@ impl WorldWithOthers {
         self.quiet_for += (now - self.stepped_at).min(MOST_QUIET_IN_ONE_STEP);
         self.stepped_at = now;
         self.trust.advance();
+        for envelope in self.other_relay.advance() {
+            if let Envelope::ToAMember(device, _) = envelope {
+                self.other_relay.says(&Envelope::NotConnected(device));
+            }
+        }
         let sent = self.tampering.pass(Direction::Input, self.relay.advance());
         let came = self.late_to_the_computers.pass(sent);
         let has_come = !came.is_empty();
@@ -449,7 +539,10 @@ impl WorldWithOthers {
         let row = labels
             .iter()
             .find(|label| *label == name || label.starts_with(&with_notes));
-        self.press(row.unwrap());
+        let Some(row) = row else {
+            panic!("no {name} in {labels:?}");
+        };
+        self.press(row);
     }
 
     pub fn choose_this_computer(&mut self) {

@@ -1,18 +1,15 @@
 #![cfg(test)]
 
-use std::fs::{self, Permissions};
-use std::os::unix::fs::{PermissionsExt, symlink};
-use std::os::unix::process::ExitStatusExt;
+use std::fs;
 use std::path::Path;
-use std::process::{self, Command};
 
-use hanji_app::configuration::awkward_views::awkward_views;
-use hanji_app::configuration::definitions::Binding;
-use hanji_app::configuration::offers;
-use hanji_app::configuration::output::Output;
-use hanji_app::configuration::sentences::Failed;
-use hanji_app::configuration::shipped::Shipped;
 use hanji_app::configuration::tools::Tool;
+use hanji_configuration::awkward_views::awkward_views;
+use hanji_configuration::definitions::Binding;
+use hanji_configuration::offers;
+use hanji_configuration::output::Output;
+use hanji_configuration::sentences::Failed;
+use hanji_configuration::shipped::Shipped;
 use hanji_lisp::{Group, Language, Offer, Parameter, Shape, Takes};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -23,22 +20,22 @@ use crate::world::{
 };
 
 #[derive(Deserialize)]
-struct Checked {
+pub struct Checked {
     version: u32,
-    works: bool,
-    files: Vec<String>,
-    errors: Vec<CheckedError>,
+    pub works: bool,
+    pub files: Vec<String>,
+    pub errors: Vec<CheckedError>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct CheckedError {
-    kind: String,
-    file: String,
-    line: u32,
-    column: u32,
-    end_line: u32,
-    end_column: u32,
+pub struct CheckedError {
+    pub kind: String,
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
+    pub end_line: u32,
+    pub end_column: u32,
     message: String,
     expected: String,
     found: String,
@@ -46,7 +43,7 @@ struct CheckedError {
 }
 
 #[derive(Deserialize)]
-struct CheckedCall {
+pub struct CheckedCall {
     name: String,
     line: u32,
 }
@@ -75,11 +72,11 @@ fn run_with(tool: Tool, (home, arguments): (&Home, &[&str]), input: &str) -> Out
     )
 }
 
-fn check(home: &Home, arguments: &[&str]) -> Output {
+pub fn check(home: &Home, arguments: &[&str]) -> Output {
     run_with(Tool::Check, (home, arguments), "")
 }
 
-fn format(home: &Home, arguments: &[&str]) -> Output {
+pub fn format(home: &Home, arguments: &[&str]) -> Output {
     run_with(Tool::Format, (home, arguments), "")
 }
 
@@ -100,15 +97,15 @@ fn words_of_the_evaluations(allowed: Group) -> Vec<String> {
         .collect()
 }
 
-fn printed(output: &Output) -> String {
+pub fn printed(output: &Output) -> String {
     String::from_utf8(output.out.clone()).unwrap()
 }
 
-fn json<Read: DeserializeOwned>(output: &Output) -> Read {
+pub fn json<Read: DeserializeOwned>(output: &Output) -> Read {
     serde_json::from_slice(&output.out).unwrap()
 }
 
-fn checked(name: &str, init: &str) -> (Output, String) {
+pub fn checked(name: &str, init: &str) -> (Output, String) {
     let home = Home::named(name);
     home.write("init.scm", init);
     let output = check(&home, &[]);
@@ -120,7 +117,9 @@ fn checked(name: &str, init: &str) -> (Output, String) {
 fn each_word_of_the_program_has_its_tool() {
     for (word, tool) in [
         ("check", Some(Tool::Check)),
+        ("draw", Some(Tool::Draw)),
         ("names", Some(Tool::Names)),
+        ("lines", Some(Tool::Lines)),
         ("format", Some(Tool::Format)),
         ("write-default", Some(Tool::WriteDefault)),
         ("(close-tab 1)", None),
@@ -294,6 +293,32 @@ fn without_a_configuration_the_check_names_the_default_one() {
 }
 
 #[test]
+fn the_file_of_the_settings_alone_is_checked() {
+    let home = Home::named("check-settings");
+    home.write("settings.scm", "(set-options! :font-size 16)");
+
+    let output = check(&home, &[]);
+
+    assert_eq!(printed(&output), "settings.scm\n");
+    assert_eq!(output.status, 0);
+}
+
+#[test]
+fn an_option_that_two_files_set_is_found_with_both_places() {
+    let home = Home::named("check-twice");
+    home.write("init.scm", "(set-options! :font-size 15)");
+    home.write("settings.scm", "(set-options! :font-size 16)");
+
+    let output = check(&home, &[]);
+
+    let text = printed(&output);
+    for part in [": duplicate: ", "init.scm:1:", "settings.scm:1:"] {
+        assert!(text.contains(part), "{text}");
+    }
+    assert_eq!(output.status, 1);
+}
+
+#[test]
 fn a_given_folder_without_a_configuration_is_checked_as_the_default_one() {
     let home = Home::named("check-empty");
     home.write("init.scm", "(car '())");
@@ -341,12 +366,11 @@ fn is_found_with(condition: &str, view: &str) {
     assert_eq!(output.status, 1);
 }
 
-#[test]
-fn a_part_that_fails_with_one_of_the_other_views_is_found() {
+pub fn conditions_of_the_other_views() -> [(String, &'static str); 8] {
     let count = "(length (get view :tabs))";
     let first = "(get (car (get view :tabs)) ";
     let has_a_tab = format!("(> {count} 0)");
-    for (condition, view) in [
+    [
         (format!("(= {count} 1)"), "with one tab"),
         (format!("(= {count} 64)"), "with 64 tabs"),
         (
@@ -373,7 +397,12 @@ fn a_part_that_fails_with_one_of_the_other_views_is_found() {
             "(eq? (get view :connection) ':lost)".to_owned(),
             "with a lost connection",
         ),
-    ] {
+    ]
+}
+
+#[test]
+fn a_part_that_fails_with_one_of_the_other_views_is_found() {
+    for (condition, view) in conditions_of_the_other_views() {
         is_found_with(&condition, view);
     }
 }
@@ -410,6 +439,20 @@ fn a_part_that_fails_on_a_message_or_on_what_was_seen_is_found() {
         ("(not (get tab :seen))", "with one tab"),
     ] {
         let condition = format!("(any (lambda (tab) {fails}) (get view :tabs))");
+        is_found_with(&condition, view);
+    }
+}
+
+#[test]
+fn a_part_that_fails_on_a_place_text_is_found() {
+    for (fails, view) in [
+        ("(not (string=? place \"\"))", "with 64 tabs"),
+        ("(= (string-length place) 80)", "with 64 tabs"),
+        ("(string=? place \"\")", "with one tab"),
+    ] {
+        let condition = format!(
+            "(any (lambda (tab) (let ((place (get tab :place))) {fails})) (get view :tabs))"
+        );
         is_found_with(&condition, view);
     }
 }
@@ -678,15 +721,18 @@ fn the_names_are_given_to_a_program() {
     }
 }
 
+const COMMANDS_OF_THE_EXAMPLES: &str = "
+(define-command 'close-window (lambda () #t))
+(define-command 'open-tab-in (lambda (folder) folder))
+(define-command 'use-font-family (lambda (family) family))";
+
 #[test]
 fn the_example_of_each_name_of_the_app_works() {
     for offer in offers::all() {
         let example = &offer.example;
         let [loading, building, running] = evaluations_with_a_yes(offer.allowed);
         if loading {
-            works(&format!(
-                "(define-command 'close-window (lambda () #t)) {example}"
-            ));
+            works(&format!("{COMMANDS_OF_THE_EXAMPLES} {example}"));
         }
         if building {
             works(&format!(
@@ -695,7 +741,8 @@ fn the_example_of_each_name_of_the_app_works() {
             ));
         }
         if running {
-            let mut world = World::with(&command_with(example));
+            let command = command_with(example);
+            let mut world = World::with(&format!("{COMMANDS_OF_THE_EXAMPLES} {command}"));
             world.run("go");
             let failed = Failed::Command.sentence();
             let notices = world.notices();
@@ -707,10 +754,8 @@ fn the_example_of_each_name_of_the_app_works() {
     }
 }
 
-const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
-const SIGNAL_AT_THE_LIMIT_OF_A_FILE: i32 = 25;
-const UNTIDY: &str = "(define (a)\n1)   \n";
-const TIDY: &str = "(define (a)\n  1)\n";
+pub const UNTIDY: &str = "(define (a)\n1)   \n";
+pub const TIDY: &str = "(define (a)\n  1)\n";
 
 #[test]
 fn without_a_path_each_file_of_the_configuration_is_formatted() {
@@ -732,81 +777,7 @@ fn without_a_path_each_file_of_the_configuration_is_formatted() {
     assert_eq!(output, Output::default());
 }
 
-fn format_with_files_of_8_kibibytes_at_most(home: &Home, at_the_limit: &str) -> process::Output {
-    let script = format!("ulimit -f 8; {at_the_limit}; exec \"$0\" format \"$1\"");
-    Command::new("/bin/sh")
-        .args(["-c", &script, PROGRAM, &path_in(home, "keys.scm")])
-        .env("HOME", &home.path)
-        .output()
-        .unwrap()
-}
-
-fn files_in(home: &Home) -> Vec<String> {
-    let entries = fs::read_dir(home.configuration()).unwrap();
-    entries
-        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-        .collect()
-}
-
-#[test]
-fn a_file_that_cannot_be_written_whole_keeps_every_byte_and_is_named() {
-    let home = Home::named("format-no-room");
-    let untidy = UNTIDY.repeat(4_096);
-    home.write("keys.scm", &untidy);
-
-    let output = format_with_files_of_8_kibibytes_at_most(&home, "trap '' XFSZ");
-
-    let errors = String::from_utf8(output.stderr).unwrap();
-    assert!(errors.contains("keys.scm: "), "{errors}");
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(home.text_of("keys.scm"), untidy);
-    assert_eq!(files_in(&home), ["keys.scm"]);
-}
-
-#[test]
-fn a_file_is_whole_after_the_command_is_ended_while_it_writes() {
-    let home = Home::named("format-ended");
-    let untidy = UNTIDY.repeat(4_096);
-    home.write("keys.scm", &untidy);
-
-    let output = format_with_files_of_8_kibibytes_at_most(&home, "trap - XFSZ");
-
-    assert_eq!(output.status.signal(), Some(SIGNAL_AT_THE_LIMIT_OF_A_FILE));
-    assert_eq!(home.text_of("keys.scm"), untidy);
-    format(&home, &[]);
-    assert_eq!(home.text_of("keys.scm"), TIDY.repeat(4_096));
-    assert_eq!(files_in(&home), ["keys.scm"]);
-}
-
-#[test]
-fn a_formatted_file_keeps_its_permissions() {
-    let home = Home::named("format-permissions");
-    home.write("keys.scm", UNTIDY);
-    let file = path_in(&home, "keys.scm");
-    fs::set_permissions(&file, Permissions::from_mode(0o640)).unwrap();
-
-    format(&home, &[]);
-
-    let mode = fs::metadata(&file).unwrap().permissions().mode();
-    assert_eq!(home.text_of("keys.scm"), TIDY);
-    assert_eq!(mode & 0o777, 0o640);
-}
-
-#[test]
-fn a_file_that_may_only_be_read_is_named_and_left() {
-    let home = Home::named("format-read-only");
-    home.write("keys.scm", UNTIDY);
-    let file = path_in(&home, "keys.scm");
-    fs::set_permissions(&file, Permissions::from_mode(0o444)).unwrap();
-
-    let output = format(&home, &[]);
-
-    assert!(output.errors.contains("keys.scm: "), "{}", output.errors);
-    assert_eq!(output.status, 1);
-    assert_eq!(home.text_of("keys.scm"), UNTIDY);
-}
-
-fn path_in(home: &Home, file: &str) -> String {
+pub fn path_in(home: &Home, file: &str) -> String {
     home.configuration().join(file).display().to_string()
 }
 
@@ -820,21 +791,6 @@ fn only_the_file_that_is_given_is_formatted() {
 
     assert_eq!(home.text_of("init.scm"), UNTIDY);
     assert_eq!(home.text_of("keys.scm"), TIDY);
-}
-
-#[test]
-fn the_file_behind_a_link_is_formatted_and_the_link_stays() {
-    let home = Home::named("format-link");
-    fs::create_dir_all(home.configuration()).unwrap();
-    let file = home.path.join("hanji.scm");
-    let link = home.configuration().join("init.scm");
-    fs::write(&file, UNTIDY).unwrap();
-    symlink(&file, &link).unwrap();
-
-    format(&home, &[]);
-
-    assert_eq!(fs::read_to_string(&file).unwrap(), TIDY);
-    assert_eq!(fs::read_link(&link).unwrap(), file);
 }
 
 #[test]
@@ -883,26 +839,6 @@ fn a_file_that_cannot_be_read_is_left_and_the_others_are_formatted() {
     assert_eq!(home.text_of("b.scm"), TIDY);
     let text = printed(&output);
     assert!(text.starts_with("a.scm:1:1: read:"), "{text}");
-    assert_eq!(output.status, 1);
-}
-
-#[test]
-fn a_file_that_is_missing_or_closed_is_named_and_the_others_are_formatted() {
-    let home = Home::named("format-closed");
-    home.write("closed.scm", UNTIDY);
-    home.write("keys.scm", UNTIDY);
-    let [missing, closed, keys] =
-        ["missing.scm", "closed.scm", "keys.scm"].map(|file| path_in(&home, file));
-    fs::set_permissions(&closed, Permissions::from_mode(0o000)).unwrap();
-
-    let output = format(&home, &[&missing, &closed, &keys]);
-
-    let named: Vec<bool> = [&missing, &closed, &keys]
-        .iter()
-        .map(|path| output.errors.contains(path.as_str()))
-        .collect();
-    assert_eq!(named, [true, true, false], "{}", output.errors);
-    assert_eq!(home.text_of("keys.scm"), TIDY);
     assert_eq!(output.status, 1);
 }
 

@@ -7,6 +7,8 @@ const END_OF_A_LOCAL_NAME: &str = ".local";
 const NAME_OF_EVERY_COMPUTER_FOR_ITSELF: &str = "localhost";
 const DIGITS_OF_A_BYTE: usize = 2;
 const SIXTEEN: u32 = 16;
+#[cfg(windows)]
+const START_OF_A_SHARE_OR_A_DEVICE: &str = "\\\\";
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Opening {
@@ -51,6 +53,44 @@ fn path_written_in(address: &str) -> Option<String> {
     String::from_utf8(bytes).ok()
 }
 
+#[cfg(windows)]
+fn names_a_drive(path: &str) -> bool {
+    let mut bytes = path.bytes();
+    bytes
+        .next()
+        .is_some_and(|letter| letter.is_ascii_alphabetic())
+        && bytes.next() == Some(b':')
+}
+
+fn shown_when_it_is_there(path: String) -> Opening {
+    if Path::new(&path).exists() {
+        Opening::InTheFinder(path)
+    } else {
+        Opening::Refused(GONE)
+    }
+}
+
+#[cfg(windows)]
+fn opening_of_the_path(written: &str) -> Opening {
+    let from_the_drive = written
+        .strip_prefix('/')
+        .filter(|path| names_a_drive(path))
+        .unwrap_or(written);
+    let Ok(path) = std::path::absolute(from_the_drive) else {
+        return Opening::Refused(GONE);
+    };
+    let path = path.to_string_lossy().into_owned();
+    if path.starts_with(START_OF_A_SHARE_OR_A_DEVICE) {
+        return Opening::Refused(OF_ANOTHER_COMPUTER);
+    }
+    shown_when_it_is_there(path)
+}
+
+#[cfg(not(windows))]
+fn opening_of_the_path(written: &str) -> Opening {
+    shown_when_it_is_there(written.to_owned())
+}
+
 fn opening_of_a_file(rest: &str, name_of_this_computer: &str) -> Opening {
     let (host, path) = match rest.strip_prefix("//") {
         Some(after) => after.split_at(after.find('/').unwrap_or(after.len())),
@@ -59,9 +99,7 @@ fn opening_of_a_file(rest: &str, name_of_this_computer: &str) -> Opening {
     if !is_this_computer(host, name_of_this_computer) {
         return Opening::Refused(OF_ANOTHER_COMPUTER);
     }
-    path_written_in(path)
-        .filter(|path| Path::new(path).exists())
-        .map_or(Opening::Refused(GONE), Opening::InTheFinder)
+    path_written_in(path).map_or(Opening::Refused(GONE), |path| opening_of_the_path(&path))
 }
 
 #[must_use]

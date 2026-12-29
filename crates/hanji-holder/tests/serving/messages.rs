@@ -7,13 +7,15 @@ use hanji_protocol::closing::Reason;
 use hanji_protocol::frame::MOST_BYTES_OF_A_MESSAGE;
 use hanji_protocol::numbers::{RequestNumber, TerminalNumber};
 use hanji_protocol::tabs::{ChangeTabs, Command, MOST_ARGUMENTS_OF_A_COMMAND, Opening, TabChange};
+use hanji_protocol::terminal::Status;
 use hanji_protocol::viewer::{
-    Colours, FromViewer, Input, InputSource, Rgb, Secret, Session, StartReport, StartResult,
+    Colours, FromViewer, Input, InputSource, Rgb, Secret, Session, StartReport, StartResult, Tell,
 };
 
+use crate::agents::{Agent, IS_IDLE};
 use crate::memory_of_a_process::{grew_by_less_than_a_gibibyte, kilobytes_of};
 use crate::viewer::{ROOM, Viewer, opening, room};
-use crate::world::{World, wait_until};
+use crate::world::{World, sending, wait_until};
 
 const KIND_OF_INPUT: u8 = 7;
 const A_KIND_THAT_IS_NONE: u8 = 200;
@@ -132,21 +134,33 @@ fn a_message_of_another_purpose_changes_nothing_and_closes_its_connection() {
     let world = World::named("other-purpose");
     let mut viewer = world.viewer();
     let file = world.path("secret");
-    let tab = viewer.opens_lines(&format!("echo $HANJI_AGENT_SECRET > {file}; exec cat"));
-    world.wait_for_the_file("secret", "\n");
+    let tab = viewer.opens_lines(&format!(
+        "echo $HANJI_AGENT_SECRET > {file}; printf '{IS_IDLE}'; exec cat"
+    ));
+    viewer.until_it_reports(tab.agent, Status::Idle);
     let secret = Secret::new(world.file("secret").trim().to_owned());
     let session = FromViewer::Session(Session {
         request: RequestNumber(1),
         secret: secret.clone(),
-        session: "s1".to_owned(),
+        session: "s2".to_owned(),
+        prompt: None,
+    });
+    let telling = FromViewer::Tell(Tell {
+        request: RequestNumber(1),
+        secret: secret.clone(),
+        asked: Some("로그인 고치기".to_owned()),
+        place: Some("fix-login".to_owned()),
     });
     let report = FromViewer::StartReport(StartReport {
         request: RequestNumber(1),
         secret,
         result: StartResult::Runs,
     });
+    world.agent_reports_the_session("secret", "s1");
+    let sent_text = sending("s1", "not for the program")(RequestNumber(1));
+    world.wait_for_the_file("held/records.json", "\"s1\"");
     let records = world.file("held/records.json");
-    for message in [session, report] {
+    for message in [session, telling, report, sent_text] {
         let mut other = world.viewer();
         other.send(&message);
         assert_eq!(other.until_it_is_closed(), Some(Reason::MessageMalformed));
@@ -161,7 +175,22 @@ fn a_message_of_another_purpose_changes_nothing_and_closes_its_connection() {
     viewer.types(tab.agent, "typed");
     viewer.until_it_shows(tab.agent, "typed");
     assert!(!viewer.picture(tab.agent).text().contains("not for"));
+    viewer.ping();
+    assert_eq!(viewer.tabs, [tab]);
     assert_eq!(world.file("held/records.json"), records);
+}
+
+#[test]
+fn a_program_outside_sends_two_texts_over_one_connection() {
+    let world = World::named("two-texts");
+    let mut viewer = world.viewer();
+    let session = "5f1c7a52-8d0e-4b7e-9a63-2f0d4c1b6e98";
+    let agent = Agent::that_says((&world, &mut viewer), session, IS_IDLE);
+    let mut program = world.reporter();
+    for text in ["a", "b"] {
+        assert_eq!(program.ask(sending(session, text)), Outcome::Accepted);
+    }
+    agent.has_read_only((&world, &mut viewer), "a\rb\r");
 }
 
 #[test]

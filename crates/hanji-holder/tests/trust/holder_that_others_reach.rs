@@ -1,3 +1,4 @@
+#[path = "plan.rs"]
 mod plan;
 
 use std::env;
@@ -18,23 +19,27 @@ use hanji_holder::programs::Person;
 use hanji_holder::programs::helper::{self, Step};
 use hanji_holder::records::{Disk, SystemDisk};
 use hanji_holder::serving::{
-    self, Clocks, Going, Holder, Limits, Reach, Settings, TAKE_OVER, TRIAL, tell_the_holder,
-    try_the_state,
+    self, Clocks, Going, Holder, Limits, NoWay, Reach, Settings, TAKE_OVER, TRIAL, WayToARelay,
+    tell_the_holder, try_the_state,
 };
+use hanji_protocol::relay::RelayHost;
 use hanji_protocol::versions::SPOKEN;
+use hanji_system::User;
 use rustls::crypto::aws_lc_rs::default_provider;
+use rustls::pki_types::CertificateDer;
 use rustls::pki_types::pem::PemObject;
-use rustls::pki_types::{CertificateDer, InvalidDnsNameError, pem};
 use rustls::{ClientConfig, RootCertStore};
 
 use plan::{
-    FOLDER_OF_THE_TEST, IS_HANDED_OVER, LEAD_OF_THE_CLOCKS, NETWORK, PLAN, Plan,
-    RECORDS_ARE_NOT_READ, TRUST_DOES_NOT_RETURN, TRUST_FINDS_NO_ROOM,
+    FOLDER_OF_THE_TEST, IS_HANDED_OVER, LEAD_OF_THE_CLOCKS, NAME_OF_THE_OTHER_RELAY,
+    NAME_OF_THE_RELAY, NETWORK, PLAN, Plan, RECORDS_ARE_NOT_READ, RELAY_FINDS_NO_ROOM,
+    TRUST_DOES_NOT_RETURN, TRUST_FINDS_NO_ROOM,
 };
 
 const PAUSE: Duration = Duration::from_millis(5);
 const FOLDER_OF_THE_TRUST: &str = "trust";
 const FILE_OF_THE_RECORDS: &str = "records.json";
+const FILE_BESIDE_THE_RELAY: &str = "relay.json.new";
 
 enum Failure {
     NoPlan(env::VarError),
@@ -42,9 +47,6 @@ enum Failure {
     NoProgram(io::Error),
     NotStarted(helper::Failure),
     NotTried(io::Error),
-    NoAuthority(pem::Error),
-    NoTls(rustls::Error),
-    NoName(InvalidDnsNameError),
     NotServed(serving::Failure),
 }
 
@@ -56,9 +58,6 @@ impl fmt::Display for Failure {
             Self::NoProgram(cause) => write!(formatter, "no program: {cause}"),
             Self::NotStarted(cause) => write!(formatter, "not started: {cause}"),
             Self::NotTried(cause) => write!(formatter, "not tried: {cause}"),
-            Self::NoAuthority(cause) => write!(formatter, "no authority: {cause}"),
-            Self::NoTls(cause) => write!(formatter, "no TLS: {cause}"),
-            Self::NoName(cause) => write!(formatter, "no name of a relay: {cause}"),
             Self::NotServed(cause) => write!(formatter, "not served: {cause}"),
         }
     }
@@ -128,6 +127,9 @@ impl Disk for DiskOfATest {
                 return Err(ErrorKind::StorageFull.into());
             }
         }
+        if path.ends_with(FILE_BESIDE_THE_RELAY) && is_told(RELAY_FINDS_NO_ROOM) {
+            return Err(ErrorKind::StorageFull.into());
+        }
         SystemDisk.write(path, bytes)
     }
 
@@ -149,40 +151,62 @@ fn plan() -> Result<Plan, Failure> {
     serde_json::from_str(&text).map_err(Failure::PlanNotRead)
 }
 
-fn trust_in(authority: &Path) -> Result<ClientConfig, Failure> {
-    let authority = CertificateDer::from_pem_file(authority).map_err(Failure::NoAuthority)?;
+fn trust_in(authority: &Path) -> Result<ClientConfig, rustls::Error> {
+    let authority = CertificateDer::from_pem_file(authority).map_err(as_a_failure_of_tls)?;
     let mut authorities = RootCertStore::empty();
-    authorities.add(authority).map_err(Failure::NoTls)?;
+    authorities.add(authority)?;
     Ok(
         ClientConfig::builder_with_provider(default_provider().into())
-            .with_safe_default_protocol_versions()
-            .map_err(Failure::NoTls)?
+            .with_safe_default_protocol_versions()?
             .with_root_certificates(authorities)
             .with_no_client_auth(),
     )
 }
 
-fn reach_of(plan: &Plan) -> Result<Reach, Failure> {
-    Ok(Reach {
-        relay: Relay::at("localhost", plan.port_of_the_relay).map_err(Failure::NoName)?,
-        tls: trust_in(&plan.authority_of_the_relay)?,
-        enclave: Enclave::reached_by(plan.enclave.clone()),
+fn as_a_failure_of_tls(cause: impl fmt::Display) -> rustls::Error {
+    rustls::Error::General(cause.to_string())
+}
+
+fn port_of(host: &RelayHost, plan: &Plan) -> Option<u16> {
+    [
+        (NAME_OF_THE_RELAY, plan.port_of_the_relay),
+        (NAME_OF_THE_OTHER_RELAY, plan.port_of_the_other_relay),
+    ]
+    .into_iter()
+    .find_map(|(name, port)| (RelayHost::named_by(name).as_ref() == Some(host)).then_some(port))
+}
+
+fn way_to(host: &RelayHost) -> Result<WayToARelay, NoWay> {
+    let plan = plan().map_err(|cause| NoWay::NoTls(as_a_failure_of_tls(cause)))?;
+    let port = port_of(host, &plan)
+        .ok_or_else(|| NoWay::NoTls(as_a_failure_of_tls("a relay of no test")))?;
+    Ok(WayToARelay {
+        relay: Relay::at("localhost", port).map_err(NoWay::NotTheNameOfARelay)?,
+        tls: trust_in(&plan.authority_of_the_relay).map_err(NoWay::NoTls)?,
+    })
+}
+
+fn reach_of(plan: Plan) -> Reach {
+    Reach {
+        enclave: Enclave::reached_by(plan.enclave),
         clocks: Clocks {
             seconds_since_1970,
             milliseconds,
         },
-    })
+        way_to,
+    }
 }
 
 fn settings_of(plan: Plan) -> Result<Settings, Failure> {
     Ok(Settings {
-        user: plan.user,
+        user: User::numbered(plan.user),
+        home: person().home,
         folder: plan.folder,
         log: plan.log,
         helper: env::current_exe().map_err(Failure::NoProgram)?,
         environment: env::vars_os().collect(),
         caffeinate: plan.caffeinate,
-        ps: "/bin/ps".into(),
+        ps: Some("/bin/ps".into()),
         spoken: SPOKEN,
         limits: Limits::default(),
         clock: now,
@@ -232,7 +256,7 @@ fn network_of_the_test() -> io::Result<NetworkWatch> {
 
 fn serve(begun: Result<Holder<Terminal>, serving::Failure>) -> Result<(), Failure> {
     let mut holder = begun.map_err(Failure::NotServed)?;
-    holder.reaches_others_by(reach_of(&plan()?)?);
+    holder.reaches_others_by(reach_of(plan()?));
     holder.watches_the_network(network_of_the_test());
     let mut was_handed_over = false;
     while holder.turn().map_err(Failure::NotServed)? == Going::On {
@@ -245,7 +269,7 @@ fn serve(begun: Result<Holder<Terminal>, serving::Failure>) -> Result<(), Failur
     Ok(())
 }
 
-fn main() -> ExitCode {
+pub fn main() -> ExitCode {
     match act() {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {

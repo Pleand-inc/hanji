@@ -1,0 +1,294 @@
+# components
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: The row of the list shows the mark, the name and the words of the state of one tab`
+- TO: `### Requirement: The row of the list shows the mark, the name and the place text of one tab`
+
+## MODIFIED Requirements
+
+### Requirement: Each component has an example of each of its states
+
+The default configuration declares these examples in `examples.scm`, in the order of the table, each named with the Korean name of its entry, `/`, and the state.
+
+| Entry | Size in points | States |
+| --- | --- | --- |
+| `목록의 줄` | 224 by 46 | `상태 없음`, `작업 중`, `쉬는 중`, `기다림`, the row of a tab that waits for a permission, `오류`, `완료`, `꺼짐`, `끝남`, each of a tab that the window does not show, then `보이는 탭`, the row of a shown tab without a status, `일하는 곳 없음`, the row of `상태 없음` without a place text, and `긴 이름`, the row of a tab with a name and a place text of 80 characters each that waits for a permission |
+| `상태의 표시` | 30 by 30 | `없음`, `기다림`, `오류`, `완료`, `쉬는 중`, `작업 중`, `꺼짐`, `끝남` |
+| `단추` | 60 by 40 | `새 탭` |
+| `에이전트 목록` | 240 by 480, and 240 by 320 for `넘치는 목록` | `탭 여럿`, the five tabs of `창/탭 여럿`, `탭 없음`, and `넘치는 목록`, 64 tabs |
+| `탭 줄` | 480 by 32 | `탭 셋`, three tabs of which the second is shown |
+| `창` | that of its view | `탭 여럿`, five tabs, each with a place text: one that works, one that waits for a permission and is shown, one that is done and not seen, one that is idle, and one whose agent ended; `탭 없음`; `서랍 열림`, two tabs, the first with a place text and the second without one, with the drawer of the shown one open; and `좁은 창`, the tabs of `탭 여럿` in a window of 480 by 320 points |
+
+Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `창` has a place text, but for that of `목록의 줄/일하는 곳 없음` and the second of `창/서랍 열림`. The examples of `창` are declared with `define-window-example`, and the others with `define-example`. An example of the mark, of the button, of the agent list and of the tab bar, none of which draws a background of its own, stands on `color-background-panel`, as the component does in the window. The four kinds of waiting look the same, so one example shows them. The row whose name is being edited has no example: the app draws that field outside the tree of the part, as the spec `window` says.
+
+#### Scenario: The examples of the default configuration
+
+- **WHEN** `hanji draw --list` runs without a configuration of the user
+- **THEN** the list holds the 11 names of `목록의 줄`, the 8 of `상태의 표시`, `단추/새 탭`, the 3 of `에이전트 목록`, `탭 줄/탭 셋` and the 4 of `창`, in the order of the table, and no other
+
+#### Scenario: The forms and the sizes of the examples
+
+- **WHEN** the forms of `examples.scm` are read
+- **THEN** the four examples of `창` are declared with `define-window-example` and the 24 others with `define-example`, with the sizes of the table
+
+#### Scenario: The rows of the other examples have place texts
+
+- **WHEN** the documents of `목록의 줄/보이는 탭`, `에이전트 목록/탭 여럿`, `에이전트 목록/넘치는 목록` and `창/좁은 창` are written
+- **THEN** each row of each of them shows a place text under its name
+
+#### Scenario: Each state of a row
+
+- **WHEN** the document of each of the first eight examples of `목록의 줄` is written in the light appearance
+- **THEN** each shows the mark that the spec `tabs` gives the state, the name, the place text under it and no words of the state, on `color-background-panel`
+
+#### Scenario: The shown row and the long name
+
+- **WHEN** the documents of `목록의 줄/보이는 탭` and of `목록의 줄/긴 이름` are written
+- **THEN** the first shows no mark, a bold name and `color-background-shown`, and the second the mark `◆`, and a name and a place text that each end with an ellipsis
+
+#### Scenario: A row with a place text and one without
+
+- **WHEN** the documents of `목록의 줄/상태 없음` and of `목록의 줄/일하는 곳 없음` are written
+- **THEN** both show the same name at the same place, the first a place text under it and the second nothing
+
+#### Scenario: Each mark
+
+- **WHEN** the document of each example of `상태의 표시` is written
+- **THEN** `없음` shows no sign, `기다림` shows `◆`, `오류` shows `✕`, `완료` shows `✓`, `쉬는 중` shows `○`, `작업 중` shows a turning sign, `꺼짐` shows `□`, and `끝남` shows `■`
+
+#### Scenario: The examples of the agent list
+
+- **WHEN** the three examples of `에이전트 목록` are built and their documents written
+- **THEN** `탭 여럿` shows five rows above the button `새 탭`, the second with `color-background-shown` and the mark `◆`; `탭 없음` shows the button and no row; and the tree of `넘치는 목록` holds 64 rows, of which its document shows those that fit above the button in 320 points
+
+#### Scenario: The example of the tab bar
+
+- **WHEN** the document of `탭 줄/탭 셋` is written
+- **THEN** it shows three tabs and the button `새 탭`, and the second tab alone has `color-background-shown`
+
+#### Scenario: The examples of the window
+
+- **WHEN** the documents of the four examples of `창` are written
+- **THEN** `탭 여럿` shows five rows, each with a place text, the first with a turning sign, the second with `◆` and `color-background-shown`, the third with `✓`, the fourth with `○` and the fifth with `■`; `탭 없음` shows no row; `서랍 열림` shows two rows, the first with a place text and the second without, and the region of the drawer below that of the agent terminal; and `좁은 창` is 480 by 320 points with the five rows, each whole
+
+#### Scenario: An example without a background of its own stands on the panel
+
+- **WHEN** the documents of `상태의 표시/오류`, `단추/새 탭`, `에이전트 목록/탭 없음` and `탭 줄/탭 셋` are written in the dark appearance
+- **THEN** the background of each document is `#232326`
+
+### Requirement: A state is told by more than colour
+
+Each two examples of one entry differ in something other than colours: a text, a sign, the weight of a text, the count of the nodes, or the place or the size of a node. The check of the components compares each two of them with every colour left out, in the light and in the dark appearance, fails on two that differ in colours alone or in nothing in one of the appearances, and names the two examples and the appearance.
+
+#### Scenario: The states as committed
+
+- **WHEN** the check runs on the examples of the default configuration
+- **THEN** it passes: each two rows differ in the mark, in the weight or the length of the name, or in the place text, each two marks in the sign, and each two examples of the agent list and of the window in their rows or their regions
+
+#### Scenario: A state that differs from the default one in colour alone
+
+- **WHEN** the check runs on a default configuration in which the row of the shown tab differs from another row in its background alone
+- **THEN** it fails and names `목록의 줄/보이는 탭` and `목록의 줄/상태 없음`
+
+#### Scenario: Two other states that differ in colour alone
+
+- **WHEN** the check runs on a default configuration in which the marks of an error and of done are one sign in two colours
+- **THEN** it fails and names `상태의 표시/오류` and `상태의 표시/완료`
+
+#### Scenario: Two kinds of waiting as two examples
+
+- **WHEN** the check runs on a default configuration that declares one more example of the row, of a tab that waits for an answer and is else that of `목록의 줄/기다림`
+- **THEN** it fails and names the two examples
+
+#### Scenario: A state that differs in nothing
+
+- **WHEN** the check runs on a default configuration in which the example `상태의 표시/쉬는 중` builds what `상태의 표시/없음` builds
+- **THEN** it fails and names the two
+
+#### Scenario: A state that is told by colour in one appearance alone
+
+- **WHEN** the check runs on a default configuration in which the name of the shown row is bold in the light appearance and regular in the dark one
+- **THEN** it fails and names `목록의 줄/보이는 탭`, `목록의 줄/상태 없음` and the dark appearance
+
+#### Scenario: A state that is told by colour in the light appearance alone
+
+- **WHEN** the check runs on a default configuration in which the name of the shown row is regular in the light appearance and bold in the dark one
+- **THEN** it fails and names `목록의 줄/보이는 탭`, `목록의 줄/상태 없음` and the light appearance
+
+### Requirement: Each target is 24 by 24 points or more
+
+In each example, each target has a box of 24 points or more in its width and in its height. The box is the one that the layout gives the node: a target that a region which scrolls cuts counts by its whole box, because scrolling shows it whole. The check of the components fails on a smaller box and names the example and the command of the target.
+
+#### Scenario: The targets as committed
+
+- **WHEN** the check runs on the examples of the default configuration
+- **THEN** it passes: a row of the list is 224 by 46, the button 44 by 24, and a tab of the tab bar 24 high and wider than 24
+
+#### Scenario: A target that is too low, and one that is too narrow
+
+- **WHEN** the check runs on a default configuration in which `size-control` is 20, and on one in which `size-button` is 20
+- **THEN** it fails on each and names `단추/새 탭` with the command `new-tab`
+
+#### Scenario: A row that the list cuts
+
+- **WHEN** the check runs on a default configuration in which `spacing-rows` is 6, so that the region of the rows of `에이전트 목록/넘치는 목록` cuts the sixth row after 12 of its 46 points
+- **THEN** it does not fail on that row
+
+### Requirement: A component in a slot is the component of its example
+
+For each slot of a ready entry of the catalogue that holds a component, the check of joined components compares, in the light and in the dark appearance, what an example of the entry of the slot draws in that slot with an example of the held component: the nodes have the same properties, which are each value that the function of a node takes, the radius and the weight of a text among them, the texts, the signs, the labels and the commands for a click and a double click. Where a slot holds its component more than once, as the rows of the agent list, each further one has the sizes of the first: as many children at each node, the size of each text, and the width, the height, the padding, the gap and the radius of each node. The check compares the properties of the nodes and not where the layout puts them, because the region around a component differs from one example to the other. The pairs are these:
+
+| Slot | In the example | The example of the component |
+| --- | --- | --- |
+| `mark` of `C-1` | the mark of `목록의 줄/오류` | `상태의 표시/오류` |
+| `rows` of `C-4` | the first row of `에이전트 목록/탭 여럿` | `목록의 줄/작업 중` |
+| `foot` of `C-4` | the button of `에이전트 목록/탭 없음` | `단추/새 탭` |
+| `end` of `C-5` | the button of `탭 줄/탭 셋` | `단추/새 탭` |
+| `list` of `P-1` | the agent list of `창/탭 여럿` | `에이전트 목록/탭 여럿` |
+
+The check fails on a difference and names the two examples and the appearance, and it fails on a slot of a ready entry that holds a component and has no pair, and names the entry and the slot. A proposed entry has no example to compare.
+
+#### Scenario: The joined components as committed
+
+- **WHEN** the check of joined components runs on the default configuration and the catalogue
+- **THEN** it passes for the five pairs, and each slot of the catalogue that holds a component has its pair
+
+#### Scenario: A list that draws its rows by itself
+
+- **WHEN** the check runs on a default configuration in which the agent list writes its rows itself and they differ from the row of the list, one at a time, in the size of the name, in the weight of the name, in the height, in the radius, in the background, in the place text, in the gap between the name and the place text, in the sign, in the colour of the place text, in the label, in the command for a click, and in having no command for a double click
+- **THEN** it fails on each and names `에이전트 목록/탭 여럿` and `목록의 줄/작업 중`
+
+#### Scenario: A further row that is not the row of the list
+
+- **WHEN** the check runs on a default configuration in which the agent list builds its first row with the row of the list and writes each further row itself, one at a time, with another height and with another size of the name
+- **THEN** it fails on each and names `에이전트 목록/탭 여럿`
+
+#### Scenario: A further row with another count of children or another box
+
+- **WHEN** the check runs on a default configuration in which the agent list builds its first row with the row of the list and writes each further row itself, one at a time, without the line of the place text, with another width, with another padding, with another gap and with another radius
+- **THEN** it fails on each and names `에이전트 목록/탭 여럿`
+
+#### Scenario: Each other pair
+
+- **WHEN** the check runs on a default configuration in which, one at a time, the row puts a button into the place of its mark, the agent list and the tab bar write a `새 탭` of their own with another padding, and the window draws a list without the button
+- **THEN** it fails on each and names the two examples of the pair
+
+#### Scenario: A difference in one appearance alone
+
+- **WHEN** the check runs, one at a time, on a default configuration in which the agent list gives its rows another colour of the name when the appearance is dark, and on one in which it does so when the appearance is light
+- **THEN** it fails on each and names the two examples and that appearance, and not the other
+
+#### Scenario: A slot without a pair
+
+- **WHEN** the check runs with a catalogue in which `C-1` has a second slot, `end`, that holds `C-3`
+- **THEN** it fails and names `C-1` and `end`
+
+#### Scenario: A slot of a proposed entry
+
+- **WHEN** the check runs with a catalogue in which `C-1` stands as proposed and has a second slot, `end`, that holds `C-3`
+- **THEN** it does not fail on that slot
+
+### Requirement: The mark of a state is one sign in a place of a fixed width
+
+The mark of a state takes a state, the name that is read for it, and the look. It is `size-mark` wide in every state. It shows `◆` for waiting for the person, `✕` for an error, `✓` for done, `○` for idle, `■` for a tab whose agent ended and `□` for one that is off, at `text-small`, a turning sign of that size while the agent works, and nothing for a tab without a status. Its colour is `color-text-waiting`, `color-text-error` and `color-text-done` for the first three states and `color-text-quiet` for every other. It carries the name as its `:label`, and it is no target.
+
+#### Scenario: The four signs and the turning sign
+
+- **WHEN** the mark is built for waiting, for an error, for done, for idle and for working, in the light appearance
+- **THEN** it shows `◆` in `#8a4300`, `✕` in `#b3261e`, `✓` in `#1b642a`, `○` in `#55555c` and a turning sign in `#55555c`, each at 12 points in a place 14 points wide
+
+#### Scenario: The signs of a tab whose agent does not run
+
+- **WHEN** the mark is built for a tab whose agent ended and for one that is off, in the light appearance
+- **THEN** it shows `■` for the first and `□` for the second, each in `#55555c` at 12 points in a place 14 points wide
+
+#### Scenario: The states without a sign
+
+- **WHEN** the mark is built for a tab without a status
+- **THEN** it shows nothing, in a place 14 points wide
+
+#### Scenario: The name of a mark
+
+- **WHEN** the mark is built with the name `작업 중`
+- **THEN** its label is `작업 중`, and no click runs a command on it
+
+### Requirement: The row of the list shows the mark, the name and the place text of one tab
+
+The row of the list takes a tab, whether the window shows it, and the look. It is `size-row` high and as wide as its place, with a padding of `spacing-row`, corners of `radius-control` and its children centred in its height. It holds, `spacing-in-row` apart, the mark of the state of the tab and a column of two lines, which takes the width that is left. The lines are `spacing-lines` apart: the name of the tab at `text-name` in `color-text-primary`, which is the text that the field of a new name stands in, and under it the place text of the tab at `text-small` in `color-text-quiet` and in a regular weight. The line of the place text is there, and empty, for a tab without one. Which state a tab has is in the spec `tabs`. The `:label` of the row is the name, the place text of a tab that has one, and the accessible name that the spec `tabs` gives the state of a tab that has one, in that order and with a comma between two of them. A click on the row runs `select-tab` and a double click `rename-tab`, each with the `:id` of the tab.
+
+#### Scenario: A row of a tab that waits
+
+- **WHEN** the row is built in a place 224 points wide for the tab `결제` with the `:id` 3 and the place text `payment`, which waits for a permission and is not shown, in the light appearance
+- **THEN** the row is 224 by 46 with corners of 6 and the label `결제, payment, 허락 필요`, and shows no words but `결제` and `payment`
+- **AND** the mark `◆` starts 6 points from the left edge, and the name `결제`, at 13 points in `#1d1d1f`, and the place text `payment`, at 12 points in `#55555c`, each start at 28 points and are 190 wide
+- **AND** the line of the place text starts 2 points under that of the name, and the mark and the two lines taken together each have their middle at 23 points of the height
+
+#### Scenario: A row of a tab without words
+
+- **WHEN** the row is built for a tab that works, for one that is idle and for one without a status, each named `정산` and without a place text
+- **THEN** the labels are `정산, 작업 중`, `정산, 쉬는 중` and `정산`, and no words of a state are shown
+
+#### Scenario: The label of each other state
+
+- **WHEN** the row is built for a tab named `정산`, without a place text, that waits for an answer, for a sign-in and without a kind, for one with an error, for one that is done and not seen, for one that is off and for one whose agent ended
+- **THEN** the labels are `정산, 답변 필요`, `정산, 로그인 필요`, `정산, 확인 필요`, `정산, 오류`, `정산, 완료`, `정산, 꺼짐` and `정산, 끝남`, and no words of a state are shown
+
+#### Scenario: A row of a tab without a place text
+
+- **WHEN** the row is built for the tab `결제` with the place text `payment` and for the same tab with the place text `""`
+- **THEN** both rows are 46 high, the mark and the name have the same places and sizes in both, and the second shows nothing under the name
+
+#### Scenario: The place text of a shown row
+
+- **WHEN** the row is built for the tab `결제` with the place text `payment`, once as the tab that the window shows and once as another
+- **THEN** the place text has a regular weight in both, also where the name is bold
+
+#### Scenario: The label of a row with a place text and without a state
+
+- **WHEN** the row is built for a running tab named `정산` with the place text `settle` and without a status, and for the same tab while it works
+- **THEN** the labels are `정산, settle` and `정산, settle, 작업 중`
+
+#### Scenario: The clicks of a row
+
+- **WHEN** the row of the tab with the `:id` 3 is built
+- **THEN** its click names `select-tab` with 3, its double click `rename-tab` with 3, and its name is the text of the name of the tab 3
+
+### Requirement: A name that does not fit moves nothing in its row
+
+The name and the place text of a row keep the width that is left for them, whatever their lengths. Each of them that is longer is cut with an ellipsis, as the spec `window` says of a text, and the mark keeps its place and its size.
+
+#### Scenario: A row with a long name
+
+- **WHEN** the row is built in a place 224 points wide for a tab with a name of 80 characters and the place text `payment` that waits for a permission, and for the tab `결제` with the same place text in the same state
+- **THEN** the mark, the name and the place text have the same places and sizes in both, and the document of the first ends the name with an ellipsis and shows `payment` whole
+
+#### Scenario: A row with a long place text
+
+- **WHEN** the row is built in a place 224 points wide for the tab `결제` with a place text of 80 characters, and for the same tab with the place text `payment`
+- **THEN** the mark, the name and the place text have the same places and sizes in both, and the document of the first ends the place text with an ellipsis and shows `결제` whole
+
+### Requirement: The agent list holds one row a tab above its button
+
+The agent list takes the view. It is a column as high and as wide as its place. Its rows stand in a region that scrolls, with a padding of `spacing-list` and `spacing-rows` between them, one row of the list for each tab in the order of the tabs, each as wide as the region less the padding. Under that region the button with the words `새 탭`, which runs `new-tab`, stands at the left of a row with a padding of `spacing-list`. The region of the rows takes the height that this row leaves.
+
+#### Scenario: A list with two tabs
+
+- **WHEN** the agent list is built in a place of 240 by 800 points with the tabs `로그인` and then `결제`
+- **THEN** the row `로그인` is 224 by 46 at 8 points from the left and from the top, the row `결제` starts 2 points under it, and the button is 44 by 24 with its left edge at 8 and its lower edge at 792
+- **AND** the button shows `새 탭`, and its click names `new-tab`
+
+#### Scenario: A list with more rows than fit
+
+- **WHEN** the agent list is built in a place of 240 by 320 points with 64 tabs
+- **THEN** its tree holds 64 rows in a `scroll`, the region of the rows is 280 points high and cuts the rows that do not fit, and the button stands under it at 8 points from the left and from the lower edge
+
+#### Scenario: The rows scroll under the pointer
+
+- **WHEN** the app shows that list of 64 tabs, and the user scrolls the rows to the last
+- **THEN** the row of the 64th tab is shown above the button, which has not moved
+
+#### Scenario: A list without a tab
+
+- **WHEN** the agent list is built with no tab
+- **THEN** it holds the button and no row

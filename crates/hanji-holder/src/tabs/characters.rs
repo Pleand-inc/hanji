@@ -26,8 +26,11 @@ pub fn is_a_symbol(character: char) -> bool {
         .is_ok()
 }
 
-fn breaks_a_line(character: char) -> bool {
-    matches!(character, '\u{2028}' | '\u{2029}')
+pub fn breaks_a_line(character: char) -> bool {
+    matches!(
+        character,
+        '\n' | '\u{000B}' | '\u{000C}' | '\r' | '\u{0085}' | '\u{2028}' | '\u{2029}'
+    )
 }
 
 fn turns_the_direction(character: char) -> bool {

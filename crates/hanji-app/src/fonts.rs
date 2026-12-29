@@ -1,24 +1,13 @@
-use crate::drawing::grid::Grid;
-use crate::pipe::order::{FontOrder, Order};
-use crate::pipe::told::Metrics;
+use hanji_configuration::description::{FontOptions, POINTS_WITHOUT_A_SETTING};
+use hanji_configuration::pipe::order::{FontOrder, Order};
+use hanji_configuration::pipe::told::Metrics;
 
-const POINTS_WITHOUT_A_SETTING: f32 = 14.0;
+use crate::drawing::grid::Grid;
+
 const POINTS_OF_A_STEP: f32 = 1.0;
 const FEWEST_POINTS: f32 = 6.0;
 const MOST_POINTS: f32 = 72.0;
 const FONT_OF_THE_SYSTEM: &str = "시스템";
-
-#[derive(Clone, PartialEq, Debug, Default)]
-pub struct FontOptions {
-    pub families: Vec<String>,
-    pub size: Option<f32>,
-}
-
-impl FontOptions {
-    fn points(&self) -> f32 {
-        self.size.unwrap_or(POINTS_WITHOUT_A_SETTING)
-    }
-}
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Fonts {
@@ -96,6 +85,11 @@ impl Fonts {
         self.metrics
             .as_ref()
             .filter(|metrics| self.is_told && metrics.number == self.number)
+    }
+
+    #[must_use]
+    pub fn are_measured(&self) -> bool {
+        self.metrics_of_the_last_order().is_some()
     }
 
     #[must_use]

@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   assemble,
   placeOfAProgram,
+  placeOfTheIcon,
   placeOfTheInformation,
   putInPlace,
 } from "hanji-bundle/layout";
@@ -15,14 +16,16 @@ import { folderOf, write } from "hanji-bundle/world-of-a-test";
 function partsIn(folder: string) {
   return {
     builtFileOf: (program: string) => join(folder, "built", program),
+    icon: join(folder, "made", "icon"),
     information: { CFBundleName: "hanji" },
   };
 }
 
-test("the bundle holds the four programs and the property list", (context) => {
+test("the bundle holds the four programs, the icon and the property list", (context) => {
   const folder = folderOf(context);
   const bundle = join(folder, "Hanji.app");
   const parts = partsIn(folder);
+  write(parts.icon, "made icon");
   for (const program of PROGRAMS) {
     write(parts.builtFileOf(program), `built ${program}`);
   }
@@ -33,6 +36,7 @@ test("the bundle holds the four programs and the property list", (context) => {
       `built ${program}`,
     );
   }
+  assert.equal(readFileSync(placeOfTheIcon(bundle), "utf8"), "made icon");
   assert.match(
     readFileSync(placeOfTheInformation(bundle), "utf8"),
     /<key>CFBundleName<\/key>/,

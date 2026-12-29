@@ -12,13 +12,13 @@ use crate::relay_of_a_test::Guest;
 use crate::visited::{InAnOrganisation, Visited};
 use crate::world::{World, seconds};
 
-const LONG_ENOUGH_FOR_AN_ATTEMPT: Duration = Duration::from_secs(3);
+pub const LONG_ENOUGH_FOR_AN_ATTEMPT: Duration = Duration::from_secs(3);
+pub const LESS_THAN_THE_WAIT_THAT_IS_LEFT: Duration = Duration::from_secs(10);
 const LONGEST_WAIT_BEFORE_AN_ATTEMPT: Duration = Duration::from_mins(1);
 const SOON_AFTER_AN_ATTEMPT: Duration = Duration::from_secs(12);
-const LESS_THAN_THE_WAIT_THAT_IS_LEFT: Duration = Duration::from_secs(10);
 const FAILURES_UNTIL_THE_LONGEST_WAIT: usize = 7;
 
-fn waits_for_the_relay(app: &mut App, standing: &StandingOfARelay) {
+pub fn waits_for_the_relay(app: &mut App, standing: &StandingOfARelay) {
     app.waits_for(&format!("{standing:?}"), |told| {
         told.relays.get(&true) == Some(standing)
     });
@@ -179,7 +179,7 @@ fn refuses(guest: &mut Guest) {
     assert!(guest.is_gone());
 }
 
-fn computer_that_waits_for_its_next_attempt(name: &str) -> (World, App) {
+pub fn computer_that_waits_for_its_next_attempt(name: &str) -> (World, App) {
     let Visited {
         mut world,
         app,

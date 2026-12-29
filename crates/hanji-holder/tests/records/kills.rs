@@ -32,7 +32,7 @@ fn a_holder_that_a_test_kills_changes_its_tabs_without_end() {
         return;
     };
     let mut keeping = holder_over(SystemDisk, &folder);
-    let first = keeping_change_after(&found_in(&folder).records);
+    let first = next_change_that_no_tab_is_numbered_above(&found_in(&folder).records);
     let begun = Instant::now();
     for change in first.. {
         if begun.elapsed() > Duration::from_mins(1) {
@@ -49,8 +49,8 @@ fn a_holder_that_a_test_kills_changes_its_tabs_without_end() {
     }
 }
 
-fn keeping_change_after(records: &Records) -> u64 {
-    records.highest_tab_number + 1
+fn next_change_that_no_tab_is_numbered_above(records: &Records) -> u64 {
+    (records.highest_tab_number + 1).max(MOST_TABS)
 }
 
 fn holder_to_kill(folder: &std::path::Path) -> Child {
@@ -90,7 +90,11 @@ fn a_holder_that_is_killed_at_a_hundred_moments_leaves_the_tabs_of_one_change() 
             .parse()
             .unwrap();
         assert_eq!(next.records.tabs, records_after_change(change).tabs);
-        assert!((change..=change + 1).contains(&next.records.highest_tab_number));
+        assert!(
+            (change..=change + 1).contains(&next.records.highest_tab_number),
+            "moment {moment} change {change} highest {}",
+            next.records.highest_tab_number
+        );
     }
     assert!(fs::exists(room.at("records.json")).unwrap());
 }

@@ -1,0 +1,52 @@
+use hanji_configuration::pipe::picture::Field;
+use hanji_configuration::pipe::shape::Area;
+use windows_canvas::{Brush, DrawingSession, Vector2};
+use windows_text::{TextLayout, Trimming};
+
+use super::super::faces::Faces;
+use super::{drawn, placed_in_pixels};
+use crate::lines::POINTS_OF_A_THIN_CURSOR;
+use crate::lines::field::{EndsOfTheParts, PlacesInAField};
+use crate::scale::{area_on_whole_pixels, whole_pixels_of};
+
+const WIDER_THAN_ANY_FIELD: f32 = 10_000.0;
+const POINTS_OF_A_LINE: f32 = 1.0;
+
+pub fn draw_a_field(
+    field: &Field,
+    faces: &Faces,
+    (session, brush): (&DrawingSession<'_>, &Brush),
+) -> Area {
+    let area = area_on_whole_pixels(field.area, faces.scale);
+    let room = placed_in_pixels(area);
+    let format = faces
+        .format_of_a_label(field.look)
+        .with_trimming(Trimming::None);
+    let laid =
+        |text: &str| TextLayout::new(text, &format, WIDER_THAN_ANY_FIELD, area.height.max(0.0));
+    let end_of = |text: &str| laid(text).metrics().width_including_trailing_whitespace;
+    let until_the_composition = [field.before.as_str(), &field.selected].concat();
+    let until_the_cursor = [until_the_composition.as_str(), &field.composition].concat();
+    let places = PlacesInAField::of(
+        area,
+        EndsOfTheParts {
+            before: end_of(&field.before),
+            selected: end_of(&until_the_composition),
+            composition: end_of(&until_the_cursor),
+        },
+        whole_pixels_of(POINTS_OF_A_THIN_CURSOR, faces.scale),
+    );
+    let line = places.line_under_the_composition(whole_pixels_of(POINTS_OF_A_LINE, faces.scale));
+    let whole = laid(&[until_the_cursor.as_str(), &field.after].concat());
+    session.with_clip(&room, || {
+        brush.set_color(drawn(field.color_of_the_selection));
+        session.fill_rect(&placed_in_pixels(places.selection), brush);
+        brush.set_color(drawn(field.color));
+        let corner = Vector2::new(places.start_of_the_text.round(), room.top);
+        session.draw_text_layout(corner, &whole, brush);
+        session.fill_rect(&placed_in_pixels(line), brush);
+        brush.set_color(drawn(field.color_of_the_cursor));
+        session.fill_rect(&placed_in_pixels(places.cursor), brush);
+    });
+    places.input
+}

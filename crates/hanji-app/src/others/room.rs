@@ -1,8 +1,6 @@
 use hanji_holder::carrier::{Carrier, Cut, Happened, Place, Refusal, Room};
-use hanji_holder::serving::Reach;
-use nix::errno::Errno;
-
-use crate::pipe::waiting::Interest;
+use hanji_holder::serving::WayToARelay;
+use hanji_system::Interests;
 
 const THE_OTHER_END_ENTERED: &str = "other end entered";
 
@@ -24,9 +22,9 @@ pub struct RoomLine {
 
 impl RoomLine {
     #[must_use]
-    pub fn to(room: Room, reach: &Reach) -> Self {
+    pub fn to(room: Room, way: &WayToARelay) -> Self {
         Self {
-            carrier: Carrier::at_rest(reach.relay.clone(), Place::Room(room), reach.tls.clone()),
+            carrier: Carrier::at_rest(way.relay.clone(), Place::Room(room), way.tls.clone()),
             unsent: Vec::new(),
             is_over: false,
         }
@@ -93,15 +91,15 @@ impl RoomLine {
         self.is_over = true;
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        let mut interests = Vec::new();
-        if let Some(descriptor) = self.carrier.descriptor().filter(|_| !self.is_over) {
-            interests.push(Interest::to_read(&descriptor)?);
+    pub fn interests(&self) -> Interests {
+        let mut interests = Interests::default();
+        if let Some(source) = self.carrier.source().filter(|_| !self.is_over) {
+            interests.wait_to_read(&source);
             if self.carrier.waits_for_room() || !self.unsent.is_empty() {
-                interests.push(Interest::to_write(&descriptor)?);
+                interests.wait_to_write(&source);
             }
         }
-        Ok(interests)
+        interests
     }
 
     #[must_use]

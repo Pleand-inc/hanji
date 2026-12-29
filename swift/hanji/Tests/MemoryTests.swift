@@ -2,7 +2,9 @@ import AppKit
 
 private let secondsForMacOS = 1.5
 private let secondsUntilTheMemoryIsBack = 13.0
+private let secondsBetweenTwoLooks = 0.1
 private let bytesOfAPixel: CGFloat = 4
+private let shareThatIsNoSurface = 0.5
 private let categoriesOfSurfaces = ["IOSurface", "Owned physical footprint (unmapped)"]
 
 @MainActor
@@ -18,6 +20,20 @@ func pass(_ seconds: Double) {
       }
     }
   }
+}
+
+@MainActor
+private func passUntil(
+  _ holds: () throws(TestFailure) -> Bool
+) throws(TestFailure) -> Bool {
+  let end = Date(timeIntervalSinceNow: secondsUntilTheMemoryIsBack)
+  while Date.now < end {
+    if try holds() {
+      return true
+    }
+    pass(secondsBetweenTwoLooks)
+  }
+  return try holds()
 }
 
 private func bytesOfSurfaces() throws(TestFailure) -> Int {
@@ -46,7 +62,6 @@ private func bytesOfSurfaces() throws(TestFailure) -> Int {
 private struct ShownWindow {
   let desk: Desk
   private let other: OtherSide
-  private let bytesBefore: Int
 
   init() throws(TestFailure) {
     other = try OtherSide()
@@ -54,7 +69,10 @@ private struct ShownWindow {
     let screen = try present(
       NSScreen.screens.max { $0.backingScaleFactor < $1.backingScaleFactor }, "a screen")
     desk.window.setFrameOrigin(screen.visibleFrame.origin)
-    bytesBefore = try bytesOfSurfaces()
+    try expect(
+      try passUntil { () throws(TestFailure) in try heldSurfaces() < shareThatIsNoSurface },
+      "the windows of the tests before gave their surfaces back")
+    desk.window.level = .floating
     desk.window.orderFrontRegardless()
     pass(secondsForMacOS)
     try expect(desk.window.occlusionState.contains(.visible), "the window is seen")
@@ -70,7 +88,7 @@ private struct ShownWindow {
   func heldSurfaces() throws(TestFailure) -> Double {
     let pixels = desk.window.convertToBacking(desk.content.bounds).size
     let surface = Double(pixels.width * pixels.height * bytesOfAPixel)
-    return Double(try bytesOfSurfaces() - bytesBefore) / surface
+    return Double(try bytesOfSurfaces()) / surface
   }
 
   func heldSurfacesOnceHidden() throws(TestFailure) -> Double {
@@ -97,7 +115,7 @@ private func shownImage(of canvas: Canvas) throws(TestFailure) -> Picked {
 }
 
 private func expectNoSurface(_ held: Double) throws(TestFailure) {
-  try expect(held < 0.5, "the hidden window holds \(held) surfaces of its size")
+  try expect(held < shareThatIsNoSurface, "the hidden window holds \(held) surfaces of its size")
 }
 
 @MainActor

@@ -6,7 +6,10 @@ pub mod held;
 pub mod joining;
 pub mod kept_pairings;
 pub mod known_trust;
+mod named_relay;
+mod needed_relay;
 pub mod network;
+pub mod news;
 pub mod pages;
 mod pages_of_a_device;
 mod pages_of_a_pairing;
@@ -30,35 +33,31 @@ use std::time::{Duration, Instant};
 use hanji_channel::Code;
 use hanji_holder::carrier::{LONGEST_TIME_BETWEEN_TWO_LOOKS, Sleeps};
 use hanji_holder::enclave::Enclave;
-use hanji_holder::serving::{Clocks, Reach};
+use hanji_holder::serving::{Clocks, NoWay, Reach, WayToARelay};
+use hanji_protocol::relay::RelayHost;
 use hanji_protocol::trust::{
     AnswerToSettingUp, ChangeOfTheComputer, FromApp, LogOfAccess, OpenRemoval, OwnKeys, ToApp,
     TrustOnDisk,
 };
+use hanji_system::Interests;
 use hanji_trust::{DeviceId, GroupId, GroupKind, NewerVersion, Record, Statement};
-use nix::errno::Errno;
 
 use crate::notices::LastingState;
 use crate::others::acting::{Acting, Done, NotDone};
 use crate::others::adding::Adding;
-use crate::others::held::{FromHeld, Held, HeldNumber};
+use crate::others::held::Held;
 use crate::others::joining::Entering;
 use crate::others::kept_pairings::KeptPairings;
 use crate::others::known_trust::{KnownTrust, device_of};
+use crate::others::named_relay::Telling;
 use crate::others::network::NetworkWatch;
+use crate::others::news::{HeldNumber, News};
 use crate::others::pages::Page;
 use crate::others::signer::{NoSigner, Signer};
 use crate::others::texts::{as_the_topic, spoken_name};
 use crate::others::time_of_day::time_of_day;
 use crate::others::trust_line::{Heard, TrustLine};
 use crate::others::way::Way;
-use crate::pipe::waiting::Interest;
-
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum News {
-    Of(HeldNumber, FromHeld),
-    Happened(String),
-}
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 enum Doing {
@@ -70,6 +69,7 @@ enum Doing {
         approving: String,
     },
     Removes(GroupKind, DeviceId),
+    ChangesTheOrganisation,
     Changes,
 }
 
@@ -83,8 +83,12 @@ pub struct Others {
     folder: PathBuf,
     name_of_this_computer: String,
     enclave: Enclave,
-    reach: Option<Reach>,
     clocks: Clocks,
+    way_to: fn(&RelayHost) -> Result<WayToARelay, NoWay>,
+    relay: Option<RelayHost>,
+    way: Option<WayToARelay>,
+    telling: Telling,
+    version_of_the_holder: Option<u16>,
     now: Instant,
     line: TrustLine,
     trust: KnownTrust,
@@ -93,6 +97,7 @@ pub struct Others {
     acting: Acting,
     doing: Option<Doing>,
     is_not_saved: bool,
+    group_with_an_untold_change: Option<GroupId>,
     after_the_set_up: Option<AfterTheSetUp>,
     has_no_secure_enclave: bool,
     ways: BTreeMap<GroupId, Way>,
@@ -127,10 +132,14 @@ impl Others {
     #[must_use]
     pub fn of(
         (folder, name_of_this_computer): (&Path, String),
-        (enclave, reach, network): (Enclave, Option<Reach>, Option<NetworkWatch>),
+        (reach, network): (Reach, Option<NetworkWatch>),
         now: Instant,
     ) -> Self {
-        let clocks = reach.as_ref().map_or_default(|reach| reach.clocks);
+        let Reach {
+            enclave,
+            clocks,
+            way_to,
+        } = reach;
         let seconds = (clocks.seconds_since_1970)();
         let milliseconds = (clocks.milliseconds)();
         let kept_pairings = KeptPairings::in_the_folder(folder, seconds);
@@ -139,7 +148,11 @@ impl Others {
             name_of_this_computer,
             enclave,
             clocks,
-            reach,
+            way_to,
+            relay: None,
+            way: None,
+            telling: Telling::NotDue,
+            version_of_the_holder: None,
             now,
             line: TrustLine::in_the_folder(folder, now),
             trust: KnownTrust::default(),
@@ -148,6 +161,7 @@ impl Others {
             acting: Acting::default(),
             doing: None,
             is_not_saved: false,
+            group_with_an_untold_change: None,
             after_the_set_up: None,
             has_no_secure_enclave: false,
             ways: BTreeMap::new(),
@@ -218,7 +232,7 @@ impl Others {
 
     fn hear(&mut self, heard: Heard) {
         match heard {
-            Heard::Reached => {}
+            Heard::Reached => self.the_holder_is_reached(),
             Heard::Lost => {
                 self.trust = KnownTrust::default();
                 self.after_the_set_up = None;
@@ -438,6 +452,10 @@ impl Others {
                 when(is_not_at_the_relay, texts::REMOVAL_IS_NOT_AT_THE_RELAY),
             ),
             (
+                LastingState::ChangeNotTold,
+                when(self.has_an_untold_change(), texts::CHANGE_IS_NOT_TOLD),
+            ),
+            (
                 LastingState::TrustNotSaved,
                 when(self.is_not_saved, texts::NOT_SAVED),
             ),
@@ -477,25 +495,25 @@ impl Others {
         ))
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        let mut interests = self.line.interests()?;
-        interests.extend(self.acting.interests()?);
+    pub fn interests(&self) -> Interests {
+        let mut interests = self.line.interests();
+        interests.extend(self.acting.interests());
         for way in self.ways.values() {
-            interests.extend(way.interests()?);
+            interests.extend(way.interests());
         }
         for call in self.held.values().flat_map(Held::calls) {
-            interests.extend(call.interests()?);
+            interests.extend(call.interests());
         }
         if let Some(adding) = &self.adding {
-            interests.extend(adding.interests()?);
+            interests.extend(adding.interests());
         }
         if let Some(entering) = &self.entering {
-            interests.extend(entering.interests()?);
+            interests.extend(entering.interests());
         }
         if let Some(network) = &self.network {
-            interests.push(network.interest()?);
+            interests.wait_to_read(network);
         }
-        Ok(interests)
+        interests
     }
 
     #[must_use]
@@ -511,7 +529,9 @@ impl Others {
         let looks_at = self
             .looks_for_a_sleep()
             .then(|| now + LONGEST_TIME_BETWEEN_TWO_LOOKS);
+        let has_news = !self.news.is_empty();
         [
+            has_news.then_some(now),
             self.line.next_change(),
             self.acting.next_change(),
             woken_at,

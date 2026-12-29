@@ -153,7 +153,7 @@ The app draws the box and block characters U+2500 to U+259F as shapes that reach
 
 ### Requirement: The styles of a cell can be told apart
 
-The app draws bold, faint, italic, reversed, hidden, struck out and overlined text, and the straight, double, curly, dotted and dashed underline in the colour that the program set. Two cells that differ in one of them alone look different. Where the font has no bold face, bold text has thicker strokes. Bold text keeps the colour that the program set.
+The app draws bold, faint, italic, reversed, hidden, struck out and overlined text, and the straight, double, curly, dotted and dashed underline in the colour that the program set. Two cells that differ in one of them alone look different. Where the font has no bold face, bold text has thicker strokes. Bold text keeps the colour that the program set, but for what the requirement `Bold text in a named colour is bright when the option asks for it` says.
 
 #### Scenario: Each style by itself
 
@@ -188,7 +188,7 @@ The app draws bold, faint, italic, reversed, hidden, struck out and overlined te
 
 #### Scenario: Bold text in a named colour
 
-- **WHEN** the named colours 1 and 9 differ, and a program writes bold text with `CSI 31 m`
+- **WHEN** the option `:bright-bold` is off, the named colours 1 and 9 differ, and a program writes bold text with `CSI 31 m`
 - **THEN** the text is drawn in the named colour 1
 
 ### Requirement: Text does not blink
@@ -302,7 +302,7 @@ The cursor has the shape that the program set, or else the shape of the descript
 
 ### Requirement: The cursor covers both cells of a wide character
 
-A cursor on a wide character is as wide as its two cells, and the character can be read in it. A bar, which has no width of a cell, stands at the left edge of the first of them.
+A cursor on a wide character is as wide as its two cells, and the character can be read in it while the description gives no colour for the character under the cursor. A bar, which has no width of a cell, stands at the left edge of the first of them.
 
 #### Scenario: The cursor on a syllable
 
@@ -690,13 +690,19 @@ The app shows the result of an action in one frame and slides or fades nothing.
 
 ### Requirement: A click is a press and a release on one node
 
-A node that runs a command on a click runs it when the left button was pressed and released over that node. Another button runs nothing. When its part was built again between the press and the release, the node under the release counts as that node only when it runs the same command with the same arguments.
+A node that runs a command on a click runs it when the left button was pressed without Control and released over that node, and no drag of a tab began between them. The middle button runs nothing, and what the right button and the left one with Control run is in the requirement `A secondary click runs the command that a node has for it`. When its part was built again between the press and the release, the node under the release counts as that node only when it runs the same command with the same arguments.
 
 #### Scenario: A part is built again under a held button
 
 - **GIVEN** three tabs, and a button pressed over the node that closes the second
 - **WHEN** the first tab closes, the tab bar is built again so that the node that closes the third is under the pointer, and the user releases
 - **THEN** no tab is closed
+
+#### Scenario: The same node is built again under a held button
+
+- **GIVEN** a button pressed over the tab `결제`, which is not shown
+- **WHEN** the status of another tab changes, so that the part is built again with `결제` in its place, and the user releases
+- **THEN** `결제` is shown
 
 #### Scenario: The release is over the same node
 
@@ -711,6 +717,11 @@ A node that runs a command on a click runs it when the left button was pressed a
 #### Scenario: Another button
 
 - **WHEN** the user presses and releases the right or the middle button over a tab that is not shown
+- **THEN** no tab is switched
+
+#### Scenario: The left button with Control
+
+- **WHEN** the user presses and releases the left button with Control held over a tab that is not shown
 - **THEN** no tab is switched
 
 ### Requirement: A node under the pointer shows its colour for that
@@ -877,12 +888,14 @@ A click on a notice removes it, also while the state that it tells of lasts. It 
 
 A pressed key goes to the first of these that takes it, and to no other:
 
-1. an open question or an open text field of the app;
-2. a binding of the configuration;
-3. the menu, when Command is held;
-4. the program, when Control is held;
-5. the input method, except for a key with Option that stands for Alt while no composition is open;
-6. the program.
+1. a drag of a tab that goes on, which takes Escape alone;
+2. an open menu of a command, an open question or an open text field of the app, of which the field of the find bar takes the keys that the spec `finding` names;
+3. a binding of the configuration;
+4. the menu, when Command is held;
+5. the open settings, which take every key that is left and do something for Escape alone, and the open find bar, which does nothing with it;
+6. the program, when Control is held;
+7. the input method, except for a key with Option that stands for Alt while no composition is open;
+8. the program.
 
 A key with Command that nothing takes does nothing, and no program gets a key with Command.
 
@@ -940,6 +953,26 @@ A key with Command that nothing takes does nothing, and no program gets a key wi
 
 - **WHEN** no composition is open and the user presses the up arrow
 - **THEN** the program gets the up arrow once
+
+#### Scenario: The settings are open
+
+- **WHEN** the settings are open, and the user presses `a`, Control-C, Return and the key `ㅎ`, and then `cmd+t`
+- **THEN** no program gets a byte and no composition begins for the first four, and `cmd+t` opens a tab
+
+#### Scenario: Escape while the settings are open
+
+- **WHEN** the settings are open, and the user presses Escape
+- **THEN** the settings close, and no program gets a byte
+
+#### Scenario: Keys during a drag
+
+- **WHEN** the user drags a row while the settings are open and presses Escape, and in another drag beside a terminal with the keyboard presses `a` and then Escape
+- **THEN** each Escape ends the drag, the settings stay open after the first, and the program of the terminal gets the `a` and no byte for Escape
+
+#### Scenario: The find bar is open
+
+- **WHEN** the find bar is open, and the user presses `a` and then Control-C
+- **THEN** the field of the find bar holds `a`, nothing happens for Control-C, and no program gets a byte
 
 ### Requirement: An open question takes every key
 
@@ -1957,7 +1990,7 @@ A key, a paste or an inserted text that goes to the program, and a key that begi
 
 ### Requirement: The app holds only the rows near the view
 
-The app keeps, for each shown terminal, the shown rows and at most as many again above and below them. While the user selects a word or a line, or points at an address with `cmd` held, the app also keeps the rows over which that word, line or address wraps, and asks the holder for those that it does not have. When they have not come 5 s after the app asked, nothing is selected, copied or opened, and the app shows `글을 모두 불러오지 못해서 선택하지 못했어요. 다시 시도해 주세요` for a selection and `주소를 모두 불러오지 못해서 열지 못했어요. 다시 시도해 주세요` for an address. A later click, selection or copy drops the selection or the click that waits for rows, and rows that come then change nothing. The app keeps no row of a terminal that is not shown.
+The app keeps, for each shown terminal, the shown rows and at most as many again above and below them. While the user selects a word or a line, or points at an address with `cmd` held, the app also keeps the rows over which that word, line or address wraps, and asks the holder for those that it does not have. When they have not come 5 s after the app asked, nothing is selected, copied or opened, and the app shows `글을 모두 불러오지 못해서 선택하지 못했어요. 다시 시도해 주세요` for a selection and `주소를 모두 불러오지 못해서 열지 못했어요. 다시 시도해 주세요` for an address. A later click, selection or copy drops the selection or the click that waits for rows, and rows that come then change nothing. While the user finds a text, the app also reads the history in pieces of at most 1,000 rows, keeps at most two pieces at a time, and of the pieces that it has read the places of the matches alone, which it drops when the find bar closes. The app keeps no row of a terminal that is not shown.
 
 #### Scenario: A long way back
 
@@ -1987,6 +2020,12 @@ The app keeps, for each shown terminal, the shown rows and at most as many again
 - **WHEN** the user double-clicks the end of that word, selects `ls` in another row 1 s later and copies it, and the rows come
 - **THEN** `ls` is still selected, and the clipboard holds `ls`
 
+#### Scenario: The user clicks elsewhere before the rows come
+
+- **GIVEN** a word and an address that begin above the kept rows, and a holder that answers a request to read after 3 s
+- **WHEN** the user double-clicks the end of the word, or clicks the end of the address with `cmd` held, clicks in another row 1 s later, and the rows come
+- **THEN** nothing is selected, the clipboard stays as it was, and no address is opened
+
 #### Scenario: Another tab is shown
 
 - **WHEN** the user switches from one tab to another
@@ -1996,6 +2035,11 @@ The app keeps, for each shown terminal, the shown rows and at most as many again
 
 - **WHEN** the user closes the drawer of the shown tab
 - **THEN** the app holds no row of the drawer any more
+
+#### Scenario: The user finds a text in a long history
+
+- **WHEN** the user finds a text in a history of 10,000 rows, goes through its matches and closes the find bar
+- **THEN** no request of the app asks for more than 1,000 rows, the app holds at no time more than 2,000 rows beside those near the view, and after the close it holds those near the view alone and the place of no match
 
 ### Requirement: The app does not wait for rows
 
@@ -3231,18 +3275,46 @@ A user has one running app. Starting it again brings its window to the front, an
 
 ### Requirement: The menu holds what the app does itself
 
-The menu of the app consists of the menus `hanji`, `편집`, `보기` and `윈도우`, which hold an item for quitting, copying, pasting, each change of the size of the text, minimising the window and closing it. The items for the size of the text are in `보기`: `글자 크게`, `글자 작게` and `글자 크기 되돌리기`, which gives the text the described size. Their keys are `cmd+=`, `cmd+-` and `cmd+0`, unless the configuration binds them.
+The menu of the app consists of the menus `hanji`, `편집`, `보기` and `윈도우`, which hold an item for quitting, opening the settings, opening the file of the configuration, asking an agent for the settings, copying, pasting, finding, each change of the size of the text, minimising the window and closing it. The items of the settings are in `hanji`: `설정…`, `설정 파일 열기` and `에이전트에게 설정 맡기기`. The item for finding is `찾기` in `편집`. The items for the size of the text are in `보기`: `글자 크게`, `글자 작게` and `글자 크기 되돌리기`, which gives the text the described size. The keys are `cmd+,` for the settings, `cmd+f` for finding, and `cmd+=`, `cmd+-` and `cmd+0` for the size, unless the configuration binds them. While the settings are open, an item that sends something to a terminal or reads from one, such as `붙여넣기` and `복사`, does nothing. `찾기` is the exception: it closes the settings and opens the find bar over the terminal that had the keyboard before them, and without such a terminal the settings stay and nothing opens.
 
 #### Scenario: The items are read
 
 - **WHEN** the user opens the menus of the app
 - **THEN** the menus are `hanji`, `편집`, `보기` and `윈도우`, and they hold an item for quitting, copying, pasting, making the text larger, making it smaller, giving it the described size, minimising the window and closing it
 
+#### Scenario: The items for the settings and for finding
+
+- **WHEN** the configuration binds neither `cmd+,` nor `cmd+f`, and the user opens the menus `hanji` and `편집`
+- **THEN** the first holds `설정…` with Command-comma, and `설정 파일 열기` and `에이전트에게 설정 맡기기` without a key, and the second `찾기` with Command-F
+
 #### Scenario: The items for the size of the text
 
 - **WHEN** the configuration binds none of `cmd+=`, `cmd+-` and `cmd+0`, the description gives 14 points, and the user opens `보기`
 - **THEN** it holds `글자 크게` with Command-=, `글자 작게` with Command-- and `글자 크기 되돌리기` with Command-0
 - **AND** choosing `글자 크게` twice, `글자 작게` once and `글자 크기 되돌리기` once gives the text 15, 16, 15 and 14 points
+
+#### Scenario: The configuration binds the keys of the items
+
+- **WHEN** the configuration binds `cmd+,`, `cmd+f`, `cmd+=`, `cmd+-` and `cmd+0` to commands of its own, and the user opens the menus and then presses each of the five
+- **THEN** `설정…`, `찾기` and the three items for the size of the text show no key, and each press runs the command of the configuration and no item
+
+#### Scenario: Copying and pasting while the settings are open
+
+- **GIVEN** a terminal with a selection, over which the settings were opened, and a clipboard that holds `ls`
+- **WHEN** the user presses `cmd+c` and `cmd+v`, and then chooses `복사` and `붙여넣기` in the menu
+- **THEN** the clipboard still holds `ls`, no program gets a byte, and the settings stay open
+
+#### Scenario: Finding while the settings are open
+
+- **GIVEN** open settings beside a tab whose open drawer had the keyboard before them
+- **WHEN** the user chooses `찾기`, or presses `cmd+f`
+- **THEN** the settings are closed, and the find bar is open over the drawer
+
+#### Scenario: Finding while the settings are open without a tab
+
+- **GIVEN** open settings in a window without a tab
+- **WHEN** the user chooses `찾기`, or presses `cmd+f`
+- **THEN** the settings stay open, and no find bar opens
 
 ### Requirement: A menu item names the key that runs it
 
@@ -3328,3 +3400,661 @@ The four programs of the bundle are signed with a certificate of our own, which 
 
 - **WHEN** the user allowed access to the Documents folder and to the microphone with one build, and the next build is installed and started
 - **THEN** macOS asks for neither again
+
+### Requirement: A secondary click runs the command that a node has for it
+
+A press of the right button, or of the left button with Control held, over a node with a command for a secondary click runs that command at the press. Where such nodes lie inside each other, the command of the innermost one under the pointer runs, and no other. VoiceOver runs it when it is asked for the menu of the node. The node keeps its place and its colour. Over a terminal such a press belongs to the terminal, as the requirement `A program that asks for the mouse gets it` and those on the selection say.
+
+#### Scenario: The two ways of a secondary click
+
+- **WHEN** the user presses the right button over a row that has such a command, and then the left button with Control held
+- **THEN** the command runs at each press, before the button is released, and the command for a click does not run
+
+#### Scenario: A node without such a command
+
+- **WHEN** the user presses the right button over the button `새 탭`
+- **THEN** nothing happens
+
+#### Scenario: A node inside a node
+
+- **WHEN** a row with such a command holds a text without one, and the user presses the right button over the text
+- **THEN** the command of the row runs
+
+#### Scenario: A node inside a node, each with such a command
+
+- **WHEN** a row with such a command holds a text with another one, and the user presses the right button over the text
+- **THEN** the command of the text runs, and that of the row does not
+
+#### Scenario: VoiceOver
+
+- **WHEN** the user asks VoiceOver for the menu of a row that has such a command
+- **THEN** the command runs as after a secondary click
+
+#### Scenario: The look of the node
+
+- **WHEN** the user makes a secondary click on a row that is not shown, and the pointer stays over it
+- **THEN** the row has the background of a row under the pointer before, during and after the press, and the rectangles of all rows stay the same
+
+#### Scenario: A press over a terminal
+
+- **WHEN** modes 1000 and 1006 are set, and the user presses and releases the right button in column 2 of row 5, and then the left button with Control held
+- **THEN** the program gets `CSI < 2;2;5 M` and `CSI < 2;2;5 m`, and then `CSI < 16;2;5 M` and `CSI < 16;2;5 m`, and no command for a secondary click runs
+
+#### Scenario: A press over a terminal whose program did not ask for the mouse
+
+- **GIVEN** a terminal in a node with a command for a secondary click, whose program did not ask for the mouse
+- **WHEN** the user presses and releases the right button over a word of the terminal, and then drags over that word with the left button and Control held
+- **THEN** the first selects nothing, the second selects the word, the program gets no byte, and the command does not run
+
+### Requirement: A menu of a command is a menu of macOS
+
+A menu that a command opens is one of macOS. It opens at the pointer when the command came from a click, and else at the upper left corner of the terminals.
+
+#### Scenario: A menu that does not fit into the window
+
+- **WHEN** a command opens a menu with more items than fit between the pointer and the lower edge of the window
+- **THEN** macOS draws the menu past the edge of the window, VoiceOver reads its items as those of a menu, and the window draws no node for it
+
+#### Scenario: A menu of a click
+
+- **WHEN** a secondary click on a row, or a click on the button `열기`, runs a command that opens a menu
+- **THEN** the menu stands at the pointer
+
+#### Scenario: A menu of a key or of VoiceOver
+
+- **WHEN** a key, or VoiceOver on a row that is not under the pointer, runs a command that opens a menu
+- **THEN** the menu stands at the upper left corner of the terminals
+
+### Requirement: An open menu takes the keys and holds up nothing else
+
+While a menu of a command is open it takes the keys, and the programs, the list, the terminals and the calls of the spec `attention` go on.
+
+#### Scenario: Keys under an open menu
+
+- **WHEN** a menu is open, and the user presses `a`, the down arrow and Return
+- **THEN** the arrow and Return choose an item of the menu, and no program gets a byte
+
+#### Scenario: An agent prints under an open menu
+
+- **WHEN** a menu is open for 10 s while the shown agent prints a line each second, and the agent of another tab begins to wait
+- **THEN** each line is drawn, and the row of the other tab gets its mark, while the menu is open
+
+#### Scenario: A tab begins to call under an open menu
+
+- **GIVEN** a person who allows the notifications and the marks, and no tab that calls
+- **WHEN** a menu is open for 10 s, and a tab that nobody looks at begins to call in that time
+- **THEN** its notification is given and the mark in the Dock shows `1` while the menu is open
+
+### Requirement: An open menu gives way to another holder and to a question
+
+A menu of a command closes without a choice when the window changes to another holder, when an open question comes, and when a saved configuration comes into force. The folder panel that a command opened does the same.
+
+#### Scenario: The window changes to another holder
+
+- **WHEN** a menu is open, and the window changes to the holder of 회사 맥
+- **THEN** the menu is closed, and no command of it runs
+
+#### Scenario: A question comes
+
+- **WHEN** a menu is open, and the app asks a question
+- **THEN** the menu is closed, no command of it runs, and the question is shown
+
+#### Scenario: A configuration comes into force
+
+- **WHEN** a menu is open, and the user saves a file of the configuration that loads
+- **THEN** the menu is closed, and no command of it runs
+
+#### Scenario: The folder panel is open
+
+- **WHEN** the folder panel is open with a folder selected in it, and the window changes to the holder of 회사 맥, the app asks a question, or a saved configuration comes into force
+- **THEN** the panel is closed, and the command that it was opened for does not run
+
+### Requirement: A drag of a node that names a tab moves the tab
+
+A drag begins when the pointer leaves a node that names a tab while the left button, pressed over it without Control, is held. The nodes in the same `scroll`, `column` or `row` that name a tab are the places. When the button is released over the node around them, the app moves the tab to the place that is marked, as the command for moving a tab does. A release elsewhere, one at the place where the tab is, and one after the tab was closed, moves nothing and shows no notice. Escape ends the drag, and so do a change of the window to another holder and a question that the app opens: the line goes away, and the release does nothing more. After a drag began, no command for a click runs at the release.
+
+#### Scenario: A row is dragged to another place
+
+- **GIVEN** the rows A, B, C and D
+- **WHEN** the user presses on D, moves the pointer over the upper half of B and releases
+- **THEN** the order is A, D, B, C, and no tab is switched
+
+#### Scenario: Nodes in two columns, and a node that names no tab
+
+- **GIVEN** the tabs A, B, C and D, and a configuration whose part draws A and B in one `column`, and in another one a text that names no tab and under it C and D
+- **WHEN** the user drags D over the upper half of A and releases, and then drags D over the upper half of C and releases
+- **THEN** the first drag shows no line and moves no tab, and after the second the order is A, B, D, C
+
+#### Scenario: The pointer stays in the row
+
+- **WHEN** the user presses on a row, moves the pointer inside it and releases
+- **THEN** the tab of the row is shown, and no tab is moved
+
+#### Scenario: The left button with Control is held
+
+- **WHEN** the user presses the left button with Control held on the row D, moves the pointer over the upper half of B and releases
+- **THEN** no tab is moved, and no line is shown
+
+#### Scenario: The release is outside the list
+
+- **WHEN** the user drags the row D over the agent terminal and releases
+- **THEN** the order stays, no tab is switched, no notice is shown, and the program of the terminal gets no press and no release
+
+#### Scenario: The row comes back to its place
+
+- **WHEN** the user drags the row B over C and back over the upper half of B, and releases
+- **THEN** the order stays, no tab is switched, and no notice is shown
+
+#### Scenario: A question opens during the drag
+
+- **WHEN** the user drags the row D over the upper half of B, the app asks a question, and the user presses Escape and releases
+- **THEN** the line went away when the question came, Escape answers the question as the question says, and no tab is moved
+
+#### Scenario: Escape is pressed during the drag
+
+- **WHEN** the user drags the row D over the upper half of B, presses Escape and releases there
+- **THEN** the line goes away at the key, the order stays, no tab is switched, and no notice is shown
+
+#### Scenario: The window changes to another holder during the drag
+
+- **WHEN** the user drags the row D over the upper half of B, the window changes to the holder of 회사 맥, and the user releases over a row of its list
+- **THEN** the line goes away at the change, no tab is moved on either computer, no tab is switched, and no notice is shown
+
+#### Scenario: Another viewer changes the list during the drag
+
+- **GIVEN** the rows A, B, C and D, and a drag of D that marks the place before B
+- **WHEN** another viewer closes A, and the user releases over the upper half of B
+- **THEN** the order is D, B, C
+
+#### Scenario: The dragged tab is closed during the drag
+
+- **WHEN** another viewer closes the tab of the dragged row, and the user releases over another row
+- **THEN** no tab is moved, and no notice is shown
+
+### Requirement: A drag shows where the tab will stand
+
+During a drag the dragged node has its colour for the pointer, and a line of the colour of the text stands between the two places where the tab would come, before the first or after the last one at an end. Where the nodes stand one under the other, the pointer marks the place before a node over the upper half of that node, the place after it over the lower half, the place between two nodes in the gap between them, the first place in the padding above the first node, and the last place below the last node. Where they stand side by side, the left half, the right half, the padding at the left of the first node and the room at the right of the last node take the place of these, and the line stands upright. The other nodes keep their places until the tab was moved. No line stands where a release moves nothing.
+
+#### Scenario: The line between two rows
+
+- **WHEN** the user drags the row D over the upper half of B
+- **THEN** a line stands between A and B, D has the background of a row under the pointer, and the rectangles of all rows are as before
+
+#### Scenario: The line at an end
+
+- **WHEN** the user drags the first row over the lower half of the last row, or below it inside the list, and in another drag the last row over the upper half of the first
+- **THEN** the line stands under the last row in the first drag, and above the first row in the second
+
+#### Scenario: The pointer is between two rows or above the first
+
+- **GIVEN** the rows A, B, C and D
+- **WHEN** the user drags D into the gap between A and B and releases, and in another drag from the same order into the padding above A and releases
+- **THEN** the line stands between A and B in the first drag, after which the order is A, D, B, C, and above A in the second, after which it is D, A, B, C
+
+#### Scenario: The colour of the line
+
+- **GIVEN** a description that gives the default text `#1f2328` in the light appearance and `#e6e6e6` in the dark one
+- **WHEN** the user drags a row to another place in each appearance
+- **THEN** the line is `#1f2328` in the light and `#e6e6e6` in the dark one
+
+#### Scenario: A place that changes nothing
+
+- **WHEN** the user drags the row B over the lower half of A, over the upper half of C, back over B itself, into the gap above or under B, or over the agent terminal
+- **THEN** no line is shown
+
+#### Scenario: The tab of the drag is closed under the line
+
+- **WHEN** a drag of the row D shows a line between A and B, and another viewer closes D
+- **THEN** the line goes away, and none is shown until the release
+
+#### Scenario: The nodes stand side by side
+
+- **GIVEN** a configuration whose part draws the tabs A, B, C and D as nodes in a `row`, each of which moves its tab
+- **WHEN** the user drags the node D over the left half of B, then the node A over the right half of C, then D into the padding at the left of A, and then A into the room at the right of D, each in a drag of its own that ends with Escape
+- **THEN** an upright line stands between A and B in the first drag, between C and D in the second, at the left of A in the third and at the right of D in the fourth
+
+### Requirement: A list scrolls while a tab is dragged to its edge
+
+While a drag is over the first or the last shown row of a `scroll` that has more nodes on that side, the list moves by one row four times a second.
+
+#### Scenario: A tab is dragged to a place out of view
+
+- **GIVEN** 40 tabs of which the rows 1 to 20 are in view
+- **WHEN** the user drags the row 1 to the row at the lower edge and holds it there for 2 s
+- **THEN** the list has moved down by 8 rows, and the line stands at the pointer
+- **AND** when the user then holds the row 1 over the row at the upper edge for 1 s, the list moves up by 4 rows
+
+#### Scenario: The end of the list
+
+- **WHEN** the last row is in view and the user holds a dragged row over it, or the first row is in view and the user holds a dragged row over that one
+- **THEN** the list does not move
+
+### Requirement: Hanji.app has an icon
+
+The bundle holds an icon, which its property list names, with a picture for each of the sizes 16, 32, 128, 256 and 512 points at scale 1 and 2. The icon shows a sheet of light paper with a dark prompt sign on it.
+
+#### Scenario: The icon of a build
+
+- **WHEN** the bundle is built
+- **THEN** its property list names a file of its folder for resources, which holds the ten pictures
+
+#### Scenario: The icon is seen
+
+- **WHEN** a person looks at the app in the Dock, in the Finder and in a notification
+- **THEN** each shows the sheet with the prompt sign, and not the general icon of an app
+
+### Requirement: The build makes the icon from a picture in the repository
+
+The build of the bundle makes the icon from one picture in the repository, with the tools of macOS alone. Without that picture the build ends with an error that names the file, and leaves the bundle from before in place.
+
+#### Scenario: The computer has no Xcode
+
+- **WHEN** the bundle is built on a Mac on which neither Xcode nor a program for pictures beside those of macOS is installed
+- **THEN** the build ends without an error, and the icon holds the ten pictures
+
+#### Scenario: The picture is another one
+
+- **WHEN** the bundle was built, the picture of the repository is replaced by another one, and the bundle is built again
+- **THEN** each of the ten pictures of the icon shows the new one
+
+#### Scenario: The picture is missing
+
+- **WHEN** the bundle is built without the picture of the repository
+- **THEN** the build ends with an error that names the file, and leaves the bundle from before in place
+
+### Requirement: The two programs without a window take less memory than herdr
+
+In the state that the memory of the app is measured in, the footprints of `hanji-app` and of `hanji-holder` add up to less than those of the processes of herdr that hold the same 11 recordings. These two programs do the work of herdr, and `hanji` that of the terminal around it.
+
+#### Scenario: Beside herdr alone
+
+- **WHEN** herdr holds the same 11 recordings in a window of the same size
+- **THEN** the sum of `hanji-app` and `hanji-holder` is smaller than the sum of the processes of herdr
+
+### Requirement: A command of the repository compares the memory
+
+A command of the repository reads the footprints of the running programs of hanji, of Ghostty and of herdr, finds them by their names, and prints each with the sum of each side of the two comparisons of this spec. It reads each program three times, 10 s apart, and takes the largest value. It ends with 0 when both comparisons hold and with 1 when one does not. It ends with 2, names the program and prints no comparison when a program is missing, when more processes of a program run than the state of the comparison has, or when a value cannot be read.
+
+#### Scenario: Both comparisons hold
+
+- **GIVEN** the footprints of 60, 9 and 6 MB for `hanji`, `hanji-app` and `hanji-holder`, of 120 MB for Ghostty, and of 50 and 25 MB for herdr
+- **WHEN** the command runs
+- **THEN** it prints each value, 75 MB beside 195 MB and 15 MB beside 75 MB, and ends with 0
+
+#### Scenario: One comparison does not hold
+
+- **GIVEN** the same footprints, but 80 MB for `hanji-holder`, or 200 MB for `hanji`
+- **WHEN** the command runs
+- **THEN** it says for the first that hanji without its window takes more than herdr, and for the second that hanji takes more than Ghostty and herdr together, and ends with 1 each time
+
+#### Scenario: The three readings differ
+
+- **WHEN** a program has a footprint of 50 MB when the command starts, of 58 MB 10 s later and of 52 MB 20 s later
+- **THEN** the command counts 58 MB for it, and has read it at these three times and at no other
+
+#### Scenario: A program is missing, runs twice or cannot be read
+
+- **WHEN** no Ghostty runs, two programs with the name `hanji-holder` run, or the footprint of `hanji-app` cannot be read
+- **THEN** the command names the program, prints no comparison and ends with 2
+
+#### Scenario: Another Ghostty or another session of herdr runs
+
+- **WHEN** the state of the comparison is reached, and a second Ghostty, or a second session of herdr, runs beside it
+- **THEN** the command names Ghostty, or herdr, prints no comparison and ends with 2
+
+### Requirement: The command that compares the memory leaves the programs alone
+
+The command that compares the memory starts and stops no program, and sends none a request.
+
+#### Scenario: The programs after the command
+
+- **GIVEN** running programs of hanji, of Ghostty and of herdr
+- **WHEN** the command ran to its end
+- **THEN** the same processes of the three run, no other one of them was started, and none of them got a request from the command
+
+### Requirement: The guide says how the state of the comparison is reached
+
+The guide of the repository says how the state in which the memory is compared is reached, and how many processes of each program that state has.
+
+#### Scenario: A person follows the guide
+
+- **WHEN** a person follows the steps of `README.md` with hanji, Ghostty and herdr
+- **THEN** each side holds the same 11 recordings in a window of the same size, with one tab shown and 60 s without a change, and the command prints both comparisons
+
+#### Scenario: The processes of the state are counted
+
+- **WHEN** a person has reached the state by the guide, and counts the running processes of `hanji`, `hanji-app`, `hanji-holder`, Ghostty and herdr
+- **THEN** the guide gives for each of the five the number that they counted
+
+### Requirement: The product does not name herdr
+
+No program of the bundle holds the name of herdr. The names of its processes stand in the command that compares the memory alone.
+
+#### Scenario: The product does not know herdr
+
+- **WHEN** the files of the four programs of hanji are searched for the name `herdr`
+- **THEN** none of them holds it
+
+#### Scenario: The code of the repository is searched
+
+- **WHEN** the files of code of the repository, apart from the tests, are searched for the names of the processes of herdr
+- **THEN** the files of the command that compares the memory hold them, and no other file does
+
+### Requirement: One bundle runs on a Mac of either processor
+
+Each of the four programs of the bundle holds the code for a Mac with an Apple processor, `arm64`, and the code for a Mac with an Intel processor, `x86_64`. On a Mac of either processor the bundle opens its window, starts its holder and runs the program of a tab.
+
+#### Scenario: The programs of a build
+
+- **WHEN** the processors that each of the four programs of a build is made for are read
+- **THEN** each program names `arm64` and `x86_64`, and no other processor
+
+#### Scenario: A Mac with an Intel processor
+
+- **WHEN** the bundle is opened from the Finder on a Mac with an Intel processor, and a tab is opened whose command is a shell
+- **THEN** the window opens, the holder runs, and the tab shows the prompt of the shell
+
+### Requirement: The build takes its Rust tools from rustup
+
+The build of the bundle asks rustup, in the folder `bundle/`, for its `cargo`, and compiles the Rust programs with that `cargo` and with the compiler that stands beside it, once for the target `aarch64-apple-darwin` and once for the target `x86_64-apple-darwin`. It starts no other `cargo`, also for what it reads of the workspace. Libraries of a target that rustup lacked before it was asked do not end the build. When no rustup is found, or rustup ends with an error, the build ends with an error that names rustup, and leaves the bundle from before in place.
+
+#### Scenario: The tools of a build
+
+- **WHEN** the bundle is built on a Mac whose first `cargo` on the path is not that of rustup
+- **THEN** the build asks rustup for its `cargo` in the folder `bundle/`, and starts that `cargo` for `hanji-app` and for `hanji-holder`, each for each of the two targets, with the compiler of the same folder named in `RUSTC`
+
+#### Scenario: A path without `cargo`
+
+- **WHEN** the bundle is built on a Mac that has rustup and no `cargo` on the path
+- **THEN** the build ends without an error
+
+#### Scenario: A library is missing
+
+- **WHEN** the bundle is built on a Mac whose rustup has the version of Rust that the file names, without the libraries of `x86_64-apple-darwin`
+- **THEN** the build ends without an error, and each of the four programs names `arm64` and `x86_64`
+
+#### Scenario: rustup gives no `cargo`
+
+- **WHEN** the bundle is built into a folder that holds a bundle, once where no rustup is found and once where rustup ends with an error when it is asked for its `cargo`
+- **THEN** each build ends with an error that names rustup, and the bundle from before is in place
+
+### Requirement: The file of the Rust tools of the bundle names both targets
+
+`bundle/rust-toolchain.toml` names the targets `aarch64-apple-darwin` and `x86_64-apple-darwin`, and the version of Rust that `web/rust-toolchain.toml` names.
+
+#### Scenario: The file of the tools
+
+- **WHEN** `bundle/rust-toolchain.toml` and `web/rust-toolchain.toml` are read
+- **THEN** both name the same version of Rust, and `bundle/rust-toolchain.toml` names the targets `aarch64-apple-darwin` and `x86_64-apple-darwin`
+
+### Requirement: A bundle that lacks a processor is not put in place
+
+Before the build puts the finished bundle in place, it reads the processors of each of the four programs. When a program does not name exactly `arm64` and `x86_64`, because it lacks one of them or names another one, the build ends with an error that names the program and the processors that it found, and leaves the bundle from before in place.
+
+#### Scenario: A program with other processors
+
+- **WHEN** one of the four programs of the finished bundle, each of the four in turn, names `arm64` alone, `x86_64` alone, or `arm64`, `x86_64` and `arm64e`, in a build into a folder that holds a bundle
+- **THEN** each such build ends with an error that names that program and the processors that it found, and the bundle from before is in place
+
+### Requirement: `hanji-app` gets the words that `hanji` was given
+
+When `hanji` starts `hanji-app`, for a command or for the window, it gives it every word of UTF-8 that it was given itself, each as one word, in their order and with the same code points. So a letter that was given composed arrives composed, one that was given taken apart arrives taken apart, and no sign in a word has a meaning on the way. A start that finds a hanji that runs starts no `hanji-app`, and hands no word on. Words that take more room together than a start can carry are not handed on in part: `hanji-app` is not started, and `hanji` ends as it does without a `hanji-app`.
+
+#### Scenario: A command with a Korean name
+
+- **WHEN** a person runs `hanji draw '창/탭 여럿'`, with the name in its six composed code points
+- **THEN** `hanji-app` gets the words `draw` and `창/탭 여럿`, the name with the same six code points
+
+#### Scenario: A word whose letters were given taken apart
+
+- **WHEN** `hanji` is given the words `draw` and `한`, the second as the three code points U+1112, U+1161 and U+11AB
+- **THEN** `hanji-app` gets the second word as the same three code points
+
+#### Scenario: Words with signs that a shell reads
+
+- **WHEN** `hanji` is given `check`, a word with a space, an empty word, `$(id)`, `'"`, `%s\101`, `*` and a word that ends with a line end
+- **THEN** `hanji-app` gets these eight words, each with the same code points
+
+#### Scenario: The window is opened with a Korean folder
+
+- **WHEN** no hanji runs, and `hanji` is started with `--default-configuration`, `--folder` and `/Users/person/작업 $(id)`, the last with its two syllables composed, and then with them taken apart
+- **THEN** the `hanji-app` of the window gets these three words each time, the last as one word with the same code points
+
+#### Scenario: Words that a start cannot carry
+
+- **WHEN** `hanji` is given `check` and a word of 300,000 letters
+- **THEN** no `hanji-app` is started, and `hanji` writes one line to its standard error output and ends with 1
+
+### Requirement: `hanji` passes a command on to `hanji-app`
+
+A start of `hanji` whose first word is none of `--version`, `--draw` and `--default-configuration` is a command for `hanji-app` and opens no window. `hanji-app` reads the standard input of that command and writes to its outputs, and `hanji` ends with the status of `hanji-app`, or with 128 and the number of the signal when a signal ended `hanji-app`. When there is no `hanji-app` beside `hanji` that can be run, such a command writes one line to its standard error output and ends with 1. A `hanji` that is ended from outside during a command does not end `hanji-app`.
+
+#### Scenario: A command is answered
+
+- **WHEN** `hanji` runs with the word `format` and an input, and `hanji-app` writes that input to its output, a line to its error output, and ends with 3
+- **THEN** the output of `hanji` is the input, its error output is that line, and it ends with 3 as soon as `hanji-app` has ended, which a program with a window does not
+
+#### Scenario: hanji-app is ended by a signal
+
+- **WHEN** `hanji` runs with the word `format`, and `hanji-app` ends itself with the signal 9
+- **THEN** `hanji` ends with 137
+
+#### Scenario: A hanji-app that cannot be run
+
+- **WHEN** `hanji draw --list` runs, and the `hanji-app` beside `hanji` is a file that may not be run
+- **THEN** `hanji` writes nothing to its output and one line to its error output that names `hanji-app`, and ends with 1
+
+#### Scenario: A command without hanji-app
+
+- **WHEN** `hanji draw --list` runs, and the folder of `hanji` holds no `hanji-app`
+- **THEN** `hanji` writes nothing to its output and one line to its error output that names `hanji-app`, and ends with 1
+
+### Requirement: Bold text without a colour of the program has the colour for bold text
+
+When the description gives a colour for bold text, bold text to which the program gave no colour is drawn in it, and without one in the colour of the default text. What takes its colour from the text follows: the underline without a colour of its own, the lines through and above the text, the paler look of faint text, and the ground of reversed text.
+
+#### Scenario: Bold text beside plain text
+
+- **WHEN** the description gives the default text `#dddddd` and bold text `#ffaa00`, and a program that sets no colour writes a plain and a bold word
+- **THEN** the plain word is drawn in `#dddddd` and the bold one in `#ffaa00`
+
+#### Scenario: The description gives no colour for bold text
+
+- **WHEN** the description gives the default text `#dddddd` and no colour for bold text, and a program that sets no colour writes a bold word
+- **THEN** the word is drawn in `#dddddd`
+
+#### Scenario: The program set a colour
+
+- **WHEN** the description gives bold text `#ffaa00`, the option `:bright-bold` is off, and a program writes bold text in red 18, green 52, blue 86, in the colour 110 and in the named colour 1
+- **THEN** each is drawn in the colour that the program set
+
+#### Scenario: What takes its colour from the text
+
+- **WHEN** the description gives bold text `#ffaa00`, and a program that sets no colour writes bold words that are underlined, struck out, overlined, faint and reversed
+- **THEN** the three lines and the ground of the reversed word are `#ffaa00`, and the faint word is drawn in a paler `#ffaa00`
+
+### Requirement: Bold text in a named colour is bright when the option asks for it
+
+When the option `:bright-bold` of the spec `lisp` is on, bold text to which the program gave one of the named colours 0 to 7 is drawn in the named colour 8 places after it, however the program named the colour. A colour that the program gave a background or an underline stays. What takes its colour from the text follows the bright colour, as it follows the colour for bold text: the underline without a colour of its own, the lines through and above the text, the paler look of faint text, and the ground of reversed text.
+
+#### Scenario: Each of the eight colours
+
+- **WHEN** the option is on, the description gives the 16 named colours sixteen different values, and a program writes a bold letter in each of the named colours 0 to 7
+- **THEN** the letters are drawn in the named colours 8 to 15, in this order
+
+#### Scenario: A named colour by its number
+
+- **WHEN** the option is on, and a program writes bold text with `CSI 38;5;1 m`
+- **THEN** the text is drawn in the named colour 9
+
+#### Scenario: Bold text in another colour
+
+- **WHEN** the option is on, and a program writes bold text in the named colour 9, in the colour 110 and in red 18, green 52, blue 86
+- **THEN** each is drawn in the colour that the program set
+
+#### Scenario: Text that is not bold
+
+- **WHEN** the option is on, and a program writes plain text with `CSI 31 m`
+- **THEN** the text is drawn in the named colour 1
+
+#### Scenario: A background and an underline in a named colour
+
+- **WHEN** the option is on, and a program writes bold text in the named colour 3 on a background in the named colour 1, with an underline in the named colour 2
+- **THEN** the text has the named colour 11, the background the named colour 1 and the underline the named colour 2
+
+#### Scenario: What takes its colour from the bright text
+
+- **WHEN** the option is on, and a program writes bold words in the named colour 1 that are underlined without a colour of the underline, struck out, overlined, faint and reversed
+- **THEN** the three lines and the ground of the reversed word have the named colour 9, and the faint word is drawn in a paler named colour 9
+
+### Requirement: The character under a filled block cursor has the colour for it
+
+When the description gives a colour for the character under the cursor, the character on which a filled block stands is drawn in it, whatever colour the program gave the character, and also inside a selection. Without one it is drawn in the colour of its text or in that of its background, whichever differs more from the colour of the cursor. A filled block covers the lines through, above and under its character, with a colour for the character as without one. Hidden text stays hidden under the cursor. Under the other forms of the cursor a character is drawn as without the cursor.
+
+#### Scenario: The description gives a colour
+
+- **WHEN** the description gives the cursor `#ff8800` and the character under it `#101010`, and a filled block stands on a letter without a colour, and then on a red one
+- **THEN** each of the two letters is drawn in `#101010` on `#ff8800` while the cursor stands on it, and in its own colour while it does not
+
+#### Scenario: The description gives no colour for the character
+
+- **WHEN** the description gives the default text and the cursor `#dddddd`, the background `#101010` and no colour for the character under the cursor, and a filled block stands on a letter without a colour
+- **THEN** the letter is drawn in `#101010`
+
+#### Scenario: The text differs more from the cursor than the background does
+
+- **WHEN** the description gives the default text `#101010`, the background `#fafafa`, the cursor `#dddddd` and no colour for the character under the cursor, and a filled block stands on a letter without a colour
+- **THEN** the letter is drawn in `#101010`
+
+#### Scenario: The cursor stands on a letter with a line
+
+- **WHEN** the description gives the character under the cursor `#101010`, and a filled block stands in turn on a red letter that is underlined without a colour of the underline, on one that is struck out, on one that is overlined and on one with a green underline
+- **THEN** no line is seen in the cell of the cursor, and each line is seen again when the cursor has left the cell
+
+#### Scenario: The cursor stands on hidden text
+
+- **WHEN** the description gives a colour for the character under the cursor, and a filled block stands on a letter that a program wrote as hidden text
+- **THEN** the block is drawn without a glyph in it
+
+#### Scenario: The other forms
+
+- **WHEN** the description gives a colour for the character under the cursor, and a bar, an underline and an outline stand on a letter in turn
+- **THEN** the letter has the same colour as without the cursor each time
+
+#### Scenario: The cursor stands in a selection
+
+- **WHEN** the description gives the character under the cursor `#101010` and selected text `#fefefe`, and a filled block stands on a letter of a selected word
+- **THEN** that letter is `#101010`, and the other letters of the word are `#fefefe`
+
+### Requirement: Selected text has the colour for it
+
+When the description gives a colour for selected text, the characters of a selection in a terminal are drawn in it, whatever colour the program gave them, and so are those of the current match of a search, which the spec `finding` puts on the colour of a selection. Without one they keep their colours. The lines through and above these characters, and the underline that the program gave them without a colour, have the colour that the characters have there, and an underline with a colour of its own keeps it. Faint text in a selection stays paler than the other text there, and hidden text stays hidden. The selected part of a text field of the app, such as the name of a tab, keeps the colour of its text.
+
+#### Scenario: Selected text in several colours
+
+- **WHEN** the description gives selected text `#fefefe` and the selection `#334455`, and a selection covers a word without a colour, a red one and a bold one
+- **THEN** the three words are drawn in `#fefefe` on `#334455`, and have their own colours again when the selection ends
+
+#### Scenario: The description gives no colour for selected text
+
+- **WHEN** the description gives no colour for selected text, and a selection covers a word without a colour and a red one, and in another case the current match of a search is a red word
+- **THEN** each of the three words stands on the colour of the selection in the colour that it had before
+
+#### Scenario: Faint text in a selection
+
+- **WHEN** the description gives selected text `#fefefe`, and a selection covers a plain and a faint word
+- **THEN** the faint word is drawn paler than the plain one
+
+#### Scenario: Selected text with a line
+
+- **WHEN** the description gives selected text `#fefefe`, and a selection covers red words of which one is underlined without a colour of the underline, one struck out, one overlined and one has a green underline
+- **THEN** the first three lines are `#fefefe` as the words are, and the underline of the last word is green
+
+#### Scenario: Hidden text in a selection
+
+- **WHEN** the description gives a colour for selected text, and a selection covers a word that a program wrote as hidden text
+- **THEN** its cells have the colour of the selection, and no glyph is drawn in them
+
+#### Scenario: The current match of a search
+
+- **WHEN** the description gives selected text `#fefefe`, and a search has two matches in view that a program wrote in red
+- **THEN** the current match is drawn in `#fefefe` on the colour of a selection, and the other match stays red
+
+#### Scenario: A selection in a text field of the app
+
+- **WHEN** the description gives selected text `#fefefe`, and the person selects a part of the name of a tab that they are changing
+- **THEN** the selected part has the colour that the text of the field had before
+
+### Requirement: The window fills its screen at the start when the option asks for it
+
+When the option `:start-maximised` of the spec `lisp` is on, the window fills the room that macOS leaves beside the menu bar and the Dock on the screen on which it opens, from the first moment that it is seen. The window is zoomed, as macOS calls it, and not in the full screen mode. With the option off the window opens with a content of 1200 by 800 points. When the person ends the zoom that the window started with, the window has the size that a start with the option off gives on that screen. On a screen without room for a content of 1200 by 800 points a start fills the room of the screen with the option on and off alike, and the window then behaves as one of a start with the option off: macOS takes it for zoomed, and a zoom by the person makes it smaller. Whether the option is on or off, the window is not shown before `hanji-app` has read the configuration. A window whose bundle lacks `hanji-app`, or holds one that cannot be started, waits for nothing, and shows what the requirement `A window without a holder says why` says. A `hanji-app` that started and ends before it has read the configuration ends `hanji` too, and no window is seen. The option is read when the app starts, and changes nothing of a window that is open. A window that was closed and is opened again in the same run has the size that it had when it was closed, whatever the option says.
+
+#### Scenario: The option is on
+
+- **WHEN** the app starts with the option on
+- **THEN** the first that is seen of the window fills the room between the menu bar and the Dock, and the menu bar is still shown
+
+#### Scenario: The option is off
+
+- **WHEN** the app starts without a configuration of the user, on a screen with room for the window
+- **THEN** the content of the window is 1200 by 800 points
+
+#### Scenario: The person takes the zoom back
+
+- **WHEN** the app started with the option on, on a screen with room for the size without it, and the person ends the zoom of the window with macOS
+- **THEN** the content of the window is 1200 by 800 points
+
+#### Scenario: The zoom ends on a screen without room for that size
+
+- **WHEN** the app started with the option on, and then with the option off, on a screen without room for a content of 1200 by 800 points, and the person zooms the window with macOS each time
+- **THEN** the window fills the room of the screen after each start, and after each zoom it is smaller than that, with the same size both times
+
+#### Scenario: The configuration takes a while to read
+
+- **WHEN** the app starts with the option off, and then with the option on, and `hanji-app` has read the configuration 1 s after each start
+- **THEN** no window is seen in that second, and the first that is seen of the window has its content of 1200 by 800 points with the option off and fills its screen with the option on
+
+#### Scenario: The bundle lacks hanji-app
+
+- **WHEN** the app starts from a bundle without `hanji-app`
+- **THEN** the window is seen at once, with the reason in the place of the terminals
+
+#### Scenario: hanji-app ends before it has read the configuration
+
+- **WHEN** the app starts, and `hanji-app` ends before it has read the configuration
+- **THEN** no window is seen, and `hanji` ends
+
+#### Scenario: The option changes while the app runs
+
+- **WHEN** a configuration that turns the option on comes into force while the window is open with a content of 1200 by 800 points, and in another run one that turns it off while the window is zoomed from the start
+- **THEN** the window keeps its size and its place each time, and at the next start of the app it fills its screen in the first case and opens as with the option off in the second
+
+#### Scenario: The window is closed and opened again
+
+- **WHEN** the app started with the option on, and in another run with the option off, the person made the window smaller and closed it, and then clicks the app in the Dock
+- **THEN** the window has the size that it had when it was closed
+
+### Requirement: A centred text stands in the middle of its place
+
+The app draws a text with `:text-align :center` with as much room before its words as after them. A centred text that is longer than its place begins at the left edge of the place and closes with an ellipsis, as a text that is not centred does.
+
+#### Scenario: Words that fit
+
+- **WHEN** the centred text `닫기` of 12 points is drawn in a place 48 points wide
+- **THEN** the middle of the drawn words is at most 1 point from the middle of the place
+
+#### Scenario: Words that do not fit
+
+- **WHEN** the text `다시 시작하기` of 12 points is drawn in a place 48 points wide, once centred and once not
+- **THEN** both are drawn alike: they begin at the left edge of the place, close with `…`, and leave no letter outside the place
+
+### Requirement: The centring of a text does not reach the field in its place
+
+A field in which the person types, for the name of a tab or for the text of the find bar, draws its words over a centred text as it does over one that is not centred: words that fit begin at the left edge of the place, and of a name that is longer the part with the cursor is shown.
+
+#### Scenario: The fields of a name and of the find bar over centred texts
+
+- **GIVEN** a part `:agent-list` of the person that shows the name of the tab `결제` in a centred text, and a part `:find-bar` whose text with `:find-field #t` is centred
+- **WHEN** the person edits that name, in a second case types into its field a name that is longer than the place, and in a third opens the find bar and types `error`
+- **THEN** `결제`, and in the third case `error`, begins at the left edge of the place of its text while the field is open, and in the second case the field shows the end of the name with the cursor
+- **AND** the name stands in the middle again after Escape

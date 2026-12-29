@@ -1,6 +1,6 @@
 #![cfg(test)]
+#![cfg(unix)]
 
-mod asides;
 mod certificates;
 mod clocks;
 mod frames;

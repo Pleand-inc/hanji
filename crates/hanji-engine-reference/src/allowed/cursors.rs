@@ -1,9 +1,9 @@
 use std::mem;
 
-use hanji_engine::terminal::{Kind, Place, ScreenInUse, Size, Terminal};
+use hanji_engine::terminal::{Cell, Kind, Place, ScreenInUse, Size, Terminal};
 
 use super::{Rewriting, rewriting_beside_the_cursor};
-use crate::engine_side::{copy_of, ends_softly, is_empty};
+use crate::engine_side::{CursorInItsLine, copy_of, ends_softly, is_empty};
 use crate::failure::Failure;
 use crate::moment::{Moment, Standing, UseOfTheAlternateScreen};
 use crate::reference_side::Reference;
@@ -11,7 +11,7 @@ use crate::report::Row;
 use crate::rewriting::wrap_made_pending_again;
 
 pub const FIRST_PLACE: Place = Place { row: 0, column: 0 };
-const SAVING_OF_THE_CURSOR: &[u8] = b"\x1B7";
+pub const SAVING_OF_THE_CURSOR: &[u8] = b"\x1B7";
 const RESTORING_OF_THE_CURSOR: &[u8] = b"\x1B8";
 const SAVING_OF_THE_SECOND_PLACE_FROM_THE_FIRST: &[u8] = b"\x1B[?6l\x1B[1;2H\x1B7\x1B[H";
 const SWITCH_BACK_WITH_THE_CURSOR_SAVED_AND_THE_PROMPT_KEPT: &[u8] =
@@ -85,7 +85,8 @@ impl CursorsBehindTheText {
         }
     }
 
-    fn are_kept_at_the_switch_back(self, moment: &Moment) -> bool {
+    #[must_use]
+    pub fn are_kept_at_the_switch_back(self, moment: &Moment) -> bool {
         self.the_columns_changed_under_the_alternate_screen && moment.leaves_the_alternate_screen()
     }
 }
@@ -123,28 +124,52 @@ pub fn cells_behind_the_text(engine: &Terminal) -> Option<u16> {
     }
     let begins_in_the_history =
         row == 0 && is_empty(engine, row) && engine.last_row_of_the_history_goes_on();
-    if begins_in_the_history {
-        return None;
-    }
-    let cells = engine.row(row)?.cells();
-    let behind_the_text = cells
+    let (rows_between, columns_with_text) = if begins_in_the_history {
+        let (rows_above, columns) = end_of_the_text_in_the_history(engine)?;
+        (cursor.row.checked_add(rows_above)?, columns)
+    } else {
+        let columns = columns_up_to_the_end_of_the_text(engine.row(row)?.cells());
+        (cursor.row.checked_sub(row)?, columns)
+    };
+    rows_between
+        .checked_mul(engine.size().columns)?
+        .checked_add(cursor.column)?
+        .checked_add(u16::from(engine.is_a_wrap_pending()))?
+        .checked_sub(columns_with_text)
+}
+
+fn columns_up_to_the_end_of_the_text(cells: &[Cell]) -> u16 {
+    cells
         .iter()
         .zip(1_u16..)
         .filter(|(cell, _)| cell.kind() != Kind::Empty)
         .map(|(_, column)| column)
         .last()
-        .unwrap_or(0);
-    let rows_between = cursor.row.checked_sub(row)?;
-    rows_between
-        .checked_mul(engine.size().columns)?
-        .checked_add(cursor.column)?
-        .checked_add(u16::from(engine.is_a_wrap_pending()))?
-        .checked_sub(behind_the_text)
+        .unwrap_or(0)
+}
+
+fn end_of_the_text_in_the_history(engine: &Terminal) -> Option<(u16, u16)> {
+    let count = engine.count_of_rows_of_the_history();
+    let mut first_of_the_line = None;
+    for (index, rows_above) in (0..count).rev().zip(1_u16..) {
+        let rows = engine.rows_of_the_history(index, 1).ok()?;
+        let row = rows.first().filter(|row| row.ends_softly());
+        let Some(row) = row else {
+            break;
+        };
+        let columns = columns_up_to_the_end_of_the_text(row.cells());
+        first_of_the_line = Some((rows_above, columns));
+        if columns > 0 {
+            break;
+        }
+    }
+    first_of_the_line
 }
 
 #[derive(Debug, Default)]
 pub struct MainScreenUnderTheAlternate {
     main_screen: Option<Terminal>,
+    cursor_at_the_switch: Option<CursorInItsLine>,
     count_of_sizes: usize,
     row_that_applies: Option<Row>,
     row_before_the_last_size: Option<Row>,
@@ -158,14 +183,34 @@ pub enum Leaving {
     AfterItWasFollowed(Row),
 }
 
+impl Leaving {
+    #[must_use]
+    pub fn row(self) -> Row {
+        match self {
+            Self::AtOnce(row) | Self::AfterItWasFollowed(row) => row,
+        }
+    }
+}
+
 impl MainScreenUnderTheAlternate {
     pub fn at_the_switch_from_it(engine: &Terminal) -> Result<Self, Failure> {
         let mut main_screen = copy_of(engine)?;
         main_screen.take(SWITCH_BACK_WITH_THE_CURSOR_SAVED_AND_THE_PROMPT_KEPT);
         Ok(Self {
+            cursor_at_the_switch: Some(CursorInItsLine::of(&main_screen)),
             main_screen: Some(main_screen),
             ..Self::default()
         })
+    }
+
+    #[must_use]
+    pub fn main_screen(&self) -> Option<&Terminal> {
+        self.main_screen.as_ref()
+    }
+
+    #[must_use]
+    pub fn cursor_at_the_switch(&self) -> Option<CursorInItsLine> {
+        self.cursor_at_the_switch
     }
 
     pub fn change_the_size(&mut self, size: Size) -> Result<(), Failure> {

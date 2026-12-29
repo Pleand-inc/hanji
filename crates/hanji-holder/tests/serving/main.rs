@@ -1,8 +1,13 @@
+#![cfg(unix)]
+
 mod acts;
+mod agents;
 mod alone;
 mod awake;
 mod broken_handovers;
+mod calls_of_send_text;
 mod changes;
+mod commands_of_an_agent;
 mod connections;
 #[path = "../programs/descriptors.rs"]
 mod descriptors;
@@ -14,6 +19,7 @@ mod faults;
 mod greeting;
 mod handovers;
 mod histories;
+mod in_place_of_the_holder;
 mod input;
 mod input_beside_replies;
 mod keys_in_a_handover;
@@ -41,14 +47,20 @@ mod reported_sessions;
 mod requests;
 mod rows_of_a_mebibyte;
 mod screens;
+mod send_text;
 mod showing;
 mod sizes;
 mod starting;
+mod steps_of_the_program;
 mod tabs;
 mod tabs_and_programs;
+mod texts_beside_input;
+mod texts_from_outside;
 mod the_program;
 mod the_real_caffeinate;
 mod traces_of_handovers;
+mod unanswered_texts;
+mod versions_of_the_protocol;
 mod viewer;
 mod what_a_program_has;
 mod world;

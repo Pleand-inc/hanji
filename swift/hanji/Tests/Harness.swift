@@ -62,13 +62,16 @@ struct OtherSide {
   private let toWindow = Pipe()
   private let fromWindow = Pipe()
 
-  init() throws(TestFailure) {
+  init(notifier: MadeUpNotifier? = MadeUpNotifier()) throws(TestFailure) {
     clipboard = .withUniqueName()
     desk = Desk(
       app: AppProgram(program: URL(filePath: "/nowhere/hanji-app")), arguments: [],
       clipboard: Clipboard(board: clipboard))
     talk = Talk(
       reading: toWindow.fileHandleForReading, writing: fromWindow.fileHandleForWriting)
+    if let notifier {
+      desk.notify(through: notifier)
+    }
     desk.begin(with: talk)
     try expect(told().isEmpty == false, "the window tells its state at the start")
   }

@@ -8,6 +8,7 @@ use crate::numbers::{RequestNumber, Room, TabNumber, TerminalNumber};
 pub struct Tab {
     pub number: TabNumber,
     pub name: String,
+    pub place: String,
     pub folder: String,
     pub agent: TerminalNumber,
     pub drawer: Option<TerminalNumber>,

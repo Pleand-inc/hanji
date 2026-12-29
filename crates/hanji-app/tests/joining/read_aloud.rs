@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
-use hanji_app::pipe::order::Order;
+use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
+use hanji_configuration::pipe::order::Order;
 use hanji_protocol::terminal::{BlockedBy, State, Status, StatusRecord};
 
 use crate::holder_of_a_test::HolderOfATest;

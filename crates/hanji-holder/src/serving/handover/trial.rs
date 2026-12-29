@@ -75,7 +75,7 @@ pub fn engine_in<E: Engine>(
 
 fn read_whole<E: Engine>(state: File) -> Result<(), Answer> {
     let state = StateToRead::of(state).map_err(|unread| Answer::from(&unread))?;
-    if Shared::from_bytes(&state.shared).is_err() {
+    if Shared::of_the_form(state.form, &state.shared).is_err() {
         return Err(Answer::StateNotRead);
     }
     state

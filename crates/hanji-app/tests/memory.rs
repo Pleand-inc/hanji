@@ -1,4 +1,5 @@
 #![cfg(test)]
+#![cfg(unix)]
 
 use std::alloc::System;
 use std::env::temp_dir;
@@ -7,14 +8,14 @@ use std::process;
 use std::time::Instant;
 
 use cap::Cap;
-use hanji_app::configuration::definitions::Order;
 use hanji_app::configuration::folder::Folder;
-use hanji_app::configuration::loading::ReadFiles;
-use hanji_app::configuration::offers;
-use hanji_app::configuration::request::Effect;
-use hanji_app::configuration::runtime::{Runtime, Start};
-use hanji_app::configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
-use hanji_app::configuration::view::{Condition, View, ViewedTab};
+use hanji_configuration::definitions::Order;
+use hanji_configuration::loading::ReadFiles;
+use hanji_configuration::offers;
+use hanji_configuration::request::Effect;
+use hanji_configuration::runtime::{Runtime, Start};
+use hanji_configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
+use hanji_configuration::view::{Condition, View, ViewedTab};
 use hanji_lisp::{Content, Kind, Language};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Tab;
@@ -56,6 +57,7 @@ fn view_with_the_name(name: &str) -> View {
     let tab = Tab {
         number: TabNumber(1),
         name: name.to_owned(),
+        place: String::new(),
         folder: "~/work".to_owned(),
         agent: TerminalNumber(10),
         drawer: None,

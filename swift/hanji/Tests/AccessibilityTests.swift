@@ -15,6 +15,7 @@ private struct ShownTerminal {
     writer.put(UInt32(0))
     writer.put(box: box)
     writer.put("터미널")
+    writer.put(false)
     writer.put(UInt8(5))
     writer.put(cell.width)
     writer.put(cell.height)
@@ -34,6 +35,7 @@ private struct ShownNode {
   let number: UInt32
   let list: UInt32
   let label: String
+  var hasAMenu = false
   let kind: [UInt8]
 
   func write(into writer: inout Writer) {
@@ -41,6 +43,7 @@ private struct ShownNode {
     writer.put(list)
     writer.put(box: CGRect(x: 0, y: 0, width: 100, height: 20))
     writer.put(label)
+    writer.put(hasAMenu)
     for byte in kind {
       writer.put(byte)
     }
@@ -93,7 +96,7 @@ private let rowsOfTheList = [
   ShownNode(number: 10, list: 0, label: "에이전트", kind: [1]),
   ShownNode(number: 11, list: 10, label: "정산, 허락 필요", kind: [2, 0]),
   ShownNode(number: 12, list: 10, label: "결제", kind: [2, 1]),
-  ShownNode(number: 13, list: 10, label: "배송", kind: [2, 0]),
+  ShownNode(number: 13, list: 10, label: "배송", hasAMenu: true, kind: [2, 0]),
   ShownNode(number: 14, list: 0, label: "새 탭 열기", kind: [3]),
 ]
 
@@ -216,5 +219,14 @@ let testsOfAccessibility = [
     let entry = try present(try entries(all).last, "the last entry")
     try expect(entry.accessibilityPerformPress(), "the entry takes the press")
     try other.expectTold([.pressed(13)])
+  },
+  Test("The menu of a node") { () throws(TestFailure) in
+    let other = try OtherSide()
+    let all = try entries(try elements(in: other, [], rowsOfTheList))
+    let showing = #selector(NSAccessibilityElement.accessibilityPerformShowMenu)
+    try expect(
+      all.map { $0.isAccessibilitySelectorAllowed(showing) }, is: [false, false, true])
+    try expect(all.map { $0.accessibilityPerformShowMenu() }, is: [false, false, true])
+    try other.expectTold([.askedForMenu(13)])
   },
 ]

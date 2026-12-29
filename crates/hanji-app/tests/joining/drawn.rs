@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::{CursorForm, Item, Picture};
-use hanji_app::pipe::shape::{Area, Color, Point};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::{CursorForm, Item, Picture};
+use hanji_configuration::pipe::shape::{Area, Color, Point};
 use hanji_protocol::tabs::Tab;
 
 use crate::holder_of_a_test::HolderOfATest;
@@ -39,6 +39,7 @@ const COMMANDS: &str = r#"
 (set-options!
   :new-tab-folder "~/"
   :new-tab-command '("claude")
+  :notifications #t
   :font-size 14)"#;
 
 pub const fn opaque(red: u8, green: u8, blue: u8) -> Color {

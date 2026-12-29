@@ -1,18 +1,14 @@
 use std::time::{Duration, Instant};
 
-use rustix::time::{ClockId, clock_gettime};
+use hanji_system::time_with_the_sleep;
 
 pub const LONGEST_TIME_BETWEEN_TWO_LOOKS: Duration = Duration::from_millis(500);
 
 const SHORTEST_SLEEP: Duration = Duration::from_secs(1);
 
-fn with_the_sleep() -> Duration {
-    Duration::try_from(clock_gettime(ClockId::Monotonic)).unwrap_or_default()
-}
-
 #[must_use]
 pub fn now() -> u64 {
-    u64::try_from(with_the_sleep().as_millis()).unwrap_or(u64::MAX)
+    u64::try_from(time_with_the_sleep().as_millis()).unwrap_or(u64::MAX)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -24,7 +20,7 @@ pub struct Sleeps {
 impl Sleeps {
     #[must_use]
     pub fn from_now_on() -> Self {
-        Self::seen_at(Instant::now(), with_the_sleep())
+        Self::seen_at(Instant::now(), time_with_the_sleep())
     }
 
     #[must_use]

@@ -3,6 +3,36 @@ import QuartzCore
 
 private let restBeforeThePause = Duration.milliseconds(64)
 private let secondsBeforeAHiddenWindowLetsGo = 10.0
+private let refreshesUntilAChangeIsShown = 2
+private let longestWaitForRefreshes = 0.1
+private let secondsBetweenTwoLooks = 0.002
+private let nameOfTheWait = "hanji.waitForRefreshes"
+
+private final class Refreshes: NSObject {
+  private(set) var count = 0
+
+  @objc func add(_ link: CADisplayLink) {
+    count += 1
+  }
+}
+
+@MainActor
+func showTheChangesOfTheLayers(in view: NSView) {
+  CATransaction.flush()
+  let refreshes = Refreshes()
+  let link = view.displayLink(target: refreshes, selector: #selector(Refreshes.add(_:)))
+  link.add(to: .main, forMode: .init(nameOfTheWait))
+  let end = Date(timeIntervalSinceNow: longestWaitForRefreshes)
+  var isWaiting = true
+  while isWaiting {
+    let event = NSApplication.shared.nextEvent(
+      matching: [], until: Date(timeIntervalSinceNow: secondsBetweenTwoLooks),
+      inMode: .init(nameOfTheWait), dequeue: false)
+    isWaiting =
+      event == nil && refreshes.count < refreshesUntilAChangeIsShown && Date.now < end
+  }
+  link.invalidate()
+}
 
 @MainActor
 final class Frames: NSObject {

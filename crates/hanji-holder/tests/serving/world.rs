@@ -13,14 +13,16 @@ use std::time::{Duration, Instant};
 
 use hanji_holder::programs::{OpenFiles, Person};
 use hanji_protocol::answer::Outcome;
+use hanji_protocol::numbers::RequestNumber;
 use hanji_protocol::purpose::Purpose;
-use hanji_protocol::viewer::{FromViewer, Secret, Session};
+use hanji_protocol::versions::SPOKEN;
+use hanji_protocol::viewer::{FromViewer, Prompt, Secret, SendText, Session, Tell};
 use rustix::process::{Pid, Signal, getuid, kill_process, test_kill_process};
 use serde::Deserialize;
 
 use crate::plan::{
-    FOLDER_OF_THE_TEST, HOLDER_IS_AT_REST, HOLDER_RESTS, LEAD_OF_THE_CLOCK, PLAN, Plan,
-    RECORDS_DO_NOT_RETURN, SOCKET_FOR_DEVICES,
+    CLOCK_STANDS_STILL, FOLDER_OF_THE_TEST, HOLDER_IS_AT_REST, HOLDER_RESTS, LEAD_OF_THE_CLOCK,
+    PLAN, Plan, RECORDS_DO_NOT_RETURN, SOCKET_FOR_DEVICES, time_of_an_instant,
 };
 use crate::viewer::Viewer;
 
@@ -45,6 +47,8 @@ pub struct LogLine {
     pub viewer: Option<u64>,
     pub dropped_before: Option<u64>,
     pub step: Option<HandoverStep>,
+    pub session: Option<String>,
+    pub bytes: Option<usize>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Deserialize)]
@@ -102,6 +106,17 @@ pub fn wait_until_it_is_gone(process: i32) {
     wait_until("the end of a process", || !is_there(process));
 }
 
+pub fn sending(session: &str, text: &str) -> impl FnOnce(RequestNumber) -> FromViewer {
+    let (session, text) = (session.to_owned(), text.to_owned());
+    |request| {
+        FromViewer::SendText(SendText {
+            request,
+            session,
+            text,
+        })
+    }
+}
+
 fn short_enough_for_a_socket(name: &str) -> String {
     let hasher = BuildHasherDefault::<DefaultHasher>::default();
     format!("{:x}", hasher.hash_one(name))
@@ -130,8 +145,8 @@ impl World {
             user: getuid().as_raw(),
             caffeinate: base.join("caffeinate"),
             ps: "/bin/ps".into(),
-            lowest_version: 1,
-            highest_version: 1,
+            lowest_version: SPOKEN.lowest,
+            highest_version: SPOKEN.highest,
             terminals: 128,
             viewers: 16,
             connections_beside_the_viewers: 64,
@@ -275,6 +290,14 @@ impl World {
         drop(UnixStream::connect(self.socket()));
     }
 
+    pub fn stops_the_clock(&self) {
+        let beside = self.base.join("next-stop-of-the-clock");
+        let since = time_of_an_instant().as_nanos().to_string();
+        fs::write(&beside, since).unwrap();
+        fs::rename(beside, self.base.join(CLOCK_STANDS_STILL)).unwrap();
+        self.wake();
+    }
+
     pub fn time_passes(&mut self, time: Duration) {
         self.lead += time;
         let beside = self.base.join("next-lead");
@@ -295,17 +318,53 @@ impl World {
         Viewer::over(self.connection(), Purpose::Report)
     }
 
+    pub fn secret_in(&self, file: &str) -> String {
+        self.wait_for_the_file(file, "\n");
+        self.file(file).trim().to_owned()
+    }
+
+    fn agent_reports(&self, make: impl FnOnce(RequestNumber) -> FromViewer) {
+        assert_eq!(self.reporter().ask(make), Outcome::Accepted);
+    }
+
     pub fn agent_reports_the_session(&self, file_of_its_secret: &str, session: &str) {
-        self.wait_for_the_file(file_of_its_secret, "\n");
-        let secret = self.file(file_of_its_secret).trim().to_owned();
-        let outcome = self.reporter().ask(|request| {
+        let secret = Secret::new(self.secret_in(file_of_its_secret));
+        self.agent_reports(|request| {
             FromViewer::Session(Session {
                 request,
-                secret: Secret::new(secret),
+                secret,
                 session: session.to_owned(),
+                prompt: None,
             })
         });
-        assert_eq!(outcome, Outcome::Accepted);
+    }
+
+    pub fn agent_reports_the_prompt(&self, file_of_its_secret: &str, prompt: Prompt) {
+        let secret = Secret::new(self.secret_in(file_of_its_secret));
+        self.agent_reports(|request| {
+            FromViewer::Session(Session {
+                request,
+                secret,
+                session: "s1".to_owned(),
+                prompt: Some(prompt),
+            })
+        });
+    }
+
+    pub fn agent_tells(&self, file_of_its_secret: &str, texts: (Option<&str>, Option<&str>)) {
+        let secret = Secret::new(self.secret_in(file_of_its_secret));
+        self.agent_reports(|request| {
+            FromViewer::Tell(Tell {
+                request,
+                secret,
+                asked: texts.0.map(str::to_owned),
+                place: texts.1.map(str::to_owned),
+            })
+        });
+    }
+
+    pub fn sends_a_text(&self, session: &str, text: &str) -> Outcome {
+        self.reporter().ask(sending(session, text))
     }
 
     pub fn channel(&self) -> UnixStream {

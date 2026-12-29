@@ -1,12 +1,14 @@
+use hanji_configuration::pipe::shape::Area;
+use hanji_configuration::pipe::told::{Key, Modifier};
+use hanji_configuration::sentences::question_before_closing;
+use hanji_configuration::view::TerminalOfATab;
+
 use crate::accessibility::{ActOfAPress, AskedAbout};
 use crate::block::{Block, BlockButton, PlacedBlock};
 use crate::computer::InPlaceOfAProgram;
-use crate::configuration::sentences::question_before_closing;
-use crate::configuration::view::TerminalOfATab;
 use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE_KEYPAD};
 use crate::others::texts::INPUT_WAS_DROPPED;
-use crate::pipe::shape::Area;
-use crate::pipe::told::{Key, Modifier};
+use crate::pasting::question_about;
 use crate::session::Session;
 
 const NUMBER_OF_THE_QUESTION: u32 = 6;
@@ -151,7 +153,7 @@ impl Session {
             return Some(question_about_dropped_input());
         }
         if let Some(held) = &self.typing.paste_in_question {
-            return Some(question(held.paste.question(), PASTE));
+            return Some(question(question_about(&held.paste), PASTE));
         }
         let asked = self.configuration.runtime.question()?;
         Some(question(
@@ -171,6 +173,9 @@ impl Session {
         else {
             return Vec::new();
         };
+        if self.the_settings_cover_the_terminals() {
+            return Vec::new();
+        }
         if self.shown.is_none() {
             let place = self.app.place_of_the_terminals;
             let shown = place.filter(|_| self.computer.has_told_its_tabs());

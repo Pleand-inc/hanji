@@ -6,14 +6,13 @@ use hanji_protocol::holder::FromHolder;
 use hanji_protocol::numbers::{Numbering, RequestNumber, TerminalNumber};
 use hanji_protocol::purpose::Purpose;
 use hanji_protocol::viewer::{FromViewer, ReadHistory};
-use nix::errno::Errno;
+use hanji_system::Interests;
 
 use crate::holder::installation::{Failure, Installation};
 use crate::holder::line::Line;
 use crate::holder::sent::{Sent, has_the_request};
 use crate::holder::starting::Starting;
 use crate::holder::taking_over::{Outcome, TakingOver, is_newer};
-use crate::pipe::waiting::Interest;
 use crate::without_a_holder::Reason;
 
 const LONGEST_WAIT_FOR_A_FIRST_ANSWER: Duration = Duration::from_secs(5);
@@ -141,6 +140,7 @@ pub struct Link {
     waiting: Vec<FromViewer>,
     last_request: u64,
     holder: Option<HolderNumber>,
+    agreed_version: Option<u16>,
     taking_over: Option<TakingOver>,
     asked_to_take_over: bool,
 }
@@ -156,6 +156,7 @@ impl Link {
             waiting: Vec::new(),
             last_request: 0,
             holder: None,
+            agreed_version: None,
             taking_over: None,
             asked_to_take_over: false,
         }
@@ -169,6 +170,11 @@ impl Link {
     #[must_use]
     pub fn version(&self) -> &str {
         &self.version
+    }
+
+    #[must_use]
+    pub const fn agreed_version(&self) -> Option<u16> {
+        self.agreed_version
     }
 
     pub fn try_to_attach(&mut self, now: Instant) {
@@ -235,18 +241,25 @@ impl Link {
         }
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
+    pub fn leave_once_it_has_sent(self, by: Instant) {
+        match self.stage {
+            Stage::Attached(line) => line.close_once_it_has_sent(by),
+            Stage::Rests | Stage::Tries(_) => {}
+        }
+    }
+
+    pub fn interests(&self) -> Interests {
         let line = match &self.stage {
             Stage::Rests => None,
             Stage::Tries(tried) => tried.line.as_ref(),
             Stage::Attached(line) => Some(line),
         };
         let taking_over = self.taking_over.as_ref().and_then(TakingOver::line);
-        let mut interests = Vec::new();
+        let mut interests = Interests::default();
         for line in line.into_iter().chain(taking_over) {
-            interests.extend(line.interests()?);
+            interests.extend(line.interests());
         }
-        Ok(interests)
+        interests
     }
 
     #[must_use]
@@ -344,6 +357,7 @@ impl Link {
     ) -> Vec<Happened> {
         let is_another_holder = self.holder != Some(answer.number_of_the_holder);
         self.holder = Some(answer.number_of_the_holder);
+        self.agreed_version = Some(answer.agreed_version);
         if is_another_holder {
             self.waiting.clear();
         }

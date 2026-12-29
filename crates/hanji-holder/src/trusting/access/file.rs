@@ -1,11 +1,11 @@
-use std::io::{self, Write};
+use std::io;
 use std::num::NonZeroU64;
-use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, SyncSender};
 use std::time::SystemTime;
 
 use hanji_protocol::trust::LogOfAccess;
+use hanji_system::Waker;
 use serde::Serialize;
 
 use super::{AccessEvent, Who};
@@ -113,13 +113,13 @@ impl AccessFile {
 
     pub fn write_all(
         mut self,
-        (jobs, tells, mut tells_it): (Receiver<Job>, Sender<LogOfAccess>, UnixStream),
+        (jobs, tells, mut tells_it): (Receiver<Job>, Sender<LogOfAccess>, Waker),
     ) {
         for job in jobs {
             match job {
                 Job::Write(line) => {
                     tells.send(self.write(&line)).unwrap_or_else(drop);
-                    tells_it.write(&[0]).map_or_else(drop, drop);
+                    tells_it.wake().unwrap_or_else(drop);
                 }
                 Job::Tell(is_done) => is_done.send(()).unwrap_or_else(drop),
             }

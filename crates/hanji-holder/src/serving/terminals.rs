@@ -87,6 +87,7 @@ impl<E: Engine> Terminals<E> {
         }
     }
 
+    #[cfg(unix)]
     pub fn begin_anew_after_a_lost_screen(&mut self, terminal: TerminalNumber) -> Option<Room> {
         let number = self.next_number();
         let colors = self.colors;

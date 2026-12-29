@@ -1,25 +1,12 @@
 use hanji_channel::{EndReason, MILLISECONDS_OF_AN_OPENING};
 use hanji_holder::carrier::Waits;
-use hanji_trust::Statement;
 
 use crate::others::call::{Call, CallEvent, Called};
+use crate::others::news::FromHeld;
 use crate::others::signer::Signer;
 use crate::others::why_not::WhyNot;
 
 const NEVER: u64 = u64::MAX;
-
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub struct HeldNumber(pub u32);
-
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum FromHeld {
-    IsOpen,
-    Came(Vec<u8>),
-    Statements(Vec<Statement>),
-    IsCut(Option<WhyNot>),
-    IsHandedOver,
-    IsEnded(WhyNot),
-}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum AfterACut {
@@ -102,6 +89,18 @@ impl Held {
         self.goes_over = false;
         self.opens_again_at = None;
         self.call = Call::to(self.called().clone(), NEVER);
+    }
+
+    #[must_use]
+    pub fn is_kept(&self) -> bool {
+        self.after_a_cut == AfterACut::OpensAgain
+    }
+
+    pub fn waits_for_another_relay(&mut self) {
+        self.note_what_is_on_the_way();
+        self.waits.set_back();
+        self.opened_at = None;
+        self.open_again();
     }
 
     #[must_use]

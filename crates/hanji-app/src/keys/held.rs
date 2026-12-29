@@ -1,4 +1,4 @@
-use crate::pipe::told::{Modifier, Modifiers};
+use hanji_configuration::pipe::told::{Modifier, Modifiers};
 
 const BITS: [(Modifier, u8); 4] = [
     (Modifier::Shift, 1),

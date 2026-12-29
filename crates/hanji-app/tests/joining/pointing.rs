@@ -1,9 +1,9 @@
 #![cfg(test)]
 
 use hanji_app::mouse::{Happened, MouseEvent};
-use hanji_app::pipe::elements::CellPlace;
-use hanji_app::pipe::shape::Point;
-use hanji_app::pipe::told::{
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::told::{
     Button, Modifier, Modifiers, Mouse, MousePhase, Told, Wheel, WheelUnit,
 };
 use hanji_protocol::screen::{Mode, Modes, MouseReports};

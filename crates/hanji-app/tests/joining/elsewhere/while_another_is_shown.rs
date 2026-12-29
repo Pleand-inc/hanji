@@ -25,6 +25,8 @@ fn is_a_wish_of_the_person(message: &FromViewer) -> bool {
         | FromViewer::Start(_)
         | FromViewer::Input(_)
         | FromViewer::Session(_)
+        | FromViewer::Tell(_)
+        | FromViewer::SendText(_)
         | FromViewer::StartReport(_) => true,
         FromViewer::Show(_)
         | FromViewer::Looking(_)

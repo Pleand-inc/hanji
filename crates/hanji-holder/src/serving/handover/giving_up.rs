@@ -53,7 +53,7 @@ impl<E: Engine> Holder<E> {
         let purpose = match connection.stand {
             Stand::BeforeItsFirstMessage { .. } => return,
             Stand::Reporting { .. } => Purpose::Report,
-            Stand::Attached => Purpose::Attach,
+            Stand::Attached { .. } => Purpose::Attach,
         };
         connection.line.receive();
         let came = connection.line.hand_out_what_came();
@@ -88,13 +88,17 @@ impl<E: Engine> Holder<E> {
                     input.source != InputSource::Typed
                         || self.typing_leaves_the_size(input.terminal, by)
                 }
-                FromViewer::Taken(_) | FromViewer::Looking(_) | FromViewer::Session(_) => true,
+                FromViewer::Taken(_)
+                | FromViewer::Looking(_)
+                | FromViewer::Session(_)
+                | FromViewer::Tell(_) => true,
                 FromViewer::ChangeTabs(_)
                 | FromViewer::Start(_)
                 | FromViewer::Show(_)
                 | FromViewer::Size(_)
                 | FromViewer::ReadHistory(_)
                 | FromViewer::Colours(_)
+                | FromViewer::SendText(_)
                 | FromViewer::StartReport(_) => false,
             }
     }
@@ -148,8 +152,8 @@ impl<E: Engine> Holder<E> {
     fn descriptors_laid_ready(&self, state: &StateToWrite) -> io::Result<UnixStream> {
         let mut descriptors = vec![
             state.file().as_fd(),
-            self.door_for_viewers.as_fd(),
-            self.door_for_acts.as_fd(),
+            self.door_for_viewers.listener.as_fd(),
+            self.door_for_acts.listener.as_fd(),
             self.lock.as_fd(),
         ];
         descriptors.extend(self.input_of_its_life.as_ref().map(AsFd::as_fd));
@@ -158,7 +162,7 @@ impl<E: Engine> Holder<E> {
     }
 
     fn say_farewell(&mut self) {
-        self.handing_on.sizes_that_stay = self.terminals.in_place.keys().copied().collect();
+        self.sizes_that_stay = self.terminals.in_place.keys().copied().collect();
         for connection in self.connections.values_mut() {
             connection.shown.clear();
         }

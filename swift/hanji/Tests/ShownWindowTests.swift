@@ -50,6 +50,8 @@ let testsOfTheShownWindow = [
   },
   Test("The app is asked to show its window") { () throws(TestFailure) in
     let desk = try OtherSide().desk
+    desk.carryOut(try order(24) { $0.put(false) })
+    desk.window.close()
     try expect(!desk.window.isVisible, "the window is hidden before")
     desk.carryOut(try order(12) { $0.put(UInt8(1)) })
     try expect(desk.window.isVisible, "the window is shown")

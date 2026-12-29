@@ -9,7 +9,7 @@ use hanji_trust::{
 use crate::name_field::NameField;
 use crate::others::Others;
 use crate::others::known_trust::device_of;
-use crate::others::panel::{Panel, PanelButton, Row};
+use crate::others::panel::{OfTheWindow, Panel, PanelButton, Row};
 use crate::others::press::{Chosen, Press};
 use crate::others::texts::{self, as_the_topic, spoken_name};
 
@@ -45,12 +45,6 @@ pub enum Page {
     LettingIn(DeviceId),
     Removing(RemovalInMind),
     StillInTheOrganisation(DeviceId),
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct OfTheWindow {
-    pub shown: Chosen,
-    pub is_cut: bool,
 }
 
 pub(super) fn name_of_the_group(record: &Record) -> String {
@@ -157,6 +151,7 @@ impl Others {
 
     fn part_of_the_settings(&self, panel: &mut Panel) {
         panel.title("이 컴퓨터의 연결 설정");
+        self.part_of_the_named_relay(panel);
         if self.has_no_secure_enclave {
             panel.text(texts::NO_SECURE_ENCLAVE);
         }

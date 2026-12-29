@@ -1,11 +1,12 @@
+use std::env::consts::EXE_SUFFIX;
 use std::path::Path;
 
-use crate::drawing::colors::Colors;
-use crate::drawing::scene::Shape;
-use crate::pipe::elements::{Element, ElementKind};
-use crate::pipe::picture::TextLook;
-use crate::pipe::shape::{Area, Color, Point};
-use crate::pipe::told::{Button, Mouse, MousePhase};
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::elements::{Element, ElementKind};
+use hanji_configuration::pipe::picture::{TextAlign, TextLook};
+use hanji_configuration::pipe::shape::{Area, Color, Point};
+use hanji_configuration::pipe::told::{Button, Mouse, MousePhase};
+use hanji_configuration::terminal::colors::Colors;
 
 const NAME_OF_THE_HOLDER: &str = "hanji-holder";
 const END_OF_THE_FIRST_SENTENCE: &str = ". ";
@@ -37,7 +38,8 @@ pub enum Reason {
 impl Reason {
     #[must_use]
     pub fn without_a_connection(folder_of_the_programs: &Path) -> Self {
-        if folder_of_the_programs.join(NAME_OF_THE_HOLDER).is_file() {
+        let holder = format!("{NAME_OF_THE_HOLDER}{EXE_SUFFIX}");
+        if folder_of_the_programs.join(holder).is_file() {
             Self::HolderNotStarted
         } else {
             Self::ProgramMissing
@@ -216,6 +218,7 @@ impl WithoutAHolder {
                 list: None,
                 area: places.of_the_text(),
                 label: self.text.to_owned(),
+                has_a_menu: false,
                 kind: ElementKind::Text,
             },
             Element {
@@ -223,6 +226,7 @@ impl WithoutAHolder {
                 list: None,
                 area: places.button,
                 label: TRY_AGAIN.to_owned(),
+                has_a_menu: false,
                 kind: match self.state {
                     State::Waits | State::IsPressed => ElementKind::Button,
                     State::Tries => ElementKind::Text,
@@ -247,6 +251,7 @@ fn line_of_text(area: Area, color: Color, text: String) -> Shape {
             is_bold: false,
             size: POINTS_OF_THE_TEXT,
         },
+        align: TextAlign::Start,
         color,
         text,
     }

@@ -1,9 +1,9 @@
 #![cfg(test)]
 
 use hanji_app::frames::Frames;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::{Item, Picture};
-use hanji_app::pipe::told::Answer;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::{Item, Picture};
+use hanji_configuration::pipe::told::Answer;
 
 use crate::world::{TEXT, window};
 

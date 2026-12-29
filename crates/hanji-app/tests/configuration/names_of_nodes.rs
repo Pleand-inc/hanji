@@ -1,4 +1,4 @@
-use hanji_app::configuration::layout::Scrolls;
+use hanji_configuration::layout::Scrolls;
 
 use crate::world::{World, part_with};
 

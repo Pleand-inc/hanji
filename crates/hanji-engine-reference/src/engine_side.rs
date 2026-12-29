@@ -69,6 +69,12 @@ pub fn copy_with_the_cursor_restored(terminal: &Terminal) -> Result<Terminal, Fa
     Ok(copy)
 }
 
+pub fn place_of_the_saved_cursor(terminal: &mut Terminal) -> Result<Option<Place>, Failure> {
+    has_a_saved_cursor(terminal)
+        .then(|| copy_with_the_cursor_restored(terminal).map(|restored| restored.cursor()))
+        .transpose()
+}
+
 pub fn copy_of(terminal: &Terminal) -> Result<Terminal, Failure> {
     let state = terminal.write_the_state().map_err(Failure::Engine)?;
     Terminal::read_the_state(&state).map_err(Failure::Engine)
@@ -99,6 +105,80 @@ pub fn is_empty(terminal: &Terminal, row: u16) -> bool {
     terminal
         .row(row)
         .is_some_and(|row| row.cells().iter().all(|cell| cell.kind() == Kind::Empty))
+}
+
+#[must_use]
+pub fn last_row_in_use_when_cut_to(terminal: &Terminal, columns: u16) -> u16 {
+    let has_text = |row: &u16| {
+        (0..columns)
+            .filter_map(|column| terminal.cell(Place { row: *row, column }))
+            .zip((0..columns).rev())
+            .any(|(cell, columns_behind_it)| match cell.kind {
+                Kind::Empty | Kind::SecondOfTwo => false,
+                Kind::OneCell => true,
+                Kind::FirstOfTwo => columns_behind_it > 0,
+            })
+    };
+    (0..terminal.size().rows)
+        .rev()
+        .find(has_text)
+        .unwrap_or(0)
+        .max(terminal.cursor().row)
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct CursorInItsLine {
+    cells_before_it: usize,
+    pub is_a_wrap_pending: bool,
+}
+
+impl CursorInItsLine {
+    #[must_use]
+    pub fn of(terminal: &Terminal) -> Self {
+        let cursor = terminal.cursor();
+        let columns = usize::from(terminal.size().columns);
+        let cells_when_it_goes_on = |row: &Row| {
+            row.ends_softly()
+                .then(|| columns - usize::from(row.leaves_a_gap()))
+        };
+        let on_the_screen = (0..cursor.row)
+            .rev()
+            .map(|row| terminal.row(row).and_then(cells_when_it_goes_on));
+        let in_the_history = (0..terminal.count_of_rows_of_the_history())
+            .rev()
+            .map(|row| {
+                let rows = terminal.rows_of_the_history(row, 1).ok()?;
+                rows.first().and_then(cells_when_it_goes_on)
+            });
+        let cells_of_the_rows_above = on_the_screen
+            .chain(in_the_history)
+            .map_while(|cells| cells)
+            .sum::<usize>();
+        Self {
+            cells_before_it: cells_of_the_rows_above + usize::from(cursor.column),
+            is_a_wrap_pending: terminal.is_a_wrap_pending(),
+        }
+    }
+
+    #[must_use]
+    pub fn stands_at_the_cell_of(self, other: Self) -> bool {
+        self.cells_up_to_the_next_character() == other.cells_up_to_the_next_character()
+    }
+
+    fn cells_up_to_the_next_character(self) -> usize {
+        self.cells_before_it + usize::from(self.is_a_wrap_pending)
+    }
+}
+
+pub fn rows_with_the_history_of(terminal: &Terminal) -> Result<Vec<Vec<ShownCell>>, Failure> {
+    let history = terminal
+        .rows_of_the_history(0, terminal.count_of_rows_of_the_history())
+        .map_err(Failure::Engine)?;
+    Ok(history
+        .iter()
+        .map(|row| cells_of(row, terminal))
+        .chain(rows_of(terminal))
+        .collect())
 }
 
 fn reply_to(terminal: &mut Terminal, query: &str) -> Vec<u8> {
@@ -137,7 +217,10 @@ fn modes_in(replies: &[u8]) -> Vec<ShownMode> {
 
 #[cfg(test)]
 mod tests {
-    use super::{places_count_from_the_margins, screen_of, values_of_the_look_in_use};
+    use super::{
+        CursorInItsLine, last_row_in_use_when_cut_to, places_count_from_the_margins, screen_of,
+        values_of_the_look_in_use,
+    };
     use crate::shown::{ModeName, PLAIN_MODES, PRIVATE_MODES, ShownMode};
     use hanji_engine::terminal::{Kind, Look, Size, Terminal};
 
@@ -187,6 +270,65 @@ mod tests {
             values_of_the_look_in_use(&mut after(b"\x1B[1;31m")),
             "0;1;31"
         );
+    }
+
+    #[test]
+    fn a_row_is_in_use_up_to_the_columns_that_stay() {
+        let terminal = after("\x1B[2;4H\u{D55C}\x1B[1;1H".as_bytes());
+        assert_eq!(last_row_in_use_when_cut_to(&terminal, 5), 1);
+        assert_eq!(last_row_in_use_when_cut_to(&terminal, 4), 0);
+        assert_eq!(last_row_in_use_when_cut_to(&after(b"\x1B[2;1H"), 4), 1);
+    }
+
+    fn stand_at_the_same_cell(output: &str, other: &str) -> bool {
+        let [here, there] =
+            [output, other].map(|output| CursorInItsLine::of(&after(output.as_bytes())));
+        here.stands_at_the_cell_of(there)
+    }
+
+    #[test]
+    fn the_cells_before_a_cursor_are_those_of_its_line() {
+        let behind_eleven_cells = "12345678901";
+        assert!(stand_at_the_same_cell(
+            "ab\r\n12345678901",
+            behind_eleven_cells
+        ));
+        assert!(stand_at_the_same_cell(
+            "123456789012345678901",
+            "123456789012345678901\r\x1B[C"
+        ));
+        assert!(!stand_at_the_same_cell(
+            "123456789012345678901",
+            behind_eleven_cells
+        ));
+        assert!(!stand_at_the_same_cell(
+            "1234567890\r\nx",
+            behind_eleven_cells
+        ));
+    }
+
+    #[test]
+    fn a_gap_before_a_wide_character_is_no_cell_before_the_cursor() {
+        let behind_eleven_cells = "12345678901";
+        let behind_twelve_cells = "123456789012";
+        assert!(stand_at_the_same_cell(
+            "123456789\u{D55C}",
+            behind_eleven_cells
+        ));
+        assert!(stand_at_the_same_cell(
+            "1234567890\u{D55C}",
+            behind_twelve_cells
+        ));
+        assert!(stand_at_the_same_cell(
+            "123456789\u{D55C}\rab",
+            behind_twelve_cells
+        ));
+    }
+
+    #[test]
+    fn a_cursor_with_a_pending_wrap_stands_behind_its_character() {
+        assert!(stand_at_the_same_cell("1234567890", "12345678901\x1B[2;1H"));
+        assert!(!stand_at_the_same_cell("1234567890", "1234567890\x1B[10G"));
     }
 
     #[test]

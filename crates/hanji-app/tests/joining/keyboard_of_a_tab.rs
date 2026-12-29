@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::shape::Size;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::shape::Size;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::screen::Screen;
 use hanji_protocol::tabs::Tab;

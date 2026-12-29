@@ -1,6 +1,6 @@
 # hanji
 
-A terminal for coding agents on macOS: one window with tabs, each tab an agent with a shell beside it, and a list of the agents at the left.
+A terminal for coding agents on macOS and Windows: one window with tabs, each tab an agent with a shell beside it, and a list of the agents at the left.
 
 The specs are in `specs/`, one folder a part, and a change to them is a unit in `units/`, kept with `spec-units`.
 
@@ -12,6 +12,177 @@ pnpm run specs:check
 pnpm run comments:check
 ```
 
+## Installing
+
+A release holds an installer for Windows. It holds no file for macOS: on a Mac, build hanji as [Building the app](#building-the-app) says.
+
+### On Windows
+
+hanji runs on Windows 11 on an x86_64 processor. This address gives the newest installer:
+
+<https://github.com/Pleand-inc/hanji/releases/latest/download/hanji-setup.exe>
+
+This command, run in PowerShell in the folder of the downloaded file, prints its checksum. `SHA256SUMS` of the [release](https://github.com/Pleand-inc/hanji/releases/latest) holds the one to compare it with.
+
+```powershell
+(Get-FileHash hanji-setup.exe).Hash.ToLower()
+```
+
+The installer carries no signature, so Windows shows a warning when it is started for the first time after the download: `Windows protected your PC`, in Korean `Windows의 PC 보호`. Press `More info` (`추가 정보`) and then `Run anyway` (`실행`). Where Smart App Control is on, Windows does not start the installer.
+
+The installer puts hanji into `%LOCALAPPDATA%\Programs\hanji` for the user who runs it, and an entry `hanji` into the start menu.
+
+### A newer version
+
+Run the installer of the newer version. The tabs that run go on in the holder of the version before, which is the program that keeps them. The holder of the new version runs after you signed out of Windows and in again. Until then hanji shows one of these:
+
+- The tabs, with the notice `새 버전으로 바꾸지 못했어요. 지금 버전으로 계속 쓸 수 있어요` at each start.
+- When the new version does not speak the protocol of the holder of before, `앱과 터미널의 버전이 맞지 않아요. hanji를 새 버전으로 설치해 주세요` in the place of the terminals.
+
+Neither text tells of a failed update, and signing out and in ends both.
+
+### Removing hanji
+
+Remove hanji among the installed apps in the settings of Windows. The programs of the open tabs end then. Two folders stay: `%LOCALAPPDATA%\hanji` with the tabs and the logs, and `%APPDATA%\hanji` with the configuration.
+
+## Building the app
+
+The build needs macOS, Git, Node 26, pnpm, rustup and a compiler for Swift 6.2 or later. rustup reads `bundle/rust-toolchain.toml` and brings the libraries of both processors.
+
+```sh
+git clone --recursive https://github.com/Pleand-inc/hanji.git
+cd hanji
+pnpm install
+pnpm run bundle --make-certificate
+pnpm run bundle
+```
+
+`pnpm run bundle --make-certificate` makes the certificate that signs the app and puts it into the keychain of the Mac, where it stays. It is made only once: on a Mac that has it, this command ends with an error that says so, and the next command builds.
+
+The last command writes `Hanji.app` into `target/bundle`. The one bundle runs on macOS 14 and later, on Macs with an Apple processor and on Macs with an Intel processor.
+
+## Shaping hanji with lines
+
+The folder of the configuration is `~/.config/hanji` on macOS and `%APPDATA%\hanji` on Windows. Its file `hanjirc` holds one thing a line. A saved file is in force within 2 seconds.
+
+```
+# my terminal
+set font-size 15
+set font-families Hack "Apple SD Gothic Neo"
+set color-background-shown #d2e3ff #24344f
+set size-row 54
+set terminal-background #fffdf7 #1f1c17
+set relay relay.example.org
+bind cmd+k new-tab
+unbind cmd+o
+look paper
+```
+
+`set` gives a value to an option, to a colour or a size of the window, or to a colour of the terminals. Of two colours the first is for the light appearance and the second for the dark one. `look paper` reads `looks/paper` in that folder, a file of `set` lines for colours and sizes that a person can pass on to another.
+
+`set relay` names the host of the relay, over which computers with hanji reach each other, alone or with `wss://` before it. It takes no path and no port. `set relay off` names none. In Scheme the option is `:relay`, and `#f` is none. "Connecting two computers" says what to do with it.
+
+Two commands help to write a line. `hanji` stands in them for the program `Contents/MacOS/hanji-app` inside `Hanji.app`, and for `hanji-app.exe` on Windows:
+
+| Command | What it does |
+| --- | --- |
+| `hanji lines` | Prints each thing that a line may set, as a line with the value of the default configuration |
+| `hanji check` | Prints the place and the reason of each line that would be left out, up to 100 of them, and ends with 1 when there is one |
+
+Take from the output of `hanji lines` the lines that you change, and not the whole of it: a line that is saved keeps its value when a later version of hanji ships another. A file that holds every line sets every colour, `color-background-raised` among them. The groups of the settings, which have that colour, then keep it when you change `color-background-panel`. In a file without a line for `color-background-raised` they have the colour that you give the panel.
+
+A line that cannot be applied is left out and told in the window, and the other lines are applied. A thing is set once: a line that sets what a Scheme file sets is left out too. Functions, parts of the window and commands are written in Scheme, in `init.scm` of the same folder.
+
+## Connecting two computers
+
+On macOS the window can show the tabs of another computer with hanji. Both connect to one relay, and hanji ships without the name of one.
+
+1. Write the same line into `~/.config/hanji/hanjirc` on each of the two computers. Computers that name two different relays do not reach each other.
+
+   ```
+   set relay relay.example.org
+   ```
+
+2. Open `컴퓨터 선택` from the menu. Its part `이 컴퓨터의 연결 설정` begins with `중계 서버 relay.example.org`, the relay that this computer uses.
+3. On one computer press `내 기기 만들기`, then `기기 추가`, which shows a code. On the other press `코드 입력` and enter the code. Compare the digits that both show, and confirm on each.
+4. On the computer that is to be opened, press `켜기` beside `다른 기기에서 열기가 꺼져 있어요`.
+5. On the other one, choose that computer in the list.
+
+While no relay is named, no connection is begun, and a press that needs one, such as `기기 추가` or `켜기`, shows this notice alone:
+
+> 중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. ~/.config/hanji/hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요
+
+The connection settings of this computer begin with the same text while other devices may open it, and while a device that was removed on it is not yet known to the others.
+
+`set relay off` takes the relay away and cuts what goes over it, and so does deleting the line from a file that is still there and loads. The default configuration does not: hanji goes on with the relay that your last configuration named, also after you deleted the only file of the configuration.
+
+## The drawings outside the app
+
+`hanji draw` writes an example of the window as a document. This command writes a module for WebAssembly into `web/out`, with its JavaScript and its types, that draws the same documents in Node and in a browser.
+
+```sh
+pnpm run web:build
+```
+
+It needs rustup, which reads `web/rust-toolchain.toml` and brings the target for WebAssembly.
+
+`drawings` takes the names and the texts of the files of `configuration/`, or of a changed copy of them, and gives each example, light and dark:
+
+```js
+import { drawings, initSync } from "./web/out/drawing.js";
+
+initSync({ module: bytes });
+const [{ name, light, dark }] = drawings(names, texts);
+```
+
+`pnpm run web:test` builds the module and tests it. One of the tests opens a page in Chromium, which `pnpm --filter hanji-web exec playwright-core install chromium-headless-shell` brings. The type check and the lint of `web/` read the types that the build wrote.
+
+## A text from another program
+
+A program of the same user gives a text to the agent of a session with this command. The text arrives as a paste, and Enter follows it.
+
+```sh
+echo "The title is too long." | "$HANJI_HOLDER" send-text --session 5f1c7a52-8d0e-4b7e-9a63-2f0d4c1b6e98
+```
+
+`HANJI_HOLDER` is in the environment of each agent terminal, with the path of the program `hanji-holder`. A hook of the agent hands it, with the session, to a program that runs elsewhere on the computer.
+
+The command ends with 0 when hanji took the text, and with 1 otherwise. The last word of its error line then names the reason. After `agent-blocked`, the agent waits for the person, and the text can be sent again later. After `answer-missing`, the agent may have got the text. The requirement "`hanji-holder send-text` names why a text was not sent" of the spec `holder` leads to the other names.
+
+## The memory beside Ghostty and herdr
+
+hanji does the work of a terminal and of a holder of tabs. This command compares its memory with that of Ghostty and herdr, which do the same work together, and the memory of `hanji-app` and `hanji-holder` with that of herdr alone.
+
+```sh
+pnpm run memory:compare
+```
+
+It reads the footprint of each running program three times within 20 seconds and takes the largest. It starts, stops and asks none of them. It ends with 0 when hanji takes less in both comparisons, with 1 when it does not, and with 2 when it could not compare.
+
+The comparison holds for one state, which a person reaches first:
+
+1. Quit each Ghostty, end each session of herdr, and move `~/.config/hanji` to another place, so that hanji runs with the configuration that it ships.
+2. Open hanji without a tab from before. Open 11 tabs, and no drawer.
+3. Open Ghostty with one window and one tab, and give the window the size of that of hanji, on the same screen. Start one session of herdr in it, and open 11 tabs there.
+4. In each of the 22 tabs, show the same recording, with the path of this repository in place of `/Users/person/hanji`:
+
+   ```sh
+   cat /Users/person/hanji/crates/hanji-engine-reference/recordings/claude-code-main-120x40.output
+   ```
+
+5. Leave both windows visible, each with one tab shown, and touch neither for 60 seconds.
+6. Run the command in Terminal, the app of macOS, so that no tab of the state changes.
+
+These processes run in that state. The command names a program of which another number runs, and compares nothing.
+
+| Program | Processes |
+| --- | --- |
+| hanji | 1 |
+| hanji-app | 1 |
+| hanji-holder | 1 |
+| Ghostty | 1 |
+| herdr | 2 |
+
 ## Documents that the design cites
 
 The design and the specs of a unit cite files such as `pty/limits.md` and `terminal-emulation/parser.md`. They are notes of the team that are kept outside this repository.
@@ -19,3 +190,5 @@ The design and the specs of a unit cite files such as `pty/limits.md` and `termi
 ## Licence
 
 Apache-2.0, in `LICENSE`. The seeds in `crates/hanji-engine/fuzz/seeds` come from Ghostty and keep its MIT licence beside them.
+
+`THIRD-PARTY-NOTICES.txt` in `%LOCALAPPDATA%\Programs\hanji`, the folder of the installed programs, holds the licences of the libraries that the programs for Windows link.

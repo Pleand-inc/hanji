@@ -1,12 +1,13 @@
 #![cfg(test)]
 
-use hanji_app::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
-use hanji_app::pipe::fault::NotWritten;
-use hanji_app::pipe::order::{
-    Act, BoundKey, BoundTo, FontOrder, KeyRules, Menu, MenuEntry, MenuLine, Order,
+use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
+use hanji_configuration::pipe::fault::NotWritten;
+use hanji_configuration::pipe::order::{
+    Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyRules, LineToChoose, Menu, MenuEntry,
+    MenuLine, Notification, OpeningOfTheWindow, Order,
 };
-use hanji_app::pipe::shape::{Area, Size};
-use hanji_app::pipe::told::Modifiers;
+use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::pipe::told::Modifiers;
 
 use crate::world::clusters;
 
@@ -97,6 +98,7 @@ fn element_of(kind: ElementKind) -> Element {
             height: 2.0,
         },
         label: "한".to_owned(),
+        has_a_menu: true,
         kind,
     }
 }
@@ -138,6 +140,7 @@ fn each_kind_of_element_is_written() {
             &HALF,
             &TWO,
             &HANGUL,
+            &[1],
             bytes,
         ]
         .concat();
@@ -161,7 +164,8 @@ fn an_element_outside_a_list_names_the_list_0() {
 #[test]
 fn the_other_orders_are_written() {
     let hangul = || "한".to_owned();
-    let orders: [(Order, &[&[u8]]); 11] = [
+    let opening = |fills_its_screen| Order::OpenTheWindow(OpeningOfTheWindow { fills_its_screen });
+    let orders: [(Order, &[&[u8]]); 21] = [
         (Order::EndTheComposition, &[&[4]]),
         (Order::Announce(hangul()), &[&[7], &HANGUL]),
         (
@@ -191,6 +195,52 @@ fn the_other_orders_are_written() {
         (Order::Act(Act::MinimiseTheWindow), &[&[12, 3]]),
         (Order::Act(Act::ListTheEmoji), &[&[12, 4]]),
         (Order::End, &[&[13]]),
+        (
+            Order::OpenAMenu {
+                number: 7,
+                point: Point { x: 0.5, y: 2.0 },
+                lines: vec![LineToChoose::Item(hangul()), LineToChoose::Separator],
+            },
+            &[&[14], &SEVEN, &HALF, &TWO, &[2, 0, 1], &HANGUL, &[0]],
+        ),
+        (
+            Order::OpenTheFolderPanel(FolderPanel {
+                number: 7,
+                text: hangul(),
+                button: "c".to_owned(),
+                begins_at: "/".to_owned(),
+            }),
+            &[
+                &[15],
+                &SEVEN,
+                &HANGUL,
+                &[1, 0, 0, 0, 0x63, 1, 0, 0, 0, 0x2F],
+            ],
+        ),
+        (Order::CloseWhatIsOpen { number: 7 }, &[&[16], &SEVEN]),
+        (Order::AskWhatMacosAllows, &[&[17]]),
+        (Order::AskForThePermission, &[&[18]]),
+        (
+            Order::GiveTheNotification(Notification {
+                number: 7,
+                title: hangul(),
+                subtitle: "c".to_owned(),
+                text: "/".to_owned(),
+            }),
+            &[
+                &[19],
+                &SEVEN,
+                &HANGUL,
+                &[1, 0, 0, 0, 0x63, 1, 0, 0, 0, 0x2F],
+            ],
+        ),
+        (
+            Order::TakeAwayTheNotification { number: 7 },
+            &[&[20], &SEVEN],
+        ),
+        (Order::MarkTheIcon(7), &[&[21], &SEVEN]),
+        (opening(false), &[&[24, 0]]),
+        (opening(true), &[&[24, 1]]),
     ];
     for (order, bytes) in orders {
         assert_eq!(kind_and_body(&order), bytes.concat());

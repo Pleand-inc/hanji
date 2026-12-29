@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::shape::Size;
+use hanji_configuration::pipe::shape::Size;
 use hanji_protocol::numbers::{Room, Size as SizeOfATerminal};
 use hanji_protocol::tabs::TabChange;
 use hanji_protocol::terminal::State;

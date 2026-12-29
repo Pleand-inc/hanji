@@ -1,5 +1,6 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use hanji_protocol::relay::RelayHost;
 use rustls::ClientConfig;
 use rustls::pki_types::InvalidDnsNameError;
 
@@ -30,38 +31,50 @@ impl Default for Clocks {
 }
 
 #[derive(Clone, Debug)]
-pub struct Reach {
+pub struct WayToARelay {
     pub relay: Relay,
     pub tls: ClientConfig,
-    pub enclave: Enclave,
-    pub clocks: Clocks,
 }
 
 #[derive(Debug)]
-pub enum NoReach {
-    RelayNotNamed,
+pub enum NoWay {
     NotTheNameOfARelay(InvalidDnsNameError),
     NoTls(rustls::Error),
 }
 
-impl NoReach {
+impl NoWay {
     pub(super) const fn result(&self) -> &'static str {
         match self {
-            Self::RelayNotNamed => "relay-not-named",
             Self::NotTheNameOfARelay(_) => "not-the-name-of-a-relay",
             Self::NoTls(_) => "no-tls",
         }
     }
 }
 
-impl Reach {
-    pub fn over(host: Option<&str>, enclave: Enclave) -> Result<Self, NoReach> {
-        let host = host.ok_or(NoReach::RelayNotNamed)?;
+impl WayToARelay {
+    pub fn to(host: &RelayHost) -> Result<Self, NoWay> {
         Ok(Self {
-            relay: Relay::at(host, PORT_OF_THE_RELAY).map_err(NoReach::NotTheNameOfARelay)?,
-            tls: trust_of_the_system().map_err(NoReach::NoTls)?,
+            relay: Relay::at(host.as_written(), PORT_OF_THE_RELAY)
+                .map_err(NoWay::NotTheNameOfARelay)?,
+            tls: trust_of_the_system().map_err(NoWay::NoTls)?,
+        })
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Reach {
+    pub enclave: Enclave,
+    pub clocks: Clocks,
+    pub way_to: fn(&RelayHost) -> Result<WayToARelay, NoWay>,
+}
+
+impl Reach {
+    #[must_use]
+    pub fn with(enclave: Enclave) -> Self {
+        Self {
             enclave,
             clocks: Clocks::default(),
-        })
+            way_to: WayToARelay::to,
+        }
     }
 }

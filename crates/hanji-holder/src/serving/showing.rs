@@ -75,7 +75,7 @@ impl<E: Engine> Holder<E> {
     }
 
     fn keeps_the_size_of_a_handover(&mut self, terminal: TerminalNumber) -> bool {
-        if !self.handing_on.sizes_that_stay.contains(&terminal) {
+        if !self.sizes_that_stay.contains(&terminal) {
             return false;
         }
         let present = self
@@ -97,7 +97,7 @@ impl<E: Engine> Holder<E> {
             };
             comes_back.claim.typed_at = Some(moment);
         }
-        self.handing_on.sizes_that_stay.remove(&terminal);
+        self.sizes_that_stay.remove(&terminal);
         false
     }
 
@@ -192,7 +192,7 @@ impl<E: Engine> Holder<E> {
         {
             self.log.write(Event::RequestFailed {
                 result: "program-not-told-its-size",
-                error: Some((&cause).into()),
+                error: cause.of_the_system().map(Into::into),
             });
         }
     }

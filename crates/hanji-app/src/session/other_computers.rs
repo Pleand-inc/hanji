@@ -1,25 +1,23 @@
 use std::time::{Duration, Instant};
 
+use hanji_configuration::pipe::shape::{Area, Point};
+use hanji_configuration::pipe::told::{Key, Modifier};
+use hanji_configuration::view::TerminalOfATab;
+use hanji_system::Interests;
 use hanji_trust::DeviceId;
-use nix::errno::Errno;
 
 use crate::announcing::Announcing;
-use crate::configuration::view::TerminalOfATab;
 use crate::holder::far::Far;
 use crate::holder::link::{Happened, Link};
 use crate::holder::shown::{FarHolder, ShownHolder};
 use crate::menus::MenuItem;
 use crate::notices::LastingState;
-use crate::others::held::{FromHeld, HeldNumber};
-use crate::others::pages::OfTheWindow;
-use crate::others::panel::PlacedPanel;
+use crate::others::Others;
+use crate::others::news::{FromHeld, HeldNumber, News};
+use crate::others::panel::{OfTheWindow, PlacedPanel};
 use crate::others::press::{Chosen, FromThePanel, Press};
 use crate::others::texts::INPUT_MAY_BE_LOST;
 use crate::others::why_not::{WhyNot, text_since};
-use crate::others::{News, Others};
-use crate::pipe::shape::{Area, Point};
-use crate::pipe::told::{Key, Modifier};
-use crate::pipe::waiting::Interest;
 use crate::session::Session;
 use crate::session::arriving::{Arriving, NotArrived};
 use crate::session::reporting::colours_of;
@@ -96,15 +94,15 @@ impl OtherComputers {
         }
     }
 
-    pub(super) fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        let mut interests = Vec::new();
+    pub(super) fn interests(&self) -> Interests {
+        let mut interests = Interests::default();
         if let Some(others) = &self.others {
-            interests.extend(others.interests()?);
+            interests.extend(others.interests());
         }
         if let Some(arriving) = &self.arriving {
-            interests.extend(arriving.link.interests()?);
+            interests.extend(arriving.link.interests());
         }
-        Ok(interests)
+        interests
     }
 
     pub(super) fn next_change(&self, now: Instant) -> Option<Instant> {
@@ -131,8 +129,24 @@ impl OtherComputers {
 }
 
 impl Session {
-    pub fn reaches_others_by(&mut self, others: Others) {
+    pub fn reaches_others_by(&mut self, mut others: Others) {
+        others.begin_with_the_relay(self.configuration.relay().cloned());
         self.elsewhere.others = Some(others);
+    }
+
+    pub(super) fn go_over_the_relay_of_the_person(&mut self) {
+        let relay = self.configuration.relay().cloned();
+        let was_missed = relay.is_some()
+            && self
+                .elsewhere
+                .cut
+                .is_some_and(|cut| cut.why == Some(WhyNot::RelayNotNamed));
+        if let Some(others) = self.elsewhere.others_mut() {
+            others.a_configuration_names(relay);
+        }
+        if was_missed {
+            self.open_the_shown_one_again();
+        }
     }
 
     #[must_use]
@@ -175,6 +189,7 @@ impl Session {
     pub(super) fn open_the_list_of_computers(&mut self) {
         self.end_the_composition();
         self.close_the_field();
+        self.close_the_find_bar();
         if let Some(others) = self.elsewhere.others_mut() {
             others.open_the_list();
         }
@@ -318,12 +333,21 @@ impl Session {
         }
     }
 
+    fn version_agreed_with_this_computer(&self) -> Option<u16> {
+        let arriving = self.elsewhere.arriving.as_ref();
+        self.link
+            .version_agreed_with_this_computer()
+            .or_else(|| arriving?.link.version_agreed_with_this_computer())
+    }
+
     pub(super) fn advance_the_others(&mut self) {
-        let news = self
-            .elsewhere
-            .others
-            .as_mut()
-            .map_or_default(|others| others.advance(self.now));
+        let agreed = self.version_agreed_with_this_computer();
+        let news = self.elsewhere.others.as_mut().map_or_default(|others| {
+            if let Some(version) = agreed {
+                others.the_holder_speaks(version);
+            }
+            others.advance(self.now)
+        });
         for one in news {
             match one {
                 News::Happened(text) => self.app.notices.tell_what_happened(text, self.now),
@@ -460,8 +484,11 @@ impl Session {
     }
 
     fn change_to(&mut self, arriving: Arriving) {
+        self.close_what_is_open();
         self.close_every_question();
         self.close_the_field();
+        self.close_the_find_bar();
+        self.close_the_settings();
         self.end_the_composition();
         self.release_every_key();
         self.take_the_focus_from_the_programs();
@@ -489,6 +516,7 @@ impl Session {
             (arriving.has_to_take, self.now),
         );
         self.announcing = Announcing::default();
+        self.attention.begin_with_other_tabs();
         self.is_lost = false;
         self.left_to_begin.starts_every_agent = self.shows_this_computer();
         self.is_no_longer_cut();
@@ -666,7 +694,12 @@ impl Session {
         };
         let name = self.name_of_the_shown_computer();
         let milliseconds = self.now.saturating_duration_since(cut.since).as_millis();
-        let text = match cut.why.filter(|why| why.stands_in_the_place_of_the_time()) {
+        let why = if self.configuration.relay().is_some() {
+            cut.why
+        } else {
+            Some(WhyNot::RelayNotNamed)
+        };
+        let text = match why.filter(|why| why.stands_in_the_place_of_the_time()) {
             Some(why) => why.text(&name),
             None => text_since(&name, u64::try_from(milliseconds).unwrap_or(u64::MAX)),
         };

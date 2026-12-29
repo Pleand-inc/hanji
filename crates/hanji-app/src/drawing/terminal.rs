@@ -1,14 +1,16 @@
 use std::ops::Range;
 
+use hanji_configuration::description::CursorShape;
+use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
+use hanji_configuration::pipe::picture::{Clusters, CursorForm, Item, LineKind};
+use hanji_configuration::pipe::shape::{Area, Point};
+use hanji_configuration::terminal::look::Attribute;
+use hanji_configuration::whole_numbers::whole_part_of;
+
 use crate::drawing::cells::{BLANK, Layers, Painter, Stretch};
 use crate::drawing::composition::{Composition, PlacedComposition};
-use crate::drawing::look::Attribute;
-use crate::drawing::numbers::whole_part_of;
 use crate::drawing::scene::Situation;
-use crate::drawing::screen::{Cursor, CursorShape, Dimensions, Row, Screen};
-use crate::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
-use crate::pipe::picture::{Clusters, CursorForm, Item, LineKind};
-use crate::pipe::shape::{Area, Point};
+use crate::drawing::screen::{Cursor, Dimensions, Row, Screen};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Selection {
@@ -43,6 +45,8 @@ pub struct ShownTerminal {
     pub screen: Screen,
     pub selection: Option<Selection>,
     pub link_under_the_pointer: Option<Selection>,
+    pub matches: Vec<Selection>,
+    pub current_match: Option<Selection>,
     pub composition: Composition,
     pub is_focused: bool,
     pub is_lost: bool,
@@ -87,6 +91,22 @@ fn first_shown(count: u16, room: u16, end_to_show: u16) -> u16 {
     }
 }
 
+fn lines_under(underlined: Selection, view: View, painter: &Painter) -> Vec<Item> {
+    let line_in = |row: u16| {
+        let columns = underlined.columns_in(row);
+        let start = columns.start.max(view.first.column);
+        let end = columns.end.min(view.end.column);
+        let place = CellPlace { row, column: start };
+        (start < end).then(|| Item::Line {
+            point: painter.grid.point_of(painter.origin, place),
+            cells: end - start,
+            kind: LineKind::Straight,
+            color: painter.colors.text.opaque(),
+        })
+    };
+    view.rows().filter_map(line_in).collect()
+}
+
 fn is_composing(terminal: &ShownTerminal) -> bool {
     terminal.is_focused && !terminal.composition.is_empty()
 }
@@ -98,7 +118,9 @@ impl ShownTerminal {
         let painter = self.painter(situation, view);
         let mut items = vec![Item::Clip(self.area)];
         items.extend(self.rows_in(view, &painter));
-        items.extend(self.lines_under_the_link(view, &painter));
+        for underlined in self.link_under_the_pointer.iter().chain(&self.matches) {
+            items.extend(lines_under(*underlined, view, &painter));
+        }
         if is_composing(self) {
             items.extend(composition_items(
                 &self.placed_composition(),
@@ -117,25 +139,6 @@ impl ShownTerminal {
 
     fn cursor(&self) -> Cursor {
         self.screen.cursor()
-    }
-
-    fn lines_under_the_link(&self, view: View, painter: &Painter) -> Vec<Item> {
-        let Some(link) = self.link_under_the_pointer else {
-            return Vec::new();
-        };
-        let line_in = |row: u16| {
-            let columns = link.columns_in(row);
-            let start = columns.start.max(view.first.column);
-            let end = columns.end.min(view.end.column);
-            let place = CellPlace { row, column: start };
-            (start < end).then(|| Item::Line {
-                point: painter.grid.point_of(painter.origin, place),
-                cells: end - start,
-                kind: LineKind::Straight,
-                color: painter.colors.text.opaque(),
-            })
-        };
-        view.rows().filter_map(line_in).collect()
     }
 
     #[must_use]
@@ -230,13 +233,16 @@ impl ShownTerminal {
                 y: corner.y - hidden_part.y,
             },
             colors: situation.colors,
+            bold_is_bright: situation.bold_is_bright,
             is_faint: self.is_lost,
         }
     }
 
     fn rows_in(&self, view: View, painter: &Painter) -> Vec<Item> {
         let mut layers = Layers::default();
-        let selection = self.whole_characters_selected();
+        let selection = self
+            .current_match
+            .or_else(|| self.whole_characters_selected());
         for number in view.rows() {
             let Some(row) = self.screen.row(number) else {
                 continue;
@@ -335,6 +341,7 @@ impl ShownTerminal {
             list: None,
             area: self.area,
             label: self.label.clone(),
+            has_a_menu: false,
             kind: ElementKind::Terminal(TextOfATerminal {
                 cell: situation.grid.cell,
                 is_focused: self.is_focused,
@@ -380,19 +387,17 @@ fn letter_in_a_block(row: &Row, place: CellPlace, painter: &Painter) -> Option<I
     if text.is_empty() || cell.look.has(Attribute::Hidden) {
         return None;
     }
-    let colors = painter.colors_of(cell.look, false);
-    let background = colors.background.unwrap_or(painter.colors.background);
+    let of_the_cell = painter.colors_of(cell.look, false);
+    let background = of_the_cell.background.unwrap_or(painter.colors.background);
+    let colors = painter.colors;
+    let farther_of_its_own = colors.cursor.farther_of(background, of_the_cell.text);
     let mut clusters = Clusters::default();
     clusters.push((0, row.cells_of_the_character_at(place.column)), text);
     Some(Item::Cells {
         point: painter.grid.point_of(painter.origin, place),
         is_bold: cell.look.has(Attribute::Bold),
         is_italic: cell.look.has(Attribute::Italic),
-        color: painter
-            .colors
-            .cursor
-            .farther_of(background, colors.text)
-            .opaque(),
+        color: colors.cursor_text.unwrap_or(farther_of_its_own).opaque(),
         clusters,
     })
 }

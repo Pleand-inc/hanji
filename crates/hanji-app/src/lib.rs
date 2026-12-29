@@ -2,6 +2,7 @@ pub mod accessibility;
 pub mod addresses;
 pub mod announcing;
 pub mod app;
+pub mod attention;
 pub mod block;
 pub mod computer;
 pub mod configuration;
@@ -17,10 +18,16 @@ pub mod motion;
 pub mod mouse;
 pub mod name_field;
 pub mod notices;
+#[cfg(unix)]
+pub mod others;
+#[cfg(windows)]
+#[path = "others/absent_on_windows.rs"]
 pub mod others;
 pub mod pasting;
 pub mod pipe;
 pub mod rooms;
 pub mod selecting;
 pub mod session;
+pub mod text_field;
+pub mod used_folders;
 pub mod without_a_holder;

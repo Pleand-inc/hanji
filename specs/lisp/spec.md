@@ -527,7 +527,7 @@ An `unknown-name` error on one of these names gives the replacement that stands 
 
 ### Requirement: The configuration sets each thing once
 
-A name, a command, a part, a value of the configuration, a key or an option that the files of the user set in two places is an error of the kind `duplicate` that gives both places. What the default configuration sets does not count as one of them.
+A name, a command, a part, an example, a value of the configuration, a key or an option that the files of the user set in two places is an error of the kind `duplicate` that gives both places. What the default configuration sets does not count as one of them. The two forms that declare an example share their names.
 
 #### Scenario: Two files set the same thing
 
@@ -542,6 +542,16 @@ A name, a command, a part, a value of the configuration, a key or an option that
 #### Scenario: The user sets what the default configuration sets
 
 - **WHEN** the files of the user set a command, a part, a key and an option once each, all of which the default configuration sets too
+- **THEN** loading ends without an error
+
+#### Scenario: Two examples of one name
+
+- **WHEN** the files of the user hold `(define-example "줄" ...)` on line 2 and `(define-window-example "줄" ...)` on line 7, or the same form of the two twice with one name
+- **THEN** loading ends with an error of the kind `duplicate` that gives both lines
+
+#### Scenario: The user declares an example that the default configuration declares
+
+- **WHEN** the files of the user declare, once, an example with the name of an example of the default configuration, and define, once, a name that the default configuration defines for itself
 - **THEN** loading ends without an error
 
 ### Requirement: A name of the language or of the app is not defined anew
@@ -565,7 +575,18 @@ A `define` at the top of a file on a name that the language or the app offers is
 
 ### Requirement: The Lisp reaches nothing but the operations
 
-No name of the language or of the app reads or writes a file, opens a connection, starts a program, reads a variable of the environment, reads a clock or gives a random number. The exceptions are `load`, which reads the files of the configuration, `open-tab` and `open-drawer`, which ask the holder to start a program in a terminal, `select-tab` and `close-tab`, after which the app asks the holder to start the agent of the tab that the window then shows when that tab is `off`, as the spec `tabs` says, `send-text` and `paste`, which give input to the program of a terminal, so that a shell runs the commands in it, and `log-message`, which writes to the log. When an operation shows another tab of this computer, the app keeps the number of that tab in a file of its own, because it shows again the tab it showed last, as the spec `tabs` says.
+No name of the language or of the app reads or writes a file, opens a connection, starts a program, reads a variable of the environment, reads a clock or gives a random number. The exceptions are:
+
+- `load`, which reads the files of the configuration;
+- `open-tab`, `open-drawer` and `open-tab-in-configuration`, which ask the holder to start a program in a terminal;
+- `select-tab` and `close-tab`, after which the app asks the holder to start the agent of the tab that the window then shows when that tab is `off`, as the spec `tabs` says;
+- `send-text` and `paste`, which give input to the program of a terminal, so that a shell runs the commands in it;
+- `log-message`, which writes to the log;
+- `save-option`, `edit-configuration` and `open-tab-in-configuration`, which write the files that the spec `settings` names, into the folder of the configuration;
+- `edit-configuration`, which has macOS open `init.scm` in an app;
+- `used-folders`, which gives folders that the app read from a file of its own, and `choose-folder` and `choose-font`, which give what the user chose among the folders and the fonts of the computer.
+
+When an operation shows another tab of this computer, the app keeps the number of that tab in a file of its own, because it shows again the tab it showed last, as the spec `tabs` says. When one opens a tab of this computer, the app keeps the folder in another such file, as that spec says too. When a configuration of the person comes into force, the app keeps the relay that it names, or that it names none, in a file of its own beside the copy of that configuration, because what the person named last goes on while the default configuration is in force, as the spec `remote` says.
 
 #### Scenario: The names are listed
 
@@ -575,23 +596,43 @@ No name of the language or of the app reads or writes a file, opens a connection
 #### Scenario: What the names reach
 
 - **WHEN** each name of the language and of the app is called with accepted arguments, with a holder of the tests
-- **THEN** the app opens no file but those of the configuration, their copy, the log and the one in which it keeps the tab that it showed last, opens no connection to another computer and none to a program of this computer but the holder, and starts no program
-- **AND** the holder gets input for a terminal from `send-text` and `paste` alone
+- **THEN** the app opens no file but those of the configuration, their copy, the file with the relay beside that copy, the files that the spec `settings` has it write, the log, the one in which it keeps the tab that it showed last and the one with the folders used before, opens no connection to another computer and none to a program of this computer but the holder, and starts no program
+- **AND** the holder gets input for a terminal from `send-text` and `paste` alone, and macOS is asked to open `init.scm` and no other file, by `edit-configuration` alone
 
 #### Scenario: The environment, the time and chance change no result
 
-- **WHEN** each name of the language and of the app is called with the same arguments in two runs of the app, which have different variables in their environment and start at different times, with the same holder of the tests
+- **WHEN** each name of the language and of the app is called with the same arguments in two runs of the app, which have different variables in their environment and start at different times, with the same holder of the tests and the same files of the app
 - **THEN** each call gives the same in both runs
 
 #### Scenario: The names after which the holder starts a program
 
 - **WHEN** a command calls `(select-tab 3)` for a tab that is `off`, another closes the shown tab, after which the window shows the tab 4, which is `off` too, and each other name of the app is called while the agent of the shown tab runs
-- **THEN** the holder is asked to start the agent of the tab 3 and that of the tab 4, and apart from these a program for `open-tab` and `open-drawer` alone
+- **THEN** the holder is asked to start the agent of the tab 3 and that of the tab 4, and apart from these a program for `open-tab`, `open-drawer` and `open-tab-in-configuration` alone
 
 #### Scenario: The number of the shown tab is kept
 
 - **WHEN** a command calls `(select-tab 2)` while the window shows this computer, and another calls `(select-tab 3)` while it shows `회사 맥`
 - **THEN** the file in which the app keeps the tab that it showed last holds 2 after the first command and after the second
+
+#### Scenario: The folder of an opened tab is kept
+
+- **WHEN** a command calls `(open-tab :folder "~/shop")` while the window shows this computer, and another calls `(open-tab :folder "~/blog")` while it shows `회사 맥`
+- **THEN** the file in which the app keeps the folders used before holds `~/shop` and not `~/blog`
+
+#### Scenario: The relay of the person is kept
+
+- **WHEN** a configuration of the person that names `relay.example.org` came into force, and the app is started with the default configuration
+- **THEN** that app uses `relay.example.org`
+
+#### Scenario: That the person names no relay is kept
+
+- **WHEN** a configuration of the person that names `relay.example.org` came into force, after it one whose file of lines holds `set relay off`, and the app is then started with the default configuration
+- **THEN** that app uses no relay
+
+#### Scenario: What is given of the folders and the fonts of the computer
+
+- **WHEN** commands call `(choose-folder "폴더를 골라 주세요" 'open-in)` and `(choose-font 'use-font)`, and the user chooses `/Users/person/work` in the panel and `Monaco` in the menu
+- **THEN** `open-in` gets `"~/work"` and `use-font` gets `"Monaco"`, and neither the calls nor the two commands get another folder or font of the computer
 
 ### Requirement: An error names its place and what was expected
 
@@ -899,11 +940,11 @@ While an evaluation runs, whatever it does, a key that no command has goes where
 
 ### Requirement: Each kind of evaluation may call its own functions only
 
-A call in another kind of evaluation is an error of the kind `not-allowed-here` that names the kind in which the call is allowed. The functions on values and `log-message` are allowed in all three.
+A call in another kind of evaluation is an error of the kind `not-allowed-here` that names the kind in which the call is allowed. The functions on values and `log-message` are allowed in all three. The function of an example is called as a part is built that is not `:window`: what building such a part allows is allowed in it, and nothing else, so the four places `tab-bar`, `agent-list`, `agent-terminal` and `drawer` are not.
 
 | Functions | Loading | Building a part | Running a command |
 | --- | --- | --- | --- |
-| `load`, `define-command`, `define-part`, `define-value`, `bind-key`, `unbind-key`, `set-options!` | yes | no | no |
+| `load`, `define-command`, `define-part`, `define-value`, `define-example`, `define-window-example`, `bind-key`, `unbind-key`, `set-options!` | yes | no | no |
 | `row`, `column`, `scroll`, `text`, `turning-sign`, `percent`, `tab-bar`, `agent-list`, `agent-terminal`, `drawer` | no | yes | no |
 | `claude-command`, `claude-resume-command` | yes | no | yes |
 | `value` | no | yes | yes |
@@ -946,6 +987,16 @@ A definition at the top of a file may hold a function whose body calls what a la
 - **WHEN** a form at the top of a file, a part and a command each call `log-message`
 - **THEN** no call is an error, and the log holds the three texts
 
+#### Scenario: The function of an example calls what a part may not
+
+- **WHEN** the function of an example calls each function of the table that has a no for building a part, one in each run of `hanji check`
+- **THEN** the check ends with an error of the kind `not-allowed-here` each time, for `load` when the file is loaded and for each other when the example is built
+
+#### Scenario: The function of an example calls what a part may
+
+- **WHEN** the function of an example calls each function of the table that has a yes for building a part but the four places, a function on values and `log-message`
+- **THEN** no call is an error of the kind `not-allowed-here`
+
 ### Requirement: The view is one table
 
 A part gets the view as its argument, and `(view)` gives it to a command. It holds:
@@ -960,6 +1011,7 @@ A part gets the view as its argument, and `(view)` gives it to a command. It hol
 | `:connection` | `:attached` or `:lost`, the connection to the holder |
 | `:device` | the name of the one computer whose holder the window shows, this computer or another device |
 | `:font-size` | the size of the terminal font in points |
+| `:first-file` | the path of the `init.scm` in the folder of the configuration of this computer, whether that file is there or not, from `~/` when it is in the folder of the user |
 
 Each tab is a table of these, whose meaning is in the spec `tabs`:
 
@@ -967,6 +1019,7 @@ Each tab is a table of these, whose meaning is in the spec `tabs`:
 | --- | --- |
 | `:id` | the number that the holder gives the tab, as the spec `holder` says. It means a tab of the computer in `:device` and of no other |
 | `:name`, `:folder` | strings |
+| `:place` | the place text of the tab, a string that is `""` when there is none |
 | `:condition` | `:running`, `:ended` or `:off` |
 | `:status` | `:idle`, `:working`, `:done`, `:blocked`, `:error`, or `#f` when the tab has no status |
 | `:kind` | the kind of a `:blocked` status, `:permission`, `:question` or `:auth`, or `#f` when there is none |
@@ -987,10 +1040,25 @@ While `:connection` is `:lost`, the view keeps the tabs and the statuses that th
 - **WHEN** the window has no focus, its keys go to the agent terminal, it shows the holder of this computer, and macOS is light
 - **THEN** `:focused` in `:window` is `#f`, `:focus` is `:agent`, `:device` is the name of this computer and `:appearance` is `:light`
 
+#### Scenario: The path of the first file
+
+- **WHEN** hanji starts on macOS without an `init.scm`, in another case with one, and in a third the window shows the holder of another device
+- **THEN** `:first-file` is `"~/.config/hanji/init.scm"` in each case
+
 #### Scenario: The number, the name and the folder of a tab
 
 - **WHEN** the holder tells of a tab with the number 7, the name `결제` and the folder `~/work`
 - **THEN** its table holds `:id` 7, `:name` `"결제"` and `:folder` `"~/work"`
+
+#### Scenario: The place text of a tab
+
+- **WHEN** the holder tells of two tabs, the first with the place text `fix-login` and the second with none
+- **THEN** `:place` is `"fix-login"` for the first and `""` for the second
+
+#### Scenario: The name of a tab with an asked text
+
+- **WHEN** the holder tells of two tabs with the asked text `로그인 고치기`, of which a person named the second `로그인`
+- **THEN** `:name` is `"로그인 고치기"` for the first and `"로그인"` for the second
 
 #### Scenario: Each other status and kind
 
@@ -1156,12 +1224,22 @@ After the answer, `(view)` shows the tabs with the change in them.
 
 ### Requirement: A refusal is a value with a reason
 
-An operation that the holder or the app refuses gives a refusal. `(refused? x)` tells it from other values, and `(refusal-reason x)` gives its reason as a symbol. The reasons are the results of the specs `tabs` and `holder`, and three of the app: `disconnected` when the holder is not reached, `drawer-closed` and `no-name-shown`.
+An operation that the holder or the app refuses gives a refusal. `(refused? x)` tells it from other values, and `(refusal-reason x)` gives its reason as a symbol. The reasons are the results of the specs `tabs` and `holder`, and nine of the app: `disconnected` when the holder is not reached, `drawer-closed`, `no-name-shown`, `no-tab-shown`, `other-computer`, `set-in-a-file`, `default-configuration`, `not-saved` and `not-read`.
 
 #### Scenario: A command handles a refusal
 
 - **WHEN** the holder refuses a new tab, and the command tests the result with `refused?`
 - **THEN** the command goes on with the branch that it wrote for this
+
+#### Scenario: A command tests a result that is no refusal
+
+- **WHEN** the holder accepts a new tab, and the command tests the result with `refused?`
+- **THEN** the command goes on with the branch that it wrote for an opened tab
+
+#### Scenario: Reasons of the holder and of the app
+
+- **WHEN** commands call `refusal-reason` on the refusal of `(open-tab)` with too many tabs, of `(focus :drawer)` with a closed drawer, of `(edit-name 3)` without a text of that name, of `(open-find)` without a tab, of `(used-folders)` while the window shows 회사 맥, and of `(save-option :font-size 16)` while `init.scm` sets that option, while `기본 설정 사용` has its check mark, while the folder cannot be written to and while `settings.scm` may not be read
+- **THEN** the calls give `too-many-tabs`, `drawer-closed`, `no-name-shown`, `no-tab-shown`, `other-computer`, `set-in-a-file`, `default-configuration`, `not-saved` and `not-read`
 
 #### Scenario: The connection is lost
 
@@ -1177,12 +1255,13 @@ When the connection to the holder ends while a command waits, by a `closing` wit
 - **GIVEN** a command that waits for the answer to `(open-tab)`, which the holder has handled
 - **WHEN** the holder closes the viewer with `handed-over` before the answer
 - **THEN** the call gives a refusal with the reason `disconnected` at once, and the command goes on
-- **AND** the request is not sent again
+- **AND** the request is not sent again, and the log says that the connection ended before the answer
 
 #### Scenario: The holder is lost while a command waits
 
 - **WHEN** the holder ends while a command waits for the answer to `(open-tab)`
 - **THEN** the call gives a refusal with the reason `disconnected` at once, and the command goes on
+- **AND** the log says that the connection ended before the answer
 
 #### Scenario: The request of a command is sent again after a handover
 
@@ -1197,7 +1276,7 @@ When the connection to the holder ends while a command waits, by a `closing` wit
 
 #### Scenario: Each reason is read
 
-- **WHEN** an operation is refused with each result of the specs `tabs` and `holder` that a request can get, and with each of the three reasons of the app, and the command calls `refusal-reason` on the refusal
+- **WHEN** an operation is refused with each result of the specs `tabs` and `holder` that a request can get, and with each of the nine reasons of the app, and the command calls `refusal-reason` on the refusal
 - **THEN** the call gives the name of that result or reason as a symbol, such as `folder-missing`
 
 ### Requirement: No operation takes a refusal as an argument
@@ -1257,7 +1336,7 @@ These operations change what this window shows and ask the holder for no change 
 | `(focus terminal)` | gives the keys to `:agent` or `:drawer` of the shown tab, and is refused with `drawer-closed` when the drawer is closed |
 | `(copy)`, `(paste)` | what the spec `window` says of the clipboard |
 | `(scroll-by rows)`, `(scroll-to place)` | moves the shown rows of the terminal with the focus, by a count or to `:start` or `:end`. A positive count moves towards `:end`, a negative one towards `:start` |
-| `(set-font-size! size)` | sets the size of the terminal font from 6 to 72 points until the app ends or the option changes |
+| `(set-font-size! size)` | sets the size of the terminal font from 6 to 72 points until the app ends, the option changes or a `:font-size` that `save-option` wrote comes into force |
 | `(edit-name id)` | makes the name of a tab editable, as the spec `tabs` says, in the place of the text with `:name-of` that tab. Without such a text in the window it is refused with `no-name-shown` |
 | `(close-window)` | closes the window |
 | `(reload-configuration)` | reads the configuration again after the command has ended |
@@ -1316,6 +1395,11 @@ These operations change what this window shows and ask the holder for no change 
 
 - **WHEN** a command calls `(set-font-size! 16)`, and later a configuration with another `:font-size` than before comes into force
 - **THEN** the terminals of this window are drawn at 16 points, and after that at the size of the option
+
+#### Scenario: The size that the option has already is chosen
+
+- **WHEN** `settings.scm` holds the size 16, a command calls `(set-font-size! 15)`, and a later one `(save-option :font-size 16)`
+- **THEN** the terminals of this window are drawn at 15 points, and after the second command at 16 points
 
 #### Scenario: A command closes the window
 
@@ -1517,15 +1601,19 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 | `:new-tab-command` | the start command of a new tab, a list of strings with the program and its arguments, 1,024 arguments at most; more are an error of the kind `value` that gives the limit, for the resume command and for the commands of `open-tab` too |
 | `:new-tab-resume-command` | the resume command of a new tab, such a list with `{session}` where the session goes, or `#f` for none |
 | `:start-agents` | `:when-shown` or `:at-once`, when the agents of the tabs that are `off` start, as the spec `tabs` says |
+| `:start-maximised` | `#t` or `#f`, whether the window fills its screen when the app starts, as the specs `window` and `windows` say |
+| `:notifications` | `#t` or `#f`, whether a tab calls for the person outside the window, as the spec `attention` says |
 | `:font-families` | a list of strings, the fonts of the terminals in the order in which a letter is looked for |
 | `:font-size` | a number from 6 to 72, in points |
-| `:light-colors`, `:dark-colors` | a table with any of `:foreground`, `:background`, `:cursor`, `:selection` and `:palette`, a list of 16 colours |
+| `:bright-bold` | `#t` or `#f`, whether bold text in one of the named colours 0 to 7 is drawn in the bright one, as the spec `window` says |
+| `:light-colors`, `:dark-colors` | a table with any of `:foreground`, `:bold`, `:background`, `:cursor`, `:cursor-text`, `:selection`, `:selection-text` and `:palette`, a list of 16 colours |
 | `:opacity` | a number from 0.2 to 1, of the default background |
 | `:cursor-shape` | `:block`, `:bar` or `:underline`, while a program sets none |
 | `:cursor-blink`, `:copy-on-select` | `#t` or `#f` |
 | `:option-key` | `:alt`, or `:characters` for the characters that macOS gives |
+| `:relay` | a string, the host of the relay of the spec `remote`, as the requirement "The option `:relay` takes the name of a host" says, or `#f` for none |
 
-`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`.
+`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`. The default configuration sets `:notifications` to `#t`, and `:start-maximised`, `:bright-bold` and `:relay` to `#f`.
 
 #### Scenario: The folder and the command of a new tab
 
@@ -1559,8 +1647,28 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 #### Scenario: A value that each of the other options refuses
 
-- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:cursor-blink` or `:copy-on-select` to 1, or `:option-key` to `:meta`
+- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:notifications` to `:done`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:start-maximised`, `:bright-bold`, `:cursor-blink` or `:copy-on-select` to 1, `:option-key` to `:meta`, or `:relay` to `:off` or to `#t`
 - **THEN** loading ends with an error at that value that gives what the option takes
+
+#### Scenario: No relay in a Scheme file
+
+- **WHEN** a file sets `:relay` to `#f`
+- **THEN** the configuration works, and names no relay
+
+#### Scenario: The ends of the size and of the opacity
+
+- **WHEN** files set `:font-size` to 6, 72 and 73, and `:opacity` to 0.2, 1 and 1.1, one in each file
+- **THEN** 6, 72, 0.2 and 1 are taken, and loading ends for 73 and for 1.1 with an error at that value that gives what the option takes
+
+#### Scenario: A table with some of the colours
+
+- **WHEN** a file sets `:dark-colors` to a table with `:foreground` and `:cursor` alone, and macOS is dark
+- **THEN** the configuration comes into force, and the text and the cursor of the terminals have these two colours
+
+#### Scenario: The home folder of another computer
+
+- **WHEN** a file sets `:new-tab-folder` to `"~/work"`, the window shows 회사 맥, on which the home folder of the user has another path than on this computer, and a tab is opened without properties
+- **THEN** the tab opens in the folder `work` of the home folder on 회사 맥
 
 #### Scenario: An absolute folder and a resume command of the user
 
@@ -1574,9 +1682,19 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 #### Scenario: The look of the terminals
 
-- **WHEN** a file sets `:font-families` to `'("Hack" "Menlo")`, both of which are installed, `:font-size` to 16, `:opacity` to 0.8, and in the colours for the present appearance all five entries
+- **WHEN** a file sets `:font-families` to `'("Hack" "Menlo")`, both of which are installed, `:font-size` to 16, `:opacity` to 0.8, and in the colours for the present appearance `:foreground`, `:bold`, `:background`, `:cursor`, `:cursor-text`, `:selection`, `:selection-text` and `:palette`
 - **THEN** the terminals are drawn in Hack at 16 points, a letter that Hack lacks and Menlo has is drawn in Menlo, and the default background is drawn at 0.8
-- **AND** the text, the background, the cursor, the selection and the 16 named colours are those of the table
+- **AND** the text, bold text without a colour of the program, the background, the cursor, the character under a filled block cursor, the selection, selected text and the 16 named colours are those of the table
+
+#### Scenario: The maximised start and the bright bold text are on
+
+- **WHEN** a file sets `:start-maximised` and `:bright-bold` to `#t`, the app starts, and a program writes bold text in the named colour 1
+- **THEN** the window fills its screen from the first moment that it is seen, and the text is drawn in the named colour 9
+
+#### Scenario: The maximised start and the bright bold text are off
+
+- **WHEN** the app starts on a screen with room for a window of 1200 by 800 points, once without a configuration of the user and once with a file that sets `:start-maximised` and `:bright-bold` to `#f`, and a program writes bold text in the named colour 1
+- **THEN** each time the window opens at 1200 by 800 points, and the text is drawn in the named colour 1
 
 #### Scenario: The cursor, the copy and the Option key
 
@@ -1587,6 +1705,11 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 - **WHEN** a file sets `:cursor-shape` to `:block` or `:underline`, `:cursor-blink` to `#f`, `:copy-on-select` to `#t` and `:option-key` to `:alt`
 - **THEN** the cursor of a program that sets none has that shape and does not blink, the end of a selection copies it, and Option with a letter is sent as that letter with Alt
+
+#### Scenario: The calling of a tab
+
+- **WHEN** a tab begins to wait while another app is in front, once without a configuration of the user and once with a file that sets `:notifications` to `#f`
+- **THEN** the tab calls the first time, as the spec `attention` says, and not the second time
 
 #### Scenario: A program sets the shape of its cursor
 
@@ -1623,11 +1746,16 @@ A terminal has the colours of `:light-colors` in the light appearance and those 
 
 ### Requirement: A colour is written as `#rrggbb` or `#rrggbbaa`
 
-A colour of an option or of a node is a string of one of these two forms in hexadecimal digits. Another value is an error at that value. In `:light-colors` and `:dark-colors` last digits `aa` other than `ff` are an error that names `:opacity`, because the colours of a terminal are opaque and `:opacity` alone lets the desktop through.
+A colour of an option or of a node is a string of one of these two forms in hexadecimal digits. Another value is an error at that value, but for the `#f` of the requirement `Three colours of a terminal can be left out`. In `:light-colors` and `:dark-colors` last digits `aa` other than `ff` are an error that names `:opacity`, because the colours of a terminal are opaque and `:opacity` alone lets the desktop through.
 
 #### Scenario: A colour that is no colour
 
 - **WHEN** a file gives `:background` the string `"dark"`
+- **THEN** loading ends with an error at that value that gives the two forms of a colour
+
+#### Scenario: `#f` for a colour that the terminals always have
+
+- **WHEN** a file gives `:foreground`, `:cursor` or `:selection` in `:light-colors` the value `#f`
 - **THEN** loading ends with an error at that value that gives the two forms of a colour
 
 #### Scenario: A colour of a node that is no colour
@@ -1637,8 +1765,8 @@ A colour of an option or of a node is a string of one of these two forms in hexa
 
 #### Scenario: A colour of a terminal that is not opaque
 
-- **WHEN** a file gives `:background` in `:dark-colors` the string `"#00000080"`
-- **THEN** loading ends with an error at that value that names `:opacity`
+- **WHEN** files give `:background`, one in each file, the string `"#00000080"` in `:dark-colors`, `"#ffffff80"` in `:light-colors` and `"#000000ff"` in `:dark-colors`
+- **THEN** loading ends for the first two with an error at that value that names `:opacity`, and the third is taken and gives the background `#000000` while macOS is dark
 
 #### Scenario: Both forms of a colour
 
@@ -1654,24 +1782,39 @@ A name in `:font-families` that is not installed is no error. The spec `window` 
 - **WHEN** a configuration names a font that this computer does not have
 - **THEN** the keys and the parts of the configuration are in force, and `hanji check` ends with 0
 
-### Requirement: Three parts describe the window
+### Requirement: Five parts describe the window
 
-`(define-part name function)` sets the part `:window`, `:tab-bar` or `:agent-list`. The function takes the view and returns one node. The part `:window` places the others with `(tab-bar)` and `(agent-list)`, and a part that it does not place is not shown and, once the configuration is in force, not built. Another name is an error of the kind `value`.
+`(define-part name function)` sets the part `:window`, `:tab-bar`, `:agent-list`, `:find-bar` or `:settings`. The function takes the view, and that of the last two a second argument, and returns one node. The part `:window` places the tab bar and the agent list with `(tab-bar)` and `(agent-list)`, and a part of these two that it does not place is not shown and, once the configuration is in force, not built. So a part `:tab-bar` of the user is shown only with a part `:window` of the user that places `(tab-bar)`, because the default window places none. The app itself places the last two, as the requirement `The app places the find bar and the settings` says. Another name is an error of the kind `value`.
 
 #### Scenario: The user writes the agent list alone
 
 - **WHEN** the files of the user define the part `:agent-list` and no other
-- **THEN** the window and the tab bar are those of the default configuration, with the agent list of the user in its place
+- **THEN** the window is that of the default configuration, with the agent list of the user in its place
 
 #### Scenario: The user writes a tab bar that reads the view
 
-- **WHEN** the files of the user define the part `:tab-bar` with a function that returns a text with the `:name` of the first of `:tabs`, and the first tab is named `결제`
+- **WHEN** the files of the user define the part `:tab-bar` with a function that returns a text with the `:name` of the first of `:tabs`, their part `:window` places `(tab-bar)`, and the first tab is named `결제`
 - **THEN** the tab bar shows `결제`
+
+#### Scenario: The user writes a tab bar and no window
+
+- **WHEN** the files of the user define the part `:tab-bar` and no part `:window`
+- **THEN** the configuration comes into force without a notice, and the window shows no tab bar
 
 #### Scenario: A window without a tab bar
 
 - **WHEN** the part `:window` of the user holds no `(tab-bar)`
 - **THEN** the window shows no tab bar, and the part `:tab-bar` is not built
+
+#### Scenario: A window without an agent list
+
+- **WHEN** the part `:window` of the user holds no `(agent-list)`, the configuration is in force, and the name of a tab changes
+- **THEN** the window shows no agent list, and the part `:agent-list` is not built
+
+#### Scenario: The user writes the find bar and the settings
+
+- **WHEN** the files of the user define the part `:find-bar` with a function that returns the place of the field beside a text with the `:text` of its second argument, and the part `:settings` with one that returns a text with the `:option` of the first table of its second argument as a string, and the user finds `error` and then opens the settings
+- **THEN** the find bar shows `error` in that text, and the settings show `:new-tab-folder`
 
 #### Scenario: A part returns something else
 
@@ -1707,16 +1850,19 @@ The properties come first, each a name and a value:
 | `:padding`, `:gap` | points from 0 to 1,000 | `row`, `column`, `scroll` |
 | `:align` | `:start`, `:center`, `:end` or `:stretch`, across the direction of the children | `row`, `column`, `scroll` |
 | `:radius` | points from 0 to 1,000 | `row`, `column` |
-| `:on-click`, `:on-double-click` | a command with its arguments | `row`, `column`, `text` |
+| `:on-click`, `:on-double-click`, `:on-secondary-click` | a command with its arguments | `row`, `column`, `text` |
+| `:moves-tab` | the `:id` of the tab that is moved when the node is dragged, as the spec `window` says | `row`, `column`, `text` |
 | `:hover-background` | a colour | `row`, `column`, `text` |
 | `:label` | the text that VoiceOver reads | `row`, `column`, `text`, `turning-sign` |
 | `:color` | a colour | `text`, `turning-sign` |
 | `:size` | points from 6 to 72 | `text`, `turning-sign` |
 | `:weight` | `:regular` or `:bold` | `text` |
 | `:font` | `:interface`, the font of macOS, or `:terminal` | `text` |
+| `:text-align` | `:start` or `:center`, whether the words begin at the left edge of the text or stand in the middle of its width, as the spec `window` says | `text` |
 | `:name-of` | the `:id` of the tab whose name the text shows | `text` |
+| `:find-field` | `#t` for the text in whose place the field of the find bar stands, or `#f` | `text` |
 
-A `(percent n)` in a node that has the size of its children in that direction counts as no size, as the spec `window` says. A text without `:color` has the `:foreground` of the present appearance, without `:size` 13 points, and without `:weight` and `:font` the regular font of macOS.
+A `(percent n)` in a node that has the size of its children in that direction counts as no size, as the spec `window` says. A text without `:color` has the `:foreground` of the present appearance, without `:size` 13 points, without `:weight` and `:font` the regular font of macOS, and without `:text-align` its words at the left edge.
 
 #### Scenario: A row of an agent
 
@@ -1768,6 +1914,11 @@ A `(percent n)` in a node that has the size of its children in that direction co
 - **WHEN** a row has `:padding 10` and `:gap 8` and holds two nodes of 50 points
 - **THEN** the first begins 10 points from the left edge of the row, and the second 8 points after the first
 
+#### Scenario: The room around the children of a column and of a scroll
+
+- **WHEN** a `column` and a `scroll`, each 100 points wide with `:padding 10`, hold a row of 20 points of height without a `:width`
+- **THEN** in each the row begins 10 points from the left and from the upper edge, and is 80 points wide
+
 #### Scenario: A percentage inside a padding
 
 - **WHEN** a row of 1,000 points has `:padding 100` and holds a node with `:width (percent 50)`
@@ -1793,6 +1944,11 @@ A `(percent n)` in a node that has the size of its children in that direction co
 - **WHEN** a part returns `(text :size 20 :color "#ff0000" :font :terminal "a")` and `(text :weight :regular :font :interface "a")`
 - **THEN** the first is drawn red at 20 points in the font of the terminals, and the second in the regular font of macOS
 
+#### Scenario: Where the words of a text stand in its width
+
+- **WHEN** a part returns a column 100 points wide with `(text :text-align :center "가")`, `(text :text-align :start "가")` and `(text "가")`
+- **THEN** each text is 100 points wide, the words of the first stand in the middle of that width, and those of the other two begin at its left edge
+
 #### Scenario: A text without properties in the dark appearance
 
 - **WHEN** a part returns `(text "a")`, the `:foreground` is `"#010101"` in `:light-colors` and `"#eeeeee"` in `:dark-colors`, and macOS is dark
@@ -1807,6 +1963,16 @@ A `(percent n)` in a node that has the size of its children in that direction co
 
 - **WHEN** a `column` and a `text` each have `:label "검색"`, `:hover-background "#222222"`, `:on-click '(new-tab)` and `:on-double-click '(rename-tab 3)`, and a `turning-sign` has `:label "작업 중"`
 - **THEN** VoiceOver reads `검색` for each of the first two and `작업 중` for the sign, and each of the two has that background while the pointer is over it, runs `new-tab` at a click and `rename-tab` with 3 at a second click at once
+
+#### Scenario: A secondary click and a drag on each node that takes them
+
+- **WHEN** a `row`, a `column` and a `text` each have `:on-secondary-click '(new-tab)` and `:moves-tab 3`
+- **THEN** a secondary click on each runs `new-tab`, and a drag of each to another place moves the tab 3
+
+#### Scenario: The text in whose place the field stands
+
+- **WHEN** the part `:find-bar` returns `(row (text :find-field #t "error") (text :find-field #f "2/3"))`, and the find bar is open
+- **THEN** the field stands in the place of the first text, and the second shows `2/3`
 
 #### Scenario: A property after a child
 
@@ -1835,12 +2001,12 @@ A `(percent n)` in a node that has the size of its children in that direction co
 
 #### Scenario: A property of another kind of node
 
-- **WHEN** a part calls `(scroll :radius 4)`, `(scroll :on-click '(new-tab))`, `(row :color "#ffffff")` or `(turning-sign :weight :bold)`
+- **WHEN** a part calls `(scroll :radius 4)`, `(scroll :on-click '(new-tab))`, `(scroll :moves-tab 3)`, `(row :find-field #t)`, `(row :color "#ffffff")`, `(row :text-align :center)` or `(turning-sign :weight :bold)`
 - **THEN** the error stands at that call, names the property, and lists the properties of that kind of node
 
 #### Scenario: A value that each of the other properties refuses
 
-- **WHEN** a part gives a node `:width -1`, `:height 10001`, `:width (percent 101)`, `:grow 101`, `:padding 1001`, `:gap -1`, `:radius 1001`, `:align :left`, `:weight :heavy` or `:font :serif`
+- **WHEN** a part gives a node `:width -1`, `:height 10001`, `:width (percent 101)`, `:grow 101`, `:padding 1001`, `:gap -1`, `:radius 1001`, `:align :left`, `:weight :heavy`, `:font :serif`, `:text-align :middle`, `:moves-tab "결제"` or `:find-field 1`
 - **THEN** its building ends with an error of the kind `value` at that call that gives what the property takes
 
 #### Scenario: A value that looks like a node
@@ -2038,8 +2204,8 @@ A configuration works when its files are read, its names are known, its loading 
 
 #### Scenario: A part that would fail with another view
 
-- **WHEN** the part `:tab-bar` of the user reads the `:name` of `(car (get view :tabs))` without a test, and the tab `결제` is open
-- **THEN** the configuration comes into force, and the tab bar shows `결제`
+- **WHEN** the part `:agent-list` of the user reads the `:name` of `(car (get view :tabs))` without a test, and the tab `결제` is open
+- **THEN** the configuration comes into force, and the agent list shows `결제`
 
 ### Requirement: A failing configuration at the start gives way to one that worked
 
@@ -2133,12 +2299,27 @@ An error in a command ends that command and shows a notice. What it did before t
 
 ### Requirement: A refusal that a command ends with is shown
 
-When the result of a command is a refusal, a notice gives the text that the spec `tabs` has for that operation and reason, or else a sentence of this spec with the reason. For `needs-confirmation`, whose question is open, and for `disconnected`, which the window shows by itself, there is no notice. A refusal that is not the result of the command is in the log alone.
+When the result of a command is a refusal, a notice gives the text that the spec `tabs` or the spec `settings` has for that operation and reason, or else a sentence of this spec with the reason. For `needs-confirmation`, whose question is open, and for `disconnected`, which the window shows by itself, there is no notice. A refusal that is not the result of the command is in the log alone.
 
 #### Scenario: The holder refuses a new tab
 
 - **WHEN** the last form of `new-tab` is `(open-tab)`, and the holder answers `too-many-tabs`
 - **THEN** a notice shows the text that the spec `tabs` has for `too-many-tabs`
+
+#### Scenario: The app refuses to keep a value
+
+- **WHEN** the last form of a command is `(save-option :font-size 16)`, and the file cannot be written
+- **THEN** a notice shows the text that the spec `settings` has for a value that cannot be kept
+
+#### Scenario: The app cannot read the file of the settings
+
+- **WHEN** the last form of a command is `(save-option :font-size 16)`, and `settings.scm` may not be read or holds a `bind-key` form
+- **THEN** a notice shows the text that the spec `settings` has for a `settings.scm` that holds something else
+
+#### Scenario: The app refuses for another computer
+
+- **WHEN** the window shows 회사 맥, the last form of one command is `(used-folders)`, and that of another is `(open-tab-in-configuration)`
+- **THEN** a notice shows for the first the text of the spec `tabs` for the folders of another computer, and for the second that of the spec `settings` for the agent
 
 #### Scenario: A reason without a text
 
@@ -2478,7 +2659,7 @@ When the window changes to the holder of another computer, a command that runs, 
 
 ### Requirement: The configuration starts at `init.scm`
 
-The app reads `~/.config/hanji/init.scm` and the files that it loads, and no other file of the folder. Without that file or that folder the default configuration is in force, and no failure is shown.
+The app reads `~/.config/hanji/init.scm` and the files that it loads, then `settings.scm` of that folder, which the spec `settings` describes, as if `init.scm` loaded it on its last line, then the file of lines `hanjirc` of that folder with the look that it names, as the spec `lines` says, and no other file of the folder. Without the folder, or without each of the three files, the default configuration is in force, and no failure is shown.
 
 #### Scenario: A user without a configuration
 
@@ -2487,7 +2668,7 @@ The app reads `~/.config/hanji/init.scm` and the files that it loads, and no oth
 
 #### Scenario: `init.scm` is deleted while the app runs
 
-- **WHEN** the user deletes `init.scm`
+- **WHEN** the user deletes `init.scm`, and the folder holds neither a `settings.scm` nor a `hanjirc`
 - **THEN** the default configuration comes into force, and no notice is shown
 
 #### Scenario: A file that is not loaded
@@ -2495,10 +2676,40 @@ The app reads `~/.config/hanji/init.scm` and the files that it loads, and no oth
 - **WHEN** the folder holds `old.scm`, which no file loads, with an error in it
 - **THEN** the configuration works
 
+#### Scenario: A look that no line names
+
+- **WHEN** `looks/night` holds a line with a fault, and the file of lines names no look
+- **THEN** the configuration works, and no line is left out
+
+#### Scenario: The file of lines beside `init.scm`
+
+- **WHEN** `init.scm` binds a key, `hanjirc` holds `set font-size 16` and `look paper`, and `looks/paper` holds `set size-row 54`
+- **THEN** the key is in force, the terminals are drawn at 16 points, and the rows of the agent list are 54 points high
+
 #### Scenario: `init.scm` cannot be read
 
 - **WHEN** `init.scm` exists and the user has no permission to read it
 - **THEN** it is a failing configuration, and the notice names the file
+
+#### Scenario: `settings.scm` alone
+
+- **WHEN** the folder holds `settings.scm` with `(set-options! :font-size 16)` and no `init.scm`
+- **THEN** the terminals are drawn at 16 points, and every other option is that of the default configuration
+
+#### Scenario: `settings.scm` after `init.scm`
+
+- **WHEN** `init.scm` ends with `(define text-size 16)`, and `settings.scm` holds `(set-options! :font-size text-size)`
+- **THEN** the terminals are drawn at 16 points, and what `init.scm` sets is in force too
+
+#### Scenario: `init.scm` loads `settings.scm` itself
+
+- **WHEN** `init.scm` holds `(load "settings.scm")`, and `settings.scm` sets the size
+- **THEN** the file is evaluated once, and the configuration works
+
+#### Scenario: `settings.scm` holds an error
+
+- **WHEN** `init.scm` works, and `settings.scm` holds `(set-options! :font-sise 16)`
+- **THEN** it is a failing configuration, and the notice names `settings.scm` and the line
 
 ### Requirement: The files of the user stand on the default configuration
 
@@ -2603,36 +2814,56 @@ The default configuration sets every default key, command, part and option in th
 
 ### Requirement: The default window has the agent list at the left
 
-The part `:window` of the default configuration places the tab bar, and the agent list at the left of the terminals of the shown tab. The default tab bar holds one button for each tab, with the name of the tab, in the order of the tabs and without a heading, and after them the button `새 탭`. The button of a tab shows that tab and is marked while the window shows it, and `새 탭` opens a tab.
+The part `:window` of the default configuration places the agent list at the left of the terminals of the shown tab, and no tab bar. The default agent list holds the rows of the tabs, as the spec `tabs` says, and at its foot the button `새 탭`, which opens a tab, and beside it the button `열기`, which opens the menu of the folders. The rows scroll above the buttons, which stay in view. The default tab bar holds one button for each tab, with the name of the tab, in the order of the tabs and without a heading, and after them the button `새 탭`. The button of a tab shows that tab and is marked while the window shows it. It is shown in a window of the user that places `(tab-bar)`.
 
 #### Scenario: The window without a configuration of the user
 
 - **WHEN** the app runs without a configuration of the user, two tabs are open, and the drawer of the shown one is open
-- **THEN** the window shows the tab bar, and the agent list at the left of the agent terminal and of the drawer
+- **THEN** the window shows the agent list at the left of the agent terminal and of the drawer, over the whole height of the window, and no tab bar
+
+#### Scenario: The button of the default agent list
+
+- **WHEN** the app runs without a configuration of the user, the tabs `로그인` and `결제` are open, and the user clicks the button `새 탭` of the agent list
+- **THEN** the list holds the rows `로그인` and `결제` and at its foot the buttons `새 탭` and `열기` before the click, and a third row after it
+
+#### Scenario: The second button of the default agent list
+
+- **WHEN** the app runs without a configuration of the user, and the user clicks the button `열기` of the agent list
+- **THEN** the menu of the folders opens, as the spec `tabs` says, and no tab opens
+
+#### Scenario: More rows than the list is high
+
+- **WHEN** the app runs without a configuration of the user, 64 tabs are open, and the user scrolls the rows of the list to the first and then to the last
+- **THEN** the buttons `새 탭` and `열기` stand at the foot of the list at both ends, and no row is drawn over them
 
 #### Scenario: The buttons of the default tab bar
 
-- **WHEN** the app runs without a configuration of the user, and the tabs `로그인` in `~/a`, `결제` in `~/b` and `정산` in `~/a` are open
+- **WHEN** the part `:window` of the user places `(tab-bar)`, the user sets no part `:tab-bar`, and the tabs `로그인` in `~/a`, `결제` in `~/b` and `정산` in `~/a` are open
 - **THEN** the tab bar holds the buttons `로그인`, `결제`, `정산` and `새 탭` in this order, and nothing else
 
 #### Scenario: The buttons of the default tab bar are used
 
-- **WHEN** the app runs without a configuration of the user and shows the tab `로그인`, and the user clicks the button `결제` and then the button `새 탭`
+- **WHEN** the part `:window` of the user places `(tab-bar)`, the user sets no part `:tab-bar`, the window shows the tab `로그인`, and the user clicks the button `결제` and then the button `새 탭`
 - **THEN** the first click shows the tab `결제`, whose button alone is then marked, and the second opens a tab
 
 ### Requirement: `hanji write-default` writes the default configuration as files
 
-`hanji write-default <folder>` writes the default configuration as files into a folder that is empty or missing, and refuses another folder with 1.
+`hanji write-default <folder>` writes the default configuration as files into a folder that is empty or missing, and refuses another folder with 1. None of these files is named `settings.scm`.
 
 #### Scenario: The folder holds a file
 
 - **WHEN** `hanji write-default ~/.config/hanji` is called while `init.scm` is there
 - **THEN** it writes nothing, says that the folder is not empty and ends with 1
 
+#### Scenario: The names of the written files
+
+- **WHEN** `hanji write-default ~/default` is called, once while that folder is missing and once while it is there and empty
+- **THEN** it holds an `init.scm` and no `settings.scm` afterwards each time
+
 #### Scenario: The written files are used as a configuration
 
 - **WHEN** `hanji write-default ~/.config/hanji` wrote the files and the app reads them
-- **THEN** the configuration works, and the keys, the commands, the options and the trees of the three parts are the same as without them
+- **THEN** the configuration works, and the keys, the commands, the options and the names of the examples are the same as without them, and so is the tree that each of the five parts builds from one view, and `:settings` from one list of the options as well
 
 ### Requirement: Without a setting of the user a new tab runs Claude Code in the home folder
 
@@ -2660,7 +2891,7 @@ The default configuration loads with at most half of each limit of loading and h
 
 ### Requirement: `hanji check` tells whether a configuration works
 
-`hanji check [folder]` reads the configuration of `~/.config/hanji/`, or of the folder that is given, with the same rules and limits as the app. It opens no window, asks nothing of a holder or of a running app, runs no command, and writes nothing to the log of the app: the text of a `log-message` goes to the standard error output. Without an `init.scm` it says that the default configuration is used and ends with 0. In a function that neither loading nor building calls it finds what loading finds without calling it, such as an unknown name, and not a fault that only a call shows, such as a wrong count of arguments. It ends with 0 when the configuration works, with 1 when it does not, and with 2 when it was called wrongly.
+`hanji check [folder]` reads the configuration of `~/.config/hanji/`, or of the folder that is given, with the same rules and limits as the app. It opens no window, asks nothing of a holder or of a running app, runs no command, and writes nothing to the log of the app: the text of a `log-message` goes to the standard error output. It reads the file of lines and its look as the spec `lines` says, and prints the fault of each line that would be left out as it prints an error, up to 100 of them, and then the count of the others. When the Scheme files do not work, it still prints the faults of the lines, and among them no command that does not exist and no `duplicate` with a Scheme file, because those files may hold what the line names. Without an `init.scm`, a `settings.scm` and a file of lines it says that the default configuration is used and ends with 0. In a function that neither loading nor building calls it finds what loading finds without calling it, such as an unknown name, and not a fault that only a call shows, such as a wrong count of arguments. It ends with 0 when the configuration works and no line is left out, with 1 when it does not work or a line is left out, and with 2 when it was called wrongly.
 
 #### Scenario: A configuration that works
 
@@ -2704,8 +2935,48 @@ The default configuration loads with at most half of each limit of loading and h
 
 #### Scenario: There is no configuration to check
 
-- **WHEN** `hanji check` is called without a folder, and `~/.config/hanji/` does not exist or holds no `init.scm`, or `hanji check ~/other` is called, and `~/other` exists and holds no `init.scm`
+- **WHEN** `hanji check` is called without a folder, and `~/.config/hanji/` does not exist or holds none of `init.scm`, `settings.scm` and `hanjirc`, or `hanji check ~/other` is called, and `~/other` exists and holds none of them
 - **THEN** it says that the default configuration is used and ends with 0
+
+#### Scenario: The folder holds what was chosen in the settings alone
+
+- **WHEN** `hanji check` is called, and `~/.config/hanji/` holds a `settings.scm` that works and no `init.scm`
+- **THEN** it prints `settings.scm` as the file that it read and ends with 0
+
+#### Scenario: `hanji check` reads the same files
+
+- **WHEN** `hanji check` runs on a folder whose `init.scm` and `settings.scm` both set `:font-size`
+- **THEN** it ends with 1 and prints an error of the kind `duplicate` that gives the place in each
+
+#### Scenario: A line that would be left out
+
+- **WHEN** `hanji check` runs on a folder whose `init.scm` works and whose file of lines has a fault on line 2 and on line 5
+- **THEN** it prints a line that starts with `hanjirc:2:` and one that starts with `hanjirc:5:`, each with the column and the kind, then the line of the source, what was expected and what was found, and ends with 1
+
+#### Scenario: A fault in a look
+
+- **WHEN** `hanji check` runs on a folder whose file of lines names the look `paper`, and line 3 of `looks/paper` has a fault
+- **THEN** it prints a line that starts with `looks/paper:3:` and ends with 1
+
+#### Scenario: The folder holds a file of lines alone
+
+- **WHEN** `hanji check` is called, and `~/.config/hanji/` holds a `hanjirc` without a fault and no Scheme file
+- **THEN** it prints `hanjirc` as the file that it read and ends with 0
+
+#### Scenario: More faults of lines than the check prints
+
+- **WHEN** `hanji check` runs on a folder whose file of lines has a fault on each of 150 lines
+- **THEN** it prints the faults of the first 100 and the count 50 of the others, and ends with 1
+
+#### Scenario: The Scheme files and a line both fail
+
+- **WHEN** `hanji check` runs on a folder whose `init.scm` has a `)` missing, and whose file of lines holds `set font-sise 15` on line 2 and `bind cmd+r review` on line 3
+- **THEN** it prints the error of `init.scm` and the fault of line 2, prints no fault for line 3, and ends with 1
+
+#### Scenario: A faulty line is checked while the log is read
+
+- **WHEN** `hanji check` runs on a folder whose file of lines has a fault
+- **THEN** the fault stands in the standard output, and `configuration.log` is as before
 
 #### Scenario: The check is called with a wrong word
 
@@ -2714,7 +2985,7 @@ The default configuration loads with at most half of each limit of loading and h
 
 ### Requirement: The check draws views that the user may not have yet
 
-`hanji check` builds each part with these views: no tab, one tab, 64 tabs among which each `:condition`, each `:status`, each `:kind`, each value of `:seen` and a tab with and one without a `:message` occur, a name of 1 KiB with Korean letters and emoji, an open drawer that has the keys, a window of 480 by 320 points, the dark appearance, and a lost connection. In the other views the agent terminal has the keys, and the appearance is light. Of each part it reports the first of these views that fails, and the error names that view.
+`hanji check` builds each part with these views: no tab, one tab, 64 tabs among which each `:condition`, each `:status`, each `:kind`, each value of `:seen`, a tab with and one without a `:message`, and a tab with a `:place` of 80 characters occur, a name of 1 KiB with Korean letters and emoji, an open drawer that has the keys, a window of 480 by 320 points, the dark appearance, and a lost connection. In the other views the agent terminal has the keys, the appearance is light, and the `:place` of each tab is `""`. Of each part it reports the first of these views that fails, and the error names that view.
 
 #### Scenario: A part that fails without a tab
 
@@ -2735,6 +3006,11 @@ The default configuration loads with at most half of each limit of loading and h
 
 - **WHEN** a part fails only on a tab with a `:message` or only on one without, or only on one value of `:seen`, `:focus` or `:appearance`
 - **THEN** the check ends with 1, and the error names the view with the 64 tabs for a `:message` and for a `:seen` that is `#t`, the one with the open drawer for the `:focus` `:drawer`, and the dark one for the `:appearance` `:dark`
+
+#### Scenario: A part that fails on a place text
+
+- **WHEN** a part fails only on a tab whose `:place` is not empty, in another configuration only on one whose `:place` has 80 characters, and in a third only on one whose `:place` is `""`
+- **THEN** the check ends with 1 for each, and the error names the view with the 64 tabs for the first two and the one with one tab for the third
 
 #### Scenario: Two parts that fail with several views
 
@@ -2777,7 +3053,7 @@ After an error of reading the check goes on at the next line that starts with `(
 
 ### Requirement: The check gives its result to a program
 
-`hanji check --json` prints one JSON object with `version`, `works`, `files` and `errors`, and each error holds `kind`, `file`, `line`, `column`, `endLine`, `endColumn`, `message`, `expected`, `found` and `calls`. The end codes are the same. Without an `init.scm` `works` is `true` and `files` is empty, and the sentence that the default configuration is used goes to the standard error output.
+`hanji check --json` prints one JSON object with `version`, `works`, `files` and `errors`, and each error holds `kind`, `file`, `line`, `column`, `endLine`, `endColumn`, `message`, `expected`, `found` and `calls`. The end codes are the same. The fault of a line that would be left out is one of the `errors`, and `works` is `false` when there is one. Without an `init.scm`, a `settings.scm` and a file of lines `works` is `true` and `files` is empty, and the sentence that the default configuration is used goes to the standard error output.
 
 #### Scenario: An editor marks an error
 
@@ -2796,8 +3072,13 @@ After an error of reading the check goes on at the next line that starts with `(
 
 #### Scenario: A program checks without a configuration
 
-- **WHEN** `hanji check --json` is called without a folder, and `~/.config/hanji/` holds no `init.scm`
+- **WHEN** `hanji check --json` is called without a folder, and `~/.config/hanji/` holds none of `init.scm`, `settings.scm` and `hanjirc`
 - **THEN** the standard output holds the JSON object alone, with `works` as `true` and `files` and `errors` empty, the standard error output says that the default configuration is used, and the command ends with 0
+
+#### Scenario: A program checks a file of lines with a fault
+
+- **WHEN** `hanji check --json` runs on a folder whose file of lines holds `set font-sise 15` on line 2 and nothing else that fails
+- **THEN** `works` is `false`, `errors` holds one object with the `kind` `unknown-name`, the `file` `hanjirc`, the `line` 2 and a start and an end that surround `font-sise`, and the command ends with 1
 
 #### Scenario: A program calls the check wrongly
 
@@ -2968,3 +3249,872 @@ The running app takes Lisp from the files of the configuration alone. A message 
 
 - **WHEN** another program starts `hanji` with `(close-tab 1)` as its argument, or writes that text to the socket of the holder
 - **THEN** no form is evaluated, and no tab is closed
+
+### Requirement: An example is a node with a name that no window shows
+
+`(define-example name :width points :height points function)` declares an example. The name is a string of 1 to 80 characters, none of them a line end or another control character, and does not begin with `-`, so that `hanji draw` takes no name for an option. The width and the height are points from 1 to 10,000, and both have to be there. A wrong name or size is an error of the kind `value` at that argument. The function takes the appearance, `:light` or `:dark`, and returns one node. Another value is an error of the kind `type` that says that a node was expected, when the example is built. The function is no part `:window`, so a call of `(tab-bar)`, `(agent-list)`, `(agent-terminal)` or `(drawer)` in it is an error of the kind `not-allowed-here`, as in a part that is not `:window`. The node is laid out in a rectangle of that width and height as the tree of a part is laid out in its region, so that it fills the rectangle. An example of the user takes the place of one of the default configuration that has its name.
+
+#### Scenario: An example of a row
+
+- **WHEN** a file holds `(define-example "줄" :width 240 :height 30 (lambda (appearance) (row (text "결제"))))`
+- **THEN** loading accepts it, and `hanji draw --list` holds the name `줄`
+
+#### Scenario: An example without one of its sizes
+
+- **WHEN** a file declares an example without `:width`, or one without `:height`
+- **THEN** loading ends with an error of the kind `value` that names the size that is missing
+
+#### Scenario: A name or a size outside its range
+
+- **WHEN** a file declares an example with the name `""`, with a name of 81 characters, with the name `"줄\n단추"`, with the name `"줄\t단추"`, with the name `"--list"`, with the number 1 as its name, or with 0 or 10,001 as its `:width` or as its `:height`
+- **THEN** loading ends with an error of the kind `value` at that argument
+
+#### Scenario: A name and a size at the ends of their ranges
+
+- **WHEN** a file declares an example with a name of 80 characters, `:width 1` and `:height 10000`, and one with a name of one character, `:width 10000` and `:height 1`
+- **THEN** loading accepts both
+
+#### Scenario: An example of a node calls a place
+
+- **WHEN** the function of an example returns, one in each example, `(tab-bar)`, `(agent-list)`, `(agent-terminal)` or `(drawer)`, and `hanji check` runs
+- **THEN** the check prints an error of the kind `not-allowed-here` for each that names the example
+
+#### Scenario: The example gets the appearance
+
+- **WHEN** the function of an example returns a text with the string `밤` for `:dark` and `낮` for `:light`, and `hanji draw` writes it once for each appearance
+- **THEN** the document of the dark appearance holds `밤` and that of the light one `낮`
+
+#### Scenario: An example returns something else
+
+- **WHEN** the function of an example returns a string, or a list of two nodes, and `hanji check` runs
+- **THEN** the check prints an error of the kind `type` that says that a node was expected and names the example
+
+#### Scenario: The node fills the rectangle
+
+- **WHEN** an example of 240 by 60 points returns a row without a size, with `:background "#dcdce2"`
+- **THEN** the document is filled with that colour over its 240 by 60 CSS pixels
+
+#### Scenario: An example of the user with a name of the default configuration
+
+- **WHEN** the files of the user declare an example with the name of an example of the default configuration
+- **THEN** loading ends without an error, and `hanji draw` writes that of the user under the name
+
+### Requirement: The app builds no example
+
+The app loads the forms that declare examples, with their checks, and calls the function of none and builds the window of none. `hanji check` and `hanji draw` build them.
+
+#### Scenario: The running app and an example that fails
+
+- **WHEN** the function of an example of the user ends with an error whenever it is called, the part `:window` fails with the view of a window example of the user, and the app loads the configuration
+- **THEN** the configuration comes into force, and no notice is shown
+
+#### Scenario: The running app does not call the function
+
+- **WHEN** the function of an example of the user calls `(log-message "예시")`, and the app loads the configuration and shows the window
+- **THEN** the log of the app does not hold `예시`
+
+#### Scenario: The check and the drawing call the function
+
+- **WHEN** the function of the example `줄` calls `(log-message "예시")`, and `hanji check` and then `hanji draw 줄` run
+- **THEN** the standard error output of each holds `예시`
+
+#### Scenario: The running app and a form that is wrong
+
+- **WHEN** a file of the user declares an example without a height, and the app loads the configuration
+- **THEN** the configuration does not come into force, and the notice gives the error of the kind `value` with its place
+
+### Requirement: An example of the window is the part `:window` with a written view
+
+`(define-window-example name view)` declares an example that is the part `:window` of the configuration in force for the command, with the parts that it places, those of the user where the user sets them, built with the view that the form gives. The name follows the rule of the name of `define-example`. The view is a table with any of the names of the requirement `The view is one table`, each tab of its `:tabs` is a table with any of the names of a tab, and its `:window` is a table with any of `:width`, from 480 to 10,000 points, `:height`, from 320 to 10,000 points, and `:focused`. A name that a table leaves out has this value:
+
+| Name | Value |
+| --- | --- |
+| `:tabs` | no tab |
+| `:selected` | the `:id` of the first tab, or `#f` without a tab |
+| `:focus` | `:agent` |
+| `:window` | `:width` 1,200, `:height` 800, `:focused` `#t`, each by itself |
+| `:appearance` | `:light` |
+| `:connection` | `:attached` |
+| `:device` | `이 컴퓨터` |
+| `:font-size` | the size of the option `:font-size` |
+| `:first-file` | `~/.config/hanji/init.scm`, on each system |
+| of a tab: `:id` | the place of the tab in the list, counted from 1 |
+| of a tab: `:name`, `:folder` | `탭` with that number, and `~/` |
+| of a tab: `:place` | `""` |
+| of a tab: `:condition` | `:running` |
+| of a tab: `:status`, `:kind`, `:message` | `#f` |
+| of a tab: `:seen`, `:drawer` | `#f` |
+
+A name that the view does not have, a value outside what the requirement or this one allows for its name, two tabs with one `:id`, and a `:selected` that is the `:id` of no tab are errors of the kind `value` at the form.
+
+#### Scenario: A window with three tabs
+
+- **WHEN** a file holds `(define-window-example "창" (table :tabs (list (table :name "로그인" :place "fix-login") (table :name "결제" :status :blocked :kind :permission) (table :name "정산"))))`, and `hanji draw 창` runs with the default configuration below it
+- **THEN** the document shows the agent list with the rows `로그인` with `fix-login` under the name, `결제` with the mark `◆`, and `정산`, the first of them as the shown tab, in a window of 1,200 by 800 points in the light appearance
+
+#### Scenario: The parts of the user are the ones that are built
+
+- **WHEN** the files of the user set the part `:agent-list` to a function that returns the text `내 목록` and declare a window example, and `hanji draw` writes it
+- **THEN** the document shows `내 목록` in the place of the agent list
+
+#### Scenario: Each name that the view gives reaches the parts
+
+- **WHEN** the view of an example gives each name of the view, of its `:window` and of a tab a value other than the one of the table, the parts of the user show each value that they get as a text, and `hanji draw` writes the example
+- **THEN** the document holds each given value
+
+#### Scenario: Each name that the view leaves out
+
+- **WHEN** the view of an example is `(table :tabs (list (table)))`, the parts of the user show each value that they get as a text, and `hanji draw` writes the example
+- **THEN** the document holds each value of the table, with `1` as the `:id` and as `:selected`, and `탭 1` as the name, when it is written on macOS and when it is written on Windows
+
+#### Scenario: A window with one of its sizes
+
+- **WHEN** the view of an example holds `:window (table :width 480)`
+- **THEN** the document is 480 by 800 points
+
+#### Scenario: A view with a name that it does not have
+
+- **WHEN** the table of the view holds `:colour :dark`, a tab of it holds `:state :done`, or its `:window` holds `:depth 3`
+- **THEN** loading ends with an error of the kind `value` that names it
+
+#### Scenario: A name or a height that the example does not allow
+
+- **WHEN** a file declares, one in each file, a window example with an empty name, with a name of 81 characters, with a name that holds a line end, with a name that begins with `-`, and with a `:height` of 10,001
+- **THEN** loading of each file ends with an error of the kind `value` at that argument or at the form
+
+#### Scenario: A value that its name does not allow
+
+- **WHEN** each name of the view, of its `:window` and of a tab is given, one in each file, a value that it does not allow, such as `:appearance :sepia`, `:status :waiting`, a `:width` of 479 or of 10,001, a `:height` of 319, a number as `:name`, `#f` as `:place`, or a string as `:drawer`
+- **THEN** loading of each file ends with an error of the kind `value` at the form
+
+#### Scenario: Two tabs of one number, and a shown tab that is not there
+
+- **WHEN** the view holds two tabs with `:id 3`, or `:selected 9` without a tab of that `:id`
+- **THEN** loading ends with an error of the kind `value` at the form
+
+#### Scenario: A narrow dark window with an open drawer
+
+- **WHEN** the view of an example holds `:appearance :dark`, `:window (table :width 480 :height 320)`, `:focus :drawer` and one tab with `:drawer #t`
+- **THEN** the document is 480 by 320 points, in the dark colours, and holds the region of the drawer below that of the agent terminal
+
+### Requirement: `hanji draw` writes an example as one document
+
+`hanji draw [--appearance light|dark] <name> [folder]` reads the configuration of `~/.config/hanji/`, or of the folder that is given, as `hanji check` does, builds the example of that name, and writes one HTML document to the standard output. Without `--appearance` an example of a node is drawn light, and one of the window in the appearance of its view. With it, both are drawn in the appearance that it gives. The command opens no window, asks nothing of a holder or of a running app, runs no command of the configuration, and writes no file: the text of a `log-message` goes to the standard error output. It ends with 0 when the document was written, with 1 and nothing on the standard output when the configuration does not load, when no example has the name or when the example fails to build, and with 2 when it was called wrongly, which a call without a name is. An error names its place as that of `hanji check` does, and a name that no example has is answered with the nearest name.
+
+#### Scenario: An example is drawn
+
+- **WHEN** `hanji draw 줄 <folder>` runs, and the configuration of that folder declares the example `줄`
+- **THEN** the standard output holds one document that begins with `<!DOCTYPE html>`, and the command ends with 0
+
+#### Scenario: No folder is given
+
+- **WHEN** `hanji draw 줄` runs, the configuration of `~/.config/hanji/` declares the example `줄`, and the present folder holds a folder named `줄` with another configuration
+- **THEN** the document is that of the example `줄` of `~/.config/hanji/`
+
+#### Scenario: A name without an example
+
+- **WHEN** `hanji draw 줄임` runs, and the configuration declares `줄` and no `줄임`
+- **THEN** the standard output is empty, the standard error output says that no example has the name `줄임` and names `줄`, and the command ends with 1
+
+#### Scenario: An example that fails to build
+
+- **WHEN** the function of the example `줄` reads a name that its table does not have, and `hanji draw 줄` runs
+- **THEN** the standard output is empty, the error gives the file and the line of the fault, and the command ends with 1
+
+#### Scenario: A configuration that does not load
+
+- **WHEN** `init.scm` of the folder holds an unknown name, and `hanji draw 줄 <folder>` runs
+- **THEN** the standard output is empty, the error is the one that `hanji check` prints for the folder, and the command ends with 1
+
+#### Scenario: No appearance is given
+
+- **WHEN** `hanji draw` writes, without `--appearance`, an example of a node whose text is the appearance that its function gets, and an example of the window whose view holds `:appearance :dark`
+- **THEN** the first document holds `light`, and the second is drawn in the dark colours
+
+#### Scenario: The appearance is given
+
+- **WHEN** `hanji draw --appearance dark` writes that example of a node, and an example of the window whose view holds `:appearance :light`, and `hanji draw --appearance light` writes an example of the window whose view holds `:appearance :dark`
+- **THEN** the first document holds `dark`, the second is drawn in the dark colours, and the third in the light colours
+
+#### Scenario: A wrong call
+
+- **WHEN** `hanji draw` runs without a name, or `hanji draw --appearance sepia 줄`, or `hanji draw --every 줄`, or `hanji draw --appearance dark -줄`, or `hanji draw 줄 folder more`
+- **THEN** the command writes how it is called to the standard error output and ends with 2
+
+#### Scenario: Nothing outside is touched
+
+- **WHEN** `hanji draw 창` runs while the app and a holder run, and a node of the example has a command for a click
+- **THEN** the holder gets no connection and no request from the app, the command of the node does not run, the app goes on running, and the folder of the configuration, the home folder with the log of the app, and the present folder hold the files that they held, unchanged
+
+#### Scenario: Neither a holder nor an app runs
+
+- **WHEN** `hanji draw 창` runs while no holder and no app run
+- **THEN** the document is written, the command ends with 0, and no holder and no app was started
+
+### Requirement: `hanji draw --list` lists the examples
+
+`hanji draw --list [folder]` prints the name of each example of the configuration, one on a line, those of the default configuration first, each group in the order in which the files declare them, and ends with 0. An example of the user that takes the place of a default one stands at the place of the default one. Each line is a name that `hanji draw <name>` takes. When the configuration does not load, which is when a file is not read, a name is not known or the loading ends with an error, the command prints the error that `hanji check` prints, nothing on the standard output, and ends with 1.
+
+#### Scenario: The list of a configuration of the user
+
+- **WHEN** the files of the user declare the examples `내 줄` and then `내 창`, and `hanji draw --list` runs
+- **THEN** the output holds the names of the default configuration in their order, then `내 줄` and `내 창`
+
+#### Scenario: The list without a configuration of the user
+
+- **WHEN** the folder holds no `init.scm`, and `hanji draw --list <folder>` runs
+- **THEN** the output holds the names of the examples of the default configuration, and the command ends with 0
+
+#### Scenario: An example of the user in the place of a default one
+
+- **WHEN** the files of the user declare an example with the name of the third example of the default configuration, and then the example `내 줄`
+- **THEN** the list has that name once, at the third place, and `내 줄` after the names of the default configuration
+
+#### Scenario: Each line is drawn
+
+- **WHEN** `hanji draw` runs once for each line of the output of `hanji draw --list`, with the line as the name
+- **THEN** each run writes a document and ends with 0
+
+#### Scenario: The list of a configuration that does not load
+
+- **WHEN** `hanji draw --list <folder>` runs, one at a time, on a folder whose `init.scm` holds an unknown name, on one whose `init.scm` loads a file that is not there, and on one whose `init.scm` calls `(open-tab)` at its top
+- **THEN** the standard output is empty, the error is the one that `hanji check` prints for the folder, and the command ends with 1
+
+#### Scenario: The list of a configuration whose example fails to build
+
+- **WHEN** the files of the user load, the function of their example `줄` reads a name that its table does not have, and `hanji draw --list` runs
+- **THEN** the output holds `줄` among the names, and the command ends with 0
+
+### Requirement: A document shows what the app would draw
+
+The document shows the tree of the example with the layout that the app gives a tree, one point as one CSS pixel. Each node stands at the place and with the size that the layout gives it, with its background, its borders and its radius. A text has its string, its size, its weight and its colour, in the font of macOS for `:interface` and in the families of the option `:font-families` for `:terminal`, and its words stand in its width where the app draws them. What the app cuts at the edge of a node is cut there, and a text that the app closes with an ellipsis closes with one. A `scroll` shows its children from the first: the document does not move a list to the row of the shown tab, as the app does, and it holds no child that lies wholly past the edge of the `scroll`, so nothing in it scrolls. A node with a `:hover-background` shows it while the pointer of the reader is over it. A node with a `:label` carries the label as its accessible name. A turning sign stands still. The body of the document has the width and the height of the example, no margin, and the `:background` of the terminal colours of the appearance, which is what the window shows behind a node without a background.
+
+In an example of the window, the regions of the agent terminal and of the drawer are filled with that `:background` too, whatever `:background` the place has, and hold no text. They have the size that the layout gives them: the document does not round them to whole cells of the terminal font, as the app does.
+
+#### Scenario: A row at its place
+
+- **WHEN** an example of 240 by 60 points returns a column with `:padding 8` that holds a row of `:height 30` with `:background "#dcdce2"` and `:radius 6`
+- **THEN** the document holds a box of 224 by 30 CSS pixels, 8 from the left and 8 from the top, with that background and corners of 6
+
+#### Scenario: A text with its look
+
+- **WHEN** the row holds `(text :size 13 :weight :bold :color "#1d1d1f" "결제")`
+- **THEN** the document shows `결제` at 13 CSS pixels, bold, in that colour, in the font of macOS
+
+#### Scenario: A text in the font of the terminal
+
+- **WHEN** a text has `:font :terminal`, and the option `:font-families` is `'("Menlo" "Apple SD Gothic Neo")`
+- **THEN** the text of the document names the families Menlo and Apple SD Gothic Neo in this order
+
+#### Scenario: A text that does not fit
+
+- **WHEN** a text of 2,000 letters stands in a row of 240 points
+- **THEN** the document cuts the text at the edge of its node and closes it with an ellipsis
+
+#### Scenario: A text that is not centred in a document
+
+- **WHEN** the document of an example with the text `닫기` of 12 points in a place 48 points wide, once without `:text-align` and once with `:start`, is opened in a browser
+- **THEN** the words begin at the left edge of the place each time
+
+#### Scenario: A centred text in a document
+
+- **WHEN** the document of an example with the centred text `닫기` of 12 points in a place 48 points wide is opened in a browser
+- **THEN** the middle of the words is at most 1 CSS pixel from the middle of the place
+
+#### Scenario: A centred text that does not fit in a document
+
+- **WHEN** the document of an example with the centred text `다시 시작하기` of 12 points in a place 48 points wide is opened in a browser
+- **THEN** the words begin at the left edge of the place and close with an ellipsis
+
+#### Scenario: A border of one side
+
+- **WHEN** a node has, one in each example, `:border-top`, `:border-bottom`, `:border-left` or `:border-right` with `"#cfcfd6"`
+- **THEN** the document shows a line of one CSS pixel in that colour at that edge of the node and at no other, inside its rectangle
+
+#### Scenario: A border around a node with round corners
+
+- **WHEN** a row of 224 by 30 points has `:border "#cfcfd6"` and `:radius 6`
+- **THEN** the document shows a line of one CSS pixel in that colour around the row, inside its rectangle, with corners of 6, and the box of the row is 224 by 30
+
+#### Scenario: The size of the document
+
+- **WHEN** the document of an example of 240 by 60 points is opened in a browser
+- **THEN** its body is 240 by 60 CSS pixels with no margin, and nothing of the example stands outside it
+
+#### Scenario: A node without a background in the dark appearance
+
+- **WHEN** an example returns a text in a light colour and no node with a background, the option `:dark-colors` gives the `:background` `#1c1c1e`, and `hanji draw --appearance dark` writes it
+- **THEN** the text stands on `#1c1c1e`
+
+#### Scenario: A node without a background in the light appearance
+
+- **WHEN** an example returns a text and no node with a background, the option `:light-colors` gives the `:background` `#fafafa`, and `hanji draw --appearance light` writes it
+- **THEN** the text stands on `#fafafa`
+
+#### Scenario: A child that is larger than its node
+
+- **WHEN** an example of 240 by 60 points returns a column that holds a row of `:width 100` and `:height 30`, which holds a row of `:width 300` with a background
+- **THEN** the inner row is 300 CSS pixels wide, and the document cuts it at the edge of the outer one, 100 CSS pixels from the left
+
+#### Scenario: The pointer over a row
+
+- **WHEN** a row has `:background "#f3f3f5"` and `:hover-background "#e8e8ec"`, and a reader moves the pointer over it in a browser
+- **THEN** the row shows `#e8e8ec` while the pointer is over it and `#f3f3f5` otherwise
+
+#### Scenario: A label
+
+- **WHEN** a row has `:label "결제, 허락 필요"`
+- **THEN** the element of the row has that accessible name
+
+#### Scenario: A turning sign
+
+- **WHEN** an example holds a turning sign
+- **THEN** the document shows the sign in its colour and size, and nothing of the document moves
+
+#### Scenario: The terminals of a window
+
+- **WHEN** an example of the window with an open drawer is drawn in each appearance, and the options give the `:background` `#ffffff` for the light and `#1c1c1e` for the dark one
+- **THEN** the regions of the agent terminal and of the drawer are filled with the background of that appearance, neither holds text, and at 1,200 by 800 points the agent terminal is 1,000 by 462 and the drawer 1,000 by 308 CSS pixels
+
+#### Scenario: A terminal with a background of its own
+
+- **WHEN** an example of the window with an open drawer is drawn whose `(agent-terminal)` and `(drawer)` each have the `:background` `#dcdce2`, and the options give the `:background` `#ffffff`
+- **THEN** both regions are filled with `#ffffff`
+
+#### Scenario: A terminal region that no whole cells fill
+
+- **WHEN** an example of the window of 1,201 by 801 points, without a drawer, is drawn with the default configuration
+- **THEN** the region of the agent terminal is 961 CSS pixels wide and 801 high, 240 from the left
+
+#### Scenario: A list that is longer than its region
+
+- **WHEN** an example of the window holds 64 tabs, `:selected 64` and a window of 320 points height
+- **THEN** the document shows the rows from the first on as far as they fit and cuts the list at the edge of its region, and neither a later row nor the row of the shown tab is in it
+
+### Requirement: A document loads nothing
+
+A document is UTF-8 text, says so in itself, and has its styles in itself. It holds no script, no picture, no font, no frame and no address, so that a page that shows it loads no other file and runs nothing. Its title is the name of the example. Each string that comes from the configuration, which are the texts, the labels, the name of the example and the families of the fonts, stands in it as text or as a value, and never becomes markup or a rule of a style.
+
+#### Scenario: A document is read for what it loads
+
+- **WHEN** the document of each example of the default configuration is read
+- **THEN** it holds none of the elements `script`, `img`, `picture`, `svg`, `canvas`, `video`, `audio`, `object`, `embed`, `iframe` and `link`, no attribute and no style that names a file or an address, and no rule that loads a font
+
+#### Scenario: The document says its encoding
+
+- **WHEN** the document of an example with the name `줄` and the text `결제` is read as bytes
+- **THEN** the bytes are UTF-8, the document names that encoding before its title, and its title is `줄`
+
+#### Scenario: A string with markup
+
+- **WHEN** a text and a `:label` of an example hold `<script>alert(1)</script>` and `"><img src=x>`, and the name of the example holds `</title>`
+- **THEN** the document shows these characters as text and holds them in the accessible name, and holds no `script` and no `img` element
+
+#### Scenario: A family with markup
+
+- **WHEN** the option `:font-families` holds the family `x</style><script>alert(1)</script>` and the family `x;} body {display:none`, and an example with a text in the font of the terminal is written
+- **THEN** the document holds no `script` element, its style holds no rule beside those that the command writes, and the text is shown
+
+### Requirement: The check builds each example
+
+`hanji check` builds each example of the configuration in the light and then in the dark appearance, an example of the window too, whatever the appearance of its view. It prints the errors of the examples after those of the parts. Of an example it reports the first appearance in which it fails, with the name of the example, and goes on with the next example. The count of the nodes and the length of a string of an example have the limits of the tree of a part.
+
+#### Scenario: An example that fails in the dark appearance
+
+- **WHEN** the function of the example `줄` reads a colour that the dark look lacks, and `hanji check` runs
+- **THEN** the check prints one error that names the example `줄` and the dark appearance, and ends with 1
+
+#### Scenario: An example that fails in both appearances
+
+- **WHEN** the function of the example `줄` fails whatever it gets, and `hanji check` runs
+- **THEN** the check prints one error for the example, which names the light appearance
+
+#### Scenario: A window example in the appearance that its view does not give
+
+- **WHEN** the view of the example `창` holds `:appearance :light`, and the part `:window` fails with that view in the dark appearance alone and with no view of the check
+- **THEN** the check prints an error that names the example `창` and the dark appearance, and ends with 1
+
+#### Scenario: Two examples that fail
+
+- **WHEN** the examples `줄` and `단추` both fail, and `hanji check` runs
+- **THEN** the check prints an error for each
+
+#### Scenario: A part and an example fail
+
+- **WHEN** the part `:agent-list` fails with a view of the check, and the example `줄` fails
+- **THEN** the check prints the error of the part and after it the error of the example
+
+#### Scenario: An example of the window with a part that fails
+
+- **WHEN** the part `:window` fails with the view of the example `창` and with no view of the check
+- **THEN** the check prints an error that names the example `창`, and ends with 1
+
+#### Scenario: An example over a limit of a tree
+
+- **WHEN** the function of one example returns a tree of 10,001 nodes, and that of another a text whose string is one byte longer than 4 KiB
+- **THEN** the check prints for each an error of the kind `value` that gives the limit and names the example
+
+### Requirement: The app places the find bar and the settings
+
+The app shows the part `:find-bar` over the terminal that is searched, as high as its node, while the find bar of the spec `finding` is open, and the part `:settings` in the place of the terminals while the settings of the spec `settings` are open. Apart from the check of a configuration it builds each only while it is shown.
+
+#### Scenario: The user writes a find bar
+
+- **WHEN** the files of the user define the part `:find-bar` alone, and the find bar is opened
+- **THEN** that of the user stands over the terminal, as high as its node, and the rest of the window is that of the default configuration
+
+#### Scenario: A window of the user and the settings
+
+- **WHEN** the part `:window` of the user places the agent list at the right, and the user opens the settings
+- **THEN** the settings stand where the terminals of that window were
+
+#### Scenario: Neither of the two is open
+
+- **WHEN** the name of a tab changes while neither the find bar nor the settings are open
+- **THEN** neither the part `:find-bar` nor the part `:settings` is built
+
+#### Scenario: One of the two is open
+
+- **WHEN** the name of a tab changes while the find bar alone is open, and again while the settings alone are open
+- **THEN** the first change builds the part `:find-bar` and not `:settings`, and the second `:settings` and not `:find-bar`
+
+### Requirement: The part `:find-bar` gets a table of the search
+
+The function of the part `:find-bar` takes the view and a table of the search.
+
+| Name in the table of the search | Value |
+| --- | --- |
+| `:text` | the text of the field, a string |
+| `:count` | the number of the matches, or `#f` with an empty field and while it is not known |
+| `:place` | the place of the current match, counted from 1 for the newest, or `#f` without one |
+| `:more` | `#t` when there are more matches than are counted |
+
+#### Scenario: The table of a search
+
+- **WHEN** the user types `error`, which stands three times in the output, and presses Enter once
+- **THEN** the function of `:find-bar` gets a table with `:text` `"error"`, `:count` 3, `:place` 2 and `:more` `#f`
+
+#### Scenario: The table of a search that found nothing, and of one that has not begun
+
+- **WHEN** the user opens the find bar, and then types `zzz`, which the output does not hold
+- **THEN** the function of `:find-bar` gets a table with `:text` `""`, `:count` `#f` and `:place` `#f`, and then one with `:text` `"zzz"`, `:count` 0 and `:place` `#f`
+
+#### Scenario: The table of a search whose count is not known yet
+
+- **WHEN** the user types `error`, and the holder has not yet sent the rows of the history
+- **THEN** the function of `:find-bar` gets a table with `:text` `"error"`, `:count` `#f` and `:place` `#f`
+
+#### Scenario: The table of a search with more matches than are counted
+
+- **WHEN** the user types `e`, which stands 50,000 times in the output
+- **THEN** the function of `:find-bar` gets a table with `:count` 10,000, `:place` 1 and `:more` `#t`
+
+#### Scenario: The view of a find bar
+
+- **WHEN** the part `:find-bar` of the user returns a row that holds, beside the place of the field, a text with the `:name` of the first of `:tabs` of its first argument, the first tab is named `결제`, and the find bar is opened
+- **THEN** the find bar shows `결제`
+
+### Requirement: The part `:settings` gets a table for each option
+
+The function of the part `:settings` takes the view and a list with a table for each option that `set-options!` takes, in the order of its table.
+
+| Name in the table of an option | Value |
+| --- | --- |
+| `:option` | the property of `set-options!` |
+| `:value` | the value in force, which for a `:font-size` that can be chosen in the settings is the size that the window draws |
+| `:set-in` | `#f` when the option can be chosen in the settings, the path in the folder of the configuration of the file of the user that sets it, or `:default-configuration` while the user told the app to use that one |
+| `:refused` | `#t` for `:notifications` while macOS does not allow them, and else `#f` |
+
+#### Scenario: The list of the options
+
+- **WHEN** the user opens the settings, `init.scm` sets `:font-size` to 15 and loads `look/cursor.scm`, which sets `:cursor-shape` to `:bar`, and `settings.scm` sets `:opacity` to 0.9
+- **THEN** the function of `:settings` gets a table for each property of `set-options!`, in the order of the table of that form, among them one with `:font-size`, 15 and `"init.scm"`, one with `:cursor-shape`, `:bar` and `"look/cursor.scm"`, and one with `:opacity`, 0.9 and `#f`
+
+#### Scenario: The default configuration is chosen
+
+- **WHEN** the user chose `기본 설정 사용` and opens the settings
+- **THEN** each table holds the value of the default configuration and `:default-configuration` as `:set-in`
+
+#### Scenario: macOS does not allow the notifications
+
+- **WHEN** macOS does not allow the notifications, and the settings are open
+- **THEN** `:refused` is `#t` in the table of `:notifications` and `#f` in each other
+
+#### Scenario: macOS allows the notifications
+
+- **WHEN** macOS allows the notifications, and the settings are open
+- **THEN** `:refused` is `#f` in each table
+
+#### Scenario: A key made the text larger
+
+- **WHEN** the option `:font-size` is 14, and the user presses `cmd+=` twice and opens the settings
+- **THEN** the table of `:font-size` holds 16 as its `:value`, and after a click on `크게` 17
+
+#### Scenario: The view of the settings
+
+- **WHEN** the part `:settings` of the user returns a text with the `:name` of the first of `:tabs` of its first argument, the first tab is named `결제`, and the settings are opened
+- **THEN** the settings show `결제`
+
+### Requirement: The find bar holds the place of its field once
+
+The tree of the part `:find-bar` holds one text with `:find-field #t`, in whose rectangle the app draws the field with the size and the colour of that text. Another count is an error of the kind `value`. In another part and in the function of an example such a text shows its string.
+
+#### Scenario: A find bar without the place
+
+- **WHEN** the part `:find-bar` of the user returns a row without such a text, one whose only text has `:find-field #f`, or one with two such texts
+- **THEN** its building ends with an error of the kind `value` that names `:find-field`
+
+#### Scenario: The field takes the place of the text
+
+- **WHEN** the find bar is open with `error` in its field
+- **THEN** the field with `error` and its cursor stands in the rectangle of that text, and moves no other node
+
+#### Scenario: The look of the field
+
+- **WHEN** the part `:find-bar` of the user holds `(text :find-field #t :size 20 :color "#ff0000" "")`, and the user opens the find bar and types `error`
+- **THEN** the field shows `error` at 20 points in red
+
+#### Scenario: The place in another part and in an example
+
+- **WHEN** the part `:agent-list` of the user returns `(text :find-field #t "error")`, and the function of an example, which `hanji draw` writes, returns it too
+- **THEN** the agent list and the document show `error`
+
+### Requirement: A configuration is checked with the find bar and the settings as they open
+
+Before a configuration comes into force, the part `:find-bar` is built with an empty field, and the part `:settings` with the settings that the configuration gives.
+
+#### Scenario: A part that fails keeps the configuration out
+
+- **WHEN** a file with a part `:settings` that fails with every argument, or with a part `:find-bar` that fails with an empty field, is saved while neither the settings nor the find bar are open
+- **THEN** the configuration does not come into force, and the notice gives the place
+
+#### Scenario: Settings that fail with an option of the same configuration
+
+- **WHEN** 14 is the size in force, and the saved files set `:font-size` to 24 and a part `:settings` that fails with a size over 20 alone
+- **THEN** the configuration does not come into force, and the notice gives the place
+
+#### Scenario: A find bar that would fail with another search
+
+- **WHEN** the part `:find-bar` of the saved files fails with a match alone
+- **THEN** the configuration comes into force
+
+### Requirement: `hanji check` builds the find bar and the settings with what they may get
+
+`hanji check` builds the part `:find-bar` with each view and an empty field, and with one tab and the text `error` with a count that is not known yet, with no match, with the second of three matches, and with more matches than are counted. It builds the part `:settings` with each view and with every option free, and with one tab and every option set in `init.scm`, every option under `:default-configuration`, and the notifications refused. The error names the first of these with which the part fails.
+
+#### Scenario: A find bar that fails without a match
+
+- **WHEN** the part `:find-bar` of the user adds 1 to the `:place` without a test, and `hanji check` runs
+- **THEN** the check ends with 1, and the error names the empty field
+
+#### Scenario: Settings that fail when a file sets the options
+
+- **WHEN** the part `:settings` of the user fails only when `:set-in` is a string, and `hanji check` runs
+- **THEN** the check ends with 1, and the error says that every option is set in `init.scm`
+
+#### Scenario: A part that fails with one of the other arguments
+
+- **WHEN** a part `:find-bar` fails only with the text `error` and a count that is not known yet, only without a match, only with the second of three matches or only with more matches than are counted, or a part `:settings` fails only with every option free, only with every option under `:default-configuration` or only with the notifications refused, and `hanji check` runs
+- **THEN** the check ends with 1, and the error names that argument
+
+#### Scenario: A find bar or settings that fail with one view
+
+- **WHEN** a part `:find-bar`, and in another configuration a part `:settings`, fails with one alone of the views that the requirement `The check draws views that the user may not have yet` names, each of them in turn, and `hanji check` runs
+- **THEN** the check ends with 1 each time, and the error names that view
+
+### Requirement: A secondary click names a command as a click does
+
+`:on-secondary-click` holds a list of the name of a command and its arguments, which are data, with the same checks as `:on-click`. The spec `window` says when it runs.
+
+#### Scenario: The command of a secondary click
+
+- **WHEN** a row has `:on-secondary-click '(open-tab-menu 3)` and `:on-click '(select-tab 3)`, and the user makes a secondary click on it
+- **THEN** `open-tab-menu` runs with 3, and `select-tab` does not run
+
+#### Scenario: A command that does not exist, or that takes other arguments
+
+- **WHEN** a part gives `:on-secondary-click` the name of no command, a command that takes no argument with one, or a `lambda`
+- **THEN** its building ends with the error that `:on-click` gives there
+
+### Requirement: `show-menu` offers commands in a menu of macOS
+
+`(show-menu entries)` opens a menu of macOS and gives `#t` at once. The entries are a list of 1 to 64, each of them `:line`, a line between two items, or a list of the text of an item, a string, then the name of a command and its arguments. A choice runs that command as a click does. A menu that is left runs nothing. Another value as an entry is an error of the kind `type`, another count one of the kind `value`, and a command that does not exist or does not take the arguments the error that `:on-click` gives.
+
+#### Scenario: An item is chosen
+
+- **WHEN** a command calls `(show-menu (list (list "이름 바꾸기" 'rename-tab 3) :line (list "탭 닫기" 'close-tab 3)))`, and the user chooses `탭 닫기`
+- **THEN** the menu held the two items with a line between them, and `close-tab` runs with 3
+
+#### Scenario: The menu is left
+
+- **WHEN** a command opened a menu, and the user presses Escape
+- **THEN** no command of the menu runs
+
+#### Scenario: The command does not wait for the user
+
+- **WHEN** a command calls `(show-menu ...)` and then `(log-message "열림")`, and the user leaves the menu open for a minute
+- **THEN** the call gives `#t` and the log holds `열림` at once, and the next key that is bound runs its command after the menu closed
+
+#### Scenario: Entries that are not so
+
+- **WHEN** a command calls `show-menu` with the entry `"탭 닫기"`, with the entry `(list "탭 닫기" 'clsoe-tab)`, with the entry `(list "탭 닫기" 'close-tab)`, which lacks the argument, with an empty list, and with 65 entries
+- **THEN** the command ends with an error of the kind `type`, with one that names `close-tab`, with one of the kind `arguments`, and with two of the kind `value`, and no menu opens
+
+#### Scenario: The least and the greatest count of entries
+
+- **WHEN** a command calls `show-menu` with 1 entry, and another with 64
+- **THEN** each call gives `#t`, and the menus hold 1 and 64 entries
+
+### Requirement: A menu and a panel close when a configuration comes into force
+
+When a configuration comes into force, an open menu of `show-menu` or of `choose-font` and an open panel of `choose-folder` close, and no command runs for them.
+
+#### Scenario: A file is saved under an open menu or panel
+
+- **WHEN** a command opened a menu with `show-menu`, a menu of the fonts or a folder panel, and a configuration that a user saved meanwhile comes into force
+- **THEN** the menu or the panel is closed, and neither a command of the old configuration nor one of the new runs for it
+
+### Requirement: `open-find` opens the find bar
+
+`(open-find)` opens the find bar and gives `#t`. While the settings are open, it closes them and opens the find bar over the terminal that had the keyboard before they were opened. Without a tab, also under open settings, it is refused with `no-tab-shown`.
+
+#### Scenario: Another key opens the find bar
+
+- **WHEN** a file binds `cmd+shift+f` to a command that calls `(open-find)`, and the user presses that key
+- **THEN** the find bar opens, and the call gives `#t`
+
+#### Scenario: There is no tab
+
+- **WHEN** a command calls `(open-find)` in a window without a tab
+- **THEN** the call gives a refusal with the reason `no-tab-shown`
+
+#### Scenario: The settings are open beside a tab
+
+- **WHEN** the drawer of the shown tab had the keyboard before the settings were opened, and a command calls `(open-find)`
+- **THEN** the call gives `#t`, the settings are closed, and the find bar is open over the drawer
+
+#### Scenario: The settings are open without a tab
+
+- **WHEN** a command calls `(open-find)` while the settings are open in a window without a tab
+- **THEN** the call gives a refusal with the reason `no-tab-shown`, and the settings stay open
+
+### Requirement: `open-settings` and `close-settings` open and close the settings
+
+`(open-settings)` opens the settings, and closes them when they are open. `(close-settings)` closes them. Each gives `#t`.
+
+#### Scenario: Another key opens the settings over an open find bar
+
+- **WHEN** a file binds `cmd+shift+s` to a command that calls `(open-settings)`, and the user presses that key while the find bar is open
+- **THEN** the call gives `#t`, and the settings are open in place of the find bar
+
+#### Scenario: The settings are open
+
+- **WHEN** a command calls `(open-settings)` or `(close-settings)` while the settings are open
+- **THEN** the call gives `#t`, and the terminals are shown
+
+#### Scenario: The settings are closed already
+
+- **WHEN** a command calls `(close-settings)` while the terminals are shown
+- **THEN** the call gives `#t`, and the terminals are still shown
+
+### Requirement: `used-folders` gives the folders used before
+
+`(used-folders)` gives the folders that the spec `tabs` says the app keeps, as a list of strings, the last one first. While the window shows another computer it is refused with `other-computer`.
+
+#### Scenario: The folders used before
+
+- **WHEN** tabs were opened in `~/shop` and then in `~/blog`, and a command calls `(used-folders)`
+- **THEN** the call gives `("~/blog" "~/shop")`
+
+#### Scenario: The folders are asked for while the window shows another computer
+
+- **WHEN** the window shows 회사 맥, and a command calls `(used-folders)`
+- **THEN** the call gives a refusal with the reason `other-computer`
+
+### Requirement: `choose-folder` lets the user choose a folder in the panel of macOS
+
+`(choose-folder text 'command argument ...)` opens the folder panel with that text and gives `#t` at once. A choice runs the command with the arguments and, after them, the folder as a string, a folder in the home folder as one that starts with `~/` and the home folder itself as `~/`. When nothing is chosen, nothing runs. The name of a command that does not exist is the error that `:on-click` gives. While the window shows another computer it is refused with `other-computer`, and a panel that is open when the window changes to another computer closes, and the command does not run.
+
+#### Scenario: A folder is chosen
+
+- **WHEN** a command calls `(choose-folder "폴더를 골라 주세요" 'open-in "검토")`, and the user chooses `/Users/person/work` in the panel
+- **THEN** the call gave `#t` before the choice, the panel showed `폴더를 골라 주세요`, and the command `open-in` runs with `"검토"` and `"~/work"`
+
+#### Scenario: The home folder itself is chosen
+
+- **WHEN** a command calls `(choose-folder "폴더를 골라 주세요" 'open-in)`, and the user chooses `/Users/person` in the panel
+- **THEN** the command `open-in` runs with `"~/"`
+
+#### Scenario: A folder outside the home folder is chosen
+
+- **WHEN** a command calls `(choose-folder "폴더를 골라 주세요" 'open-in)`, and the user chooses `/usr/share` in the panel
+- **THEN** the command `open-in` runs with `"/usr/share"`
+
+#### Scenario: The panel is cancelled
+
+- **WHEN** a command opened the panel, and the user cancels it
+- **THEN** no command runs
+
+#### Scenario: A folder is asked for while the window shows another computer
+
+- **WHEN** the window shows 회사 맥, and a command calls `(choose-folder "폴더를 골라 주세요" 'open-in)`
+- **THEN** the call gives a refusal with the reason `other-computer`, and no panel opens
+
+#### Scenario: The window changes to another computer under an open panel
+
+- **WHEN** a command opened the panel on this computer, and the window changes to 회사 맥
+- **THEN** the panel is closed, and the command `open-in` does not run
+
+#### Scenario: A folder is asked for with a command that does not exist
+
+- **WHEN** a command calls `(choose-folder "폴더를 골라 주세요" 'opne-in)`, and only `open-in` is a command
+- **THEN** the command ends with an error that names `open-in`, and no panel opens
+
+### Requirement: `choose-font` lets the user choose a font of one width in a menu
+
+`(choose-font 'command argument ...)` opens a menu of the installed font families whose letters all have one width and gives `#t` at once. A choice runs the command with the arguments and, after them, the family as a string. When nothing is chosen, nothing runs. The name of a command that does not exist is the error that `:on-click` gives.
+
+#### Scenario: A font is chosen
+
+- **WHEN** a command calls `(choose-font 'use-font "본문")`, and the user chooses `Monaco`
+- **THEN** the call gave `#t` before the choice, the menu held `Menlo` and `Monaco` and not `Helvetica`, and the command `use-font` runs with `"본문"` and `"Monaco"`
+
+#### Scenario: A font is asked for with a command that does not exist
+
+- **WHEN** a command calls `(choose-font 'use-fnt)`, and only `use-font` is a command
+- **THEN** the command ends with an error that names `use-font`, and no menu opens
+
+#### Scenario: The menu of the fonts is left
+
+- **WHEN** a command opened the menu of the fonts, and the user leaves it
+- **THEN** no command runs
+
+### Requirement: `save-option` keeps a value for the settings
+
+`(save-option name value)` writes the value of an option into `settings.scm`, as the spec `settings` says, and gives `#t`. A name or a value that `set-options!` does not take is the error that it gives there. The operation is refused with `set-in-a-file` when another file of the user sets the option, with `default-configuration` while the user told the app to use that one, with `not-saved` when the file or its folder cannot be written, and with `not-read` when the file may not be read or holds something other than one `set-options!` form with written values, such as a call in the place of a value. While a file of the user fails to load, the value is written and the call gives `#t`. The configuration in force stays, as the requirement `A failing configuration at a reload leaves the one in force` says, and the value comes into force when the files load again.
+
+#### Scenario: A value is saved
+
+- **WHEN** a command calls `(save-option :font-size 16)`, and no file of the user sets that option
+- **THEN** the call gives `#t`, and `settings.scm` holds `(set-options! :font-size 16)`
+
+#### Scenario: A value that the option does not take
+
+- **WHEN** commands call `(save-option :font-size 5)` and `(save-option :font-sise 16)`
+- **THEN** each command ends with the error that `set-options!` gives for it, and `settings.scm` is as before
+
+#### Scenario: Each refusal
+
+- **WHEN** a command calls `(save-option :font-size 16)` while `init.scm` sets that option, while `기본 설정 사용` has its check mark, while the disk has no room for the file, and while the folder cannot be written to
+- **THEN** the calls give refusals with the reasons `set-in-a-file`, `default-configuration`, `not-saved` and `not-saved`, and no file changes
+
+#### Scenario: The file of the settings cannot be read
+
+- **WHEN** a command calls `(save-option :font-size 16)` while `settings.scm` may not be read, while it holds a `bind-key` form, and while it holds `(set-options! :opacity (/ 9 10))`
+- **THEN** each call gives a refusal with the reason `not-read`, and the file has the bytes that it had
+
+#### Scenario: A value is saved while a file fails to load
+
+- **WHEN** the size 14 is in force, the user saved an `init.scm` with a `)` missing, a command calls `(save-option :font-size 16)`, and the user then puts the `)` in its place
+- **THEN** the call gives `#t` and `settings.scm` holds `(set-options! :font-size 16)`, while the terminals are drawn at 14 points, and they are drawn at 16 points after `init.scm` was put right
+
+### Requirement: `edit-configuration` opens `init.scm` in an app
+
+`(edit-configuration)` opens `init.scm` in the app that macOS opens plain text with, and gives `#t`. It makes first what is missing, as the spec `settings` says, and is refused with `not-saved` when that cannot be made.
+
+#### Scenario: A key of the user opens the file
+
+- **WHEN** a file binds a key to a command that calls `(edit-configuration)`, and the user presses it
+- **THEN** the call gives `#t`, and the app for plain text is asked to open `~/.config/hanji/init.scm`
+
+#### Scenario: The file is not there yet
+
+- **WHEN** a command calls `(edit-configuration)`, and the folder of the configuration is missing
+- **THEN** the folder and what the spec `settings` puts into it are made, and then the app for plain text is asked to open `~/.config/hanji/init.scm`
+
+#### Scenario: The folder for the file cannot be made
+
+- **WHEN** a command calls `(edit-configuration)`, the folder of the configuration is missing, and the user may not write to `~/.config`
+- **THEN** the call gives a refusal with the reason `not-saved`, and no app is asked to open a file
+
+### Requirement: `open-tab-in-configuration` opens a tab in the folder of the configuration
+
+`(open-tab-in-configuration)` opens a tab in the folder of the configuration, with the start command and the resume command of the options, and gives its `:id`. It makes first what is missing, as the spec `settings` says, and is refused with `not-saved` when that cannot be made. While the window shows another computer it is refused with `other-computer`.
+
+#### Scenario: A key of the user opens the tab
+
+- **WHEN** a file binds a key to a command that calls `(open-tab-in-configuration)`, and the user presses it
+- **THEN** the holder is asked for a tab with the folder `~/.config/hanji`, the start command and the resume command of the options, and the call gives the `:id` of that tab
+
+#### Scenario: The folder is not there yet
+
+- **WHEN** a command calls `(open-tab-in-configuration)`, and the folder of the configuration is missing
+- **THEN** the folder and what the spec `settings` puts into it are made, and then the holder is asked for the tab
+
+#### Scenario: The folder for the tab cannot be made
+
+- **WHEN** a command calls `(open-tab-in-configuration)`, the folder of the configuration is missing, and the user may not write to `~/.config`
+- **THEN** the call gives a refusal with the reason `not-saved`, and no tab is asked for
+
+#### Scenario: The tab is asked for while the window shows another computer
+
+- **WHEN** the window shows 회사 맥, and a command calls `(open-tab-in-configuration)`
+- **THEN** the call gives a refusal with the reason `other-computer`, and no tab is asked for
+
+### Requirement: Three colours of a terminal can be left out
+
+The entries `:bold`, `:cursor-text` and `:selection-text` of `:light-colors` and `:dark-colors` take a colour, or `#f` for none. The default configuration gives none of the three, so a table that leaves one out has none either. What is drawn in each of them, and how it is drawn without one, is in the spec `window`.
+
+#### Scenario: The three colours of one appearance
+
+- **WHEN** a file sets `:dark-colors` to a table with `:bold` `"#ffaa00"`, `:cursor-text` `"#101010"` and `:selection-text` `"#fefefe"` alone
+- **THEN** while macOS is dark, bold text without a colour of the program, the character under a filled block cursor and selected text have these colours, and while it is light the terminals are drawn as without the table
+
+#### Scenario: `#f` for each of the three
+
+- **WHEN** a file sets `:light-colors` and `:dark-colors` each to a table whose `:bold`, `:cursor-text` and `:selection-text` are `#f`
+- **THEN** the configuration comes into force, and the terminals are drawn as without the two tables, while macOS is light and while it is dark
+
+#### Scenario: One of the three alone
+
+- **WHEN** files set `:dark-colors`, one in each file, to a table with `:bold` alone, with `:cursor-text` alone and with `:selection-text` alone, and macOS is dark
+- **THEN** with each file the text that its entry is for has that colour, and the text that the two others are for is drawn as without the table
+
+### Requirement: The option `:relay` takes the name of a host
+
+A string for `:relay` is the name of a host, alone or with `wss://` before it. The name has at most 253 characters and is made of parts with a `.` between two of them. A part has 1 to 63 of the letters `a` to `z` in either case, the digits and `-`, and neither starts nor ends with `-`. The last part is no number, also none of base 16 that starts with `0x`, so an address made of numbers is no name. Two strings that differ in the case of the letters or in `wss://` name the same relay. Any other string is an error of the kind `value` at that string that gives what the option takes: another scheme, a path, a port, an address made of numbers and an empty string among them.
+
+#### Scenario: A host
+
+- **WHEN** files set `:relay` to `"relay.example.org"`, `"relay-2.example.org"` and `"relay"`, one in each file
+- **THEN** each configuration works, and the relay is the host of that name
+
+#### Scenario: A host with the scheme that hanji uses
+
+- **WHEN** a file sets `:relay` to `"wss://relay.example.org"`, and another one to `"WSS://Relay.Example.org"`
+- **THEN** both configurations work, and in both the relay is the host `relay.example.org`
+
+#### Scenario: Another scheme, a path or a port
+
+- **WHEN** files set `:relay` to `"ws://relay.example.org"`, `"http://relay.example.org"`, `"https://relay.example.org"`, `"relay.example.org/"`, `"relay.example.org/group"`, `"wss://relay.example.org/other"`, `"relay.example.org:443"` and `"relay.example.org:8443"`, one in each file
+- **THEN** loading ends each time with an error of the kind `value` at that string that gives what the option takes
+
+#### Scenario: An address made of numbers
+
+- **WHEN** files set `:relay` to `"192.0.2.1"`, `"[2001:db8::1]"` and `"relay.0x7f"`, one in each file
+- **THEN** loading ends each time with an error of the kind `value` at that string
+
+#### Scenario: A name whose last part is a number
+
+- **WHEN** files set `:relay` to `"relay.7"`, `"relay.example.42"` and `"7"`, one in each file
+- **THEN** loading ends each time with an error of the kind `value` at that string
+
+#### Scenario: A text that is no name
+
+- **WHEN** files set `:relay` to `""`, `"wss://"`, `"relay example"`, `"relay..example.org"`, `"relay.example.org."`, `"-relay.example.org"`, `"relay-.example.org"`, `"my_relay.example.org"` and `"중계.example.org"`, one in each file
+- **THEN** loading ends each time with an error of the kind `value` at that string
+
+#### Scenario: The ends of the lengths
+
+- **WHEN** files set `:relay` to a name whose first part has 63 letters, to one whose first part has 64, to a name of 253 characters and to one of 254, one in each file
+- **THEN** the first and the third are taken, and loading ends for the other two with an error of the kind `value`

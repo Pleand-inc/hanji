@@ -3,16 +3,16 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
-use hanji_app::configuration::definitions::Order;
-use hanji_app::configuration::loading::ReadFiles;
-use hanji_app::configuration::offers;
-use hanji_app::configuration::request::{Effect, Origin, QuestionNumber, TabRequest};
-use hanji_app::configuration::runtime::{Runtime, Start};
-use hanji_app::configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
-use hanji_app::configuration::tree::{NodeKind, Tree};
-use hanji_app::configuration::view::{Condition, Connection, View, ViewedTab};
-use hanji_app::pipe::shape::Size;
-use hanji_app::pipe::told::Appearance;
+use hanji_configuration::definitions::Order;
+use hanji_configuration::loading::ReadFiles;
+use hanji_configuration::offers;
+use hanji_configuration::pipe::shape::Size;
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::request::{Effect, Origin, QuestionNumber, TabRequest};
+use hanji_configuration::runtime::{Runtime, Start};
+use hanji_configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
+use hanji_configuration::tree::{NodeKind, Tree};
+use hanji_configuration::view::{Condition, Connection, View, ViewedTab};
 use hanji_lisp::{Content, Data};
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
@@ -41,7 +41,7 @@ const DEFAULT: &str = r##"
       (tab-bar :height 30)
       (row :grow 1 (agent-list :width 200) (agent-terminal :grow 1)))))
 (define-command 'review
-  (lambda () (name-tab (open-tab :folder "/of/0" :command '("sh")) "0")))
+  (lambda () (name-tab (open-tab :folder "~/of/0" :command '("sh")) "0")))
 (set-options!
   :font-size 14
   :light-colors (table :background "#fefefe" :foreground "#010101")
@@ -145,7 +145,7 @@ fn written(kind: &str, number: Number) -> Option<String> {
     let first = match kind {
         "absent" => return None,
         "failsToLoad" => "(car '())",
-        "opensATab" => "(open-tab :folder \"/of/nobody\" :command '(\"sh\"))",
+        "opensATab" => "(open-tab :folder \"~/of/nobody\" :command '(\"sh\"))",
         "works" | "failsToDraw" | "failsInTheDark" => "",
         kind => panic!("the replay has no files of the kind {kind}"),
     };
@@ -157,7 +157,7 @@ fn written(kind: &str, number: Number) -> Option<String> {
          (define (own-name) \"{number_of_it}\")
          (define-command 'review
            (lambda ()
-             (name-tab (open-tab :folder \"/of/{number_of_it}\" :command '(\"sh\")) (own-name))))
+             (name-tab (open-tab :folder \"~/of/{number_of_it}\" :command '(\"sh\")) (own-name))))
          {part}"
     ))
 }
@@ -187,6 +187,7 @@ fn viewed(number: u64, name: &str) -> ViewedTab {
         tab: Tab {
             number: TabNumber(number),
             name: name.to_owned(),
+            place: String::new(),
             folder: "/".to_owned(),
             agent: TerminalNumber(number),
             drawer: None,
@@ -224,7 +225,7 @@ impl ModelOperation {
             return operation(
                 "open",
                 None,
-                (&format!("/of/{configuration}"), self.sent_to),
+                (&format!("~/of/{configuration}"), self.sent_to),
             );
         }
         let tab = u64::try_from(self.tab.0).unwrap();
@@ -315,7 +316,13 @@ impl Replayed {
                     self.runtime.take_the_files(files);
                 }
                 Effect::CameIntoForce { origin, files } => self.note_what_works(origin, &files),
-                Effect::Do(_) | Effect::Tell(_) | Effect::Log(_) => {}
+                Effect::Do(_)
+                | Effect::AskTheFolder { .. }
+                | Effect::OpenAMenu { .. }
+                | Effect::OpenTheMenuOfTheFonts { .. }
+                | Effect::OpenTheFolderPanel { .. }
+                | Effect::Tell(_)
+                | Effect::Log(_) => {}
             }
         }
     }

@@ -1,23 +1,26 @@
 use std::convert::Infallible;
 use std::env;
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::fmt;
 use std::io;
-use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process;
 
-use rustix::process::{ioctl_tiocsctty, setsid};
+use hanji_system::Person;
+use hanji_system::files::may_be_run;
+use hanji_system::helper::{
+    CaughtSignals, become_the_program, close_what_this_program_did_not_open, login_shell,
+    take_the_terminal_at_the_standard_input,
+};
 use serde::de::DeserializeOwned;
 
-use super::environment::{AGENT_SECRET, FOLDER, Variables, of_a_program};
+use super::environment::{AGENT_SECRET, PROGRAM_OF_THE_HOLDER, Variables};
+use super::environment_of_a_login::{FOLDER, of_a_program};
 use super::failure::Reason;
-use super::named::{Places, folder_named, may_be_run};
-use super::order::{
-    CommandOrder, ORDER, Outcome, PROGRAM_OF_THE_HELPER, Report, ShellOrder, WayBack,
-};
-use super::person::Person;
-use super::signals::CaughtUntilExec;
+use super::named::folder_named;
+use super::order::{CommandOrder, ORDER, PROGRAM_OF_THE_HELPER, ShellOrder, WayBack};
+use super::report::{Outcome, Report};
+use super::search::Places;
 use super::wanted::{Command, Wanted};
 
 const LINE_OF_THE_SHELL: &str = r#"exec "$HANJI_START_PROGRAM" start-command"#;
@@ -50,16 +53,17 @@ pub enum Failure {
     NoOrder,
     OrderNotRead(serde_json::Error),
     OrderNotWritten(serde_json::Error),
-    NoTerminal(io::Error),
-    NoLimit(io::Error),
-    NoPerson(io::Error),
+    NoTerminal(hanji_system::Failure),
+    NoLimit(hanji_system::Failure),
+    NoPerson(hanji_system::Failure),
     NoSuchFolder,
     FolderNotEntered(io::Error),
     NoSuchShell,
     NoSuchCommand,
-    SignalsNotReset(io::Error),
+    DescriptorsNotClosed(hanji_system::Failure),
+    SignalsNotReset(hanji_system::Failure),
     NotTold(io::Error),
-    NotRun(io::Error),
+    NotRun(hanji_system::Failure),
 }
 
 impl fmt::Display for Failure {
@@ -77,6 +81,9 @@ impl fmt::Display for Failure {
             }
             Self::NoSuchShell => formatter.write_str("the shell cannot be run"),
             Self::NoSuchCommand => formatter.write_str("the command was not found"),
+            Self::DescriptorsNotClosed(cause) => {
+                write!(formatter, "a descriptor was not closed: {cause}")
+            }
             Self::SignalsNotReset(cause) => write!(formatter, "a signal was not reset: {cause}"),
             Self::NotTold(cause) => write!(formatter, "the holder was not told: {cause}"),
             Self::NotRun(cause) => write!(formatter, "the program was not run: {cause}"),
@@ -96,6 +103,7 @@ impl Failure {
             | Self::NoLimit(_)
             | Self::NoPerson(_)
             | Self::NoSuchShell
+            | Self::DescriptorsNotClosed(_)
             | Self::SignalsNotReset(_)
             | Self::NotTold(_)
             | Self::NotRun(_) => Reason::ShellNotStarted,
@@ -105,18 +113,18 @@ impl Failure {
 
 struct Prepared {
     program: process::Command,
-    caught: CaughtUntilExec,
+    caught: CaughtSignals,
 }
 
 impl Prepared {
     fn new(program: process::Command) -> Result<Self, Failure> {
-        let caught = CaughtUntilExec::begin().map_err(Failure::SignalsNotReset)?;
+        let caught = CaughtSignals::begin().map_err(Failure::SignalsNotReset)?;
         Ok(Self { program, caught })
     }
 
     fn run(mut self) -> Failure {
         match self.caught.act_on_those_that_came() {
-            Ok(()) => Failure::NotRun(self.program.exec()),
+            Ok(()) => Failure::NotRun(become_the_program(self.program)),
             Err(cause) => Failure::SignalsNotReset(cause),
         }
     }
@@ -154,24 +162,9 @@ fn enter(folder: &Path) -> Result<(), Failure> {
     env::set_current_dir(folder).map_err(Failure::FolderNotEntered)
 }
 
-fn take_the_terminal() -> Result<(), Failure> {
-    setsid().map_err(|cause| Failure::NoTerminal(cause.into()))?;
-    ioctl_tiocsctty(io::stdin()).map_err(|cause| Failure::NoTerminal(cause.into()))
-}
-
-fn name_of_a_login_shell(shell: &Path) -> OsString {
-    let mut name = OsString::from("-");
-    name.push(shell.file_name().unwrap_or_default());
-    name
-}
-
 fn shell_of(person: &Person, variables: Variables) -> process::Command {
-    let mut shell = process::Command::new(&person.shell);
-    shell
-        .arg0(name_of_a_login_shell(&person.shell))
-        .arg("-i")
-        .env_clear()
-        .envs(variables);
+    let mut shell = login_shell(&person.shell);
+    shell.arg("-i").env_clear().envs(variables);
     shell
 }
 
@@ -191,11 +184,12 @@ fn let_the_shell_run(
 fn prepared_shell(
     order: &ShellOrder,
     given: Variables,
-    look_up: impl FnOnce() -> io::Result<Person>,
+    look_up: impl FnOnce() -> Result<Person, hanji_system::Failure>,
 ) -> Result<Prepared, Failure> {
-    take_the_terminal()?;
+    take_the_terminal_at_the_standard_input().map_err(Failure::NoTerminal)?;
     order.open_files.set().map_err(Failure::NoLimit)?;
     let person = look_up().map_err(Failure::NoPerson)?;
+    close_what_this_program_did_not_open().map_err(Failure::DescriptorsNotClosed)?;
     let folder = folder_named(&order.folder, &person.home).ok_or(Failure::NoSuchFolder)?;
     enter(&folder)?;
     if !may_be_run(&person.shell) {
@@ -203,7 +197,9 @@ fn prepared_shell(
     }
     let mut shell = shell_of(&person, of_a_program(given, &person, &folder));
     if let Some(secret) = &order.agent_secret {
-        shell.env(AGENT_SECRET, secret);
+        shell
+            .env(AGENT_SECRET, secret)
+            .env(PROGRAM_OF_THE_HOLDER, &order.helper);
     }
     if let Wanted::Agent(command) = &order.wanted {
         let next = CommandOrder {
@@ -218,6 +214,7 @@ fn prepared_shell(
 }
 
 fn prepared_command(order: CommandOrder, mut variables: Variables) -> Result<Prepared, Failure> {
+    close_what_this_program_did_not_open().map_err(Failure::DescriptorsNotClosed)?;
     enter(&order.folder)?;
     let places = Places {
         home: order.home,
@@ -239,7 +236,7 @@ fn prepared_command(order: CommandOrder, mut variables: Variables) -> Result<Pre
 }
 
 fn become_the_shell(
-    look_up: impl FnOnce() -> io::Result<Person>,
+    look_up: impl FnOnce() -> Result<Person, hanji_system::Failure>,
     tell: impl FnOnce(&Report) -> io::Result<()>,
 ) -> Result<Infallible, Failure> {
     let mut variables = env::vars_os().collect();
@@ -271,7 +268,7 @@ fn become_the_command(tell: impl FnOnce(&Report) -> io::Result<()>) -> Result<In
 #[must_use]
 pub fn take(
     step: Step,
-    look_up: impl FnOnce() -> io::Result<Person>,
+    look_up: impl FnOnce() -> Result<Person, hanji_system::Failure>,
     tell: impl FnOnce(&Report) -> io::Result<()>,
 ) -> Failure {
     let Err(failure) = match step {

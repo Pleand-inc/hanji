@@ -1,0 +1,200 @@
+name: windows
+
+on:
+  push:
+    branches:
+      - develop
+    paths: &paths
+      - crates/**
+      - configuration/**
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/windows.yml
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUST_RELEASE: 1.100.1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - name: Keep the ends of the lines as the repository has them
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          package_json_file: code-checks/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: code-checks/package.json
+      - name: Install Quint
+        run: pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: code-checks
+      - id: tools
+        name: Install Rust with Clippy
+        run: |
+          rustup toolchain install "$RUST_RELEASE" --profile minimal --component clippy
+          rustup default "$RUST_RELEASE"
+          rustc --version --verbose
+          cargo clippy --version
+      - name: Refuse what the lints of the repository refuse
+        env:
+          CLIPPY_CONF_DIR: ${{ github.workspace }}/code-checks/rust
+        run: |
+          said="$RUNNER_TEMP/clippy.txt"
+          status=0
+          jq --raw-output \
+            '{"forbid": "-F", "deny": "-D", "allow": "-A", "force-warn": "--force-warn"} as $flags
+              | .[] | $flags[.level], .lint' code-checks/rust/lints.json \
+            | tr -d '\r' \
+            | xargs cargo clippy --quiet --locked \
+              -p hanji-system -p hanji-holder -p hanji-app -p hanji-window --all-targets \
+              -- > "$said" 2>&1 \
+            || status=$?
+          cat "$said"
+          [ "$status" -eq 0 ] && [ ! -s "$said" ]
+      - name: Build
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: cargo build --locked -p hanji-system -p hanji-holder -p hanji-app -p hanji-window
+      - name: Put the console host beside the holder
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: node crates/hanji-system/console-host-for-windows.ts target/debug
+      - name: Test
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        env:
+          QUINT: ${{ github.workspace }}\code-checks\node_modules\.bin\quint.cmd
+        run: >-
+          cargo test --locked --no-fail-fast
+          -p hanji-protocol
+          -p hanji-engine
+          -p hanji-lisp
+          -p hanji-configuration
+          -p hanji-catalog
+          -p hanji-trust
+          -p hanji-channel
+          -p hanji-system
+          -p hanji-holder
+          -p hanji-app
+          -p hanji-window
+          -- --skip three_programs
+      - name: Test the three programs together, with nothing else at the keyboard
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 25
+        run: >-
+          cargo test --locked -p hanji-app --test on_windows
+          -- --test-threads=1 three_programs
+      - name: Start hanji.exe, type a command and take a picture
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 5
+        env:
+          HANJI_PICTURE_OF_THE_TEST: ${{ runner.temp }}\window.png
+        run: >-
+          cargo test --locked -p hanji-app --test on_windows
+          -- --ignored --exact
+          three_programs::drawing::a_typed_command_and_its_output_are_in_a_kept_picture_of_the_screen
+      - id: installer
+        name: Make the installer
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 10
+        run: node crates/hanji-window/installer/make-the-installer.ts target/debug target/installer
+      - name: Test the installer
+        if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
+        timeout-minutes: 25
+        env:
+          HANJI_INSTALLER_OF_THE_TEST: ${{ github.workspace }}\target\installer
+        run: >-
+          cargo test --locked -p hanji-app --test on_windows
+          -- --ignored --test-threads=1 installer::
+      - name: Set the input language to Korean
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        shell: powershell
+        run: |
+          Set-WinUserLanguageList (New-WinUserLanguageList ko-KR) -Force
+          Get-WinUserLanguageList | Format-List LanguageTag, InputMethodTips
+      - name: Test the Korean input method
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 5
+        run: >-
+          cargo test --locked -p hanji-app --test on_windows
+          -- --ignored --test-threads=1 three_programs::korean
+      - name: Set the input language to Polish
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        shell: powershell
+        run: |
+          Set-WinUserLanguageList (New-WinUserLanguageList pl-PL) -Force
+          Get-WinUserLanguageList | Format-List LanguageTag, InputMethodTips
+      - name: Test a letter of AltGr
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 5
+        run: cargo test --locked -p hanji-window --test typing_on_windows -- --ignored
+      - name: Keep the picture
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: window
+          path: ${{ runner.temp }}\window.png
+          if-no-files-found: error
+      - id: distributions
+        name: Import two distributions of WSL
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 10
+        run: node crates/hanji-holder/tests/on_windows/import-the-distributions.ts
+      - name: Test a program that runs in a distribution
+        if: ${{ !cancelled() && steps.distributions.outcome == 'success' }}
+        timeout-minutes: 15
+        run: >-
+          cargo test --locked -p hanji-holder --test on_windows
+          -- --ignored --test-threads=1 in_a_distribution
+      - name: Build the programs to download
+        if: ${{ github.event_name == 'push' }}
+        env:
+          HANJI_COMMIT: ${{ github.sha }}
+        run: cargo build --locked --release -p hanji-holder -p hanji-app -p hanji-window
+      - name: Put the console host beside the programs to download
+        if: ${{ github.event_name == 'push' }}
+        run: node crates/hanji-system/console-host-for-windows.ts target/release
+      - name: Test the libraries that the programs to download load
+        if: ${{ github.event_name == 'push' }}
+        env:
+          HANJI_PROGRAMS_OF_THE_TEST: ${{ github.workspace }}\target\release
+        run: cargo test --locked -p hanji-app --test on_windows -- libraries
+      - name: Compare the commit that each program to download prints
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          for program in hanji hanji-app hanji-holder; do
+            said="$("target/release/$program.exe" --version)"
+            echo "$said"
+            [[ "$said" == "$program "*" $GITHUB_SHA" ]]
+          done
+      - name: Keep the programs to download
+        if: ${{ github.event_name == 'push' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hanji-for-windows
+          path: |
+            target/release/hanji.exe
+            target/release/hanji-app.exe
+            target/release/hanji-holder.exe
+            target/release/conpty.dll
+            target/release/OpenConsole.exe
+            target/release/LICENSE-of-the-console-host.txt
+          if-no-files-found: error

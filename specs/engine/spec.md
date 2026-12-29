@@ -1331,7 +1331,7 @@ A syllable that is written as one code point and the same syllable written as it
 
 ### Requirement: Variation selectors change the width of an emoji
 
-While the joining into clusters is on, U+FE0F after a code point that Unicode lists as a base for it makes the character 2 cells wide, U+FE0E makes it 1 cell wide, and after another code point both are dropped. When a character gets narrower, its second cell becomes empty, and the cursor goes to the cell behind the character, without a pending wrap.
+While the joining into clusters is on, U+FE0F after a code point that Unicode lists as a base for it makes the character 2 cells wide, U+FE0E makes it 1 cell wide, and after another code point both are dropped. When a character gets narrower, its second cell becomes empty, and the cursor goes to the cell behind the character, without a pending wrap. A character that gets wider has the look that it was written with in both cells, whatever look is in use when the selector comes.
 
 #### Scenario: A heart in both forms
 
@@ -1359,6 +1359,11 @@ While the joining into clusters is on, U+FE0F after a code point that Unicode li
 - **WHEN** a program writes U+231A, U+FE0E, `CSI 3 G` and `x`
 - **THEN** the watch is in column 1, column 2 is empty, and `x` is in column 3
 
+#### Scenario: The look changes before the selector
+
+- **WHEN** a program writes U+2764, sends `CSI 1 ; 44 m` and writes U+FE0F, once in column 1 and once in the last column
+- **THEN** both cells of the heart have the default look each time, in its row the first time and in the next row the second
+
 ### Requirement: A character that grows at the edge moves as a whole
 
 When a code point makes the character in the last column 2 cells wide, the character moves to the start of the next row, and the row that it left ends softly. With `CSI ? 7 l` it stays as it was, and the code point is dropped.
@@ -1377,7 +1382,7 @@ When a code point makes the character in the last column 2 cells wide, the chara
 
 ### Requirement: A program can turn the joining off
 
-The joining into clusters is on in a new terminal, and `CSI ? 2027 l` turns it off until `CSI ? 2027 h`. While it is off, each code point that has a width takes its own cells, and one without a width, U+FE0F and U+FE0E after any code point among them, joins the character before it and leaves the width of that character as it is. A character that was written while the joining was off keeps that width when a code point without a width joins it after the joining is on again.
+The joining into clusters is on in a new terminal, and `CSI ? 2027 l` turns it off until `CSI ? 2027 h`. While it is off, each code point that has a width takes its own cells, and one without a width, U+FE0F and U+FE0E after any code point among them, joins the character before it and leaves the width of that character as it is. A code point that shows nothing and joins nothing, such as U+200B, is dropped while it is off as while it is on: the requirement "The width of a character" says which code points these are. A character that was written while the joining was off changes its width after the joining is on again only by what the code point that joins it does by itself: a mark leaves the width as it is, and U+FE0F after a base for it makes the character 2 cells wide.
 
 #### Scenario: A new terminal
 
@@ -1394,11 +1399,31 @@ The joining into clusters is on in a new terminal, and `CSI ? 2027 l` turns it o
 - **WHEN** a program sends `CSI ? 2027 l` and writes U+1F33E with U+FE0E, and `x` with U+FE0F
 - **THEN** the first takes 2 cells and the second 1, and each is read back with its selector
 
+#### Scenario: A space of no width while it is off
+
+- **WHEN** a program sends `CSI ? 2027 l` and writes `x`, U+200B, `y`, U+2060 and `z`
+- **THEN** `x`, `y` and `z` are in the columns 1, 2 and 3, and each is read back alone
+
+#### Scenario: A soft hyphen while it is off
+
+- **WHEN** a program sends `CSI ? 2027 l` and writes `a`, U+00AD and `b`
+- **THEN** U+00AD takes column 2, and `b` is in column 3
+
+#### Scenario: A mark while it is off
+
+- **WHEN** a program sends `CSI ? 2027 l` and writes `e`, U+0301 and `x`
+- **THEN** `e` takes 1 cell and is read back with the mark, and `x` is in column 2
+
 #### Scenario: A program counts code points
 
 - **WHEN** a program sends `CSI ? 2027 l` and writes the farmer of three code points
-- **THEN** it takes 4 cells
+- **THEN** it takes 4 cells as two characters, and the first is read back with its U+200D
 - **AND** after `CSI ? 2027 h` another farmer takes 2
+
+#### Scenario: The other screen while it is off
+
+- **WHEN** a program sends `CSI ? 2027 l` and `CSI ? 1049 h` and writes the farmer of three code points
+- **THEN** it takes 4 cells, and so does a farmer that is written on the main screen after `CSI ? 1049 l`
 
 #### Scenario: Hangul letters while it is off
 
@@ -1409,6 +1434,11 @@ The joining into clusters is on in a new terminal, and `CSI ? 2027 l` turns it o
 
 - **WHEN** a program sends `CSI ? 2027 l`, writes U+2764 with U+FE0F, sends `CSI ? 2027 h` and writes U+0301
 - **THEN** the heart holds the mark and still takes 1 cell
+
+#### Scenario: A selector behind a character from before the joining was on again
+
+- **WHEN** a program sends `CSI ? 2027 l`, writes U+2764, sends `CSI ? 2027 h` and writes U+FE0F
+- **THEN** the heart holds the selector and takes 2 cells
 
 ### Requirement: A character holds at most 16 code points
 
@@ -1760,7 +1790,7 @@ A change of the size while the alternate screen is in use changes the main scree
 
 ### Requirement: A change of the columns wraps the lines again
 
-On the main screen, the rows of each line are joined where they end softly and divided at the new width. A hard end stays an end. An empty cell belongs to its line when it has a background or stands before the cursor or under it, and otherwise only when text follows it. The cell that a wide character leaves empty at the end of a row is not one of them while a wide character stands first in the next row, and it has the whole look of that character, on the screen and in the history alike. Once a narrower one took that place it is, on the screen also when a wide one takes the place again, and in the history not then. The cursor stays at the same character or the same cell of its line, and one with a pending wrap stays behind its character, or goes to row 1 when that place left the screen. The last row stays the last when it held text or the cursor, and otherwise the first row stays the first. No character of the text is lost or doubled by it, and none changes its look or its link.
+On the main screen, the rows of each line are joined where they end softly and divided at the new width. A hard end stays an end. An empty cell belongs to its line when it has a background or stands before the cursor or under it, and otherwise only when text follows it. The cell that a wide character leaves empty at the end of a row is not one of them while a wide character stands first in the next row, and it has the whole look of that character, on the screen and in the history alike. It stays such a cell, with the look that it has, when a wrap that was pending behind it brings a wide character to that place. Once a narrower one took that place it is, on the screen also when a wide one takes the place again, and in the history not then. The cursor stays at the same character or the same cell of its line, and one with a pending wrap stays behind its character, or goes to row 1 when that place left the screen. The last row stays the last when it held text or the cursor, and otherwise the first row stays the first. No character of the text is lost or doubled by it, and none changes its look or its link.
 
 #### Scenario: A long line and a narrow window
 
@@ -1783,9 +1813,9 @@ On the main screen, the rows of each line are joined where they end softly and d
 
 #### Scenario: A wide character with a look at the new edge
 
-- **GIVEN** the line `abc한xyz` with a red and underlined `한`, once on the screen and once in the history of a terminal of 10 columns
+- **GIVEN** the line `abc한xyz` with a red and underlined `한` on a blue background, once on the screen and once in the history of a terminal of 10 columns
 - **WHEN** the terminal gets 4 columns, and the rows of the second line come back to the screen
-- **THEN** the last cell of the row `abc` is empty and has the red color and the underline of `한` in both
+- **THEN** the last cell of the row `abc` is empty and has the red color, the underline and the blue background of `한` in both
 
 #### Scenario: A cell that wide characters left empty at two widths
 
@@ -1804,6 +1834,18 @@ On the main screen, the rows of each line are joined where they end softly and d
 - **GIVEN** a terminal of 5 columns in which a program wrote `abcd한`, a carriage return, `x`, a carriage return and `한`, once with 3 rows, and once with 1, so that `abcd` is in the history
 - **WHEN** the terminal gets 10 columns
 - **THEN** the line is `abcd`, an empty cell and `한` with 3 rows, and `abcd한` without a gap with 1
+
+#### Scenario: A wrap is pending behind the cell that a wide character left empty
+
+- **GIVEN** a terminal of 5 columns in which a program saved the cursor with a pending wrap behind column 5 of row 1, emptied the row, wrote `abcd한`, sent `ESC 8` and wrote `글`, so that `글` begins row 2
+- **WHEN** the terminal gets 10 columns
+- **THEN** the line is `abcd글` without a gap
+
+#### Scenario: The wrap that was pending brings a wide character with another look
+
+- **GIVEN** a terminal of 5 columns in which a program saved the cursor with a pending wrap behind column 5 of row 1, emptied the row and wrote `abcd` and a red and underlined `한`
+- **WHEN** the program sends `ESC 8` and writes `글`, which has no look
+- **THEN** the empty cell of row 1 is red and underlined
 
 #### Scenario: Empty cells between two words
 
@@ -1831,9 +1873,9 @@ On the main screen, the rows of each line are joined where they end softly and d
 
 #### Scenario: The character of the cursor leaves the screen
 
-- **GIVEN** a main screen of 24 rows, each a line of 100 letters, with the cursor in row 1
+- **GIVEN** a main screen of 24 rows, each a line of 100 letters, with the cursor in row 1, once on a letter and once behind the last letter with a pending wrap
 - **WHEN** the terminal gets 50 columns
-- **THEN** the cursor is in row 1, and the character on which it stood is in the history
+- **THEN** the cursor is in row 1 without a pending wrap, and the character on which or behind which it stood is in the history
 
 #### Scenario: The last row holds the cursor alone
 
@@ -1924,7 +1966,7 @@ At a change of the columns each row of the alternate screen is cut at the new wi
 
 ### Requirement: A marked prompt is cleared before the lines are wrapped
 
-A shell that sends `OSC 133 ; A` before its prompt and `OSC 133 ; C` before a command draws its prompt again after a change of the size. When the columns change on the main screen after an `A` without a `C`, the rows from the prompt on are emptied first, and stay as many rows as they were. A line above that went on into the prompt ends with its last cell that has text or a background. The cursor stays in its row of these and in its column, or in the last column when there are fewer. A prompt whose `A` carries `redraw=0` stays, and a prompt without a mark is wrapped again as every other line. So is a marked prompt while the alternate screen is in use, since the shell does not draw its prompt again while another program has the terminal.
+A shell that sends `OSC 133 ; A` before its prompt and `OSC 133 ; C` before a command draws its prompt again after a change of the size. When the columns change on the main screen after an `A` without a `C`, the rows from the prompt on are emptied first, and stay as many rows as they were. A line above that went on into the prompt ends with its last cell that has text or a background. The cursor stays in its row of these and in its column, or in the last column when there are fewer. A prompt whose `A` carries `redraw=0` stays, and a prompt without a mark is wrapped again as every other line. So is a marked prompt while the alternate screen is in use, since the shell does not draw its prompt again while another program has the terminal. When the columns change on the main screen after that, the prompt is emptied from the row on in which it begins since it was wrapped again, also when that row is in the history. A row that the end of the line above shares with the prompt after such a wrap is emptied whole, and it counts as the beginning of the prompt from then on: one more wrap under the alternate screen takes the first cell of that row for the first cell of the prompt.
 
 #### Scenario: A shell waits at its prompt
 
@@ -1979,6 +2021,48 @@ A shell that sends `OSC 133 ; A` before its prompt and `OSC 133 ; C` before a co
 - **GIVEN** a line of output, a marked prompt of 90 letters at 100 columns, and a program that then sent `CSI ? 1049 h`
 - **WHEN** the terminal gets 60 columns and the program sends `CSI ? 1049 l`
 - **THEN** the output is there, and the prompt takes 2 rows with all its letters
+
+#### Scenario: A prompt that begins in the history was wrapped again under a full-screen program
+
+- **GIVEN** a main screen of 4 columns and 2 rows with a marked prompt of 10 letters, whose first 4 are in the history, and a program that sent `CSI ? 47 h` before the terminal got 3 columns and `CSI ? 47 l` after it
+- **WHEN** the terminal gets 5 columns and then 6 rows
+- **THEN** no letter of the prompt is in the history or on the screen
+
+#### Scenario: A prompt of several lines was wrapped again in the history
+
+- **GIVEN** a terminal of 5 columns and 1 row with the line `output` and a marked prompt of the lines `abcdefg`, `hijklmn` and `op`, and a program that sent `CSI ? 47 h` before the terminal got 3 columns and `CSI ? 47 l` after it
+- **WHEN** the terminal gets 4 columns
+- **THEN** `output` is there, and no letter of the prompt is in the history or on the screen
+
+#### Scenario: A line above filled its rows when the prompt was wrapped again
+
+- **GIVEN** a main screen of 10 columns with a marked prompt in row 2, a program that then wrote 31 letters from row 1, column 1 on, and one that sent `CSI ? 47 h` before the terminal got 5 columns and `CSI ? 47 l` after it
+- **WHEN** the terminal gets 6 columns
+- **THEN** the first 10 letters are there, and the rows from the prompt on are empty
+
+#### Scenario: The line above shares a row with the prompt
+
+- **GIVEN** a main screen of 10 columns and 4 rows with a marked prompt in row 2, a program that then wrote 31 letters from row 1, column 1 on, and one that sent `CSI ? 47 h` before the terminal got 4 columns and `CSI ? 47 l` after it, so that the letters 9 and 10 stand in one row with the first letters of the prompt
+- **WHEN** the terminal gets 5 columns
+- **THEN** the first 8 letters are there, and no other
+
+#### Scenario: A shared row is wrapped once more under a full-screen program
+
+- **GIVEN** the same screen after the same wrap, and a program that sent `CSI ? 47 h` before the terminal got 10 columns again and `CSI ? 47 l` after it
+- **WHEN** the terminal gets 11 columns
+- **THEN** no letter is there, as the row that began with letter 9 now begins with letter 1
+
+#### Scenario: Text below the cursor
+
+- **GIVEN** a line of output in row 1, a marked prompt in row 2, `menu` in row 3 and the cursor in row 2, column 3, at 100 columns
+- **WHEN** the terminal gets 60 columns
+- **THEN** the rows from 2 on are empty, and the cursor is in row 2, column 3
+
+#### Scenario: The rows of the prompt in the history
+
+- **GIVEN** a main screen of 5 columns and 2 rows with the line `output` and a marked prompt of 13 letters, so that 3 rows are in the history
+- **WHEN** the terminal gets 7 columns
+- **THEN** the history holds `output` and one empty row, and both rows of the screen are empty
 
 ### Requirement: Clearing the history
 
@@ -3048,10 +3132,15 @@ For recordings of Claude Code on the main and on the alternate screen, of Codex 
 | The look of the empty cell that a wide character left, when its row no longer goes on | stays | is the background of the moment |
 | The cursor that was left behind the text of the main screen, after a change of the columns under the alternate screen | is restored at the same cell of its line | is restored at the row and the column of its own saved place |
 | A cursor that was saved on the alternate screen and whose row left | goes to row 1, column 1 | goes to row 1 and keeps its column |
+| A character that a later code point makes 2 cells wide, after a change of the look | keeps its look in both cells | gets the look in use in its second cell, and in both when it goes to the next row |
+| The look without a background of an empty cell that belongs to no line, after a change of the columns | goes, and a row that holds nothing else counts as empty | can stay, and keep a row that holds nothing else |
+| A code point that shows nothing and joins nothing, such as U+200B, after `CSI ? 2027 l` | is dropped | joins the character before it |
+
+Where a row of the table applies, the comparison brings the reference to what the engine has and goes on, so that a difference behind it that no row allows is still told. Where it cannot bring the reference there, it ends at that place, and the report names the row and the place.
 
 #### Scenario: The recorded programs
 
-- **WHEN** each recording is given to both
+- **WHEN** each recording, of Claude Code on the main and on the alternate screen, of Codex CLI, of zsh and of vim, is given to both
 - **THEN** no cell, no cursor, no screen in use and no mode differs apart from the rows of the table, and the report names how many places were compared, how many fell under the table and where in the recording each of these is
 
 #### Scenario: The places of the comparison
@@ -3075,6 +3164,28 @@ For recordings of Claude Code on the main and on the alternate screen, of Codex 
 - **GIVEN** streams made by a generator of the sequences that this spec names, with changes of the size while the cursor is in the last row
 - **WHEN** each stream is given to both
 - **THEN** no cell, no cursor and no mode differs apart from the rows of the table
+
+#### Scenario: A row of the table applies in a stream
+
+- **WHEN** a stream holds U+2764, `CSI 1 m` and U+FE0F, or a bold empty cell alone in its row before a change of the columns, or `CSI ? 2027 l`, `x` and U+200B
+- **THEN** the screens are the same to the end of the stream, and the report names the row and the place of each
+
+#### Scenario: A difference of no row behind one of the table
+
+- **WHEN** a stream holds one of these three, and behind it `_` in the set of line drawing while the row of that `_` is taken out of the table
+- **THEN** that difference is told
+
+#### Scenario: The reference cannot be brought to the engine
+
+- **GIVEN** a main screen of 9 columns and 2 rows after `CSI 44 m` and `CSI 2 T`
+- **WHEN** the terminal gets 2 columns and 6 rows
+- **THEN** the comparison ends there without a fault, and the report names the row of the rows of the history and the place
+
+#### Scenario: A character is written over one like itself
+
+- **GIVEN** a row that a change of the columns ended
+- **WHEN** a program writes a character over an equal one, in another place than the last one that it wrote, and sends `CSI b`
+- **THEN** the screens are the same, as both repeat that character
 
 ### Requirement: The history takes no more memory than that of the reference
 

@@ -2,17 +2,16 @@ use std::collections::VecDeque;
 
 use hanji_channel::{Allowance, Envelope, FramesOnTheWay, MOST_BYTES_OF_AN_ENVELOPE, Pace};
 use hanji_holder::carrier::{
-    Aside, Carrier, Cut, FromTheRelay, Happened, NotSent, Place, Room, Standing,
-    answer_to_a_challenge, every_statement_was_given, request_for_a_room,
+    Carrier, Cut, FromTheRelay, Happened, NotSent, Place, Room, answer_to_a_challenge,
+    every_statement_was_given, request_for_a_room,
 };
-use hanji_holder::serving::Reach;
+use hanji_holder::serving::WayToARelay;
+use hanji_system::{Aside, Interests, Standing};
 use hanji_trust::{
     Connection, ConnectionKind, DeviceId, GroupId, Statement, packed, text_of_a_challenge,
 };
-use nix::errno::Errno;
 
 use crate::others::signer::{Signed, Signer};
-use crate::pipe::waiting::Interest;
 
 const BYTES_OF_THE_KIND: usize = 2;
 const NOTHING_ON_THE_WAY: FramesOnTheWay = FramesOnTheWay {
@@ -51,18 +50,14 @@ pub struct Way {
 
 impl Way {
     #[must_use]
-    pub fn to(group: GroupId, (own, reach): (DeviceId, &Reach)) -> Self {
+    pub fn to(group: GroupId, (own, way): (DeviceId, &WayToARelay)) -> Self {
         let connection = Connection {
             group,
             device: own,
             kind: ConnectionKind::Viewer,
         };
         Self {
-            carrier: Carrier::at_rest(
-                reach.relay.clone(),
-                Place::Group(connection),
-                reach.tls.clone(),
-            ),
+            carrier: Carrier::at_rest(way.relay.clone(), Place::Group(connection), way.tls.clone()),
             connection,
             stage: Stage::NotConnected,
             pace: Pace::of_a_new_connection(),
@@ -238,18 +233,18 @@ impl Way {
         self.carrier.disconnect();
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        let mut interests = Vec::new();
-        if let Some(descriptor) = self.carrier.descriptor() {
-            interests.push(Interest::to_read(&descriptor)?);
+    pub fn interests(&self) -> Interests {
+        let mut interests = Interests::default();
+        if let Some(source) = self.carrier.source() {
+            interests.wait_to_read(&source);
             if self.carrier.waits_for_room() {
-                interests.push(Interest::to_write(&descriptor)?);
+                interests.wait_to_write(&source);
             }
         }
         if let Stage::Signing(signed) = &self.stage {
-            interests.push(Interest::to_read(signed)?);
+            interests.wait_to_read(signed);
         }
-        Ok(interests)
+        interests
     }
 
     #[must_use]

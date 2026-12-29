@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::answer::{Refusal, WouldStop};
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::tabs::{Tab, TabChange};

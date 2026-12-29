@@ -1,11 +1,12 @@
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::elements::{Element, ElementKind};
+use hanji_configuration::pipe::picture::{Field, TextAlign, TextLook};
+use hanji_configuration::pipe::shape::{Area, Color, Point};
+use hanji_configuration::terminal::colors::Colors;
+
 use crate::accessibility::ActOfAPress;
-use crate::drawing::colors::Colors;
-use crate::drawing::scene::Shape;
-use crate::name_field::PartsOfTheField;
-use crate::others::press::Press;
-use crate::pipe::elements::{Element, ElementKind};
-use crate::pipe::picture::{Field, TextLook};
-use crate::pipe::shape::{Area, Color, Point};
+use crate::others::press::{Chosen, Press};
+use crate::text_field::PartsOfTheField;
 
 pub const FIRST_NUMBER_OF_THE_PANEL: u32 = 0x4000_0000;
 
@@ -26,6 +27,12 @@ const THICKNESS_OF_THE_EDGE: f32 = 1.0;
 const PART_OF_A_WIDE_LETTER: f32 = 0.95;
 const PART_OF_A_NARROW_LETTER: f32 = 0.58;
 const OPACITY_OF_THE_SELECTION: f32 = 0.15;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct OfTheWindow {
+    pub shown: Chosen,
+    pub is_cut: bool,
+}
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct PanelButton {
@@ -194,6 +201,7 @@ impl Placing {
             list,
             area,
             label,
+            has_a_menu: false,
             kind,
         });
         number
@@ -207,6 +215,7 @@ impl Placing {
                 is_bold: points > POINTS_OF_A_TEXT,
                 size: points,
             },
+            align: TextAlign::Start,
             color,
             text: text.to_owned(),
         });
@@ -507,6 +516,7 @@ impl PlacedPanel {
             list: None,
             area: self.whole,
             label: String::new(),
+            has_a_menu: false,
             kind: ElementKind::List,
         };
         let is_seen = |element: &&Element| {

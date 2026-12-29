@@ -35,6 +35,7 @@ fn record_of(tab: &Tab) -> records::Tab {
         start_command: kept(&tab.plan.start),
         resume_command: tab.plan.resume.as_ref().map(kept),
         session: tab.session.clone(),
+        texts: tab.texts.clone(),
     }
 }
 
@@ -55,6 +56,7 @@ impl Tabs {
                     given_name: record.given_name,
                     name_of_its_title: record.name_of_its_title,
                     session: record.session,
+                    texts: record.texts,
                     ..Tab::new(TabNumber(record.number), numbers.next_terminal(), plan)
                 }
             })

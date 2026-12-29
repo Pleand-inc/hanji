@@ -1,4 +1,4 @@
-use hanji_engine::terminal::{Color, Kind, Place, ReadCell};
+use hanji_engine::terminal::{Color, Kind, Place, ReadCell, Size, Terminal};
 use hanji_engine::unicode::joins;
 
 use super::{Given, MOST_POINTS_OF_THE_ENGINE, NOTHING};
@@ -11,13 +11,19 @@ use crate::rewriting::{
     SEQUENCE_THAT_TURNS_THE_JOINING_ON, empty_cell_behind_a_character, look_as_a_sequence,
 };
 use crate::stand_ins::Character;
-use crate::steps::Act;
+use crate::steps::{Act, Step};
 
 pub const THREE_EM_DASH: char = '\u{2E3B}';
 const LAST_CHARACTER_THAT_THE_REFERENCE_JOINS_TO_NOTHING: char = '\u{FF}';
 const SELECTORS: [char; 2] = ['\u{FE0E}', '\u{FE0F}'];
 const JOINER: char = '\u{200D}';
 const PICTOGRAPH: char = '\u{1F525}';
+const SYLLABLE_THAT_MARKS_AND_LATER_LETTERS_JOIN: char = '가';
+const FIRST_CELL: Place = Place { row: 0, column: 0 };
+const SIZE_FOR_A_LETTER_AND_ONE_MORE: Size = Size {
+    columns: 3,
+    rows: 1,
+};
 
 #[derive(Debug)]
 enum Fate {
@@ -68,6 +74,45 @@ pub fn joined_by_the_reference(
     Ok((!character.text.is_empty()).then_some(Joined { place, character }))
 }
 
+pub fn joins_a_character_of_16_points(moment: &Moment) -> Result<bool, Failure> {
+    let next = moment.step().and_then(Step::last_character);
+    let Some((held, next)) = moment.before.before_the_cursor.zip(next) else {
+        return Ok(false);
+    };
+    let points = held.points.as_slice();
+    if points.len() != MOST_POINTS_OF_THE_ENGINE {
+        return Ok(false);
+    }
+    if moment.trail.printing.joins_into_clusters {
+        return Ok(joins(points, next));
+    }
+    joins_a_letter_while_the_joining_is_off(next)
+}
+
+fn joins_a_letter_while_the_joining_is_off(next: char) -> Result<bool, Failure> {
+    let mut engine = Terminal::new(SIZE_FOR_A_LETTER_AND_ONE_MORE).map_err(Failure::Engine)?;
+    engine.take(format!("{SEQUENCE_THAT_TURNS_THE_JOINING_OFF}x{next}").as_bytes());
+    let letter = engine.cell(FIRST_CELL);
+    Ok(letter.is_some_and(|letter| letter.points.as_slice() == ['x', next]))
+}
+
+pub fn gets_wider_after_a_change_of_the_look(moment: &Moment) -> Result<bool, Failure> {
+    let cells = moment
+        .before
+        .before_the_cursor
+        .zip(moment.after.before_the_cursor);
+    let Some((held, cell)) = cells else {
+        return Ok(false);
+    };
+    if (held.kind, cell.kind) != (Kind::OneCell, Kind::FirstOfTwo) {
+        return Ok(false);
+    }
+    let mut engine = Terminal::new(SIZE_FOR_A_LETTER_AND_ONE_MORE).map_err(Failure::Engine)?;
+    engine.take(format!("\x1B[{}mx", moment.look_in_use).as_bytes());
+    let letter = engine.cell(FIRST_CELL);
+    Ok(letter.is_some_and(|letter| letter.look != cell.look))
+}
+
 pub fn given_by_the_joining(row: Row, moment: &mut Moment) -> Option<Given> {
     let character = character_alone(moment)?;
     let fate = fate_of_the_character(moment, character)?;
@@ -80,6 +125,11 @@ pub fn given_by_the_joining(row: Row, moment: &mut Moment) -> Option<Given> {
     }?;
     if found != row {
         return None;
+    }
+    if row == Row::CharacterThatGetsWiderAfterAChangeOfTheLook
+        && let Fate::Joined(change) = fate
+    {
+        return Some(Given::after(written_in_its_cells(moment, &change)));
     }
     Some(Given::instead(match fate {
         Fate::Dropped => NOTHING.to_owned(),
@@ -104,7 +154,8 @@ pub fn grows_in_the_reference_too(moment: &mut Moment) -> bool {
     };
     match fate_of_the_character(moment, character) {
         Some(Fate::Joined(change)) if change.from.1.kind == Kind::OneCell => {
-            row_of_a_joined(moment, (character, &change)).is_none()
+            row_of_a_joined(moment, (character, &change))
+                .is_none_or(|row| row == Row::CharacterThatGetsWiderAfterAChangeOfTheLook)
         }
         Some(Fate::Joined(_) | Fate::Written(_) | Fate::Dropped) | None => false,
     }
@@ -193,7 +244,16 @@ fn is_a_selector_without_a_pictograph(moment: &Moment, joined: (char, &Character
         && !first.is_some_and(is_a_pictograph)
 }
 
+fn is_joined_by_the_reference_alone(moment: &Moment, character: char) -> bool {
+    !moment.trail.printing.joins_into_clusters
+        && moment.joined_by_the_reference.is_some()
+        && !joins(&[SYLLABLE_THAT_MARKS_AND_LATER_LETTERS_JOIN], character)
+}
+
 fn row_of_a_dropped(moment: &mut Moment, character: char) -> Option<Row> {
+    if is_joined_by_the_reference_alone(moment, character) {
+        return Some(Row::CodePointThatJoinsNothingWithoutClusters);
+    }
     let is_one_too_many = moment
         .before
         .before_the_cursor
@@ -231,7 +291,10 @@ fn row_of_a_joined(moment: &mut Moment, joined: (char, &Change)) -> Option<Row> 
     }
     let wanted = Character::of(&change.to.1);
     match shown_by_the_reference(moment, character).as_slice() {
-        [shown] if *shown == wanted => row_of_a_narrower_character(change),
+        [shown] if *shown == wanted => moment
+            .gets_wider_after_a_change_of_the_look
+            .then_some(Row::CharacterThatGetsWiderAfterAChangeOfTheLook)
+            .or_else(|| row_of_a_narrower_character(change)),
         [shown] if shown.text == wanted.text => Some(Row::WidthOfALaterCodePoint),
         [shown]
             if is_a_selector_without_a_pictograph(moment, (character, &wanted))
@@ -256,8 +319,22 @@ fn row_of_a_narrower_character(change: &Change) -> Option<Row> {
 }
 
 fn written_over(moment: &mut Moment, change: &Change) -> String {
-    let look_in_use = format!("\x1B[{}m", moment.look_in_use);
     let (from, _) = change.from;
+    let (to, cell) = change.to;
+    let room = if from == to {
+        room_in_the_same_row(moment, change)
+    } else {
+        format!(
+            "\x1B[{}G{NEXT_CHARACTER_IN_THE_SET_OF_LETTERS}{}",
+            moment.before.size.columns,
+            moment.stand_ins.stand_in_for(&Character::of(&cell))
+        )
+    };
+    [room, written_in_its_cells(moment, change)].concat()
+}
+
+fn written_in_its_cells(moment: &mut Moment, change: &Change) -> String {
+    let look_in_use = format!("\x1B[{}m", moment.look_in_use);
     let (to, cell) = change.to;
     let stand_in = moment.stand_ins.stand_in_for(&Character::of(&cell));
     let look = look_as_a_sequence(cell.look);
@@ -266,21 +343,12 @@ fn written_over(moment: &mut Moment, change: &Change) -> String {
     } else {
         ("", "")
     };
-    let room = if from == to {
-        room_in_the_same_row(moment, change)
-    } else {
-        format!(
-            "\x1B[{}G{NEXT_CHARACTER_IN_THE_SET_OF_LETTERS}{stand_in}",
-            moment.before.size.columns
-        )
-    };
     let back = if moment.after.is_a_wrap_pending {
         String::new()
     } else {
         format!("\x1B[{}G", moment.after.cursor.column + 1)
     };
     [
-        &room,
         overwriting,
         &format!("\x1B[{}G", to.column + 1),
         &look,

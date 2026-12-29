@@ -1,27 +1,22 @@
-use std::fs::{self, File, OpenOptions, Permissions};
-use std::io::{self, ErrorKind};
-use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use nix::sys::socket::{getsockopt, sockopt::LocalPeerCred};
-use rustix::fs::{FlockOperation, flock};
-use rustix::io::Errno;
+use hanji_system::{Awaited, Caller, Endpoint, Listener, Lock, Source, User};
 
 use super::failure::Failure;
 
+const WAY_FOR_VIEWERS: &str = if cfg!(windows) {
+    "holder.pipe"
+} else {
+    "holder.sock"
+};
 const LOCK: &str = "holder.lock";
-const MOST_BYTES_OF_A_SOCKET_PATH: usize = 103;
-const FOR_ITS_USER_ALONE: u32 = 0o600;
 const MOST_TAKEN_A_ROUND: usize = 64;
 const REST_WITHOUT_A_DESCRIPTOR: Duration = Duration::from_millis(100);
 
 #[must_use]
 pub fn socket_for_viewers_in(folder: &Path) -> PathBuf {
-    folder.join("holder.sock")
+    folder.join(WAY_FOR_VIEWERS)
 }
 
 #[must_use]
@@ -29,73 +24,55 @@ pub fn socket_for_acts_in(folder: &Path) -> PathBuf {
     folder.join("trust.sock")
 }
 
+fn no_socket(failure: hanji_system::Failure) -> Failure {
+    match failure {
+        hanji_system::Failure::PathTooLong(length) => Failure::SocketPathTooLong(length),
+        hanji_system::Failure::HeldByAnother
+        | hanji_system::Failure::NoMoreOfTheSystem(_)
+        | hanji_system::Failure::Refused(_) => Failure::NoSocket(failure.into()),
+    }
+}
+
+fn no_lock(failure: hanji_system::Failure) -> Failure {
+    match failure {
+        hanji_system::Failure::HeldByAnother => Failure::AnotherHolderRuns,
+        hanji_system::Failure::PathTooLong(_)
+        | hanji_system::Failure::NoMoreOfTheSystem(_)
+        | hanji_system::Failure::Refused(_) => Failure::NoLock(failure.into()),
+    }
+}
+
 pub fn no_path_is_too_long_in(folder: &Path) -> Result<(), Failure> {
-    let length = [socket_for_viewers_in(folder), socket_for_acts_in(folder)]
+    [socket_for_viewers_in(folder), socket_for_acts_in(folder)]
         .iter()
-        .map(|path| path.as_os_str().as_bytes().len())
-        .max()
-        .unwrap_or_default();
-    if length > MOST_BYTES_OF_A_SOCKET_PATH {
-        return Err(Failure::SocketPathTooLong(length));
-    }
-    Ok(())
+        .try_for_each(|path| Listener::takes_the_place(path))
+        .map_err(no_socket)
 }
 
-pub fn lock_in(folder: &Path) -> Result<File, Failure> {
-    let lock = OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .mode(FOR_ITS_USER_ALONE)
-        .open(folder.join(LOCK))
-        .map_err(Failure::NoLock)?;
-    match flock(&lock, FlockOperation::NonBlockingLockExclusive) {
-        Ok(()) => Ok(lock),
-        Err(Errno::WOULDBLOCK) => Err(Failure::AnotherHolderRuns),
-        Err(cause) => Err(Failure::NoLock(cause.into())),
-    }
-}
-
-pub fn is_a_connection_of(user: u32, stream: &UnixStream) -> bool {
-    getsockopt(stream, LocalPeerCred).is_ok_and(|other| other.uid() == user)
+pub fn lock_in(folder: &Path) -> Result<Lock, Failure> {
+    Lock::take(&folder.join(LOCK)).map_err(no_lock)
 }
 
 #[derive(Debug, Default)]
 pub struct Entered {
-    pub streams: Vec<UnixStream>,
-    pub refused: Option<io::Error>,
+    pub endpoints: Vec<Endpoint>,
+    pub refused: Option<hanji_system::Failure>,
 }
 
 #[derive(Debug)]
 pub struct Door {
-    listener: UnixListener,
-    path: PathBuf,
-    user: u32,
+    pub listener: Listener,
     rests_until: Option<Instant>,
 }
 
 impl Door {
-    pub fn open(path: PathBuf, user: u32) -> io::Result<Self> {
-        match fs::remove_file(&path) {
-            Err(cause) if cause.kind() != ErrorKind::NotFound => return Err(cause),
-            Ok(()) | Err(_) => {}
-        }
-        let listener = UnixListener::bind(&path)?;
-        fs::set_permissions(&path, Permissions::from_mode(FOR_ITS_USER_ALONE))?;
-        listener.set_nonblocking(true)?;
-        Ok(Self {
-            listener,
-            path,
-            user,
-            rests_until: None,
-        })
+    pub fn open(path: PathBuf, user: User) -> Result<Self, Failure> {
+        Listener::open(path, user).map(Self::of).map_err(no_socket)
     }
 
-    pub fn handed_on(listener: OwnedFd, path: PathBuf, user: u32) -> Self {
+    pub fn of(listener: Listener) -> Self {
         Self {
-            listener: listener.into(),
-            path,
-            user,
+            listener,
             rests_until: None,
         }
     }
@@ -111,15 +88,10 @@ impl Door {
             return entered;
         }
         for _ in 0..MOST_TAKEN_A_ROUND {
-            match self.listener.accept() {
-                Ok((stream, _)) if is_a_connection_of(self.user, &stream) => {
-                    entered.streams.push(stream);
-                }
-                Ok(_) => {}
-                Err(cause) if cause.kind() == ErrorKind::WouldBlock => break,
-                Err(cause)
-                    if [ErrorKind::Interrupted, ErrorKind::ConnectionAborted]
-                        .contains(&cause.kind()) => {}
+            match self.listener.next_caller() {
+                Ok(Caller::LetIn(endpoint)) => entered.endpoints.push(endpoint),
+                Ok(Caller::TurnedAway) => {}
+                Ok(Caller::Nobody) => break,
                 Err(cause) => {
                     self.rests_until = Some(now + REST_WITHOUT_A_DESCRIPTOR);
                     entered.refused = Some(cause);
@@ -131,29 +103,12 @@ impl Door {
     }
 
     pub fn close(&self) {
-        fs::remove_file(&self.path).unwrap_or_else(drop);
+        self.listener.close();
     }
 }
 
-impl AsFd for Door {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.listener.as_fd()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::os::unix::net::UnixStream;
-
-    use rustix::process::getuid;
-
-    use super::is_a_connection_of;
-
-    #[test]
-    fn a_connection_is_of_the_user_of_its_process() {
-        let (own, _other) = UnixStream::pair().unwrap();
-        let user = getuid().as_raw();
-        assert!(is_a_connection_of(user, &own));
-        assert!(!is_a_connection_of(user + 1, &own));
+impl Awaited for Door {
+    fn source(&self) -> Source {
+        self.listener.source()
     }
 }

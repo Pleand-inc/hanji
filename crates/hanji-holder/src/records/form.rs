@@ -21,6 +21,21 @@ pub struct Tab {
     pub start_command: Vec<String>,
     pub resume_command: Option<Vec<String>>,
     pub session: Option<String>,
+    #[serde(default)]
+    pub texts: Texts,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub struct Texts {
+    pub asked: Text,
+    pub place: Text,
+    pub session_of_the_last_request: Option<String>,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub struct Text {
+    pub told: String,
+    pub of_a_prompt: String,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -64,12 +79,18 @@ struct Form {
     form: u32,
 }
 
+pub(super) fn is_of_the_form(known: u32, bytes: &[u8]) -> Result<(), Unreadable> {
+    let Form { form } = serde_json::from_slice(bytes).map_err(Unreadable::NotRecords)?;
+    if form == known {
+        Ok(())
+    } else {
+        Err(Unreadable::OfAnotherForm(form))
+    }
+}
+
 impl Records {
     pub(crate) fn from_bytes(bytes: &[u8]) -> Result<Self, Unreadable> {
-        let Form { form } = serde_json::from_slice(bytes).map_err(Unreadable::NotRecords)?;
-        if form != PRESENT_FORM {
-            return Err(Unreadable::OfAnotherForm(form));
-        }
+        is_of_the_form(PRESENT_FORM, bytes)?;
         serde_json::from_slice(bytes).map_err(Unreadable::NotRecords)
     }
 

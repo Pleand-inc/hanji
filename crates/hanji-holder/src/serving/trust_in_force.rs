@@ -83,7 +83,9 @@ impl<E: Engine> Holder<E> {
             match change {
                 Change::Joined { kind } => {
                     if let Some(record) = trust.record(*kind) {
-                        self.acts.removals.came_with_the_record_of(record);
+                        self.acts
+                            .removals
+                            .came_with_the_record_of(record, self.keeping.relay());
                     }
                 }
                 Change::Took(_)
@@ -169,7 +171,7 @@ impl<E: Engine> Holder<E> {
         let mut has_changed = false;
         for removal in removals {
             has_changed |= match source {
-                Source::TheRelay => known.the_relay_got(*removal),
+                Source::TheRelay => known.the_relay_got(*removal, self.keeping.relay()),
                 Source::AMember(member) | Source::OurApp(member) => {
                     known.a_member_told(member, *removal)
                 }

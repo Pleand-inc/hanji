@@ -5,13 +5,15 @@ use std::io;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use hanji_holder::records::{
-    Fate, Keeping, Kept, News, Opening, Records, Shelf, Standing, SystemDisk, Unreadable,
-};
+use hanji_holder::records::{Fate, Keeping, Kept, News, Opening, Records, Standing, SystemDisk};
+#[cfg(unix)]
+use hanji_holder::records::{Shelf, Unreadable};
 
 use crate::disks::{Act, TroubledDisk};
 use crate::holder::{found_in, holder_over, news_until, records_of, records_with_everything, tab};
-use crate::room::{Room, set_mode};
+use crate::room::Room;
+#[cfg(unix)]
+use crate::room::set_mode;
 
 const RECORDS: &str = "records.json";
 const NUMBER: &str = "highest-tab-number";
@@ -72,6 +74,7 @@ fn records_with_the_form_of_a_later_version_are_set_aside() {
     assert_it_is_set_aside_with_its_bytes(room.path(), later.as_bytes());
 }
 
+#[cfg(unix)]
 #[test]
 fn the_reason_for_which_records_are_not_read_is_told() {
     let room = Room::for_the_test("reasons");
@@ -110,6 +113,7 @@ fn the_records_give_the_highest_number_when_its_own_file_is_gone() {
     assert_eq!(found_in(room.path()).records.highest_tab_number, 9);
 }
 
+#[cfg(unix)]
 #[test]
 fn records_that_the_system_refuses_to_read_are_set_aside_and_kept() {
     let room = Room::for_the_test("refused-records");

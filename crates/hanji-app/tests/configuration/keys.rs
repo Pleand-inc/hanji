@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::configuration::definitions::Order;
-use hanji_app::pipe::told::{Key, Modifiers};
+use hanji_configuration::definitions::Order;
+use hanji_configuration::pipe::told::{Key, Modifiers};
 use hanji_lisp::{Data, Kind};
 
 use crate::world::{World, failure_of, key};

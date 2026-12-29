@@ -4,7 +4,7 @@ use std::fs::{self, Permissions};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 use hanji_protocol::closing::{Reason, SpokenByTheHolder};
 use hanji_protocol::versions::Versions;
 
@@ -12,11 +12,11 @@ use crate::attaching::{
     MILLISECONDS_OF_A_TRY, NOT_STARTED, NUMBER_OF_THE_BUTTON_THAT_TRIES_AGAIN, VERSION_NOT_COMMON,
     told_reason,
 };
-use crate::holder_of_a_test::{HolderOfATest, VERSION_OF_THE_APP};
+use crate::holder_of_a_test::{HolderOfATest, NEWER_THAN_THE_APP, VERSION_OF_THE_APP};
+use crate::pressed_keys::command;
 use crate::world::{World, tabs};
 
 const OLDER: &str = "0.0.9";
-const NEWER: &str = "0.2.0";
 
 fn holder_of_the_version(version: &str) -> HolderOfATest {
     let mut holder = HolderOfATest::with(tabs(1));
@@ -118,6 +118,30 @@ fn an_app_with_a_newer_version_is_attached_to_that_version_and_asks_no_more() {
 }
 
 #[test]
+fn an_app_goes_on_with_a_holder_of_the_version_before_whose_new_version_fails_in_its_trial() {
+    let mut holder = holder_of_the_version(OLDER);
+    holder.spoken = Versions {
+        lowest: 2,
+        highest: 2,
+    };
+    holder.answers_a_handover_with = Reason::TrialFailed;
+    let mut world = opened_beside(holder);
+    assert_eq!(world.holder.count_of_the_handovers, 1);
+    world.press_and_let_go(command("t"));
+    world.tell_the_tabs(tabs(2));
+    world.holder.accept_the_last_with(2);
+    world.settle();
+    assert_eq!(world.holder.agreed_versions, [2]);
+    assert_eq!(world.shown_tab(), Some(2));
+}
+
+#[test]
+fn an_app_and_a_holder_that_both_speak_the_version_4_agree_on_it() {
+    let world = World::of(tabs(1));
+    assert_eq!(world.holder.agreed_versions, [4]);
+}
+
+#[test]
 fn the_new_program_of_the_enclave_lies_ready_beside_that_of_the_running_holder() {
     let mut world = World::unattached(holder_of_the_version(OLDER), "");
     let of_the_running_holder = world.folder.join("h/hanji-enclave");
@@ -137,7 +161,7 @@ fn the_new_program_of_the_enclave_lies_ready_beside_that_of_the_running_holder()
 
 #[test]
 fn an_app_without_a_newer_version_leaves_the_holder_also_for_its_next_start() {
-    for version in [VERSION_OF_THE_APP, NEWER] {
+    for version in [VERSION_OF_THE_APP, NEWER_THAN_THE_APP] {
         let mut world = World::unattached(holder_of_the_version(version), "");
         world.use_the_launchctl("exit 0");
         let (place, text) = put_in_its_place(&world, version);

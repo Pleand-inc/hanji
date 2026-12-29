@@ -1,8 +1,9 @@
-use crate::drawing::numbers::whole_part_of;
+use hanji_configuration::pipe::elements::CellPlace;
+use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::pipe::told::Metrics;
+use hanji_configuration::whole_numbers::whole_part_of;
+
 use crate::drawing::screen::Dimensions;
-use crate::pipe::elements::CellPlace;
-use crate::pipe::shape::{Area, Point, Size};
-use crate::pipe::told::Metrics;
 
 const MOST_COLUMNS: u16 = 1_000;
 const MOST_ROWS: u16 = 500;

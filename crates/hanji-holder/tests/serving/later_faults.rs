@@ -35,7 +35,7 @@ fn a_program_is_told_to_draw_again_only_after_ten_seconds_without_a_fault() {
         ))
         .agent;
     viewer.shows(&[agent]);
-    world.holds(CLOCK_STANDS_STILL);
+    world.stops_the_clock();
     world.holds("first");
     waits_for_the_fault(&world, 1);
     world.wait_for_the_file("signals", "drawn\n");

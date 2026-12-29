@@ -1,12 +1,10 @@
 use std::io::{self, ErrorKind};
 use std::os::fd::{BorrowedFd, OwnedFd};
 
-use rustix::process::Pid;
+use hanji_system::{End, OpenFiles, Program, PseudoTerminal};
 use serde::{Deserialize, Serialize};
 
-use super::open_files::OpenFiles;
-use super::pair::Pair;
-use super::run::{End, Run, Stage};
+use super::run::{Run, Stage};
 use super::table::{Programs, RunNumber, Settings};
 use super::waiting_input::WaitingInput;
 use super::wanted::TerminalNumber;
@@ -41,7 +39,7 @@ impl WrittenRun {
         Self {
             number: number.0,
             terminal: run.terminal.map(|terminal| terminal.0),
-            process: run.process.as_raw_pid(),
+            process: run.program.number(),
             ended: match run.stage {
                 Stage::Ended { end, until } => Some(WrittenEnd {
                     end,
@@ -55,14 +53,14 @@ impl WrittenRun {
         }
     }
 
-    fn read(self, pair: Pair, moments: Moments) -> io::Result<(RunNumber, Run)> {
+    fn read(self, pair: PseudoTerminal, moments: Moments) -> io::Result<(RunNumber, Run)> {
         let run = Run {
             terminal: self.terminal.map(TerminalNumber),
             stage: self.ended.map_or(Stage::Running, |ended| Stage::Ended {
                 end: ended.end,
                 until: moments.read(ended.until),
             }),
-            process: Pid::from_raw(self.process).ok_or(ErrorKind::InvalidData)?,
+            program: Program::numbered(self.process).ok_or(ErrorKind::InvalidData)?,
             pair,
             input: WaitingInput::that_holds(self.waiting_input),
             is_a_command: self.is_a_command,
@@ -113,7 +111,8 @@ impl Programs {
             let (Some(primary), Some(replica)) = (descriptors.next(), descriptors.next()) else {
                 return Err(ErrorKind::UnexpectedEof.into());
             };
-            let (number, run) = run.read(Pair::of_both_ends(primary, replica), moments)?;
+            let pair = PseudoTerminal::of_both_ends(primary, replica);
+            let (number, run) = run.read(pair, moments)?;
             programs.runs.insert(number, run);
         }
         Ok(programs)

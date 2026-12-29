@@ -1,0 +1,48 @@
+#![cfg(test)]
+
+use super::picture::{Picture, Rgb};
+
+const PLACE_BESIDE_THE_ROWS: usize = 4;
+const HEIGHT_IN_THE_LIST: usize = 100;
+
+#[derive(Clone, Copy)]
+pub struct ColorsOfTheWindow {
+    pub list: Rgb,
+    pub group: Rgb,
+    pub shown_tab: Rgb,
+    pub tab_under_the_pointer: Rgb,
+    pub line: Rgb,
+    pub terminal: Rgb,
+    pub text: Rgb,
+    pub selection: Rgb,
+}
+
+const LIGHT: ColorsOfTheWindow = ColorsOfTheWindow {
+    list: Rgb(0xF3, 0xF3, 0xF5),
+    group: Rgb(0xFB, 0xFB, 0xFC),
+    shown_tab: Rgb(0xDC, 0xDC, 0xE2),
+    tab_under_the_pointer: Rgb(0xE8, 0xE8, 0xEC),
+    line: Rgb(0xCF, 0xCF, 0xD6),
+    terminal: Rgb(0xFF, 0xFF, 0xFF),
+    text: Rgb(0x1D, 0x1D, 0x1F),
+    selection: Rgb(0xB3, 0xD7, 0xFF),
+};
+const DARK: ColorsOfTheWindow = ColorsOfTheWindow {
+    list: Rgb(0x23, 0x23, 0x26),
+    group: Rgb(0x2A, 0x2A, 0x2E),
+    shown_tab: Rgb(0x3F, 0x3F, 0x46),
+    tab_under_the_pointer: Rgb(0x2E, 0x2E, 0x33),
+    line: Rgb(0x3F, 0x3F, 0x46),
+    terminal: Rgb(0x1C, 0x1C, 0x1E),
+    text: Rgb(0xE6, 0xE6, 0xE8),
+    selection: Rgb(0x3F, 0x63, 0x8B),
+};
+
+impl ColorsOfTheWindow {
+    pub fn of(picture: &Picture) -> Option<Self> {
+        let of_the_list = picture.at(PLACE_BESIDE_THE_ROWS, HEIGHT_IN_THE_LIST);
+        [LIGHT, DARK]
+            .into_iter()
+            .find(|colors| colors.list == of_the_list)
+    }
+}

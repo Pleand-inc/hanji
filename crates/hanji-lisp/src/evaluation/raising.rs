@@ -221,6 +221,7 @@ impl Evaluation {
             Ok(Carried { message, found }) => Failure {
                 kind: raised.kind,
                 place,
+                first_set_at: None,
                 message,
                 expected: raised.expected,
                 found,
@@ -229,6 +230,7 @@ impl Evaluation {
             Err(fault) => Failure {
                 kind: fault.kind,
                 place,
+                first_set_at: None,
                 message: fault.message,
                 expected: fault.expected,
                 found: fault.found,

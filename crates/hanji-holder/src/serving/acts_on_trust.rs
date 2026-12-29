@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 use std::io;
-use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use hanji_protocol::frame::message_at_the_start;
 use hanji_protocol::trust::{ActNumber, DeviceIdentity, FromApp, OwnKeys as ToldOfTheKeys, ToApp};
+use hanji_system::{Aside, Endpoint, Interests, Ready};
 use hanji_trust::bytes::Unreadable;
 use hanji_trust::{DeviceId, Trust, statements_in};
 
@@ -13,11 +13,9 @@ use super::apps::{App, AppNumber, Given, Topic};
 use super::deciding::Offered;
 use super::engine::Engine;
 use super::holder::Holder;
-use super::reach::{Clocks, Reach};
+use super::reach::{Clocks, Reach, WayToARelay};
 use super::setting_up::{Looked, Made};
 use super::trust_in_force::Source;
-use super::waiting::{Interests, Ready};
-use crate::carrier::Aside;
 use crate::log::{Event, Log};
 use crate::records::ChangeNumber;
 use crate::trusting::{Access, OnDisk, OwnKeys, Removals, access_log_beside, keys_in};
@@ -48,6 +46,7 @@ pub struct Acts {
     pub apps_made: u64,
     pub waits: Option<WaitsFor>,
     pub reach: Option<Reach>,
+    pub way: Option<WayToARelay>,
     pub file_of_the_keys: PathBuf,
     pub on_disk: Vec<u8>,
     pub own: Option<OwnKeys>,
@@ -146,7 +145,36 @@ impl Acts {
 }
 
 impl<E: Engine> Holder<E> {
-    pub(super) fn app_connected(&mut self, stream: UnixStream) {
+    pub(super) fn let_apps_in(&mut self, ready: &Ready) {
+        if ready.reads(&self.door_for_acts) || self.door_for_acts.rests_until().is_some() {
+            let entered = self.door_for_acts.let_in(self.now);
+            for endpoint in self.endpoints_of(entered) {
+                self.app_connected(endpoint);
+            }
+        }
+    }
+
+    pub(super) fn close_the_door_for_apps(&self) {
+        self.door_for_acts.close();
+    }
+
+    pub(super) fn wakes_for_the_door_for_apps_at(&self) -> Option<Instant> {
+        self.door_for_acts.rests_until()
+    }
+
+    pub(super) fn gather_the_reach(&self, interests: &mut Interests) {
+        if self.door_for_acts.rests_until().is_none() && !self.lets_nobody_in() {
+            interests.wait_to_read(&self.door_for_acts);
+        }
+        self.acts.gather(interests);
+        self.channels.gather(interests);
+    }
+
+    pub(super) fn trust_on_disk_stands_otherwise(&mut self) {
+        self.acts.tell(Topic::TrustOnDisk);
+    }
+
+    fn app_connected(&mut self, endpoint: Endpoint) {
         if self.acts.apps.len() >= self.limits.connections_for_acts {
             self.log.write(Event::LimitReached {
                 limit: "connections-for-acts",
@@ -156,7 +184,7 @@ impl<E: Engine> Holder<E> {
         self.acts.apps_made += 1;
         self.acts
             .apps
-            .insert(AppNumber(self.acts.apps_made), App::over(stream));
+            .insert(AppNumber(self.acts.apps_made), App::over(endpoint));
     }
 
     pub(super) fn hear_the_acts(&mut self, ready: &Ready) {
@@ -252,6 +280,10 @@ impl<E: Engine> Holder<E> {
             }
             FromApp::ChangeOfTheComputer(change) => {
                 self.the_computer_changed(change);
+                Kept::Open
+            }
+            FromApp::Relay(named) => {
+                self.is_told_the_relay(named);
                 Kept::Open
             }
         }

@@ -1,0 +1,26 @@
+#![cfg(test)]
+
+mod bounds;
+mod cells;
+mod choosing;
+mod command_of_the_icon;
+mod disc;
+mod families;
+mod happenings;
+mod icon;
+mod items;
+mod kept_text;
+#[cfg(unix)]
+mod keys_of_the_app;
+mod menus_of_the_app;
+mod missing_app;
+#[cfg(windows)]
+mod on_windows;
+mod orders;
+mod program;
+mod resource_file;
+mod said;
+mod scales;
+mod state_in_windows;
+mod toast;
+mod typing;

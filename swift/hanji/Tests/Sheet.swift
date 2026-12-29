@@ -117,6 +117,7 @@ struct Sheet {
     item(5) { item in
       item.put(box: box)
       item.put(look: (terminalFont, false, 14))
+      item.put(TextAlign.start.rawValue)
       item.put(color: white)
       item.put(text)
     }

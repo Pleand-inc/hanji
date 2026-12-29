@@ -1,16 +1,15 @@
 mod file;
 mod refusals;
 
-use std::io::{self, Read};
+use std::io;
 use std::mem;
-use std::os::fd::{AsFd, BorrowedFd};
-use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, SyncSender, channel, sync_channel};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
 use hanji_protocol::trust::LogOfAccess;
+use hanji_system::{Awaited, Source, Wakes};
 use hanji_trust::DeviceId;
 use serde::Serialize;
 
@@ -58,7 +57,7 @@ pub struct Who {
 pub struct Access {
     jobs: SyncSender<Job>,
     told: Receiver<LogOfAccess>,
-    is_told: UnixStream,
+    is_told: Wakes,
     dropped: u64,
     stands: LogOfAccess,
     refusals: Refusals,
@@ -68,9 +67,7 @@ impl Access {
     pub fn begin(path: PathBuf) -> io::Result<Self> {
         let (jobs, to_do) = sync_channel(MOST_LINES_THAT_WAIT);
         let (tells, told) = channel();
-        let (is_told, tells_it) = UnixStream::pair()?;
-        is_told.set_nonblocking(true)?;
-        tells_it.set_nonblocking(true)?;
+        let (is_told, tells_it) = Wakes::pair()?;
         thread::Builder::new()
             .name("access".to_owned())
             .spawn(move || AccessFile::at(path).write_all((to_do, tells, tells_it)))?;
@@ -126,8 +123,7 @@ impl Access {
 
     pub fn hear(&mut self) -> bool {
         let before = self.stands;
-        let mut bytes = [0; 64];
-        while self.is_told.read(&mut bytes).is_ok_and(|count| count > 0) {}
+        self.is_told.drain().unwrap_or_else(drop);
         if let Some(last) = self.told.try_iter().last() {
             self.stands = last;
         }
@@ -156,8 +152,8 @@ impl Drop for Access {
     }
 }
 
-impl AsFd for Access {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.is_told.as_fd()
+impl Awaited for Access {
+    fn source(&self) -> Source {
+        self.is_told.source()
     }
 }

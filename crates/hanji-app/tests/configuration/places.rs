@@ -1,12 +1,12 @@
 #![cfg(test)]
 
-use hanji_app::configuration::layout::{Layout, Plan, Scrolls};
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::tree::{PlaceName, Trees};
-use hanji_app::drawing::scene::Shape;
-use hanji_app::pipe::elements::ElementKind;
-use hanji_app::pipe::picture::TextLook;
-use hanji_app::pipe::shape::{Area, Color, Point, Size};
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::layout::{Layout, Plan, Scrolls};
+use hanji_configuration::names::PartName;
+use hanji_configuration::pipe::elements::ElementKind;
+use hanji_configuration::pipe::picture::{TextAlign, TextLook};
+use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
+use hanji_configuration::tree::{PlaceName, Trees};
 
 use crate::world::{
     LINES, World, area_at, part_with, tab, three_tabs, tree_of, view_of, window_with,
@@ -273,6 +273,16 @@ fn there_is_room_around_and_between_the_children() {
 }
 
 #[test]
+fn a_child_without_a_width_fills_what_the_padding_of_a_column_and_of_a_scroll_leaves() {
+    for kind in ["column", "scroll"] {
+        let node = format!("({kind} :padding 10 (row :height 20))");
+        let laid = Laid::out(&node, (100.0, 100.0));
+
+        assert_eq!(laid.at(&[0]), area((10.0, 10.0), (80.0, 20.0)), "{kind}");
+    }
+}
+
+#[test]
 fn children_are_aligned_across_the_direction() {
     for (align, y, height) in [
         (":start", 0.0, 20.0),
@@ -396,6 +406,35 @@ fn a_text_is_drawn_with_its_look() {
         size: 20.0,
     };
     assert_eq!(looks_in(row)[0], (at_20_points, RED));
+}
+
+#[test]
+fn a_text_fills_its_width_wherever_its_words_stand_in_it() {
+    let column = "(column
+      (text :text-align :center \"닫기\")
+      (text :text-align :start \"닫기\")
+      (text \"닫기\"))";
+
+    let laid = Laid::out(column, (100.0, 90.0));
+
+    let drawn: Vec<(f32, f32, TextAlign)> = laid
+        .shapes()
+        .into_iter()
+        .map(|shape| {
+            let Shape::Text { area, align, .. } = shape else {
+                panic!("{shape:?} is no text");
+            };
+            (area.x, area.width, align)
+        })
+        .collect();
+    assert_eq!(
+        drawn,
+        [
+            (0.0, 100.0, TextAlign::Center),
+            (0.0, 100.0, TextAlign::Start),
+            (0.0, 100.0, TextAlign::Start),
+        ]
+    );
 }
 
 #[test]

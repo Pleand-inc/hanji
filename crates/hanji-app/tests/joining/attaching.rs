@@ -6,10 +6,10 @@ use std::process::{Child, Command};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use hanji_app::pipe::elements::{Element, ElementKind};
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::told::{Appearance, Clipboard, Told};
 use hanji_app::without_a_holder::NUMBER_OF_THE_REASON;
+use hanji_configuration::pipe::elements::{Element, ElementKind};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::{Appearance, Clipboard, Told};
 use hanji_protocol::closing::{Reason, SpokenByTheHolder};
 use hanji_protocol::holder::FromHolder;
 use hanji_protocol::kind::KindFromViewer;
@@ -18,7 +18,9 @@ use hanji_protocol::tabs::Tab;
 use hanji_protocol::versions::Versions;
 use hanji_protocol::viewer::FromViewer;
 
-use crate::holder_of_a_test::{AnswerToAShow, HolderOfATest};
+use crate::holder_of_a_test::{
+    AnswerToAShow, HolderOfATest, NEWER_THAN_THE_APP, VERSION_OF_THE_APP,
+};
 use crate::names::names_asked_for;
 use crate::pressed_keys::{ENTER, command, named};
 use crate::reports::colours;
@@ -193,6 +195,8 @@ fn kinds_and_what_they_name(world: &World) -> Vec<(KindFromViewer, Vec<u64>)> {
         | FromViewer::Start(_)
         | FromViewer::ReadHistory(_)
         | FromViewer::Session(_)
+        | FromViewer::Tell(_)
+        | FromViewer::SendText(_)
         | FromViewer::StartReport(_) => Vec::new(),
     };
     let heard = world.holder.heard.iter();
@@ -371,7 +375,7 @@ fn a_busy_holder_is_asked_again_without_a_notice() {
 
 #[test]
 fn a_holder_of_the_same_or_a_newer_version_is_not_asked() {
-    for version in ["0.1.0", "0.2.0"] {
+    for version in [VERSION_OF_THE_APP, NEWER_THAN_THE_APP] {
         assert_eq!(attached_to(version).holder.count_of_the_handovers, 0);
     }
 }

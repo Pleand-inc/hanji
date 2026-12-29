@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::pipe::elements::Element;
-use hanji_app::pipe::shape::{Area, Point};
+use hanji_configuration::pipe::elements::Element;
+use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_protocol::answer::Records;
 use hanji_protocol::holder::FromHolder;
 use hanji_protocol::screen::{Modes, MouseReports};

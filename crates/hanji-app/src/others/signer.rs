@@ -1,10 +1,9 @@
 use std::fmt;
-use std::io;
 use std::path::Path;
 
-use hanji_holder::carrier::Aside;
 use hanji_holder::enclave::{self, Enclave, Question};
 use hanji_holder::trusting::{NotRead, OwnKeys, keys_in};
+use hanji_system::{Aside, Failure};
 use hanji_trust::{DeviceId, Signature};
 
 const NAME_OF_THE_THREAD: &str = "hanji-signing";
@@ -49,7 +48,7 @@ impl Signer {
         self.keys.public.identity()
     }
 
-    pub fn sign(&self, text: Vec<u8>) -> io::Result<Aside<Signed>> {
+    pub fn sign(&self, text: Vec<u8>) -> Result<Aside<Signed>, Failure> {
         let enclave = self.enclave.clone();
         let key = self.keys.wrapped_device_key.clone();
         Aside::begin(NAME_OF_THE_THREAD, move || {
@@ -57,7 +56,7 @@ impl Signer {
         })
     }
 
-    pub fn sign_after_asking(&self, question: Question) -> io::Result<Aside<Signed>> {
+    pub fn sign_after_asking(&self, question: Question) -> Result<Aside<Signed>, Failure> {
         let enclave = self.enclave.clone();
         let key = self.keys.wrapped_approval_key.clone();
         Aside::begin(NAME_OF_THE_THREAD, move || {
@@ -71,7 +70,7 @@ impl Signer {
         &self,
         for_the_device_key: Vec<u8>,
         for_the_approval_key: Question,
-    ) -> io::Result<Aside<SignedTwice>> {
+    ) -> Result<Aside<SignedTwice>, Failure> {
         let enclave = self.enclave.clone();
         let device = self.keys.wrapped_device_key.clone();
         let approval = self.keys.wrapped_approval_key.clone();

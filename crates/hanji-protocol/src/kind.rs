@@ -11,6 +11,11 @@ const READ_HISTORY: u8 = 9;
 const COLOURS: u8 = 10;
 const SESSION: u8 = 11;
 const START_REPORT: u8 = 12;
+const TELL: u8 = 13;
+const SEND_TEXT: u8 = 14;
+
+pub const FIRST_VERSION_WITH_SENT_TEXTS: u16 = 3;
+pub const FIRST_VERSION_WITH_A_NAMED_RELAY: u16 = 4;
 
 pub const FIRST_ANSWER: u8 = 33;
 pub const TABS: u8 = 34;
@@ -32,6 +37,7 @@ pub const SET_UP: u8 = 68;
 pub const STATEMENTS_OF_A_MEMBER: u8 = 69;
 pub const CONNECT_AGAIN: u8 = 70;
 pub const CHANGE_OF_THE_COMPUTER: u8 = 71;
+pub const RELAY: u8 = 72;
 
 pub const NUMBER_FOR_AN_ACT: u8 = 97;
 pub const ANSWER_TO_AN_ACT: u8 = 98;
@@ -58,11 +64,13 @@ pub enum KindFromViewer {
     ReadHistory,
     Colours,
     Session,
+    Tell,
+    SendText,
     StartReport,
 }
 
 impl KindFromViewer {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 13] = [
         Self::ChangeTabs,
         Self::Start,
         Self::Show,
@@ -73,6 +81,8 @@ impl KindFromViewer {
         Self::ReadHistory,
         Self::Colours,
         Self::Session,
+        Self::Tell,
+        Self::SendText,
         Self::StartReport,
     ];
 
@@ -89,7 +99,28 @@ impl KindFromViewer {
             Self::ReadHistory => READ_HISTORY,
             Self::Colours => COLOURS,
             Self::Session => SESSION,
+            Self::Tell => TELL,
+            Self::SendText => SEND_TEXT,
             Self::StartReport => START_REPORT,
+        }
+    }
+
+    #[must_use]
+    pub const fn is_spoken_in(self, version: u16) -> bool {
+        match self {
+            Self::SendText => version >= FIRST_VERSION_WITH_SENT_TEXTS,
+            Self::ChangeTabs
+            | Self::Start
+            | Self::Show
+            | Self::Looking
+            | Self::Size
+            | Self::Input
+            | Self::Taken
+            | Self::ReadHistory
+            | Self::Colours
+            | Self::Session
+            | Self::Tell
+            | Self::StartReport => true,
         }
     }
 

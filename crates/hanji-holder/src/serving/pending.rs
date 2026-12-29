@@ -101,6 +101,7 @@ impl Pending {
         !self.parts_of_the_history.is_empty() || self.rest_of_the_history.is_some()
     }
 
+    #[cfg(unix)]
     pub fn holds_an_answer(&self) -> bool {
         !(self.answers.is_empty() && self.refusals.is_empty() && self.readings.is_empty())
             || self.history_goes_on()

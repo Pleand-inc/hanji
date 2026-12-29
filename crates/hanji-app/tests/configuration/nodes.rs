@@ -1,7 +1,7 @@
 #![cfg(test)]
 
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::tree::{NodeKind, PlaceName};
+use hanji_configuration::names::PartName;
+use hanji_configuration::tree::{NodeKind, PlaceName};
 use hanji_lisp::{Failure, Kind};
 
 use crate::world::{
@@ -28,10 +28,11 @@ fn the_user_writes_the_agent_list_alone() {
 
 #[test]
 fn a_tab_bar_of_the_user_reads_the_view() {
-    let world = World::seeing(
-        "(define-part :tab-bar (lambda (view) (text (get (car (get view :tabs)) :name))))",
-        view_of(vec![tab(1, "결제")]),
+    let user = format!(
+        "(define-part :tab-bar (lambda (view) (text (get (car (get view :tabs)) :name)))) {}",
+        window_with("(column (tab-bar :height 30) (agent-terminal :grow 1))")
     );
+    let world = World::seeing(&user, view_of(vec![tab(1, "결제")]));
 
     assert_eq!(world.texts(PartName::TabBar), ["결제"]);
 }
@@ -47,6 +48,21 @@ fn a_tab_bar_without_a_place_is_neither_shown_nor_built() {
     world.change_the_view(|view| view.tabs.truncate(1));
 
     assert!(!world.runtime.trees().is_shown(PartName::TabBar));
+    assert_eq!(world.count_in_the_log("built"), 0);
+}
+
+#[test]
+fn an_agent_list_without_a_place_is_neither_shown_nor_built() {
+    let mut world = World::with(&format!(
+        "{} {}",
+        part_with("(begin (log-message \"built\") (row))"),
+        window_with("(column (agent-terminal :grow 1))")
+    ));
+    world.forget();
+
+    world.change_the_view(|view| "review".clone_into(&mut view.tabs[0].tab.name));
+
+    assert!(!world.runtime.trees().is_shown(PartName::AgentList));
     assert_eq!(world.count_in_the_log("built"), 0);
 }
 
@@ -111,7 +127,19 @@ fn a_property_that_the_node_does_not_have_fails_with_those_that_it_has() {
             ":on-click",
             [":gap", ":align"],
         ),
+        ("(scroll :moves-tab 3)", ":moves-tab", [":gap", ":align"]),
+        ("(row :find-field #t)", ":find-field", [":gap", ":radius"]),
         ("(row :color \"#ffffff\")", ":color", [":gap", ":radius"]),
+        (
+            "(row :text-align :center)",
+            ":text-align",
+            [":gap", ":radius"],
+        ),
+        (
+            "(text :text-aline :center \"a\")",
+            ":text-aline",
+            [":text-align", ":weight"],
+        ),
         (
             "(turning-sign :weight :bold)",
             ":weight",
@@ -153,6 +181,10 @@ fn each_other_property_refuses_a_value_that_it_does_not_take() {
         ("(row :align :left)", ":stretch"),
         ("(text :weight :heavy \"a\")", ":bold"),
         ("(text :font :serif \"a\")", ":terminal"),
+        ("(text :text-align :middle \"a\")", ":start"),
+        ("(text :text-align :middle \"a\")", ":center"),
+        ("(row :moves-tab \"결제\")", "the `:id` of a tab"),
+        ("(text :find-field 1 \"a\")", "#t or #f"),
     ] {
         let failure = fault_of(&format!("\n{call}"));
 
@@ -341,8 +373,12 @@ fn a_string_of_a_tree_holds_at_most_4_kib() {
 
 #[test]
 fn a_function_in_place_of_a_command_fails() {
-    for order in ["(lambda () 1)", "(list 'show car)"] {
-        let failure = fault_of(&format!("(row :on-click {order})"));
+    for order in [
+        ":on-click (lambda () 1)",
+        ":on-click (list 'show car)",
+        ":on-secondary-click (lambda () 1)",
+    ] {
+        let failure = fault_of(&format!("(row {order})"));
 
         assert_eq!(failure.kind, Kind::Type, "{order}");
         assert!(

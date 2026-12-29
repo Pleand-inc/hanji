@@ -1,20 +1,22 @@
 #![cfg(test)]
 
-use hanji_app::pipe::elements::ElementKind;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::Item;
-use hanji_app::pipe::shape::{Area, Point};
-use hanji_app::pipe::told::{Key, Modifier};
+use hanji_configuration::pipe::elements::ElementKind;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::Item;
+use hanji_configuration::pipe::shape::{Area, Point};
+use hanji_configuration::pipe::told::{Key, Modifier};
 use hanji_protocol::answer::Refusal;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::screen::Modes;
 use hanji_protocol::tabs::{Tab, TabChange};
+use hanji_protocol::terminal::State;
 
-use crate::holder_of_a_test::HolderOfATest;
+use crate::holder_of_a_test::{HolderOfATest, terminal};
+use crate::menus_of_commands::leave_the_menu;
 use crate::names::field;
 use crate::pressed_keys::{ESCAPE, UP, command, letter, letter_key, named, with};
 use crate::typing::{NO_CHANGE, changes};
-use crate::world::{World, no_modes, tab, tabs, with_a_drawer};
+use crate::world::{LONGEST_WAIT_FOR_THE_ELEMENTS, World, no_modes, tab, tabs, with_a_drawer};
 
 const DOWN: u16 = 0x7D;
 const LEFT_BRACKET: u16 = 33;
@@ -31,8 +33,18 @@ const DIGITS: [(u16, &str); 9] = [
     (25, "9"),
 ];
 const EVERY_FLAG_OF_THE_KITTY_PROTOCOL: u8 = 31;
+const NEW_TAB: &str = "새 탭";
+const OPEN: &str = "열기";
+const MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW: u64 = 6_000;
+const WINDOW_WITH_THE_TAB_BAR: &str = "
+(define-part :window
+  (lambda (view)
+    (column
+      (tab-bar :height 32)
+      (agent-terminal :grow 1)
+      (drawer :height 200))))";
 
-fn rows(world: &World) -> Vec<(&str, Area)> {
+fn entries(world: &World) -> Vec<(&str, Area)> {
     let elements = world.elements().iter();
     elements
         .filter(|held| matches!(held.kind, ElementKind::EntryOfAList { .. }))
@@ -40,17 +52,38 @@ fn rows(world: &World) -> Vec<(&str, Area)> {
         .collect()
 }
 
+fn rows(world: &World) -> Vec<(&str, Area)> {
+    let entries = entries(world).into_iter();
+    entries
+        .filter(|(label, _)| ![NEW_TAB, OPEN].contains(label))
+        .collect()
+}
+
+pub fn click_the_button(world: &mut World, label: &str) {
+    let mut elements = world.elements().iter();
+    let button = elements.find(|held| held.label == label).unwrap();
+    let middle = middle_of(button.area);
+    world.click(1, (middle, &[]));
+}
+
+fn asks_for_a_new_tab_alone(world: &World) -> bool {
+    matches!(changes(world)[..], [TabChange::Open(_)])
+}
+
 fn area_of_the_row(world: &World, label: &str) -> Area {
     let mut rows = rows(world).into_iter();
     rows.find(|(held, _)| *held == label).unwrap().1
 }
 
-pub fn middle_of_the_row(world: &World, label: &str) -> Point {
-    let row = area_of_the_row(world, label);
+fn middle_of(area: Area) -> Point {
     Point {
-        x: row.x + row.width / 2.0,
-        y: row.y + row.height / 2.0,
+        x: area.x + area.width / 2.0,
+        y: area.y + area.height / 2.0,
     }
+}
+
+pub fn middle_of_the_row(world: &World, label: &str) -> Point {
+    middle_of(area_of_the_row(world, label))
 }
 
 fn rows_of_the_list(world: &World) -> Vec<&str> {
@@ -99,7 +132,7 @@ fn keys_of_the_table() -> Vec<Key> {
         letter("r"),
         letter("j"),
     ];
-    ["t", "j", "w"]
+    ["t", "o", "j", "w"]
         .map(command)
         .into_iter()
         .chain(of_the_places)
@@ -124,6 +157,7 @@ fn refuses_what_was_asked(world: &mut World) {
 fn press_and_leave_what_it_began(world: &mut World, key: Key) {
     world.press_and_let_go(key);
     refuses_what_was_asked(world);
+    leave_the_menu(world);
     if field(world).is_some() {
         world.press_and_let_go(named(ESCAPE));
     }
@@ -207,6 +241,49 @@ fn a_row_without_a_report_shows_its_name_alone_whatever_the_agent_asks_on_its_sc
 }
 
 #[test]
+fn a_row_whose_report_was_taken_back_has_no_mark_and_no_name_of_a_status() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(1)));
+    world.report(10, World::record());
+    assert_eq!(texts_in_the_row(&world, "탭 1, 쉬는 중"), ["○", "탭 1"]);
+    world.holder.set_the_terminal(terminal(10, State::Running));
+    world.settle();
+    assert_eq!(texts_in_the_row(&world, "탭 1"), ["탭 1"]);
+}
+
+#[test]
+fn a_place_text_that_arrives_stands_in_the_row_and_in_the_label_told_to_the_window_program() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(2)));
+    let before = ["탭 1", "탭 2"].map(|label| area_of_the_row(&world, label));
+
+    let first = Tab {
+        place: "fix-login".to_owned(),
+        ..tab(1)
+    };
+    world.tell_the_tabs(vec![first, tab(2)]);
+    world.wait(LONGEST_WAIT_FOR_THE_ELEMENTS);
+
+    let label = "탭 1, fix-login";
+    assert_eq!(texts_in_the_row(&world, label), ["탭 1", "fix-login"]);
+    assert!(world.has_told_an_element(label));
+    let after = [label, "탭 2"].map(|label| area_of_the_row(&world, label));
+    assert_eq!(after, before);
+}
+
+#[test]
+fn the_texts_of_a_tab_are_shown_as_they_are_written() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(1)));
+    world.tell_the_tabs(vec![Tab {
+        name: "Fix the login".to_owned(),
+        place: "fix-login".to_owned(),
+        ..tab(1)
+    }]);
+    assert_eq!(
+        texts_in_the_row(&world, "Fix the login, fix-login"),
+        ["Fix the login", "fix-login"]
+    );
+}
+
+#[test]
 fn a_click_on_the_third_row_shows_its_tab_and_gives_it_the_keyboard() {
     let mut world = World::as_shipped(HolderOfATest::with(tabs(3)));
     assert_eq!(world.shown_tab(), Some(1));
@@ -215,4 +292,72 @@ fn a_click_on_the_third_row_shows_its_tab_and_gives_it_the_keyboard() {
     world.type_text("y");
     assert_eq!(world.shown_tab(), Some(3));
     assert_eq!(world.typed(30), "y");
+}
+
+#[test]
+fn the_button_at_the_foot_of_the_list_opens_a_tab() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(2)));
+    let labels = entries(&world).into_iter().map(|(label, _)| label);
+    assert_eq!(labels.collect::<Vec<_>>(), ["탭 1", "탭 2", NEW_TAB, OPEN]);
+    world.wait(MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW);
+    world.forget();
+    click_the_button(&mut world, NEW_TAB);
+    assert!(asks_for_a_new_tab_alone(&world), "{:?}", changes(&world));
+    world.tell_the_tabs(tabs(3));
+    assert_eq!(rows_of_the_list(&world), ["탭 1", "탭 2", "탭 3"]);
+}
+
+fn area_of_the_button(world: &World) -> Area {
+    let mut entries = entries(world).into_iter();
+    entries.find(|(label, _)| *label == NEW_TAB).unwrap().1
+}
+
+#[test]
+fn the_rows_of_64_tabs_scroll_to_the_last_above_the_button_which_stays() {
+    let mut world = World::as_shipped(HolderOfATest::with(tabs(64)));
+    let button = area_of_the_button(&world);
+    let over_the_rows = middle_of(rows(&world)[0].1);
+
+    world.turn_the_wheel(-200.0, (over_the_rows, &[]));
+
+    let (label, last) = *rows(&world).last().unwrap();
+    assert_eq!(label, "탭 64");
+    assert!(last.y + last.height <= button.y, "{last:?} {button:?}");
+    assert_eq!(area_of_the_button(&world), button);
+}
+
+#[test]
+fn a_tab_bar_of_the_user_without_a_window_of_the_user_is_not_shown() {
+    let mut world = World::unattached_as_shipped(HolderOfATest::with(tabs(1)));
+    world.write_the_configuration_of_the_user(
+        "(bind-key \"cmd+u\" 'new-tab)
+         (define-part :tab-bar (lambda (view) (row :label \"내 탭 줄\")))",
+    );
+    world.begin_the_holder();
+    world.start_the_app_again();
+    world.wait(MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW);
+    assert_eq!(world.notice(), None);
+    assert!(
+        !world.labels().contains(&"내 탭 줄"),
+        "{:?}",
+        world.labels()
+    );
+    world.forget();
+    world.press_and_let_go(command("u"));
+    assert!(asks_for_a_new_tab_alone(&world), "{:?}", changes(&world));
+}
+
+#[test]
+fn a_click_in_the_tab_bar_of_a_window_of_the_user_shows_a_tab_and_opens_one() {
+    let mut world = World::unattached_as_shipped(HolderOfATest::with(tabs(2)));
+    world.write_the_configuration_of_the_user(WINDOW_WITH_THE_TAB_BAR);
+    world.begin_the_holder();
+    world.start_the_app_again();
+    assert_eq!(world.shown_tab(), Some(1));
+    world.forget();
+    click_the_button(&mut world, "탭 2");
+    assert_eq!(world.shown_tab(), Some(2));
+    assert_eq!(changes(&world), NO_CHANGE);
+    click_the_button(&mut world, NEW_TAB);
+    assert!(asks_for_a_new_tab_alone(&world), "{:?}", changes(&world));
 }

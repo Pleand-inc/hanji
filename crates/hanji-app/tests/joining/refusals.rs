@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::Clipboard;
+use hanji_configuration::pipe::told::Clipboard;
 use hanji_protocol::answer::{InputRefusal, InputRefused, Records, SizeRefusal, SizeRefused};
 use hanji_protocol::holder::FromHolder;
 use hanji_protocol::numbers::TerminalNumber;

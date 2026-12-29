@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::keys::{Forms, bytes_of, bytes_of_a_modifier, bytes_of_a_text};
-use hanji_app::pipe::told::{Key, KeyPhase, Modifier, ModifierKey, Modifiers};
+use hanji_configuration::pipe::told::{Key, KeyPhase, Modifier, ModifierKey, Modifiers};
 use hanji_protocol::screen::{Mode, Modes};
 
 use crate::pressed_keys::{
@@ -137,6 +137,12 @@ fn option_that_types_gives_the_character_and_an_arrow_keeps_alt() {
         told_where_option_types(&with(named(LEFT), OPTION)),
         "\u{1B}[1;3D"
     );
+}
+
+#[test]
+fn a_letter_with_option_that_comes_without_a_character_keeps_alt_where_option_types() {
+    let without_a_character = with(letter("b"), OPTION);
+    assert_eq!(told_where_option_types(&without_a_character), "\u{1B}b");
 }
 
 #[test]

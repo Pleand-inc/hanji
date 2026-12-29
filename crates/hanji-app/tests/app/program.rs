@@ -1,12 +1,15 @@
 #![cfg(test)]
 
+use std::env::consts::EXE_SUFFIX;
 use std::env::temp_dir;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::process::{self, Child, ChildStdout, Command, ExitStatus, Stdio};
+use std::process::{self, Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
+
+use crate::home_of_a_program::give_the_home;
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
 const LONGEST_TIME_TO_END: Duration = Duration::from_secs(1);
@@ -22,18 +25,27 @@ struct Started {
 }
 
 impl Started {
-    fn as_the(name: &str) -> Self {
+    fn with_a_window(name: &str) -> (Self, ChildStdin, ChildStdout) {
         let home = temp_dir().join(format!("hanji-app-program-{name}-{}", process::id()));
         fs::create_dir_all(&home).unwrap();
-        let program = Command::new(PROGRAM)
+        let program_without_a_holder = home.join(format!("hanji-app{EXE_SUFFIX}"));
+        fs::copy(PROGRAM, &program_without_a_holder).unwrap();
+        let mut command = Command::new(program_without_a_holder);
+        give_the_home(&mut command, &home);
+        let program = command
             .arg("--folder")
             .arg(home.join("holder"))
-            .env("HOME", &home)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
             .unwrap();
-        Self { program, home }
+        let mut started = Self { program, home };
+        let mut input = started.program.stdin.take().unwrap();
+        let mut output = started.program.stdout.take().unwrap();
+        input.write_all(&STATE_OF_THE_WINDOW).unwrap();
+        input.write_all(&DOUBLE_CLICK).unwrap();
+        while next_message(&mut output)[0] != KIND_OF_THE_FONTS {}
+        (started, input, output)
     }
 
     fn end_within_the_time(&mut self) -> Option<ExitStatus> {
@@ -51,6 +63,7 @@ impl Started {
 impl Drop for Started {
     fn drop(&mut self) {
         self.program.kill().unwrap_or_default();
+        self.program.wait().map_or_default(drop);
         fs::remove_dir_all(&self.home).unwrap_or_default();
     }
 }
@@ -65,12 +78,7 @@ fn next_message(output: &mut ChildStdout) -> Vec<u8> {
 
 #[test]
 fn the_program_answers_the_state_of_the_window_with_its_fonts() {
-    let mut started = Started::as_the("fonts");
-    let mut input = started.program.stdin.take().unwrap();
-    let mut output = started.program.stdout.take().unwrap();
-    input.write_all(&STATE_OF_THE_WINDOW).unwrap();
-    input.write_all(&DOUBLE_CLICK).unwrap();
-    while next_message(&mut output)[0] != KIND_OF_THE_FONTS {}
+    let (mut started, input, output) = Started::with_a_window("fonts");
     drop(input);
     drop(output);
     assert!(started.end_within_the_time().is_some());
@@ -78,15 +86,14 @@ fn the_program_answers_the_state_of_the_window_with_its_fonts() {
 
 #[test]
 fn the_program_ends_within_a_second_after_its_input_ended() {
-    let mut started = Started::as_the("end");
-    drop(started.program.stdin.take());
+    let (mut started, input, _output) = Started::with_a_window("end");
+    drop(input);
     assert!(started.end_within_the_time().unwrap().success());
 }
 
 #[test]
 fn the_program_ends_with_a_failure_at_a_message_that_it_cannot_read() {
-    let mut started = Started::as_the("failure");
-    let mut input = started.program.stdin.take().unwrap();
+    let (mut started, mut input, _output) = Started::with_a_window("failure");
     input.write_all(&[1, 0, 0, 0, 99]).unwrap();
     assert!(!started.end_within_the_time().unwrap().success());
 }

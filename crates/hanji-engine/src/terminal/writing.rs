@@ -6,7 +6,7 @@ use crate::look_table::LookNumber;
 use crate::place::{Place, Span};
 use crate::points::Points;
 use crate::refusal::Refusal;
-use crate::row::End;
+use crate::row::{End, Row};
 use hanji_engine_rules::bounded_count;
 
 const MOST_CELLS_OF_A_CHARACTER: u8 = 2;
@@ -41,7 +41,7 @@ impl Terminal {
     }
 
     pub(super) fn make_room_for(&mut self, cells: u8) -> bool {
-        let wrapped_before_it = self.wrap_when_one_is_pending();
+        let wrapped_before_it = self.wrap_when_one_is_pending_before(cells);
         let Some(wrapped_for_its_width) = self.leave_a_row_without_room_for(cells) else {
             return false;
         };
@@ -75,8 +75,22 @@ impl Terminal {
         });
     }
 
-    pub(super) fn wrap_when_one_is_pending(&mut self) -> bool {
-        self.cursor.stand == Stand::WrapPending && self.modes.wraps && self.wrap(End::Soft)
+    pub(super) fn wrap_when_one_is_pending_before(&mut self, cells: u8) -> bool {
+        self.cursor.stand == Stand::WrapPending
+            && self.modes.wraps
+            && self.wrap(self.end_of_the_row_before(cells))
+    }
+
+    fn end_of_the_row_before(&self, cells: u8) -> End {
+        let keeps_its_gap = cells > 1
+            && self
+                .row(self.cursor.place.row)
+                .is_some_and(Row::leaves_a_gap);
+        if keeps_its_gap {
+            End::SoftBehindAGap
+        } else {
+            End::Soft
+        }
     }
 
     fn leave_a_row_without_room_for(&mut self, cells: u8) -> Option<bool> {

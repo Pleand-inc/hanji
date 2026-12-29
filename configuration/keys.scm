@@ -1,4 +1,5 @@
 (bind-key "cmd+t" 'new-tab)
+(bind-key "cmd+o" 'open-folders)
 (bind-key "cmd+1" 'select-tab-at 1)
 (bind-key "cmd+2" 'select-tab-at 2)
 (bind-key "cmd+3" 'select-tab-at 3)

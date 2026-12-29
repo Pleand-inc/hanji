@@ -1,4 +1,5 @@
 mod cursors;
+mod empty_cells;
 mod gaps;
 mod joining;
 mod repeating;
@@ -24,20 +25,24 @@ use crate::rewriting::{
 use crate::stand_ins::Character;
 use crate::steps::Act;
 pub use cursors::{
-    CursorsBehindTheText, Leaving, MainScreenUnderTheAlternate,
+    CursorsBehindTheText, FIRST_PLACE, Leaving, MainScreenUnderTheAlternate, SAVING_OF_THE_CURSOR,
     keep_the_cell_of_the_cursor_left_behind,
 };
+pub use empty_cells::drop_the_looks_of_empty_cells_of_no_line;
 pub use gaps::{
     RowBeforeAWideCharacter, gap_that_a_deletion_moved, gaps_at_a_change_of_the_size,
     gaps_whose_row_ended, loses_the_look_of_a_gap_in_an_erasure, rows_before_a_wide_character,
 };
-pub use joining::joined_by_the_reference;
 use joining::{THREE_EM_DASH, given_by_the_joining};
+pub use joining::{
+    gets_wider_after_a_change_of_the_look, joined_by_the_reference, joins_a_character_of_16_points,
+};
 pub use repeating::repeat_of_the_character_of_the_program;
 pub use row_ends::row_that_goes_on_after_an_erasure;
 pub use saved_cursors::{
-    SavedOnTheAlternateScreen, SavedOnTheMainScreen, keep_the_first_place_of_a_saved_cursor,
-    keep_the_saved_place_of_the_engine, restores_the_place_of_an_earlier_use,
+    SavedOnTheAlternateScreen, SavedOnTheMainScreen, holds_an_empty_row_of_the_alternate_screen,
+    keep_the_first_place_of_a_saved_cursor, keep_the_saved_place_of_the_engine,
+    restores_the_place_of_an_earlier_use,
 };
 
 const NOTHING: &str = "\x18";
@@ -90,13 +95,16 @@ pub fn given_by(row: Row, moment: &mut Moment) -> Option<Given> {
         }
         Row::InsertionOfAWideCharacter => wrapping::insertion_of_a_wide_character(moment)
             .or_else(|| repeating::repeat_that_is_inserted_into_a_next_row(moment)),
+        Row::GapBeforeANarrowerCharacter => wrapping::narrower_character_behind_a_gap(moment)
+            .or_else(|| given_by_the_joining(row, moment)),
         Row::WidthOfALaterCodePoint
-        | Row::GapBeforeANarrowerCharacter
         | Row::BackgroundOfAnEmptyCell
         | Row::CodePointsThatUnicodeJoins
         | Row::CodePointThatJoinsNothing
         | Row::CharacterThatACodePointJoins
-        | Row::SelectorBehindNoPictograph => given_by_the_joining(row, moment),
+        | Row::SelectorBehindNoPictograph
+        | Row::CharacterThatGetsWiderAfterAChangeOfTheLook
+        | Row::CodePointThatJoinsNothingWithoutClusters => given_by_the_joining(row, moment),
         Row::RepeatOfAJoinedCharacter => repeating::repeat_of_a_joined_character(moment),
         Row::RepeatOfACharacterThatJoinsItself => {
             repeating::repeat_of_a_character_that_joins_itself(moment)
@@ -126,7 +134,8 @@ pub fn given_by(row: Row, moment: &mut Moment) -> Option<Given> {
         | Row::LookOfAGapAtAChangeOfTheSize
         | Row::LookOfAGapWhoseRowEnds
         | Row::CursorLeftBehindTheText
-        | Row::SavedCursorOfTheAlternateScreen => None,
+        | Row::SavedCursorOfTheAlternateScreen
+        | Row::LookOfAnEmptyCellOfNoLine => None,
         Row::StepUpAtAPendingWrap => sequences::step_up_at_a_pending_wrap(moment),
         Row::BlankOfLineDrawing => blank_of_line_drawing(moment),
         Row::ErasureAtAMarkedPrompt => erasure_at_a_marked_prompt(moment),
@@ -299,12 +308,8 @@ fn erasure_at_a_marked_prompt(moment: &Moment) -> Option<Given> {
 }
 
 fn character_of_more_than_16_points(moment: &Moment) -> Option<Given> {
-    let next = moment.step()?.last_character()?;
-    let before = moment.before.before_the_cursor?;
-    let points = before.points.as_slice();
-    let is_dropped = points.len() == MOST_POINTS_OF_THE_ENGINE
-        && joins(points, next)
-        && moment.after.before_the_cursor == Some(before);
+    let is_dropped = moment.joins_a_character_of_16_points
+        && moment.after.before_the_cursor == moment.before.before_the_cursor;
     is_dropped.then(|| Given::instead(NOTHING))
 }
 

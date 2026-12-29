@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::configuration::request::{Act, TabRequest};
+use hanji_configuration::request::{Act, TabRequest};
 use hanji_protocol::numbers::TabNumber;
 
 use crate::world::{World, command_with, part_with};

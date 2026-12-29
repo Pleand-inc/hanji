@@ -7,9 +7,10 @@ use hanji_protocol::holder::{Clipboard, FromHolder};
 use hanji_protocol::numbers::Size;
 use hanji_protocol::tabs::TabChange;
 use hanji_protocol::terminal::{BlockedBy, End, State, Status};
-use hanji_protocol::viewer::{FromViewer, Secret, Session, StartReport, StartResult};
+use hanji_protocol::viewer::{FromViewer, Prompt, Secret, Session, StartReport, StartResult, Tell};
 use serde::Deserialize;
 
+use crate::commands_of_an_agent::{ASKED, PLACE, opens_with_its_secret_in};
 use crate::connections::{
     READINGS_AFTER_WHICH_NOTHING_MORE_FITS, begins_to_read_wide_rows, viewer_that_showed_wide_rows,
 };
@@ -191,9 +192,72 @@ fn a_wrong_secret_and_a_wrong_session_get_the_same_name() {
                 request,
                 secret: Secret::new(secret.to_owned()),
                 session: session.to_owned(),
+                prompt: None,
             })
         });
         assert_eq!(outcome, Outcome::Refused(Refusal::SessionRefused));
+    }
+}
+
+#[test]
+fn a_telling_with_a_wrong_secret_gets_its_name_and_changes_no_tab() {
+    let world = World::named("tell-refused");
+    let mut viewer = world.viewer();
+    let tab = viewer.opens_lines("exec cat");
+    let outcome = world.reporter().ask(|request| {
+        FromViewer::Tell(Tell {
+            request,
+            secret: Secret::new("made up".to_owned()),
+            asked: Some(ASKED.to_owned()),
+            place: Some(PLACE.to_owned()),
+        })
+    });
+    assert_eq!(outcome, Outcome::Refused(Refusal::TellRefused));
+    viewer.ping();
+    assert_eq!(viewer.tabs, [tab]);
+}
+
+#[test]
+fn an_agent_reports_a_prompt_and_tells_the_texts_of_its_tab() {
+    let world = World::named("prompt-and-texts");
+    let mut viewer = world.viewer();
+    let tab = opens_with_its_secret_in(&world, &mut viewer, "secret");
+    let folder = Some("/work/shop".to_owned());
+    let text = "테스트를 돌려 줘".to_owned();
+    world.agent_reports_the_prompt("secret", Prompt { text, folder });
+    viewer.until_the_texts_are(tab, ["테스트를 돌려 줘", "shop"]);
+    world.agent_tells("secret", (Some(ASKED), Some(PLACE)));
+    viewer.until_the_texts_are(tab, [ASKED, PLACE]);
+}
+
+#[test]
+fn a_telling_names_one_text_or_none() {
+    let world = World::named("one-text");
+    let mut viewer = world.viewer();
+    let tab = opens_with_its_secret_in(&world, &mut viewer, "secret");
+    world.agent_tells("secret", (Some(ASKED), None));
+    viewer.until_the_texts_are(tab, [ASKED, ""]);
+    world.agent_tells("secret", (None, Some(PLACE)));
+    viewer.until_the_texts_are(tab, [ASKED, PLACE]);
+    world.agent_tells("secret", (None, None));
+    viewer.ping();
+    viewer.until_the_texts_are(tab, [ASKED, PLACE]);
+}
+
+#[test]
+fn each_viewer_gets_the_place_text_and_not_the_asked_text_of_a_tab_with_a_given_name() {
+    let world = World::named("not-asked");
+    let mut viewer = world.viewer();
+    let tab = opens_with_its_secret_in(&world, &mut viewer, "secret");
+    viewer.changes(TabChange::Name {
+        tab,
+        name: "로그인".to_owned(),
+    });
+    let mut other = world.viewer();
+    world.agent_tells("secret", (Some(ASKED), Some(PLACE)));
+    for viewer in [&mut viewer, &mut other] {
+        viewer.until_the_texts_are(tab, ["로그인", PLACE]);
+        assert!(!format!("{:?}", viewer.got).contains(ASKED));
     }
 }
 

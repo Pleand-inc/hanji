@@ -3,6 +3,7 @@ import {
   chmodSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -12,6 +13,8 @@ import type { TestContext } from "node:test";
 
 import { writeACertificateIn } from "hanji-bundle/certificate";
 import { type Command, outputOf } from "hanji-bundle/command";
+import { LIPO } from "hanji-bundle/compiling";
+import { ICONUTIL, SIPS } from "hanji-bundle/icon";
 import {
   CODESIGN,
   NAME_OF_THE_CERTIFICATE,
@@ -21,6 +24,11 @@ import {
 export const VERSION = "7.8.9";
 
 export const COMMIT = "0123abcdef01";
+
+export const CARGO_OF_RUSTUP = {
+  program: "/tools/bin/cargo",
+  environment: { RUSTC: "/tools/bin/rustc" },
+};
 
 export const IDENTITY = "0123456789ABCDEF0123456789ABCDEF01234567";
 
@@ -46,7 +54,7 @@ export function write(file: string, text: string | Buffer) {
   writeFileSync(file, text);
 }
 
-function writeAProgram(file: string, text: string) {
+export function writeAProgram(file: string, text: string) {
   write(file, text);
   chmodSync(file, 0o755);
 }
@@ -67,6 +75,10 @@ export function repositoryIn(folder: string) {
   for (const file of ["Build.swift", "Enclave.swift", "main.swift", "a.txt"]) {
     write(join(repository, "swift", "hanji-enclave", "Sources", file), "");
   }
+  write(
+    join(repository, "bundle", "icon.png"),
+    readFileSync(join(import.meta.dirname, "icon.png")),
+  );
   return repository;
 }
 
@@ -80,6 +92,7 @@ export class ComputerOfATest {
   readonly certificate: X509Certificate;
   listing = LISTING_WITH_ONE_CERTIFICATE;
   contentOfTheBuild = "first build";
+  processorsNamedBy = (_program: string) => "x86_64 arm64";
   failsAt = (_command: Command) => false;
 
   constructor(folder: string) {
@@ -99,15 +112,25 @@ export class ComputerOfATest {
     switch (command.program) {
       case "git":
         return `${COMMIT}\n` as const;
-      case "cargo":
+      case "rustup":
+        return `${CARGO_OF_RUSTUP.program}\n` as const;
+      case CARGO_OF_RUSTUP.program:
         return this.answerOfCargo(command);
       case "swiftc":
-        writeAProgram(wordAfter("-o", command.words), this.contentOfTheBuild);
+        writeAProgram(
+          wordAfter("-o", command.words),
+          wordAfter("-target", command.words),
+        );
         return "";
+      case LIPO:
+        return this.answerOfLipo(command);
       case SECURITY:
         return this.listing;
       case CODESIGN:
         return this.answerOfCodesign(command);
+      case SIPS:
+      case ICONUTIL:
+        return outputOf(command);
       case "/usr/bin/plutil":
         return "";
       default:
@@ -125,10 +148,28 @@ export class ComputerOfATest {
         ],
       });
     }
+    const target = wordAfter("--target", words);
     writeAProgram(
-      join(this.target, "release", wordAfter("-p", words)),
-      this.contentOfTheBuild,
+      join(this.target, target, "release", wordAfter("-p", words)),
+      target,
     );
+    return "";
+  }
+
+  private answerOfLipo({ words }: Command) {
+    if (words[0] === "-archs") {
+      return `${this.processorsNamedBy(basename(words[1] ?? ""))}\n` as const;
+    }
+    const [joined = "", ...files] = words.slice(words.indexOf("-output") + 1);
+    const targets = files.map((file) => readFileSync(file, "utf8"));
+    if (
+      targets.length !== 2 ||
+      !targets.some((target) => /^(?:arm64|aarch64)-/.test(target)) ||
+      !targets.some((target) => target.startsWith("x86_64-"))
+    ) {
+      throw new Error(`lipo joins no files for ${targets.join(" and ")}`);
+    }
+    writeAProgram(joined, this.contentOfTheBuild);
     return "";
   }
 

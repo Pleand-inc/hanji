@@ -46,9 +46,12 @@ pub enum Row {
     CursorLeftBehindTheText,
     SavedCursorOfTheAlternateScreen,
     SelectorBehindNoPictograph,
+    CharacterThatGetsWiderAfterAChangeOfTheLook,
+    LookOfAnEmptyCellOfNoLine,
+    CodePointThatJoinsNothingWithoutClusters,
 }
 
-pub const TABLE: [Row; 44] = [
+pub const TABLE: [Row; 47] = [
     Row::DroppedByte,
     Row::CountOfZero,
     Row::StepsDownPastTheMargin,
@@ -93,7 +96,17 @@ pub const TABLE: [Row; 44] = [
     Row::CursorLeftBehindTheText,
     Row::SavedCursorOfTheAlternateScreen,
     Row::SelectorBehindNoPictograph,
+    Row::CharacterThatGetsWiderAfterAChangeOfTheLook,
+    Row::LookOfAnEmptyCellOfNoLine,
+    Row::CodePointThatJoinsNothingWithoutClusters,
 ];
+
+const LOOK_BEFORE_A_WIDE_CHARACTER: &str = "the look of the empty cell before a wide character \
+                                            that goes to the next row at a change of the size";
+const LOOK_THAT_A_WIDE_CHARACTER_LEFT: &str = "the look of the empty cell that a wide character \
+                                               left, when its row no longer goes on";
+const LOOK_OF_NO_LINE: &str =
+    "the look of an empty cell that belongs to no line, after a change of the columns";
 
 impl fmt::Display for Row {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -175,14 +188,8 @@ impl fmt::Display for Row {
             Self::ErasureInsideARowThatGoesOn => {
                 "CSI n X that leaves the last cell of a row that goes on"
             }
-            Self::LookOfAGapAtAChangeOfTheSize => {
-                "the look of the empty cell before a wide character that goes to the next row at \
-                 a change of the size"
-            }
-            Self::LookOfAGapWhoseRowEnds => {
-                "the look of the empty cell that a wide character left, when its row no longer \
-                 goes on"
-            }
+            Self::LookOfAGapAtAChangeOfTheSize => LOOK_BEFORE_A_WIDE_CHARACTER,
+            Self::LookOfAGapWhoseRowEnds => LOOK_THAT_A_WIDE_CHARACTER_LEFT,
             Self::CursorLeftBehindTheText => {
                 "the cursor that was left behind the text of the main screen, after a change of \
                  the columns under the alternate screen"
@@ -193,6 +200,13 @@ impl fmt::Display for Row {
             Self::SelectorBehindNoPictograph => {
                 "U+FE0E or U+FE0F after CSI ? 2027 l behind a character whose first code point is \
                  no pictograph"
+            }
+            Self::CharacterThatGetsWiderAfterAChangeOfTheLook => {
+                "a character that a later code point makes wide after a change of the look"
+            }
+            Self::LookOfAnEmptyCellOfNoLine => LOOK_OF_NO_LINE,
+            Self::CodePointThatJoinsNothingWithoutClusters => {
+                "a code point that joins nothing, after CSI ? 2027 l"
             }
         })
     }

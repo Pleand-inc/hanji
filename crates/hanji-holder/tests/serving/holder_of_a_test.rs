@@ -1,3 +1,4 @@
+#[path = "plan.rs"]
 mod plan;
 
 use std::env;
@@ -7,7 +8,6 @@ use std::io::{self, ErrorKind, Write};
 use std::ops::Range;
 use std::os::fd::AsFd;
 use std::os::unix::fs::FileExt;
-use std::os::unix::net::UnixListener;
 use std::os::unix::process::CommandExt;
 use std::panic;
 use std::path::{Path, PathBuf};
@@ -18,13 +18,16 @@ use std::time::{Duration, Instant};
 use hanji_engine::terminal::{
     Failure as FailureOfAnEngine, Numbering, ReadHistory, ReadScreen, Size, Terminal,
 };
-use hanji_holder::programs::Person;
+use hanji_holder::agent_commands::{self, AgentCommand, TELL};
 use hanji_holder::programs::helper::{self, Step};
+use hanji_holder::programs::{AGENT_SECRET, Person};
 use hanji_holder::records::{Disk, SystemDisk};
 use hanji_holder::serving::{
-    self, Engine, Going, Holder, Limits, Settings, TAKE_OVER, TRIAL, tell_the_holder, try_the_state,
+    self, Engine, Going, Holder, Limits, Settings, TAKE_OVER, TRIAL, socket_for_viewers_in,
+    tell_the_holder, try_the_state,
 };
 use hanji_protocol::versions::Versions;
+use hanji_system::{Caller, Listener, User};
 
 use plan::{
     A_SCREEN_GOT_NO_MEMORY, BYTES_ADDED_TO_A_LARGE_STATE, CLOCK_STANDS_STILL, FOLDER_OF_THE_TEST,
@@ -35,7 +38,7 @@ use plan::{
     STATE_IS_WRITTEN_IN_PART, TITLE_OF_A_SCREEN_THAT_GETS_DAMAGED,
     TITLE_OF_A_SCREEN_THAT_GETS_NO_MEMORY, TITLE_OF_A_SCREEN_THAT_IS_NEVER_WRITTEN,
     TITLE_OF_A_SCREEN_THAT_IS_READ_SLOWLY, TITLE_OF_A_SCREEN_WITH_A_LARGE_STATE,
-    USER_IS_NOT_LOOKED_UP, WORDS_THAT_MAKE_THE_ENGINE_FAIL,
+    USER_IS_NOT_LOOKED_UP, WORDS_THAT_MAKE_THE_ENGINE_FAIL, time_of_an_instant,
 };
 
 const PAUSE: Duration = Duration::from_millis(5);
@@ -49,9 +52,12 @@ const END_OF_A_LARGE_STATE: &[u8] = b"the end of a large state";
 enum Failure {
     NoPlan(env::VarError),
     PlanNotRead(serde_json::Error),
+    NoUser(hanji_system::Failure),
     NotDone(io::Error),
+    NoDoor(hanji_system::Failure),
     NotStarted(helper::Failure),
     NotServed(serving::Failure),
+    NotTold(agent_commands::Failure),
 }
 
 impl fmt::Display for Failure {
@@ -59,9 +65,12 @@ impl fmt::Display for Failure {
         match self {
             Self::NoPlan(cause) => write!(formatter, "no plan: {cause}"),
             Self::PlanNotRead(cause) => write!(formatter, "the plan was not read: {cause}"),
+            Self::NoUser(cause) => write!(formatter, "the user was not found: {cause}"),
             Self::NotDone(cause) => write!(formatter, "not done: {cause}"),
+            Self::NoDoor(cause) => write!(formatter, "no door for the devices: {cause}"),
             Self::NotStarted(cause) => write!(formatter, "not started: {cause}"),
             Self::NotServed(cause) => write!(formatter, "not served: {cause}"),
+            Self::NotTold(cause) => write!(formatter, "not told: {cause}"),
         }
     }
 }
@@ -84,11 +93,12 @@ fn rest_while_it_is_told() {
 }
 
 fn time_that_the_clock_stands_still() -> Duration {
-    fs::metadata(in_the_folder(CLOCK_STANDS_STILL))
-        .and_then(|facts| facts.modified())
+    fs::read_to_string(in_the_folder(CLOCK_STANDS_STILL))
         .ok()
-        .and_then(|since| since.elapsed().ok())
-        .unwrap_or_default()
+        .and_then(|text| text.trim().parse().ok())
+        .map_or(Duration::ZERO, |since| {
+            time_of_an_instant().saturating_sub(Duration::from_nanos(since))
+        })
 }
 
 fn now() -> Instant {
@@ -108,13 +118,13 @@ fn plan() -> Result<Plan, Failure> {
     serde_json::from_str(&text).map_err(Failure::PlanNotRead)
 }
 
-fn person() -> io::Result<Person> {
+fn person() -> Result<Person, hanji_system::Failure> {
     while is_told(USER_IS_NOT_LOOKED_UP) {
         thread::sleep(PAUSE);
     }
     plan()
         .map(|plan| plan.person)
-        .map_err(|failure| io::Error::other(failure.to_string()))
+        .map_err(|failure| io::Error::other(failure.to_string()).into())
 }
 
 #[derive(Debug)]
@@ -276,17 +286,6 @@ impl Disk for DiskOfATest {
     }
 }
 
-fn door_for_devices() -> io::Result<UnixListener> {
-    let path = in_the_folder(SOCKET_FOR_DEVICES);
-    match fs::remove_file(&path) {
-        Err(cause) if cause.kind() != ErrorKind::NotFound => return Err(cause),
-        Ok(()) | Err(_) => {}
-    }
-    let door = UnixListener::bind(path)?;
-    door.set_nonblocking(true)?;
-    Ok(door)
-}
-
 fn state_at_the_standard_input() -> io::Result<File> {
     io::stdin().as_fd().try_clone_to_owned().map(File::from)
 }
@@ -336,13 +335,16 @@ fn spoken_by(plan: &Plan) -> Versions {
 fn settings_of(plan: Plan) -> Result<Settings, Failure> {
     Ok(Settings {
         spoken: spoken_by(&plan),
-        user: plan.user,
+        user: User::numbered(plan.user),
+        home: Person::of_the_user_database()
+            .map_err(Failure::NoUser)?
+            .home,
         folder: plan.folder,
         log: plan.log,
         helper: env::current_exe().map_err(Failure::NotDone)?,
         environment: env::vars_os().collect(),
         caffeinate: plan.caffeinate,
-        ps: plan.ps,
+        ps: Some(plan.ps),
         limits: Limits {
             terminals: plan.terminals,
             viewers: plan.viewers,
@@ -361,10 +363,11 @@ fn serve(begun: Result<Holder<EngineOfATest>, serving::Failure>) -> Result<(), F
         Err(serving::Failure::AnotherHolderRuns) => return Ok(()),
         Err(cause) => return Err(Failure::NotServed(cause)),
     };
-    let devices = door_for_devices().map_err(Failure::NotDone)?;
+    let place = in_the_folder(SOCKET_FOR_DEVICES);
+    let devices = Listener::open(place, User::of_this_program()).map_err(Failure::NoDoor)?;
     loop {
         let going = holder.turn().map_err(Failure::NotServed)?;
-        while let Ok((channel, _)) = devices.accept() {
+        while let Caller::LetIn(channel) = devices.next_caller().map_err(Failure::NoDoor)? {
             holder.channel_opened(channel);
         }
         holder.is_open_to_other_devices(is_told(IS_OPEN_TO_OTHERS));
@@ -384,6 +387,12 @@ fn act() -> Result<(), Failure> {
         })));
     }
     match word.as_deref() {
+        Some(TELL) => AgentCommand::Tell
+            .run(
+                env::var_os(AGENT_SECRET).as_deref(),
+                socket_for_viewers_in(&plan()?.folder),
+            )
+            .map_err(Failure::NotTold),
         Some(TRIAL) => try_the_state_at_the_standard_input().map_err(Failure::NotDone),
         Some(DAMAGE_THE_SHARED_PART) => damage_the_shared_part(&plan()?).map_err(Failure::NotDone),
         Some(TAKE_OVER) => {
@@ -394,7 +403,7 @@ fn act() -> Result<(), Failure> {
     }
 }
 
-fn main() -> ExitCode {
+pub fn main() -> ExitCode {
     match act() {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {

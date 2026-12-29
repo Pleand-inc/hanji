@@ -2,7 +2,7 @@ use std::ops::RangeInclusive;
 
 use hanji_engine::reader::Sequence;
 use hanji_engine::terminal::{
-    InputModes, Kind, Place, ReadCell, ScreenInUse, Size, Span, Terminal,
+    InputModes, Kind, Place, ReadCell, Row, ScreenInUse, Size, Span, Terminal,
 };
 use hanji_engine::unicode::cells_alone;
 
@@ -10,7 +10,7 @@ use crate::allowed::{
     CursorsBehindTheText, RowBeforeAWideCharacter, SavedOnTheAlternateScreen, SavedOnTheMainScreen,
     rows_before_a_wide_character,
 };
-use crate::engine_side::ends_softly;
+use crate::engine_side::CursorInItsLine;
 use crate::failure::Failure;
 use crate::reference_side::Reference;
 use crate::rewriting::SEQUENCE_THAT_TURNS_THE_JOINING_OFF;
@@ -25,7 +25,8 @@ const FURTHER_ROW_OF_A_PROMPT: &[u8] = b"k=s";
 const MODE_OF_INSERTING: u16 = 4;
 const MODE_OF_WRAPPING: u16 = 7;
 const MODE_OF_JOINING: u16 = 2027;
-const MODES_OF_THE_SAVED_CURSOR: [u16; 2] = [1048, 1049];
+const MODES_OF_THE_SAVED_CURSOR: [u16; 1] = [1048];
+const MODES_OF_THE_SAVED_CURSOR_AT_A_SWITCH: [u16; 2] = [1048, 1049];
 const ENDS_OF_SAVING: EndsOfTheSavedCursor = EndsOfTheSavedCursor {
     escape: b'7',
     sequence: b's',
@@ -45,6 +46,25 @@ pub struct MarkedPrompt {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EndOfARow {
+    OfItsLine,
+    GoesOn,
+    GoesOnBehindAGap,
+}
+
+impl EndOfARow {
+    fn of(row: &Row) -> Self {
+        if row.leaves_a_gap() {
+            Self::GoesOnBehindAGap
+        } else if row.ends_softly() {
+            Self::GoesOn
+        } else {
+            Self::OfItsLine
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Standing {
     pub size: Size,
     pub screen: ScreenInUse,
@@ -56,7 +76,7 @@ pub struct Standing {
     pub place_before_the_cursor: Option<Place>,
     pub before_the_cursor: Option<ReadCell>,
     pub under_the_cursor: Option<ReadCell>,
-    pub is_in_a_row_that_goes_on: bool,
+    pub end_of_its_row: EndOfARow,
     pub prompt: Option<MarkedPrompt>,
 }
 
@@ -75,7 +95,9 @@ impl Standing {
             place_before_the_cursor,
             before_the_cursor: place_before_the_cursor.and_then(|place| terminal.cell(place)),
             under_the_cursor: terminal.cell(terminal.cursor()),
-            is_in_a_row_that_goes_on: ends_softly(terminal, terminal.cursor().row),
+            end_of_its_row: terminal
+                .row(terminal.cursor().row)
+                .map_or(EndOfARow::OfItsLine, EndOfARow::of),
             prompt: terminal.row_of_the_marked_prompt().map(|row| MarkedPrompt {
                 row,
                 rows_in_the_history: u16::try_from(terminal.rows_of_the_prompt_in_the_history())
@@ -201,8 +223,14 @@ pub struct Moment {
     pub before: Standing,
     pub after: Standing,
     pub joined_by_the_reference: Option<Joined>,
+    pub joins_a_character_of_16_points: bool,
+    pub gets_wider_after_a_change_of_the_look: bool,
     pub last_letter_in_the_set_in_force: Option<char>,
     pub the_reference_hides_a_wrap: bool,
+    pub last_row_in_use_before_the_size: u16,
+    pub rows_of_the_history_before_the_size: usize,
+    pub cursor_before_the_size: Option<CursorInItsLine>,
+    pub saved_cursor_before_the_size: Option<Place>,
     pub trail: Trail,
     pub look_in_use: String,
     pub stand_ins: StandIns,
@@ -220,8 +248,14 @@ impl Moment {
             before: standing,
             after: standing,
             joined_by_the_reference: None,
+            joins_a_character_of_16_points: false,
+            gets_wider_after_a_change_of_the_look: false,
             last_letter_in_the_set_in_force: None,
             the_reference_hides_a_wrap: false,
+            last_row_in_use_before_the_size: 0,
+            rows_of_the_history_before_the_size: 0,
+            cursor_before_the_size: None,
+            saved_cursor_before_the_size: None,
             trail: Trail::default(),
             look_in_use: "0".to_owned(),
             stand_ins: StandIns::new()?,
@@ -330,8 +364,13 @@ impl Moment {
     }
 
     fn ends_in_one_of(&self, ends: &EndsOfTheSavedCursor) -> bool {
+        let modes = if self.before.screen == self.after.screen {
+            MODES_OF_THE_SAVED_CURSOR.as_slice()
+        } else {
+            &MODES_OF_THE_SAVED_CURSOR_AT_A_SWITCH
+        };
         self.step()
-            .is_some_and(|step| step.acts.iter().any(|act| ends.are_in(act)))
+            .is_some_and(|step| step.acts.iter().any(|act| ends.are_in(act, modes)))
     }
 
     #[must_use]
@@ -385,6 +424,7 @@ impl Moment {
     #[must_use]
     pub fn changes_what_stands_before_the_cursor(&self) -> bool {
         self.before.before_the_cursor != self.after.before_the_cursor
+            || self.before.place_before_the_cursor != self.after.place_before_the_cursor
             || self.before.cursor != self.after.cursor
             || self.before.is_a_wrap_pending != self.after.is_a_wrap_pending
     }
@@ -632,7 +672,7 @@ struct EndsOfTheSavedCursor {
 }
 
 impl EndsOfTheSavedCursor {
-    fn are_in(&self, act: &Act) -> bool {
+    fn are_in(&self, act: &Act, modes: &[u16]) -> bool {
         match act {
             Act::Escape(sequence, last) => {
                 sequence.intermediates().is_empty() && *last == self.escape
@@ -645,7 +685,7 @@ impl EndsOfTheSavedCursor {
                             && sequence
                                 .parameters()
                                 .iter()
-                                .any(|mode| MODES_OF_THE_SAVED_CURSOR.contains(&mode.value))
+                                .any(|mode| modes.contains(&mode.value))
                     }
                     _ => false,
                 }

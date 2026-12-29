@@ -1,0 +1,28 @@
+[package]
+name = "hanji-window"
+description = "The window program of hanji for Windows: draws what hanji-app sends and tells it what the person types"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "hanji"
+path = "src/main.rs"
+
+[dependencies]
+hanji-configuration = { path = "../hanji-configuration" }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "=0.101.0", features = ["Data_Xml_Dom", "System", "UI_Notifications", "UI_Text_Core"] }
+windows-canvas = { version = "=0.101.0", features = ["composition", "system"] }
+windows-composition = "=0.101.0"
+windows-core = "=0.101.0"
+windows-text = "=0.101.0"
+windows-window = "=0.101.0"
+winsafe = { version = "=0.0.29", features = ["advapi", "dwm", "gdi", "shell", "user"] }
+
+[dev-dependencies]
+png = "0.18.1"
+
+[target.'cfg(unix)'.dev-dependencies]
+hanji-app = { path = "../hanji-app" }

@@ -3,16 +3,20 @@ use std::mem;
 use hanji_engine::terminal::{ScreenInUse, Size, Terminal};
 
 use crate::allowed::{
-    Given, Leaving, MainScreenUnderTheAlternate, SavedOnTheMainScreen, gap_that_a_deletion_moved,
-    gaps_at_a_change_of_the_size, gaps_whose_row_ended, given_by, joined_by_the_reference,
-    keep_a_restored_cursor_between_the_margins, keep_the_cell_of_the_cursor_left_behind,
-    keep_the_first_place_of_a_saved_cursor, keep_the_saved_place_of_the_engine, keep_the_tab_stops,
-    loses_the_look_of_a_gap_in_an_erasure, repeat_of_the_character_of_the_program,
-    restores_the_place_of_an_earlier_use, row_that_goes_on_after_an_erasure,
-    rows_that_end_with_a_background, rows_without_their_continuation,
+    Given, Leaving, MainScreenUnderTheAlternate, SAVING_OF_THE_CURSOR, SavedOnTheMainScreen,
+    drop_the_looks_of_empty_cells_of_no_line, gap_that_a_deletion_moved,
+    gaps_at_a_change_of_the_size, gaps_whose_row_ended, gets_wider_after_a_change_of_the_look,
+    given_by, holds_an_empty_row_of_the_alternate_screen, joined_by_the_reference,
+    joins_a_character_of_16_points, keep_a_restored_cursor_between_the_margins,
+    keep_the_cell_of_the_cursor_left_behind, keep_the_first_place_of_a_saved_cursor,
+    keep_the_saved_place_of_the_engine, keep_the_tab_stops, loses_the_look_of_a_gap_in_an_erasure,
+    repeat_of_the_character_of_the_program, restores_the_place_of_an_earlier_use,
+    row_that_goes_on_after_an_erasure, rows_that_end_with_a_background,
+    rows_without_their_continuation,
 };
 use crate::engine_side::{
-    copy_of, has_a_saved_cursor, letter_in_the_set_in_force, screen_of, values_of_the_look_in_use,
+    CursorInItsLine, copy_of, has_a_saved_cursor, last_row_in_use_when_cut_to,
+    letter_in_the_set_in_force, place_of_the_saved_cursor, screen_of, values_of_the_look_in_use,
 };
 use crate::failure::Failure;
 use crate::history_watch::HistoryWatch;
@@ -21,12 +25,17 @@ use crate::pieces::{Piece, Stream};
 use crate::reference_side::Reference;
 use crate::report::{Allowed, Outcome, Report, Row, TABLE};
 use crate::sizes::{
-    differs_in_looks_alone, differs_in_rows_with_a_background, has_other_lines_in_the_same_rows,
-    keep_the_column_of_a_cursor_whose_row_left, keep_the_cursor_on_its_wide_character,
-    keeps_an_empty_row_that_the_engine_lets_go, place_the_rows_as_the_engine_does,
-    shows_other_rows, treat_the_prompt_as_the_engine_does,
+    differs_in_looks_alone, differs_in_rows_with_a_background,
+    has_another_count_of_empty_rows_in_the_history, has_further_empty_lines_in_the_history,
+    holds_other_lines, keep_the_column_of_a_cursor_whose_row_left,
+    keep_the_cursor_on_its_wide_character, keeps_an_empty_row_that_the_engine_lets_go,
+    lets_the_empty_rows_of_the_engine_leave, place_the_rows_as_the_engine_does,
+    shows_a_gap_whose_look_the_engine_alone_has,
+    shows_a_row_with_a_gap_whose_look_the_engine_alone_has, shows_other_rows,
+    treat_the_prompt_as_the_engine_does,
 };
 use crate::steps::{Divider, Step};
+use crate::taking_back::take_back_the_empty_cells_that_belong_to_no_line;
 
 pub const BYTES_OF_A_PART: usize = 4_096;
 
@@ -61,6 +70,7 @@ struct Comparison {
     sizes_that_wait: Vec<Size>,
     aligns_the_rows: bool,
     rows_were_placed: bool,
+    row_that_lets_the_lines_differ: Option<Row>,
     main_screen_under_the_alternate: MainScreenUnderTheAlternate,
     watch: HistoryWatch,
     report: Report,
@@ -82,6 +92,7 @@ impl Comparison {
             aligns_the_rows: stream.changes_the_size()
                 && table.contains(&Row::RowWithoutItsContinuation),
             rows_were_placed: false,
+            row_that_lets_the_lines_differ: None,
             main_screen_under_the_alternate: MainScreenUnderTheAlternate::default(),
             watch: HistoryWatch::default(),
             report: Report::default(),
@@ -184,25 +195,33 @@ impl Comparison {
             return Ok(());
         }
         let can_be_parted = self.watch.row_that_can_part_the_lines();
-        let has_rows_placed_in_other_lines = self.rows_were_placed
-            && has_other_lines_in_the_same_rows(&self.engine, &self.reference)?;
+        let shows_the_main_screen = self.engine.screen_in_use() == ScreenInUse::Main;
+        if shows_the_main_screen {
+            self.row_that_lets_the_lines_differ =
+                self.row_of_the_lines_that_differ_in(&self.engine)?;
+        }
         let can_show_what_the_reference_has_otherwise = [
-            self.watch.row_of_what_comes_back(),
             self.moment.saved_on_the_main_screen.row(),
-            has_rows_placed_in_other_lines.then_some(Row::RowsAfterAChangeOfTheSize),
+            self.row_that_lets_the_lines_differ
+                .filter(|_| shows_the_main_screen),
         ];
         self.main_screen_under_the_alternate.change_the_size(size)?;
+        self.moment.last_row_in_use_before_the_size =
+            last_row_in_use_when_cut_to(&self.engine, size.columns);
+        self.moment.rows_of_the_history_before_the_size =
+            self.engine.count_of_rows_of_the_history();
+        self.moment.cursor_before_the_size = Some(CursorInItsLine::of(&self.engine));
+        self.moment.saved_cursor_before_the_size = place_of_the_saved_cursor(&mut self.engine)?;
         self.engine.change_the_size(size).map_err(Failure::Engine)?;
         self.give_to_the_reference(Happening::Size(size))?;
+        self.look_for_a_saved_cursor_in_a_line_that_was_joined(can_be_parted)?;
         self.compare_the_screens()?;
         if !matches!(self.report.outcome, Outcome::Differs { .. }) {
             return Ok(());
         }
         let differs_in_looks_alone =
             differs_in_looks_alone(&self.engine, &self.reference, &self.moment)?;
-        let a_line_was_parted = self.report.allowed.last().is_some_and(|allowed| {
-            allowed.row == Row::RowWithoutItsContinuation && allowed.offset == self.report.bytes
-        });
+        let a_line_was_parted = self.has_parted_a_line_at_the_last_byte();
         let row = can_be_parted
             .filter(|_| a_line_was_parted || !differs_in_looks_alone)
             .into_iter()
@@ -216,6 +235,16 @@ impl Comparison {
             self.leave_at(row);
         }
         Ok(())
+    }
+
+    fn row_of_the_lines_that_differ_in(
+        &self,
+        main_screen: &Terminal,
+    ) -> Result<Option<Row>, Failure> {
+        let Some(row) = self.row_that_lets_the_lines_differ else {
+            return Ok(None);
+        };
+        Ok(holds_other_lines(main_screen, &self.reference)?.then_some(row))
     }
 
     fn leave_at(&mut self, row: Row) {
@@ -234,6 +263,9 @@ impl Comparison {
         } else {
             None
         };
+        self.moment.joins_a_character_of_16_points = joins_a_character_of_16_points(&self.moment)?;
+        self.moment.gets_wider_after_a_change_of_the_look =
+            gets_wider_after_a_change_of_the_look(&self.moment)?;
         self.moment.last_letter_in_the_set_in_force = match self.moment.letter_that_is_repeated() {
             Some(letter) => letter_in_the_set_in_force(&self.engine, letter)?,
             None => None,
@@ -248,6 +280,15 @@ impl Comparison {
             && treat_the_prompt_as_the_engine_does(&mut self.reference, &mut self.moment)?
         {
             self.note(row);
+        }
+        self.look_at_the_main_screen_that_is_left()?;
+        if self.moment.step().is_none() {
+            let a_look_was_given = self.has_noted(Row::LookOfAGapWhoseRowEnds);
+            take_back_the_empty_cells_that_belong_to_no_line(
+                &mut self.reference,
+                &mut self.moment,
+                a_look_was_given,
+            )?;
         }
         let given = self.changes_by_the_table();
         self.reference.take(given.before.as_bytes());
@@ -264,13 +305,22 @@ impl Comparison {
         }
         self.moment
             .leave_a_trail_of(&self.engine, &self.reference)?;
-        if self.aligns_the_rows && self.moment.enters_the_alternate_screen() {
-            self.main_screen_under_the_alternate =
-                MainScreenUnderTheAlternate::at_the_switch_from_it(&self.engine)?;
-        }
         if self.is_between_steps {
             self.align_the_rows()?;
         }
+        Ok(())
+    }
+
+    fn look_at_the_main_screen_that_is_left(&mut self) -> Result<(), Failure> {
+        if !self.aligns_the_rows || !self.moment.enters_the_alternate_screen() {
+            return Ok(());
+        }
+        let left = MainScreenUnderTheAlternate::at_the_switch_from_it(&self.engine)?;
+        self.row_that_lets_the_lines_differ = match left.main_screen() {
+            Some(main_screen) => self.row_of_the_lines_that_differ_in(main_screen)?,
+            None => None,
+        };
+        self.main_screen_under_the_alternate = left;
         Ok(())
     }
 
@@ -325,6 +375,20 @@ impl Comparison {
         Ok(())
     }
 
+    fn follow_the_empty_cells_after_a_size(&mut self) -> Result<(), Failure> {
+        let row = Row::LookOfAnEmptyCellOfNoLine;
+        if self.table.contains(&row)
+            && drop_the_looks_of_empty_cells_of_no_line(
+                &mut self.engine,
+                &mut self.reference,
+                &mut self.moment,
+            )?
+        {
+            self.note(row);
+        }
+        Ok(())
+    }
+
     fn follow_the_gaps_after_a_size(&mut self) -> Result<(), Failure> {
         let row = Row::LookOfAGapAtAChangeOfTheSize;
         if self.table.contains(&row)
@@ -355,10 +419,15 @@ impl Comparison {
         if !self.moment.shows_a_screen_after_a_size() {
             return Ok(());
         }
-        let leaving = if self.moment.leaves_the_alternate_screen() {
-            self.main_screen_under_the_alternate.leave(&self.moment)
+        let (leaving, row_from_before_the_switch) = if self.moment.leaves_the_alternate_screen() {
+            self.moment.cursor_before_the_size =
+                self.main_screen_under_the_alternate.cursor_at_the_switch();
+            (
+                self.main_screen_under_the_alternate.leave(&self.moment),
+                self.row_that_lets_the_lines_differ,
+            )
         } else {
-            None
+            (None, None)
         };
         if let Some(Leaving::AtOnce(row)) = leaving {
             self.leave_where_it_shows_another_screen(row)?;
@@ -369,7 +438,29 @@ impl Comparison {
         if let Some(Leaving::AfterItWasFollowed(row)) = leaving {
             self.leave_where_it_shows_another_screen(row)?;
         }
+        if let Some(row) = row_from_before_the_switch {
+            self.leave_where_it_shows_another_screen(row)?;
+        }
+        if self.moment.leaves_the_alternate_screen() {
+            self.leave_where_the_reference_joined_other_lines()?;
+            self.leave_at_a_cursor_that_was_saved_elsewhere()?;
+            if self.moment.restores_the_cursor() && has_a_saved_cursor(&mut self.engine) {
+                if self.rows_were_placed && self.report.outcome == Outcome::Same {
+                    self.leave_at_a_cursor_from_before_the_rows_were_placed()?;
+                }
+                self.reference.take(SAVING_OF_THE_CURSOR);
+            }
+        }
+        if let Some(leaving) = leaving {
+            self.let_the_lines_differ_at(leaving.row());
+        }
         Ok(())
+    }
+
+    fn let_the_lines_differ_at(&mut self, row: Row) {
+        if self.table.contains(&row) {
+            self.row_that_lets_the_lines_differ.get_or_insert(row);
+        }
     }
 
     fn leave_where_it_shows_another_screen(&mut self, row: Row) -> Result<(), Failure> {
@@ -377,6 +468,37 @@ impl Comparison {
             && self.table.contains(&row)
             && (self.engine.cursor() != self.reference.cursor()?
                 || shows_other_rows(&self.engine, &self.reference, &self.moment)?)
+        {
+            self.leave_at(row);
+        }
+        Ok(())
+    }
+
+    fn leave_where_the_reference_joined_other_lines(&mut self) -> Result<(), Failure> {
+        let row = self
+            .watch
+            .row_that_can_part_the_lines()
+            .filter(|row| self.table.contains(row));
+        if let Some(row) = row
+            && self.report.outcome == Outcome::Same
+            && shows_other_rows(&self.engine, &self.reference, &self.moment)?
+            && !differs_in_looks_alone(&self.engine, &self.reference, &self.moment)?
+        {
+            self.leave_at(row);
+        }
+        Ok(())
+    }
+
+    fn leave_at_a_cursor_that_was_saved_elsewhere(&mut self) -> Result<(), Failure> {
+        let row = self
+            .moment
+            .saved_on_the_main_screen
+            .row()
+            .filter(|row| self.table.contains(row));
+        if let Some(row) = row
+            && self.report.outcome == Outcome::Same
+            && self.moment.restores_the_cursor()
+            && self.engine.cursor() != self.reference.cursor()?
         {
             self.leave_at(row);
         }
@@ -394,12 +516,18 @@ impl Comparison {
         {
             self.note(row);
         }
+        self.follow_a_cursor_behind_the_text()?;
+        self.follow_the_empty_cells_after_a_size()?;
         self.follow_the_rows_of_the_engine()?;
+        self.leave_where_a_gap_came_back_without_its_look(
+            shows_a_gap_whose_look_the_engine_alone_has,
+        )?;
         if self.report.outcome != Outcome::Same {
             return Ok(());
         }
-        self.follow_a_cursor_behind_the_text()?;
         self.look_for_a_saved_cursor_that_holds_a_row()?;
+        self.leave_where_the_reference_lets_the_empty_rows_leave()?;
+        self.look_for_empty_rows_that_one_alone_let_go()?;
         let row = Row::ColumnOfACursorWhoseRowLeft;
         if self.table.contains(&row)
             && keep_the_column_of_a_cursor_whose_row_left(
@@ -409,6 +537,17 @@ impl Comparison {
             )?
         {
             self.note(row);
+        }
+        let row = Row::SavedCursorBelowTheText;
+        if self.table.contains(&row)
+            && holds_an_empty_row_of_the_alternate_screen(
+                &self.engine,
+                &self.reference,
+                &self.moment,
+            )?
+        {
+            self.note(row);
+            self.leave_at(row);
         }
         let row = Row::TabStopsAfterAChangeOfTheColumns;
         if self.table.contains(&row) && keep_the_tab_stops(&mut self.reference, &mut self.moment)? {
@@ -427,12 +566,31 @@ impl Comparison {
         if are_placed {
             self.note(row);
             self.rows_were_placed = true;
+            self.let_the_lines_differ_at(row);
+            self.follow_the_empty_cells_after_a_size()?;
         }
         self.follow_the_gaps_after_a_size()?;
         let are_others = are_placed
             && shows_other_rows(&self.engine, &self.reference, &self.moment)?
             || differs_in_rows_with_a_background(&self.engine, &self.reference, &self.moment)?;
         if are_others {
+            self.leave_at(row);
+        }
+        Ok(())
+    }
+
+    fn leave_where_a_gap_came_back_without_its_look(
+        &mut self,
+        shows_such_a_gap: fn(&Terminal, &Reference, &Moment) -> Result<bool, Failure>,
+    ) -> Result<(), Failure> {
+        let row = self
+            .watch
+            .row_of_what_comes_back()
+            .filter(|row| self.table.contains(row));
+        if let Some(row) = row
+            && self.report.outcome == Outcome::Same
+            && shows_such_a_gap(&self.engine, &self.reference, &self.moment)?
+        {
             self.leave_at(row);
         }
         Ok(())
@@ -452,7 +610,9 @@ impl Comparison {
         {
             self.note(row);
         }
-        if self.moment.before.screen == ScreenInUse::Main {
+        let restores_that_of_the_main_screen = self.moment.after.screen == ScreenInUse::Main
+            && !self.moment.shows_a_screen_after_a_size();
+        if restores_that_of_the_main_screen {
             self.follow_a_cursor_that_was_saved_elsewhere()?;
         }
         let row = Row::SavedCursorOfTheAlternateScreen;
@@ -471,18 +631,47 @@ impl Comparison {
         {
             self.leave_at(row);
         }
-        let row = Row::RowsAfterAChangeOfTheSize;
         let was_saved_before_the_rows_were_placed = self.rows_were_placed
-            || self.moment.before.screen == ScreenInUse::Main
+            || restores_that_of_the_main_screen
                 && self.moment.saved_on_the_main_screen
                     == SavedOnTheMainScreen::OnAScreenThatChangedItsSizeAgainWhileItWasLeft;
-        if self.table.contains(&row)
-            && was_saved_before_the_rows_were_placed
-            && self.engine.cursor() != self.reference.cursor()?
-        {
+        if was_saved_before_the_rows_were_placed {
+            self.leave_at_a_cursor_from_before_the_rows_were_placed()?;
+        }
+        Ok(())
+    }
+
+    fn leave_at_a_cursor_from_before_the_rows_were_placed(&mut self) -> Result<(), Failure> {
+        let row = Row::RowsAfterAChangeOfTheSize;
+        if self.table.contains(&row) && self.engine.cursor() != self.reference.cursor()? {
             self.leave_at(row);
         }
         Ok(())
+    }
+
+    fn look_for_a_saved_cursor_in_a_line_that_was_joined(
+        &mut self,
+        can_be_parted: Option<Row>,
+    ) -> Result<(), Failure> {
+        let Some(row) = can_be_parted.filter(|row| self.table.contains(row)) else {
+            return Ok(());
+        };
+        let was_joined = self.has_parted_a_line_at_the_last_byte()
+            || self.engine.count_of_rows_of_the_history()
+                != self.reference.count_of_rows_of_the_history()?;
+        if was_joined {
+            self.moment.saved_on_the_main_screen = self
+                .moment
+                .saved_on_the_main_screen
+                .after_a_line_was_joined(row, &self.moment);
+        }
+        Ok(())
+    }
+
+    fn has_parted_a_line_at_the_last_byte(&self) -> bool {
+        self.report.allowed.last().is_some_and(|allowed| {
+            allowed.row == Row::RowWithoutItsContinuation && allowed.offset == self.report.bytes
+        })
     }
 
     fn follow_a_cursor_that_was_saved_elsewhere(&mut self) -> Result<(), Failure> {
@@ -511,16 +700,41 @@ impl Comparison {
 
     fn look_for_a_saved_cursor_that_holds_a_row(&mut self) -> Result<(), Failure> {
         let row = Row::SavedCursorBelowTheText;
+        if !self.table.contains(&row) || !has_a_saved_cursor(&mut self.engine) {
+            return Ok(());
+        }
+        if keeps_an_empty_row_that_the_engine_lets_go(&self.engine, &self.reference, &self.moment)?
+        {
+            self.note(row);
+            self.leave_at(row);
+        } else if has_further_empty_lines_in_the_history(&self.engine, &self.reference)? {
+            self.let_the_lines_differ_at(row);
+        }
+        Ok(())
+    }
+
+    fn leave_where_the_reference_lets_the_empty_rows_leave(&mut self) -> Result<(), Failure> {
+        let row = Row::RowsAfterAChangeOfTheSize;
         if self.table.contains(&row)
-            && has_a_saved_cursor(&mut self.engine)
-            && keeps_an_empty_row_that_the_engine_lets_go(
+            && self.report.outcome == Outcome::Same
+            && lets_the_empty_rows_of_the_engine_leave(&self.engine, &self.reference, &self.moment)?
+        {
+            self.leave_at(row);
+        }
+        Ok(())
+    }
+
+    fn look_for_empty_rows_that_one_alone_let_go(&mut self) -> Result<(), Failure> {
+        let row = Row::RowsAfterAChangeOfTheSize;
+        if self.table.contains(&row)
+            && has_another_count_of_empty_rows_in_the_history(
                 &self.engine,
                 &self.reference,
                 &self.moment,
             )?
         {
-            self.note(row);
-            self.leave_at(row);
+            self.rows_were_placed = true;
+            self.let_the_lines_differ_at(row);
         }
         Ok(())
     }
@@ -530,6 +744,10 @@ impl Comparison {
             row,
             offset: offset_of(&self.moment, &self.report),
         });
+    }
+
+    fn has_noted(&self, row: Row) -> bool {
+        self.report.allowed.iter().any(|allowed| allowed.row == row)
     }
 
     fn align_the_rows(&mut self) -> Result<(), Failure> {
@@ -551,6 +769,11 @@ impl Comparison {
         {
             self.reference.take(text.as_bytes());
             self.note(Row::BackgroundOfAnEmptyCell);
+        }
+        if self.moment.shows_a_screen_after_a_size() {
+            self.leave_where_a_gap_came_back_without_its_look(
+                shows_a_row_with_a_gap_whose_look_the_engine_alone_has,
+            )?;
         }
         self.watch.follow(&self.engine, &self.reference)
     }

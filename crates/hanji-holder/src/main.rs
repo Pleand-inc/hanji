@@ -1,45 +1,42 @@
+#[path = "main/for_an_agent.rs"]
+mod for_an_agent;
+#[cfg(unix)]
+#[path = "main/on_unix.rs"]
+mod on_this_system;
+#[cfg(windows)]
+#[path = "main/on_windows.rs"]
+mod on_this_system;
+
 use std::env;
 use std::ffi::OsString;
 use std::fmt;
 use std::io;
-use std::os::fd::AsFd;
-use std::path::PathBuf;
+use std::path::{self, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
-use hanji_engine::terminal::Terminal;
-use hanji_holder::carrier::NetworkWatch;
-use hanji_holder::enclave::Enclave;
 use hanji_holder::log::log_in;
-use hanji_holder::programs::helper::{self, Step};
-use hanji_holder::programs::{AGENT_SECRET, Person};
-use hanji_holder::records::{SystemDisk, folder_in};
-use hanji_holder::serving::{
-    self, Holder, Limits, Reach, Settings, TAKE_OVER, TRIAL, socket_for_viewers_in,
-    tell_the_holder, try_the_state,
-};
-use hanji_holder::session_report::{self, REPORT, report_the_session};
+use hanji_holder::programs::Person;
+use hanji_holder::records::SystemDisk;
+use hanji_holder::serving::{self, Holder, Limits, Settings};
 use hanji_protocol::versions::SPOKEN;
-use rustix::process::getuid;
+use hanji_system::User;
+use hanji_system::places::folder_of_hanji_in;
 
 const VERSION: &str = "--version";
 const FOLDER: &str = "--folder";
 const ENDS_WITH_ITS_INPUT: &str = "--ends-with-its-input";
 const COMMIT_OF_A_BUILD_WITHOUT_ONE: &str = "unbuilt";
-const CAFFEINATE: &str = "/usr/bin/caffeinate";
-const PS: &str = "/bin/ps";
-const LOG_IN_A_FOLDER_THAT_WAS_NAMED: &str = "holder.log";
-const PROGRAM_OF_THE_ENCLAVE: &str = "hanji-enclave";
 
 enum Failure {
     UnknownWord(OsString),
     FolderNotNamed,
-    NoPerson(io::Error),
+    NoPerson(hanji_system::Failure),
     NoProgram(io::Error),
-    NoAnswer(io::Error),
-    Helper(helper::Failure),
     Holder(serving::Failure),
-    Report(session_report::Failure),
+    OfAnAgent(for_an_agent::NotDone),
+    #[cfg(unix)]
+    OfThisSystem(on_this_system::OwnFailure),
 }
 
 impl fmt::Display for Failure {
@@ -49,10 +46,10 @@ impl fmt::Display for Failure {
             Self::FolderNotNamed => write!(formatter, "{FOLDER} names no folder"),
             Self::NoPerson(cause) => write!(formatter, "the user was not found: {cause}"),
             Self::NoProgram(cause) => write!(formatter, "the program was not found: {cause}"),
-            Self::NoAnswer(cause) => write!(formatter, "the trial gave no answer: {cause}"),
-            Self::Helper(cause) => write!(formatter, "{cause}"),
             Self::Holder(cause) => write!(formatter, "{cause}"),
-            Self::Report(cause) => write!(formatter, "the session was not reported: {cause}"),
+            Self::OfAnAgent(cause) => write!(formatter, "{cause}"),
+            #[cfg(unix)]
+            Self::OfThisSystem(cause) => write!(formatter, "{cause}"),
         }
     }
 }
@@ -86,27 +83,20 @@ fn main() -> ExitCode {
     let done = if word == Some(VERSION) {
         println!("{}", line_of_the_version());
         Ok(())
-    } else if let Some(step) = word.and_then(Step::named) {
-        Err(Failure::Helper(helper::take(
-            step,
-            Person::of_the_user_database,
-            |report| tell_the_holder(report, SPOKEN),
-        )))
-    } else if word == Some(REPORT) {
-        report_the_session_of_the_input()
-    } else if word == Some(TRIAL) {
-        tell_whether_the_state_is_read().map_err(Failure::NoAnswer)
-    } else if word == Some(TAKE_OVER) {
-        settings_in(env::args_os().skip(2).collect())
-            .and_then(take_over)
-            .and_then(serve)
+    } else if let Some(done) = word.and_then(for_an_agent::done_for) {
+        done
+    } else if let Some(done) = word.and_then(on_this_system::done_for) {
+        done
     } else {
-        settings_in(env::args_os().skip(1).collect())
+        settings_in(&env::args_os().skip(1).collect::<Vec<_>>())
             .and_then(|settings| Holder::begin(settings, SystemDisk).map_err(Failure::Holder))
-            .and_then(serve)
+            .and_then(on_this_system::serve)
     };
     match done {
-        Ok(()) | Err(Failure::Holder(serving::Failure::AnotherHolderRuns)) => ExitCode::SUCCESS,
+        Ok(()) => ExitCode::SUCCESS,
+        Err(Failure::Holder(serving::Failure::AnotherHolderRuns)) if cfg!(unix) => {
+            ExitCode::SUCCESS
+        }
         Err(failure) => {
             say(&failure);
             ExitCode::FAILURE
@@ -125,68 +115,36 @@ fn say(failure: &Failure) {
     writeln!(io::stderr(), "hanji-holder: {failure}").unwrap_or_else(drop);
 }
 
-fn tell_whether_the_state_is_read() -> io::Result<()> {
-    use std::io::Write;
-    let state = io::stdin().as_fd().try_clone_to_owned()?;
-    let answer = try_the_state::<Terminal>(state.into());
-    writeln!(io::stdout(), "{}", answer.word())
+fn path_of_this_program() -> Result<PathBuf, Failure> {
+    env::current_exe()
+        .and_then(path::absolute)
+        .map_err(Failure::NoProgram)
 }
 
-fn report_the_session_of_the_input() -> Result<(), Failure> {
-    let wishes = Wishes::in_words(env::args_os().skip(2))?;
-    let person = Person::of_the_user_database().map_err(Failure::NoPerson)?;
-    let folder = wishes.folder.unwrap_or_else(|| folder_in(&person.home));
-    let socket = socket_for_viewers_in(&folder);
-    let secret = env::var_os(AGENT_SECRET);
-    report_the_session(&mut io::stdin().lock(), secret.as_deref(), &socket).map_err(Failure::Report)
-}
-
-fn enclave_beside_this_program() -> Result<Enclave, Failure> {
-    let program = env::current_exe().map_err(Failure::NoProgram)?;
-    Ok(Enclave::reached_by(
-        program.with_file_name(PROGRAM_OF_THE_ENCLAVE),
-    ))
-}
-
-fn take_over(settings: Settings) -> Result<Holder<Terminal>, Failure> {
-    let replaced = enclave_beside_this_program()?.goes_to_the_next_version();
-    let mut holder = Holder::take_over(settings, SystemDisk).map_err(Failure::Holder)?;
-    if let Err(cause) = replaced {
-        holder.keeps_the_enclave_that_is_there(&cause);
-    }
-    Ok(holder)
-}
-
-fn serve(mut holder: Holder<Terminal>) -> Result<(), Failure> {
-    match Reach::over(option_env!("HANJI_RELAY"), enclave_beside_this_program()?) {
-        Ok(reach) => {
-            holder.reaches_others_by(reach);
-            holder.watches_the_network(NetworkWatch::begin());
-        }
-        Err(cause) => holder.reaches_nobody(&cause),
-    }
-    holder.serve().map_err(Failure::Holder)
-}
-
-fn settings_in(words: Vec<OsString>) -> Result<Settings, Failure> {
+fn settings_in(words: &[OsString]) -> Result<Settings, Failure> {
     let wishes = Wishes::in_words(words.iter().cloned())?;
     let person = Person::of_the_user_database().map_err(Failure::NoPerson)?;
     let log = wishes.folder.as_ref().map_or_else(
         || log_in(&person.home),
-        |folder| folder.join(LOG_IN_A_FOLDER_THAT_WAS_NAMED),
+        |folder| folder.join(on_this_system::LOG_IN_A_FOLDER_THAT_WAS_NAMED),
     );
     Ok(Settings {
-        user: getuid().as_raw(),
-        folder: wishes.folder.unwrap_or_else(|| folder_in(&person.home)),
+        user: User::of_this_program(),
+        folder: wishes
+            .folder
+            .unwrap_or_else(|| folder_of_hanji_in(&person.home)),
+        home: person.home,
         log,
-        helper: env::current_exe().map_err(Failure::NoProgram)?,
+        helper: path_of_this_program()?,
         environment: env::vars_os().collect(),
-        caffeinate: CAFFEINATE.into(),
-        ps: PS.into(),
+        #[cfg(unix)]
+        caffeinate: on_this_system::CAFFEINATE.into(),
+        ps: on_this_system::PS.map(Into::into),
         spoken: SPOKEN,
         limits: Limits::default(),
         clock: Instant::now,
         ends_with_its_input: wishes.ends_with_its_input,
-        words,
+        #[cfg(unix)]
+        words: words.to_vec(),
     })
 }

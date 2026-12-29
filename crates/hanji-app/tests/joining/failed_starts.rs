@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::configuration::view::Condition;
+use hanji_configuration::view::Condition;
 use hanji_protocol::answer::Refusal;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::tabs::TabChange;

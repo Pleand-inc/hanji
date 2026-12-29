@@ -1,3 +1,4 @@
+use std::mem;
 use std::time::{Duration, Instant};
 
 use hanji_protocol::closing::{Closing, Reason};
@@ -109,5 +110,15 @@ impl<E: Engine> Holder<E> {
         self.leaving.retain_mut(|leaving| {
             !leaving.line.send(now) && !leaving.line.is_over() && now < leaving.until
         });
+    }
+
+    pub(super) fn takes_leave_of_all(&mut self) -> Vec<LeavingLine> {
+        let until = (self.clock)() + LONGEST_FAREWELL;
+        mem::take(&mut self.connections)
+            .into_values()
+            .map(|connection| connection.line)
+            .chain(self.leaving.drain(..).map(|leaving| leaving.line))
+            .map(|line| LeavingLine { line, until })
+            .collect()
     }
 }

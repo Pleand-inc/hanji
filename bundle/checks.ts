@@ -2,8 +2,9 @@ import { existsSync } from "node:fs";
 
 import type { BuildFacts } from "hanji-bundle/build-facts";
 import type { Command, Start } from "hanji-bundle/command";
+import { LIPO } from "hanji-bundle/compiling";
 import { placeOfAProgram, placeOfTheInformation } from "hanji-bundle/layout";
-import { PROGRAMS } from "hanji-bundle/programs";
+import { PROCESSORS, PROGRAMS } from "hanji-bundle/programs";
 import { CODESIGN } from "hanji-bundle/signing";
 
 export function commandsThatVerify(bundle: string) {
@@ -21,6 +22,26 @@ export function commandsThatVerify(bundle: string) {
       words: ["--verify", "--strict", place],
     })),
   ] satisfies Command[];
+}
+
+function processorsOf(place: string, start: Start) {
+  return start({ program: LIPO, words: ["-archs", place] })
+    .trim()
+    .split(/\s+/)
+    .toSorted()
+    .join(" ");
+}
+
+export function refuseProgramsForOtherProcessors(bundle: string, start: Start) {
+  const expected = PROCESSORS.toSorted().join(" ");
+  for (const program of PROGRAMS) {
+    const found = processorsOf(placeOfAProgram(bundle, program), start);
+    if (found !== expected) {
+      throw new Error(
+        `${program} is made for other processors: it names "${found}" and not "${expected}"`,
+      );
+    }
+  }
 }
 
 export function refuseProgramsOfAnotherBuild(

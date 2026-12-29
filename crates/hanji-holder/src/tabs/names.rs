@@ -35,13 +35,13 @@ pub fn name_of_the_program(program: &str) -> String {
     start_that_fits(&without_hidden_characters(file))
 }
 
-fn without_hidden_characters(text: &str) -> String {
+pub fn without_hidden_characters(text: &str) -> String {
     text.chars()
         .filter(|character| !is_hidden(*character))
         .collect()
 }
 
-fn start_that_fits(name: &str) -> String {
+pub fn start_that_fits(name: &str) -> String {
     let mut start = String::new();
     for character in name.graphemes(true).take(MOST_CHARACTERS) {
         if start.len() + character.len() > MOST_BYTES {

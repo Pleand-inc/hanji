@@ -1,8 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::shape::Point;
-use hanji_app::pipe::told::{Clipboard, Key, Modifier, Told};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::told::{Clipboard, Key, Modifier, Told};
 use hanji_protocol::answer::Refusal;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::screen::{Modes, MouseReports, Screen, ScreenInUse};

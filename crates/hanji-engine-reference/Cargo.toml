@@ -34,4 +34,5 @@ libghostty-vt = { git = "https://github.com/Uzaaft/libghostty-rs", rev = "2ebb50
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 hanji-app = { path = "../hanji-app" }
+hanji-configuration = { path = "../hanji-configuration" }
 hanji-protocol = { path = "../hanji-protocol" }

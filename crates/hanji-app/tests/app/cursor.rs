@@ -1,9 +1,11 @@
-use hanji_app::drawing::scene::{CursorOptions, Situation};
-use hanji_app::drawing::screen::{Cursor, CursorShape};
+use hanji_app::drawing::scene::Situation;
+use hanji_app::drawing::screen::Cursor;
 use hanji_app::drawing::terminal::ShownTerminal;
 use hanji_app::motion::Step;
-use hanji_app::pipe::picture::{CursorForm, Item};
-use hanji_app::pipe::shape::Point;
+use hanji_configuration::description::CursorOptions;
+use hanji_configuration::description::CursorShape;
+use hanji_configuration::pipe::picture::{CursorForm, Item};
+use hanji_configuration::pipe::shape::Point;
 
 use crate::world::{
     BACKGROUND, CURSOR, clusters, cursor_at, letters_in, point, situation, terminal_with_the_cursor,

@@ -1,15 +1,15 @@
 use std::fmt;
-use std::fs::{self, DirBuilder};
-use std::io::{self, Read};
-use std::os::unix::fs::DirBuilderExt;
+use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdout, Command, ExitStatus, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 
-use nix::fcntl::{FcntlArg, OFlag, fcntl};
+use hanji_system::files::make_folder;
+use hanji_system::places::folder_of_hanji_in;
+use hanji_system::{ReadingEnd, Received, User};
 
 use crate::holder::taking_over::is_newer;
 
-const FOLDER_IN_THE_HOME: &str = "Library/Application Support/hanji";
 const FOLDER_OF_THE_JOBS: &str = "Library/LaunchAgents";
 const NAME_OF_THE_JOB: &str = "kr.co.salesmaker.hanji.holder";
 const NAME_OF_THE_PROGRAM: &str = "hanji-holder";
@@ -21,7 +21,6 @@ const MOST_BYTES_OF_THE_LINE_OF_A_VERSION: usize = 1_024;
 const FOLDER: &str = "--folder";
 const NAME_OF_THE_SOCKET: &str = "holder.sock";
 const LAUNCHCTL: &str = "/bin/launchctl";
-const FOR_THE_USER_ALONE: u32 = 0o700;
 const SECONDS_TO_END: u8 = 10;
 const STATUS_OF_A_JOB_THAT_IS_SWITCHED_OFF: i32 = 119;
 
@@ -68,7 +67,8 @@ fn written_for_xml(text: &str) -> String {
         .replace('>', "&gt;")
 }
 
-fn quoted_for_the_shell(path: &Path) -> String {
+#[must_use]
+pub fn quoted_for_the_shell(path: &Path) -> String {
     format!("'{}'", path.to_string_lossy().replace('\'', r"'\''"))
 }
 
@@ -86,7 +86,7 @@ pub fn is_switched_off(status: ExitStatus) -> bool {
 #[derive(Debug)]
 pub struct AskedForItsVersion {
     program: Child,
-    says: ChildStdout,
+    says: ReadingEnd,
 }
 
 impl AskedForItsVersion {
@@ -98,7 +98,7 @@ impl AskedForItsVersion {
             .stderr(Stdio::null())
             .spawn()
             .ok()?;
-        let says = program.stdout.take()?;
+        let says = ReadingEnd::of_a_program(program.stdout.take()?).ok()?;
         Some(Self { program, says })
     }
 
@@ -107,9 +107,10 @@ impl AskedForItsVersion {
     }
 
     pub fn version(&mut self) -> Option<String> {
-        fcntl(&self.says, FcntlArg::F_SETFL(OFlag::O_NONBLOCK)).ok()?;
         let mut line = [0; MOST_BYTES_OF_THE_LINE_OF_A_VERSION];
-        let count = self.says.read(&mut line).ok()?;
+        let Ok(Received::Bytes(count)) = self.says.receive(&mut line) else {
+            return None;
+        };
         let line = str::from_utf8(line.get(..count)?).ok()?;
         line.split_whitespace().nth(1).map(str::to_owned)
     }
@@ -126,9 +127,9 @@ impl Drop for AskedForItsVersion {
 
 impl Installation {
     #[must_use]
-    pub fn in_the_home(home: &Path, (programs, user): (PathBuf, u32)) -> Self {
+    pub fn in_the_home(home: &Path, (programs, user): (PathBuf, User)) -> Self {
         Self {
-            folder: home.join(FOLDER_IN_THE_HOME),
+            folder: folder_of_hanji_in(home),
             folder_of_the_programs: programs,
             job: Some(Job {
                 launchctl: LAUNCHCTL.into(),
@@ -175,13 +176,6 @@ impl Installation {
             .is_file()
     }
 
-    fn make_the_folder(&self) -> io::Result<()> {
-        DirBuilder::new()
-            .recursive(true)
-            .mode(FOR_THE_USER_ALONE)
-            .create(&self.folder)
-    }
-
     fn copy_from_the_bundle(&self, name: &str, place: &Path) -> io::Result<()> {
         put_in_place(place, |new| {
             fs::copy(self.folder_of_the_programs.join(name), new).map(|_| ())
@@ -189,7 +183,7 @@ impl Installation {
     }
 
     fn put_the_programs(&self, place_of: impl Fn(PathBuf) -> PathBuf) -> io::Result<()> {
-        self.make_the_folder()?;
+        make_folder(&self.folder)?;
         let of_the_enclave = place_of(self.folder.join(NAME_OF_THE_PROGRAM_OF_THE_ENCLAVE));
         if let Err(cause) =
             self.copy_from_the_bundle(NAME_OF_THE_PROGRAM_OF_THE_ENCLAVE, &of_the_enclave)

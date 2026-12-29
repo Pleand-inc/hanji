@@ -1,12 +1,12 @@
 use std::cmp::Ordering;
 
+use hanji_configuration::pipe::elements::CellPlace;
 use hanji_protocol::numbers::TerminalNumber;
 
 use crate::contents::beyond::Run;
 use crate::contents::text::{Position, Span};
 use crate::contents::{Contents, Taken};
 use crate::drawing::terminal::Selection;
-use crate::pipe::elements::CellPlace;
 
 const CLICKS_ON_A_WORD: u8 = 2;
 

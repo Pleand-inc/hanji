@@ -1,9 +1,6 @@
 pub mod cells;
-pub mod colors;
 pub mod composition;
 pub mod grid;
-pub mod look;
-pub(crate) mod numbers;
 mod runs;
 pub mod scene;
 pub mod screen;

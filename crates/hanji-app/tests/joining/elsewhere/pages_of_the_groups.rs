@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::others::time_of_day::day_and_time;
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 use hanji_trust::{Approval, Body, GroupKind, Record};
 
 use super::clocks_of_a_test::seconds;

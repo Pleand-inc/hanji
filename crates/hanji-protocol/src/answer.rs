@@ -31,6 +31,15 @@ pub enum Refusal {
     NameTooLong,
     TooManyTabs,
     SessionRefused,
+    TellRefused,
+    TextTooLong,
+    TextEmpty,
+    SessionUnknown,
+    NotRunning,
+    StatusMissing,
+    AgentBlocked,
+    PasteNotMarked,
+    InputFull,
 }
 
 impl fmt::Display for Refusal {
@@ -54,6 +63,15 @@ impl fmt::Display for Refusal {
             Self::NameTooLong => "name-too-long",
             Self::TooManyTabs => "too-many-tabs",
             Self::SessionRefused => "session-refused",
+            Self::TellRefused => "tell-refused",
+            Self::TextTooLong => "text-too-long",
+            Self::TextEmpty => "text-empty",
+            Self::SessionUnknown => "session-unknown",
+            Self::NotRunning => "not-running",
+            Self::StatusMissing => "status-missing",
+            Self::AgentBlocked => "agent-blocked",
+            Self::PasteNotMarked => "paste-not-marked",
+            Self::InputFull => "input-full",
         })
     }
 }

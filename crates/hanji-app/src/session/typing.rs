@@ -1,26 +1,27 @@
 use std::collections::BTreeMap;
 
+use hanji_configuration::options::OptionKey;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::{Clipboard, Key, KeyPhase, Modifier, ModifierKey};
+use hanji_configuration::request::TabRequest;
 use hanji_protocol::numbers::TerminalNumber;
+use hanji_protocol::paste::{MOST_BYTES_OF_A_PASTE, Paste};
 use hanji_protocol::screen::Mode;
 use hanji_protocol::viewer::{FromViewer, Input, InputSource};
 
 use crate::computer::KnownTerminal;
-use crate::configuration::options::OptionKey;
-use crate::configuration::request::TabRequest;
 use crate::contents::{Edge, modes_that_no_program_set};
 use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE_KEYPAD};
 use crate::keys::{Forms, bytes_of, bytes_of_a_modifier, bytes_of_a_text};
 use crate::menus::MenuItem;
 use crate::name_field::FieldStep;
-use crate::pasting::{MOST_BYTES_OF_A_PASTE, Paste, SENTENCE_ABOUT_A_LARGE_PASTE, paths_in_quotes};
-use crate::pipe::order::Order;
-use crate::pipe::told::{Clipboard, Key, KeyPhase, Modifier, ModifierKey};
+use crate::pasting::{SENTENCE_ABOUT_A_LARGE_PASTE, paths_for_this_system};
 use crate::session::{Asked, Session};
 
 const CODES_OF_SHIFT: [u16; 2] = [56, 60];
 const CODES_OF_CONTROL: [u16; 2] = [59, 62];
 const CODES_OF_OPTION: [u16; 2] = [58, 61];
-const MODIFIERS_THAT_CHANGE_ENTER: [Modifier; 4] = [
+const MODIFIERS_THAT_CHANGE_A_KEY: [Modifier; 4] = [
     Modifier::Shift,
     Modifier::Control,
     Modifier::Option,
@@ -31,6 +32,7 @@ const MODIFIERS_THAT_CHANGE_ENTER: [Modifier; 4] = [
 enum Taker {
     Terminal(TerminalNumber),
     Field,
+    FindBar,
     Panel,
     Nobody,
 }
@@ -38,7 +40,7 @@ enum Taker {
 fn without_a_terminal(taker: Taker) -> Taker {
     match taker {
         Taker::Terminal(_) | Taker::Nobody => Taker::Nobody,
-        Taker::Field | Taker::Panel => taker,
+        Taker::Field | Taker::FindBar | Taker::Panel => taker,
     }
 }
 
@@ -69,6 +71,7 @@ pub(super) struct PasteInQuestion {
 pub(super) struct Typing {
     pressed: BTreeMap<u16, (Taker, PressedKey)>,
     composition: Option<(Taker, String)>,
+    taker_of_the_open_word: Option<Taker>,
     taker_of_the_ended_composition: Option<Taker>,
     pastes: Vec<PasteOnItsWay>,
     pub(super) paste_in_question: Option<PasteInQuestion>,
@@ -100,11 +103,18 @@ impl Typing {
     }
 }
 
+fn has_no_modifier(key: &Key) -> bool {
+    !MODIFIERS_THAT_CHANGE_A_KEY
+        .iter()
+        .any(|modifier| key.modifiers.hold(*modifier))
+}
+
 fn is_a_plain_enter(key: &Key) -> bool {
-    [CODE_OF_ENTER, CODE_OF_THE_ENTER_OF_THE_KEYPAD].contains(&key.code)
-        && !MODIFIERS_THAT_CHANGE_ENTER
-            .iter()
-            .any(|modifier| key.modifiers.hold(*modifier))
+    [CODE_OF_ENTER, CODE_OF_THE_ENTER_OF_THE_KEYPAD].contains(&key.code) && has_no_modifier(key)
+}
+
+fn is_a_plain_escape(key: &Key) -> bool {
+    key.code == CODE_OF_ESCAPE && has_no_modifier(key)
 }
 
 fn ends_what_is_typed(key: &Key) -> bool {
@@ -203,6 +213,7 @@ impl Session {
     pub(super) fn take_a_key(&mut self, key: &Key) {
         match key.phase {
             KeyPhase::Press => {
+                self.typing.taker_of_the_open_word = None;
                 if self.app.takes_input() {
                     let taker = self.press(key);
                     let pressed = PressedKey::Letter(Box::new(key.clone()));
@@ -227,6 +238,13 @@ impl Session {
             self.press_in_the_question(key);
             return Taker::Nobody;
         }
+        if self.pointing.dragged().is_some() && is_a_plain_escape(key) {
+            self.end_the_drag_of_a_tab();
+            return Taker::Nobody;
+        }
+        if self.opened.is_some() {
+            return Taker::Nobody;
+        }
         if self.elsewhere.has_an_open_panel() {
             self.press_a_key_in_the_panel(key);
             return Taker::Panel;
@@ -235,8 +253,13 @@ impl Session {
             self.press_in_the_field(key);
             return Taker::Field;
         }
+        if self.press_in_the_find_bar(key) {
+            return Taker::FindBar;
+        }
         if let Some(order) = self.configuration.runtime.order_of(key) {
-            self.configuration.runtime.run(order);
+            if !self.closes_the_settings_by(&order) {
+                self.configuration.runtime.run(order);
+            }
             return Taker::Nobody;
         }
         if key.modifiers.hold(Modifier::Command) {
@@ -245,7 +268,14 @@ impl Session {
             }
             return Taker::Nobody;
         }
+        if self.are_the_settings_open {
+            if is_a_plain_escape(key) {
+                self.close_the_settings();
+            }
+            return Taker::Nobody;
+        }
         self.focused_terminal()
+            .filter(|_| self.find_bar.is_none())
             .map_or(Taker::Nobody, |terminal| self.press_in(terminal, key))
     }
 
@@ -274,6 +304,11 @@ impl Session {
             Taker::Field => {
                 if self.field.is_some() && !self.has_a_question() {
                     self.press_in_the_field(key);
+                }
+            }
+            Taker::FindBar => {
+                if !self.has_a_question() && self.opened.is_none() {
+                    self.press_in_the_find_bar(key);
                 }
             }
             Taker::Panel => {
@@ -325,8 +360,12 @@ impl Session {
         if !key.modifiers_after_it.hold(modifier) || !self.app.takes_input() {
             return;
         }
-        let is_taken_by_the_app =
-            self.has_a_question() || self.field.is_some() || self.elsewhere.has_an_open_panel();
+        let is_taken_by_the_app = self.has_a_question()
+            || self.opened.is_some()
+            || self.field.is_some()
+            || self.find_bar.is_some()
+            || self.are_the_settings_open
+            || self.elsewhere.has_an_open_panel();
         let taker = self
             .focused_terminal()
             .filter(|_| !is_taken_by_the_app)
@@ -341,12 +380,16 @@ impl Session {
     }
 
     fn taker_of_new_text(&self) -> Taker {
-        if self.has_a_question() || !self.app.takes_input() {
+        if self.has_a_question() || self.opened.is_some() || !self.app.takes_input() {
             Taker::Nobody
         } else if self.elsewhere.has_an_open_panel() {
             Taker::Panel
         } else if self.field.is_some() {
             Taker::Field
+        } else if self.find_bar.is_some() {
+            Taker::FindBar
+        } else if self.are_the_settings_open {
+            Taker::Nobody
         } else {
             self.focused_terminal()
                 .map_or(Taker::Nobody, Taker::Terminal)
@@ -360,6 +403,7 @@ impl Session {
         let taker = ended
             .or(of_the_composition)
             .unwrap_or_else(|| self.taker_of_new_text());
+        self.typing.taker_of_the_open_word = (!was_ended_by_the_app).then_some(taker);
         match taker {
             Taker::Terminal(terminal) => {
                 let bytes = bytes_of_a_text(text, self.forms_of(terminal).modes);
@@ -372,6 +416,11 @@ impl Session {
             Taker::Field => {
                 if let Some(field) = &mut self.field {
                     field.insert(text);
+                }
+            }
+            Taker::FindBar => {
+                if let Some(bar) = &mut self.find_bar {
+                    bar.insert(text);
                 }
             }
             Taker::Panel => self.elsewhere.insert(text),
@@ -388,11 +437,19 @@ impl Session {
         }
         let before = self.typing.composition.take().map(|(taker, _)| taker);
         let taker = before.unwrap_or_else(|| self.taker_of_new_text());
-        if let (Taker::Field, Some(field)) = (taker, &mut self.field) {
-            field.composition.clone_from(&text);
-        }
-        if taker == Taker::Panel {
-            self.elsewhere.compose(&text);
+        match taker {
+            Taker::Field => {
+                if let Some(field) = &mut self.field {
+                    field.compose(&text);
+                }
+            }
+            Taker::FindBar => {
+                if let Some(bar) = &mut self.find_bar {
+                    bar.compose(&text);
+                }
+            }
+            Taker::Panel => self.elsewhere.compose(&text),
+            Taker::Terminal(_) | Taker::Nobody => {}
         }
         if text.is_empty() {
             return;
@@ -406,9 +463,13 @@ impl Session {
     }
 
     pub(super) fn end_the_composition(&mut self) {
-        if let Some((taker, _)) = self.typing.composition.take() {
-            self.typing.taker_of_the_ended_composition = Some(taker);
+        let has_an_open_word = self.typing.taker_of_the_open_word.take().is_some();
+        let composition = self.typing.composition.take();
+        if has_an_open_word || composition.is_some() {
             self.orders.push(Order::EndTheComposition);
+        }
+        if let Some((taker, _)) = composition {
+            self.typing.taker_of_the_ended_composition = Some(taker);
         }
     }
 
@@ -420,20 +481,19 @@ impl Session {
 
     pub(super) fn drop_the_input_for_what_is_gone(&mut self) {
         let focused = self.focused_terminal().map(Taker::Terminal);
-        let composes_elsewhere =
-            self.typing
-                .composition
-                .as_ref()
-                .is_some_and(|(taker, _)| match taker {
-                    Taker::Field | Taker::Panel => false,
-                    Taker::Terminal(_) | Taker::Nobody => Some(*taker) != focused,
-                });
-        if composes_elsewhere {
+        let of_the_composition = self.typing.composition.as_ref().map(|(taker, _)| *taker);
+        let writes_elsewhere = of_the_composition
+            .or(self.typing.taker_of_the_open_word)
+            .is_some_and(|taker| match taker {
+                Taker::Field | Taker::FindBar | Taker::Panel => false,
+                Taker::Terminal(_) | Taker::Nobody => Some(taker) != focused,
+            });
+        if writes_elsewhere {
             self.end_the_composition();
         }
         let is_there = |taker: Taker| match taker {
             Taker::Terminal(terminal) => self.computer.holds_the_terminal(terminal),
-            Taker::Field | Taker::Panel | Taker::Nobody => true,
+            Taker::Field | Taker::FindBar | Taker::Panel | Taker::Nobody => true,
         };
         let typing = &mut self.typing;
         typing.pastes.retain(|paste| is_there(paste.taker));
@@ -454,15 +514,21 @@ impl Session {
     }
 
     pub(super) fn close_the_field(&mut self) {
-        if self.field.take().is_none() {
-            return;
+        if self.field.take().is_some() {
+            self.drop_the_composition_of(Taker::Field);
         }
-        let composes_in_the_field = self
-            .typing
-            .composition
-            .as_ref()
-            .is_some_and(|(taker, _)| *taker == Taker::Field);
-        if composes_in_the_field {
+    }
+
+    pub(super) fn drop_the_input_of_the_find_bar(&mut self) {
+        self.drop_the_composition_of(Taker::FindBar);
+        self.typing
+            .pastes
+            .retain(|paste| paste.taker != Taker::FindBar);
+    }
+
+    fn drop_the_composition_of(&mut self, taker: Taker) {
+        let composition = &self.typing.composition;
+        if composition.as_ref().is_some_and(|(held, _)| *held == taker) {
             self.end_the_composition();
             self.typing.taker_of_the_ended_composition = Some(Taker::Nobody);
         }
@@ -500,7 +566,7 @@ impl Session {
                 self.runs(terminal) && self.link.takes_input()
             }
             Taker::Panel => self.elsewhere.has_a_field(),
-            Taker::Field => true,
+            Taker::Field | Taker::FindBar => true,
             Taker::Nobody => false,
         };
         if !can_take_it {
@@ -526,7 +592,7 @@ impl Session {
         let paste = self.typing.pastes.remove(place);
         let text = match holds {
             Clipboard::Text(text) => Some(text),
-            Clipboard::Files(files) => Some(paths_in_quotes(&files)),
+            Clipboard::Files(files) => Some(paths_for_this_system(&files)),
             Clipboard::NeitherTextNorFiles => None,
             Clipboard::MoreThanAskedFor => {
                 self.tell_of_a_large_paste();
@@ -557,8 +623,13 @@ impl Session {
                     field.insert(&text);
                 }
             }
+            (Taker::FindBar, Some(text)) => {
+                if let Some(bar) = &mut self.find_bar {
+                    bar.paste(&text);
+                }
+            }
             (Taker::Panel, Some(text)) => self.elsewhere.insert(&text),
-            (Taker::Field | Taker::Panel, None) | (Taker::Nobody, _) => {}
+            (Taker::Field | Taker::FindBar | Taker::Panel, None) | (Taker::Nobody, _) => {}
         }
     }
 
@@ -573,7 +644,7 @@ impl Session {
     }
 
     fn paste_or_ask(&mut self, held: PasteInQuestion) {
-        let asks_first = held.paste.asks_first(self.is_marked(held.terminal));
+        let asks_first = held.paste.needs_marks() && !self.is_marked(held.terminal);
         if asks_first && self.typing.paste_in_question.is_none() {
             self.typing.paste_in_question = Some(held);
             return;

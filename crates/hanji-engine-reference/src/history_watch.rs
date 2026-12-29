@@ -88,10 +88,18 @@ impl HistoryWatch {
         {
             self.part_the_lines_at(Row::GapBeforeANarrowerCharacter);
         }
-        if self.before.last_row_goes_on && !last_row_goes_on {
-            if reference.last_row_of_the_history_ends_with_the_background_of_a_look()? {
-                self.part_the_lines_at(Row::BackgroundOfAnEmptyCell);
-            }
+        if self.before.last_row_goes_on
+            && !last_row_goes_on
+            && reference.last_row_of_the_history_ends_with_the_background_of_a_look()?
+        {
+            self.part_the_lines_at(Row::BackgroundOfAnEmptyCell);
+        }
+        let is_without_its_wide_character = if last_row_goes_on {
+            kind_at_the_top != Some(Kind::FirstOfTwo)
+        } else {
+            self.before.last_row_goes_on
+        };
+        if is_without_its_wide_character {
             self.a_gap_has_its_look_in_the_engine_alone |=
                 ends_with_a_look_in_the_engine_alone(engine, reference)?;
         }
@@ -217,4 +225,34 @@ fn empty_row_that_is_joined(
         }
     }
     Ok(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::HistoryWatch;
+    use crate::reference_side::Reference;
+    use crate::report::Row;
+    use hanji_engine::terminal::{Size, Terminal};
+
+    #[test]
+    fn a_look_of_a_gap_comes_back_once_a_narrower_character_took_the_first_place() {
+        let size = Size {
+            columns: 3,
+            rows: 1,
+        };
+        let mut engine = Terminal::new(size).unwrap();
+        let mut reference = Reference::new(size).unwrap();
+        let mut watch = HistoryWatch::default();
+        engine.take("ab\x1B[1m\u{D55C}".as_bytes());
+        reference.take("ab\u{D55C}".as_bytes());
+        watch.follow(&engine, &reference).unwrap();
+        assert_eq!(watch.row_of_what_comes_back(), None);
+        engine.take(b"\rx");
+        reference.take(b"\rx");
+        watch.follow(&engine, &reference).unwrap();
+        assert_eq!(
+            watch.row_of_what_comes_back(),
+            Some(Row::LookOfAGapAtAChangeOfTheSize)
+        );
+    }
 }

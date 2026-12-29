@@ -5,9 +5,10 @@ use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::TabChange;
 
-use crate::holder::{Holder, LEFT_BY_THE_PERSON, opening_with, outcome_in, refused};
-
-const FAMILY_OF_25_BYTES: &str = "👨\u{200D}👩\u{200D}👧\u{200D}👦";
+use crate::holder::{
+    FAMILY_OF_25_BYTES, Holder, LEFT_BY_THE_PERSON, opening_with, outcome_in, prompt, refused,
+};
+use crate::told_texts::ASKED;
 
 fn names(holder: &mut Holder, tab: TabNumber, name: &str) -> Reaction {
     holder.asks(TabChange::Name {
@@ -132,6 +133,46 @@ fn a_given_name_stays_whatever_title_is_set() {
     assert_eq!(named.saving, Some(Saving::BeforeTheAnswers));
     assert!(!sets_the_title(&mut holder, tab.number, "Fix the login").list_changed);
     assert_eq!(holder.name_of(tab.number), "로그인");
+}
+
+#[test]
+fn a_given_name_stays_whatever_is_asked_and_told() {
+    let (mut holder, tab) = Holder::with_a_tab();
+    names(&mut holder, tab.number, "로그인");
+    let reported = holder.agent_reports_the_prompt(tab.agent, ("s1", prompt("결제를 고쳐 줘")));
+    assert!(!reported.list_changed);
+    assert_eq!(holder.name_of(tab.number), "로그인");
+    let told = holder.program_tells(tab.agent, (Some("결제 고치기"), None));
+    assert!(!told.list_changed);
+    assert_eq!(told.saving, Some(Saving::WithinASecond));
+    assert_eq!(holder.name_of(tab.number), "로그인");
+}
+
+#[test]
+fn a_tab_whose_given_name_is_taken_away_is_named_after_its_asked_text() {
+    let (mut holder, tab) = holder_with_a_name_and_a_title();
+    let agent = holder.tab(tab).agent;
+    holder.program_tells(agent, (Some(ASKED), None));
+    names(&mut holder, tab, "");
+    assert_eq!(holder.name_of(tab), ASKED);
+}
+
+#[test]
+fn an_asked_text_names_a_tab_before_its_title_until_it_is_taken_away() {
+    let (mut holder, tab) = Holder::with_a_tab();
+    holder.program_tells(tab.agent, (Some(ASKED), None));
+    let titled = sets_the_title(&mut holder, tab.number, "✳ Fix the login");
+    assert!(!titled.list_changed);
+    assert_eq!(holder.name_of(tab.number), ASKED);
+    holder.program_tells(tab.agent, (Some(""), None));
+    assert_eq!(holder.name_of(tab.number), "Fix the login");
+}
+
+#[test]
+fn a_symbol_at_the_start_of_an_asked_text_stays() {
+    let (mut holder, tab) = Holder::with_a_tab();
+    holder.program_tells(tab.agent, (Some("+ 버튼 고치기"), None));
+    assert_eq!(holder.name_of(tab.number), "+ 버튼 고치기");
 }
 
 #[test]

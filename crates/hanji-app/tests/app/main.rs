@@ -2,7 +2,11 @@
 
 mod accessibility;
 mod app;
+#[cfg(unix)]
 mod beside_the_running_app;
+mod bold_text;
+mod character_under_the_cursor;
+#[cfg(unix)]
 mod commands_and_the_enclave;
 mod composition;
 mod cursor;
@@ -10,13 +14,18 @@ mod drawn_by_the_window_program;
 mod ends;
 mod fonts;
 mod frames;
+#[path = "../configuration/home_of_a_program.rs"]
+mod home_of_a_program;
 mod looks;
 mod motion;
+mod names_of_folders;
 mod notices;
 mod orders;
+mod pasting;
 mod pictures;
 mod program;
 mod screens;
+mod selected_text;
 mod sizes;
 mod told;
 mod without_a_holder;

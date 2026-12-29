@@ -1,8 +1,8 @@
-use crate::drawing::colors::Colors;
-use crate::drawing::scene::Shape;
-use crate::pipe::elements::{Element, ElementKind};
-use crate::pipe::picture::TextLook;
-use crate::pipe::shape::{Area, Color, Point};
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::elements::{Element, ElementKind};
+use hanji_configuration::pipe::picture::{TextAlign, TextLook};
+use hanji_configuration::pipe::shape::{Area, Color, Point};
+use hanji_configuration::terminal::colors::Colors;
 
 const ENDS_OF_A_SENTENCE: [&str; 2] = [". ", "? "];
 const POINTS_OF_THE_TEXT: f32 = 14.0;
@@ -59,6 +59,7 @@ fn line_of_text(area: Area, color: Color, text: &str) -> Shape {
             is_bold: false,
             size: POINTS_OF_THE_TEXT,
         },
+        align: TextAlign::Start,
         color,
         text: text.to_owned(),
     }
@@ -201,6 +202,7 @@ impl PlacedBlock {
             list: None,
             area: self.area_of_the_text(),
             label: self.block.text.clone(),
+            has_a_menu: false,
             kind: ElementKind::Text,
         };
         let buttons = self.buttons.iter().map(|(area, button)| Element {
@@ -208,6 +210,7 @@ impl PlacedBlock {
             list: None,
             area: *area,
             label: button.title.to_owned(),
+            has_a_menu: false,
             kind: ElementKind::Button,
         });
         [text].into_iter().chain(buttons).collect()

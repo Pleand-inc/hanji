@@ -1,9 +1,9 @@
 #![cfg(test)]
 
-use hanji_app::configuration::view::{
+use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::view::{
     Condition, Connection, StatusOfATab, TerminalOfATab, View, ViewedTab,
 };
-use hanji_app::pipe::told::Appearance;
 use hanji_lisp::Data;
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Tab;
@@ -110,8 +110,10 @@ fn each_entry_of_the_view_tells_what_the_window_shows() {
 
 #[test]
 fn the_other_values_of_the_window_are_told_too() {
+    let first_file = "~/.config/hanji/init.scm";
     let view = View {
         is_active: false,
+        first_file: first_file.to_owned(),
         ..three_tabs()
     };
 
@@ -123,6 +125,7 @@ fn the_other_values_of_the_window_are_told_too() {
             (":focus", word(":agent")),
             (":device", text("내 맥")),
             (":appearance", word(":light")),
+            (":first-file", text(first_file)),
         ],
     );
 }
@@ -137,6 +140,24 @@ fn a_tab_is_told_with_its_number_its_name_and_its_folder() {
             (":folder", text("~/work")),
         ],
     );
+}
+
+#[test]
+fn a_tab_is_told_with_its_place_text_or_with_an_empty_one() {
+    for place_text in ["fix-login", ""] {
+        let held = tab(1, "하나");
+        let told = ViewedTab {
+            tab: Tab {
+                place: place_text.to_owned(),
+                ..held.tab
+            },
+            ..held
+        };
+        assert_holds(
+            &first_tab(&view_of(vec![told])),
+            &[(":place", text(place_text))],
+        );
+    }
 }
 
 #[test]

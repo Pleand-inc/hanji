@@ -1,3 +1,4 @@
+use hanji_system::Size;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
@@ -9,6 +10,17 @@ pub struct Room {
     pub rows: u16,
     pub cell_width: u16,
     pub cell_height: u16,
+}
+
+impl From<Room> for Size {
+    fn from(room: Room) -> Self {
+        Self {
+            columns: room.columns,
+            rows: room.rows,
+            cell_width: room.cell_width,
+            cell_height: room.cell_height,
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]

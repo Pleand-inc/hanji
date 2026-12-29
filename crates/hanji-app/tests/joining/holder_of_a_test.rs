@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
+use std::net::Shutdown;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
 
@@ -20,10 +21,12 @@ use hanji_protocol::screen::{
 };
 use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{State, Terminal};
+use hanji_protocol::versions::{SPOKEN, Versions};
 use hanji_protocol::viewer::{FromViewer, InputSource, ReadHistory, Show, Shown};
 
 const BYTES_READ_AT_ONCE: usize = 65_536;
-pub const VERSION_OF_THE_APP: &str = "0.1.0";
+pub const VERSION_OF_THE_APP: &str = env!("CARGO_PKG_VERSION");
+pub const NEWER_THAN_THE_APP: &str = "99.0.0";
 
 #[derive(Debug)]
 struct Viewer {
@@ -47,6 +50,8 @@ pub struct HolderOfATest {
     viewers: Vec<Viewer>,
     pub number: u8,
     pub version: String,
+    pub spoken: Versions,
+    pub agreed_versions: Vec<u16>,
     pub answers_a_first_message: bool,
     pub turns_away_with: Option<Reason>,
     pub answers_a_handover_with: Reason,
@@ -167,6 +172,8 @@ impl HolderOfATest {
             viewers: Vec::new(),
             number: 1,
             version: VERSION_OF_THE_APP.to_owned(),
+            spoken: SPOKEN,
+            agreed_versions: Vec::new(),
             answers_a_first_message: true,
             turns_away_with: None,
             answers_a_handover_with: Reason::TrialFailed,
@@ -195,7 +202,9 @@ impl HolderOfATest {
 
     pub fn end(&mut self, socket: &Path) {
         self.listener = None;
-        self.viewers.clear();
+        for viewer in self.viewers.drain(..) {
+            viewer.stream.shutdown(Shutdown::Both).unwrap_or_default();
+        }
         self.shown.clear();
         fs::remove_file(socket).unwrap_or_default();
     }
@@ -341,19 +350,11 @@ impl HolderOfATest {
         true
     }
 
-    fn beginning(&self) -> Vec<FromHolder> {
-        let first = FirstAnswer {
-            agreed_version: 1,
-            number_of_the_holder: HolderNumber([self.number; 16]),
-            version_of_the_holder: self.version.clone(),
-        };
-        [
-            FromHolder::FirstAnswer(first),
-            FromHolder::Tabs(self.tabs.clone()),
-        ]
-        .into_iter()
-        .chain(self.terminals.iter().cloned().map(FromHolder::Terminal))
-        .collect()
+    fn tabs_and_terminals(&self) -> Vec<FromHolder> {
+        [FromHolder::Tabs(self.tabs.clone())]
+            .into_iter()
+            .chain(self.terminals.iter().cloned().map(FromHolder::Terminal))
+            .collect()
     }
 
     fn become_the_version_of_the_app(&mut self) {
@@ -366,7 +367,7 @@ impl HolderOfATest {
         if !self.answers_a_first_message {
             return false;
         }
-        let beginning = self.beginning();
+        let tabs_and_terminals = self.tabs_and_terminals();
         let mut did_something = false;
         for viewer in &mut self.viewers {
             if viewer.purpose.is_some() {
@@ -400,7 +401,14 @@ impl HolderOfATest {
             viewer.purpose = Some(first.purpose);
             self.count_of_the_attached += 1;
             self.count_of_the_messages = 0;
-            for message in &beginning {
+            let agreed_version = self.spoken.highest_common_with(first.versions).unwrap();
+            self.agreed_versions.push(agreed_version);
+            viewer.put(&FromHolder::FirstAnswer(FirstAnswer {
+                agreed_version,
+                number_of_the_holder: HolderNumber([self.number; 16]),
+                version_of_the_holder: self.version.clone(),
+            }));
+            for message in &tabs_and_terminals {
                 viewer.put(message);
             }
         }

@@ -1,5 +1,6 @@
 use std::time::Instant;
 
+use hanji_protocol::relay::RelayHost;
 use serde::{Deserialize, Serialize};
 
 use crate::records::failure::Failure;
@@ -10,6 +11,7 @@ use crate::records::form::Records;
 pub enum Kept {
     Tabs,
     Trust,
+    Relay,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -22,6 +24,7 @@ pub enum Standing {
 pub(crate) enum Content {
     Tabs(Records),
     Trust(Vec<u8>),
+    Relay(Option<RelayHost>),
 }
 
 impl Content {
@@ -29,20 +32,28 @@ impl Content {
         match self {
             Self::Tabs(_) => Kept::Tabs,
             Self::Trust(_) => Kept::Trust,
+            Self::Relay(_) => Kept::Relay,
         }
     }
 
     pub(crate) fn tabs(&self) -> Records {
         match self {
             Self::Tabs(records) => records.clone(),
-            Self::Trust(_) => Records::default(),
+            Self::Trust(_) | Self::Relay(_) => Records::default(),
         }
     }
 
     pub(crate) fn trust(&self) -> Vec<u8> {
         match self {
-            Self::Tabs(_) => Vec::new(),
             Self::Trust(trust) => trust.clone(),
+            Self::Tabs(_) | Self::Relay(_) => Vec::new(),
+        }
+    }
+
+    pub(crate) fn relay(&self) -> Option<&RelayHost> {
+        match self {
+            Self::Relay(relay) => relay.as_ref(),
+            Self::Tabs(_) | Self::Trust(_) => None,
         }
     }
 }

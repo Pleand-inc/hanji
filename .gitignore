@@ -1,4 +1,6 @@
 node_modules/
 target/
+web/out/
 .session/
 _apalache-out/
+/spec-units/

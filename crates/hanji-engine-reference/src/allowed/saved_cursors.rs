@@ -35,8 +35,11 @@ impl SavedOnTheAlternateScreen {
         }
         match self {
             Self::InRow(row) if moment.step().is_none() => {
-                let rows_that_left = moment.before.cursor.row.saturating_sub(after.cursor.row);
+                let rows = after.size.rows;
+                let rows_that_left =
+                    (moment.last_row_in_use_before_the_size + 1).saturating_sub(rows);
                 row.checked_sub(rows_that_left)
+                    .map(|row| row.min(rows - 1))
                     .map_or(Self::InARowThatLeft, Self::InRow)
             }
             Self::Nowhere
@@ -45,6 +48,32 @@ impl SavedOnTheAlternateScreen {
             | Self::OnAScreenThatGotAnotherSizeWhileItWasLeft => self,
         }
     }
+
+    #[must_use]
+    pub fn can_be_in_an_empty_row_that_leaves(self, moment: &Moment) -> bool {
+        let lowest_row = match self {
+            Self::InRow(row) => row,
+            Self::OnAScreenThatGotAnotherSizeWhileItWasLeft => moment.before.size.rows - 1,
+            Self::Nowhere | Self::InARowThatLeft => return false,
+        };
+        moment.step().is_none()
+            && moment.after.screen == ScreenInUse::Alternate
+            && lowest_row > moment.last_row_in_use_before_the_size
+            && lowest_row >= moment.after.size.rows
+    }
+}
+
+pub fn holds_an_empty_row_of_the_alternate_screen(
+    engine: &Terminal,
+    reference: &Reference,
+    moment: &Moment,
+) -> Result<bool, Failure> {
+    let stands_elsewhere = (engine.cursor(), engine.is_a_wrap_pending())
+        != (reference.cursor()?, reference.is_a_wrap_pending()?);
+    Ok(stands_elsewhere
+        && moment
+            .saved_on_the_alternate_screen
+            .can_be_in_an_empty_row_that_leaves(moment))
 }
 
 pub fn restores_the_place_of_an_earlier_use(
@@ -119,6 +148,18 @@ impl SavedOnTheMainScreen {
             self.row().map_or(self, Self::AtAPlaceThatIsNotFollowed)
         })
     }
+
+    #[must_use]
+    pub fn after_a_line_was_joined(self, row: Row, moment: &Moment) -> Self {
+        let was_moved_with_the_line = moment.changes_the_columns()
+            && moment.after.screen == ScreenInUse::Main
+            && self == Self::AtTheSamePlace;
+        if was_moved_with_the_line {
+            Self::AtAPlaceThatIsNotFollowed(row)
+        } else {
+            self
+        }
+    }
 }
 
 fn stands_on_a_wrapped_character(engine: &Terminal) -> bool {
@@ -163,4 +204,99 @@ pub fn keep_the_saved_place_of_the_engine(
         move_the_cursor_to_that_of(engine, reference, moment);
     }
     Ok(is_restored_elsewhere)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SavedOnTheAlternateScreen, SavedOnTheMainScreen};
+    use crate::moment::{Happening, Moment};
+    use crate::report::Row;
+    use hanji_engine::terminal::{Place, Size, Terminal};
+
+    fn size_from_five_rows_to_two(last_row_in_use: u16) -> Moment {
+        let mut terminal = Terminal::new(Size {
+            columns: 2,
+            rows: 5,
+        })
+        .unwrap();
+        terminal.take(b"\x1B[?47h");
+        let mut moment = Moment::at_the_start_of(&terminal).unwrap();
+        moment.after.size.rows = 2;
+        moment.last_row_in_use_before_the_size = last_row_in_use;
+        moment
+    }
+
+    fn change_of_the_columns(output: &[u8]) -> Moment {
+        let size = Size {
+            columns: 2,
+            rows: 5,
+        };
+        let mut terminal = Terminal::new(size).unwrap();
+        terminal.take(output);
+        let mut moment = Moment::at_the_start_of(&terminal).unwrap();
+        moment.after.size.columns = 3;
+        moment.happening = Happening::Size(moment.after.size);
+        moment
+    }
+
+    #[test]
+    fn a_saved_cursor_of_the_main_screen_is_not_followed_after_its_line_was_joined() {
+        let row = Row::RowWithoutItsContinuation;
+        let at_the_same_place = SavedOnTheMainScreen::AtTheSamePlace;
+        let on_the_main_screen = change_of_the_columns(b"");
+        let on_the_alternate_screen = change_of_the_columns(b"\x1B[?47h");
+        let mut of_the_rows_alone = change_of_the_columns(b"");
+        of_the_rows_alone.before.size.columns = 3;
+        assert_eq!(
+            at_the_same_place.after_a_line_was_joined(row, &on_the_main_screen),
+            SavedOnTheMainScreen::AtAPlaceThatIsNotFollowed(row)
+        );
+        for moment in [on_the_alternate_screen, of_the_rows_alone] {
+            assert_eq!(
+                at_the_same_place.after_a_line_was_joined(row, &moment),
+                at_the_same_place
+            );
+        }
+    }
+
+    #[test]
+    fn a_saved_cursor_that_the_comparison_follows_stays_followed_after_a_line_was_joined() {
+        let place = Place { row: 1, column: 1 };
+        let followed =
+            SavedOnTheMainScreen::ByTheEngineAloneAt(place, Row::CursorLeftBehindTheText);
+        let moment = change_of_the_columns(b"");
+        assert_eq!(
+            followed.after_a_line_was_joined(Row::RowWithoutItsContinuation, &moment),
+            followed
+        );
+    }
+
+    #[test]
+    fn a_saved_cursor_goes_up_with_its_row_and_no_lower_than_the_last_one() {
+        let first_row_in_use = size_from_five_rows_to_two(0);
+        let first_four = size_from_five_rows_to_two(3);
+        assert_eq!(
+            SavedOnTheAlternateScreen::InRow(4).after(&first_row_in_use),
+            SavedOnTheAlternateScreen::InRow(1)
+        );
+        assert_eq!(
+            SavedOnTheAlternateScreen::InRow(2).after(&first_four),
+            SavedOnTheAlternateScreen::InRow(0)
+        );
+        assert_eq!(
+            SavedOnTheAlternateScreen::InRow(1).after(&first_four),
+            SavedOnTheAlternateScreen::InARowThatLeft
+        );
+    }
+
+    #[test]
+    fn a_saved_cursor_holds_an_empty_row_that_leaves_and_no_other() {
+        let first_row_in_use = size_from_five_rows_to_two(0);
+        let every_row_in_use = size_from_five_rows_to_two(4);
+        let in_the_last_row = SavedOnTheAlternateScreen::InRow(4);
+        let in_a_row_that_stays = SavedOnTheAlternateScreen::InRow(1);
+        assert!(in_the_last_row.can_be_in_an_empty_row_that_leaves(&first_row_in_use));
+        assert!(!in_the_last_row.can_be_in_an_empty_row_that_leaves(&every_row_in_use));
+        assert!(!in_a_row_that_stays.can_be_in_an_empty_row_that_leaves(&first_row_in_use));
+    }
 }

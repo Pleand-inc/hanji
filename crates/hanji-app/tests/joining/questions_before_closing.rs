@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::Modifier;
+use hanji_configuration::pipe::told::Modifier;
 use hanji_protocol::answer::{Refusal, WouldStop};
 use hanji_protocol::tabs::{Tab, TabChange};
 use hanji_protocol::terminal::{Status, StatusRecord};

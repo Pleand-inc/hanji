@@ -2,8 +2,8 @@
 
 use std::time::Duration;
 
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::told::{Modifier, Modifiers, Mouse, MousePhase, Told};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::told::{Modifier, Modifiers, Mouse, MousePhase, Told};
 use hanji_protocol::row::{Cell, Row, Style};
 use hanji_protocol::viewer::{FromViewer, ReadHistory};
 
@@ -214,6 +214,24 @@ fn a_later_selection_or_copy_takes_the_place_of_one_that_waits_for_its_rows() {
         assert_eq!(world.copied().last(), Some(&"ls"));
         let selected = world.session.app.scene.terminals[0].selection.unwrap();
         assert_eq!((selected.start.row, selected.end.column), (1, 2));
+    }
+}
+
+#[test]
+fn a_click_elsewhere_ends_the_wait_for_the_rows_of_a_word_and_of_an_address() {
+    let (_, rows) = line_of("https://example.com/", (3, "end"));
+    for (clicks, held) in [(2, [].as_slice()), (1, COMMAND)] {
+        let mut world = click_without_an_answer(rows.clone(), (clicks, held));
+        let waits_for = reads(&world);
+        assert_ne!(waits_for, []);
+        world.wait(1_000);
+        world.click(1, (cell(1, 5), &[]));
+        world.wait(2_000);
+        for read in waits_for {
+            world.holder.answer_a_read(&read);
+        }
+        world.settle();
+        nothing_was_selected_copied_or_opened(&world);
     }
 }
 

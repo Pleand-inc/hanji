@@ -1,17 +1,17 @@
 #![cfg(test)]
 
-use hanji_app::app::Description;
-use hanji_app::configuration::layers::Layers;
-use hanji_app::configuration::loading::ReadFiles;
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::request::{Effect, Origin, TabRequest};
-use hanji_app::configuration::runtime::Start;
-use hanji_app::configuration::tree::Trees;
+use hanji_configuration::description::Description;
+use hanji_configuration::layers::Layers;
+use hanji_configuration::loading::ReadFiles;
+use hanji_configuration::names::PartName;
+use hanji_configuration::request::{Effect, Origin, TabRequest};
+use hanji_configuration::runtime::Start;
+use hanji_configuration::tree::Trees;
 use hanji_lisp::{Content, Kind};
 
 use crate::world::{
-    DEFAULT, World, failure_of, fault_of, key, language, part_with, read, tab, three_tabs, tree_of,
-    view_of, works,
+    DEFAULT, World, failure_of, fault_of, key, language, part_with, read, read_of_the_user, tab,
+    three_tabs, tree_of, view_of, works,
 };
 
 const BROKEN: &str = "(define-command 'review";
@@ -100,6 +100,15 @@ fn a_part_that_reads_a_name_that_a_tab_does_not_have_refuses_the_configuration()
 }
 
 #[test]
+fn a_part_that_would_fail_without_a_tab_comes_into_force_with_one() {
+    let first_name = part_with("(text (get (car (get view :tabs)) :name))");
+
+    let world = World::seeing(&first_name, view_of(vec![tab(1, "결제")]));
+
+    assert_eq!(world.list(), ["결제"]);
+}
+
+#[test]
 fn a_copy_that_works_takes_the_place_of_broken_files() {
     let copy = format!(
         "{REVIEW} {} (set-options! :font-size 20)",
@@ -166,6 +175,61 @@ fn a_file_that_cannot_be_read_is_named() {
         "{:?}",
         world.notices()
     );
+}
+
+#[test]
+fn the_file_of_the_settings_works_without_a_first_file() {
+    let user = read_of_the_user(&[("settings.scm", "(set-options! :font-size 16)")]);
+
+    let world = starting_with(user, None);
+
+    assert_eq!(origins(&world), [Origin::User]);
+    let options = &world.runtime.layers().options;
+    assert_eq!(options.font_size, Some(16.0));
+    assert_eq!(options.new_tab_folder.as_deref(), Some("~/"));
+}
+
+#[test]
+fn the_file_of_the_settings_is_read_after_the_first_file() {
+    let user = read_of_the_user(&[
+        ("init.scm", &format!("{REVIEW} (define text-size 16)")),
+        ("settings.scm", "(set-options! :font-size text-size)"),
+    ]);
+
+    let world = starting_with(user, None);
+
+    assert_eq!(world.runtime.layers().options.font_size, Some(16.0));
+    assert!(world.runtime.binds(&key("cmd+r")));
+}
+
+#[test]
+fn a_file_of_the_settings_that_the_first_file_loads_is_evaluated_once() {
+    let user = read_of_the_user(&[
+        ("init.scm", "(load \"settings.scm\")"),
+        (
+            "settings.scm",
+            "(set-options! :font-size 16) (log-message \"evaluated\")",
+        ),
+    ]);
+
+    let world = starting_with(user, None);
+
+    assert_eq!(world.runtime.layers().options.font_size, Some(16.0));
+    assert_eq!(world.count_in_the_log("evaluated"), 1);
+}
+
+#[test]
+fn an_error_in_the_file_of_the_settings_is_told_with_its_line() {
+    let user = read_of_the_user(&[
+        ("init.scm", REVIEW),
+        ("settings.scm", "\n(set-options! :font-sise 16)"),
+    ]);
+
+    let world = starting_with(user, None);
+
+    assert_eq!(origins(&world), [Origin::Default]);
+    let notice = world.notices().remove(0);
+    assert!(notice.contains("settings.scm:2:"), "{notice}");
 }
 
 #[test]
@@ -262,7 +326,8 @@ fn a_function_of_the_default_configuration_is_no_name_of_the_user() {
     assert_eq!((failure.place.line, failure.place.column), (1, 21));
 }
 
-const EACH_THING_ONCE: [&str; 5] = [
+const EACH_THING_ONCE: [&str; 6] = [
+    "(define-example \"줄\" :width 240 :height 30 (lambda (appearance) (row)))",
     "(define-command 'new-tab (lambda () #t))",
     "(define-part :tab-bar (lambda (view) (row)))",
     "(define-value 'list-shown #f)",

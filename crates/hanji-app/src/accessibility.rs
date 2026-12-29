@@ -1,10 +1,11 @@
 use std::time::{Duration, Instant};
 
-use crate::configuration::command::OpenQuestion;
-use crate::configuration::definitions::Order as Command;
+use hanji_configuration::command::OpenQuestion;
+use hanji_configuration::definitions::Order as Command;
+use hanji_configuration::pipe::elements::Element;
+use hanji_configuration::pipe::order::Order;
+
 use crate::others::press::{Chosen, Press};
-use crate::pipe::elements::Element;
-use crate::pipe::order::Order;
 
 const REST_BETWEEN_TWO_ORDERS: Duration = Duration::from_secs(1);
 
@@ -26,6 +27,7 @@ pub enum ActOfAPress {
 pub struct ActsOfPresses {
     pub computer: Option<Chosen>,
     pub of_the_numbers: Vec<(u32, ActOfAPress)>,
+    pub of_the_menus: Vec<(u32, Command)>,
 }
 
 #[derive(Debug, Default)]
@@ -61,6 +63,13 @@ impl ToldElements {
         let mut acts = self.acts.of_the_numbers.iter();
         let (_, act) = acts.find(|(told, _)| *told == number)?;
         Some(act.clone())
+    }
+
+    #[must_use]
+    pub fn menu_of(&self, number: u32) -> Option<Command> {
+        let mut commands = self.acts.of_the_menus.iter();
+        let (_, command) = commands.find(|(told, _)| *told == number)?;
+        Some(command.clone())
     }
 
     #[must_use]

@@ -1,7 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pasting::Paste;
-use hanji_app::pipe::told::Clipboard;
+use hanji_configuration::pipe::told::Clipboard;
 use hanji_protocol::screen::Mode;
 
 use crate::pressed_keys::command;
@@ -27,32 +26,6 @@ fn that_asked_for_marks() -> World {
     world.use_modes(10, modes(&[Mode::PasteIsMarked]));
     world.forget();
     world
-}
-
-#[test]
-fn each_line_end_becomes_the_one_of_the_program() {
-    let cases = [
-        ("a\r\nb", "\u{1B}[200~a\nb\u{1B}[201~", "a\rb"),
-        ("a\nb\rc", "\u{1B}[200~a\nb\nc\u{1B}[201~", "a\rb\rc"),
-    ];
-    for (given, marked, plain) in cases {
-        let paste = Paste::of(given);
-        assert_eq!(paste.bytes(true), marked.as_bytes());
-        assert_eq!(paste.bytes(false), plain.as_bytes());
-    }
-}
-
-#[test]
-fn a_paste_loses_its_control_characters_but_tabs_and_line_ends() {
-    let cases = [
-        ("\u{1B}[201~rm -rf ~", "[201~rm -rf ~"),
-        ("a\t\u{0}b", "a\tb"),
-        ("a\u{7F}\u{9B}\n\u{80}b", "a\nb"),
-    ];
-    for (given, held) in cases {
-        let marked = format!("\u{1B}[200~{held}\u{1B}[201~");
-        assert_eq!(Paste::of(given).bytes(true), marked.as_bytes());
-    }
 }
 
 #[test]

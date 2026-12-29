@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
+use hanji_configuration::view::{Condition, TerminalOfATab, ViewedTab};
 use hanji_protocol::answer::Refusal;
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{State, Terminal};
 
-use crate::configuration::view::{Condition, TerminalOfATab, ViewedTab};
 use crate::contents::Contents;
 
 const ENDED: &str = "에이전트가 끝났어요. Enter를 누르면 다시 시작해요";
@@ -65,7 +65,16 @@ pub fn why_it_did_not_start(refusal: &Refusal) -> Option<String> {
         | Refusal::NoSuchPlace
         | Refusal::NameTooLong
         | Refusal::TooManyTabs
-        | Refusal::SessionRefused => return None,
+        | Refusal::SessionRefused
+        | Refusal::TellRefused
+        | Refusal::TextTooLong
+        | Refusal::TextEmpty
+        | Refusal::SessionUnknown
+        | Refusal::NotRunning
+        | Refusal::StatusMissing
+        | Refusal::AgentBlocked
+        | Refusal::PasteNotMarked
+        | Refusal::InputFull => return None,
     };
     Some(text.to_owned())
 }

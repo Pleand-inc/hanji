@@ -1,6 +1,6 @@
 use std::mem;
 
-use hanji_app::configuration::offers;
+use hanji_configuration::offers;
 use hanji_lisp::{
     Configuration, Content, Evaluation, Function, Language, Limits, Loading, Reading, Reply, Spent,
     Turn,
@@ -145,7 +145,7 @@ mod tests {
     use super::{demand_within, evaluate, evaluate_a_program};
     use crate::choices::Choices;
     use crate::host::Host;
-    use hanji_app::configuration::offers;
+    use hanji_configuration::offers;
     use hanji_lisp::{Data, Limits, Spent};
     use hanji_lisp_rules::Purpose;
 

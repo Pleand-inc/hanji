@@ -3,7 +3,8 @@ use hanji_trust::{Files, GroupKind, Keys, Record, Trust};
 
 use super::removals::Removals;
 
-const FORM: u8 = 1;
+const FORM: u8 = 2;
+const FORM_BEFORE_A_MARK_HAD_A_NAME: u8 = 1;
 
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct OnDisk {
@@ -38,9 +39,11 @@ fn names_the_device(record: &[u8], (kind, own): (GroupKind, &Keys)) -> bool {
 impl OnDisk {
     pub fn read(bytes: &[u8]) -> Result<Self, Unreadable> {
         let (form, rest) = byte_at_the_start(bytes)?;
-        if form != FORM {
-            return Err(Unreadable::NotAValue(form));
-        }
+        let removals_in: fn(&[u8]) -> Result<Removals, Unreadable> = match form {
+            FORM => Removals::read,
+            FORM_BEFORE_A_MARK_HAD_A_NAME => Removals::read_from_before_a_mark_had_a_name,
+            other => return Err(Unreadable::NotAValue(other)),
+        };
         let (personal, rest) = part_at_the_start(rest)?;
         let (organisation, rest) = part_at_the_start(rest)?;
         let (list, rest) = part_at_the_start(rest)?;
@@ -52,7 +55,7 @@ impl OnDisk {
                 organisation: unless_it_is_empty(organisation),
                 list: list.to_vec(),
             },
-            removals: Removals::read(removals)?,
+            removals: removals_in(removals)?,
         })
     }
 
@@ -62,7 +65,7 @@ impl OnDisk {
             part(self.files.personal.as_deref().unwrap_or_default())?,
             part(self.files.organisation.as_deref().unwrap_or_default())?,
             part(&self.files.list)?,
-            part(&self.removals.to_bytes())?,
+            part(&self.removals.to_bytes()?)?,
         ]
         .concat())
     }

@@ -2,9 +2,9 @@
 
 use std::fs;
 
-use hanji_app::drawing::colors::Rgb;
-use hanji_app::pipe::picture::Item;
-use hanji_app::pipe::shape::{Area, Point};
+use hanji_configuration::pipe::picture::Item;
+use hanji_configuration::pipe::shape::{Area, Point};
+use hanji_configuration::terminal::colors::Rgb;
 use hanji_protocol::answer::Refusal;
 use hanji_protocol::tabs::{Opening, Tab, TabChange};
 use hanji_protocol::terminal::StatusRecord;

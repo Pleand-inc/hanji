@@ -33,7 +33,12 @@ pub fn in_the_form_that_is_compared(name: &str) -> String {
         .chars()
         .filter(|character| !has_no_form(*character))
         .collect();
-    seen.trim().nfc().collect()
+    in_composed_form(seen.trim())
+}
+
+#[must_use]
+pub fn in_composed_form(text: &str) -> String {
+    text.nfc().collect()
 }
 
 fn can_be_seen(character: char) -> bool {

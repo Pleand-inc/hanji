@@ -14,6 +14,7 @@ use hanji_holder::programs::{
     MOST_OPEN_FILES, OpenFiles, Person, Programs, Report, Room, Settings, StartRequest,
     TerminalNumber, Wanted,
 };
+use hanji_system::Wakes;
 use rustix::process::setsid;
 use rustix::termios::{OptionalActions, tcgetattr, tcgetwinsize, tcsetattr};
 
@@ -21,6 +22,7 @@ const PERSON: &str = "PROBE_PERSON";
 const ACCEPTED: u8 = b'+';
 const QUESTION_FOR_THE_CURSOR: &[u8] = b"\x1b[6n";
 const LENGTH_OF_A_REPLY: usize = 6;
+const LAST_KEY: u8 = 4;
 const PAUSE: Duration = Duration::from_micros(200);
 const LIFE_OF_A_DETACHED_PROGRAM: Duration = Duration::from_mins(1);
 const MOST_DESCRIPTORS_TO_SPARE: usize = 4;
@@ -51,9 +53,9 @@ impl From<io::Error> for Failure {
     }
 }
 
-fn person_of_the_test() -> io::Result<Person> {
+fn person_of_the_test() -> Result<Person, hanji_system::Failure> {
     let text = env::var(PERSON).map_err(io::Error::other)?;
-    serde_json::from_str(&text).map_err(io::Error::from)
+    serde_json::from_str(&text).map_err(|cause| io::Error::from(cause).into())
 }
 
 fn tell(report: &Report) -> io::Result<()> {
@@ -148,6 +150,21 @@ fn ask_and_read() -> Result<(), Failure> {
     Ok(())
 }
 
+fn ask_and_read_slowly_until_the_last_key() -> Result<(), Failure> {
+    let mut file = File::create(argument(2)?)?;
+    read_without_line_editing()?;
+    let mut was_told_to_end = false;
+    while !was_told_to_end {
+        io::stdout().write_all(QUESTION_FOR_THE_CURSOR)?;
+        io::stdout().flush()?;
+        let piece = read_some(100)?;
+        file.write_all(&piece)?;
+        was_told_to_end = piece.contains(&LAST_KEY);
+        thread::sleep(PAUSE);
+    }
+    Ok(())
+}
+
 fn ask_after_the_first_byte() -> Result<(), Failure> {
     let mut file = File::create(argument(2)?)?;
     read_without_line_editing()?;
@@ -185,7 +202,10 @@ fn live_on_detached() -> Result<(), Failure> {
 
 fn raise_the_limit() -> Result<(), Failure> {
     let given = OpenFiles::of_this_process();
-    given.raised_to(MOST_OPEN_FILES).set()?;
+    given
+        .raised_to(MOST_OPEN_FILES)
+        .set()
+        .map_err(io::Error::from)?;
     let present = OpenFiles::of_this_process();
     say(&format!("from {:?} to {:?}", given.soft, present.soft))?;
     Ok(())
@@ -210,12 +230,14 @@ fn drawer(terminal: u64) -> StartRequest {
 }
 
 fn start_without_descriptors() -> Result<(), Failure> {
+    let (_, at_the_end_of_a_program) = Wakes::pair().map_err(io::Error::from)?;
     let mut programs = Programs::new(Settings {
         helper: PathBuf::from("/usr/bin/true"),
         socket: PathBuf::from("/nowhere"),
         environment: env::vars_os().collect(),
         open_files: OpenFiles::of_this_process(),
         most_terminals: 128,
+        at_the_end_of_a_program,
     });
     let mut taken = descriptors_until_none_is_left();
     let mut answers = Vec::new();
@@ -252,6 +274,7 @@ fn act() -> Result<(), Failure> {
         "size" => print_the_size(),
         "slowly" => read_slowly(),
         "ask" => ask_and_read(),
+        "ask-slowly" => ask_and_read_slowly_until_the_last_key(),
         "turns" => ask_after_the_first_byte(),
         "detach" => detach(),
         "detached" => live_on_detached(),
@@ -261,7 +284,7 @@ fn act() -> Result<(), Failure> {
     }
 }
 
-fn main() -> ExitCode {
+pub fn main() -> ExitCode {
     match act() {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {

@@ -41,7 +41,10 @@ impl Purpose {
             | KindFromViewer::Taken
             | KindFromViewer::ReadHistory
             | KindFromViewer::Colours => matches!(self, Self::Attach),
-            KindFromViewer::Session | KindFromViewer::StartReport => matches!(self, Self::Report),
+            KindFromViewer::Session
+            | KindFromViewer::Tell
+            | KindFromViewer::SendText
+            | KindFromViewer::StartReport => matches!(self, Self::Report),
         }
     }
 }

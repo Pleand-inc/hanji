@@ -1,16 +1,15 @@
 use std::fmt;
 
 use hanji_channel::{Code, Invitation, Joining, JoiningEvent, PairingEnd, TextsToSign};
-use hanji_holder::carrier::{Aside, Cut, Room, Standing};
+use hanji_holder::carrier::{Cut, Room};
 use hanji_holder::enclave::Question;
-use hanji_holder::serving::Reach;
+use hanji_holder::serving::WayToARelay;
+use hanji_system::{Aside, Interests, Standing};
 use hanji_trust::{Card, DeviceId};
-use nix::errno::Errno;
 
 use crate::others::room::{FromTheRoom, RoomLine};
 use crate::others::signer::{SignedTwice, Signer};
 use crate::others::why_not::WhyNot;
-use crate::pipe::waiting::Interest;
 
 const MILLISECONDS_UNTIL_THE_RELAY_IS_GIVEN_UP: u64 = 10_000;
 
@@ -78,12 +77,16 @@ pub enum ShownJoining {
 
 impl Entering {
     #[must_use]
-    pub fn with((code, card): (Code, Card), question: String, (reach, now): (&Reach, u64)) -> Self {
+    pub fn with(
+        (code, card): (Code, Card),
+        question: String,
+        (way, now): (&WayToARelay, u64),
+    ) -> Self {
         let room = Room {
             digits: code.room().to_owned(),
             ticket: None,
         };
-        let mut line = RoomLine::to(room, reach);
+        let mut line = RoomLine::to(room, way);
         drop(line.connect(now));
         Self {
             line,
@@ -166,6 +169,13 @@ impl Entering {
         self.line.put(message);
         self.stage = Stage::Runs(Box::new(joining), Proof::NotDue);
         vec![FromJoining::Started]
+    }
+
+    pub fn the_relay_is_left(&mut self) -> Vec<FromJoining> {
+        self.ends(match self.stage {
+            Stage::Connects { .. } => JoiningEnd::NotReached(WhyNot::RelayNotReached),
+            Stage::Runs(..) | Stage::IsOver(_) => JoiningEnd::Pairing(PairingEnd::PairingBroken),
+        })
     }
 
     fn was_not_let_in(&mut self, cut: &Cut) -> Vec<FromJoining> {
@@ -284,12 +294,12 @@ impl Entering {
         self.ends(JoiningEnd::Joined)
     }
 
-    pub fn interests(&self) -> Result<Vec<Interest>, Errno> {
-        let mut interests = self.line.interests()?;
+    pub fn interests(&self) -> Interests {
+        let mut interests = self.line.interests();
         if let Stage::Runs(_, Proof::BeingSigned(signatures)) = &self.stage {
-            interests.push(Interest::to_read(signatures)?);
+            interests.wait_to_read(signatures);
         }
-        Ok(interests)
+        interests
     }
 
     #[must_use]

@@ -1,6 +1,6 @@
-use crate::pipe::order::Order;
-use crate::pipe::picture::Picture;
-use crate::pipe::told::Answer;
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::Picture;
+use hanji_configuration::pipe::told::Answer;
 
 #[derive(Debug, Default)]
 pub struct Frames {

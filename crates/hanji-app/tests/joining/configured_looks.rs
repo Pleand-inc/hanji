@@ -1,11 +1,11 @@
 #![cfg(test)]
 
-use hanji_app::drawing::colors::Rgb;
-use hanji_app::pipe::order::Order;
-use hanji_app::pipe::picture::{CursorForm, Item, Picture};
-use hanji_app::pipe::shape::Color as DrawnColor;
-use hanji_app::pipe::told::{Key, Modifier};
-use hanji_protocol::look::{Color, Look};
+use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::picture::{CursorForm, Item, Picture};
+use hanji_configuration::pipe::shape::Color as DrawnColor;
+use hanji_configuration::pipe::told::{Key, Modifier};
+use hanji_configuration::terminal::colors::Rgb;
+use hanji_protocol::look::{Attribute, Attributes, Color, Look};
 use hanji_protocol::row::{Cell, Row, Style};
 
 use crate::configurations::{save, that_reads_again};
@@ -16,6 +16,9 @@ const TEXT: Rgb = Rgb::new(0x11, 0x22, 0x33);
 const BACKGROUND: Rgb = Rgb::new(0x44, 0x55, 0x66);
 const CURSOR: Rgb = Rgb::new(0x77, 0x88, 0x99);
 const SELECTION: Rgb = Rgb::new(0xAA, 0xBB, 0xCC);
+const BOLD_TEXT: Rgb = Rgb::new(0xFF, 0xAA, 0x01);
+const UNDER_THE_CURSOR: Rgb = Rgb::new(0x01, 0x10, 0x11);
+const SELECTED_TEXT: Rgb = Rgb::new(0xFE, 0xFD, 0xFC);
 const MILLISECONDS_OF_A_STEP: u64 = 250;
 const STEPS_OF_A_BLINK: usize = 4;
 
@@ -92,20 +95,50 @@ fn row_in_each_of(palette: &[Rgb]) -> Row {
     row
 }
 
+fn row_of_a_bold_letter_in(text: Color) -> Row {
+    let mut row = Row::default();
+    let look = Look {
+        text,
+        attributes: Attributes::default().with(Attribute::Bold),
+        ..Look::default()
+    };
+    row.add(Cell::OneCell('b'), Style { look, link: None });
+    row
+}
+
+fn palette() -> Vec<Rgb> {
+    (0..16).map(|number| Rgb::new(number, 0xA0, 0x10)).collect()
+}
+
+fn palette_in_a_file() -> String {
+    let named: Vec<String> = palette().into_iter().map(written).collect();
+    format!("(list {})", named.join(" "))
+}
+
 #[test]
 fn the_terminals_are_drawn_with_the_fonts_and_the_colours_of_the_file() {
-    let palette: Vec<Rgb> = (0..16).map(|number| Rgb::new(number, 0xA0, 0x10)).collect();
-    let named: Vec<String> = palette.iter().copied().map(written).collect();
+    let palette = palette();
     let [text, background, of_the_cursor, selection] =
         [TEXT, BACKGROUND, CURSOR, SELECTION].map(written);
+    let [bold, cursor_text, selection_text] =
+        [BOLD_TEXT, UNDER_THE_CURSOR, SELECTED_TEXT].map(written);
 
     let mut world = configured_with(&format!(
         ":font-families '(\"Hack\" \"Menlo\") :font-size 16 :opacity 0.8
          :light-colors (table :foreground {text} :background {background} :cursor {of_the_cursor}
-                              :selection {selection} :palette (list {}))",
-        named.join(" ")
+                              :selection {selection} :bold {bold} :cursor-text {cursor_text}
+                              :selection-text {selection_text} :palette {})",
+        palette_in_a_file()
     ));
-    world.show_rows(10, vec![row_of("text"), row_in_each_of(&palette)]);
+    world.cursor = (0, 5);
+    world.show_rows(
+        10,
+        vec![
+            row_of("text under"),
+            row_in_each_of(&palette),
+            row_of_a_bold_letter_in(Color::Default),
+        ],
+    );
     select_the_first_word(&mut world);
 
     let fonts = world.orders.iter().rev().find_map(|order| {
@@ -127,8 +160,29 @@ fn the_terminals_are_drawn_with_the_fonts_and_the_colours_of_the_file() {
     assert_eq!(cursor(&world).unwrap().1, CURSOR.opaque());
     assert!(has_a_fill_of(&world, SELECTION));
     let drawn = colors_of_the_letters(&world);
-    for color in [TEXT].iter().chain(&palette) {
+    let of_the_text = [TEXT, BOLD_TEXT, UNDER_THE_CURSOR, SELECTED_TEXT];
+    for color in of_the_text.iter().chain(&palette) {
         assert!(drawn.contains(&color.opaque()), "{color:?}");
+    }
+}
+
+#[test]
+fn bold_text_in_a_named_colour_is_bright_while_the_option_is_on() {
+    for (word, number) in [("#t", 9), ("#f", 1)] {
+        let mut world = configured_with(&format!(
+            ":bright-bold {word} :light-colors (table :palette {})",
+            palette_in_a_file()
+        ));
+
+        world.show_rows(10, vec![row_of_a_bold_letter_in(Color::OfThePalette(1))]);
+
+        let drawn = colors_of_the_letters(&world);
+        let bold = palette()[number].opaque();
+        assert_eq!(
+            drawn.into_iter().filter(|color| *color == bold).count(),
+            1,
+            "{word}"
+        );
     }
 }
 

@@ -1,6 +1,6 @@
 use std::str;
 
-use hanji_app::configuration::offers;
+use hanji_configuration::offers;
 use hanji_lisp::{Content, Failure, Kind, Language, MOST_BYTES_IN_A_FILE, Reading, formatted};
 
 use crate::fault::{Fault, demand, demand_not_internal};
@@ -73,7 +73,7 @@ fn failures_of(language: &Language, bytes: &[u8]) -> Result<Vec<Failure>, Fault>
 #[cfg(test)]
 mod tests {
     use super::{FILE, MOST_FAILURES_TOLD, failures_of, is_past_the_most_told, read_a_file};
-    use hanji_app::configuration::offers;
+    use hanji_configuration::offers;
     use hanji_lisp::formatted;
     use std::fs;
     use std::path::Path;

@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use std::borrow::Borrow;
 use std::collections::VecDeque;
 use std::env;
 use std::fs;
@@ -7,26 +8,32 @@ use std::path::PathBuf;
 use std::process;
 use std::time::{Duration, Instant};
 
-use hanji_app::configuration::candidate::{Candidate, CandidateStep, Settled};
-use hanji_app::configuration::clicks::Clicks;
-use hanji_app::configuration::definitions::Order;
-use hanji_app::configuration::keys::{Combination, HeldKey, PressedKey};
-use hanji_app::configuration::layout::{Layout, LinesOfOnePoint, NodePlace, Plan, Scrolls};
-use hanji_app::configuration::loading::ReadFiles;
-use hanji_app::configuration::names::PartName;
-use hanji_app::configuration::offers;
-use hanji_app::configuration::request::{Act, Effect, Notice, Origin, QuestionNumber, TabRequest};
-use hanji_app::configuration::runtime::{Runtime, Start};
-use hanji_app::configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
-use hanji_app::configuration::tree::{Node, NodeKind, Tree};
-use hanji_app::configuration::values::Values;
-use hanji_app::configuration::view::{Condition, Connection, View, ViewedTab};
-use hanji_app::pipe::shape::{Area, Point, Size};
-use hanji_app::pipe::told::{Button, Key, KeyPhase, Letters, Modifiers, Mouse, MousePhase};
-use hanji_lisp::{Content, Data, Failure, Group, Language};
+use hanji_configuration::candidate::{Candidate, CandidateStep, Settled};
+use hanji_configuration::clicks::Clicks;
+use hanji_configuration::definitions::Order;
+use hanji_configuration::keys::{Combination, HeldKey, PressedKey};
+use hanji_configuration::layout::{Layout, LinesOfOnePoint, NodePlace, Plan, Scrolls};
+use hanji_configuration::lines::left_out::LeftOut;
+use hanji_configuration::loading::ReadFiles;
+use hanji_configuration::names::PartName;
+use hanji_configuration::offers;
+use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::pipe::told::{
+    Button, Key, KeyPhase, Letters, Modifiers, Mouse, MousePhase,
+};
+use hanji_configuration::request::{
+    Act, Effect, NotKept, Notice, Origin, QuestionNumber, TabRequest,
+};
+use hanji_configuration::runtime::{Runtime, Start};
+use hanji_configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
+use hanji_configuration::tree::{Node, NodeKind, Tree};
+use hanji_configuration::values::Values;
+use hanji_configuration::view::{Condition, Connection, View, ViewedTab};
+use hanji_lisp::{Content, Data, Failure, Group, Kind, Language};
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Tab;
+use hanji_system::places::configuration_of_hanji_in;
 
 const MOST_SLICES: usize = 100_000;
 
@@ -91,11 +98,45 @@ pub fn read(files: &[(&str, &str)]) -> ReadFiles {
     })
 }
 
+pub fn read_of_the_user(files: &[(&str, &str)]) -> Option<ReadFiles> {
+    let text_of = |name: &str| {
+        let mut files = files.iter();
+        files.find(|(held, _)| *held == name).map(|(_, text)| *text)
+    };
+    ReadFiles::of_the_user(
+        &language(),
+        |name| text_of(name).is_some(),
+        |name| {
+            text_of(name).map_or(Content::Missing, |text| {
+                Content::Bytes(text.as_bytes().to_vec())
+            })
+        },
+    )
+}
+
+pub fn places_and_kinds(
+    left_out: impl IntoIterator<Item = impl Borrow<LeftOut>>,
+) -> Vec<(String, Kind)> {
+    let place_and_kind = |left_out: &LeftOut| {
+        let failure = &left_out.failure;
+        (failure.place.to_string(), failure.kind)
+    };
+    left_out
+        .into_iter()
+        .map(|left_out| place_and_kind(left_out.borrow()))
+        .collect()
+}
+
+pub fn at(place: &str, kind: Kind) -> (String, Kind) {
+    (place.to_owned(), kind)
+}
+
 pub fn tab(number: u64, name: &str) -> ViewedTab {
     ViewedTab {
         tab: Tab {
             number: TabNumber(number),
             name: name.to_owned(),
+            place: String::new(),
             folder: "~/work".to_owned(),
             agent: TerminalNumber(number * 10),
             drawer: None,
@@ -281,17 +322,35 @@ pub struct World {
     pub effects: Vec<Effect>,
     pub answers: VecDeque<Answer>,
     pub waiting: Option<(QuestionNumber, TabRequest)>,
+    pub answer_of_the_folder: Result<(), NotKept>,
     next_tab: u64,
 }
 
 impl World {
     pub fn started((default, view): (&str, View), start: Start) -> Self {
+        Self::shipping((shipped_with(default), view), start)
+    }
+
+    pub fn of_hanji(files: &[(&str, &str)]) -> Self {
+        Self::of_hanji_seeing(files, three_tabs())
+    }
+
+    pub fn of_hanji_seeing(files: &[(&str, &str)], view: View) -> Self {
+        let start = Start::With {
+            user: read_of_the_user(files),
+            copy: None,
+        };
+        Self::shipping((Shipped::with_the_default(claude()), view), start)
+    }
+
+    pub fn shipping((shipped, view): (Shipped, View), start: Start) -> Self {
         let mut world = Self {
-            runtime: Runtime::of((language(), shipped_with(default)), view, start),
+            runtime: Runtime::of((language(), shipped), view, start),
             now: Instant::now(),
             effects: Vec::new(),
             answers: VecDeque::new(),
             waiting: None,
+            answer_of_the_folder: Ok(()),
             next_tab: 100,
         };
         world.settle();
@@ -322,6 +381,10 @@ impl World {
         world
     }
 
+    pub fn left_out(&self) -> Vec<(String, Kind)> {
+        places_and_kinds(self.runtime.layers().lines.left_out())
+    }
+
     pub fn settle(&mut self) {
         for _ in 0..MOST_SLICES {
             if !self.runtime.has_work() && !self.runtime.wants_a_frame() {
@@ -342,7 +405,11 @@ impl World {
     fn take_the_effects(&mut self) {
         for effect in self.runtime.effects() {
             self.effects.push(effect.clone());
-            if let Effect::Ask { question, request } = effect {
+            if let Effect::AskTheFolder { question, .. } = effect {
+                let answer = (question, self.answer_of_the_folder);
+                self.runtime.take_the_answer_of_the_folder(answer, self.now);
+                self.take_the_effects();
+            } else if let Effect::Ask { question, request } = effect {
                 match self.answers.pop_front().unwrap_or(Answer::Accepts) {
                     Answer::Accepts => self.accept((question, request)),
                     Answer::Refuses(refusal) => {
@@ -450,6 +517,11 @@ impl World {
     pub fn save(&mut self, user: &str) {
         self.runtime
             .take_the_files(Some(read(&[("init.scm", user)])));
+        self.settle();
+    }
+
+    pub fn save_the_files(&mut self, files: &[(&str, &str)]) {
+        self.runtime.take_the_files(read_of_the_user(files));
         self.settle();
     }
 
@@ -592,16 +664,19 @@ pub struct Home {
 
 impl Home {
     pub fn named(name: &str) -> Self {
-        let path = env::temp_dir()
-            .canonicalize()
-            .unwrap()
-            .join(format!("hanji-app-{}-{name}", process::id()));
+        let folder = env::temp_dir();
+        let folder = if cfg!(windows) {
+            folder
+        } else {
+            folder.canonicalize().unwrap()
+        };
+        let path = folder.join(format!("hanji-app-{}-{name}", process::id()));
         fs::create_dir_all(&path).unwrap();
         Self { path }
     }
 
     pub fn configuration(&self) -> PathBuf {
-        self.path.join(".config/hanji")
+        configuration_of_hanji_in(&self.path)
     }
 
     pub fn write(&self, file: &str, text: &str) {

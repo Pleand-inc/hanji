@@ -1,12 +1,13 @@
+use std::env::consts::EXE_SUFFIX;
 use std::env::temp_dir;
 use std::fs;
 use std::process;
 
-use hanji_app::drawing::scene::Shape;
-use hanji_app::pipe::elements::ElementKind;
-use hanji_app::pipe::shape::{Area, Color, Point, Size};
-use hanji_app::pipe::told::{Button, Modifiers, Mouse, MousePhase};
 use hanji_app::without_a_holder::{Places, Reason, WithoutAHolder};
+use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::elements::ElementKind;
+use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
+use hanji_configuration::pipe::told::{Button, Modifiers, Mouse, MousePhase};
 
 use crate::world::{BACKGROUND, TEXT, colors, window};
 
@@ -184,7 +185,7 @@ fn a_folder_without_the_program_of_the_holder_lacks_a_file() {
         Reason::without_a_connection(&folder),
         Reason::ProgramMissing
     );
-    fs::write(folder.join("hanji-holder"), "").unwrap();
+    fs::write(folder.join(format!("hanji-holder{EXE_SUFFIX}")), "").unwrap();
     assert_eq!(
         Reason::without_a_connection(&folder),
         Reason::HolderNotStarted

@@ -24,6 +24,12 @@ pub struct StartOfALine {
     gap: Option<Cell>,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct Beginning {
+    pub rows_above_the_line_that_goes_on: usize,
+    pub row_in_the_line_that_goes_on: usize,
+}
+
 #[derive(Debug, Default)]
 struct Cut {
     bytes: u32,
@@ -257,6 +263,45 @@ impl History {
             rows.add(gap)?;
         }
         Ok(rows.into_rows())
+    }
+
+    pub fn beginning_of_the_last_rows_at(&self, columns: u16, count: usize) -> Beginning {
+        let first = self.count_of_rows().saturating_sub(count);
+        let index = self.line_of_the_row(first);
+        let rows_before = first.saturating_sub(self.rows_before_the_line(index));
+        let cells_before = self.cut_after((index, rows_before)).cells;
+        let row = self.row_of_the_cell_at(columns, (index, cells_before));
+        let end = self.lines.len() - usize::from(self.last_row_goes_on);
+        if index >= end {
+            return Beginning {
+                rows_above_the_line_that_goes_on: 0,
+                row_in_the_line_that_goes_on: row,
+            };
+        }
+        let rows_of_the_later_lines: usize = (index + 1..end)
+            .map(|line| self.rows_of_the_line_at(line, columns))
+            .sum();
+        Beginning {
+            rows_above_the_line_that_goes_on: rows_of_the_later_lines
+                + self.rows_of_the_line_at(index, columns).saturating_sub(row),
+            row_in_the_line_that_goes_on: 0,
+        }
+    }
+
+    fn row_of_the_cell_at(&self, columns: u16, (index, cell): (usize, u16)) -> usize {
+        let mut wrapping = Wrapping::new(columns);
+        let mut pieces = self.pieces_of(index, u16::MAX);
+        let mut cells_placed = 0;
+        while cells_placed <= cell
+            && let Some(piece) = pieces.next_piece()
+        {
+            if let Piece::Cell(placed, _) = piece {
+                let cells = cells_of_the_kind(placed.kind());
+                wrapping.place(cells);
+                cells_placed += cells;
+            }
+        }
+        wrapping.row()
     }
 
     fn lines_before_the_last_rows(&self, rows: usize) -> usize {

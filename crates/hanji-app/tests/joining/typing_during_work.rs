@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::pipe::told::Told;
+use hanji_configuration::pipe::told::Told;
 
 use crate::pressed_keys::{command, control};
 use crate::world::{COLUMNS, ROWS, World, row_of, tabs};

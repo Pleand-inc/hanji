@@ -1,8 +1,9 @@
 #![cfg(test)]
 
-use hanji_app::fonts::{FontOptions, Fonts};
-use hanji_app::pipe::order::{FontOrder, Order};
-use hanji_app::pipe::told::Metrics;
+use hanji_app::fonts::Fonts;
+use hanji_configuration::description::FontOptions;
+use hanji_configuration::pipe::order::{FontOrder, Order};
+use hanji_configuration::pipe::told::Metrics;
 
 use crate::world::metrics;
 

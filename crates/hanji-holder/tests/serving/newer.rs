@@ -72,6 +72,16 @@ pub fn world_started_from_its_place(name: &str) -> World {
     world
 }
 
+pub fn world_started_from_a_copy_in_its_place(name: &str) -> World {
+    let mut world = World::planned(name);
+    fs::create_dir_all(&world.plan.folder).unwrap();
+    let place = place_of_the_present(&world);
+    fs::copy(HOLDER, &place).unwrap();
+    world.program = place;
+    world.start();
+    world
+}
+
 pub fn world_with_a_state_larger_than_its_disk(name: &str) -> (World, Viewer) {
     let mut world = World::planned(name);
     world.limit_of_open_files = Some(FILES_OF_32_KIBIBYTES_AT_MOST);

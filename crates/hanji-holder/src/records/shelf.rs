@@ -2,13 +2,17 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use crate::records::content::{Content, Offered, Outcome, Save};
+use hanji_protocol::relay::RelayHost;
+
+use crate::records::content::{Content, Offered, Outcome, Save, Standing};
 use crate::records::disk::Disk;
 use crate::records::failure::Failure;
 use crate::records::folder::trust_folder_in;
 use crate::records::form::{Records, Unreadable};
+use crate::records::relay::{bytes_of_the_relay, relay_in};
 
-const RECORDS: &str = "records.json";
+const RECORDS: &str = "records";
+const RELAY: &str = "relay";
 const HIGHEST_TAB_NUMBER: &str = "highest-tab-number";
 const TRUST: &str = "trust";
 
@@ -17,7 +21,7 @@ pub struct Shelf<D> {
     folder: PathBuf,
     disk: D,
     highest_on_disk: u64,
-    unreadable_in_the_way: bool,
+    unreadable_in_the_way: Vec<&'static str>,
 }
 
 #[derive(Debug)]
@@ -32,6 +36,15 @@ pub struct Damage {
     pub set_aside: io::Result<String>,
 }
 
+impl Damage {
+    pub(crate) fn standing(&self) -> Standing {
+        match self.set_aside {
+            Ok(_) => Standing::Saved,
+            Err(_) => Standing::NotSaved,
+        }
+    }
+}
+
 impl<D: Disk> Shelf<D> {
     #[must_use]
     pub fn in_folder(folder: &Path, disk: D) -> Self {
@@ -39,7 +52,7 @@ impl<D: Disk> Shelf<D> {
             folder: folder.to_path_buf(),
             disk,
             highest_on_disk: 0,
-            unreadable_in_the_way: false,
+            unreadable_in_the_way: Vec::new(),
         }
     }
 
@@ -52,7 +65,7 @@ impl<D: Disk> Shelf<D> {
             },
             Err(why) => Found {
                 records: Records::default(),
-                damage: Some(self.keep_aside(why)),
+                damage: Some(self.keep_aside(RECORDS, why)),
             },
         };
         let highest_tab_number = found
@@ -80,6 +93,19 @@ impl<D: Disk> Shelf<D> {
         Ok(trust.filter(|trust| !trust.is_empty()))
     }
 
+    pub(crate) fn read_relay(&mut self) -> (Option<RelayHost>, Standing) {
+        let path = self.path_of(RELAY);
+        let read = self
+            .disk
+            .read(&path)
+            .map_err(Unreadable::Refused)
+            .and_then(|bytes| bytes.map_or(Ok(None), |bytes| relay_in(&bytes)));
+        match read {
+            Ok(relay) => (relay, Standing::Saved),
+            Err(why) => (None, self.keep_aside(RELAY, why).standing()),
+        }
+    }
+
     pub(crate) fn save(&mut self, save: Save) -> Outcome {
         let kept = save.content.kept();
         match save.content {
@@ -87,11 +113,23 @@ impl<D: Disk> Shelf<D> {
                 let mut set_aside = None;
                 let result = self
                     .save_the_number(records.highest_number_seen())
-                    .and_then(|()| self.clear_the_way())
+                    .and_then(|()| self.clear_the_way_of(RECORDS))
                     .and_then(|name| {
                         set_aside = name;
-                        self.save_records(records)
+                        self.save_as(RECORDS, records.into_bytes())
                     });
+                Outcome {
+                    kept,
+                    result,
+                    set_aside,
+                }
+            }
+            Content::Relay(relay) => {
+                let mut set_aside = None;
+                let result = self.clear_the_way_of(RELAY).and_then(|name| {
+                    set_aside = name;
+                    self.save_as(RELAY, bytes_of_the_relay(relay))
+                });
                 Outcome {
                     kept,
                     result,
@@ -124,7 +162,7 @@ impl<D: Disk> Shelf<D> {
     fn records_in_their_file(&mut self) -> Result<Records, Unreadable> {
         let bytes = self
             .disk
-            .read(&self.folder.join(RECORDS))
+            .read(&self.path_of(RECORDS))
             .map_err(Unreadable::Refused)?;
         bytes.map_or_else(
             || Ok(Records::default()),
@@ -132,23 +170,25 @@ impl<D: Disk> Shelf<D> {
         )
     }
 
-    fn keep_aside(&mut self, why: Unreadable) -> Damage {
-        let set_aside = self.set_records_aside();
-        self.unreadable_in_the_way = set_aside.is_err();
+    fn keep_aside(&mut self, file: &'static str, why: Unreadable) -> Damage {
+        let set_aside = self.set_aside(file);
+        if set_aside.is_err() {
+            self.unreadable_in_the_way.push(file);
+        }
         Damage { why, set_aside }
     }
 
-    fn set_records_aside(&mut self) -> io::Result<String> {
-        let name = self.name_that_no_file_has()?;
+    fn set_aside(&mut self, file: &str) -> io::Result<String> {
+        let name = self.name_that_no_file_has_beside(file)?;
         self.disk
-            .rename(&self.folder.join(RECORDS), &self.folder.join(&name))?;
+            .rename(&self.path_of(file), &self.folder.join(&name))?;
         Ok(name)
     }
 
-    fn name_that_no_file_has(&mut self) -> io::Result<String> {
+    fn name_that_no_file_has_beside(&mut self, file: &str) -> io::Result<String> {
         let mut count = 1_u64;
         loop {
-            let name = format!("records-set-aside-{count}.json");
+            let name = format!("{file}-set-aside-{count}.json");
             if self.disk.length(&self.folder.join(&name))?.is_none() {
                 return Ok(name);
             }
@@ -156,12 +196,13 @@ impl<D: Disk> Shelf<D> {
         }
     }
 
-    fn clear_the_way(&mut self) -> Result<Option<String>, Failure> {
-        if !self.unreadable_in_the_way {
+    fn clear_the_way_of(&mut self, file: &str) -> Result<Option<String>, Failure> {
+        if !self.unreadable_in_the_way.contains(&file) {
             return Ok(None);
         }
-        let name = self.set_records_aside().map_err(Failure::InTheWay)?;
-        self.unreadable_in_the_way = false;
+        let name = self.set_aside(file).map_err(Failure::InTheWay)?;
+        self.unreadable_in_the_way
+            .retain(|in_the_way| *in_the_way != file);
         Ok(Some(name))
     }
 
@@ -175,9 +216,8 @@ impl<D: Disk> Shelf<D> {
         Ok(())
     }
 
-    fn save_records(&mut self, records: Records) -> Result<(), Failure> {
-        let bytes = records.into_bytes().map_err(Failure::NotText)?;
-        self.replace(&self.folder.join(RECORDS), &bytes)
+    fn save_as(&mut self, file: &str, bytes: serde_json::Result<Vec<u8>>) -> Result<(), Failure> {
+        self.replace(&self.path_of(file), &bytes.map_err(Failure::NotText)?)
     }
 
     fn save_the_trust_in_force(&mut self, bytes: &[u8]) -> Result<(), Failure> {
@@ -263,6 +303,10 @@ impl<D: Disk> Shelf<D> {
         path.parent()
             .map_or(Ok(()), |folder| self.disk.synchronise(folder))
             .map_err(Failure::PerhapsWritten)
+    }
+
+    fn path_of(&self, file: &str) -> PathBuf {
+        self.folder.join(file).with_added_extension("json")
     }
 
     fn path_of_the_trust(&self) -> PathBuf {
