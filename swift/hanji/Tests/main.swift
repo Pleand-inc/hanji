@@ -21,7 +21,8 @@ let tests =
   testsOfGlyphs + testsOfKeptGlyphs + testsOfStyles + testsOfThePicture + testsOfShapes
   + testsOfMessages + testsOfInput + testsOfCompositions + testsOfTheWindow
   + testsOfTheShownWindow + testsOfTheOpening + testsOfTheMemory + testsOfAccessibility
-  + testsOfWhatOpens + testsOfNotifications + testsOfTheProgram(URL(filePath: hanji))
+  + testsOfWhatOpens + testsOfNotifications + testsOfThePresses + testsOfThePlace
+  + testsOfTheQuickTerminal + testsOfTheProgram(URL(filePath: hanji))
 var failures = 0
 for test in tests {
   do throws(TestFailure) {

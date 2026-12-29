@@ -17,6 +17,7 @@ pub mod pixel;
 pub mod places_of_the_keys;
 pub mod pointing;
 pub mod presses;
+pub mod quick_terminal;
 pub mod said;
 pub mod scale;
 pub mod state_in_windows;

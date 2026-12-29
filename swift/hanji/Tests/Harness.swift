@@ -7,6 +7,7 @@ enum TestFailure: Error {
   case notDrawn(DrawFailure)
   case notStarted(any Error)
   case notWritten(any Error)
+  case noTraces(any Error)
 }
 
 struct Test {

@@ -68,6 +68,8 @@ final class Desk: NSObject {
   private var elements: Elements?
   private(set) var opened: Opened?
   private var notifier: (any Notifier)?
+  private var quickTerminal: QuickTerminal?
+  private var ownMenuBar: NSMenu?
   private var told: WindowState?
   private var missingApp: NSView?
   private var isOpened = false
@@ -108,6 +110,21 @@ final class Desk: NSObject {
   func notify(through notifier: any Notifier) {
     self.notifier = notifier
     notifier.takeEverythingAway()
+  }
+
+  func stand(beside quickTerminal: QuickTerminal) {
+    self.quickTerminal = quickTerminal
+    quickTerminal.start(beside: self)
+  }
+
+  func hangTheMenuBar() {
+    NSApplication.shared.mainMenu =
+      quickTerminal?.hasTheKeyboard == true ? menuBarWithoutTheApp() : ownMenuBar
+  }
+
+  private func use(_ menuBar: NSMenu) {
+    ownMenuBar = menuBar
+    hangTheMenuBar()
   }
 
   func start() {
@@ -166,7 +183,7 @@ final class Desk: NSObject {
     reason.autoresizingMask = [.width, .height]
     content.addSubview(reason)
     missingApp = reason
-    NSApplication.shared.mainMenu = menuBarWithoutTheApp()
+    use(menuBarWithoutTheApp())
     openTheWindow(fillingItsScreen: false)
   }
 
@@ -246,6 +263,7 @@ final class Desk: NSObject {
     }
     self.ending = ending
     talk = nil
+    quickTerminal?.hide()
     window.orderOut(nil)
     NSApplication.shared.mainMenu?.cancelTracking()
     opened?.closeEverything()
@@ -280,7 +298,7 @@ extension Desk {
       talk.tell(.metrics(canvas.metrics))
     case .keys(let settings): input.use(settings)
     case .endComposition: input.endTheComposition()
-    case .menus(let menus): NSApplication.shared.mainMenu = menuBar(menus, for: self)
+    case .menus(let menus): use(menuBar(menus, for: self))
     case .elements(let facts): elements?.noticeOfAChange(by: facts)?.post()
     case .announcement(let text): AccessibilityNotification.Announcement(text).post()
     case .writeClipboard(let copy):
