@@ -482,6 +482,7 @@ impl QuickTerminal {
         self.ask_for_a_paint();
         have_painted(&self.surroundings.main_window);
         if has_the_keyboard {
+            self.presses.the_keyboard_came();
             return Ok(());
         }
         let order = self.presses.the_keyboard_was_refused();

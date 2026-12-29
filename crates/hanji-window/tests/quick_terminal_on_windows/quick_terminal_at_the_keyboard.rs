@@ -115,7 +115,11 @@ fn show_by_the_key(stage: &Stage) -> HWND {
 fn assert_hidden(stage: &Stage) {
     let is_hidden = wait_until(|| shown_quick_terminal(stage).is_none());
     let in_front = process_and_title_of_what_is_in_front();
-    assert!(is_hidden, "in front is {in_front:?}");
+    let its_own = keys_and_states_among(told_to_the_app_in(&stage.folder.join("quick")));
+    assert!(
+        is_hidden,
+        "in front is {in_front:?}, and its app was told {its_own:?}"
+    );
 }
 
 fn assert_back_in(other: &OtherProgram) {
