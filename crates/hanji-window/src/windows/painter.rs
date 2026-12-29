@@ -104,9 +104,9 @@ impl Painter {
         if self.kept.len() > MOST_KEPT_TEXTS {
             self.kept.clear();
         }
-        let base = picture.base;
-        session.clear(ColorF::from_rgb8(base.red, base.green, base.blue));
-        let brush = session.create_solid_brush(drawn(base))?;
+        let base = drawn(picture.base);
+        session.clear(base);
+        let brush = session.create_solid_brush(base)?;
         self.draw_until_the_clip_ends(&mut picture.items.iter(), (session, &brush));
         Ok(())
     }

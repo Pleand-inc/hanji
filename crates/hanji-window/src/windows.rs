@@ -1,4 +1,5 @@
 mod app_program;
+mod canvas;
 mod chooser;
 mod clipboard;
 mod desk;
@@ -11,6 +12,7 @@ pub mod painter;
 mod placing;
 mod pointer;
 pub mod reason;
+pub mod refreshes;
 mod settings;
 pub mod taskbar;
 
@@ -21,7 +23,6 @@ use std::os::windows::io::AsRawHandle;
 use std::process;
 use std::sync::mpsc;
 
-use windows_canvas::{GpuDevice, SwapChain};
 use windows_core::Error;
 use windows_window::{Window, run_with};
 use winsafe::{AttachConsole, CoInitializeEx, HWND, PidParent, co};
@@ -29,11 +30,13 @@ use winsafe::{AttachConsole, CoInitializeEx, HWND, PidParent, co};
 use crate::happening::{Happening, Message};
 use crate::missing_app::app_beside;
 use app_program::AppProgram;
+use canvas::Canvas;
 use chooser::{chooser_over, quit_also_under_a_menu};
-use desk::{Canvases, Desk};
+use desk::Desk;
 use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
 use opener::opener_for;
 use placing::{place_a_new_window, scale_now};
+use refreshes::answers_after_a_refresh;
 use taskbar::{discs_for, number_of_the_message_of_a_made_button};
 
 const TITLE: &str = "hanji";
@@ -46,7 +49,6 @@ pub enum Failure {
     Refused(Error),
     NoCall(co::ERROR),
     NoWindow,
-    NoSize,
     NotPlaced(placing::Failure),
     Desk(desk::Failure),
 }
@@ -60,7 +62,6 @@ impl fmt::Display for Failure {
             Self::Refused(cause) => write!(formatter, "Windows gave no window to draw in: {cause}"),
             Self::NoCall(cause) => write!(formatter, "Windows refused a call: {cause}"),
             Self::NoWindow => formatter.write_str("the window was not found after it was made"),
-            Self::NoSize => formatter.write_str("the window has no size"),
             Self::NotPlaced(cause) => write!(formatter, "the window was not placed: {cause}"),
             Self::Desk(cause) => write!(formatter, "{cause}"),
         }
@@ -107,6 +108,7 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     let of_a_made_button = number_of_the_message_of_a_made_button();
     let window = Window::new(&own_title)
         .visible(false)
+        .no_redirection_bitmap()
         .on_message(move |_, number, first, second| {
             let message = Message {
                 number,
@@ -161,15 +163,12 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
         .as_ref()
         .map(|app| chooser_over(of_the_chooser, app.line()))
         .unzip();
-    let (hand_over_a_canvas, given) = mpsc::channel();
-    let (lost, losses) = mpsc::channel();
-    hand_over_a_canvas
-        .send(canvas_for(&window)?)
-        .unwrap_or_else(drop);
-    let canvases = Canvases { given, lost };
+    let answers = app.as_ref().map(|app| answers_after_a_refresh(app.line()));
+    let canvas = Canvas::over(&window)?;
     hand_over_the_desk
         .send(
-            Desk::of((of_the_desk, scale), (app, came), canvases)
+            Desk::of((of_the_desk, scale), (app, came), canvas)
+                .with_the_answers(answers)
                 .with_the_notifier(line_to_the_notifier)
                 .with_the_discs(discs)
                 .with_the_opener(opener)
@@ -179,26 +178,12 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     own.SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;
     own.ShowWindow(co::SW::SHOWNORMAL);
 
-    let mut refused = Ok(());
     run_with(|| {
-        if losses.try_recv().is_ok() {
-            match canvas_for(&window) {
-                Ok(canvas) => {
-                    hand_over_a_canvas.send(canvas).unwrap_or_else(drop);
-                    wake(&own);
-                }
-                Err(failure) => {
-                    refused = Err(failure);
-                    quit_also_under_a_menu();
-                }
-            }
-        }
         if let Some(chooser) = &chooser {
             chooser.open_what_waits();
         }
         Ok(false)
     })?;
-    refused?;
     failures
         .try_recv()
         .map_or(Ok(()), |failure| Err(Failure::Desk(failure)))
@@ -210,13 +195,4 @@ fn titled(title: &str) -> Result<HWND, Failure> {
 
 fn wake(window: &HWND) {
     window.InvalidateRect(None, false).unwrap_or_else(drop);
-}
-
-fn canvas_for(window: &Window) -> Result<SwapChain, Failure> {
-    let (width, height) = window.client_size();
-    let (Ok(width), Ok(height)) = (u32::try_from(width), u32::try_from(height)) else {
-        return Err(Failure::NoSize);
-    };
-    let device = GpuDevice::new_or_warp()?;
-    Ok(device.create_swap_chain_for_window(window, width.max(1), height.max(1))?)
 }

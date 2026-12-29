@@ -16,6 +16,7 @@ mod person;
 mod picture;
 mod places;
 mod program;
+mod see_through;
 mod selecting;
 mod tab;
 mod typing;

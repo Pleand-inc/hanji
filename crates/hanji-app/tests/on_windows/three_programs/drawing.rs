@@ -49,7 +49,7 @@ fn shows_red_letters_on_a_blue_ground(picture: &Picture) -> bool {
     of_the_ground > FEWEST_PIXELS_OF_A_WORD && of_the_letters > FEWEST_PIXELS_OF_A_WORD
 }
 
-fn types_out_the_words(person: &Person, words: &str) {
+pub fn types_out_the_words(person: &Person, words: &str) {
     let file = person.stage.room.at("words.txt");
     fs::write(&file, words).unwrap();
     person.types_the_line(&format!("type {}", file.display()));
