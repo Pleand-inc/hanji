@@ -79,6 +79,10 @@ impl App {
         self.without_a_holder = Some(WithoutAHolder::because_of(reason));
     }
 
+    pub fn shell_was_not_started(&mut self, why: &'static str) {
+        self.without_a_holder = Some(WithoutAHolder::that_says(why));
+    }
+
     pub fn holder_was_reached(&mut self) {
         self.without_a_holder = None;
     }
@@ -168,6 +172,7 @@ impl App {
             | Told::AskedForTheMenuOf(_)
             | Told::WhatMacosAllows(_)
             | Told::TheFontsOfOneWidth(_)
+            | Told::OfTheOtherWindow(_)
             | Told::TheNotificationWasGiven(_) => Vec::new(),
         }
     }

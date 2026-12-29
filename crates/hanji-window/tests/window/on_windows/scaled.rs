@@ -2,7 +2,8 @@
 
 use hanji_configuration::pipe::picture::{Clusters, CursorForm, Field, Item, LineKind, TextLook};
 use hanji_configuration::pipe::shape::{Area, Point, Size};
-use hanji_window::windows::reason::draw_the_reason_of_a_missing_app;
+use hanji_window::missing_app::MissingApp;
+use hanji_window::windows::reason::draw_the_reason_of;
 
 use super::sheet::{BASE, RED, SIZE, Sheet, faces, faces_at};
 
@@ -204,8 +205,9 @@ fn the_reason_of_a_missing_app_is_written_larger_at_150_percent() {
         height: SIZE.height / 1.5,
     };
     let written = |window: Size, scale: f32| {
-        let sheet =
-            Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, window, scale));
+        let sheet = Sheet::drawn_by(|session| {
+            draw_the_reason_of(MissingApp::HasNoFile, session, (window, scale))
+        });
         let rows = sheet.places_apart_from(sheet.color_at(0, 0));
         let first = rows.first().unwrap().1;
         let last = rows.last().unwrap().1;

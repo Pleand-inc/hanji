@@ -3,6 +3,7 @@ mod pictures;
 
 use std::fmt;
 
+use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::fault::Fault;
 use hanji_configuration::pipe::fields::{
     byte, flag, length, number_of_2_bytes, number_of_4_bytes, point, text, texts,
@@ -104,6 +105,7 @@ pub fn order_in(message: &[u8]) -> Result<Order, Misread> {
         24 => Order::OpenTheWindow(OpeningOfTheWindow {
             fills_its_screen: flag(rest)?,
         }),
+        25 => Order::TellTheOtherWindow(ConfigurationOfAWindow::numbered(byte(rest)?)?),
         other => return Err(Fault::UnknownKind(other).into()),
     };
     if rest.is_empty() {

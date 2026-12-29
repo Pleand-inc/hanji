@@ -1,3 +1,4 @@
+use crate::pipe::configuration::ConfigurationOfAWindow;
 use crate::pipe::elements::Element;
 use crate::pipe::fault::NotWritten;
 use crate::pipe::picture::Picture;
@@ -233,6 +234,7 @@ pub enum Order {
     AskForTheFontsOfOneWidth,
     OpenAsPlainText(String),
     OpenTheWindow(OpeningOfTheWindow),
+    TellTheOtherWindow(ConfigurationOfAWindow),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -267,6 +269,7 @@ impl Order {
             Self::AskForTheFontsOfOneWidth => 22,
             Self::OpenAsPlainText(_) => 23,
             Self::OpenTheWindow(_) => 24,
+            Self::TellTheOtherWindow(_) => 25,
         }
     }
 
@@ -324,6 +327,10 @@ impl Order {
             Self::GiveTheNotification(notification) => notification.write(writer),
             Self::OpenTheWindow(opening) => {
                 writer.flag(opening.fills_its_screen);
+                Ok(())
+            }
+            Self::TellTheOtherWindow(configuration) => {
+                writer.byte(configuration.number());
                 Ok(())
             }
             Self::CloseWhatIsOpen { number }

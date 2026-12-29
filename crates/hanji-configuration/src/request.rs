@@ -178,6 +178,7 @@ pub enum Effect {
     Tell(Notice),
     Log(String),
     ReadTheConfigurationAgain,
+    LetTheOtherWindowReadIt,
     CameIntoForce {
         origin: Origin,
         files: Vec<(String, Vec<u8>)>,

@@ -68,12 +68,16 @@ private let told: [(message: ToApp, bytes: [UInt8])] = [
   (.notificationClicked(7), [22, 7, 0, 0, 0]),
   (.notificationGiven(Answer(number: 7, done: true)), [23, 7, 0, 0, 0, 1]),
   (.fontsOfOneWidth(["한"]), [24, 1, 0] + hangulInUTF8),
+  (.ofTheOtherWindow(.readsTheFilesAgain), [25, 1]),
+  (.ofTheOtherWindow(.isTheDefault), [25, 2]),
+  (.ofTheOtherWindow(.isThatOfTheFiles), [25, 3]),
 ]
 
 private let refused: [(message: [UInt8], why: Malformed)] = [
   ([1, 0, 0, 0, 255], .kind(255)),
   ([2, 0, 0, 0, 13, 0], .goesOn(1)),
   ([2, 0, 0, 0, 12, 5], .value(5)),
+  ([2, 0, 0, 0, 25, 4], .value(4)),
   ([5, 0, 0, 0, 7, 1, 0, 0, 0], .endsEarly),
   ([5, 0, 0, 0, 3, 2, 0, 0, 0], .value(2)),
   ([0, 0, 0, 0], .length(0)),

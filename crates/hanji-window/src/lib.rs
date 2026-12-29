@@ -1,3 +1,4 @@
+pub mod both_windows;
 pub mod bounds;
 pub mod cell;
 pub mod choosing;
@@ -23,6 +24,7 @@ pub mod scale;
 pub mod state_in_windows;
 pub mod toast;
 pub mod typing;
+pub mod version;
 pub mod wheel;
 #[cfg(windows)]
 pub mod windows;

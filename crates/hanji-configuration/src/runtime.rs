@@ -602,7 +602,14 @@ impl Runtime {
     fn end_a_command(&mut self, running: &Running, result: Result<Data, Failure>) {
         match result {
             Ok(data) => {
-                if let Some(text) = running.notice_of(&data) {
+                let was_for_the_main_window =
+                    self.view.is_the_quick_terminal && running.needed_the_main_window();
+                let text = if was_for_the_main_window {
+                    Some(sentences::NOT_IN_THE_QUICK_TERMINAL.to_owned())
+                } else {
+                    running.notice_of(&data)
+                };
+                if let Some(text) = text {
                     self.tell(Notice::Happened(text));
                 }
             }
@@ -613,6 +620,7 @@ impl Runtime {
         }
         if running.reads_the_files_after_it && !self.is_the_default_chosen {
             self.effects.push(Effect::ReadTheConfigurationAgain);
+            self.effects.push(Effect::LetTheOtherWindowReadIt);
         }
     }
 

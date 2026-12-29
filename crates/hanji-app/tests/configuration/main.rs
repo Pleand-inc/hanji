@@ -40,6 +40,7 @@ mod names_of_nodes;
 mod nodes;
 mod options;
 mod places;
+mod quick_terminal;
 mod read_document;
 mod ready_folder;
 mod reloading;

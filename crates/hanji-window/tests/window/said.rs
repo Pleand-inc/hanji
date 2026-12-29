@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::frame::Incoming;
 use hanji_configuration::pipe::shape::{Point, Size};
 use hanji_configuration::pipe::told::{
@@ -166,6 +167,20 @@ fn the_app_reads_what_was_chosen_and_the_fonts_of_one_width() {
         told_by(&Said::TheFontsOfOneWidth(families.clone())),
         Told::TheFontsOfOneWidth(families)
     );
+}
+
+#[test]
+fn the_app_reads_the_configuration_of_the_other_window() {
+    for configuration in [
+        ConfigurationOfAWindow::ReadsTheFilesAgain,
+        ConfigurationOfAWindow::IsTheDefault,
+        ConfigurationOfAWindow::IsThatOfTheFiles,
+    ] {
+        assert_eq!(
+            told_by(&Said::OfTheOtherWindow(configuration)),
+            Told::OfTheOtherWindow(configuration)
+        );
+    }
 }
 
 #[test]

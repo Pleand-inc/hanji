@@ -491,8 +491,11 @@ impl Session {
         if writes_elsewhere {
             self.end_the_composition();
         }
+        let quick_terminal = self.quick_terminal();
         let is_there = |taker: Taker| match taker {
-            Taker::Terminal(terminal) => self.computer.holds_the_terminal(terminal),
+            Taker::Terminal(terminal) => {
+                self.computer.holds_the_terminal(terminal) || quick_terminal == Some(terminal)
+            }
             Taker::Field | Taker::FindBar | Taker::Panel | Taker::Nobody => true,
         };
         let typing = &mut self.typing;

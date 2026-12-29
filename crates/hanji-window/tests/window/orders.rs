@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
 use hanji_configuration::pipe::fault::Fault;
 use hanji_configuration::pipe::frame::{Incoming, framed};
@@ -279,6 +280,9 @@ fn every_other_order_is_read() {
         Order::OpenTheWindow(OpeningOfTheWindow {
             fills_its_screen: false,
         }),
+        Order::TellTheOtherWindow(ConfigurationOfAWindow::ReadsTheFilesAgain),
+        Order::TellTheOtherWindow(ConfigurationOfAWindow::IsTheDefault),
+        Order::TellTheOtherWindow(ConfigurationOfAWindow::IsThatOfTheFiles),
     ];
     orders.iter().for_each(comes_back_whole);
 }
@@ -299,7 +303,7 @@ fn a_message_that_is_not_whole_is_refused() {
 
 #[test]
 fn a_kind_without_a_meaning_is_refused() {
-    for kind in [0, 25] {
+    for kind in [0, 26] {
         assert_eq!(
             read(&framed(kind, &[]).unwrap()),
             Err(Misread::Field(Fault::UnknownKind(kind)))

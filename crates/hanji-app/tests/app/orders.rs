@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::order::{
@@ -165,7 +166,7 @@ fn an_element_outside_a_list_names_the_list_0() {
 fn the_other_orders_are_written() {
     let hangul = || "한".to_owned();
     let opening = |fills_its_screen| Order::OpenTheWindow(OpeningOfTheWindow { fills_its_screen });
-    let orders: [(Order, &[&[u8]]); 21] = [
+    let orders: [(Order, &[&[u8]]); 24] = [
         (Order::EndTheComposition, &[&[4]]),
         (Order::Announce(hangul()), &[&[7], &HANGUL]),
         (
@@ -241,6 +242,18 @@ fn the_other_orders_are_written() {
         (Order::MarkTheIcon(7), &[&[21], &SEVEN]),
         (opening(false), &[&[24, 0]]),
         (opening(true), &[&[24, 1]]),
+        (
+            Order::TellTheOtherWindow(ConfigurationOfAWindow::ReadsTheFilesAgain),
+            &[&[25, 1]],
+        ),
+        (
+            Order::TellTheOtherWindow(ConfigurationOfAWindow::IsTheDefault),
+            &[&[25, 2]],
+        ),
+        (
+            Order::TellTheOtherWindow(ConfigurationOfAWindow::IsThatOfTheFiles),
+            &[&[25, 3]],
+        ),
     ];
     for (order, bytes) in orders {
         assert_eq!(kind_and_body(&order), bytes.concat());

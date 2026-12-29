@@ -1,3 +1,4 @@
+use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::fault::Fault;
 use hanji_configuration::pipe::frame::Incoming;
 use hanji_configuration::pipe::shape::{Point, Size};
@@ -268,8 +269,23 @@ fn what_macos_allows_is_read() {
 }
 
 #[test]
+fn the_configuration_of_the_other_window_is_read() {
+    for (number, configuration) in [
+        (1, ConfigurationOfAWindow::ReadsTheFilesAgain),
+        (2, ConfigurationOfAWindow::IsTheDefault),
+        (3, ConfigurationOfAWindow::IsThatOfTheFiles),
+    ] {
+        assert_eq!(
+            read(&[&[25, number]]),
+            Told::OfTheOtherWindow(configuration)
+        );
+    }
+}
+
+#[test]
 fn a_message_that_is_not_one_of_the_window_is_refused() {
-    let messages: [(&[u8], Fault); 11] = [
+    let messages: [(&[u8], Fault); 12] = [
+        (&[25, 4], Fault::NotAValue(4)),
         (&[], Fault::EndsEarly),
         (&[0], Fault::UnknownKind(0)),
         (&[255], Fault::UnknownKind(255)),

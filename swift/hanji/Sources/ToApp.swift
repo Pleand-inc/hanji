@@ -106,6 +106,7 @@ enum ToApp: Equatable {
   case notificationClicked(UInt32)
   case notificationGiven(Answer)
   case fontsOfOneWidth([String])
+  case ofTheOtherWindow(ConfigurationOfAWindow)
 
   var message: Message {
     var writer = Writer()
@@ -139,6 +140,7 @@ enum ToApp: Equatable {
     case .notificationClicked: 22
     case .notificationGiven: 23
     case .fontsOfOneWidth: 24
+    case .ofTheOtherWindow: 25
     }
   }
 
@@ -179,6 +181,7 @@ enum ToApp: Equatable {
         writer.put(folder)
       }
     case .fontsOfOneWidth(let families): writer.put(families)
+    case .ofTheOtherWindow(let configuration): writer.put(configuration.rawValue)
     }
   }
 }

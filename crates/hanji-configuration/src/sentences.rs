@@ -7,6 +7,11 @@ use crate::request::{FolderSource, NotKept};
 pub const DISCONNECTED: &str = "disconnected";
 const NEEDS_CONFIRMATION: &str = "needs-confirmation";
 pub const OTHER_COMPUTER: &str = "other-computer";
+pub const QUICK_TERMINAL: &str = "quick-terminal";
+pub const NOT_IN_THE_QUICK_TERMINAL: &str =
+    "빠른 터미널에서는 할 수 없어요. 탭이 있는 창에서 해 주세요";
+const THE_HOME_FOLDER_IS_MISSING: &str =
+    "홈 폴더를 열 수 없어요. 폴더가 있는지 확인하고 다시 시도해 주세요";
 const REFUSED: &str = "명령이 거절됐어요";
 const FOLDERS_ARE_OF_THIS_COMPUTER: &str =
     "다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요";
@@ -101,6 +106,7 @@ pub fn of_a_refusal(reason: &str) -> Option<String> {
 #[must_use]
 pub fn of_a_refused_call(operation: &str, reason: &str) -> Option<String> {
     match operation {
+        _ if reason == QUICK_TERMINAL => Some(NOT_IN_THE_QUICK_TERMINAL.to_owned()),
         "used-folders" | "choose-folder" if reason == OTHER_COMPUTER => {
             Some(FOLDERS_ARE_OF_THIS_COMPUTER.to_owned())
         }
@@ -176,6 +182,15 @@ pub fn of_a_new_tab(refusal: &Refusal, source: FolderSource) -> Option<String> {
         Some("탭은 64개까지 열 수 있어요. 탭을 닫고 다시 시도해 주세요".to_owned())
     } else {
         of_a_start(refusal).map(str::to_owned)
+    }
+}
+
+#[must_use]
+pub fn of_the_quick_shell(refusal: &Refusal) -> Option<&'static str> {
+    if let Refusal::FolderMissing { .. } = refusal {
+        Some(THE_HOME_FOLDER_IS_MISSING)
+    } else {
+        of_a_start(refusal)
     }
 }
 

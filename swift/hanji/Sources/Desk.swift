@@ -53,12 +53,25 @@ final class Content: NSView {
   }
 }
 
+enum WindowOfHanji {
+  case main
+  case quickTerminal(QuickTerminal, beside: Desk)
+
+  var isMain: Bool {
+    switch self {
+    case .main: true
+    case .quickTerminal: false
+    }
+  }
+}
+
 @MainActor
 final class Desk: NSObject {
   let window: NSWindow
   let content: Content
   let canvas: Canvas
   let input: Input
+  private let own: WindowOfHanji
   private let clipboard: Clipboard
   private let app: AppProgram
   private let arguments: [String]
@@ -72,6 +85,7 @@ final class Desk: NSObject {
   private var ownMenuBar: NSMenu?
   private var told: WindowState?
   private var missingApp: NSView?
+  private var isTheDefaultInForce: Bool
   private var isOpened = false
   private var isMoving = false
   private var isLeaving = false
@@ -79,9 +93,11 @@ final class Desk: NSObject {
   private(set) var ending: Ending?
 
   init(app: AppProgram, arguments: [String], clipboard: Clipboard) {
+    own = .main
     self.app = app
     self.arguments = arguments
     self.clipboard = clipboard
+    isTheDefaultInForce = arguments.contains(argumentForTheDefaultConfiguration)
     window = NSWindow(
       contentRect: NSRect(origin: .zero, size: firstSize),
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered,
@@ -93,6 +109,26 @@ final class Desk: NSObject {
     window.isReleasedWhenClosed = false
     window.title = titleOfTheWindow
     window.contentMinSize = leastSize
+    layOutTheWindow()
+    window.center()
+  }
+
+  init(of quickTerminal: QuickTerminal, beside main: Desk) {
+    own = .quickTerminal(quickTerminal, beside: main)
+    app = main.app
+    arguments = main.arguments
+    clipboard = main.clipboard
+    isTheDefaultInForce = main.isTheDefaultInForce
+    window = quickTerminal.panel
+    content = Content(frame: .zero)
+    canvas = Canvas(frame: .zero)
+    input = Input(frame: .zero)
+    super.init()
+    ownMenuBar = menuBarWithoutTheApp()
+    layOutTheWindow()
+  }
+
+  private func layOutTheWindow() {
     window.colorSpace = .sRGB
     window.depthLimit = .twentyfourBitRGB
     window.acceptsMouseMovedEvents = true
@@ -104,7 +140,20 @@ final class Desk: NSObject {
     content.addSubview(input)
     content.join(self)
     window.initialFirstResponder = input
-    window.center()
+  }
+
+  private var main: Desk {
+    switch own {
+    case .main: self
+    case .quickTerminal(_, let main): main
+    }
+  }
+
+  private var other: Desk? {
+    switch own {
+    case .main: quickTerminal?.desk
+    case .quickTerminal(_, let main): main
+    }
   }
 
   func notify(through notifier: any Notifier) {
@@ -118,8 +167,8 @@ final class Desk: NSObject {
   }
 
   func hangTheMenuBar() {
-    NSApplication.shared.mainMenu =
-      quickTerminal?.hasTheKeyboard == true ? menuBarWithoutTheApp() : ownMenuBar
+    let withTheKeyboard = main.quickTerminal.flatMap { $0.hasTheKeyboard ? $0.desk : nil }
+    NSApplication.shared.mainMenu = (withTheKeyboard ?? main).ownMenuBar
   }
 
   private func use(_ menuBar: NSMenu) {
@@ -128,13 +177,23 @@ final class Desk: NSObject {
   }
 
   func start() {
-    watchTheScreens()
-    watchForAbsences()
+    watch()
     startTheApp()
   }
 
+  func watch() {
+    watchTheScreens()
+    watchForAbsences()
+  }
+
+  func startTheAppUnlessItRuns() {
+    if talk == nil {
+      startTheApp()
+    }
+  }
+
   private func openTheWindow(fillingItsScreen: Bool) {
-    guard !isOpened else {
+    guard own.isMain, !isOpened else {
       return
     }
     isOpened = true
@@ -158,7 +217,12 @@ final class Desk: NSObject {
 
   private func startTheApp() {
     do throws(AppProgramFailure) {
-      let running = try app.start(arguments)
+      let isOfThisBuild = own.isMain ? true : try app.isOfTheSameBuild()
+      guard isOfThisBuild else {
+        show(.isOfAnotherBuild)
+        return
+      }
+      let running = try app.start(argumentsForTheApp)
       self.running = running
       missingApp?.removeFromSuperview()
       missingApp = nil
@@ -170,19 +234,26 @@ final class Desk: NSObject {
           reading: running.fromApp.fileHandleForReading,
           writing: running.toApp.fileHandleForWriting))
     } catch {
-      showThatTheAppIsMissing()
+      show(.hasNoFile)
     }
   }
 
-  private func showThatTheAppIsMissing() {
-    guard missingApp == nil else {
-      return
+  private var argumentsForTheApp: [String] {
+    guard !own.isMain else {
+      return arguments
     }
-    let reason = reasonForAMissingApp(self)
+    let ofHanji = arguments.filter { $0 != argumentForTheDefaultConfiguration }
+    let ofTheConfiguration = main.isTheDefaultInForce ? [argumentForTheDefaultConfiguration] : []
+    return ofHanji + [argumentForTheQuickTerminal] + ofTheConfiguration
+  }
+
+  private func show(_ missingApp: MissingApp) {
+    self.missingApp?.removeFromSuperview()
+    let reason = reason(of: missingApp, for: self)
     reason.frame = content.bounds
     reason.autoresizingMask = [.width, .height]
     content.addSubview(reason)
-    missingApp = reason
+    self.missingApp = reason
     use(menuBarWithoutTheApp())
     openTheWindow(fillingItsScreen: false)
   }
@@ -212,8 +283,8 @@ final class Desk: NSObject {
     let state = WindowState(
       size: content.bounds.size, scale: window.backingScaleFactor,
       isActive: isInFront(
-        isKey: window.isKeyWindow, isInTheActiveApp: NSApplication.shared.isActive,
-        during: absences),
+        isKey: window.isKeyWindow,
+        isInTheActiveApp: !own.isMain || NSApplication.shared.isActive, during: absences),
       isVisible: !isLeaving && window.isVisible && window.occlusionState.contains(.visible),
       isMoving: isMoving,
       isDark: content.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua,
@@ -258,12 +329,42 @@ final class Desk: NSObject {
   }
 
   func end(_ ending: Ending) {
+    switch own {
+    case .main: endHanji(ending)
+    case .quickTerminal(let quickTerminal, _):
+      letTheAppGo()
+      quickTerminal.hide()
+    }
+  }
+
+  private func letTheAppGo() {
+    talk?.leave()
+    talk = nil
+    told = nil
+    input.leave()
+    opened?.closeEverything()
+    frames?.end()
+    elements = nil
+    content.setAccessibilityChildren(nil)
+    if let running {
+      NotificationCenter.default.removeObserver(
+        self, name: Process.didTerminateNotification, object: running.process)
+      running.process.terminate()
+    }
+    running = nil
+    window.isOpaque = true
+    window.backgroundColor = .windowBackgroundColor
+    use(menuBarWithoutTheApp())
+  }
+
+  private func endHanji(_ ending: Ending) {
     guard self.ending == nil else {
       return
     }
     self.ending = ending
     talk = nil
     quickTerminal?.hide()
+    quickTerminal?.desk?.letTheAppGo()
     window.orderOut(nil)
     NSApplication.shared.mainMenu?.cancelTracking()
     opened?.closeEverything()
@@ -296,6 +397,7 @@ extension Desk {
     case .fonts(let settings):
       canvas.use(settings)
       talk.tell(.metrics(canvas.metrics))
+      standWithTheFont()
     case .keys(let settings): input.use(settings)
     case .endComposition: input.endTheComposition()
     case .menus(let menus): use(menuBar(menus, for: self))
@@ -311,7 +413,7 @@ extension Desk {
     case .showInFinder(let path):
       NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
     case .act(let act): carryOut(act)
-    case .end: end(.appEnded)
+    case .end: main.end(.appEnded)
     case .openMenu(let menu): opened?.open(menu)
     case .openFolderPanel(let panel): opened?.open(panel)
     case .closeWhatIsOpen(let number): opened?.close(number)
@@ -324,10 +426,31 @@ extension Desk {
     case .askForPermission: notifier?.askForPermission()
     case .giveNotification(let notification): notifier?.give(notification)
     case .takeAwayNotification(let number): notifier?.takeAway(number)
-    case .markIcon(let count): markTheIcon(count)
+    case .markIcon(let count):
+      if own.isMain {
+        markTheIcon(count)
+      }
     case .askForFontsOfOneWidth: talk.tell(.fontsOfOneWidth(familiesOfOneWidth()))
     case .openAsPlainText(let path): openAsPlainText(URL(filePath: path))
     case .openWindow(let fillsItsScreen): openTheWindow(fillingItsScreen: fillsItsScreen)
+    case .tellTheOtherWindow(let configuration):
+      main.keepInMind(configuration)
+      other?.talk?.tell(.ofTheOtherWindow(configuration))
+    }
+  }
+
+  private func keepInMind(_ configuration: ConfigurationOfAWindow) {
+    switch configuration {
+    case .readsTheFilesAgain: break
+    case .isTheDefault: isTheDefaultInForce = true
+    case .isThatOfTheFiles: isTheDefaultInForce = false
+    }
+  }
+
+  private func standWithTheFont() {
+    switch own {
+    case .main: break
+    case .quickTerminal(let quickTerminal, _): quickTerminal.standWithItsFont()
     }
   }
 
@@ -350,11 +473,14 @@ extension Desk {
   }
 
   private func carryOut(_ act: Act) {
-    switch act {
-    case .show: showTheWindow()
-    case .close: window.close()
-    case .minimise: window.miniaturize(nil)
-    case .listCharacters: NSApplication.shared.orderFrontCharacterPalette(nil)
+    switch (own, act) {
+    case (.main, .show): showTheWindow()
+    case (.main, .close): window.close()
+    case (.main, .minimise): window.miniaturize(nil)
+    case (.quickTerminal(let quickTerminal, _), .close): quickTerminal.hide()
+    case (.quickTerminal, .show), (.quickTerminal, .minimise): break
+    case (.main, .listCharacters), (.quickTerminal, .listCharacters):
+      NSApplication.shared.orderFrontCharacterPalette(nil)
     }
   }
 }

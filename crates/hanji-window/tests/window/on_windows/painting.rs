@@ -2,7 +2,8 @@
 
 use hanji_configuration::pipe::picture::{Clusters, CursorForm, Item, LineKind, TextLook};
 use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
-use hanji_window::windows::reason::draw_the_reason_of_a_missing_app;
+use hanji_window::missing_app::MissingApp;
+use hanji_window::windows::reason::draw_the_reason_of;
 
 use super::sheet::{BASE, RED, SIZE, Sheet, are_in, faces};
 
@@ -247,7 +248,10 @@ fn an_item_of_a_kind_that_is_not_drawn_leaves_the_others_as_they_are() {
 
 #[test]
 fn the_reason_of_a_missing_app_is_written_in_the_window() {
-    let sheet = Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, SIZE, 1.0));
+    let written_in = |window: Size| {
+        Sheet::drawn_by(|session| draw_the_reason_of(MissingApp::HasNoFile, session, (window, 1.0)))
+    };
+    let sheet = written_in(SIZE);
     let ground = sheet.color_at(0, 0);
     let middle = Area {
         x: 20.0,
@@ -256,11 +260,17 @@ fn the_reason_of_a_missing_app_is_written_in_the_window() {
         height: 80.0,
     };
     assert!(are_in(&sheet.places_apart_from(ground), middle));
-    let without_room = Size::default();
-    let elsewhere =
-        Sheet::drawn_by(|session| draw_the_reason_of_a_missing_app(session, without_room, 1.0));
+    let elsewhere = written_in(Size::default());
     assert_ne!(
         elsewhere.places_apart_from(ground),
         sheet.places_apart_from(ground)
     );
+}
+
+#[test]
+fn an_app_that_was_not_started_yet_leaves_the_window_empty() {
+    let sheet = Sheet::drawn_by(|session| {
+        draw_the_reason_of(MissingApp::WasNotStartedYet, session, (SIZE, 1.0))
+    });
+    assert_eq!(sheet.places_apart_from(sheet.color_at(0, 0)), []);
 }

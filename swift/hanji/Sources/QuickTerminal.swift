@@ -26,10 +26,10 @@ final class PanelForTheKeyboard: NSPanel {
 @MainActor
 final class QuickTerminal: NSObject {
   let panel: NSPanel
+  private(set) var desk: Desk?
   private let options: QuickTerminalOptions
   private var presses = Presses()
   private var screen: NSNumber?
-  private var desk: Desk?
 
   init(_ options: QuickTerminalOptions) {
     self.options = options
@@ -45,19 +45,26 @@ final class QuickTerminal: NSObject {
     panel.isMovable = false
     panel.isExcludedFromWindowsMenu = true
     panel.isReleasedWhenClosed = false
-    panel.delegate = self
   }
 
   var hasTheKeyboard: Bool { presses.stage == .withTheKeyboard }
 
-  func start(beside desk: Desk) {
+  func start(beside main: Desk) {
+    let desk = Desk(of: self, beside: main)
     self.desk = desk
+    desk.watch()
     let center = NotificationCenter.default
     center.addObserver(
       self, selector: #selector(press), name: .quickTerminalKeyPressed, object: nil)
     center.addObserver(
       self, selector: #selector(screensChanged),
       name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    center.addObserver(
+      self, selector: #selector(theKeyboardCame), name: NSWindow.didBecomeKeyNotification,
+      object: panel)
+    center.addObserver(
+      self, selector: #selector(theKeyboardWent), name: NSWindow.didResignKeyNotification,
+      object: panel)
   }
 
   @objc func press() {
@@ -74,39 +81,49 @@ final class QuickTerminal: NSObject {
     }
   }
 
+  func standWithItsFont() {
+    if panel.isVisible, let shownOn = NSScreen.screens.first(where: { $0.number == screen }) {
+      stand(on: shownOn)
+    }
+  }
+
   @objc private func screensChanged() {
     hideUnlessItsScreen(isAmong: NSScreen.screens.compactMap(\.number))
+  }
+
+  @objc private func theKeyboardCame() {
+    presses.theKeyboardCame()
+    desk?.hangTheMenuBar()
+  }
+
+  @objc private func theKeyboardWent() {
+    carryOut(presses.theKeyboardWent(hidesWithoutIt: options.hidesWithoutTheKeyboard))
   }
 
   private func carryOut(_ order: Presses.Order?) {
     switch order {
     case nil: break
     case .show, .askForTheKeyboard:
-      standOnTheScreenInUse()
+      if let screen = NSScreen.inUse {
+        stand(on: screen)
+      }
       panel.makeKeyAndOrderFront(nil)
-    case .hide: panel.orderOut(nil)
+      desk?.startTheAppUnlessItRuns()
+    case .hide:
+      desk?.input.endTheComposition()
+      panel.orderOut(nil)
     }
     desk?.hangTheMenuBar()
+    desk?.tellTheState()
   }
 
-  private func standOnTheScreenInUse() {
-    guard let screen = NSScreen.inUse else {
+  private func stand(on screen: NSScreen) {
+    guard let desk else {
       return
     }
     self.screen = screen.number
-    let cell = Fonts(families: [], size: sizeWithoutASetting).cell(at: screen.backingScaleFactor)
+    let cell = desk.canvas.cell(at: screen.backingScaleFactor)
     panel.setFrame(
       options.place.frame(in: screen.visibleFrame, withRoomFor: cell), display: false)
-  }
-}
-
-extension QuickTerminal: NSWindowDelegate {
-  func windowDidBecomeKey(_ notification: Notification) {
-    presses.theKeyboardCame()
-    desk?.hangTheMenuBar()
-  }
-
-  func windowDidResignKey(_ notification: Notification) {
-    carryOut(presses.theKeyboardWent(hidesWithoutIt: options.hidesWithoutTheKeyboard))
   }
 }

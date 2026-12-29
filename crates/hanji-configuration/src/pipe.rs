@@ -1,3 +1,4 @@
+pub mod configuration;
 pub mod elements;
 pub mod fault;
 pub mod fields;

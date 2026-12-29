@@ -1,5 +1,6 @@
 use std::mem;
 
+use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::order::{Act as ActOfTheWindow, OpeningOfTheWindow, Order};
 use hanji_configuration::pipe::told::{Key, KeyPhase, Letters, Modifiers};
 use hanji_configuration::request::{
@@ -66,6 +67,9 @@ impl Session {
                 if !had_one_before {
                     self.orders.push(Order::OpenTheWindow(opening));
                 }
+            }
+            Effect::LetTheOtherWindowReadIt => {
+                self.tell_the_other_window(ConfigurationOfAWindow::ReadsTheFilesAgain);
             }
             Effect::Log(_) | Effect::ReadTheConfigurationAgain | Effect::AskTheFolder { .. } => {}
         }

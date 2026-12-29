@@ -95,7 +95,13 @@ jobs:
           -p hanji-holder
           -p hanji-app
           -p hanji-window
-          -- --skip three_programs
+          -- --skip three_programs --skip quick_terminal_at_the_keyboard
+      - name: Test the quick terminal, with nothing else at the keyboard
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 15
+        run: >-
+          cargo test --locked -p hanji-window --test quick_terminal_on_windows
+          -- --test-threads=1 quick_terminal_at_the_keyboard
       - name: Test the three programs together, with nothing else at the keyboard
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         timeout-minutes: 25

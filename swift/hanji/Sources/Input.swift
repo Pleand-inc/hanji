@@ -27,6 +27,11 @@ final class Input: NSTextView {
     setAccessibilityElement(false)
   }
 
+  func leave() {
+    endTheComposition()
+    talk = nil
+  }
+
   private func leaveTextAsItIsTyped() {
     isAutomaticQuoteSubstitutionEnabled = false
     isAutomaticDashSubstitutionEnabled = false

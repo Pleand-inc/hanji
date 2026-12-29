@@ -1,3 +1,4 @@
+use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::told::{
     Allowed, Answer, Appearance, Button, Clipboard, Key, KeyPhase, Letters, Metrics, ModifierKey,
@@ -36,6 +37,7 @@ pub enum Said {
         folder: Option<String>,
     },
     TheFontsOfOneWidth(Vec<String>),
+    OfTheOtherWindow(ConfigurationOfAWindow),
 }
 
 impl Said {
@@ -77,6 +79,7 @@ impl Said {
             Self::TheNotificationWasClicked(_) => 22,
             Self::TheNotificationWasGiven(_) => 23,
             Self::TheFontsOfOneWidth(_) => 24,
+            Self::OfTheOtherWindow(_) => 25,
         }
     }
 
@@ -134,6 +137,7 @@ impl Said {
             Self::TheFontsOfOneWidth(families) => {
                 writer.list(families, |writer, family| writer.text(family))?;
             }
+            Self::OfTheOtherWindow(configuration) => writer.byte(configuration.number()),
         }
         writer.message(self.kind())
     }

@@ -1,20 +1,6 @@
-#![cfg(windows)]
 #![cfg(test)]
 
-#[path = "program_on_windows/buttons.rs"]
-mod buttons;
-#[path = "program_on_windows/front.rs"]
-mod front;
-#[path = "program_on_windows/mouse.rs"]
-mod mouse;
-#[path = "program_on_windows/orders.rs"]
-mod orders;
-#[path = "program_on_windows/other_program.rs"]
-mod other_program;
-#[path = "program_on_windows/stage.rs"]
-mod stage;
-#[path = "program_on_windows/windows_of_a_process.rs"]
-mod windows_of_a_process;
+mod its_app;
 
 use std::thread;
 use std::time::Duration;
@@ -25,13 +11,13 @@ use winsafe::{
     EnumWindows, HWND, HwKbMouse, KEYBDINPUT, POINT, RECT, SIZE, SendInput, SetCursorPos, co,
 };
 
-use buttons::{click, press, release};
-use front::alone_at_the_keyboard;
-use mouse::PictureOnTheScreen;
-use orders::send;
-use other_program::{Got, OtherProgram};
-use stage::{Stage, wait_until};
-use windows_of_a_process::visible_windows_of;
+use crate::buttons::{click, press, release};
+use crate::front::{alone_at_the_keyboard, process_and_title_of_what_is_in_front};
+use crate::mouse::PictureOnTheScreen;
+use crate::orders::send;
+use crate::other_program::{Got, OtherProgram};
+use crate::stage::{Stage, wait_until};
+use crate::windows_of_a_process::visible_windows_of;
 
 const TITLE_OF_THE_QUICK_TERMINAL: &str = "빠른 터미널";
 const CONTROL_AND_ALT: [u16; 2] = [0x1D, 0x38];
@@ -110,7 +96,7 @@ fn quick_terminal_with_the_keyboard(stage: &Stage) -> HWND {
         quick_terminal = shown_quick_terminal(stage);
         quick_terminal.is_some() && quick_terminal == HWND::GetForegroundWindow()
     });
-    let in_front = front::process_and_title_of_what_is_in_front();
+    let in_front = process_and_title_of_what_is_in_front();
     assert!(quick_terminal.is_some(), "in front is {in_front:?}");
     assert_eq!(quick_terminal, HWND::GetForegroundWindow());
     quick_terminal.unwrap()
@@ -126,7 +112,9 @@ fn assert_hidden(stage: &Stage) {
 }
 
 fn assert_back_in(other: &OtherProgram) {
-    assert!(wait_until(|| other.is_in_front()));
+    let is_back = wait_until(|| other.is_in_front());
+    let in_front = process_and_title_of_what_is_in_front();
+    assert!(is_back, "in front is {in_front:?}");
 }
 
 fn is_above(upper: &HWND, lower: &HWND) -> bool {

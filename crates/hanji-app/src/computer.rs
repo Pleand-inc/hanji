@@ -80,7 +80,8 @@ pub fn why_it_did_not_start(refusal: &Refusal) -> Option<String> {
 }
 
 impl KnownTerminal {
-    fn state(&self) -> Option<State> {
+    #[must_use]
+    pub fn state(&self) -> Option<State> {
         self.told.as_ref().map(|told| told.state)
     }
 
@@ -191,6 +192,14 @@ impl Computer {
 
     pub fn take_the_terminal(&mut self, told: Terminal) {
         self.terminals.entry(told.number).or_default().take(told);
+    }
+
+    pub fn forget_the_terminal(&mut self, number: TerminalNumber) {
+        self.terminals.remove(&number);
+    }
+
+    pub fn keep_only(&mut self, number: Option<TerminalNumber>) {
+        self.terminals.retain(|held, _| Some(*held) == number);
     }
 
     #[must_use]

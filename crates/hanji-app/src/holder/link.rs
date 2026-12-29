@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use hanji_protocol::closing::{Closing, Reason as Closed, SpokenByTheHolder};
 use hanji_protocol::first::{FirstAnswer, HolderNumber};
 use hanji_protocol::holder::FromHolder;
+use hanji_protocol::kind::FIRST_VERSION_WITH_THE_QUICK_TERMINAL;
 use hanji_protocol::numbers::{Numbering, RequestNumber, TerminalNumber};
 use hanji_protocol::purpose::Purpose;
 use hanji_protocol::viewer::{FromViewer, ReadHistory};
@@ -140,6 +141,7 @@ pub struct Link {
     waiting: Vec<FromViewer>,
     last_request: u64,
     holder: Option<HolderNumber>,
+    agreed_version: u16,
     taking_over: Option<TakingOver>,
     asked_to_take_over: bool,
 }
@@ -155,6 +157,7 @@ impl Link {
             waiting: Vec::new(),
             last_request: 0,
             holder: None,
+            agreed_version: 0,
             taking_over: None,
             asked_to_take_over: false,
         }
@@ -180,6 +183,16 @@ impl Link {
     #[must_use]
     pub fn is_attached(&self) -> bool {
         matches!(self.stage, Stage::Attached(_))
+    }
+
+    #[must_use]
+    pub fn knows_the_quick_terminal(&self) -> bool {
+        self.agreed_version >= FIRST_VERSION_WITH_THE_QUICK_TERMINAL
+    }
+
+    #[must_use]
+    pub fn brings_a_newer_holder(&self) -> bool {
+        self.taking_over.is_some()
     }
 
     #[must_use]
@@ -350,6 +363,7 @@ impl Link {
     ) -> Vec<Happened> {
         let is_another_holder = self.holder != Some(answer.number_of_the_holder);
         self.holder = Some(answer.number_of_the_holder);
+        self.agreed_version = answer.agreed_version;
         if is_another_holder {
             self.waiting.clear();
         }

@@ -6,7 +6,7 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use windows_window::{Window, WindowBuilder, pump};
-use winsafe::{HWND, POINT, SIZE, co};
+use winsafe::{HWND, HwndPlace, POINT, SIZE, co};
 
 use super::front::give_the_last_input_without_a_move_or_a_press;
 use super::stage::wait_until;
@@ -106,6 +106,15 @@ impl OtherProgram {
             self.window.SetForegroundWindow();
             self.is_in_front()
         }));
+        self.stand_above_the_other_windows();
+    }
+
+    fn stand_above_the_other_windows(&self) {
+        let above = HwndPlace::Place(co::HWND_PLACE::TOP);
+        let in_its_place = co::SWP::NOMOVE | co::SWP::NOSIZE | co::SWP::NOACTIVATE;
+        self.window
+            .SetWindowPos(above, POINT::default(), SIZE::default(), in_its_place)
+            .unwrap();
     }
 
     pub fn got_until(&self, last: char) -> Vec<Got> {

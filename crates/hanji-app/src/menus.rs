@@ -120,6 +120,27 @@ impl MenuItem {
     }
 
     #[must_use]
+    pub fn acts_on_the_main_window(self) -> bool {
+        match self {
+            Self::OpenTheSettings
+            | Self::OpenTheFileOfTheConfiguration
+            | Self::AskAnAgentForTheSettings
+            | Self::ChooseTheComputer
+            | Self::MinimiseTheWindow => true,
+            Self::UseTheDefaultConfiguration
+            | Self::Quit
+            | Self::Copy
+            | Self::Paste
+            | Self::Find
+            | Self::ListTheEmoji
+            | Self::MakeTheTextLarger
+            | Self::MakeTheTextSmaller
+            | Self::GoBackToTheDescribedSize
+            | Self::CloseTheWindow => false,
+        }
+    }
+
+    #[must_use]
     pub fn at(key: &Key) -> Option<Self> {
         let pressed = Combination::pressed(key)?;
         ALL.into_iter().find(|item| item.key() == Some(pressed))

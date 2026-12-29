@@ -11,6 +11,7 @@ final class Canvas: NSView {
   func join(_ talk: Talk, _ input: Input) {
     self.talk = talk
     self.input = input
+    trackingAreas.forEach(removeTrackingArea)
     addTrackingArea(
       NSTrackingArea(
         rect: .zero,
@@ -21,6 +22,10 @@ final class Canvas: NSView {
   var metrics: Metrics { painter.metrics }
   var cell: CellSize { painter.cell }
   var isEmpty: Bool { picture == nil }
+
+  func cell(at scale: CGFloat) -> CellSize {
+    painter.fonts.cell(at: scale)
+  }
 
   func use(_ settings: FontSettings) {
     painter.use(settings)

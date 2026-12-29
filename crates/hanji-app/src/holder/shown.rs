@@ -62,6 +62,22 @@ impl ShownHolder {
     }
 
     #[must_use]
+    pub fn knows_the_quick_terminal(&self) -> bool {
+        match self {
+            Self::OfThisComputer(link) => link.knows_the_quick_terminal(),
+            Self::OfAnother(_) => false,
+        }
+    }
+
+    #[must_use]
+    pub fn brings_a_newer_holder(&self) -> bool {
+        match self {
+            Self::OfThisComputer(link) => link.brings_a_newer_holder(),
+            Self::OfAnother(_) => false,
+        }
+    }
+
+    #[must_use]
     pub fn takes_input(&self) -> bool {
         match self {
             Self::OfThisComputer(link) => link.takes_input(),

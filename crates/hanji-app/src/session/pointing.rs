@@ -710,6 +710,10 @@ impl Session {
     }
 
     pub(super) fn choose(&mut self, item: MenuItem) {
+        if self.is_the_quick_terminal() && item.acts_on_the_main_window() {
+            self.tell_that_it_needs_the_main_window();
+            return;
+        }
         let runtime = &mut self.configuration.runtime;
         let of_the_app = |command: &str| Command {
             command: command.to_owned(),
@@ -724,7 +728,8 @@ impl Session {
                 runtime.run_for_the_menu_bar(of_the_app(ASKS_AN_AGENT_FOR_THE_SETTINGS));
             }
             MenuItem::UseTheDefaultConfiguration => {
-                runtime.choose_the_default(!runtime.is_the_default_chosen());
+                let is_chosen = runtime.is_the_default_chosen();
+                self.choose_the_default_in_both_windows(!is_chosen);
             }
             MenuItem::ChooseTheComputer => self.open_the_list_of_computers(),
             MenuItem::Quit => self.orders.push(Order::End),

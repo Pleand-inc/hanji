@@ -25,6 +25,11 @@ final class Talk: NSObject {
     waitForMore()
   }
 
+  func leave() {
+    NotificationCenter.default.removeObserver(self)
+    desk = nil
+  }
+
   private func waitForMore() {
     reading.waitForDataInBackgroundAndNotify(forModes: [.default, .eventTracking, .modalPanel])
   }

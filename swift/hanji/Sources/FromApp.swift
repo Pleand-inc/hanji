@@ -140,6 +140,12 @@ enum Act: UInt8 {
   case listCharacters
 }
 
+enum ConfigurationOfAWindow: UInt8 {
+  case readsTheFilesAgain = 1
+  case isTheDefault
+  case isThatOfTheFiles
+}
+
 enum FromApp {
   case picture(Picture)
   case fonts(FontSettings)
@@ -165,6 +171,7 @@ enum FromApp {
   case askForFontsOfOneWidth
   case openAsPlainText(String)
   case openWindow(fillsItsScreen: Bool)
+  case tellTheOtherWindow(ConfigurationOfAWindow)
 
   init(_ message: Message) throws(Malformed) {
     var reader = Reader(message.body)
@@ -193,6 +200,7 @@ enum FromApp {
     case 22: self = .askForFontsOfOneWidth
     case 23: self = .openAsPlainText(try reader.text())
     case 24: self = .openWindow(fillsItsScreen: try reader.flag())
+    case 25: self = .tellTheOtherWindow(try FromApp.configuration(from: &reader))
     default: throw .kind(message.kind)
     }
     try reader.end()
@@ -220,5 +228,15 @@ enum FromApp {
       throw .value(value)
     }
     return act
+  }
+
+  private static func configuration(
+    from reader: inout Reader
+  ) throws(Malformed) -> ConfigurationOfAWindow {
+    let value = try reader.number(UInt8.self)
+    guard let configuration = ConfigurationOfAWindow(rawValue: value) else {
+      throw .value(value)
+    }
+    return configuration
   }
 }
