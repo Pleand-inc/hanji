@@ -17,14 +17,36 @@ defaults:
     shell: bash
 
 jobs:
-  try:
-    runs-on: windows-latest
-    timeout-minutes: 45
-    env:
-      RUST_RELEASE: 1.100.1
-      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fail when the version is not new
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          tags=$(git ls-remote --tags --refs origin 'v*')
+          released=$(sed -n 's#.*refs/tags/v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' <<< "$tags")
+          highest=$(printf '%s\n' "$released" "$version" | sort -V | tail -n 1)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+            [ "$version" != "$highest" ] ||
+            grep -Fxq "$version" <<< "$released"; then
+            echo "::error file=Cargo.toml::the version $version is not new: write three numbers that are higher than each released version"
+            exit 1
+          fi
+
+  build:
+    needs: look
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+      HANJI_COMMIT: ${{ github.sha }}
+    steps:
+      - name: Keep the ends of the lines as the repository has them
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: true
@@ -32,16 +54,64 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: code-checks/package.json
-      - run: |
-          rustup toolchain install "$RUST_RELEASE" --profile minimal
-          rustup default "$RUST_RELEASE"
-      - run: cargo build --locked -p hanji-system -p hanji-holder -p hanji-app -p hanji-window
-      - run: node crates/hanji-system/console-host-for-windows.ts target/debug
-      - run: node crates/hanji-window/installer/make-the-installer.ts target/debug target/installer
-      - timeout-minutes: 25
+      - name: Install the release of Rust that the workflow for Windows names
+        run: |
+          release=$(sed -n 's/^  RUST_RELEASE: //p' .github/workflows/windows.yml)
+          rustup toolchain install "$release" --profile minimal
+          rustup default "$release"
+      - name: Build the programs
+        run: cargo build --locked --release -p hanji-holder -p hanji-app -p hanji-window
+      - name: Put the console host beside the programs
+        run: node crates/hanji-system/console-host-for-windows.ts target/release
+      - name: Compare the version and the commit that each program prints
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          for program in hanji hanji-app hanji-holder; do
+            said=$("target/release/$program.exe" --version)
+            echo "$said"
+            [ "$said" = "$program $version $GITHUB_SHA" ]
+          done
+      - name: Test the libraries that the programs and the console host load
+        env:
+          HANJI_PROGRAMS_OF_THE_TEST: ${{ github.workspace }}\target\release
+        run: cargo test --locked -p hanji-app --test on_windows -- libraries
+      - name: Make the installer
+        run: node crates/hanji-window/installer/make-the-installer.ts target/release target/installer
+      - name: Test the installer
+        timeout-minutes: 25
         env:
           HANJI_INSTALLER_OF_THE_TEST: ${{ github.workspace }}\target\installer
-          RUST_BACKTRACE: "1"
         run: >-
           cargo test --locked -p hanji-app --test on_windows
-          -- --ignored --test-threads=1 installer::
+          -- --ignored --test-threads=1 --nocapture installer::
+      - name: Hand the installer to the publishing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: installer
+          path: target/installer/hanji-setup-*.exe
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: installer
+          path: release
+      - name: Write the second name and the checksums
+        working-directory: release
+        run: |
+          cp hanji-setup-*.exe hanji-setup.exe
+          sha256sum hanji-setup-*.exe hanji-setup.exe > SHA256SUMS
+      - name: Show the files and the words of the release that is not made
+        working-directory: release
+        run: |
+          installer=$(echo hanji-setup-*.exe)
+          version=${installer#hanji-setup-}
+          version=${version%.exe}
+          ls -l
+          cat SHA256SUMS
+          sha256sum --check SHA256SUMS
+          echo gh release create "v$version" "$installer" hanji-setup.exe SHA256SUMS

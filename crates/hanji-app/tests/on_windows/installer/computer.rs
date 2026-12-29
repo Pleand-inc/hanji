@@ -6,10 +6,11 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use super::made::{Made, Marks, marks_of_the_files_in};
 use crate::room::Room;
-use crate::stage::{Stage, answer_of_powershell, wait_until};
+use crate::stage::{PATIENCE, Stage, answer_of_powershell, wait_until};
 use crate::three_programs::person::Person;
 use crate::three_programs::tab::Tab;
 
@@ -23,6 +24,7 @@ const ENTRIES_OF_THE_INSTALLED_APPS: &str =
 const APPS_OF_32_BITS: &str =
     r"HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*";
 const WITHOUT_PAGES: &str = "/VERYSILENT";
+const PAUSE: Duration = Duration::from_millis(50);
 
 pub struct Computer {
     pub person: Person,
@@ -148,20 +150,29 @@ fn remove_the_folder(folder: &Path) {
     });
 }
 
-fn end_every_program_of_hanji() {
-    answer_of_powershell(
-        "Get-Process hanji, hanji-app, hanji-holder, OpenConsole -ErrorAction SilentlyContinue \
-         | Stop-Process -Force -ErrorAction SilentlyContinue; exit 0",
-    );
+pub fn end_of(mut started: Child, log: &Path) -> ExitStatus {
+    let mut ended = None;
+    let begun = Instant::now();
+    while ended.is_none() && begun.elapsed() < PATIENCE {
+        thread::sleep(PAUSE);
+        ended = started.try_wait().unwrap();
+    }
+    ended.unwrap_or_else(|| {
+        let written = fs::read(log).unwrap_or_default();
+        panic!("it goes on: {}", String::from_utf8_lossy(&written))
+    })
 }
 
 fn take_hanji_and_its_folders_away() {
-    end_every_program_of_hanji();
-    if uninstaller().is_file() {
-        Computer::is_uninstalled_without_a_question();
-    }
     answer_of_powershell(&format!(
-        "Remove-Item -Recurse -ErrorAction SilentlyContinue -Path '{KEY_OF_THE_NOTIFICATIONS}'; exit 0"
+        "Get-Process hanji*, OpenConsole*, unins000*, _unins* -ErrorAction SilentlyContinue \
+         | Stop-Process -Force -ErrorAction SilentlyContinue; \
+         Get-ItemProperty -Path 'HKCU:\\{ENTRIES_OF_THE_INSTALLED_APPS}' -ErrorAction SilentlyContinue \
+         | Where-Object {{ $_.DisplayName -like 'hanji*' }} \
+         | ForEach-Object {{ Remove-Item -Recurse -Path $_.PSPath }}; \
+         Remove-Item -Recurse -ErrorAction SilentlyContinue -Path '{KEY_OF_THE_NOTIFICATIONS}'; \
+         Remove-Item -ErrorAction SilentlyContinue -Path '{}'; exit 0",
+        entry_of_the_start_menu().display()
     ));
     for folder in [
         installed_folder(),
@@ -203,13 +214,13 @@ impl Computer {
             .unwrap()
     }
 
-    fn log(&self) -> PathBuf {
+    pub fn log(&self) -> PathBuf {
         self.person.stage.room.at("installer.log")
     }
 
     pub fn installs(&self, made: &Made) {
-        let mut installer = self.starts_the_installer(made, &["/SUPPRESSMSGBOXES"]);
-        let status = installer.wait().unwrap();
+        let installer = self.starts_the_installer(made, &["/SUPPRESSMSGBOXES"]);
+        let status = end_of(installer, &self.log());
         let log = fs::read(self.log()).unwrap_or_default();
         assert!(
             status.success(),
@@ -218,16 +229,17 @@ impl Computer {
         );
     }
 
-    pub fn starts_the_uninstaller(words: &[&str]) -> Child {
-        Command::new(uninstaller()).args(words).spawn().unwrap()
+    pub fn starts_the_uninstaller(&self, words: &[&str]) -> Child {
+        Command::new(uninstaller())
+            .args(words)
+            .arg(format!("/LOG={}", self.log().display()))
+            .spawn()
+            .unwrap()
     }
 
-    pub fn is_uninstalled_without_a_question() -> ExitStatus {
-        let status = Self::starts_the_uninstaller(&[WITHOUT_PAGES])
-            .wait()
-            .unwrap();
-        wait_until("the end of the uninstaller", || !uninstaller().exists());
-        status
+    pub fn is_uninstalled_without_a_question(&self) -> ExitStatus {
+        let uninstaller = self.starts_the_uninstaller(&[WITHOUT_PAGES]);
+        end_of(uninstaller, &self.log())
     }
 
     pub fn opens_hanji(&mut self) -> Tab {

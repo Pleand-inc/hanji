@@ -149,7 +149,10 @@ impl CopyOfTheRepository {
         runs(
             Command::new("git")
                 .args(["checkout-index", "--all"])
-                .arg(format!("--prefix={}/", folder.display()))
+                .arg(format!(
+                    "--prefix={}/",
+                    folder.display().to_string().replace('\\', "/")
+                ))
                 .current_dir(repository()),
         );
         let copy = Self {

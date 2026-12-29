@@ -4,7 +4,7 @@ use std::fs::{self, OpenOptions};
 use std::os::windows::fs::OpenOptionsExt;
 
 use super::computer::{
-    Computer, apps_of_the_user, folder_of_the_replaced, installed_folder,
+    Computer, apps_of_the_user, end_of, folder_of_the_replaced, installed_folder,
     marks_of_the_installed_files, what_is_installed,
 };
 use super::made::{GIVEN_FILES, Made, NOTICES};
@@ -45,12 +45,13 @@ fn a_file_that_another_program_holds_leaves_the_installed_version_whole_and_says
         .open(installed_folder().join("OpenConsole.exe"))
         .unwrap();
 
-    let mut installer = computer.starts_the_installer(&Made::of_a_higher_version(), &[]);
+    let installer = computer.starts_the_installer(&Made::of_a_higher_version(), &[]);
     let told = BoxOnTheScreen::awaited();
-    assert!(told.says(TEXT_OF_A_FILE_THAT_IS_HELD), "{:?}", told.texts);
-    told.gets_the_answer("OK");
+    let texts = told.texts();
+    assert!(texts.contains(&TEXT_OF_A_FILE_THAT_IS_HELD), "{texts:?}");
+    told.gets_the_answer("확인");
 
-    assert!(!installer.wait().unwrap().success());
+    assert!(!end_of(installer, &computer.log()).success());
     drop(held);
     assert_eq!(what_is_installed(), before);
     assert!(!folder_of_the_replaced().exists());
