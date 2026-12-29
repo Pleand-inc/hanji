@@ -130,6 +130,10 @@ A second run searched "An open menu on Windows takes the keys" alone, with its 3
 
 Ended: 2026-12-29T05:11:57Z
 
+A third run searched "The Hanja key replaces the word before the cursor" alone, with its 10 scenarios, after the word that the Hanja key replaces came to `develop` and a menu that opens was added to what ends it. It returned 12 clauses, 1 of them shown in part, and 2 behaviors.
+
+Ended: 2026-12-29T06:25:38Z
+
 Cut:
 
 - Reworded: the scenario "The title bar" named the secondary click alone. It names the click on the icon too, which the requirement lists beside it. Nothing was split, and nothing was taken out
@@ -150,6 +154,9 @@ Added:
 | "follows its orders", for the menu of the window and for the folder panel | | "Another order under an open menu" |
 | A menu that the app orders takes the place of the open menu of the window | "A menu that the app orders while the menu of the window is open opens when that one ended" | "A menu that the app orders under the menu of the window" |
 | "When no menu is open any more, the next key is told to the app", for a chosen item and for a menu that the app ordered. The second run found it | | "The letter after another end of a menu" |
+| "another terminal or field that gets the keys end the word", for a field. The third run found it | | The field for the name of the tab in "A syllable before the end of a word" |
+| The list of the Hanja key stays on the screen when a menu opens | "The list closes when the person turns to another window or to another tab, and when a menu opens" | "A menu while the list is open" |
+| A text that is pasted from the menu reaches the program before the syllable that was in work | "A text that an input method has in work when the menu opens is told before the item" | "Pasting from the menu after a syllable" |
 
 Asked:
 

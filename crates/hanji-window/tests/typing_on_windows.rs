@@ -5,6 +5,8 @@
 mod front;
 #[path = "program_on_windows/keyboard.rs"]
 mod keyboard;
+#[path = "program_on_windows/orders.rs"]
+mod orders;
 #[path = "program_on_windows/stage.rs"]
 mod stage;
 #[path = "program_on_windows/strokes.rs"]
@@ -12,8 +14,9 @@ mod strokes;
 #[path = "program_on_windows/windows_of_a_process.rs"]
 mod windows_of_a_process;
 
+use hanji_configuration::pipe::order::{Act, Order};
 use hanji_configuration::pipe::told::{KeyPhase, Modifier, Modifiers, Told};
-use winsafe::co;
+use winsafe::{AllowSetForegroundWindow, LockSetForegroundWindow, co};
 
 use front::{alone_at_the_keyboard, come_to_the_front, process_and_title_of_what_is_in_front};
 use keyboard::{A, ALT, C, CONTROL, ENTER, HeldDown, LEFT_ARROW, SHIFT, down, strike_with, up};
@@ -230,6 +233,70 @@ fn control_and_shift_that_are_released_in_another_window_are_told_as_released() 
             modifier(CODE_OF_SHIFT, &[]),
         ];
         assert_eq!(keys_and_modifiers(stage).split_off(before), expected);
+    });
+}
+
+fn is_active(stage: &Stage) -> bool {
+    stage.last_state(|_| true).is_active
+}
+
+fn in_front_of(stage: &Stage) -> Stage {
+    let other = Stage::open("in-front");
+    come_to_the_front(&other);
+    assert!(wait_until(|| !is_active(stage)));
+    other
+}
+
+fn wait_until_the_orders_so_far_were_followed(stage: &Stage) {
+    for answers_awaited in 1..=2 {
+        orders::send(stage, &Order::AskWhatMacosAllows);
+        let is_answer = |told: &Told| matches!(told, Told::WhatMacosAllows(_));
+        let answers = || stage.told().iter().filter(|told| is_answer(told)).count();
+        assert!(wait_until(|| answers() == answers_awaited));
+    }
+}
+
+#[test]
+fn a_window_that_comes_to_the_front_on_the_order_has_the_keyboard() {
+    alone_at_the_keyboard("comes-to-the-front", |stage| {
+        let other = in_front_of(stage);
+        AllowSetForegroundWindow(Some(stage.hanji.id())).unwrap();
+
+        orders::send(stage, &Order::Act(Act::ShowTheWindow));
+
+        let is_told = wait_until(|| is_active(stage));
+        let in_front = process_and_title_of_what_is_in_front();
+        assert!(is_told, "in front is {in_front:?}");
+        let expected = [press((0x00, &[]), "a"), release((0x00, &[]))];
+        assert_that_the_keys_arrive(stage, (|| strike(A), &expected));
+        drop(other);
+    });
+}
+
+#[test]
+fn a_window_that_windows_keeps_behind_another_one_is_not_told_as_active() {
+    alone_at_the_keyboard("stays-behind", |stage| {
+        let other = in_front_of(stage);
+        LockSetForegroundWindow(co::LSFW::LOCK).unwrap();
+
+        orders::send(stage, &Order::Act(Act::ShowTheWindow));
+        wait_until_the_orders_so_far_were_followed(stage);
+
+        LockSetForegroundWindow(co::LSFW::UNLOCK).unwrap();
+        let in_front = process_and_title_of_what_is_in_front().map(|(process, _)| process);
+        assert_eq!(in_front, Some(other.hanji.id()));
+        assert!(!is_active(stage));
+    });
+}
+
+#[test]
+fn a_window_that_is_minimised_on_the_order_is_told_as_not_active() {
+    alone_at_the_keyboard("leaves-the-keyboard", |stage| {
+        orders::send(stage, &Order::Act(Act::MinimiseTheWindow));
+
+        assert!(wait_until(|| !is_active(stage)));
+        wait_until_the_orders_so_far_were_followed(stage);
+        assert!(!is_active(stage));
     });
 }
 
