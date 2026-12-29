@@ -100,6 +100,13 @@ fn a_ground_that_is_not_opaque_keeps_its_opacity_under_an_opaque_fill_and_opaque
     assert_eq!(sheet.color_at(0, 0).alpha, 128);
     assert_eq!(sheet.color_at(40, 60), RED);
 
+    let sheet = drawn_on_it(Item::Fill {
+        area: AREA,
+        radius: 0.0,
+        color: Color { alpha: 128, ..RED },
+    });
+    assert!(sheet.color_at(40, 60).alpha.abs_diff(192) <= 1);
+
     let sheet = drawn_on_it(cells("한", (true, false)));
     let ink = sheet.places_apart_from(sheet.color_at(0, 0));
     assert!(ink.iter().any(|(x, y)| sheet.color_at(*x, *y) == RED));
