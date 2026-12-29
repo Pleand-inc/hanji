@@ -2,6 +2,7 @@
 
 use std::env;
 use std::fs::{self, File};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -99,10 +100,14 @@ pub fn bring_to_the_front(process: u32) {
 
 impl Person {
     pub fn at_the_keyboard(name: &str) -> Self {
-        let keyboard = File::create(env::temp_dir().join(FILE_OF_THE_ONE_KEYBOARD)).unwrap();
-        keyboard.lock().unwrap();
         let stage = Stage::named(name);
         fs::copy(program_that_was_built(HANJI), stage.programs.join(HANJI)).unwrap();
+        Self::on(stage)
+    }
+
+    pub fn on(stage: Stage) -> Self {
+        let keyboard = File::create(env::temp_dir().join(FILE_OF_THE_ONE_KEYBOARD)).unwrap();
+        keyboard.lock().unwrap();
         Self {
             stage,
             hanji: None,
@@ -134,6 +139,29 @@ impl Person {
 
     pub fn opens_hanji(&mut self) -> Tab {
         let process = self.starts_hanji_as_the_explorer_does();
+        self.takes_the_window_of(process)
+    }
+
+    pub fn opens_hanji_by_the_entry(&mut self, entry: &Path) -> Tab {
+        let start = format!("Start-Process -FilePath '{}'", entry.display());
+        let status = Command::new("powershell")
+            .args(["-NoProfile", "-Command", &start])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let mut started = None;
+        wait_until("hanji.exe of the entry", || {
+            let mut programs = self.programs_that_run().into_iter();
+            started = programs.find(|(name, _)| name == HANJI);
+            started.is_some()
+        });
+        let (_, process) = started.unwrap();
+        self.takes_the_window_of(process)
+    }
+
+    fn takes_the_window_of(&mut self, process: u32) -> Tab {
         self.hanji = Some(process);
         wait_until("a window of hanji.exe on the screen", || {
             self.window = visible_windows_of(process).pop();
@@ -142,6 +170,10 @@ impl Person {
         self.gives_the_window(WIDTH_THAT_THE_SCREEN_HOLDS, HEIGHT_THAT_THE_SCREEN_HOLDS);
         bring_to_the_front(process);
         Tab::of(&self.stage)
+    }
+
+    pub fn comes_back_to_the_window(&self) {
+        bring_to_the_front(self.process_of_the_window());
     }
 
     pub fn opens_a_tab(&self, place: usize) -> Tab {

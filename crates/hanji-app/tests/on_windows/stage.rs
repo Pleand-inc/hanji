@@ -91,6 +91,15 @@ impl Stage {
         stage
     }
 
+    pub fn of_the_installed_hanji(name: &str, programs: PathBuf, folder: PathBuf) -> Self {
+        Self {
+            room: Room::for_the_test(&format!("installed-{name}")),
+            programs,
+            folder,
+            environment: Vec::new(),
+        }
+    }
+
     pub fn configures(&self, file: &str, text: &str) {
         let folder = self.room.at("roaming").join("hanji");
         fs::create_dir_all(&folder).unwrap();

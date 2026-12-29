@@ -53,6 +53,14 @@ impl Tab {
         });
     }
 
+    pub fn until_its_place_is(&mut self, place: &str) {
+        let terminal = self.terminal;
+        self.viewer.until(place, |viewer| {
+            let mut tabs = viewer.tabs.iter().flatten();
+            tabs.any(|tab| tab.agent == terminal && tab.place == place)
+        });
+    }
+
     pub fn until_its_prompt_ends_with(&mut self, end: &str) {
         let terminal = self.terminal;
         self.viewer

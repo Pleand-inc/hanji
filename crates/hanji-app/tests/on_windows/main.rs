@@ -10,6 +10,7 @@ mod clipboard_of_windows;
 mod copied_files;
 mod ending;
 mod hooks;
+mod installer;
 #[path = "../../../hanji-window/tests/program_on_windows/keyboard.rs"]
 mod keyboard;
 mod libraries;
