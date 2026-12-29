@@ -140,6 +140,12 @@ fn option_that_types_gives_the_character_and_an_arrow_keeps_alt() {
 }
 
 #[test]
+fn a_letter_with_option_that_comes_without_a_character_keeps_alt_where_option_types() {
+    let without_a_character = with(letter("b"), OPTION);
+    assert_eq!(told_where_option_types(&without_a_character), "\u{1B}b");
+}
+
+#[test]
 fn flag_1_tells_enter_with_shift_apart_from_enter() {
     let with_shift = with(named(ENTER), SHIFT);
     assert_eq!(told_with_flags(1, &with_shift), "\u{1B}[13;2u");

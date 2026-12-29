@@ -10,6 +10,7 @@ use crate::components::drawn::{
     Drawn, NAME_OF_THE_EXAMPLE, area, assert_near, color, drawn_in, order, plan_in,
     shipped_with_the_node,
 };
+use crate::world::FILE_OF_MACOS;
 
 const PLACE: (u16, u16) = (960, 800);
 const LOW_PLACE: (u16, u16) = (240, 320);
@@ -30,8 +31,7 @@ const NAMES_OF_THE_ROWS: [&str; 12] = [
 ];
 const REFUSED: &str = "시스템 설정의 알림에서 hanji를 켜 주세요";
 const REFUSED_ON_WINDOWS: &str = "Windows 설정의 알림에서 hanji를 켜 주세요";
-const OF_MACOS: &str = include_str!("../../../../../configuration/system.scm");
-const OF_WINDOWS: &str = include_str!("../../../../../configuration/windows/system.scm");
+const FILE_OF_WINDOWS: &str = include_str!("../../../../../configuration/windows/system.scm");
 const VIEW: &str = "(view-of '() #f appearance)";
 const FAR_DOWN: f32 = 100_000.0;
 
@@ -87,7 +87,7 @@ fn row_of(drawn: &[Drawn]) -> SettingRow {
 
 impl Settings {
     fn built(options: &str, place: (u16, u16)) -> Self {
-        Self::on(OF_MACOS, (VIEW, options), place)
+        Self::on(FILE_OF_MACOS, (VIEW, options), place)
     }
 
     fn on(system: &str, (view, options): (&str, &str), place: (u16, u16)) -> Self {
@@ -307,7 +307,7 @@ fn the_row_of_the_file_shows_the_path_that_the_view_holds() {
     ] {
         let view = format!("(put {VIEW} :first-file \"{path}\")");
 
-        let settings = Settings::on(OF_WINDOWS, (&view, "free-options"), PLACE);
+        let settings = Settings::on(FILE_OF_WINDOWS, (&view, "free-options"), PLACE);
 
         assert_eq!(settings.row("설정 파일").words, path);
     }
@@ -315,7 +315,7 @@ fn the_row_of_the_file_shows_the_path_that_the_view_holds() {
 
 #[test]
 fn windows_has_each_row_but_the_one_of_the_option_key() {
-    let settings = Settings::on(OF_WINDOWS, (VIEW, "free-options"), PLACE);
+    let settings = Settings::on(FILE_OF_WINDOWS, (VIEW, "free-options"), PLACE);
 
     let rows = settings.rows().into_iter().map(|row| row.name);
     let mut wanted = NAMES_OF_THE_ROWS.to_vec();
@@ -324,28 +324,36 @@ fn windows_has_each_row_but_the_one_of_the_option_key() {
 }
 
 #[test]
-fn each_system_names_its_settings_where_notifications_are_refused() {
-    let options = changed_in(
-        "free-options",
-        (":notifications", "(put option :refused #t)"),
-    );
-    for (system, words) in [(OF_MACOS, REFUSED), (OF_WINDOWS, REFUSED_ON_WINDOWS)] {
-        let settings = Settings::on(system, (VIEW, &options), PLACE);
+fn each_system_names_its_settings_while_it_refuses_notifications_that_are_on() {
+    for (system, words) in [
+        (FILE_OF_MACOS, REFUSED),
+        (FILE_OF_WINDOWS, REFUSED_ON_WINDOWS),
+    ] {
+        for (refused, value, words) in [("#t", "#t", words), ("#t", "#f", ""), ("#f", "#t", "")] {
+            let changed = format!("(put (put option :refused {refused}) :value {value})");
+            let options = changed_in("free-options", (":notifications", &changed));
 
-        assert_eq!(settings.row("알림").words, words);
+            let settings = Settings::on(system, (VIEW, &options), PLACE);
+
+            assert_eq!(settings.row("알림").words, words, "{refused} {value}");
+        }
     }
 }
 
 #[test]
 fn the_row_of_the_font_names_the_font_of_the_system_while_none_is_set() {
-    let options = changed_in(
-        "free-options",
-        (":font-families", "(put option :value '())"),
-    );
-    for (system, font) in [(OF_MACOS, "Menlo"), (OF_WINDOWS, "Cascadia Mono")] {
-        let settings = Settings::on(system, (VIEW, &options), PLACE);
+    for (system, font) in [(FILE_OF_MACOS, "Menlo"), (FILE_OF_WINDOWS, "Cascadia Mono")] {
+        for (options, before) in [
+            ("free-options", ""),
+            ("options-of-the-default", "기본 설정을 쓰고 있어요: "),
+        ] {
+            let none_is_set = (":font-families", "(put option :value '())");
+            let options = changed_in(options, none_is_set);
 
-        assert_eq!(settings.row("글꼴").words, font);
+            let settings = Settings::on(system, (VIEW, &options), PLACE);
+
+            assert_eq!(settings.row("글꼴").words, format!("{before}{font}"));
+        }
     }
 }
 

@@ -53,6 +53,15 @@ fn the_row_of_the_folder_opens_no_panel_while_another_computer_is_shown() {
 }
 
 #[test]
+fn the_row_of_the_file_shows_the_path_on_this_computer_while_another_one_is_shown() {
+    let others = opened_at_work();
+    assert_eq!(
+        shown_in(&others.world, "설정 파일"),
+        ["~/.config/hanji/init.scm", "열기"]
+    );
+}
+
+#[test]
 fn no_agent_for_the_settings_opens_while_another_computer_is_shown() {
     let ways: [fn(&mut World); 2] = [
         |world| press_in(world, "에이전트에게 맡기기", "열기"),

@@ -217,13 +217,18 @@ fn the_folder_is_ready_when_the_tab_is_asked_for() {
 
 #[test]
 fn the_view_names_the_first_file_from_the_home_folder() {
-    let home = Home::named("named-in-the-view");
+    for (name, held) in [("named-without-it", None), ("named-with-it", Some(""))] {
+        let home = Home::named(name);
+        if let Some(held) = held {
+            home.write("init.scm", held);
+        }
 
-    let app = App::started(&home);
+        let app = App::started(&home);
 
-    let view = app.on_disk.runtime.view().data();
-    let named = view.entry(":first-file").unwrap();
-    assert_eq!(*named, text(&format!("{FOLDER}/init.scm")));
+        let view = app.on_disk.runtime.view().data();
+        let named = view.entry(":first-file").unwrap();
+        assert_eq!(*named, text(&format!("{FOLDER}/init.scm")), "{name}");
+    }
 }
 
 #[cfg(unix)]
