@@ -140,6 +140,27 @@ fn a_report_of_a_prompt_gives_the_tab_the_prompt_and_the_last_part_of_its_folder
 }
 
 #[test]
+fn a_report_from_the_home_folder_as_a_distribution_names_it_empties_the_place_text() {
+    let mut world = World::planned("home-in-a-distribution");
+    world.has("USERPROFILE", r"C:\Users\person");
+    world.start();
+    let mut stage = Stage::with(world, Folder::Named);
+    stage.reports_a_prompt_in_a_folder();
+    let input = format!(
+        r#"{{"session_id": "{SESSION}", "cwd": "/mnt/c/Users/person", "prompt": "{PROMPT}"}}"#
+    );
+    let mut report = stage.of_the_agent(&["report"]);
+    report.env("USERPROFILE", r"C:\Users\person");
+
+    let ran = run_with_the_input(report, input.as_bytes());
+
+    assert!(ran.is_accepted_in_silence(), "{:?}", ran.output);
+    stage
+        .viewer
+        .until_its_tab_has(stage.agent.terminal, (PROMPT, ""));
+}
+
+#[test]
 fn a_report_of_the_start_of_a_session_gives_the_tab_the_session_and_leaves_its_texts() {
     let mut stage = Stage::named("start-of-a-session");
     stage.reports_a_prompt_in_a_folder();

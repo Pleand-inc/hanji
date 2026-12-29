@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 use hanji_engine::terminal::{
     Failure as FailureOfAnEngine, Numbering, ReadHistory, ReadScreen, Size, Terminal,
 };
-use hanji_holder::agent_commands::{self, AgentCommand};
+use hanji_holder::agent_commands::{self, AgentCommand, TELL};
 use hanji_holder::programs::helper::{self, Step};
 use hanji_holder::programs::{AGENT_SECRET, Person};
 use hanji_holder::records::{Disk, SystemDisk};
@@ -52,6 +52,7 @@ const END_OF_A_LARGE_STATE: &[u8] = b"the end of a large state";
 enum Failure {
     NoPlan(env::VarError),
     PlanNotRead(serde_json::Error),
+    NoUser(hanji_system::Failure),
     NotDone(io::Error),
     NoDoor(hanji_system::Failure),
     NotStarted(helper::Failure),
@@ -64,6 +65,7 @@ impl fmt::Display for Failure {
         match self {
             Self::NoPlan(cause) => write!(formatter, "no plan: {cause}"),
             Self::PlanNotRead(cause) => write!(formatter, "the plan was not read: {cause}"),
+            Self::NoUser(cause) => write!(formatter, "the user was not found: {cause}"),
             Self::NotDone(cause) => write!(formatter, "not done: {cause}"),
             Self::NoDoor(cause) => write!(formatter, "no door for the devices: {cause}"),
             Self::NotStarted(cause) => write!(formatter, "not started: {cause}"),
@@ -334,7 +336,9 @@ fn settings_of(plan: Plan) -> Result<Settings, Failure> {
     Ok(Settings {
         spoken: spoken_by(&plan),
         user: User::numbered(plan.user),
-        home: plan.person.home,
+        home: Person::of_the_user_database()
+            .map_err(Failure::NoUser)?
+            .home,
         folder: plan.folder,
         log: plan.log,
         helper: env::current_exe().map_err(Failure::NotDone)?,
@@ -382,14 +386,13 @@ fn act() -> Result<(), Failure> {
             tell_the_holder(report, spoken)
         })));
     }
-    if let Some(command) = word.as_deref().and_then(AgentCommand::named) {
-        let secret = env::var_os(AGENT_SECRET);
-        let socket = socket_for_viewers_in(&plan()?.folder);
-        return command
-            .run(secret.as_deref(), socket)
-            .map_err(Failure::NotTold);
-    }
     match word.as_deref() {
+        Some(TELL) => AgentCommand::Tell
+            .run(
+                env::var_os(AGENT_SECRET).as_deref(),
+                socket_for_viewers_in(&plan()?.folder),
+            )
+            .map_err(Failure::NotTold),
         Some(TRIAL) => try_the_state_at_the_standard_input().map_err(Failure::NotDone),
         Some(DAMAGE_THE_SHARED_PART) => damage_the_shared_part(&plan()?).map_err(Failure::NotDone),
         Some(TAKE_OVER) => {

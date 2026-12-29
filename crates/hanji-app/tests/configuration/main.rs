@@ -17,6 +17,8 @@ mod find_bar;
 mod formatting_on_unix;
 mod frames;
 mod generated_trees;
+#[cfg(windows)]
+mod guide_on_windows;
 mod home_of_a_program;
 mod kept_choices;
 mod keys;

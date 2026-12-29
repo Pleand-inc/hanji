@@ -26,6 +26,7 @@ fn a_word_that_it_does_not_know_starts_no_holder() {
         &["--verbose"][..],
         &["--ends-with-its-input", "--verbose"],
         &["--folder"],
+        &["--ends-with-its-input", "--home", "/home/person"],
     ] {
         let told = told_by(words);
         assert!(!told.status.success(), "{words:?}");

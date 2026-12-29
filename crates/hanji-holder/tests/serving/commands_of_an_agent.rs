@@ -6,6 +6,8 @@ use std::process::{Command, Output};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use hanji_holder::programs::Person;
+use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::Tab;
 
@@ -37,7 +39,7 @@ pub fn opens_with_its_secret_in(world: &World, viewer: &mut Viewer, file: &str) 
     tab.number
 }
 
-fn runs(world: &World, (asked, input): (&str, &str), secret: Option<&str>) -> Output {
+fn command_in(world: &World, (asked, input): (&str, &str), secret: Option<&str>) -> Command {
     let file = world.path(&format!("input-of-{asked}"));
     fs::write(&file, input).unwrap();
     let mut command = Command::new(PROGRAM);
@@ -49,7 +51,15 @@ fn runs(world: &World, (asked, input): (&str, &str), secret: Option<&str>) -> Ou
     if let Some(secret) = secret {
         command.env("HANJI_AGENT_SECRET", secret);
     }
-    command.output().unwrap()
+    command
+}
+
+fn runs(world: &World, command: (&str, &str), secret: Option<&str>) -> Output {
+    command_in(world, command, secret).output().unwrap()
+}
+
+fn report_from(folder: &str) -> String {
+    format!(r#"{{"session_id": "s1", "cwd": "{folder}", "prompt": "로그인을 고쳐 줘"}}"#)
 }
 
 fn is_silent_and_succeeds(output: &Output) {
@@ -84,6 +94,25 @@ impl Told {
         told.world.agent_tells("secret", (Some(ASKED), Some(PLACE)));
         told.viewer.until_the_texts_are(told.tab, [ASKED, PLACE]);
         told
+    }
+
+    fn a_prompt_from_the_shop(name: &str) -> Self {
+        let mut told = Self::nothing(name);
+        let prompt = r#"{"session_id": "s0", "cwd": "/work/shop", "prompt": "결제를 고쳐 줘"}"#;
+        told.agent_runs(("report", prompt));
+        told.until_the_texts_are(["결제를 고쳐 줘", "shop"]);
+        told
+    }
+
+    fn agent_reports_with(&self, words: &[&str], input: &str) -> Output {
+        let secret = self.world.secret_in("secret");
+        let mut command = command_in(&self.world, ("report", input), Some(&secret));
+        command.args(words).output().unwrap()
+    }
+
+    fn agent_reports_from(&self, folder: &str, home: &str) {
+        let output = self.agent_reports_with(&["--home", home], &report_from(folder));
+        is_silent_and_succeeds(&output);
     }
 
     fn agent_runs(&self, command: (&str, &str)) {
@@ -216,6 +245,73 @@ fn a_folder_that_is_longer_than_a_message_is_reported() {
         format!(r#"{{"session_id": "s1", "prompt": "로그인을 고쳐 줘", "cwd": "{folder}"}}"#);
     told.agent_runs(("report", &input));
     told.until_the_texts_are(["로그인을 고쳐 줘", &"c".repeat(80)]);
+}
+
+#[test]
+fn a_report_from_the_home_folder_that_is_named_empties_the_place_text() {
+    let mut told = Told::a_prompt_from_the_shop("named-home");
+    told.agent_reports_from("/home/person", "/home/person");
+    told.until_the_texts_are(["로그인을 고쳐 줘", ""]);
+}
+
+#[test]
+fn a_separator_at_the_end_of_the_named_home_folder_makes_no_difference() {
+    let mut told = Told::a_prompt_from_the_shop("named-home-with-a-separator");
+    told.agent_reports_from("/home/person", "/home/person/");
+    told.until_the_texts_are(["로그인을 고쳐 줘", ""]);
+}
+
+#[test]
+fn a_report_from_below_the_named_home_folder_gives_the_last_part() {
+    let mut told = Told::nothing("below-the-named-home");
+    told.agent_reports_from("/home/person/work/fix-login", "/home/person");
+    told.until_the_texts_are(["로그인을 고쳐 줘", PLACE]);
+}
+
+#[test]
+fn the_home_folder_of_the_computer_empties_the_place_text_beside_a_named_one() {
+    let mut told = Told::a_prompt_from_the_shop("home-of-the-computer");
+    let home = Person::of_the_user_database().unwrap().home;
+    told.agent_reports_from(home.to_str().unwrap(), "/home/person");
+    told.until_the_texts_are(["로그인을 고쳐 줘", ""]);
+}
+
+#[test]
+fn an_empty_home_folder_changes_nothing_of_a_report() {
+    let mut told = Told::nothing("empty-home");
+    told.agent_reports_from("/work/fix-login", "");
+    told.until_the_texts_are(["로그인을 고쳐 줘", PLACE]);
+}
+
+#[test]
+fn a_report_whose_last_word_is_the_option_of_the_home_folder_reports_nothing() {
+    let mut told = Told::nothing("no-word-after-home");
+    let before = r#"{"session_id": "s0", "cwd": "/work/fix-login", "prompt": "로그인을 고쳐 줘"}"#;
+    told.agent_runs(("report", before));
+    told.until_the_texts_are(["로그인을 고쳐 줘", PLACE]);
+    told.wait_for_the_session("s0");
+    let input = r#"{"session_id": "s1", "cwd": "/work/shop", "prompt": "결제를 고쳐 줘"}"#;
+
+    let output = told.agent_reports_with(&["--home"], input);
+
+    fails_with_one_sentence_that_holds("--home names no folder", &output);
+    told.still_has(["로그인을 고쳐 줘", PLACE]);
+    told.wait_for_the_session("s0");
+    let sent = told.world.sends_a_text("s1", "a");
+    assert_eq!(sent, Outcome::Refused(Refusal::SessionUnknown));
+}
+
+#[test]
+fn a_telling_refuses_the_option_of_the_home_folder() {
+    let mut told = Told::both_texts("telling-with-a-home");
+    let secret = told.world.secret_in("secret");
+    let telling = ("tell", r#"{"place": "shop"}"#);
+    let mut command = command_in(&told.world, telling, Some(&secret));
+
+    let output = command.args(["--home", "/home/person"]).output().unwrap();
+
+    fails_with_one_sentence_that_holds("--home is no word", &output);
+    told.still_has([ASKED, PLACE]);
 }
 
 #[test]
