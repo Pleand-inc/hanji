@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod acts_without_a_relay;
 mod answers_of_the_relay;
 mod approving;
 mod calls_of_each_computer;
@@ -29,10 +30,12 @@ mod pages_of_the_groups;
 mod pairing;
 mod presses_after_a_change_of_computers;
 mod presses_in_the_told_panel;
+mod presses_without_a_relay;
 mod relay_of_a_test;
 mod renewing;
 mod same_numbers;
 mod settings;
+mod shown_relay;
 mod tampered_frames;
 mod tampering;
 mod told_relays;

@@ -41,6 +41,9 @@ impl Others {
             self.look_for_the_way();
             self.reach_what_is_kept();
         }
+        if self.relay.is_some() {
+            self.group_with_an_untold_change = None;
+        }
         self.telling = Telling::Due;
         self.tell_the_relay();
     }

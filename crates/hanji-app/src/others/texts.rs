@@ -24,6 +24,7 @@ pub const REMOVED_FROM_THE_PERSONAL_GROUP: &str =
     "이 컴퓨터는 내 기기에서 제거됐어요. 다시 연결하려면 연결 설정을 새로 해 주세요";
 pub const REMOVAL_IS_NOT_AT_THE_RELAY: &str =
     "다른 컴퓨터는 아직 이 제거를 몰라요. 연결되면 바로 알릴게요";
+pub const CHANGE_IS_NOT_TOLD: &str = "다른 컴퓨터는 아직 이 변경을 몰라요. 연결되면 바로 알릴게요";
 pub const TURNED_OFF_BY_JOINING: &str =
     "내 기기에 참여해서 다른 기기에서 열기를 껐어요. 이 컴퓨터를 열 수 있게 하려면 다시 켜 주세요";
 pub const LOG_IS_NOT_WRITTEN: &str =

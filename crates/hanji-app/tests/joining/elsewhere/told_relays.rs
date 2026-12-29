@@ -12,7 +12,7 @@ use super::world_with_others::{AT_WORK, OF_THIS_COMPUTER, WorldWithOthers};
 use crate::holder_of_a_test::HolderOfATest;
 use crate::world::tabs;
 
-const NAMES_THE_RELAY: &str = "set relay relay.example.org";
+pub(super) const NAMES_THE_RELAY: &str = "set relay relay.example.org";
 const NAMES_THE_OTHER_RELAY_IN_SCHEME: &str = r#"(set-options! :relay "other.example.org")"#;
 const DOES_NOT_WORK: &str = "(set-options! :font-size 15";
 const OLDER: &str = "0.3.0";
@@ -34,7 +34,7 @@ fn opened_with(lines: &str) -> WorldWithOthers {
     others
 }
 
-fn holder_of_the_version_before() -> HolderOfATest {
+pub(super) fn holder_of_the_version_before() -> HolderOfATest {
     let mut holder = HolderOfATest::with(tabs(2));
     OLDER.clone_into(&mut holder.version);
     holder.spoken = OF_THE_VERSION_BEFORE;

@@ -694,7 +694,12 @@ impl Session {
         };
         let name = self.name_of_the_shown_computer();
         let milliseconds = self.now.saturating_duration_since(cut.since).as_millis();
-        let text = match cut.why.filter(|why| why.stands_in_the_place_of_the_time()) {
+        let why = if self.configuration.relay().is_some() {
+            cut.why
+        } else {
+            Some(WhyNot::RelayNotNamed)
+        };
+        let text = match why.filter(|why| why.stands_in_the_place_of_the_time()) {
             Some(why) => why.text(&name),
             None => text_since(&name, u64::try_from(milliseconds).unwrap_or(u64::MAX)),
         };

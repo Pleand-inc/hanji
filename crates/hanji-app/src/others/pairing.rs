@@ -118,7 +118,10 @@ impl Others {
                 .entering
                 .as_ref()
                 .is_some_and(|entering| entering.invitation().is_some()),
-            Some(Doing::Founds | Doing::Removes(..) | Doing::Changes) | None => true,
+            Some(
+                Doing::Founds | Doing::Removes(..) | Doing::ChangesTheOrganisation | Doing::Changes,
+            )
+            | None => true,
         }
     }
 
@@ -160,6 +163,7 @@ impl Others {
                     Page::List
                 });
             }
+            Some(Doing::ChangesTheOrganisation) => self.the_organisation_was_changed(),
             Some(Doing::Changes) | None => {
                 if matches!(self.page, Some(Page::LettingIn(_))) {
                     self.show(Page::List);

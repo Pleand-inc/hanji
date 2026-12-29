@@ -47,7 +47,7 @@ look paper
 
 `set` gives a value to an option, to a colour or a size of the window, or to a colour of the terminals. Of two colours the first is for the light appearance and the second for the dark one. `look paper` reads `looks/paper` in that folder, a file of `set` lines for colours and sizes that a person can pass on to another.
 
-`set relay` names the host of the relay, over which computers with hanji reach each other, alone or with `wss://` before it. It takes no path and no port. `set relay off` names none, as the default configuration does. In Scheme the option is `:relay`, and `#f` is none.
+`set relay` names the host of the relay, over which computers with hanji reach each other, alone or with `wss://` before it. It takes no path and no port. `set relay off` names none. In Scheme the option is `:relay`, and `#f` is none. "Connecting two computers" says what to do with it.
 
 Two commands help to write a line. `hanji` stands in them for the program `Contents/MacOS/hanji-app` inside `Hanji.app`, and for `hanji-app.exe` on Windows:
 
@@ -59,6 +59,29 @@ Two commands help to write a line. `hanji` stands in them for the program `Conte
 Take from the output of `hanji lines` the lines that you change, and not the whole of it: a line that is saved keeps its value when a later version of hanji ships another.
 
 A line that cannot be applied is left out and told in the window, and the other lines are applied. A thing is set once: a line that sets what a Scheme file sets is left out too. Functions, parts of the window and commands are written in Scheme, in `init.scm` of the same folder.
+
+## Connecting two computers
+
+On macOS the window can show the tabs of another computer with hanji. Both connect to one relay, and hanji ships without the name of one.
+
+1. Write the same line into `~/.config/hanji/hanjirc` on each of the two computers. Computers that name two different relays do not reach each other.
+
+   ```
+   set relay relay.example.org
+   ```
+
+2. Open `컴퓨터 선택` from the menu. Its part `이 컴퓨터의 연결 설정` begins with `중계 서버 relay.example.org`, the relay that this computer uses.
+3. On one computer press `내 기기 만들기`, then `기기 추가`, which shows a code. On the other press `코드 입력` and enter the code. Compare the digits that both show, and confirm on each.
+4. On the computer that is to be opened, press `켜기` beside `다른 기기에서 열기가 꺼져 있어요`.
+5. On the other one, choose that computer in the list.
+
+While no relay is named, no connection is begun, and a press that needs one, such as `기기 추가` or `켜기`, shows this notice alone:
+
+> 중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. ~/.config/hanji/hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요
+
+The connection settings of this computer begin with the same text while other devices may open it, and while a device that was removed on it is not yet known to the others.
+
+`set relay off` takes the relay away and cuts what goes over it, and so does deleting the line from a file that is still there and loads. The default configuration does not: hanji goes on with the relay that your last configuration named, also after you deleted the only file of the configuration.
 
 ## The drawings outside the app
 

@@ -27,12 +27,12 @@ const LONGEST_END: Duration = Duration::from_secs(1);
 const LONGEST_FIRST_WAIT: Duration = Duration::from_secs(1);
 const AN_HOUR: Duration = Duration::from_hours(1);
 
-fn is_lost(others: &WorldWithOthers) -> bool {
+pub(super) fn is_lost(others: &WorldWithOthers) -> bool {
     let terminals = &others.world.session.app.scene.terminals;
     terminals.iter().all(|terminal| terminal.is_lost)
 }
 
-fn shows_this_computer(others: &WorldWithOthers) -> bool {
+pub(super) fn shows_this_computer(others: &WorldWithOthers) -> bool {
     others.world.rows_shown(0)[0] == OF_THIS_COMPUTER
 }
 
@@ -47,7 +47,7 @@ fn attached_to_the_second_tab() -> WorldWithOthers {
     others
 }
 
-fn assert_that_nobody_comes_in_an_hour(others: &mut WorldWithOthers) {
+pub(super) fn assert_that_nobody_comes_in_an_hour(others: &mut WorldWithOthers) {
     let before = [&others.relay, &others.other_relay].map(|relay| relay.count_of_the_guests);
     others.time_passes(AN_HOUR);
     others.the_network_changes();

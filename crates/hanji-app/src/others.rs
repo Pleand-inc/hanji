@@ -7,6 +7,7 @@ pub mod joining;
 pub mod kept_pairings;
 pub mod known_trust;
 mod named_relay;
+mod needed_relay;
 pub mod network;
 pub mod news;
 pub mod pages;
@@ -68,6 +69,7 @@ enum Doing {
         approving: String,
     },
     Removes(GroupKind, DeviceId),
+    ChangesTheOrganisation,
     Changes,
 }
 
@@ -95,6 +97,7 @@ pub struct Others {
     acting: Acting,
     doing: Option<Doing>,
     is_not_saved: bool,
+    group_with_an_untold_change: Option<GroupId>,
     after_the_set_up: Option<AfterTheSetUp>,
     has_no_secure_enclave: bool,
     ways: BTreeMap<GroupId, Way>,
@@ -158,6 +161,7 @@ impl Others {
             acting: Acting::default(),
             doing: None,
             is_not_saved: false,
+            group_with_an_untold_change: None,
             after_the_set_up: None,
             has_no_secure_enclave: false,
             ways: BTreeMap::new(),
@@ -446,6 +450,10 @@ impl Others {
             (
                 LastingState::RemovalNotAtTheRelay,
                 when(is_not_at_the_relay, texts::REMOVAL_IS_NOT_AT_THE_RELAY),
+            ),
+            (
+                LastingState::ChangeNotTold,
+                when(self.has_an_untold_change(), texts::CHANGE_IS_NOT_TOLD),
             ),
             (
                 LastingState::TrustNotSaved,
