@@ -207,15 +207,7 @@ impl Desk {
                 self.typing.drop_the_dead_key();
                 Ok(())
             }
-            Happening::Focused => {
-                if let Some(text_services) = &self.text_services {
-                    text_services.enter();
-                }
-                self.tell_the_state(WindowState {
-                    is_active: true,
-                    ..self.state
-                })
-            }
+            Happening::Focused => self.gain_the_focus(),
             Happening::Unfocused => self.lose_the_focus(),
             Happening::Sized { width, height } => self.take_the_size(WindowState {
                 size: Extent { width, height }.in_points(self.state.scale),
@@ -257,6 +249,7 @@ impl Desk {
                 self.notice_that_it_is_shown()?;
                 self.settle()?;
                 self.hear()?;
+                self.notice_who_has_the_keyboard()?;
                 self.draw()
             }
             Happening::Tick => {
@@ -266,6 +259,7 @@ impl Desk {
                 self.settle()?;
                 self.run_the_errands()?;
                 self.hear()?;
+                self.notice_who_has_the_keyboard()?;
                 self.end_with_the_app()
             }
             Happening::TheButtonWasMade => {
@@ -275,6 +269,28 @@ impl Desk {
                 Ok(())
             }
         }
+    }
+
+    fn notice_who_has_the_keyboard(&mut self) -> Result<(), Failure> {
+        let in_front = HWND::GetForegroundWindow();
+        let has_the_keyboard = in_front.is_some_and(|in_front| in_front == self.window);
+        if has_the_keyboard == self.state.is_active {
+            Ok(())
+        } else if has_the_keyboard {
+            self.gain_the_focus()
+        } else {
+            self.lose_the_focus()
+        }
+    }
+
+    fn gain_the_focus(&mut self) -> Result<(), Failure> {
+        if let Some(text_services) = &self.text_services {
+            text_services.enter();
+        }
+        self.tell_the_state(WindowState {
+            is_active: true,
+            ..self.state
+        })
     }
 
     fn lose_the_focus(&mut self) -> Result<(), Failure> {
