@@ -12,6 +12,7 @@ const WM_SYSKEYDOWN: u32 = 0x0104;
 const WM_SYSKEYUP: u32 = 0x0105;
 const WM_SYSCHAR: u32 = 0x0106;
 const WM_SYSCOMMAND: u32 = 0x0112;
+const WM_UNINITMENUPOPUP: u32 = 0x0125;
 const WM_ENTERMENULOOP: u32 = 0x0211;
 const WM_EXITMENULOOP: u32 = 0x0212;
 const VK_B: u16 = 0x42;
@@ -184,6 +185,15 @@ fn a_menu_opens_and_ends_and_an_item_of_the_app_is_told_apart_from_those_of_wind
         Some(Happening::ChosenInTheMenus(3))
     );
     assert_eq!(message(WM_SYSCOMMAND, 0xF020, 0).happening(), None);
+}
+
+#[test]
+fn the_menu_of_the_window_closes_apart_from_the_menus_inside_it() {
+    assert_eq!(
+        message(WM_UNINITMENUPOPUP, 1, 0x2000_0000).happening(),
+        Some(Happening::TheMenuOfTheWindowClosed)
+    );
+    assert_eq!(message(WM_UNINITMENUPOPUP, 1, 0).happening(), None);
 }
 
 #[test]

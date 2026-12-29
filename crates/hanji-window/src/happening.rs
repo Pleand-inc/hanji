@@ -22,6 +22,7 @@ const WM_SYSCHAR: u32 = 0x0106;
 const WM_SYSDEADCHAR: u32 = 0x0107;
 const WM_SYSCOMMAND: u32 = 0x0112;
 const WM_TIMER: u32 = 0x0113;
+const WM_UNINITMENUPOPUP: u32 = 0x0125;
 const WM_MOUSEMOVE: u32 = 0x0200;
 const WM_LBUTTONDOWN: u32 = 0x0201;
 const WM_LBUTTONUP: u32 = 0x0202;
@@ -44,6 +45,7 @@ const WM_DPICHANGED: u32 = 0x02E0;
 const KEYS_WITH_ALT: [u32; 4] = [WM_SYSKEYDOWN, WM_SYSKEYUP, WM_SYSCHAR, WM_SYSDEADCHAR];
 const HTCLIENT: u16 = 1;
 const SIZE_MINIMIZED: usize = 1;
+const MF_SYSMENU: u16 = 0x2000;
 const VK_SPACE: usize = 0x20;
 const VK_F4: usize = 0x73;
 const VK_PROCESSKEY: usize = 0xE5;
@@ -97,6 +99,7 @@ pub enum Happening {
     Tick,
     TheButtonWasMade,
     AMenuOpened,
+    TheMenuOfTheWindowClosed,
     AMenuEnded,
     ChosenInTheMenus(u32),
 }
@@ -138,6 +141,10 @@ impl Message {
             WM_PAINT => Some(Happening::Paint),
             WM_TIMER => Some(Happening::Tick),
             WM_ENTERMENULOOP => Some(Happening::AMenuOpened),
+            WM_UNINITMENUPOPUP => {
+                let [_, of_the_menu] = halves_of(bits_of(self.second));
+                (of_the_menu & MF_SYSMENU != 0).then_some(Happening::TheMenuOfTheWindowClosed)
+            }
             WM_EXITMENULOOP => Some(Happening::AMenuEnded),
             WM_SYSCOMMAND => number_of_the_chosen_item(self.first).map(Happening::ChosenInTheMenus),
             _ => self.of_the_mouse().map(Happening::Mouse),

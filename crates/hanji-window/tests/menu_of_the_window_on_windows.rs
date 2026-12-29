@@ -348,18 +348,39 @@ fn a_menu_that_the_app_orders_opens_after_the_menu_of_the_window_ended() {
     });
 }
 
+fn last_letter_told_to(stage: &Stage) -> String {
+    stage.last_told(|told| {
+        let Told::Key(key) = told else {
+            return None;
+        };
+        (!key.text.is_empty()).then_some(key.text)
+    })
+}
+
 #[test]
 fn alt_alone_opens_no_menu_and_the_next_letter_is_told() {
     alone_at_the_keyboard("alt-alone", |stage| {
         strike(ALT);
         strike(A);
-        let text = stage.last_told(|told| {
-            let Told::Key(key) = told else {
-                return None;
-            };
-            (!key.text.is_empty()).then_some(key.text)
-        });
-        assert_eq!((text.as_str(), open_menus_of(stage).len()), ("a", 0));
+        assert_eq!(last_letter_told_to(stage), "a");
+        assert_eq!(open_menus_of(stage).len(), 0);
+    });
+}
+
+#[test]
+fn the_first_letter_after_escape_in_the_menu_is_told() {
+    alone_at_the_keyboard("letter-after-the-menu", |stage| {
+        use_a_font(stage);
+        gives_the_menus(stage, menus_in_their_states(), 1);
+        menu_on_alt_with_space(stage);
+        go_up_and_enter(2);
+        front_one_of_the_open_menus(stage, 2);
+        strike(ESCAPE);
+        front_one_of_the_open_menus(stage, 1);
+        strike(ESCAPE);
+        until_no_menu_is_open(stage);
+        strike(A);
+        assert_eq!(last_letter_told_to(stage), "a");
     });
 }
 

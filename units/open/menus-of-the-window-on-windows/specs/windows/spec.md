@@ -158,7 +158,7 @@ On the order to list the emoji, `hanji.exe` strikes the Windows key with the per
 
 ### Requirement: An open menu on Windows takes the keys
 
-While a menu that the app ordered or the menu of the window is open, the keys that the person strikes go to the menu and are not told to the app. The Space that opens the menu of the window together with Alt is not told either.
+While a menu that the app ordered or the menu of the window is open, the keys that the person strikes go to the menu and are not told to the app. The Space that opens the menu of the window together with Alt is not told either. When no menu is open any more, the next key is told to the app.
 
 #### Scenario: Keys under an open menu
 
@@ -169,6 +169,11 @@ While a menu that the app ordered or the menu of the window is open, the keys th
 
 - **WHEN** the person opens the menu of the window with Alt and Space, and strikes the arrows and Return on an item of the app
 - **THEN** the app is told of that item, and of no key and no text, the Space among them
+
+#### Scenario: The letter after Escape
+
+- **WHEN** the person opens a menu of the app in the menu of the window with the keys, leaves both with Escape twice, and strikes `a`
+- **THEN** after the first Escape the menu of the window is still open, and the app is told of the text `a`
 
 ### Requirement: The window of Windows goes on under an open menu and under an open panel
 

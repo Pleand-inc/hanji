@@ -60,6 +60,12 @@ The desk lets go of the button and of the keys that it holds as pressed when Win
 
 Reason: Windows opens the menu of the window itself, and the release of Alt goes to it. The folder panel is no menu, so the desk still lets go before it orders one.
 
+### The menu of the window ends with its last open menu
+
+When the menu of the window closes, the window program ends the state in which Windows sends the keys to a menu.
+
+Reason: Windows leaves that state on after Escape, for the menu bar that a window may have. On a PC with Windows 11 the letter `q` after Escape was lost, and `w` after it reached the tab. A menu that the app ordered meanwhile did not open. This window has no menu bar, so nothing is left to choose from.
+
 ### The order to list the emoji strikes the Windows key with the period
 
 Reason: Windows has no function that opens the panel. Chromium strikes the same keys for the same item. A text box of Windows could be asked for its panel, and this window has none.
@@ -82,12 +88,20 @@ This unit touches the levels code and architecture. The texts of the items come 
 - A program that adds its own items to the menu of each window, such as one that keeps a window on top, loses them in the window of hanji when the menus change.
 - When the keys of the emoji panel are turned off by the policy of a company, the item does nothing.
 
+## Seen on a PC with Windows 11
+
+The build 26300 at a scale of 100 %, with Korean as its language.
+
+- The menu of the window ends with a line, `hanji`, `편집`, `보기` and `윈도우`. `편집` shows its items with their keys, and `이모지 및 기호` without one.
+- `이모지 및 기호` opened the emoji panel over the window, below the cursor of the terminal. The emoji that was chosen there stood at the prompt once.
+
+On Windows Server 2025 the keys of the panel were struck, and no panel was on the screen.
+
 ## Not verified
 
 | What is not known | What shows it |
 | --- | --- |
-| How the menus look on Windows 11, with its scale and its Korean words | A look on a PC with Windows 11 |
-| That the emoji panel opens over the window and gives its emoji to the tab | The same look. On Windows Server 2025 the keys were struck, and no panel was on the screen |
+| How the menus look at another scale than 100 % | A look on a PC with such a screen |
 
 ## Scenario review
 
