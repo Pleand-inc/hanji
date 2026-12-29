@@ -86,7 +86,11 @@ This unit touches the levels code and architecture, and the look of the ground.
 
 One run searched 3 requirements with 6 scenarios. It returned 7 clauses, 5 of them not shown, 1 in whole and 4 in part, and 5 behaviors.
 
+A second run searched "A picture fills the window of Windows after a change of its size", after the condition on a computer that shows the content of a dragged window came into it. It returned 3 clauses, 2 of them shown in part, and 2 behaviors.
+
 Ended: 2026-12-29T00:42:27Z
+
+Ended: 2026-12-29T01:26:38Z
 
 Cut:
 
@@ -103,6 +107,8 @@ Added:
 | The new part stays empty until a drag ends | "It does so also while the person still drags an edge" | "An edge that is still dragged" |
 | The refresh follows the drawing | "after the first refresh of the screen that follows the drawing" | "Each picture is drawn after the answer for the one before": 30 answers that did not wait would take less time |
 | An answer comes several refreshes late | The same sentence | The same scenario: the 30 answers would take several times as long |
+| Each item at its place, for the text of the terminal | "each item at the place that the picture gives it" | "A window that became larger and then smaller", by the first line of the terminal |
+| Each item at its place while an edge is still dragged | "It does so also while the person still drags an edge" | "An edge that is still dragged", by the list, its line, the row of the shown tab and the first line of the terminal |
 
 Asked:
 
@@ -113,5 +119,8 @@ Dropped:
 - "`hanji-app` sends at most one picture for a refresh". The sentence left the requirement, because it speaks of `hanji-app`, and the spec `window` holds that rule.
 - The desktop behind the window, beside a window of another program. The requirement now says "what is behind the window", which Windows treats alike.
 - An answer that waits while the screen sleeps. No sentence of the delta speaks of a screen that sleeps, and "Not verified" names it.
+- Another edge, and an edge that is dragged inwards. "An edge" treats them alike, and an edge that goes inwards leaves no new part.
+- Several pictures for one refresh while an edge is dragged. "The app makes at most one frame for each refresh of the screen" of the spec `window` forbids it, and its scenario "Output faster than the screen" rejects two frames in one refresh.
+- A new part that stays without a ground until the rows of the new size arrive. "Before the rows of the new size arrive" of the spec `window` rejects it.
 
 Not searched: the sentences and the scenarios that this review wrote.
