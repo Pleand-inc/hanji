@@ -54,45 +54,6 @@ jobs:
           rm -r "$folder"
       - name: Take the certificate into a keychain of the run
         run: node bundle/take-the-certificate-in.ts
-      - name: Probe how a key is imported that cannot be exported
-        timeout-minutes: 5
-        run: |
-          set +e
-          work=$(mktemp -d "$RUNNER_TEMP/probe.XXXXXX")
-          printf %s "$HANJI_BUILD_CERTIFICATE" | base64 -d > "$work/identity.p12"
-          /usr/bin/openssl pkcs12 -in "$work/identity.p12" -nocerts -nodes -passin env:HANJI_BUILD_CERTIFICATE_PASSWORD -out "$work/key.pem"
-          /usr/bin/openssl rsa -in "$work/key.pem" -out "$work/plain.pem"
-          /usr/bin/openssl pkcs8 -topk8 -nocrypt -in "$work/key.pem" -out "$work/pkcs8.pem"
-          /usr/bin/openssl pkcs12 -in "$work/identity.p12" -nokeys -passin env:HANJI_BUILD_CERTIFICATE_PASSWORD -out "$work/certificate.pem"
-          try() {
-            name=$1
-            shift
-            place="$work/$name.keychain-db"
-            security create-keychain -p probe "$place"
-            security unlock-keychain -p probe "$place"
-            echo "== $name: $*"
-            security import "$@" -k "$place" -T /usr/bin/codesign
-            echo "import ended with $?"
-            security dump-keychain "$place" | sed -n '/^class: 0x00000010/,$p' | grep -E '0x0000000[3-5EF] |0x0000001[01] '
-            perl -e 'alarm 8; exec @ARGV' security export -k "$place" -t identities -f pkcs12 -P probe -o "$work/$name.out" < /dev/null
-            echo "export ended with $?"
-            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k probe "$place" > /dev/null
-            security find-identity -p codesigning "$place" | head -3
-          }
-          password="$HANJI_BUILD_CERTIFICATE_PASSWORD"
-          try control "$work/identity.p12" -f pkcs12 -P "$password"
-          try given "$work/identity.p12" -f pkcs12 -P "$password" -x
-          try guessed "$work/identity.p12" -P "$password" -x
-          try agg "$work/identity.p12" -t agg -f pkcs12 -P "$password" -x
-          try plain "$work/plain.pem" -t priv -f openssl -x
-          try pkcs8 "$work/pkcs8.pem" -t priv -f pkcs8 -x
-          security import "$work/certificate.pem" -k "$work/plain.keychain-db"
-          security find-identity -p codesigning "$work/plain.keychain-db"
-          security list-keychains -d user -s "$work/plain.keychain-db"
-          cp /bin/echo "$work/echo"
-          perl -e 'alarm 20; exec @ARGV' codesign --force --sign "Hanji Build" "$work/echo"
-          echo "codesign ended with $?"
-          exit 1
       - name: Build the app
         timeout-minutes: 60
         run: pnpm run bundle

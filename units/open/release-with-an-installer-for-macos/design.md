@@ -136,6 +136,8 @@ The two values are kept in a second place too, because GitHub gives a secret bac
 
 The first makes a keychain with a random password in `RUNNER_TEMP`, imports the certificate with its key marked as one that cannot be exported, lets `codesign` use the key without a question (`security set-key-partition-list`), puts the keychain before the others in the list and deletes the file of the import. It ends when it did not find exactly one certificate `Hanji Build` then. Both run only where `GITHUB_ACTIONS` is `true`.
 
+The import names no format. A run on a Mac of GitHub with macOS 26 showed that `security import` with `-f pkcs12` leaves the key one that can be exported in spite of `-x`, and that without `-f` the export ends with 1. The step after the build reads the mark of the key with `security dump-keychain`. An export of a key that can be exported asks in a window, and on a Mac of GitHub nobody answers it.
+
 Reason: `bundle/signing.ts` looks through the list of the keychains and stays as it is. A missing or broken secret fails in the first minutes and not after the build. With the keychain gone the app is tried on a Mac that does not know the certificate, which is the Mac of a person.
 
 Rejected:

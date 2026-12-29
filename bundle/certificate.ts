@@ -113,8 +113,6 @@ export function commandThatImports(
     words: [
       "import",
       file,
-      "-f",
-      "pkcs12",
       "-P",
       password,
       ...choices,
@@ -131,5 +129,6 @@ export function makeTheCertificate(folder: string, start: Start) {
       `the keychain holds the certificate "${NAME_OF_THE_CERTIFICATE}" already: another one would make macOS ask for each permission again`,
     );
   }
-  start(commandThatImports(makeAnIdentityIn(folder, start), []));
+  const identity = makeAnIdentityIn(folder, start);
+  start(commandThatImports(identity, ["-f", "pkcs12"]));
 }

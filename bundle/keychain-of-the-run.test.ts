@@ -75,6 +75,14 @@ test("the certificate is taken in: the new keychain stands before those of the c
   assert.equal(keychains.wordsOf("set-key-partition-list").length, 1);
 });
 
+test("the import into the keychain of the run names no format, because security then lets the key be exported in spite of -x", (context) => {
+  const { keychains, environment } = worldOf(context);
+  takeTheCertificateIn(environment, keychains.start);
+  const [words = []] = keychains.wordsOf("import");
+  assert.ok(words.includes("-x"));
+  assert.ok(!words.includes("-f"));
+});
+
 type Values = ReturnType<typeof worldOf>["environment"];
 
 function refusalOf(context: TestContext, change: (values: Values) => object) {
