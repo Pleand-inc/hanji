@@ -11,7 +11,6 @@ use super::made::{GIVEN_FILES, Made, NOTICES};
 use super::question::BoxOnTheScreen;
 
 const SHARED_WITH_NOBODY: u32 = 0;
-const OK: [&str; 2] = ["확인", "OK"];
 const FILES_THAT_ARE_MISSING: [&str; 2] = ["hanji-app.exe", "conpty.dll"];
 const TEXT_OF_A_FILE_THAT_IS_HELD: &str =
     "hanji를 설치하지 못했어요. 쓰던 버전은 그대로예요. 잠시 뒤에 다시 시도해 주세요";
@@ -47,7 +46,7 @@ fn a_file_that_another_program_holds_leaves_the_installed_version_whole_and_says
         .unwrap();
 
     let installer = computer.starts_the_installer(&Made::of_a_higher_version(), &[]);
-    BoxOnTheScreen::that_says(TEXT_OF_A_FILE_THAT_IS_HELD).gets_the_answer(OK);
+    BoxOnTheScreen::that_says(TEXT_OF_A_FILE_THAT_IS_HELD).gets_the_answer("OK");
 
     assert!(!end_of(installer, &computer.log()).success());
     drop(held);

@@ -5,7 +5,7 @@ use winsafe::{EnumWindows, HWND};
 use crate::powershell::lines_of_powershell;
 use crate::stage::wait_until;
 
-const CLASSES_OF_A_BOX: [&str; 2] = ["#32770", "TTaskDialogForm"];
+const CLASS_OF_A_BOX: &str = "#32770";
 const MESSAGE_THAT_GIVES_A_TEXT: u32 = 0x0D;
 const MESSAGE_THAT_PRESSES_A_BUTTON: u32 = 0xF5;
 const MOST_LETTERS_OF_A_TEXT: usize = 1_000;
@@ -21,21 +21,23 @@ pub struct BoxOnTheScreen {
     parts: Vec<Part>,
 }
 
-fn windows_on_the_screen() -> Vec<HWND> {
+fn boxes_on_the_screen() -> Vec<BoxOnTheScreen> {
     let mut windows = Vec::new();
     EnumWindows(|window| {
-        if window.IsWindowVisible() {
+        let class = window.GetClassName().unwrap_or_default();
+        if window.IsWindowVisible() && class == CLASS_OF_A_BOX {
             windows.push(window);
         }
         true
     })
     .unwrap();
     windows
-}
-
-fn is_a_box(window: &HWND) -> bool {
-    let class = window.GetClassName().unwrap_or_default();
-    CLASSES_OF_A_BOX.contains(&class.as_str())
+        .into_iter()
+        .map(|window| BoxOnTheScreen {
+            parts: parts_of(&window),
+            window,
+        })
+        .collect()
 }
 
 fn parts_of(window: &HWND) -> Vec<Part> {
@@ -83,42 +85,21 @@ fn press(button: &HWND) {
 impl BoxOnTheScreen {
     pub fn that_says(text: &str) -> Self {
         let mut found = None;
-        let mut before = Vec::new();
-        wait_until("a box of Inno Setup", || {
-            let now: Vec<String> = windows_on_the_screen()
-                .iter()
-                .map(|window| {
-                    let class = window.GetClassName().unwrap_or_default();
-                    let title = window.GetWindowText().unwrap_or_default();
-                    format!("{class}: {title}")
-                })
-                .collect();
-            if now != before {
-                eprintln!("on the screen: {now:?}");
-                before = now;
-            }
-            found = windows_on_the_screen()
+        wait_until(text, || {
+            found = boxes_on_the_screen()
                 .into_iter()
-                .filter(is_a_box)
-                .map(|window| Self {
-                    parts: parts_of(&window),
-                    window,
-                })
-                .inspect(|shown| {
-                    let texts: Vec<&str> =
-                        shown.parts.iter().map(|part| part.text.as_str()).collect();
-                    eprintln!("a box: {texts:?}");
-                })
-                .find(|shown| shown.parts.iter().any(|part| part.text == text));
+                .find(|shown| shown.part_with(text).is_some());
             found.is_some()
         });
         found.unwrap()
     }
 
-    pub fn gets_the_answer(&self, names_of_the_button: [&str; 2]) {
-        let mut parts = self.parts.iter();
-        let button = parts.find(|part| names_of_the_button.contains(&part.text.as_str()));
-        let button = &button.unwrap().window;
+    fn part_with(&self, text: &str) -> Option<&Part> {
+        self.parts.iter().find(|part| part.text == text)
+    }
+
+    pub fn gets_the_answer(&self, answer: &str) {
+        let button = &self.part_with(answer).unwrap().window;
         wait_until("the end of the box", || {
             press(button);
             !self.window.IsWindow()

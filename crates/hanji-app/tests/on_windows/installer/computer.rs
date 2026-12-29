@@ -8,7 +8,7 @@ use std::process::{Child, Command, ExitStatus};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use super::made::{Made, Marks, marks_of_the_files_in};
+use super::made::{Made, Marks, marks_of_the_files_in, marks_of_the_files_with};
 use crate::room::Room;
 use crate::stage::{PATIENCE, Stage, answer_of_powershell, wait_until};
 use crate::three_programs::person::Person;
@@ -129,9 +129,10 @@ pub fn name_in_the_key_of_the_notifications() -> String {
 }
 
 pub fn marks_of_the_installed_files() -> Marks {
-    let mut marks = marks_of_the_files_in(&installed_folder());
-    marks.retain(|name, _| !name.starts_with(START_OF_A_FILE_OF_THE_UNINSTALLER));
-    marks
+    marks_of_the_files_with(
+        |name| !name.starts_with(START_OF_A_FILE_OF_THE_UNINSTALLER),
+        &installed_folder(),
+    )
 }
 
 pub fn what_is_installed() -> Installed {

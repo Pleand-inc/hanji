@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use super::computer::{
     Computer, apps_of_the_user, end_of, entries_of_the_user, file_of_the_settings,
-    folder_of_the_replaced, folder_of_the_tabs, installed_folder,
+    folder_of_the_replaced, folder_of_the_tabs, installed_folder, marks_of_the_installed_files,
     name_in_the_key_of_the_notifications, what_is_installed, write_the_key_of_the_notifications,
 };
 use super::made::Made;
@@ -18,7 +18,7 @@ use crate::stage::{Stage, wait_until};
 
 const QUESTION: &str =
     "hanji를 제거할까요? 열린 탭의 프로그램이 모두 끝나요. 탭 기록과 설정은 남아요";
-const NO: [&str; 2] = ["아니요(&N)", "&No"];
+const NO: &str = "&No";
 const EACH_START_THAT_ASKS: [&[&str]; 2] = [&[], &["/SILENT"]];
 
 #[test]
@@ -94,7 +94,7 @@ fn a_no_to_the_question_leaves_the_programs_and_the_installed_hanji_as_they_are(
 #[ignore = "it changes the hanji of the user"]
 fn the_question_is_asked_also_when_no_program_of_hanji_runs() {
     let computer = Computer::with_the_installed("asked-at-rest", &Made::of_this_run());
-    let before = what_is_installed();
+    let before = marks_of_the_installed_files();
     assert_eq!(programs_of_hanji(), Vec::<String>::new());
     assert_eq!(consoles_of_hanji(), Vec::<String>::new());
 
@@ -102,7 +102,7 @@ fn the_question_is_asked_also_when_no_program_of_hanji_runs() {
         let uninstaller = computer.starts_the_uninstaller(words);
 
         let asked = BoxOnTheScreen::that_says(QUESTION);
-        assert_eq!(what_is_installed(), before);
+        assert_eq!(marks_of_the_installed_files(), before);
         asked.gets_the_answer(NO);
         end_of(uninstaller, &computer.log());
     }

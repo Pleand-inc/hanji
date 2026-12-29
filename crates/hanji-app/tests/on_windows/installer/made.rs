@@ -28,18 +28,23 @@ const START_OF_THE_VERSION: &str = "\nversion = \"";
 
 pub type Marks = BTreeMap<String, u64>;
 
-pub fn marks_of_the_files_in(folder: &Path) -> Marks {
+pub fn marks_of_the_files_with(is_wanted: impl Fn(&str) -> bool, folder: &Path) -> Marks {
     fs::read_dir(folder)
         .unwrap()
         .map(Result::unwrap)
         .filter(|entry| entry.file_type().unwrap().is_file())
-        .map(|entry| {
+        .map(|entry| (entry.file_name().into_string().unwrap(), entry.path()))
+        .filter(|(name, _)| is_wanted(name))
+        .map(|(name, file)| {
             let mut mark = DefaultHasher::new();
-            fs::read(entry.path()).unwrap().hash(&mut mark);
-            let name = entry.file_name().into_string().unwrap();
+            fs::read(file).unwrap().hash(&mut mark);
             (name, mark.finish())
         })
         .collect()
+}
+
+pub fn marks_of_the_files_in(folder: &Path) -> Marks {
+    marks_of_the_files_with(|_| true, folder)
 }
 
 fn folder_of_the_copies() -> PathBuf {
