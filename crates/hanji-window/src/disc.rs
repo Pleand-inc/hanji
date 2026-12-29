@@ -1,3 +1,9 @@
+use crate::pictures_of_an_icon::{
+    begin_the_list, bytes_of_a_picture, describe_the_picture, write_the_picture,
+};
+
+pub use crate::pictures_of_an_icon::Dot;
+
 pub const SIDES: [u8; 2] = [16, 32];
 const RED: Dot = [0xC4, 0x2B, 0x1C, 0xFF];
 const WHITE: Dot = [0xFF, 0xFF, 0xFF, 0xFF];
@@ -21,13 +27,7 @@ const COVER_OF_ONE_SAMPLE: u8 = 16;
 const PARTS_OF_A_DOT: usize = SAMPLES_ACROSS_A_DOT * 2;
 const BYTES_OF_THE_START: u32 = 6;
 const BYTES_OF_AN_ENTRY: u32 = 16;
-const BYTES_OF_THE_HEAD_OF_A_PICTURE: u32 = 40;
-const BYTES_OF_A_DOT: u32 = 4;
-const BITS_OF_A_DOT: u16 = 32;
-const BYTES_OF_A_ROW_OF_THE_MASK: u8 = 4;
 const PICTURES: u16 = 2;
-
-pub type Dot = [u8; 4];
 
 struct Glyph {
     rows: &'static [u8],
@@ -60,25 +60,17 @@ pub fn picture_of(count: u32, side: u8) -> Vec<Dot> {
 #[must_use]
 pub fn icon_file_of(count: u32) -> Vec<u8> {
     let mut file = Vec::new();
-    file.extend([0, 1, PICTURES].into_iter().flat_map(u16::to_le_bytes));
+    begin_the_list(&mut file, PICTURES);
     let mut place = BYTES_OF_THE_START + BYTES_OF_AN_ENTRY * u32::from(PICTURES);
-    for side in SIDES {
-        file.extend([side, side, 0, 0]);
-        file.extend([1, BITS_OF_A_DOT].into_iter().flat_map(u16::to_le_bytes));
-        file.extend(bytes_of_a_picture(side).to_le_bytes());
+    for side in SIDES.map(u16::from) {
+        describe_the_picture(&mut file, side);
         file.extend(place.to_le_bytes());
         place += bytes_of_a_picture(side);
     }
     for side in SIDES {
-        write_the_picture(&mut file, &picture_of(count, side), side);
+        write_the_picture(&mut file, &picture_of(count, side), side.into());
     }
     file
-}
-
-fn bytes_of_a_picture(side: u8) -> u32 {
-    let side = u32::from(side);
-    let of_the_mask = side * u32::from(BYTES_OF_A_ROW_OF_THE_MASK);
-    BYTES_OF_THE_HEAD_OF_A_PICTURE + side * side * BYTES_OF_A_DOT + of_the_mask
 }
 
 fn glyphs_of(count: u32, unit: usize) -> Vec<Glyph> {
@@ -153,31 +145,4 @@ fn red_at((across, down): (usize, usize), side: usize) -> Dot {
     }
     let [red, green, blue, _] = RED;
     [red, green, blue, cover]
-}
-
-fn write_the_picture(file: &mut Vec<u8>, picture: &[Dot], side: u8) {
-    let rows_from_the_bottom = || picture.chunks(usize::from(side).max(1)).rev();
-    file.extend(BYTES_OF_THE_HEAD_OF_A_PICTURE.to_le_bytes());
-    file.extend(u32::from(side).to_le_bytes());
-    file.extend((u32::from(side) * 2).to_le_bytes());
-    file.extend([1, BITS_OF_A_DOT].into_iter().flat_map(u16::to_le_bytes));
-    file.extend([0; 24]);
-    file.extend(
-        rows_from_the_bottom()
-            .flatten()
-            .flat_map(|[red, green, blue, cover]| [*blue, *green, *red, *cover]),
-    );
-    file.extend(rows_from_the_bottom().flat_map(row_of_the_mask));
-}
-
-fn row_of_the_mask(row: &[Dot]) -> [u8; 4] {
-    let mut bytes = [0; 4];
-    for (byte, dots) in bytes.iter_mut().zip(row.chunks(8)) {
-        *byte = dots
-            .iter()
-            .zip([128, 64, 32, 16, 8, 4, 2, 1])
-            .filter(|([.., cover], _)| *cover == 0)
-            .fold(0, |bits, (_, bit)| bits | bit);
-    }
-    bytes
 }
