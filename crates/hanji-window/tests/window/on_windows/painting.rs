@@ -1,10 +1,12 @@
 #![cfg(test)]
 
-use hanji_configuration::pipe::picture::{Clusters, CursorForm, Item, LineKind, TextLook};
+use hanji_configuration::pipe::picture::{
+    Clusters, CursorForm, Item, LineKind, TextAlign, TextLook,
+};
 use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
 use hanji_window::windows::reason::draw_the_reason_of_a_missing_app;
 
-use super::sheet::{BASE, RED, SIZE, Sheet, are_in, faces};
+use super::sheet::{BASE, RED, SIZE, Sheet, are_in, faces, faces_at};
 
 const PLACE: Point = Point { x: 40.0, y: 60.0 };
 const AREA: Area = Area {
@@ -18,6 +20,14 @@ const LOOK: TextLook = TextLook {
     is_bold: false,
     size: 16.0,
 };
+const PLACE_OF_A_BUTTON: Area = Area {
+    x: 40.0,
+    y: 60.0,
+    width: 48.0,
+    height: 20.0,
+};
+const WORDS_THAT_FIT: &str = "닫기";
+const WORDS_THAT_DO_NOT_FIT: &str = "다시 시작하기";
 
 fn fill(area: Area) -> Item {
     Item::Fill {
@@ -77,10 +87,29 @@ fn label(look: TextLook) -> Vec<(u16, u16)> {
     Sheet::with(vec![Item::Label {
         area: AREA,
         look,
+        align: TextAlign::Start,
         color: RED,
         text: "a label that is longer than its room".to_owned(),
     }])
     .ink()
+}
+
+fn on_a_button((text, align): (&str, TextAlign), scale: f32) -> Vec<(u16, u16)> {
+    let label = Item::Label {
+        area: PLACE_OF_A_BUTTON,
+        look: TextLook { size: 12.0, ..LOOK },
+        align,
+        color: RED,
+        text: text.to_owned(),
+    };
+    Sheet::written_in(faces_at((&[], 20.0), scale), vec![label]).ink()
+}
+
+fn first_and_last_column(ink: &[(u16, u16)]) -> (f32, f32) {
+    let columns = || ink.iter().map(|(column, _)| *column);
+    let first = columns().min().unwrap();
+    let last = columns().max().unwrap();
+    (f32::from(first), f32::from(last) + 1.0)
 }
 
 #[test]
@@ -230,6 +259,34 @@ fn a_label_is_cut_at_the_end_of_its_area() {
     }
     assert_ne!(of_the_interface, of_the_terminal);
     assert_ne!(of_the_interface, bold);
+}
+
+#[test]
+fn centred_words_that_fit_stand_in_the_middle_of_their_place_at_each_scale() {
+    let middle_of_the_place = PLACE_OF_A_BUTTON.x + PLACE_OF_A_BUTTON.width / 2.0;
+    for scale in [1.0, 1.5] {
+        let (first, last) =
+            first_and_last_column(&on_a_button((WORDS_THAT_FIT, TextAlign::Center), scale));
+        let middle_of_the_words = f32::midpoint(first, last) / scale;
+        assert!(
+            (middle_of_the_words - middle_of_the_place).abs() <= 1.0,
+            "{middle_of_the_words} at {scale}"
+        );
+
+        let (at_the_left, _) =
+            first_and_last_column(&on_a_button((WORDS_THAT_FIT, TextAlign::Start), scale));
+        assert!(at_the_left / scale < PLACE_OF_A_BUTTON.x + 3.0, "{scale}");
+    }
+}
+
+#[test]
+fn centred_words_that_do_not_fit_are_drawn_as_those_that_are_not_centred() {
+    let [centred, at_the_left] = [TextAlign::Center, TextAlign::Start]
+        .map(|align| on_a_button((WORDS_THAT_DO_NOT_FIT, align), 1.0));
+    assert_eq!(centred, at_the_left);
+    assert!(are_in(&centred, PLACE_OF_A_BUTTON));
+    let (first, _) = first_and_last_column(&centred);
+    assert!(first < PLACE_OF_A_BUTTON.x + 3.0, "{first}");
 }
 
 #[test]

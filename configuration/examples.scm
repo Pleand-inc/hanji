@@ -70,6 +70,16 @@
    :background (get (look-in appearance) :color-background-panel)
    child))
 
+(define (on-raised child appearance)
+  (column
+   :background (get (look-in appearance) :color-background-raised)
+   child))
+
+(define (alone-in-its-frame choice look)
+  (centred-on
+   (get look :color-background-raised)
+   (frame-of-choices (list choice) look)))
+
 (define-example
  "목록의 줄/상태 없음"
  :width 224
@@ -271,7 +281,7 @@
 (define-example
  "탭 줄/탭 셋"
  :width 480
- :height 32
+ :height 36
  (lambda (appearance)
    (on-panel
     (tab-bar-of
@@ -281,28 +291,28 @@
 (define-example
  "찾기 줄/빈 칸"
  :width 480
- :height 32
+ :height 36
  (lambda (appearance)
    (find-bar-of (view-of '() #f appearance) search-without-a-text)))
 
 (define-example
  "찾기 줄/맞은 곳"
  :width 480
- :height 32
+ :height 36
  (lambda (appearance)
    (find-bar-of (view-of '() #f appearance) search-with-matches)))
 
 (define-example
  "찾기 줄/없음"
  :width 480
- :height 32
+ :height 36
  (lambda (appearance)
    (find-bar-of (view-of '() #f appearance) search-without-a-match)))
 
 (define-example
  "찾기 줄/너무 많음"
  :width 480
- :height 32
+ :height 36
  (lambda (appearance)
    (find-bar-of
     (view-of '() #f appearance)
@@ -314,7 +324,7 @@
  :height 40
  (lambda (appearance)
    (let ((look (look-in appearance)))
-     (centred-on-panel
+     (alone-in-its-frame
       ((choice-of-setting "알림" look)
        "켬"
        #t
@@ -327,7 +337,7 @@
  :height 40
  (lambda (appearance)
    (let ((look (look-in appearance)))
-     (centred-on-panel
+     (alone-in-its-frame
       ((choice-of-setting "알림" look)
        "끔"
        #f
@@ -340,7 +350,7 @@
  :height (get sizes :size-row)
  (lambda (appearance)
    (let ((look (look-in appearance)))
-     (on-panel
+     (on-raised
       ((row-of-setting "알림" look)
        (second-line setting-of-notifications free-notifications)
        (controls-of setting-of-notifications free-notifications look))
@@ -352,7 +362,7 @@
  :height (get sizes :size-row)
  (lambda (appearance)
    (let ((look (look-in appearance)))
-     (on-panel
+     (on-raised
       ((row-of-setting "새 탭의 폴더" look)
        (second-line setting-of-folder free-folder)
        (controls-of setting-of-folder free-folder look))
@@ -364,7 +374,7 @@
  :height (get sizes :size-row)
  (lambda (appearance)
    (let ((look (look-in appearance)))
-     (on-panel
+     (on-raised
       ((row-of-setting "글자 크기" look)
        (second-line setting-of-size free-size)
        (controls-of setting-of-size free-size look))
@@ -376,7 +386,7 @@
  :height (get sizes :size-row)
  (lambda (appearance)
    (let ((look (look-in appearance)))
-     (on-panel
+     (on-raised
       ((row-of-setting "글자 크기" look)
        (second-line setting-of-size size-of-a-file)
        (controls-of setting-of-size size-of-a-file look))
@@ -389,7 +399,7 @@
  (lambda (appearance)
    (let ((look (look-in appearance))
          (option (put free-notifications :refused #t)))
-     (on-panel
+     (on-raised
       ((row-of-setting "알림" look)
        (second-line setting-of-notifications option)
        (controls-of setting-of-notifications option look))
@@ -401,7 +411,7 @@
  :height (get sizes :size-row)
  (lambda (appearance)
    (let ((look (look-in appearance)))
-     (on-panel
+     (on-raised
       ((row-of-setting "새 탭의 폴더" look)
        (second-line setting-of-folder folder-with-a-long-name)
        (controls-of setting-of-folder folder-with-a-long-name look))

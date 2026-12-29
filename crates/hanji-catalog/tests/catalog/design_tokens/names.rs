@@ -6,7 +6,7 @@ use hanji_catalog::tokens::written::{TableName, WrittenTokens};
 use crate::world::{shipped, shipped_with};
 
 const LAST_LIGHT_COLOR: &str = ":color-border-edge \"#cfcfd6\"";
-const LAST_SIZE: &str = ":radius-control 6";
+const LAST_SIZE: &str = ":radius-group 10";
 
 fn faults_with_a_color(name: &str) -> Vec<String> {
     let after = format!("{LAST_LIGHT_COLOR}\n   :{name} \"#ffffff\"");

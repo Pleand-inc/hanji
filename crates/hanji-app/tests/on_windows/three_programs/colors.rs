@@ -8,6 +8,7 @@ const HEIGHT_IN_THE_LIST: usize = 100;
 #[derive(Clone, Copy)]
 pub struct ColorsOfTheWindow {
     pub list: Rgb,
+    pub group: Rgb,
     pub shown_tab: Rgb,
     pub tab_under_the_pointer: Rgb,
     pub line: Rgb,
@@ -18,6 +19,7 @@ pub struct ColorsOfTheWindow {
 
 const LIGHT: ColorsOfTheWindow = ColorsOfTheWindow {
     list: Rgb(0xF3, 0xF3, 0xF5),
+    group: Rgb(0xFB, 0xFB, 0xFC),
     shown_tab: Rgb(0xDC, 0xDC, 0xE2),
     tab_under_the_pointer: Rgb(0xE8, 0xE8, 0xEC),
     line: Rgb(0xCF, 0xCF, 0xD6),
@@ -27,6 +29,7 @@ const LIGHT: ColorsOfTheWindow = ColorsOfTheWindow {
 };
 const DARK: ColorsOfTheWindow = ColorsOfTheWindow {
     list: Rgb(0x23, 0x23, 0x26),
+    group: Rgb(0x2A, 0x2A, 0x2E),
     shown_tab: Rgb(0x3F, 0x3F, 0x46),
     tab_under_the_pointer: Rgb(0x2E, 0x2E, 0x33),
     line: Rgb(0x3F, 0x3F, 0x46),

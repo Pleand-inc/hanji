@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_configuration::pipe::picture::Field;
+use hanji_configuration::pipe::picture::{Field, Item, TextAlign};
 use hanji_configuration::pipe::shape::Point;
 use hanji_configuration::pipe::told::Modifier;
 use hanji_protocol::numbers::TabNumber;
@@ -8,10 +8,11 @@ use hanji_protocol::tabs::{Tab, TabChange};
 
 use crate::as_shipped::middle_of_the_row;
 use crate::configurations::{save, that_reads_again};
+use crate::drawn::{PLAIN_WINDOW, described, last_picture};
 use crate::holder_of_a_test::HolderOfATest;
 use crate::lists::{click_at, entries};
 use crate::names::{field, names_asked_for};
-use crate::pressed_keys::{ENTER, LEFT, command, named, with};
+use crate::pressed_keys::{ENTER, ESCAPE, LEFT, command, named, with};
 use crate::typing::{NO_CHANGE, changes};
 use crate::world::{World, row_of_the_list, tab, tabs};
 
@@ -86,6 +87,52 @@ fn a_selected_part_of_a_name_keeps_its_color_beside_one_for_selected_text() {
         ("탭 ", "1")
     );
     assert_eq!(with_the_color, field_with_a_part_selected(""));
+}
+
+fn places_of_the_words(world: &World, name: &str) -> Vec<TextAlign> {
+    let items = last_picture(world).items.iter();
+    items
+        .filter_map(|item| {
+            if let Item::Label { text, align, .. } = item {
+                (text == name).then_some(*align)
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn the_field_over_a_centred_name_is_the_one_over_a_name_at_the_left() {
+    let longer_than_its_place = "가".repeat(60);
+    let [over_a_centred_name, over_a_name_at_the_left] = [":center", ":start"].map(|align| {
+        let list = format!(
+            "(scroll (map (lambda (tab)
+               (text :name-of (get tab :id) :text-align {align} (get tab :name)))
+             (get view :tabs)))"
+        );
+        let tabs = vec![named_tab(1, "결제")];
+        let mut world = described((tabs, ""), [PLAIN_WINDOW, "(row)", &list]);
+        let before = places_of_the_words(&world, "결제");
+
+        world.press_and_let_go(command("r"));
+        assert_eq!(places_of_the_words(&world, "결제"), []);
+        let mut fields = vec![field(&world).unwrap().clone()];
+        world.confirm(&longer_than_its_place);
+        fields.push(field(&world).unwrap().clone());
+
+        world.press_and_let_go(named(ESCAPE));
+        assert_eq!(field(&world), None);
+        (before, fields, places_of_the_words(&world, "결제"))
+    });
+
+    let (centred, fields, centred_again) = over_a_centred_name;
+    assert_eq!(centred, [TextAlign::Center]);
+    assert_eq!(centred_again, [TextAlign::Center]);
+    assert_eq!(fields[0].selected, "결제");
+    assert_eq!(fields[1].before, longer_than_its_place);
+    assert_eq!(over_a_name_at_the_left.0, [TextAlign::Start]);
+    assert_eq!(fields, over_a_name_at_the_left.1);
 }
 
 #[test]

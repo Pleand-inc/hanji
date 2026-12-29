@@ -70,7 +70,7 @@ fn a_list_with_two_tabs_has_two_rows_above_its_button() {
         labels.collect::<Vec<_>>(),
         [Some("로그인, fix-login"), Some("결제, fix-login")]
     );
-    assert_eq!(list.button.area, area((8.0, 768.0), (44.0, 24.0)));
+    assert_eq!(list.button.area, area((8.0, 764.0), (56.0, 28.0)));
     assert_eq!(list.button.node.on_click, Some(order("new-tab", None)));
     let from_the_lowest = drawn_in(&list.plan).into_iter().rev();
     let words: Vec<String> = from_the_lowest
@@ -86,7 +86,7 @@ fn the_second_button_stands_beside_the_first_and_opens_the_folders() {
     let list = list_of(TWO_TABS, 800);
 
     let button = list.second_button;
-    assert_eq!(button.area, area((60.0, 768.0), (44.0, 24.0)));
+    assert_eq!(button.area, area((72.0, 764.0), (56.0, 28.0)));
     assert_eq!(button.node.on_click, Some(order("open-folders", None)));
 }
 
@@ -95,15 +95,15 @@ fn a_list_with_more_rows_than_fit_cuts_them_above_its_button() {
     let list = list_of("most-tabs", 320);
 
     assert_eq!(list.rows.len(), 64);
-    assert_eq!(list.region.area, area((0.0, 0.0), (240.0, 280.0)));
-    assert_eq!(list.button.area, area((8.0, 288.0), (44.0, 24.0)));
+    assert_eq!(list.region.area, area((0.0, 0.0), (240.0, 276.0)));
+    assert_eq!(list.button.area, area((8.0, 284.0), (56.0, 28.0)));
     let targets = targets_after(&list.plan, &Scrolls::default());
     let heights = targets.iter().map(|placed| {
         let seen = placed.seen.map(|seen| seen.height);
         seen.unwrap_or_default()
     });
     let heights: Vec<f32> = heights.collect();
-    let wanted = [vec![46.0; 5], vec![32.0], vec![0.0; 58], vec![24.0; 2]].concat();
+    let wanted = [vec![46.0; 5], vec![28.0], vec![0.0; 58], vec![28.0; 2]].concat();
     assert_eq!(heights, wanted);
 }
 
@@ -119,7 +119,7 @@ fn the_rows_scroll_to_the_last_and_the_button_stays() {
     let targets = targets_after(&list.plan, &scrolls);
     let last_row = targets[63];
     assert_eq!(last_row.seen, Some(last_row.area));
-    assert!(last_row.area.y + last_row.area.height <= 280.0);
+    assert!(last_row.area.y + last_row.area.height <= 276.0);
     assert_eq!(targets[64].area, list.button.area);
 }
 

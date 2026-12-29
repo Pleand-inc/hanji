@@ -1842,10 +1842,11 @@ The properties come first, each a name and a value:
 | `:size` | points from 6 to 72 | `text`, `turning-sign` |
 | `:weight` | `:regular` or `:bold` | `text` |
 | `:font` | `:interface`, the font of macOS, or `:terminal` | `text` |
+| `:text-align` | `:start` or `:center`, whether the words begin at the left edge of the text or stand in the middle of its width, as the spec `window` says | `text` |
 | `:name-of` | the `:id` of the tab whose name the text shows | `text` |
 | `:find-field` | `#t` for the text in whose place the field of the find bar stands, or `#f` | `text` |
 
-A `(percent n)` in a node that has the size of its children in that direction counts as no size, as the spec `window` says. A text without `:color` has the `:foreground` of the present appearance, without `:size` 13 points, and without `:weight` and `:font` the regular font of macOS.
+A `(percent n)` in a node that has the size of its children in that direction counts as no size, as the spec `window` says. A text without `:color` has the `:foreground` of the present appearance, without `:size` 13 points, without `:weight` and `:font` the regular font of macOS, and without `:text-align` its words at the left edge.
 
 #### Scenario: A row of an agent
 
@@ -1897,6 +1898,11 @@ A `(percent n)` in a node that has the size of its children in that direction co
 - **WHEN** a row has `:padding 10` and `:gap 8` and holds two nodes of 50 points
 - **THEN** the first begins 10 points from the left edge of the row, and the second 8 points after the first
 
+#### Scenario: The room around the children of a column and of a scroll
+
+- **WHEN** a `column` and a `scroll`, each 100 points wide with `:padding 10`, hold a row of 20 points of height without a `:width`
+- **THEN** in each the row begins 10 points from the left and from the upper edge, and is 80 points wide
+
 #### Scenario: A percentage inside a padding
 
 - **WHEN** a row of 1,000 points has `:padding 100` and holds a node with `:width (percent 50)`
@@ -1921,6 +1927,11 @@ A `(percent n)` in a node that has the size of its children in that direction co
 
 - **WHEN** a part returns `(text :size 20 :color "#ff0000" :font :terminal "a")` and `(text :weight :regular :font :interface "a")`
 - **THEN** the first is drawn red at 20 points in the font of the terminals, and the second in the regular font of macOS
+
+#### Scenario: Where the words of a text stand in its width
+
+- **WHEN** a part returns a column 100 points wide with `(text :text-align :center "가")`, `(text :text-align :start "가")` and `(text "가")`
+- **THEN** each text is 100 points wide, the words of the first stand in the middle of that width, and those of the other two begin at its left edge
 
 #### Scenario: A text without properties in the dark appearance
 
@@ -1974,12 +1985,12 @@ A `(percent n)` in a node that has the size of its children in that direction co
 
 #### Scenario: A property of another kind of node
 
-- **WHEN** a part calls `(scroll :radius 4)`, `(scroll :on-click '(new-tab))`, `(scroll :moves-tab 3)`, `(row :find-field #t)`, `(row :color "#ffffff")` or `(turning-sign :weight :bold)`
+- **WHEN** a part calls `(scroll :radius 4)`, `(scroll :on-click '(new-tab))`, `(scroll :moves-tab 3)`, `(row :find-field #t)`, `(row :color "#ffffff")`, `(row :text-align :center)` or `(turning-sign :weight :bold)`
 - **THEN** the error stands at that call, names the property, and lists the properties of that kind of node
 
 #### Scenario: A value that each of the other properties refuses
 
-- **WHEN** a part gives a node `:width -1`, `:height 10001`, `:width (percent 101)`, `:grow 101`, `:padding 1001`, `:gap -1`, `:radius 1001`, `:align :left`, `:weight :heavy`, `:font :serif`, `:moves-tab "결제"` or `:find-field 1`
+- **WHEN** a part gives a node `:width -1`, `:height 10001`, `:width (percent 101)`, `:grow 101`, `:padding 1001`, `:gap -1`, `:radius 1001`, `:align :left`, `:weight :heavy`, `:font :serif`, `:text-align :middle`, `:moves-tab "결제"` or `:find-field 1`
 - **THEN** its building ends with an error of the kind `value` at that call that gives what the property takes
 
 #### Scenario: A value that looks like a node
@@ -3460,7 +3471,7 @@ A name that the view does not have, a value outside what the requirement or this
 
 ### Requirement: A document shows what the app would draw
 
-The document shows the tree of the example with the layout that the app gives a tree, one point as one CSS pixel. Each node stands at the place and with the size that the layout gives it, with its background, its borders and its radius. A text has its string, its size, its weight and its colour, in the font of macOS for `:interface` and in the families of the option `:font-families` for `:terminal`. What the app cuts at the edge of a node is cut there, and a text that the app closes with an ellipsis closes with one. A `scroll` shows its children from the first: the document does not move a list to the row of the shown tab, as the app does, and it holds no child that lies wholly past the edge of the `scroll`, so nothing in it scrolls. A node with a `:hover-background` shows it while the pointer of the reader is over it. A node with a `:label` carries the label as its accessible name. A turning sign stands still. The body of the document has the width and the height of the example, no margin, and the `:background` of the terminal colours of the appearance, which is what the window shows behind a node without a background.
+The document shows the tree of the example with the layout that the app gives a tree, one point as one CSS pixel. Each node stands at the place and with the size that the layout gives it, with its background, its borders and its radius. A text has its string, its size, its weight and its colour, in the font of macOS for `:interface` and in the families of the option `:font-families` for `:terminal`, and its words stand in its width where the app draws them. What the app cuts at the edge of a node is cut there, and a text that the app closes with an ellipsis closes with one. A `scroll` shows its children from the first: the document does not move a list to the row of the shown tab, as the app does, and it holds no child that lies wholly past the edge of the `scroll`, so nothing in it scrolls. A node with a `:hover-background` shows it while the pointer of the reader is over it. A node with a `:label` carries the label as its accessible name. A turning sign stands still. The body of the document has the width and the height of the example, no margin, and the `:background` of the terminal colours of the appearance, which is what the window shows behind a node without a background.
 
 In an example of the window, the regions of the agent terminal and of the drawer are filled with that `:background` too, whatever `:background` the place has, and hold no text. They have the size that the layout gives them: the document does not round them to whole cells of the terminal font, as the app does.
 
@@ -3483,6 +3494,21 @@ In an example of the window, the regions of the agent terminal and of the drawer
 
 - **WHEN** a text of 2,000 letters stands in a row of 240 points
 - **THEN** the document cuts the text at the edge of its node and closes it with an ellipsis
+
+#### Scenario: A text that is not centred in a document
+
+- **WHEN** the document of an example with the text `닫기` of 12 points in a place 48 points wide, once without `:text-align` and once with `:start`, is opened in a browser
+- **THEN** the words begin at the left edge of the place each time
+
+#### Scenario: A centred text in a document
+
+- **WHEN** the document of an example with the centred text `닫기` of 12 points in a place 48 points wide is opened in a browser
+- **THEN** the middle of the words is at most 1 CSS pixel from the middle of the place
+
+#### Scenario: A centred text that does not fit in a document
+
+- **WHEN** the document of an example with the centred text `다시 시작하기` of 12 points in a place 48 points wide is opened in a browser
+- **THEN** the words begin at the left edge of the place and close with an ellipsis
 
 #### Scenario: A border of one side
 
