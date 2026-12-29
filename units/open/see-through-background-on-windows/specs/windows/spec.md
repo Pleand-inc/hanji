@@ -28,7 +28,7 @@
 
 ### Requirement: A picture fills the window of Windows after a change of its size
 
-After each change of the size of the window, also while the person still drags an edge, `hanji.exe` draws the inside of the window anew: the ground over the whole of it, and each item at the place that the picture gives it.
+After each change of the size of the window, `hanji.exe` draws the inside of the window anew: the ground over the whole of it, and each item at the place that the picture gives it. It does so also while the person still drags an edge, on a computer on which Windows shows the content of a window that is dragged.
 
 #### Scenario: A window that became larger and then smaller
 
@@ -38,7 +38,7 @@ After each change of the size of the window, also while the person still drags a
 
 #### Scenario: An edge that is still dragged
 
-- **WHEN** the person drags the right edge of the window outwards and holds it there
+- **WHEN** Windows shows the content of a window that is dragged, and the person drags the right edge of the window outwards and holds it there
 - **THEN** the part that was not in the window before is drawn in the ground of the terminal while the button is still held
 
 ### Requirement: The window program of Windows answers for a picture after a refresh of the screen

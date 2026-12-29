@@ -31,5 +31,5 @@ On Windows the option changes nothing. `hanji-app` gives each picture a ground w
 
 - `crates/hanji-window/src/windows/`: the surface of the window (`canvas.rs`), the answers after a refresh (`refreshes.rs`), the desk and the painter.
 - `crates/hanji-window/Cargo.toml`: the crate `windows-composition`, which `windows-canvas` already brings, and the feature `dwm` of `winsafe`.
-- `crates/hanji-window/tests/` and `crates/hanji-app/tests/`: tests of the ground, of the answers and of a window over another one.
+- `crates/hanji-window/tests/` and `crates/hanji-app/tests/`: tests of the ground, of the answers and of a window over another one. `hanji.exe` loads one more library of Windows, `coremessaging.dll`.
 - No code of `hanji-app`, no code of the holder and no Swift code changes.

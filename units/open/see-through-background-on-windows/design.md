@@ -65,6 +65,7 @@ This unit touches the levels code and architecture, and the look of the ground.
 ## Risks
 
 - Until its first drawing the window shows what is behind it. The drawing follows the message that shows the window.
+- On a computer on which Windows shows an outline alone while a window is dragged, the window keeps its size and its picture until the button is let go. The computers of GitHub are set so, and the test of a dragged edge turns the setting on for its time.
 - What a program that takes a picture of one window gets of this window was not looked at.
 
 ## Not verified
@@ -99,7 +100,7 @@ Added:
 | A new opacity waits for the next key, or is taken only when the ground becomes opaque | "A new opacity is in force at once" of the proposal, and "whatever the opacity of the picture before was" | "Another opacity while the window is open", which goes back to 0.5 without a key |
 | A window that became smaller | "After each change of the size of the window" | "A window that became larger and then smaller" |
 | The last picture is stretched over the new inside | "each item at the place that the picture gives it" | The same scenario, by the places of the list, its line and the row |
-| The new part stays empty until a drag ends | "also while the person still drags an edge" | "An edge that is still dragged" |
+| The new part stays empty until a drag ends | "It does so also while the person still drags an edge" | "An edge that is still dragged" |
 | The refresh follows the drawing | "after the first refresh of the screen that follows the drawing" | "Each picture is drawn after the answer for the one before": 30 answers that did not wait would take less time |
 | An answer comes several refreshes late | The same sentence | The same scenario: the 30 answers would take several times as long |
 

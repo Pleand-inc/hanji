@@ -3,6 +3,7 @@ mod buttons_and_moves;
 mod choosing;
 mod clipboard;
 mod colors;
+mod dragged_windows;
 mod drawing;
 mod folders;
 mod fonts;

@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use super::colors::ColorsOfTheWindow;
+use super::dragged_windows::ContentOfDraggedWindows;
 use super::drawing::types_out_the_words;
 use super::other_window::OtherWindow;
 use super::person::Person;
@@ -98,6 +99,7 @@ fn a_window_of_another_size_is_drawn_to_its_edges_with_each_part_at_its_place() 
 
 #[test]
 fn the_new_part_of_a_window_is_drawn_while_its_edge_is_still_dragged() {
+    let content = ContentOfDraggedWindows::shown_for_now();
     let mut person = Person::at_the_keyboard("dragged-edge");
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
@@ -115,4 +117,5 @@ fn the_new_part_of_a_window_is_drawn_while_its_edge_is_still_dragged() {
         is_the_ground_of_the_terminal(picture, BESIDE_THE_SMALL_WINDOW)
     });
     drop(held);
+    drop(content);
 }
