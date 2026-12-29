@@ -219,7 +219,7 @@ test("the look at the signature refuses another certificate than that of the key
 
 test("the look at the signature refuses a key that can be taken out", (context) => {
   const { signing, look } = signedAppOf(context);
-  assert.throws(() => look(signing, true),/the key can be taken out/);
+  assert.throws(() => look(signing, true), /the key can be taken out/);
 });
 
 for (const place of ["folderOfTheRun", "temporary"] as const) {
