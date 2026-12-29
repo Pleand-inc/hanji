@@ -1591,16 +1591,18 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 | `:new-tab-command` | the start command of a new tab, a list of strings with the program and its arguments, 1,024 arguments at most; more are an error of the kind `value` that gives the limit, for the resume command and for the commands of `open-tab` too |
 | `:new-tab-resume-command` | the resume command of a new tab, such a list with `{session}` where the session goes, or `#f` for none |
 | `:start-agents` | `:when-shown` or `:at-once`, when the agents of the tabs that are `off` start, as the spec `tabs` says |
+| `:start-maximised` | `#t` or `#f`, whether the window fills its screen when the app starts, as the specs `window` and `windows` say |
 | `:notifications` | `#t` or `#f`, whether a tab calls for the person outside the window, as the spec `attention` says |
 | `:font-families` | a list of strings, the fonts of the terminals in the order in which a letter is looked for |
 | `:font-size` | a number from 6 to 72, in points |
-| `:light-colors`, `:dark-colors` | a table with any of `:foreground`, `:background`, `:cursor`, `:selection` and `:palette`, a list of 16 colours |
+| `:bright-bold` | `#t` or `#f`, whether bold text in one of the named colours 0 to 7 is drawn in the bright one, as the spec `window` says |
+| `:light-colors`, `:dark-colors` | a table with any of `:foreground`, `:bold`, `:background`, `:cursor`, `:cursor-text`, `:selection`, `:selection-text` and `:palette`, a list of 16 colours |
 | `:opacity` | a number from 0.2 to 1, of the default background |
 | `:cursor-shape` | `:block`, `:bar` or `:underline`, while a program sets none |
 | `:cursor-blink`, `:copy-on-select` | `#t` or `#f` |
 | `:option-key` | `:alt`, or `:characters` for the characters that macOS gives |
 
-`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`. The default configuration sets `:notifications` to `#t`.
+`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`. The default configuration sets `:notifications` to `#t`, and `:start-maximised` and `:bright-bold` to `#f`.
 
 #### Scenario: The folder and the command of a new tab
 
@@ -1634,7 +1636,7 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 #### Scenario: A value that each of the other options refuses
 
-- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:notifications` to `:done`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:cursor-blink` or `:copy-on-select` to 1, or `:option-key` to `:meta`
+- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:notifications` to `:done`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:start-maximised`, `:bright-bold`, `:cursor-blink` or `:copy-on-select` to 1, or `:option-key` to `:meta`
 - **THEN** loading ends with an error at that value that gives what the option takes
 
 #### Scenario: The ends of the size and of the opacity
@@ -1664,9 +1666,19 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 #### Scenario: The look of the terminals
 
-- **WHEN** a file sets `:font-families` to `'("Hack" "Menlo")`, both of which are installed, `:font-size` to 16, `:opacity` to 0.8, and in the colours for the present appearance all five entries
+- **WHEN** a file sets `:font-families` to `'("Hack" "Menlo")`, both of which are installed, `:font-size` to 16, `:opacity` to 0.8, and in the colours for the present appearance `:foreground`, `:bold`, `:background`, `:cursor`, `:cursor-text`, `:selection`, `:selection-text` and `:palette`
 - **THEN** the terminals are drawn in Hack at 16 points, a letter that Hack lacks and Menlo has is drawn in Menlo, and the default background is drawn at 0.8
-- **AND** the text, the background, the cursor, the selection and the 16 named colours are those of the table
+- **AND** the text, bold text without a colour of the program, the background, the cursor, the character under a filled block cursor, the selection, selected text and the 16 named colours are those of the table
+
+#### Scenario: The maximised start and the bright bold text are on
+
+- **WHEN** a file sets `:start-maximised` and `:bright-bold` to `#t`, the app starts, and a program writes bold text in the named colour 1
+- **THEN** the window fills its screen from the first moment that it is seen, and the text is drawn in the named colour 9
+
+#### Scenario: The maximised start and the bright bold text are off
+
+- **WHEN** the app starts on a screen with room for a window of 1200 by 800 points, once without a configuration of the user and once with a file that sets `:start-maximised` and `:bright-bold` to `#f`, and a program writes bold text in the named colour 1
+- **THEN** each time the window opens at 1200 by 800 points, and the text is drawn in the named colour 1
 
 #### Scenario: The cursor, the copy and the Option key
 
@@ -1718,11 +1730,16 @@ A terminal has the colours of `:light-colors` in the light appearance and those 
 
 ### Requirement: A colour is written as `#rrggbb` or `#rrggbbaa`
 
-A colour of an option or of a node is a string of one of these two forms in hexadecimal digits. Another value is an error at that value. In `:light-colors` and `:dark-colors` last digits `aa` other than `ff` are an error that names `:opacity`, because the colours of a terminal are opaque and `:opacity` alone lets the desktop through.
+A colour of an option or of a node is a string of one of these two forms in hexadecimal digits. Another value is an error at that value, but for the `#f` of the requirement `Three colours of a terminal can be left out`. In `:light-colors` and `:dark-colors` last digits `aa` other than `ff` are an error that names `:opacity`, because the colours of a terminal are opaque and `:opacity` alone lets the desktop through.
 
 #### Scenario: A colour that is no colour
 
 - **WHEN** a file gives `:background` the string `"dark"`
+- **THEN** loading ends with an error at that value that gives the two forms of a colour
+
+#### Scenario: `#f` for a colour that the terminals always have
+
+- **WHEN** a file gives `:foreground`, `:cursor` or `:selection` in `:light-colors` the value `#f`
 - **THEN** loading ends with an error at that value that gives the two forms of a colour
 
 #### Scenario: A colour of a node that is no colour
@@ -1732,8 +1749,8 @@ A colour of an option or of a node is a string of one of these two forms in hexa
 
 #### Scenario: A colour of a terminal that is not opaque
 
-- **WHEN** a file gives `:background` in `:dark-colors` the string `"#00000080"`
-- **THEN** loading ends with an error at that value that names `:opacity`
+- **WHEN** files give `:background`, one in each file, the string `"#00000080"` in `:dark-colors`, `"#ffffff80"` in `:light-colors` and `"#000000ff"` in `:dark-colors`
+- **THEN** loading ends for the first two with an error at that value that names `:opacity`, and the third is taken and gives the background `#000000` while macOS is dark
 
 #### Scenario: Both forms of a colour
 
@@ -4001,3 +4018,22 @@ When a configuration comes into force, an open menu of `show-menu` or of `choose
 
 - **WHEN** the window shows 회사 맥, and a command calls `(open-tab-in-configuration)`
 - **THEN** the call gives a refusal with the reason `other-computer`, and no tab is asked for
+
+### Requirement: Three colours of a terminal can be left out
+
+The entries `:bold`, `:cursor-text` and `:selection-text` of `:light-colors` and `:dark-colors` take a colour, or `#f` for none. The default configuration gives none of the three, so a table that leaves one out has none either. What is drawn in each of them, and how it is drawn without one, is in the spec `window`.
+
+#### Scenario: The three colours of one appearance
+
+- **WHEN** a file sets `:dark-colors` to a table with `:bold` `"#ffaa00"`, `:cursor-text` `"#101010"` and `:selection-text` `"#fefefe"` alone
+- **THEN** while macOS is dark, bold text without a colour of the program, the character under a filled block cursor and selected text have these colours, and while it is light the terminals are drawn as without the table
+
+#### Scenario: `#f` for each of the three
+
+- **WHEN** a file sets `:light-colors` and `:dark-colors` each to a table whose `:bold`, `:cursor-text` and `:selection-text` are `#f`
+- **THEN** the configuration comes into force, and the terminals are drawn as without the two tables, while macOS is light and while it is dark
+
+#### Scenario: One of the three alone
+
+- **WHEN** files set `:dark-colors`, one in each file, to a table with `:bold` alone, with `:cursor-text` alone and with `:selection-text` alone, and macOS is dark
+- **THEN** with each file the text that its entry is for has that colour, and the text that the two others are for is drawn as without the table

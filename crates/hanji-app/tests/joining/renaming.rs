@@ -1,14 +1,17 @@
 #![cfg(test)]
 
+use hanji_configuration::pipe::picture::Field;
 use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::told::Modifier;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::{Tab, TabChange};
 
 use crate::as_shipped::middle_of_the_row;
+use crate::configurations::{save, that_reads_again};
 use crate::holder_of_a_test::HolderOfATest;
 use crate::lists::{click_at, entries};
 use crate::names::{field, names_asked_for};
-use crate::pressed_keys::{ENTER, command, named};
+use crate::pressed_keys::{ENTER, LEFT, command, named, with};
 use crate::typing::{NO_CHANGE, changes};
 use crate::world::{World, row_of_the_list, tab, tabs};
 
@@ -59,6 +62,30 @@ fn a_name_given_in_a_row_is_asked_for_and_the_keyboard_is_back_in_the_tab() {
     assert_eq!(names, ["탭 1", "결제", "탭 3"]);
     world.type_text("y");
     assert_eq!(world.typed(20), "y");
+}
+
+fn field_with_a_part_selected(user: &str) -> Field {
+    let mut world = that_reads_again(tabs(1));
+    save(&mut world, user);
+    world.press_and_let_go(command("r"));
+    world.press_and_let_go(with(named(LEFT), &[Modifier::Shift]));
+    field(&world).unwrap().clone()
+}
+
+#[test]
+fn a_selected_part_of_a_name_keeps_its_color_beside_one_for_selected_text() {
+    let with_the_color = field_with_a_part_selected(
+        "(set-options! :light-colors (table :selection-text \"#fefefe\"))",
+    );
+
+    assert_eq!(
+        (
+            with_the_color.selected.as_str(),
+            with_the_color.after.as_str()
+        ),
+        ("탭 ", "1")
+    );
+    assert_eq!(with_the_color, field_with_a_part_selected(""));
 }
 
 #[test]

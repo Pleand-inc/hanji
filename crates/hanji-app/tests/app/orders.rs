@@ -4,7 +4,7 @@ use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextO
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::order::{
     Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyRules, LineToChoose, Menu, MenuEntry,
-    MenuLine, Notification, Order,
+    MenuLine, Notification, OpeningOfTheWindow, Order,
 };
 use hanji_configuration::pipe::shape::{Area, Point, Size};
 use hanji_configuration::pipe::told::Modifiers;
@@ -164,7 +164,8 @@ fn an_element_outside_a_list_names_the_list_0() {
 #[test]
 fn the_other_orders_are_written() {
     let hangul = || "한".to_owned();
-    let orders: [(Order, &[&[u8]]); 19] = [
+    let opening = |fills_its_screen| Order::OpenTheWindow(OpeningOfTheWindow { fills_its_screen });
+    let orders: [(Order, &[&[u8]]); 21] = [
         (Order::EndTheComposition, &[&[4]]),
         (Order::Announce(hangul()), &[&[7], &HANGUL]),
         (
@@ -238,6 +239,8 @@ fn the_other_orders_are_written() {
             &[&[20], &SEVEN],
         ),
         (Order::MarkTheIcon(7), &[&[21], &SEVEN]),
+        (opening(false), &[&[24, 0]]),
+        (opening(true), &[&[24, 1]]),
     ];
     for (order, bytes) in orders {
         assert_eq!(kind_and_body(&order), bytes.concat());

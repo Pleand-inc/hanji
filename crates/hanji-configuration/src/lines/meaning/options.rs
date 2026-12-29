@@ -3,7 +3,7 @@ use hanji_protocol::tabs::MOST_ARGUMENTS_OF_A_COMMAND;
 
 use crate::lines::left_out::LeftOut;
 use crate::lines::meaning::TakenByAnOption;
-use crate::lines::meaning::words::{only_word_without_quotes, wrong_count, wrong_value};
+use crate::lines::meaning::words::{is_off, only_word_without_quotes, wrong_count, wrong_value};
 use crate::lines::number::number_between;
 use crate::lines::reading::Word;
 use crate::options::{command_in, folder_in};
@@ -52,10 +52,6 @@ fn folder_of(name: &Word, values: &[Word]) -> Result<Data, Box<LeftOut>> {
     }
 }
 
-fn is_off(values: &[Word]) -> bool {
-    matches!(values, [only] if !only.is_quoted && only.text == OFF)
-}
-
 pub(super) fn value_in(
     name: &Word,
     values: &[Word],
@@ -64,7 +60,9 @@ pub(super) fn value_in(
     match takes {
         TakenByAnOption::Folder => folder_of(name, values),
         TakenByAnOption::Command => command_of(name, values, A_COMMAND),
-        TakenByAnOption::CommandOrOff if is_off(values) => Ok(Data::Boolean(false)),
+        TakenByAnOption::CommandOrOff if matches!(values, [only] if is_off(only)) => {
+            Ok(Data::Boolean(false))
+        }
         TakenByAnOption::CommandOrOff => {
             command_of(name, values, &format!("{A_COMMAND}, or `{OFF}`"))
         }

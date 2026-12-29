@@ -145,13 +145,23 @@ impl Person {
         fs::read_to_string(file).unwrap().trim().parse().unwrap()
     }
 
-    pub fn opens_hanji(&mut self) -> Tab {
+    fn starts_hanji_and_sees_its_window(&mut self) -> u32 {
         let process = self.starts_hanji_as_the_explorer_does();
         self.hanji = Some(process);
         wait_until("a window of hanji.exe on the screen", || {
             self.window = visible_windows_of(process).pop();
             self.window.is_some()
         });
+        process
+    }
+
+    pub fn starts_hanji_and_sees_whether_it_is_maximised(&mut self) -> bool {
+        self.starts_hanji_and_sees_its_window();
+        self.window().IsZoomed()
+    }
+
+    pub fn opens_hanji(&mut self) -> Tab {
+        let process = self.starts_hanji_and_sees_its_window();
         self.gives_the_window(WIDTH_THAT_THE_SCREEN_HOLDS, HEIGHT_THAT_THE_SCREEN_HOLDS);
         bring_to_the_front(process);
         Tab::of(&self.stage)

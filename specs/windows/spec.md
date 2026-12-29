@@ -763,7 +763,7 @@ On Windows a file is pasted as its path, and files one after another with a spac
 
 ### Requirement: The window of Windows opens at 1200 by 800 points and does not stay under 480 by 320
 
-The window opens with a picture of 1200 by 800 points, and on a display with less room than that, with its frame, no larger than the room that Windows leaves beside its taskbar. A window that the person made smaller than 480 points wide or 320 points high takes that width or that height when the change ends.
+While the option `:start-maximised` is off, the window opens with a picture of 1200 by 800 points, and on a display with less room than that, with its frame, no larger than the room that Windows leaves beside its taskbar. Whether the option is on or off, the window is not shown before `hanji-app` has read the configuration, but for a window without a `hanji-app.exe` beside `hanji.exe`, which waits for nothing. A window that the person made smaller than 480 points wide or 320 points high takes that width or that height when the change ends.
 
 #### Scenario: The first size
 
@@ -774,6 +774,11 @@ The window opens with a picture of 1200 by 800 points, and on a display with les
 
 - **WHEN** `hanji.exe` is started on a display of 1920 by 1080 pixels at 150%
 - **THEN** the whole window, with its frame, lies on the display beside the taskbar
+
+#### Scenario: The configuration takes a while to read
+
+- **WHEN** `hanji.exe` is started with the option off on a display of 2560 by 1440 pixels at 100%, and `hanji-app` has read the configuration 1 s after the start
+- **THEN** no window is seen in that second, and the first that is seen of the window has its picture of 1200 by 800 pixels
 
 #### Scenario: A window that is made too small
 
@@ -1774,7 +1779,7 @@ On Windows the settings hold the rows that the spec `settings` gives, in their o
 #### Scenario: The rows on Windows
 
 - **WHEN** a person without a configuration opens the settings on Windows
-- **THEN** they hold `새 탭의 폴더`, `에이전트 시작`, `알림`, `글꼴`, `글자 크기`, `배경의 진하기`, `커서 모양`, `커서 깜빡임`, `선택하면 복사`, `설정 파일` and `에이전트에게 맡기기` in this order, and no other row
+- **THEN** they hold `새 탭의 폴더`, `에이전트 시작`, `시작할 때 최대화`, `알림`, `글꼴`, `글자 크기`, `굵은 글자 밝게`, `배경의 진하기`, `커서 모양`, `커서 깜빡임`, `선택하면 복사`, `설정 파일` and `에이전트에게 맡기기` in this order, and no other row
 
 #### Scenario: A file sets the option
 
@@ -2283,3 +2288,121 @@ On Windows the `AGENTS.md` that hanji writes holds, besides what the spec `setti
 
 - **WHEN** hanji writes the guide on macOS
 - **THEN** the guide has the text that it had before this requirement, without a line for WSL
+
+### Requirement: The window of Windows starts maximised when the option asks for it
+
+When the option `:start-maximised` of the spec `lisp` is on, the window of Windows is maximised, as Windows does it, from the first moment that it is seen. A window that was asked to start minimised is maximised once it is shown. When the person restores the window that started maximised, it has the size that a start with the option off gives on that display. The option is read when hanji starts, and changes nothing of a window that is open.
+
+#### Scenario: The option is on
+
+- **WHEN** `hanji.exe` is started with the option on
+- **THEN** the first that is seen of the window is maximised on the display on which it opens, and the taskbar is still shown
+
+#### Scenario: The person restores the window
+
+- **WHEN** `hanji.exe` was started with the option on, on a display of 2560 by 1440 pixels at 100%, and the person presses the button of the title that restores the window
+- **THEN** its picture is 1200 by 800 pixels
+
+#### Scenario: The window is restored on a display with less room
+
+- **WHEN** `hanji.exe` was started with the option on, on a display of 1920 by 1080 pixels at 150%, and the person presses the button of the title that restores the window
+- **THEN** the whole window, with its frame, lies on the display beside the taskbar, in the size that it has there after a start with the option off
+
+#### Scenario: hanji is asked to start minimised
+
+- **WHEN** `hanji.exe` is started with the option on by a program that asks for a minimised window, and the person then opens the window from the taskbar
+- **THEN** the window is minimised until then, and maximised after that
+
+#### Scenario: The option changes while hanji runs
+
+- **WHEN** a configuration that turns the option on comes into force while the window is open with a picture of 1200 by 800 points, and in another run one that turns it off while the window is maximised from the start
+- **THEN** the window keeps its size and its place each time, and at the next start of `hanji.exe` it is maximised in the first case and opens as with the option off in the second
+
+### Requirement: The three programs for Windows hold the icon of hanji
+
+`hanji.exe`, `hanji-app.exe` and `hanji-holder.exe` each hold one icon and no other: the icon of hanji, with a picture of 16, 20, 24, 30, 32, 36, 40, 48, 64 and 256 pixels. Windows gives that icon for the file of each program.
+
+#### Scenario: The icon in the programs of a build
+
+- **WHEN** hanji is built on Windows and the resources of each of the three programs are read
+- **THEN** each holds one icon, whose ten pictures, with the sides 16, 20, 24, 30, 32, 36, 40, 48, 64 and 256, are byte for byte those of the resource file of the repository
+
+#### Scenario: Windows is asked for the icon of a file
+
+- **GIVEN** a display with the scale 100 percent
+- **WHEN** Windows is asked for the small and for the large icon of each of the three files
+- **THEN** it gives the light sheet with the dark prompt sign, with 16 and with 32 pixels, and not the icon that it gives for a program without one
+
+### Requirement: The button on the taskbar shows the icon of hanji
+
+While the window of `hanji.exe` is open, its button on the taskbar shows the icon of hanji, also after the disc with the count was on the button. Windows takes the icon from the file of the program: the window sets no icon and answers no question of Windows for one, and its title bar shows the picture that Windows gives a window without an icon.
+
+#### Scenario: The button of an open window
+
+- **GIVEN** a taskbar that shows the light sheet of the icon nowhere
+- **WHEN** the window of hanji opens
+- **THEN** the taskbar shows the light sheet with the dark prompt sign, and not the picture that Windows gives a program without an icon
+
+#### Scenario: The button after the disc with the count
+
+- **GIVEN** an open window of hanji whose button on the taskbar shows the disc with a count
+- **WHEN** the count goes back to none and the disc leaves the button
+- **THEN** the button shows the light sheet with the dark prompt sign
+
+#### Scenario: The title bar of an open window
+
+- **WHEN** the window of hanji is open and the screen is read at the left end of its title bar
+- **THEN** no dot there has the color of the light sheet
+
+#### Scenario: The window is asked for its icon
+
+- **WHEN** Windows asks the open window for its small and for its large icon
+- **THEN** the window gives none
+
+### Requirement: One command makes the resource file of the icon from the picture of the icon of macOS
+
+The repository holds the resource file of the icon, in the form that the linker of Windows takes, which a command of the repository makes from `bundle/icon.png`. The file begins with an empty entry of 32 bytes, without which that linker refuses it, and holds the picture in the ten sizes. A dot of a smaller picture is the mean of the dots of `bundle/icon.png` that it covers, each weighted by the part of it that is covered, and rounded to the nearest value. From the same picture the command makes the same bytes on macOS and on Windows.
+
+#### Scenario: The file of the repository
+
+- **WHEN** the command is run in the repository, on macOS and on Windows
+- **THEN** each time it ends with the status 0, and the resource file is byte for byte the one that the repository holds
+
+#### Scenario: The start of the file
+
+- **WHEN** the resource file is made from the `bundle/icon.png` of the repository
+- **THEN** it begins with the bytes `00 00 00 00 20 00 00 00 ff ff 00 00 ff ff 00 00` and 16 bytes `00`, and the entry of a picture follows them
+
+#### Scenario: The picture in each size
+
+- **WHEN** the resource file is made from a picture whose upper left quarter is red and whose other dots are green
+- **THEN** it holds ten pictures, with the sides 16, 20, 24, 30, 32, 36, 40, 48, 64 and 256, and each is red in its upper left quarter and green everywhere else
+
+#### Scenario: A dot over more than one color
+
+- **WHEN** the resource file is made from a picture whose left 48 columns are black and whose other columns are white
+- **THEN** in the picture of 16 pixels each dot of the first column has the value 64 of 255 in red, green and blue, and every other dot is white
+
+#### Scenario: A column that two dots share
+
+- **WHEN** the resource file is made from a black picture whose 26th column from the left is white, of which in the picture of 40 pixels the first column covers three fifths and the second two fifths
+- **THEN** in the picture of 40 pixels each dot of the first column has the value 6 of 255 in red, green and blue, each dot of the second column the value 4, and every other dot is black
+
+#### Scenario: A row that two dots share
+
+- **WHEN** the resource file is made from a black picture whose 26th row from the top is white
+- **THEN** in the picture of 40 pixels each dot of the first row has the value 6 of 255 in red, green and blue, each dot of the second row the value 4, and every other dot is black
+
+#### Scenario: A value below a half and one above it
+
+- **WHEN** the resource file is made from a black picture whose dot in the upper left corner is white
+- **THEN** the first dot of the picture of 16 pixels, whose exact value is below a half, is black, the first dot of the picture of 256 pixels has the value 16 of 255 in red, green and blue, and every other dot of both is black
+
+### Requirement: The command for the resource file of the icon refuses a picture that it cannot use
+
+When `bundle/icon.png` is missing, is cut off, is not a square of 1,024 pixels, holds a dot that is not opaque, or does not hold 8 bits for each of red, green and blue of a dot, the command ends with an error that names the picture, and leaves the resource file as it was. It converts no picture.
+
+#### Scenario: A picture that cannot be used
+
+- **WHEN** the command runs without a `bundle/icon.png`, and in other cases with one that ends in the middle of its data, with one of 512 by 512 pixels, with one of 1,024 by 512, with one of 1,024 by 1,024 in which one dot is half transparent, with one of 16 bits for each color, and with one in shades of gray
+- **THEN** each time it ends with another status than 0 and an error that names `bundle/icon.png`, and the resource file is as it was

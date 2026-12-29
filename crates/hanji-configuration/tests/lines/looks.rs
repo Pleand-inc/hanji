@@ -25,8 +25,8 @@ fn look(name: &str) -> Act {
 fn background(color: Rgb) -> Act {
     Act::SetsAColor {
         name: "terminal-background".to_owned(),
-        light: color,
-        dark: color,
+        light: Some(color),
+        dark: Some(color),
     }
 }
 
@@ -55,8 +55,8 @@ fn the_lines_of_a_look_are_applied() {
             token("size-row", points(50)),
             Act::SetsAColor {
                 name: "terminal-background".to_owned(),
-                light: Rgb::new(0xff, 0xfd, 0xf7),
-                dark: Rgb::new(0x1f, 0x1c, 0x17),
+                light: Some(Rgb::new(0xff, 0xfd, 0xf7)),
+                dark: Some(Rgb::new(0x1f, 0x1c, 0x17)),
             },
         ]
     );

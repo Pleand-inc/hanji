@@ -27,9 +27,12 @@ pub fn colors() -> Colors {
     let mut level = 0;
     Colors {
         text: TEXT,
+        bold: None,
         background: BACKGROUND,
         cursor: CURSOR,
+        cursor_text: None,
         selection: SELECTION,
+        selection_text: None,
         named: [(); 16].map(|()| {
             level += 1;
             Rgb::new(level, 2 * level, 3 * level)
@@ -71,6 +74,7 @@ pub fn situation() -> Situation {
         font_size: 14.0,
         colors: colors(),
         opacity: 1.0,
+        bold_is_bright: false,
         cursor: CursorOptions::default(),
         is_active: true,
         a_question_or_field_takes_the_keys: false,

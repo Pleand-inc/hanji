@@ -1,10 +1,17 @@
 use std::fmt;
 use std::num::{NonZeroU16, TryFromIntError};
 
-use winsafe::{HWND, HwndPlace, POINT, RECT, SIZE, co};
+use hanji_configuration::pipe::order::OpeningOfTheWindow;
+use winsafe::{GetStartupInfo, HWND, HwndPlace, POINT, RECT, SIZE, WINDOWPLACEMENT, co};
 
 use crate::bounds::{Bounds, FramedPicture};
 use crate::extent::Extent;
+
+const WAYS_TO_START_MINIMISED: [co::SW; 3] = [
+    co::SW::SHOWMINIMIZED,
+    co::SW::MINIMIZE,
+    co::SW::SHOWMINNOACTIVE,
+];
 
 #[derive(Debug)]
 pub enum Failure {
@@ -87,6 +94,31 @@ fn place(window: &HWND, bounds: Bounds) -> Result<(), Failure> {
 pub fn place_a_new_window(window: &HWND, scale: f32) -> Result<(), Failure> {
     let room = room_beside_the_taskbar(window)?;
     place(window, framed_now(window)?.opened_in(room, scale))
+}
+
+fn is_asked_to_start_minimised() -> bool {
+    let start = GetStartupInfo();
+    start.dwFlags.has(co::STARTF::USESHOWWINDOW)
+        && WAYS_TO_START_MINIMISED.contains(&start.wShowWindow())
+}
+
+fn minimise_until_it_is_shown_maximised(window: &HWND) -> Result<(), Failure> {
+    let mut placement = WINDOWPLACEMENT::default();
+    window.GetWindowPlacement(&mut placement)?;
+    placement.flags |= co::WPF::RESTORETOMAXIMIZED;
+    placement.showCmd = co::SW::SHOWMINIMIZED;
+    Ok(window.SetWindowPlacement(&placement)?)
+}
+
+pub fn open(window: &HWND, opening: OpeningOfTheWindow) -> Result<(), Failure> {
+    if !opening.fills_its_screen {
+        window.ShowWindow(co::SW::SHOWNORMAL);
+    } else if is_asked_to_start_minimised() {
+        minimise_until_it_is_shown_maximised(window)?;
+    } else {
+        window.ShowWindow(co::SW::SHOWMAXIMIZED);
+    }
+    Ok(())
 }
 
 pub fn put_back(window: &HWND, picture: Extent) -> Result<(), Failure> {

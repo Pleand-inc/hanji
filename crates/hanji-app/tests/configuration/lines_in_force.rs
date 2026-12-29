@@ -15,9 +15,11 @@ const EACH_OPTION: &str = "set new-tab-folder ~/work
 set new-tab-command codex
 set new-tab-resume-command codex resume {session}
 set start-agents at-once
+set start-maximised on
 set notifications off
 set font-families Hack Menlo
 set font-size 15
+set bright-bold on
 set opacity 0.9
 set cursor-shape bar
 set cursor-blink on
@@ -28,9 +30,11 @@ const EACH_OPTION_IN_SCHEME: &str = "(set-options!
  :new-tab-command '(\"codex\")
  :new-tab-resume-command '(\"codex\" \"resume\" \"{session}\")
  :start-agents :at-once
+ :start-maximised #t
  :notifications #f
  :font-families '(\"Hack\" \"Menlo\")
  :font-size 15
+ :bright-bold #t
  :opacity 0.9
  :cursor-shape :bar
  :cursor-blink #t
@@ -95,20 +99,26 @@ fn rgb(number: u32) -> Rgb {
 #[derive(Clone, Copy)]
 enum PlaceOfAColour {
     Text,
+    Bold,
     Background,
     Cursor,
+    CursorText,
     Selection,
+    SelectionText,
     Named(usize),
 }
 
 impl PlaceOfAColour {
-    fn in_the(self, colors: &mut Colors) -> &mut Rgb {
+    fn holds(self, color: Rgb, colors: &mut Colors) {
         match self {
-            Self::Text => &mut colors.text,
-            Self::Background => &mut colors.background,
-            Self::Cursor => &mut colors.cursor,
-            Self::Selection => &mut colors.selection,
-            Self::Named(number) => &mut colors.named[number],
+            Self::Text => colors.text = color,
+            Self::Bold => colors.bold = Some(color),
+            Self::Background => colors.background = color,
+            Self::Cursor => colors.cursor = color,
+            Self::CursorText => colors.cursor_text = Some(color),
+            Self::Selection => colors.selection = color,
+            Self::SelectionText => colors.selection_text = Some(color),
+            Self::Named(number) => colors.named[number] = color,
         }
     }
 }
@@ -126,13 +136,16 @@ fn an_option_has_from_a_line_the_value_that_a_scheme_file_gives_it() {
 #[test]
 fn an_option_with_two_or_three_values_takes_the_others_too() {
     let world = applied(
-        "set start-agents when-shown\nset notifications on\nset cursor-shape underline\n\
-         set cursor-blink off\nset copy-on-select on\nset option-key alt",
+        "set start-agents when-shown\nset start-maximised off\nset notifications on\n\
+         set bright-bold off\nset cursor-shape underline\nset cursor-blink off\n\
+         set copy-on-select on\nset option-key alt",
     );
 
     let options = &world.runtime.layers().options;
     assert_eq!(options.start_agents, Some(StartAgents::WhenShown));
+    assert_eq!(options.start_maximised, Some(false));
     assert_eq!(options.notifications, Some(true));
+    assert_eq!(options.bright_bold, Some(false));
     assert_eq!(options.cursor_shape, Some(CursorShape::Underline));
     assert_eq!(options.cursor_blinks, Some(false));
     assert_eq!(options.copies_on_select, Some(true));
@@ -187,22 +200,77 @@ fn each_colour_of_the_terminals_reaches_its_place_in_both_appearances() {
     let changed = rgb(0xff_0001);
     let of_their_own = [
         ("foreground", PlaceOfAColour::Text),
+        ("bold", PlaceOfAColour::Bold),
         ("background", PlaceOfAColour::Background),
         ("cursor", PlaceOfAColour::Cursor),
+        ("cursor-text", PlaceOfAColour::CursorText),
         ("selection", PlaceOfAColour::Selection),
+        ("selection-text", PlaceOfAColour::SelectionText),
     ]
     .map(|(name, place)| (name.to_owned(), place));
     let named = (0..16).map(|number| (format!("color-{number}"), PlaceOfAColour::Named(number)));
 
     for (name, place) in of_their_own.into_iter().chain(named) {
         let mut wanted = default;
-        *place.in_the(&mut wanted.light) = changed;
-        *place.in_the(&mut wanted.dark) = changed;
+        place.holds(changed, &mut wanted.light);
+        place.holds(changed, &mut wanted.dark);
 
         let world = applied(&format!("set terminal-{name} #ff0001"));
 
         assert_eq!(appearances(&world), wanted, "{name}");
     }
+}
+
+#[test]
+fn a_colour_that_can_be_off_is_that_of_its_appearance() {
+    let default = appearances(&world_with_the_lines(""));
+
+    let world =
+        applied("set terminal-bold #aa0000 #ffaa00\nset terminal-selection-text off #fefefe");
+
+    let wanted = Appearances {
+        light: Colors {
+            bold: Some(rgb(0xaa_0000)),
+            ..default.light
+        },
+        dark: Colors {
+            bold: Some(rgb(0xff_aa00)),
+            selection_text: Some(rgb(0xfe_fefe)),
+            ..default.dark
+        },
+        ..default
+    };
+    assert_eq!(appearances(&world), wanted);
+}
+
+#[test]
+fn off_takes_away_the_colour_that_a_look_sets() {
+    let default = appearances(&world_with_the_lines(""));
+    let paper = (
+        "looks/paper",
+        "set terminal-bold #aa0000\nset terminal-cursor-text #101010\n\
+         set terminal-selection-text #fefefe",
+    );
+
+    let with_the_look = World::of_hanji(&[paper, ("hanjirc", "look paper")]);
+    let with_off = World::of_hanji(&[
+        paper,
+        (
+            "hanjirc",
+            "look paper\nset terminal-bold off\nset terminal-cursor-text off\n\
+             set terminal-selection-text off",
+        ),
+    ]);
+
+    let of_the_look = appearances(&with_the_look);
+    for colors in [of_the_look.light, of_the_look.dark] {
+        assert_eq!(
+            [colors.bold, colors.cursor_text, colors.selection_text],
+            [0xaa_0000, 0x10_1010, 0xfe_fefe].map(|number| Some(rgb(number)))
+        );
+    }
+    assert_eq!(with_off.left_out(), []);
+    assert_eq!(appearances(&with_off), default);
 }
 
 #[test]

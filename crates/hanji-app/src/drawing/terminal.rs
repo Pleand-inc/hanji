@@ -233,6 +233,7 @@ impl ShownTerminal {
                 y: corner.y - hidden_part.y,
             },
             colors: situation.colors,
+            bold_is_bright: situation.bold_is_bright,
             is_faint: self.is_lost,
         }
     }
@@ -386,19 +387,17 @@ fn letter_in_a_block(row: &Row, place: CellPlace, painter: &Painter) -> Option<I
     if text.is_empty() || cell.look.has(Attribute::Hidden) {
         return None;
     }
-    let colors = painter.colors_of(cell.look, false);
-    let background = colors.background.unwrap_or(painter.colors.background);
+    let of_the_cell = painter.colors_of(cell.look, false);
+    let background = of_the_cell.background.unwrap_or(painter.colors.background);
+    let colors = painter.colors;
+    let farther_of_its_own = colors.cursor.farther_of(background, of_the_cell.text);
     let mut clusters = Clusters::default();
     clusters.push((0, row.cells_of_the_character_at(place.column)), text);
     Some(Item::Cells {
         point: painter.grid.point_of(painter.origin, place),
         is_bold: cell.look.has(Attribute::Bold),
         is_italic: cell.look.has(Attribute::Italic),
-        color: painter
-            .colors
-            .cursor
-            .farther_of(background, colors.text)
-            .opaque(),
+        color: colors.cursor_text.unwrap_or(farther_of_its_own).opaque(),
         clusters,
     })
 }

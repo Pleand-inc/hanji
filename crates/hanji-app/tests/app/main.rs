@@ -4,6 +4,8 @@ mod accessibility;
 mod app;
 #[cfg(unix)]
 mod beside_the_running_app;
+mod bold_text;
+mod character_under_the_cursor;
 #[cfg(unix)]
 mod commands_and_the_enclave;
 mod composition;
@@ -23,6 +25,7 @@ mod pasting;
 mod pictures;
 mod program;
 mod screens;
+mod selected_text;
 mod sizes;
 mod told;
 mod without_a_holder;

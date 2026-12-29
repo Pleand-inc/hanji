@@ -29,21 +29,36 @@ pub fn color_written(text: &str) -> Option<Color> {
     })
 }
 
-pub fn color_in(data: &Data) -> Result<Color, Complaint> {
+fn color_expecting(expected: &str, data: &Data) -> Result<Color, Complaint> {
     let Data::Text(text) = data else {
         return Err(Complaint::new(Kind::Type, "a colour is a string")
-            .expecting(FORMS)
+            .expecting(expected)
             .finding(found(data)));
     };
     color_written(text).ok_or_else(|| {
         Complaint::new(Kind::Value, "the string is no colour")
-            .expecting(FORMS)
+            .expecting(expected)
             .finding(found(data))
     })
 }
 
+pub fn color_in(data: &Data) -> Result<Color, Complaint> {
+    color_expecting(FORMS, data)
+}
+
 pub fn opaque_color_in(data: &Data) -> Result<Rgb, Complaint> {
-    let color = color_in(data)?;
+    opaque(color_in(data)?, data)
+}
+
+pub fn opaque_color_or_none_in(data: &Data) -> Result<Option<Rgb>, Complaint> {
+    if *data == Data::Boolean(false) {
+        return Ok(None);
+    }
+    let color = color_expecting(&format!("{FORMS}, or #f for no colour"), data)?;
+    opaque(color, data).map(Some)
+}
+
+fn opaque(color: Color, data: &Data) -> Result<Rgb, Complaint> {
     if color.alpha == u8::MAX {
         return Ok(Rgb::new(color.red, color.green, color.blue));
     }
