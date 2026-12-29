@@ -11,6 +11,7 @@ pub struct EndsOfTheParts {
 pub struct PlacesInAField {
     pub start_of_the_text: f32,
     pub selection: Area,
+    pub input: Area,
     pub cursor: Area,
 }
 
@@ -24,6 +25,11 @@ impl PlacesInAField {
             selection: Area {
                 x: start_of_the_text + ends.before,
                 width: ends.selected - ends.before,
+                ..area
+            },
+            input: Area {
+                x: start_of_the_text + ends.selected,
+                width: width_of_the_cursor,
                 ..area
             },
             cursor: Area {

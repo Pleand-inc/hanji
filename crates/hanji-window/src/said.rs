@@ -11,6 +11,7 @@ pub enum Said {
     Key(Key),
     ModifierKey(ModifierKey),
     Text(String),
+    Composition(String),
     Mouse(Mouse),
     Wheel(Wheel),
     ThePointerLeft,
@@ -43,6 +44,7 @@ impl Said {
             Self::Key(_) => 2,
             Self::ModifierKey(_) => 3,
             Self::Text(_) => 4,
+            Self::Composition(_) => 5,
             Self::Mouse(_) => 6,
             Self::Wheel(_) => 7,
             Self::ThePointerLeft => 8,
@@ -69,7 +71,7 @@ impl Said {
                 writer.number_of_2_bytes(key.code);
                 writer.number_of_4_bytes(key.modifiers_after_it.0);
             }
-            Self::Text(text) => writer.text(text)?,
+            Self::Text(text) | Self::Composition(text) => writer.text(text)?,
             Self::Mouse(mouse) => write_the_mouse(*mouse, &mut writer),
             Self::Wheel(wheel) => write_the_wheel(*wheel, &mut writer),
             Self::ThePointerLeft => {}

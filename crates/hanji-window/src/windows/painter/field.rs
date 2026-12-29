@@ -1,4 +1,5 @@
 use hanji_configuration::pipe::picture::Field;
+use hanji_configuration::pipe::shape::Area;
 use windows_canvas::{Brush, DrawingSession, Vector2};
 use windows_text::{TextLayout, Trimming};
 
@@ -10,7 +11,11 @@ use crate::scale::{area_on_whole_pixels, whole_pixels_of};
 
 const WIDER_THAN_ANY_FIELD: f32 = 10_000.0;
 
-pub fn draw_a_field(field: &Field, faces: &Faces, (session, brush): (&DrawingSession<'_>, &Brush)) {
+pub fn draw_a_field(
+    field: &Field,
+    faces: &Faces,
+    (session, brush): (&DrawingSession<'_>, &Brush),
+) -> Area {
     let area = area_on_whole_pixels(field.area, faces.scale);
     let room = placed_in_pixels(area);
     let format = faces
@@ -43,4 +48,5 @@ pub fn draw_a_field(field: &Field, faces: &Faces, (session, brush): (&DrawingSes
         brush.set_color(drawn(field.color_of_the_cursor));
         session.fill_rect(&placed_in_pixels(places.cursor), brush);
     });
+    places.input
 }

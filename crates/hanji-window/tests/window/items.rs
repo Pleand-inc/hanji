@@ -48,8 +48,10 @@ fn the_selection_lies_between_the_text_before_it_and_the_cursor() {
 }
 
 #[test]
-fn a_composition_lies_before_the_cursor() {
-    assert_eq!(places(20.0, 20.0, 30.0).cursor.x, 130.0);
+fn a_composition_lies_between_the_place_of_the_input_and_the_cursor() {
+    let places = places(20.0, 20.0, 30.0);
+    assert_eq!(places.input, part_of_the_area(120.0, 2.0));
+    assert_eq!(places.cursor.x, 130.0);
 }
 
 #[test]

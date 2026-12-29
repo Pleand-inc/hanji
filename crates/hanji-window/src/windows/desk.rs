@@ -25,6 +25,7 @@ use super::placing;
 use super::pointer::Pointer;
 use super::reason::{GROUND_WITHOUT_A_PICTURE, draw_the_reason_of_a_missing_app};
 use super::settings::{appearance, milliseconds_of_a_double_click};
+use super::text_services::TextServices;
 use crate::choosing::{Menu, ToOpen};
 use crate::errands::Errand;
 use crate::extent::Extent;
@@ -96,6 +97,7 @@ pub struct Desk {
     discs: Option<Sender<u32>>,
     opener: Option<Sender<opener::Errand>>,
     asking: Option<Asking>,
+    text_services: Option<TextServices>,
     tabs_that_call: u32,
 }
 
@@ -140,6 +142,7 @@ impl Desk {
             discs: None,
             opener: None,
             asking: None,
+            text_services: None,
             tabs_that_call: 0,
         }
     }
@@ -169,7 +172,16 @@ impl Desk {
         Self { asking, ..self }
     }
 
+    #[must_use]
+    pub fn with_the_text_services(self, text_services: Option<TextServices>) -> Self {
+        Self {
+            text_services,
+            ..self
+        }
+    }
+
     pub fn take(&mut self, happening: Happening) -> Result<(), Failure> {
+        self.tell_what_the_input_method_typed()?;
         match happening {
             Happening::Mouse(happened) => {
                 self.settle()?;
@@ -192,18 +204,16 @@ impl Desk {
                 self.typing.drop_the_dead_key();
                 Ok(())
             }
-            Happening::Focused => self.tell_the_state(WindowState {
-                is_active: true,
-                ..self.state
-            }),
-            Happening::Unfocused => {
-                let said = self.typing.leave(held_now());
-                self.tell_each(&said)?;
+            Happening::Focused => {
+                if let Some(text_services) = &self.text_services {
+                    text_services.enter();
+                }
                 self.tell_the_state(WindowState {
-                    is_active: false,
+                    is_active: true,
                     ..self.state
                 })
             }
+            Happening::Unfocused => self.lose_the_focus(),
             Happening::Sized { width, height } => self.take_the_size(WindowState {
                 size: Extent { width, height }.in_points(self.state.scale),
                 is_visible: true,
@@ -262,6 +272,38 @@ impl Desk {
                 Ok(())
             }
         }
+    }
+
+    fn lose_the_focus(&mut self) -> Result<(), Failure> {
+        self.end_the_composition()?;
+        if let Some(text_services) = &self.text_services {
+            text_services.leave();
+        }
+        let said = self.typing.leave(held_now());
+        self.tell_each(&said)?;
+        self.tell_the_state(WindowState {
+            is_active: false,
+            ..self.state
+        })
+    }
+
+    fn tell_what_the_input_method_typed(&mut self) -> Result<(), Failure> {
+        let said = self
+            .text_services
+            .as_ref()
+            .map_or_default(TextServices::take_what_was_typed);
+        if !said.is_empty() {
+            self.settle()?;
+        }
+        self.tell_each(&said)
+    }
+
+    fn end_the_composition(&self) -> Result<(), Failure> {
+        let said = self
+            .text_services
+            .as_ref()
+            .map_or_default(TextServices::end_the_composition);
+        self.tell_each(&said)
     }
 
     fn settle(&mut self) -> Result<(), Failure> {
@@ -474,8 +516,8 @@ impl Desk {
                 self.have_the_fonts_told();
                 Ok(())
             }
+            Order::EndTheComposition => self.end_the_composition(),
             Order::UseKeyRules(_)
-            | Order::EndTheComposition
             | Order::ShowMenus(_)
             | Order::ShowElements(_)
             | Order::Announce(_)
@@ -558,8 +600,21 @@ impl Desk {
             self.ask_for_a_paint();
         } else if self.picture.is_some() && self.painter.is_some() {
             self.answer_after_a_refresh();
+            self.give_the_input_method_its_place();
         }
         Ok(())
+    }
+
+    fn give_the_input_method_its_place(&mut self) {
+        let place = self
+            .painter
+            .as_ref()
+            .and_then(|painter| painter.place_of_the_input);
+        if let Some(text_services) = &mut self.text_services
+            && let Some(place) = place
+        {
+            text_services.stand_at(place);
+        }
     }
 
     fn draw_on_the_canvas(&mut self) -> Drawn<bool> {

@@ -36,6 +36,7 @@ struct LaidText {
 
 pub struct Painter {
     pub faces: Faces,
+    pub place_of_the_input: Option<Area>,
     kept: HashMap<CellText, LaidText>,
 }
 
@@ -96,6 +97,7 @@ impl Painter {
     pub fn with(faces: Faces) -> Self {
         Self {
             faces,
+            place_of_the_input: None,
             kept: HashMap::new(),
         }
     }
@@ -107,6 +109,7 @@ impl Painter {
         let base = drawn(picture.base);
         session.clear(base);
         let brush = session.create_solid_brush(base)?;
+        self.place_of_the_input = None;
         self.draw_until_the_clip_ends(&mut picture.items.iter(), (session, &brush));
         Ok(())
     }
@@ -132,8 +135,14 @@ impl Painter {
                     brush.set_color(drawn(*color));
                     self.draw_in_one_color(item, (session, brush));
                 }
-                Item::Field(field) => draw_a_field(field, &self.faces, (session, brush)),
-                Item::PlaceOfTheInput(_) => {}
+                Item::Field(field) => {
+                    let place = draw_a_field(field, &self.faces, (session, brush));
+                    self.place_of_the_input = Some(place);
+                }
+                Item::PlaceOfTheInput(area) => {
+                    let place = area_on_whole_pixels(*area, self.faces.scale);
+                    self.place_of_the_input = Some(place);
+                }
             }
         }
     }
