@@ -14,7 +14,11 @@ export type Information = Record<string, string | boolean>;
 
 export const PLUTIL = "/usr/bin/plutil";
 
-export const KEY_OF_THE_VERSION = "CFBundleShortVersionString";
+const KEY_OF_THE_VERSION = "CFBundleShortVersionString";
+
+const KEY_OF_THE_BUILD = "CFBundleVersion";
+
+export const KEYS_OF_THE_VERSION = [KEY_OF_THE_VERSION, KEY_OF_THE_BUILD];
 
 const REASONS_FOR_PERMISSIONS = {
   NSMicrophoneUsageDescription:
@@ -60,7 +64,7 @@ export function informationOf({
     CFBundleExecutable: PROGRAM_OF_THE_WINDOW,
     CFBundleIconFile: NAME_OF_THE_ICON,
     [KEY_OF_THE_VERSION]: version,
-    CFBundleVersion: version,
+    [KEY_OF_THE_BUILD]: version,
     HanjiCommit: commit,
     LSMinimumSystemVersion: OLDEST_MACOS,
     NSPrincipalClass: "NSApplication",

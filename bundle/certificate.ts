@@ -11,7 +11,9 @@ import {
   SECURITY,
 } from "hanji-bundle/signing";
 
-const OPENSSL = "/usr/bin/openssl";
+export const OPENSSL = "/usr/bin/openssl";
+
+export const FOLDER_OF_A_CERTIFICATE = "hanji-certificate-";
 
 const DAYS_OF_TEN_YEARS = "3650";
 
@@ -28,6 +30,8 @@ basicConstraints = critical,CA:false
 keyUsage = critical,digitalSignature
 extendedKeyUsage = critical,codeSigning
 ` as const;
+
+export type Identity = { file: string; password: string };
 
 export function writeACertificateIn(folder: string, start: Start) {
   const settings = join(folder, "certificate.cnf");
@@ -58,45 +62,66 @@ export function writeACertificateIn(folder: string, start: Start) {
   return files;
 }
 
-function commandsThatImport(
-  files: ReturnType<typeof writeACertificateIn>,
-  folder: string,
+export function makeAnIdentityIn(folder: string, start: Start) {
+  const files = writeACertificateIn(folder, start);
+  const identity = {
+    file: join(folder, "identity.p12"),
+    password: randomBytes(24).toString("hex"),
+  } satisfies Identity;
+  start({
+    program: OPENSSL,
+    words: [
+      "pkcs12",
+      "-export",
+      "-inkey",
+      files.key,
+      "-in",
+      files.certificate,
+      "-name",
+      NAME_OF_THE_CERTIFICATE,
+      "-out",
+      identity.file,
+      "-passout",
+      `env:${VARIABLE_OF_THE_PASSWORD}`,
+    ],
+    environment: { [VARIABLE_OF_THE_PASSWORD]: identity.password },
+  });
+  return identity;
+}
+
+export function commandThatOpens({ file, password }: Identity) {
+  return {
+    program: OPENSSL,
+    words: [
+      "pkcs12",
+      "-in",
+      file,
+      "-nokeys",
+      "-passin",
+      `env:${VARIABLE_OF_THE_PASSWORD}`,
+    ],
+    environment: { [VARIABLE_OF_THE_PASSWORD]: password },
+  } satisfies Command;
+}
+
+export function commandThatImports(
+  { file, password }: Identity,
+  choices: string[],
 ) {
-  const identity = join(folder, "identity.p12");
-  const password = randomBytes(24).toString("hex");
-  return [
-    {
-      program: OPENSSL,
-      words: [
-        "pkcs12",
-        "-export",
-        "-inkey",
-        files.key,
-        "-in",
-        files.certificate,
-        "-name",
-        NAME_OF_THE_CERTIFICATE,
-        "-out",
-        identity,
-        "-passout",
-        `env:${VARIABLE_OF_THE_PASSWORD}`,
-      ],
-      environment: { [VARIABLE_OF_THE_PASSWORD]: password },
-    },
-    {
-      program: SECURITY,
-      words: [
-        "import",
-        identity,
-        "-f",
-        "pkcs12",
-        "-P",
-        password,
-        "-T",
-        CODESIGN,
-      ],
-    },
-  ] satisfies Command[];
+  return {
+    program: SECURITY,
+    words: [
+      "import",
+      file,
+      "-f",
+      "pkcs12",
+      "-P",
+      password,
+      ...choices,
+      "-T",
+      CODESIGN,
+    ],
+  } satisfies Command;
 }
 
 export function makeTheCertificate(folder: string, start: Start) {
@@ -106,8 +131,5 @@ export function makeTheCertificate(folder: string, start: Start) {
       `the keychain holds the certificate "${NAME_OF_THE_CERTIFICATE}" already: another one would make macOS ask for each permission again`,
     );
   }
-  const files = writeACertificateIn(folder, start);
-  for (const command of commandsThatImport(files, folder)) {
-    start(command);
-  }
+  start(commandThatImports(makeAnIdentityIn(folder, start), []));
 }

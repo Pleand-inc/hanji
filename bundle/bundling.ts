@@ -11,7 +11,13 @@ import type { Start } from "hanji-bundle/command";
 import { buildThePrograms, joinedFileOf } from "hanji-bundle/compiling";
 import { makeTheIcon, pictureOfTheRepository } from "hanji-bundle/icon";
 import { informationOf } from "hanji-bundle/information";
-import { assemble, NAME_OF_THE_BUNDLE, putInPlace } from "hanji-bundle/layout";
+import {
+  assemble,
+  NAME_OF_THE_BUNDLE,
+  type Parts,
+  putInPlace,
+} from "hanji-bundle/layout";
+import { noticesOfTheBundle } from "hanji-bundle/notices-of-the-bundle";
 import {
   certificateThatSigned,
   commandsThatSign,
@@ -29,10 +35,14 @@ function signAndCheck(bundle: string, identity: string, start: Start) {
   }
 }
 
-function assembleFrom(facts: BuildFacts, icon: string, bundle: string) {
+function assembleFrom(
+  facts: BuildFacts,
+  made: Pick<Parts, "icon" | "notices">,
+  bundle: string,
+) {
   assemble(bundle, {
+    ...made,
     builtFileOf: (program) => joinedFileOf(program, facts.target),
-    icon,
     information: informationOf(facts),
   });
 }
@@ -41,12 +51,14 @@ export function makeTheBundle({ repository, into }: Order, start: Start) {
   const picture = pictureOfTheRepository(repository);
   const identity = identityThatSigns(start);
   const facts = factsOfTheBuild(repository, start);
+  const notices = noticesOfTheBundle(repository, facts, start);
   buildThePrograms(repository, facts, start);
   mkdirSync(into, { recursive: true });
   const scratch = mkdtempSync(join(into, ".hanji-bundle-"));
   try {
     const finished = join(scratch, NAME_OF_THE_BUNDLE);
-    assembleFrom(facts, makeTheIcon(picture, scratch, start), finished);
+    const icon = makeTheIcon(picture, scratch, start);
+    assembleFrom(facts, { icon, notices }, finished);
     signAndCheck(finished, identity, start);
     refuseProgramsForOtherProcessors(finished, start);
     refuseProgramsOfAnotherBuild(finished, facts, start);

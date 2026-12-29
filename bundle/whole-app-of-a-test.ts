@@ -9,6 +9,7 @@ import {
   placeOfAProgram,
   placeOfTheIcon,
   placeOfTheInformation,
+  placeOfTheNotices,
 } from "hanji-bundle/layout";
 import { PROGRAMS } from "hanji-bundle/programs";
 import { commandsThatSign } from "hanji-bundle/signing";
@@ -25,6 +26,7 @@ export function wholeAppIn(folder: string, version: string) {
     propertyListOf(informationOf({ version, commit: COMMIT })),
   );
   write(placeOfTheIcon(app), "the icon");
+  write(placeOfTheNotices(app), "the licenses");
   for (const program of PROGRAMS) {
     const place = placeOfAProgram(app, program);
     write(place, "");

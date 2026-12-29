@@ -198,7 +198,7 @@ test("a program with other processors: the build names it and leaves the bundle 
 test("a program for one processor is told by its processors, also where its version cannot be asked", (context) => {
   const { computer, order } = worldOf(context);
   computer.processorsNamedBy = () => "x86_64";
-  computer.failsAt = ({ words }) => words.includes("--version");
+  computer.failsAt = ({ program }) => program.includes("Hanji.app");
   assert.throws(
     () => makeTheBundle(order, computer.start),
     /hanji is made for other processors: it names "x86_64"/,

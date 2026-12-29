@@ -4,7 +4,7 @@ In these documents "installer" is the file for Windows and "package" the file `.
 
 ## Context
 
-- A release holds the installer for Windows under two names and `SHA256SUMS`. `v0.4.0` is the one release so far, and `Cargo.toml` still names `0.4.0`.
+- A release holds the installer for Windows under two names and `SHA256SUMS`. `v0.4.0` is the one release so far, and `Cargo.toml` names `0.5.0`.
 - `.github/workflows/release.yml` has three jobs: the look at the version, the build on Windows and the publishing. The build on Windows took 4 min 15 s in the release of `v0.4.0`.
 - `pnpm run bundle` builds `Hanji.app` for both processors, 37 MB, in about 5 minutes from an empty folder on an M4. It signs with the one certificate `Hanji Build` that it finds in the keychains of the computer, refuses none and refuses two (`bundle/signing.ts`), and compares the version and the commit that the four programs print before it puts the bundle in place. `--make-certificate` makes the certificate in the keychain of a person.
 - macOS keeps a permission with what the signature of an app requires, the identifier and, for a certificate that nobody issued, that certificate ([TN3127](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)). So another certificate is another app to it.
@@ -193,13 +193,11 @@ Rejected: a step in `macos.yml`, for that time. Rejected: a run for each pull re
 
 Cost: a change of a crate alone that breaks the build for `x86_64`, or the bundle, shows in the next pull request that starts this workflow, at the latest in the one into `main`. A run may wait for a Mac.
 
-### The programs get the version 0.4.1
+### The programs keep the version 0.5.0
 
-Reason: `0.4.0` is released, and the look at the version refuses it. No version of the protocol comes with this unit, so the list of the spec `holder` keeps its entries, and the third number is raised, the case of its scenario "The programs get a version and the protocol does not".
+Reason: `0.5.0` is higher than `0.4.0`, the one released version, so the look at the version lets it through. No version of the protocol comes with this unit.
 
-Rejected: `0.5.0`. The next version of the protocol needs a new second number by the form that the entries have had so far, and would find it taken.
-
-When `develop` holds a higher version that is not released at the time of the merge, that one stays, and the delta of `holder` is taken out.
+Rejected: `0.5.1`. `0.5.0` would never be released.
 
 ## What has to stand on GitHub before the first release with the package
 
@@ -275,7 +273,7 @@ Ended: 2026-12-29T19:02:45Z
 Cut:
 
 - `installer-for-macos`: nothing was cut. The delta makes the new spec, with one behavior for each of its 14 requirements as their sentences were read.
-- `releases`, `window`, `installer-for-windows`, `holder`: nothing was cut. The modified requirements stand whole; a script of the run that wrote the unit compared their scenarios with the main specs and found no name lost, and `spec-units check` reports no delta that does not fit.
+- `releases`, `window`, `installer-for-windows`: nothing was cut. The modified requirements stand whole; a script of the run that wrote the unit compared their scenarios with the main specs and found no name lost, and `spec-units check` reports no delta that does not fit.
 
 Added:
 

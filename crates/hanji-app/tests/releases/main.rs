@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod app_for_macos;
 mod installer_script;
 mod jobs;
 #[cfg(unix)]

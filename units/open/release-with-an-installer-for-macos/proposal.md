@@ -16,7 +16,6 @@ A release could not hold the app so far, because each build is signed with a cer
 - **A pull request that changes the package makes it and tries it** on a Mac of GitHub, with a certificate that is made in the run and no secret.
 - **A release holds the files for both systems or is not made.** When the build or the trial for one of them fails, nothing is published.
 - **The readme says how hanji is installed on a Mac**: the address, how a package without a signature of Apple is opened, what a newer package does, and when macOS asks for the permissions again. The way to build hanji on a Mac stays as it is.
-- The programs get the version 0.4.1.
 
 ## What it costs
 
@@ -48,7 +47,6 @@ A release could not hold the app so far, because each build is signed with a cer
 - `releases`: the files of a release, the certificate of the releases, and what the readme says of a Mac.
 - `window`: the bundle holds the licenses of its libraries, and the releases have a certificate of their own.
 - `installer-for-windows`: one scenario names the job for Windows, since a release has two jobs that build.
-- `holder`: the scenario that names the version of the programs.
 
 ## Impact
 
@@ -58,6 +56,5 @@ A release could not hold the app so far, because each build is signed with a cer
 - `crates/hanji-window/installer/`: the part of the script that writes the notices becomes a file of its own that both systems use, and the license text of `objc2-core-foundation` 0.3.2 and of `objc2-core-services` 0.3.2 is kept.
 - `crates/hanji-app/tests/releases/`: the tests that read the workflows and the readme.
 - `README.md`: the sections "Installing" and "Licence".
-- `Cargo.toml` and each `Cargo.lock` that names a crate of the workspace: the version 0.4.1.
-- No code of a program changes. The unit sets no secret and no setting of GitHub.
+- No code of a program changes, and the programs keep the version 0.5.0, which is not released yet. The unit sets no secret and no setting of GitHub.
 - After a merge into `main` the release and its tag are public, and a copy that someone took of it stays.

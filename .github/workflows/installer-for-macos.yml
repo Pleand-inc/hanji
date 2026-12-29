@@ -4,7 +4,12 @@ on:
   pull_request:
     paths:
       - bundle/**
+      - swift/**
+      - crates/hanji-window/installer/**
+      - Cargo.toml
+      - Cargo.lock
       - .github/workflows/installer-for-macos.yml
+      - .github/workflows/release.yml
 
 permissions:
   contents: read
@@ -20,7 +25,7 @@ defaults:
 jobs:
   macos:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -34,6 +39,32 @@ jobs:
           node-version-file: package.json
       - name: Install the packages
         run: pnpm install --frozen-lockfile
-      - name: Look at how a package replaces the app of a running program
+      - name: Install the release of Rust that the bundle names
+        working-directory: bundle
+        run: rustup toolchain install
+      - name: Make a certificate for this run
+        run: |
+          folder=$(mktemp -d "$RUNNER_TEMP/made.XXXXXX")
+          pnpm run bundle --make-certificate-of-the-releases "$folder"
+          for name in HANJI_BUILD_CERTIFICATE HANJI_BUILD_CERTIFICATE_PASSWORD; do
+            value=$(<"$folder/$name")
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          rm -r "$folder"
+      - name: Take the certificate into a keychain of the run
+        run: node bundle/take-the-certificate-in.ts
+      - name: Build the app
+        timeout-minutes: 60
+        run: pnpm run bundle
+      - name: Look at the certificate that signed the app and at what is left of it
+        run: node bundle/look-at-the-signature.ts target/bundle/Hanji.app
+      - name: Make the package
+        run: node bundle/make-the-package.ts target/bundle/Hanji.app target/package
+      - name: Make the other versions of the trial
+        run: node bundle/make-the-other-versions.ts target/bundle/Hanji.app target/other-versions
+      - name: Take the keychain of the run away
+        run: node bundle/take-the-keychain-away.ts
+      - name: Try the package
         timeout-minutes: 20
-        run: node bundle/probe.ts
+        run: node bundle/try-the-package.ts target/bundle/Hanji.app target/package target/other-versions

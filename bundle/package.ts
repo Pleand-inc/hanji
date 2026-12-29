@@ -27,6 +27,8 @@ export const FOLDER_OF_THE_APPS = "/Applications";
 
 export const DITTO = "/usr/bin/ditto";
 
+export const PKGUTIL = "/usr/sbin/pkgutil";
+
 const NAME_OF_THE_COMPONENT = "hanji.pkg";
 
 const HOW_THE_BUNDLE_IS_INSTALLED = {
@@ -40,6 +42,10 @@ export function nameOfThePackage(version: string) {
   return `hanji-setup-${version}.pkg` as const;
 }
 
+export function placeOfTheAppIn(unpacked: string) {
+  return join(unpacked, NAME_OF_THE_COMPONENT, "Payload", NAME_OF_THE_BUNDLE);
+}
+
 function refuseAnAppThatIsNotWhole(app: string, start: Start) {
   for (const program of PROGRAMS) {
     if (!existsSync(placeOfAProgram(app, program))) {
@@ -50,7 +56,10 @@ function refuseAnAppThatIsNotWhole(app: string, start: Start) {
     try {
       start(command);
     } catch (error) {
-      throw new Error(`${command.words.at(-1)} is not whole`, { cause: error });
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`${command.words.at(-1)} is not whole: ${reason}`, {
+        cause: error,
+      });
     }
   }
 }
