@@ -13,6 +13,7 @@ On Windows no item can be chosen. `hanji-app` sends the same menus to the window
 - **A chosen item does what it does on macOS.**
 - **`이모지 및 기호` opens the emoji panel of Windows.**
 - **A menu that Alt with Space opened leaves no Alt held.** The release of Alt goes to the menu, and a program in the tab would hold the key for pressed.
+- **A menu that opens ends the word in work**, as a press of a button of the mouse does. After it the list of the Hanja key is for the syllables that were typed since.
 
 ## What it costs
 

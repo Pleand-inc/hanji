@@ -272,10 +272,7 @@ impl Desk {
                 }
                 Ok(())
             }
-            Happening::AMenuOpened => {
-                self.menu_of_the_window.a_menu_opened();
-                self.let_go_of_what_is_held()
-            }
+            Happening::AMenuOpened => self.give_way_to_a_menu(),
             Happening::AMenuClosed(menu) => {
                 self.menu_of_the_window.a_menu_closed(menu, &self.window);
                 Ok(())
@@ -294,6 +291,12 @@ impl Desk {
             ..self.state
         })?;
         self.answer_for_the_picture(false)
+    }
+
+    fn give_way_to_a_menu(&mut self) -> Result<(), Failure> {
+        self.menu_of_the_window.a_menu_opened();
+        self.end_the_composition()?;
+        self.let_go_of_what_is_held()
     }
 
     fn let_go_of_what_is_held(&mut self) -> Result<(), Failure> {

@@ -1,9 +1,12 @@
 #![cfg(test)]
 
+use hanji_configuration::pipe::told::Button;
 use hanji_window::clipboard::bytes_of;
 use winsafe::{HWND, co};
 
 use super::person::Person;
+use super::places::Point;
+use crate::buttons::click;
 use crate::clipboard_of_windows::{alone_at_the_clipboard, put};
 use crate::keyboard::{ALT, ENTER, strike_with};
 use crate::open_menus::{PLAIN, lines_of_the_menu};
@@ -14,7 +17,8 @@ use crate::windows_of_a_process::visible_windows_of;
 const SPACE: u16 = 0x39;
 const ESCAPE: u16 = 0x01;
 const UP_ARROW: u16 = 0x48;
-const CLASS_OF_A_MENU: &str = "#32768";
+const PLACE_ON_THE_TITLE_BAR: Point = (700, -12);
+const CLASS_OF_A_MENU:&str = "#32768";
 const CHECKED: u32 = 8;
 const COPIED: &str = "copied-for-the-menu";
 const DEFAULT_CONFIGURATION: &str = "기본 설정 사용";
@@ -65,6 +69,24 @@ fn leaves_the_menus(person: &Person) {
     wait_until("the end of the menus", || open_menus_of(person).is_empty());
 }
 
+pub fn opens_the_menu_at_the_title_bar(person: &Person) {
+    person.points_at(PLACE_ON_THE_TITLE_BAR);
+    click(Button::Right);
+    wait_until("the menu at the title bar", || {
+        open_menus_of(person).len() == 1
+    });
+}
+
+pub fn pastes_from_the_menu(person: &Person) {
+    opens_a_menu_of_the_app(person, FROM_BELOW_TO_EDITING);
+    chooses(person, FROM_BELOW_TO_PASTING);
+}
+
+pub fn opens_and_leaves_a_menu_of_the_app(person: &Person) {
+    opens_a_menu_of_the_app(person, FROM_BELOW_TO_EDITING);
+    leaves_the_menus(person);
+}
+
 fn state_of_the_default_configuration(person: &Person) -> u32 {
     let menu = opens_a_menu_of_the_app(person, FROM_BELOW_TO_HANJI);
     let lines = lines_of_the_menu(&menu);
@@ -81,8 +103,7 @@ fn an_item_of_the_menu_of_the_window_pastes_the_text_of_the_clipboard() {
     put(&[(co::CF::UNICODETEXT, &bytes_of(COPIED))]);
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
-    opens_a_menu_of_the_app(&person, FROM_BELOW_TO_EDITING);
-    chooses(&person, FROM_BELOW_TO_PASTING);
+    pastes_from_the_menu(&person);
     tab.until_its_prompt_ends_with(COPIED);
     drop(clipboard);
 }

@@ -7,6 +7,9 @@ use hanji_configuration::pipe::told::Button;
 use hanji_window::clipboard::bytes_of;
 use winsafe::{HwKbMouse, KEYBDINPUT, SendInput, co};
 
+use super::menus::{
+    opens_and_leaves_a_menu_of_the_app, opens_the_menu_at_the_title_bar, pastes_from_the_menu,
+};
 use super::name_field::{
     has_a_line_under_the_start_of_the_first_name, opens_the_field_of_the_name,
     part_below_the_first_tab,
@@ -249,6 +252,11 @@ fn a_paste_comes_after_the_syllable_in_work() {
     person.strikes_with(CMD, V);
 
     tab.until_the_row_of_the_prompt("한ab", |row| row.ends_with(">한ab"));
+
+    types_slowly(&person, KEYS_OF_HAN);
+    pastes_from_the_menu(&person);
+
+    tab.until_the_row_of_the_prompt("한ab한ab", |row| row.ends_with(">한ab한ab"));
     drop(clipboard);
 }
 
@@ -331,6 +339,15 @@ fn presses_in_the_terminal(person: &Person, tab: &Tab) {
     click(Button::Left);
 }
 
+fn opens_the_menus_and_leaves_them(person: &Person, _: &Tab) {
+    opens_and_leaves_a_menu_of_the_app(person);
+}
+
+fn opens_the_field_of_the_name_and_leaves_it(person: &Person, _: &Tab) {
+    opens_the_field_of_the_name(person);
+    strikes_slowly(person, ESCAPE);
+}
+
 fn goes_to_another_window_and_back(person: &Person, _: &Tab) {
     drop(OtherWindow::in_front());
     bring_to_the_front(person.process_of_the_window());
@@ -345,7 +362,7 @@ fn a_syllable_before_the_end_of_a_word_stays_when_the_next_one_gets_its_hanja() 
     tab.until_it_shows_a_prompt();
     turns_to_hangul(&person);
 
-    let ways: [(EndOfAWord, &str, &str); 4] = [
+    let ways: [(EndOfAWord, &str, &str); 6] = [
         (types_a_space, ">한", ">한 國"),
         (presses_the_end_key, ">한 國한", ">한 國한國"),
         (presses_in_the_terminal, ">한 國한國한", ">한 國한國한國"),
@@ -353,6 +370,16 @@ fn a_syllable_before_the_end_of_a_word_stays_when_the_next_one_gets_its_hanja() 
             goes_to_another_window_and_back,
             ">한 國한國한國한",
             ">한 國한國한國한國",
+        ),
+        (
+            opens_the_menus_and_leaves_them,
+            ">한 國한國한國한國한",
+            ">한 國한國한國한國한國",
+        ),
+        (
+            opens_the_field_of_the_name_and_leaves_it,
+            ">한 國한國한國한國한國한",
+            ">한 國한國한國한國한國한國",
         ),
     ];
     for (ends_the_word, before, after) in ways {
@@ -430,6 +457,23 @@ fn another_window_closes_the_list_of_the_hanja() {
     person.until_the_window_shows("no list", |picture| {
         of_the_syllable.have_only_ground_below_them(picture)
     });
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
+fn a_menu_that_opens_closes_the_list_of_the_hanja() {
+    let mut person = Person::at_the_keyboard("hanja-and-a-menu");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+
+    let of_the_syllable = opens_the_list_of_the_hanja_of_hanguk(&person, &mut tab);
+    opens_the_menu_at_the_title_bar(&person);
+
+    person.until_the_window_shows("no list", |picture| {
+        of_the_syllable.have_only_ground_below_them(picture)
+    });
+    tab.until_the_row_of_the_prompt("한국", |row| row.ends_with(">한국"));
+    strikes_slowly(&person, ESCAPE);
 }
 
 #[test]

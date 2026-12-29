@@ -60,6 +60,8 @@ The desk lets go of the button and of the keys that it holds as pressed when Win
 
 Reason: Windows opens the menu of the window itself, and the release of Alt goes to it. The folder panel is no menu, so the desk still lets go before it orders one.
 
+The desk ends the text in work at the same moment. Reason: the input method keeps the word that the Hanja key would replace. The person may paste from the menu, and the Backspace for that word would then take what was pasted.
+
 ### The menu of the window ends with its last open menu
 
 When the menu of the window closes, the window program ends the state in which Windows sends the keys to a menu. It does so at the next paint, which it asks for at that moment.
@@ -161,4 +163,4 @@ Not searched: the sentences and the scenarios of the table above
 
 ## Domains read
 
-`windows-app-windows` of Home. It names no menu.
+`windows-app-windows` of Home. It named no menu when this design was written. Its file `menus.md` now holds what was measured here.

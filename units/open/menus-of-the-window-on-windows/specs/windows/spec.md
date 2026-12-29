@@ -41,12 +41,17 @@ An item whose key the app gives shows behind its text the keys that a person pre
 
 ### Requirement: A chosen item of the menus runs on Windows
 
-When the person chooses an item of a menu of the app, `hanji.exe` tells the app that item, and the app does what the spec `window` says of it. The item `윈도우 닫기` does what the item of Windows that closes the window does: the window and the app end, and the holder and the programs of the tabs go on. An item of Windows does in the window of hanji what it does in each window, and the app is told of no chosen item.
+When the person chooses an item of a menu of the app, `hanji.exe` tells the app that item, and the app does what the spec `window` says of it. A text that an input method has in work when the menu opens is told before the item. The item `윈도우 닫기` does what the item of Windows that closes the window does: the window and the app end, and the holder and the programs of the tabs go on. An item of Windows does in the window of hanji what it does in each window, and the app is told of no chosen item.
 
 #### Scenario: Pasting from the menu
 
 - **WHEN** the clipboard holds `from-the-menu`, and the person opens the menu of the window with Alt and Space and chooses `붙여넣기` in `편집` with the arrows and Enter
 - **THEN** the row of the prompt holds `from-the-menu`
+
+#### Scenario: Pasting from the menu after a syllable
+
+- **WHEN** the clipboard holds `ab`, `한` is in work at the prompt, and the person chooses `붙여넣기` in the menu of the window
+- **THEN** the row of the prompt holds `한ab`
 
 #### Scenario: Closing from the menu
 
@@ -198,3 +203,70 @@ While a menu that the app ordered, the menu of the window or the folder panel is
 
 - **WHEN** the menu of the window is open, the app orders a menu of one item, and the person leaves the menu of the window with Escape
 - **THEN** the menu of the window stays as it is until it ends, and the menu of one item is open after it
+
+### Requirement: The Hanja key replaces the word before the cursor
+
+`hanji.exe` tells Windows where on the screen the text in work stands, and the list of characters that the Hanja key opens stands below it. The list is for what Windows takes from the syllables that were written one after the other and of which the last is in work, as in each text box of Windows. What the person chooses takes the place of the syllables that Windows took, and of no other: `hanji.exe` tells Backspace once for each character of them that was sent, and then the choice as text. When the person leaves the list without a choice, the syllables stay as they were typed. A key other than those of the input method, a press of a button of the mouse, a menu that opens, another window, and another terminal or field that gets the keys end the word: what stands before them is not replaced. Neither hanji nor the program in the tab gets a key that the list takes. The list closes when the person turns to another window or to another tab, and when a menu opens.
+
+#### Scenario: The second of two syllables
+
+- **WHEN** the person types the keys of `한국`, presses the Hanja key and chooses the first word of the list
+- **THEN** the list stands below the cells of `국`, which is in work
+- **AND** the program in the tab gets one Backspace and then `寒國`, and the row of the prompt holds `寒國`
+
+#### Scenario: A syllable before the end of a word
+
+- **WHEN** the person types the keys of `한`, then types a space, in other cases presses the End key, presses in the terminal, goes to another window and back, opens a menu of the app in the menu of the window and leaves both, or opens the field for the name of the tab and leaves it with Escape, and then types the keys of `국`, presses the Hanja key and chooses the first character of the list
+- **THEN** each time `한` stays as it is, and `國` stands where `국` was in work
+
+#### Scenario: A list for a part of three syllables
+
+- **WHEN** `나한국` was typed with `국` in work, Windows takes `한국` for its list, and the person chooses `寒國`
+- **THEN** the program in the tab gets one Backspace and then `寒國`
+- **AND** when Windows takes all three syllables, the program gets two Backspaces and then the choice
+
+#### Scenario: Another device closes the tab of a word
+
+- **WHEN** `한` was sent to the shown tab, another device closes that tab, and the person types the keys of `국` in the tab that is shown next, presses the Hanja key and chooses the first character of the list
+- **THEN** the program in that tab gets `國` and no Backspace
+
+#### Scenario: Escape in the list
+
+- **WHEN** the list of the Hanja key is open for `한국`, and the person presses Escape
+- **THEN** no list stands on the screen, and the row of the prompt holds `한국`
+
+#### Scenario: An arrow in the list
+
+- **GIVEN** a shell that ran a command, which the up arrow brings back
+- **WHEN** the list of the Hanja key is open for `한국`, and the person presses the up arrow and Escape
+- **THEN** the row of the prompt holds `한국`
+
+#### Scenario: Enter in the list below a field
+
+- **WHEN** the field for the name of a tab is open, and the person types the keys of `한국`, presses the Hanja key, chooses the first word of the list with Enter, types `1` and presses Enter
+- **THEN** the list stands below the field
+- **AND** the tab has the name `寒國1`
+
+#### Scenario: Another tab while the list is open
+
+- **WHEN** the list of the Hanja key is open for `한국` in the second of two tabs, and the person presses the first tab
+- **THEN** no list stands on the screen
+- **AND** the row of the prompt of the second tab holds `한국`
+
+#### Scenario: Another window while the list is open
+
+- **WHEN** the list of the Hanja key is open for `한국`, and the person goes to another window
+- **THEN** no list stands on the screen
+- **AND** the row of the prompt holds `한국`
+
+#### Scenario: A menu while the list is open
+
+- **WHEN** the list of the Hanja key is open for `한국`, and the person opens the menu of the window with a secondary click on the title bar
+- **THEN** no list stands on the screen beside the open menu
+- **AND** the row of the prompt holds `한국`
+
+#### Scenario: Nothing in work
+
+- **WHEN** the person types the keys of `한` and a space, presses the Hanja key, and types the keys of `안` and a space
+- **THEN** no list opens, and the row of the prompt holds `한 안`
+
