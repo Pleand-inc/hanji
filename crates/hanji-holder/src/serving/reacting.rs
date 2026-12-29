@@ -60,6 +60,7 @@ impl<E: Engine> Holder<E> {
                 if let Some(process) = self.programs.process_of(of_the_program) {
                     self.processes
                         .began(process, self.tabs.whose_agent_is_in(terminal));
+                    self.keep_the_quick_shell_out_of_the_records();
                 }
                 if let Some(happened) = begun.has_happened {
                     self.take_what_happened(&happened);

@@ -8,7 +8,9 @@ use std::thread;
 use hanji_configuration::pipe::frame::Incoming;
 use hanji_configuration::pipe::order::{OpeningOfTheWindow, Order};
 
+use crate::missing_app::MissingApp;
 use crate::orders::{Misread, order_in};
+use crate::version::is_the_app_of_this_build;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MOST_BYTES_OF_ONE_READ: usize = 65_536;
@@ -23,6 +25,20 @@ pub enum Came {
 pub struct AppProgram {
     child: Child,
     to_the_app: Sender<Vec<u8>>,
+}
+
+pub fn look_for_the_app_of_this_build(program: &Path) -> Result<(), MissingApp> {
+    let printed = Command::new(program)
+        .arg("--version")
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .ok()
+        .ok_or(MissingApp::HasNoFile)?;
+    if is_the_app_of_this_build(&printed.stdout) {
+        Ok(())
+    } else {
+        Err(MissingApp::IsOfAnotherBuild)
+    }
 }
 
 impl AppProgram {

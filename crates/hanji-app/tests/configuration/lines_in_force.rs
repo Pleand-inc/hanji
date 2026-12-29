@@ -25,6 +25,9 @@ set cursor-shape bar
 set cursor-blink on
 set copy-on-select off
 set option-key characters
+set quick-terminal-position left
+set quick-terminal-size 25%
+set quick-terminal-autohide off
 set relay relay.example.org";
 const EACH_OPTION_IN_SCHEME: &str = "(set-options!
  :new-tab-folder \"~/work\"
@@ -41,6 +44,9 @@ const EACH_OPTION_IN_SCHEME: &str = "(set-options!
  :cursor-blink #t
  :copy-on-select #f
  :option-key :characters
+ :quick-terminal-position :left
+ :quick-terminal-size 25
+ :quick-terminal-autohide #f
  :relay \"relay.example.org\")";
 const REVIEW: &str = "(define-command 'review (lambda () (log-message \"review\")))";
 

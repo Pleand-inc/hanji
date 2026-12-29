@@ -10,6 +10,7 @@ use crate::definitions::Order;
 use crate::layers::Layers;
 use crate::names::LayerName;
 use crate::request::{CameFrom, QuestionNumber, Request};
+use crate::sentences::QUICK_TERMINAL;
 
 const MOST_THAT_WAIT: usize = 64;
 const LONGEST_WAIT: Duration = Duration::from_secs(15);
@@ -36,6 +37,7 @@ pub struct Running {
     pub evaluation: Evaluation,
     pub refused: Vec<Refused>,
     pub reads_the_files_after_it: bool,
+    pub has_acted: bool,
     waiting: Option<Waiting>,
     waited: Duration,
 }
@@ -57,6 +59,7 @@ impl Running {
             evaluation: Evaluation::of(defined.function, Purpose::Running, order.arguments),
             refused: Vec::new(),
             reads_the_files_after_it: false,
+            has_acted: false,
             waiting: None,
             waited: Duration::ZERO,
         })
@@ -119,6 +122,15 @@ impl Running {
             text,
         });
         Reply::Refusal(reason.to_owned())
+    }
+
+    #[must_use]
+    pub fn needed_the_main_window(&self) -> bool {
+        !self.has_acted
+            || self
+                .refused
+                .iter()
+                .any(|refused| refused.reason == QUICK_TERMINAL)
     }
 
     #[must_use]

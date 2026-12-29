@@ -35,20 +35,22 @@ fn attached_from_elsewhere_that_speaks(
 }
 
 #[test]
-fn a_viewer_of_the_version_before_opens_a_tab_over_a_channel() {
+fn a_viewer_of_a_version_before_opens_a_tab_over_a_channel() {
     let laptop = Device::named("집 맥북", 182);
-    let speaks_two = Versions {
-        lowest: 2,
-        highest: 2,
-    };
-    let (_world, mut elsewhere) =
-        attached_from_elsewhere_that_speaks(speaks_two, "before-from-elsewhere", &laptop);
-    assert_eq!(elsewhere.agreed_version, Some(2));
-    let tab = elsewhere.opens(opening("read line; echo got $line; exec cat"));
-    elsewhere.looks_at(&[tab.agent]);
-    elsewhere.types(tab.agent, "a line\n");
-    elsewhere.until_it_shows(tab.agent, "got a line");
-    assert_eq!(elsewhere.closing, None);
+    for version in [2, 3, 4] {
+        let alone = Versions {
+            lowest: version,
+            highest: version,
+        };
+        let name = format!("version-{version}-from-elsewhere");
+        let (_world, mut elsewhere) = attached_from_elsewhere_that_speaks(alone, &name, &laptop);
+        assert_eq!(elsewhere.agreed_version, Some(version));
+        let tab = elsewhere.opens(opening("read line; echo got $line; exec cat"));
+        elsewhere.looks_at(&[tab.agent]);
+        elsewhere.types(tab.agent, "a line\n");
+        elsewhere.until_it_shows(tab.agent, "got a line");
+        assert_eq!(elsewhere.closing, None);
+    }
 }
 
 #[test]

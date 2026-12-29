@@ -24,6 +24,7 @@ fn tells_the_state_of_the_viewer(message: &FromViewer) -> bool {
         | KindFromViewer::Start
         | KindFromViewer::Input
         | KindFromViewer::ReadHistory
+        | KindFromViewer::OpenQuickTerminal
         | KindFromViewer::Session
         | KindFromViewer::Tell
         | KindFromViewer::SendText

@@ -12,35 +12,50 @@ const ONE_PIXEL: Extent = Extent {
     height: 1,
 };
 
+pub struct Compositing {
+    compositor: Compositor,
+    _queue: DispatcherQueueController,
+}
+
 pub struct Canvas {
     surface: CompositionDrawingSurface,
     visual: SpriteVisual,
     graphics: CompositionGraphicsDevice,
     room: Extent,
-    _shown_in: (DesktopWindowTarget, DispatcherQueueController),
+    _shown_in: DesktopWindowTarget,
 }
 
-impl Canvas {
-    pub fn over(window: &Window) -> Result<Self> {
+impl Compositing {
+    pub fn on_this_thread() -> Result<Self> {
         let queue = DispatcherQueueController::create_on_current_thread()?;
-        let compositor = Compositor::new()?;
-        let target = compositor.create_desktop_window_target(window, false)?;
-        let graphics = GpuDevice::new_or_warp()?.create_graphics_device(&compositor)?;
+        Ok(Self {
+            compositor: Compositor::new()?,
+            _queue: queue,
+        })
+    }
+
+    pub fn canvas_over(&self, window: &Window) -> Result<Canvas> {
+        let target = self
+            .compositor
+            .create_desktop_window_target(window, false)?;
+        let graphics = GpuDevice::new_or_warp()?.create_graphics_device(&self.compositor)?;
         let room = ONE_PIXEL;
         let surface = graphics.create_drawing_surface(room.width.into(), room.height.into())?;
-        let visual = compositor.create_sprite_visual();
+        let visual = self.compositor.create_sprite_visual();
         visual.set_size(room.width.into(), room.height.into());
-        visual.set_brush(&compositor.create_surface_brush(&surface));
+        visual.set_brush(&self.compositor.create_surface_brush(&surface));
         target.set_root(&visual);
-        Ok(Self {
+        Ok(Canvas {
             surface,
             visual,
             graphics,
             room,
-            _shown_in: (target, queue),
+            _shown_in: target,
         })
     }
+}
 
+impl Canvas {
     fn take_the_room(&mut self, room: Extent) -> Result<()> {
         let room = Extent {
             width: room.width.max(ONE_PIXEL.width),

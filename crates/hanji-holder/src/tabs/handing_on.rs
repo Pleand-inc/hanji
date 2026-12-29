@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::commands::Plan;
 use super::numbers::Numbers;
+use super::quick_shell::FOLDER_OF_THE_QUICK_SHELL;
 use super::statuses::FinalReport;
 use super::tab::{Agent, Drawer, LeftByThePerson, Tab};
 use super::table::Tabs;
@@ -27,7 +28,7 @@ enum WrittenLife {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-struct WrittenTerminal {
+pub struct WrittenTerminal {
     number: TerminalNumber,
     life: WrittenLife,
 }
@@ -183,7 +184,17 @@ impl Tabs {
     }
 
     #[must_use]
+    pub fn written_quick_shell(&self, moments: Moments) -> Option<WrittenTerminal> {
+        self.quick_shell
+            .as_ref()
+            .map(|shell| WrittenTerminal::of(shell, moments))
+    }
+
+    #[must_use]
     pub fn folder_of(&self, terminal: TerminalNumber) -> Option<&str> {
+        if self.quick_terminal() == Some(terminal) {
+            return Some(FOLDER_OF_THE_QUICK_SHELL);
+        }
         self.in_order
             .iter()
             .find(|tab| {
@@ -209,6 +220,18 @@ impl Tabs {
                 highest_of_a_terminal: written.highest_of_a_terminal,
             },
             ..Self::default()
+        }
+    }
+
+    #[must_use]
+    pub fn beside_the_quick_shell(
+        self,
+        written: Option<WrittenTerminal>,
+        moments: Moments,
+    ) -> Self {
+        Self {
+            quick_shell: written.map(|shell| shell.read(moments)),
+            ..self
         }
     }
 }

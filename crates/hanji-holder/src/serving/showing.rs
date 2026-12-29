@@ -26,7 +26,7 @@ pub struct TriedSize {
 impl<E: Engine> Holder<E> {
     pub(super) fn show(&mut self, message: Show, by: ConnectionNumber) {
         let asker = (by, message.request);
-        if let Some(refusal) = self.refusal_of(&message) {
+        if let Some(refusal) = self.refusal_of(&message, by) {
             self.refuse(asker, refusal);
             return;
         }
@@ -57,14 +57,14 @@ impl<E: Engine> Holder<E> {
         self.answer(asker, Outcome::Accepted);
     }
 
-    fn refusal_of(&self, message: &Show) -> Option<Refusal> {
+    fn refusal_of(&self, message: &Show, by: ConnectionNumber) -> Option<Refusal> {
         let asked = &message.terminals;
         if asked.len() > MOST_SHOWN {
             return Some(Refusal::TooManyShown);
         }
         if asked
             .iter()
-            .any(|asked| self.tabs.state_of(asked.terminal).is_none())
+            .any(|asked| !self.is_known_to(by, asked.terminal))
         {
             return Some(Refusal::TerminalUnknown);
         }
@@ -198,11 +198,7 @@ impl<E: Engine> Holder<E> {
     }
 
     pub(super) fn terminal_changed(&mut self, terminal: TerminalNumber, made_by: MadeBy) {
-        for connection in self
-            .connections
-            .values_mut()
-            .filter(|connection| connection.is_attached())
-        {
+        for connection in self.viewers_told_of(terminal) {
             connection.pending.terminal(terminal, made_by);
         }
     }

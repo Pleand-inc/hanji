@@ -121,6 +121,29 @@ Take from the output of `hanji lines` the lines that you change, and not the who
 
 A line that cannot be applied is left out and told in the window, and the other lines are applied. A thing is set once: a line that sets what a Scheme file sets is left out too. Functions, parts of the window and commands are written in Scheme, in `init.scm` of the same folder.
 
+### A quick terminal at one key
+
+The quick terminal is a second window of hanji with one shell at an edge of the screen. One key shows it, and the same key hides it. The shell starts in the home folder and lives on while the window is hidden.
+
+```
+bind global:ctrl+opt+enter toggle-quick-terminal
+set quick-terminal-position bottom
+set quick-terminal-size 30%
+set quick-terminal-autohide off
+```
+
+`global:` before a key makes hanji take the key from every app while hanji runs. It works with the command `toggle-quick-terminal` alone. Without it, as in `bind ctrl+opt+enter toggle-quick-terminal`, the key works while a window of hanji has the keyboard, and other apps keep it. hanji ships no key for the quick terminal.
+
+On a Mac hanji takes no key from other apps yet. A key with `global:` works there only while a window of hanji has the keyboard, and the main window tells that the key cannot open the quick terminal. Write the key without `global:` on a Mac, and the notice does not come. On Windows the key works in every app. When another program holds it, the main window says so.
+
+| Option | Values | What it does |
+| --- | --- | --- |
+| `quick-terminal-position` | `top`, `bottom`, `left` or `right`; `top` at first | The edge of the screen at which the quick terminal stands |
+| `quick-terminal-size` | `10%` to `100%`; `40%` at first | The share of the height that it takes at the top and at the bottom, and of the width at the left and at the right |
+| `quick-terminal-autohide` | `on` or `off`; `on` at first | Whether it hides when another window gets the keyboard |
+
+Another edge or another size holds from the next time that the quick terminal is shown.
+
 ## Connecting two computers
 
 On macOS the window can show the tabs of another computer with hanji. Both connect to one relay, and hanji ships without the name of one.

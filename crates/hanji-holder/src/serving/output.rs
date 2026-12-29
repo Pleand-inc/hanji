@@ -215,11 +215,7 @@ impl<E: Engine> Holder<E> {
         if told.changed.title || told.changed.records {
             self.terminal_changed(terminal, MadeBy::ItsProgram);
         }
-        for connection in self
-            .connections
-            .values_mut()
-            .filter(|connection| connection.is_attached())
-        {
+        for connection in self.viewers_told_of(terminal) {
             if told.rang {
                 connection.pending.bell(terminal);
             }

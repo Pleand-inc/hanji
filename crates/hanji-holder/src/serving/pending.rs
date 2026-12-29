@@ -17,6 +17,7 @@ pub enum MadeBy {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Next {
     List,
+    Start(TerminalNumber),
     Terminal(TerminalNumber),
     Bell(TerminalNumber),
     CopiedText(TerminalNumber),
@@ -35,6 +36,7 @@ pub enum Next {
 pub struct Pending {
     list: Option<MadeBy>,
     list_was_told_since_the_last_screen: bool,
+    starts: BTreeSet<TerminalNumber>,
     terminals: BTreeMap<TerminalNumber, MadeBy>,
     bells: BTreeSet<TerminalNumber>,
     copied_texts: BTreeSet<TerminalNumber>,
@@ -55,6 +57,10 @@ impl Pending {
         if made_by == MadeBy::TheHolder || self.list.is_none() {
             self.list = Some(made_by);
         }
+    }
+
+    pub fn start(&mut self, terminal: TerminalNumber) {
+        self.starts.insert(terminal);
     }
 
     pub fn terminal(&mut self, terminal: TerminalNumber, made_by: MadeBy) {
@@ -123,6 +129,7 @@ impl Pending {
     }
 
     pub fn forget(&mut self, terminal: TerminalNumber) {
+        self.starts.remove(&terminal);
         self.terminals.remove(&terminal);
         self.bells.remove(&terminal);
         self.copied_texts.remove(&terminal);
@@ -132,6 +139,7 @@ impl Pending {
     pub fn next(&mut self, due: Option<TerminalNumber>) -> Option<Next> {
         let a_screen_waits = due.is_some() || self.screen_goes_on();
         self.next_list(a_screen_waits)
+            .or_else(|| self.starts.pop_first().map(Next::Start))
             .or_else(|| self.next_of_a_program(a_screen_waits))
             .or_else(|| self.next_of_the_records())
             .or_else(|| self.refusals.pop_front().map(Next::Refusal))
@@ -269,6 +277,18 @@ mod tests {
         pending.terminal(ONE, MadeBy::TheHolder);
         pending.terminal(ONE, MadeBy::ItsProgram);
         assert_eq!(pending.next(Some(ONE)), Some(Next::Terminal(ONE)));
+    }
+
+    #[test]
+    fn a_start_goes_before_what_became_of_the_terminal_and_before_the_answer() {
+        let mut pending = Pending::default();
+        pending.terminal(ONE, MadeBy::TheHolder);
+        pending.answer(accepted());
+        pending.start(ONE);
+        assert_eq!(pending.next(None), Some(Next::Start(ONE)));
+        assert_eq!(pending.next(None), Some(Next::Terminal(ONE)));
+        assert_eq!(pending.next(None), Some(Next::Answer(accepted())));
+        assert_eq!(pending.next(None), None);
     }
 
     #[test]

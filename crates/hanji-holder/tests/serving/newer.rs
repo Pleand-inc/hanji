@@ -147,14 +147,16 @@ pub fn a_new_version_takes_over(world: &World) {
     takes_over(world);
 }
 
+pub fn lines_that_count(world: &World) -> String {
+    format!(
+        "n=0; until [ -e {} ]; do n=$((n+1)); echo \"count $n\"; sleep 0.004; done
+         echo {LAST_LINE}; exec cat",
+        world.path(STOP)
+    )
+}
+
 pub fn begins_to_count(world: &World, viewer: &mut Viewer) -> TerminalNumber {
-    let agent = viewer
-        .opens_lines(&format!(
-            "n=0; until [ -e {} ]; do n=$((n+1)); echo \"count $n\"; sleep 0.004; done
-             echo {LAST_LINE}; exec cat",
-            world.path(STOP)
-        ))
-        .agent;
+    let agent = viewer.opens_lines(&lines_that_count(world)).agent;
     viewer.shows(&[agent]);
     viewer.until_it_shows(agent, "count 9");
     agent

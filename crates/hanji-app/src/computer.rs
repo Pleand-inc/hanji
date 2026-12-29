@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::mem;
 
 use hanji_configuration::view::{Condition, TerminalOfATab, ViewedTab};
 use hanji_protocol::answer::Refusal;
@@ -16,6 +17,7 @@ pub struct KnownTerminal {
     pub contents: Contents,
     pub refusals_with_input_full: u64,
     told: Option<Terminal>,
+    a_start_was_told: bool,
     condition: Option<Condition>,
     why_it_did_not_start: Option<String>,
 }
@@ -80,7 +82,8 @@ pub fn why_it_did_not_start(refusal: &Refusal) -> Option<String> {
 }
 
 impl KnownTerminal {
-    fn state(&self) -> Option<State> {
+    #[must_use]
+    pub fn state(&self) -> Option<State> {
         self.told.as_ref().map(|told| told.state)
     }
 
@@ -128,10 +131,15 @@ impl KnownTerminal {
         }
     }
 
+    pub fn take_the_told_start(&mut self) -> bool {
+        mem::take(&mut self.a_start_was_told)
+    }
+
     fn take(&mut self, told: Terminal) {
         if told.state == State::Running {
             self.why_it_did_not_start = None;
         }
+        self.a_start_was_told |= told.state == State::Starting;
         self.condition = Some(Condition::of(told.state, self.condition));
         self.told = Some(told);
     }
@@ -191,6 +199,14 @@ impl Computer {
 
     pub fn take_the_terminal(&mut self, told: Terminal) {
         self.terminals.entry(told.number).or_default().take(told);
+    }
+
+    pub fn forget_the_terminal(&mut self, number: TerminalNumber) {
+        self.terminals.remove(&number);
+    }
+
+    pub fn keep_only(&mut self, number: Option<TerminalNumber>) {
+        self.terminals.retain(|held, _| Some(*held) == number);
     }
 
     #[must_use]

@@ -2,7 +2,7 @@ use hanji_protocol::answer::{Records, Refusal};
 use hanji_protocol::fault::NotWritten;
 use hanji_protocol::holder::{Clipboard, FromHolder};
 use hanji_protocol::numbers::TerminalNumber;
-use hanji_protocol::terminal::Terminal;
+use hanji_protocol::terminal::{State, Terminal};
 
 use super::engine::Engine;
 use super::holder::Holder;
@@ -76,6 +76,9 @@ impl<E: Engine> Holder<E> {
     fn message_of(&mut self, next: Next, to: ConnectionNumber) -> Option<Vec<u8>> {
         let message = match next {
             Next::List => FromHolder::Tabs(self.tabs.list()),
+            Next::Start(terminal) => {
+                FromHolder::Terminal(self.terminal_in_the_state((terminal, State::Starting)))
+            }
             Next::Terminal(terminal) => FromHolder::Terminal(self.terminal_as_it_is(terminal)?),
             Next::Bell(terminal) => FromHolder::Bell(terminal),
             Next::CopiedText(terminal) => FromHolder::Clipboard(Clipboard {
@@ -153,8 +156,12 @@ impl<E: Engine> Holder<E> {
 
     fn terminal_as_it_is(&self, number: TerminalNumber) -> Option<Terminal> {
         let state = self.tabs.state_of(number)?;
+        Some(self.terminal_in_the_state((number, state)))
+    }
+
+    fn terminal_in_the_state(&self, (number, state): (TerminalNumber, State)) -> Terminal {
         let engine = self.terminals.in_place(number);
-        Some(Terminal {
+        Terminal {
             number,
             state,
             size: engine.and_then(super::kept_engine::KeptEngine::size),
@@ -163,7 +170,7 @@ impl<E: Engine> Holder<E> {
                 .filter(|title| !title.is_empty())
                 .map(str::to_owned),
             records: engine.map_or_default(|engine| engine.records().to_vec()),
-        })
+        }
     }
 
     pub(super) fn the_reading_got_no_memory(&mut self) -> Refusal {

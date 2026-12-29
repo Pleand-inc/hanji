@@ -42,10 +42,15 @@ impl Faces {
     }
 
     #[must_use]
+    pub fn cell_at_the_scale(&self, scale: f32) -> Cell {
+        self.facts.cell_at(self.order.size * scale)
+    }
+
+    #[must_use]
     pub fn at_the_scale(self, scale: f32) -> Self {
         Self {
             scale,
-            cell: self.facts.cell_at(self.order.size * scale),
+            cell: self.cell_at_the_scale(scale),
             ..self
         }
     }

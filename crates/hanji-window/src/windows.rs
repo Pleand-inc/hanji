@@ -5,6 +5,7 @@ mod clipboard;
 mod desk;
 mod explorer;
 pub mod faces;
+mod hot_key;
 mod keyboard;
 mod menu_of_the_window;
 pub mod notifier;
@@ -12,6 +13,8 @@ mod opener;
 pub mod painter;
 mod placing;
 mod pointer;
+mod quick_terminal;
+mod quick_terminal_at_need;
 pub mod reason;
 pub mod refreshes;
 mod settings;
@@ -24,24 +27,24 @@ use std::fmt;
 use std::io;
 use std::os::windows::io::AsRawHandle;
 use std::process;
-use std::sync::mpsc;
+use std::sync::mpsc::{self, Receiver};
 
 use hanji_configuration::pipe::order::OpeningOfTheWindow;
 use windows_core::Error;
 use windows_window::{Window, run_with};
 use winsafe::{AttachConsole, CoInitializeEx, HWND, PidParent, co};
 
+use crate::both_windows::{OtherWindow, WindowOfHanji};
 use crate::happening::{Happening, Message};
-use crate::missing_app::app_beside;
+use crate::missing_app::{MissingApp, app_beside};
 use crate::scale::scale_of;
 use app_program::AppProgram;
-use canvas::Canvas;
-use chooser::{chooser_over, quit_also_under_a_menu};
-use desk::Desk;
+use canvas::Compositing;
+use chooser::{Chooser, quit_also_under_a_menu};
+use desk::{Desk, WindowToServe};
 use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
-use opener::opener_for;
 use placing::{dots_now, open, place_a_new_window};
-use refreshes::answers_after_a_refresh;
+use quick_terminal_at_need::QuickTerminalAtNeed;
 use taskbar::{discs_for, number_of_the_message_of_a_made_button};
 use text_services::TextServices;
 
@@ -109,6 +112,7 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
 }
 
 fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
+    let compositing = Compositing::on_this_thread()?;
     let program = app_beside(&env::current_exe().map_err(Failure::NoFolder)?);
     let own_title = format!("{TITLE} {}", process::id());
     let (hand_over_the_desk, desks) = mpsc::channel();
@@ -162,50 +166,91 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     let (send, came) = mpsc::channel();
     let started = AppProgram::start((&program, arguments), send, move || wake(&of_the_reader));
     let (app, openings) = started.ok().unzip();
-    let notifier = app.as_ref().map(|app| {
-        let whose = Whose {
-            identity: IDENTITY_OF_HANJI.to_owned(),
-            run: process::id().to_string(),
-        };
-        Notifier::start(whose, app.line())
-    });
+    let app = app.ok_or(MissingApp::HasNoFile);
+    let notifier = app.as_ref().ok().map(notifier_for);
     let line_to_the_notifier = notifier.as_ref().map(Notifier::line);
-    let discs = app.as_ref().map(|_| discs_for(of_the_taskbar));
-    let opener = app.as_ref().map(|app| opener_for(app.line()));
-    let (asking, chooser) = app
-        .as_ref()
-        .map(|app| chooser_over(of_the_chooser, app.line()))
-        .unzip();
-    let answers = app.as_ref().map(|app| answers_after_a_refresh(app.line()));
-    let canvas = Canvas::over(&window)?;
+    let discs = app.as_ref().ok().map(|_| discs_for(of_the_taskbar));
+    let [seen_from_the_main_window, seen_from_the_quick_terminal] =
+        OtherWindow::of_each_of_both(arguments);
+    let (to_the_quick_terminal, asked) = mpsc::channel();
+    let to_the_main_app = app.as_ref().ok().map(AppProgram::line);
+    let mut desk_to_hand_over = Desk::of(WindowToServe {
+        window: of_the_desk,
+        dots_of_an_inch,
+        canvas: compositing.canvas_over(&window)?,
+        own: WindowOfHanji::Main,
+        other: seen_from_the_main_window,
+        to_the_quick_terminal: to_the_quick_terminal.clone(),
+    })
+    .with_the_notifier(line_to_the_notifier)
+    .with_the_discs(discs)
+    .with_the_text_services(TextServices::over(of_the_text_services).ok());
+    let chooser = desk_to_hand_over.begin_with((app, came), Some(of_the_chooser));
     hand_over_the_desk
-        .send(
-            Desk::of((of_the_desk, dots_of_an_inch), (app, came), canvas)
-                .with_the_answers(answers)
-                .with_the_notifier(line_to_the_notifier)
-                .with_the_discs(discs)
-                .with_the_opener(opener)
-                .with_the_asking(asking)
-                .with_the_text_services(TextServices::over(of_the_text_services).ok()),
-        )
+        .send(desk_to_hand_over)
         .unwrap_or_else(drop);
     own.SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;
+    open_as_asked(&own, openings)?;
+    let (hand_over_a_chooser, choosers) = mpsc::channel();
+    let surroundings = quick_terminal::Surroundings {
+        program_of_the_app: program,
+        arguments_of_hanji: arguments.to_vec(),
+        main_window: own,
+        to_the_main_app: to_the_main_app.clone(),
+        choosers: hand_over_a_chooser,
+        to_the_quick_terminal,
+    };
+    let quick_terminal = QuickTerminalAtNeed {
+        asked,
+        to_the_main_app,
+        options: None,
+        not_opened_yet: Some((surroundings, seen_from_the_quick_terminal)),
+        opened: None,
+    };
+
+    turn_until_the_end((chooser.as_ref(), &choosers), quick_terminal, &compositing)?;
+    failures
+        .try_recv()
+        .map_or(Ok(()), |failure| Err(Failure::Desk(failure)))
+}
+
+fn open_as_asked(
+    window: &HWND,
+    openings: Option<Receiver<OpeningOfTheWindow>>,
+) -> Result<(), Failure> {
     let opening = openings.map_or(Some(OPENING_WITHOUT_AN_APP), |openings| {
         openings.recv().ok()
     });
     if let Some(opening) = opening {
-        open(&own, opening)?;
+        open(window, opening)?;
     }
+    Ok(())
+}
 
-    run_with(|| {
-        if let Some(chooser) = &chooser {
+fn notifier_for(app: &AppProgram) -> Notifier {
+    let whose = Whose {
+        identity: IDENTITY_OF_HANJI.to_owned(),
+        run: process::id().to_string(),
+    };
+    Notifier::start(whose, app.line())
+}
+
+fn turn_until_the_end(
+    (of_the_main_window, of_the_quick_terminal): (Option<&Chooser>, &Receiver<Option<Chooser>>),
+    mut quick_terminal: QuickTerminalAtNeed,
+    compositing: &Compositing,
+) -> Result<(), Failure> {
+    let mut in_the_quick_terminal = None;
+    Ok(run_with(|| {
+        quick_terminal.do_what_was_asked(compositing);
+        if let Some(latest) = of_the_quick_terminal.try_iter().last() {
+            in_the_quick_terminal = latest;
+        }
+        for chooser in of_the_main_window.into_iter().chain(&in_the_quick_terminal) {
             chooser.open_what_waits();
         }
         Ok(false)
-    })?;
-    failures
-        .try_recv()
-        .map_or(Ok(()), |failure| Err(Failure::Desk(failure)))
+    })?)
 }
 
 fn titled(title: &str) -> Result<HWND, Failure> {

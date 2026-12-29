@@ -9,7 +9,7 @@ use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{RequestNumber, Room, Size, TabNumber, TerminalNumber};
 use hanji_protocol::tabs::{ChangeTabs, Command, Opening, Tab, TabChange};
 use hanji_protocol::terminal::{BlockedBy, Status, StatusRecord};
-use hanji_protocol::viewer::{Looking, Prompt, Secret, Session, Start, Tell};
+use hanji_protocol::viewer::{Looking, OpenQuickTerminal, Prompt, Secret, Session, Start, Tell};
 
 pub const VIEWER: ConnectionNumber = ConnectionNumber(1);
 pub const OTHER_VIEWER: ConnectionNumber = ConnectionNumber(2);
@@ -224,6 +224,20 @@ impl Holder {
         self.is_asked_to_start_by(VIEWER, terminal)
     }
 
+    pub fn is_asked_for_the_quick_shell_by(&mut self, by: ConnectionNumber) -> Reaction {
+        let message = OpenQuickTerminal {
+            request: self.next_request(),
+            room: ROOM,
+        };
+        self.tabs.open_the_quick_shell(Sent { by, message })
+    }
+
+    pub fn opens_the_quick_shell(&mut self) -> TerminalNumber {
+        let terminal = terminal_started_in(&self.is_asked_for_the_quick_shell_by(VIEWER));
+        self.runs(terminal);
+        terminal
+    }
+
     pub fn runs(&mut self, terminal: TerminalNumber) -> Reaction {
         self.tabs.begun(terminal, Some(secret_of(terminal)));
         let runs = Happened::Runs {
@@ -251,7 +265,9 @@ impl Holder {
         let reaction = self.asks(TabChange::Open(opening));
         match outcome_in(&self.runs(terminal_started_in(&reaction))) {
             Outcome::AcceptedWithTab(tab) => tab,
-            outcome @ (Outcome::Accepted | Outcome::Refused(_)) => panic!("{outcome:?}"),
+            outcome @ (Outcome::Accepted
+            | Outcome::AcceptedWithTerminal(_)
+            | Outcome::Refused(_)) => panic!("{outcome:?}"),
         }
     }
 

@@ -54,6 +54,7 @@ do throws(CommandFailure) {
         only.tell(desk)
         desk.notify(through: NotifierOfMacOS())
       }
+      desk.stand(beside: QuickTerminal(keysOf: HotKeysOfMacOS()))
       application.delegate = desk
       desk.start()
       application.run()

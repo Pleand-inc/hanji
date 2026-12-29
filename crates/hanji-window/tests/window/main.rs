@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod both_windows;
 mod bounds;
 mod cells;
 mod choosing;

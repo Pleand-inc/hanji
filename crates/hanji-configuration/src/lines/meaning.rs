@@ -7,7 +7,7 @@ mod words;
 use hanji_lisp::{Data, Kind, Place};
 
 use crate::complaint::Complaint;
-use crate::keys::Combination;
+use crate::keys::WrittenKey;
 use crate::lines::left_out::LeftOut;
 use crate::lines::reading::{Line, Word};
 use crate::terminal::colors::Rgb;
@@ -25,6 +25,7 @@ pub enum TakenByAnOption {
     Texts,
     Switch,
     Number { least: f64, most: f64 },
+    Percentage { least: f64, most: f64 },
     OneOf(Vec<String>),
     RelayOrOff,
 }
@@ -104,12 +105,10 @@ impl MeantLine {
             Act::SetsAnOption { name, .. } => format!("the option `{name}`"),
             Act::SetsAToken { name, .. } => format!("the token `{name}`"),
             Act::SetsAColor { name, .. } => format!("the colour `{name}`"),
-            Act::Binds { key, .. } | Act::Unbinds { key } => {
-                match Combination::written(&key.text) {
-                    Ok(combination) => format!("the key `{combination}`"),
-                    Err(_) => format!("the key `{}`", key.text),
-                }
-            }
+            Act::Binds { key, .. } | Act::Unbinds { key } => match WrittenKey::read(&key.text) {
+                Ok(WrittenKey { combination, .. }) => format!("the key `{combination}`"),
+                Err(_) => format!("the key `{}`", key.text),
+            },
             Act::NamesALook { .. } => "the look".to_owned(),
         }
     }

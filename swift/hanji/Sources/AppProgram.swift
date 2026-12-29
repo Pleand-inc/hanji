@@ -1,6 +1,8 @@
 import Foundation
 
 let argumentForTheDefaultConfiguration = "--default-configuration"
+let argumentForTheQuickTerminal = "--quick-terminal"
+let argumentForTheVersion = "--version"
 private let nameOfTheAppProgram = "hanji-app"
 private let statusBeforeTheNumberOfASignal: Int32 = 128
 private let digitsOfAByte = 3
@@ -29,9 +31,11 @@ struct RunningApp {
 
 struct AppProgram {
   let program: URL
+  private let build: Build?
 
-  init(program: URL) {
+  init(program: URL, of build: Build? = nil) {
     self.program = program
+    self.build = build
   }
 
   init(besideTheProgramOf bundle: Bundle) throws(AppProgramFailure) {
@@ -40,6 +44,7 @@ struct AppProgram {
     }
     program = own.resolvingSymlinksInPath().deletingLastPathComponent()
       .appending(path: nameOfTheAppProgram)
+    build = Build(of: bundle)
   }
 
   func start(_ arguments: [String]) throws(AppProgramFailure) -> RunningApp {
@@ -56,6 +61,15 @@ struct AppProgram {
     process.waitUntilExit()
     return process.terminationReason == .uncaughtSignal
       ? statusBeforeTheNumberOfASignal + process.terminationStatus : process.terminationStatus
+  }
+
+  func isOfTheSameBuild() throws(AppProgramFailure) -> Bool {
+    let process = Process()
+    let output = Pipe()
+    process.standardOutput = output
+    try run(process, [argumentForTheVersion])
+    let printed = output.fileHandleForReading.readDataToEndOfFile()
+    return build.map { Data("\($0.versionLine(of: nameOfTheAppProgram))\n".utf8) } == printed
   }
 
   private func run(_ process: Process, _ arguments: [String]) throws(AppProgramFailure) {

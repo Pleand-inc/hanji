@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use hanji_protocol::closing::{Closing, Reason as Closed, SpokenByTheHolder};
 use hanji_protocol::first::{FirstAnswer, HolderNumber};
 use hanji_protocol::holder::FromHolder;
+use hanji_protocol::kind::FIRST_VERSION_WITH_THE_QUICK_TERMINAL;
 use hanji_protocol::numbers::{Numbering, RequestNumber, TerminalNumber};
 use hanji_protocol::purpose::Purpose;
 use hanji_protocol::viewer::{FromViewer, ReadHistory};
@@ -187,6 +188,17 @@ impl Link {
     #[must_use]
     pub fn is_attached(&self) -> bool {
         matches!(self.stage, Stage::Attached(_))
+    }
+
+    #[must_use]
+    pub fn knows_the_quick_terminal(&self) -> bool {
+        self.agreed_version
+            .is_some_and(|version| version >= FIRST_VERSION_WITH_THE_QUICK_TERMINAL)
+    }
+
+    #[must_use]
+    pub fn brings_a_newer_holder(&self) -> bool {
+        self.taking_over.is_some()
     }
 
     #[must_use]

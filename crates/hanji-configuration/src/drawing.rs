@@ -109,7 +109,7 @@ impl Drawing {
     fn builds(&self, part: PartName) -> bool {
         match part {
             PartName::Window | PartName::TabBar | PartName::AgentList => {
-                self.is_a_trial || self.trees.is_shown(part)
+                self.is_a_trial || !self.view.is_the_quick_terminal && self.trees.is_shown(part)
             }
             PartName::FindBar => self.beside.search.is_some(),
             PartName::Settings => self.beside.settings.is_some(),

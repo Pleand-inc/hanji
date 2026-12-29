@@ -21,7 +21,7 @@ fn is_in_front(process: u32) -> bool {
     process_and_title_of_what_is_in_front().is_some_and(|(in_front, _)| in_front == process)
 }
 
-fn give_the_last_input_without_a_move_or_a_press() {
+pub fn give_the_last_input_without_a_move_or_a_press() {
     let input = HwKbMouse::Mouse(MOUSEINPUT {
         dx: 0,
         dy: 0,

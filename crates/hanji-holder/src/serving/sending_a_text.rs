@@ -112,7 +112,9 @@ fn is_taken_over(line: &mut LineUntil, text: &[u8]) -> Result<(), Stopped> {
     match answer.outcome {
         Outcome::Accepted => Ok(()),
         Outcome::Refused(refusal) => Err(Stopped::ForGood(NotTaken::Refused(refusal))),
-        Outcome::AcceptedWithTab(_) => Err(answer_is_missing(ErrorKind::InvalidData.into())),
+        Outcome::AcceptedWithTab(_) | Outcome::AcceptedWithTerminal(_) => {
+            Err(answer_is_missing(ErrorKind::InvalidData.into()))
+        }
     }
 }
 

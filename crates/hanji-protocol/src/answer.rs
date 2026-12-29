@@ -81,6 +81,7 @@ pub enum Outcome {
     Accepted,
     AcceptedWithTab(TabNumber),
     Refused(Refusal),
+    AcceptedWithTerminal(TerminalNumber),
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]

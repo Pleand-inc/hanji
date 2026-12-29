@@ -4,6 +4,7 @@ module handoverOfAHolder {
   const GIVES_THE_COUNT_TO_THE_VIEWER: bool
   const HANDS_ON_THE_SOCKETS: bool
   const ASKS_FOR_THE_ENDED_PROGRAMS: bool
+  const HANDS_ON_THE_QUICK_SHELL: bool
 
   type Program = {
     state: str,
@@ -23,13 +24,15 @@ module handoverOfAHolder {
     stepsTaken: int,
     reason: str,
     sockets: Set[str],
+    knowsItsQuickShell: bool,
   }
-  type Written = { held: int -> int, input: List[int] }
+  type Written = { held: int -> int, input: List[int], namesTheQuickShell: bool }
   type Folder = { place: str, isTheLastKept: bool, hasPassed: bool }
   type Viewer = { isAttached: bool, sent: int, onTheirWay: List[int] }
 
   pure val PROGRAMS: Set[int] = Set(1, 2)
   pure val PROGRAM_THAT_IS_TYPED_TO: int = 1
+  pure val QUICK_SHELL: int = 2
   pure val SOCKETS: Set[str] = Set("viewers", "trust")
   pure val MOST_OUTPUT: int = 2
   pure val MOST_MESSAGES: int = 2
@@ -80,8 +83,9 @@ module handoverOfAHolder {
       stepsTaken: 0,
       reason: NONE,
       sockets: SOCKETS,
+      knowsItsQuickShell: true,
     },
-    written' = { held: PROGRAMS.mapBy(_ => 0), input: [] },
+    written' = { held: PROGRAMS.mapBy(_ => 0), input: [], namesTheQuickShell: false },
     folder' = { place: "old", isTheLastKept: false, hasPassed: false },
     programs' = PROGRAMS.mapBy(_ => {
       state: "running",
@@ -221,6 +225,19 @@ module handoverOfAHolder {
     faults' = faults,
   }
 
+  action askForTheQuickShell: bool = all {
+    holder.step == "serving",
+    viewer.isAttached,
+    programs.get(QUICK_SHELL).state == "running",
+    keepTheRest,
+    viewer' = viewer,
+    holder' = { ...holder, knowsItsQuickShell: true },
+    programs' = programs,
+    faults' = faults.union(
+      named("aSecondQuickShellWasStarted", not(holder.knowsItsQuickShell))
+    ),
+  }
+
   action goTo(step: str, after: Holder): bool =
     holder' = { ...after, step: step, stepsTaken: holder.stepsTaken + 1 }
 
@@ -268,7 +285,11 @@ module handoverOfAHolder {
     holder.waited < LONGEST,
     goTo("written", holder),
     newVersion' = newVersion,
-    written' = { held: holder.held, input: holder.input },
+    written' = {
+      held: holder.held,
+      input: holder.input,
+      namesTheQuickShell: HANDS_ON_THE_QUICK_SHELL and holder.knowsItsQuickShell,
+    },
     folder' = folder,
     programs' = programs,
     viewer' = viewer,
@@ -350,6 +371,7 @@ module handoverOfAHolder {
         held: PROGRAMS.mapBy(_ => 0),
         input: [],
         sockets: if (HANDS_ON_THE_SOCKETS) holder.sockets else Set(),
+        knowsItsQuickShell: false,
       }),
       keepTheRest,
       programs' = PROGRAMS.mapBy(number => { ...programs.get(number), isEndNoticed: false }),
@@ -368,6 +390,7 @@ module handoverOfAHolder {
       held: written.held,
       input: written.input,
       sockets: SOCKETS,
+      knowsItsQuickShell: written.namesTheQuickShell,
     },
     keepTheRest,
     programs' = PROGRAMS.mapBy(number => {
@@ -407,6 +430,7 @@ module handoverOfAHolder {
     sendAMessage,
     handleAMessage,
     attachAgain,
+    askForTheQuickShell,
     askForAHandover,
     wait,
     timeIsOver,
@@ -459,6 +483,9 @@ module handoverOfAHolder {
     handoverEnds,
   }
 
+  run quickShellIsAskedForAfterAHandover =
+    newVersionIsStarted.then(takeOver).then(attachAgain).then(askForTheQuickShell)
+
   run stateIsWritten(version: str): bool = begin(version).then(askForAHandover).then(writeTheState)
 
   run placeIsGiven = try.then(handleWhatWasSent).then(putInPlace)
@@ -488,7 +515,8 @@ module handoverAsDesigned {
     STOPS_READING_FIRST = true,
     GIVES_THE_COUNT_TO_THE_VIEWER = true,
     HANDS_ON_THE_SOCKETS = true,
-    ASKS_FOR_THE_ENDED_PROGRAMS = true
+    ASKS_FOR_THE_ENDED_PROGRAMS = true,
+    HANDS_ON_THE_QUICK_SHELL = true
   ).*
 
   run newVersionServesAfterAHandoverTest =
@@ -517,6 +545,10 @@ module handoverAsDesigned {
   run endBetweenTheVersionsIsToldTest =
     aProgramEndsBetweenTheVersions.then(tellAnEnd(1))
       .expect(programs.get(1).told == [statusOf(1)] and safe)
+
+  run quickShellGoesOnInTheNewVersionTest =
+    quickShellIsAskedForAfterAHandover
+      .expect(programs.get(QUICK_SHELL).state == "running" and safe)
 
   run newVersionThatIsMissingChangesNothingTest =
     begin("missing").then(askForAHandover).expect(isOldWith("new-version-missing") and safe)
@@ -564,7 +596,8 @@ module handoverWithoutATrial {
     STOPS_READING_FIRST = true,
     GIVES_THE_COUNT_TO_THE_VIEWER = true,
     HANDS_ON_THE_SOCKETS = true,
-    ASKS_FOR_THE_ENDED_PROGRAMS = true
+    ASKS_FOR_THE_ENDED_PROGRAMS = true,
+    HANDS_ON_THE_QUICK_SHELL = true
   ).*
 
   run versionThatWasNotTriedIsAtThePlaceTest =
@@ -578,7 +611,8 @@ module handoverThatReadsOn {
     STOPS_READING_FIRST = false,
     GIVES_THE_COUNT_TO_THE_VIEWER = true,
     HANDS_ON_THE_SOCKETS = true,
-    ASKS_FOR_THE_ENDED_PROGRAMS = true
+    ASKS_FOR_THE_ENDED_PROGRAMS = true,
+    HANDS_ON_THE_QUICK_SHELL = true
   ).*
 
   run outputThatTheOldVersionReadIsLostTest =
@@ -593,7 +627,8 @@ module handoverWithoutACount {
     STOPS_READING_FIRST = true,
     GIVES_THE_COUNT_TO_THE_VIEWER = false,
     HANDS_ON_THE_SOCKETS = true,
-    ASKS_FOR_THE_ENDED_PROGRAMS = true
+    ASKS_FOR_THE_ENDED_PROGRAMS = true,
+    HANDS_ON_THE_QUICK_SHELL = true
   ).*
 
   run messageIsHandledTwiceTest =
@@ -608,7 +643,8 @@ module handoverThatOpensNewSockets {
     STOPS_READING_FIRST = true,
     GIVES_THE_COUNT_TO_THE_VIEWER = true,
     HANDS_ON_THE_SOCKETS = false,
-    ASKS_FOR_THE_ENDED_PROGRAMS = true
+    ASKS_FOR_THE_ENDED_PROGRAMS = true,
+    HANDS_ON_THE_QUICK_SHELL = true
   ).*
 
   run noSocketIsOpenBetweenTheVersionsTest =
@@ -621,9 +657,25 @@ module handoverThatDoesNotAskForTheEnded {
     STOPS_READING_FIRST = true,
     GIVES_THE_COUNT_TO_THE_VIEWER = true,
     HANDS_ON_THE_SOCKETS = true,
-    ASKS_FOR_THE_ENDED_PROGRAMS = false
+    ASKS_FOR_THE_ENDED_PROGRAMS = false,
+    HANDS_ON_THE_QUICK_SHELL = true
   ).*
 
   run endBetweenTheVersionsIsNeverToldTest =
     aProgramEndsBetweenTheVersions.expect(not(eachEndIsToldOnce) and not(safe))
+}
+
+module handoverThatLeavesTheQuickShellOut {
+  import handoverOfAHolder(
+    TRIES_THE_NEW_VERSION = true,
+    STOPS_READING_FIRST = true,
+    GIVES_THE_COUNT_TO_THE_VIEWER = true,
+    HANDS_ON_THE_SOCKETS = true,
+    ASKS_FOR_THE_ENDED_PROGRAMS = true,
+    HANDS_ON_THE_QUICK_SHELL = false
+  ).*
+
+  run secondQuickShellIsStartedTest =
+    quickShellIsAskedForAfterAHandover
+      .expect(faults == Set("aSecondQuickShellWasStarted") and not(safe))
 }

@@ -32,14 +32,16 @@ impl Session {
     }
 
     fn drop_what_lost_its_terminal(&mut self) {
+        let quick_terminal = self.quick_terminal();
         let is_shown = |terminal: TerminalNumber| {
-            [TerminalOfATab::Agent, TerminalOfATab::Drawer]
-                .into_iter()
-                .any(|which| {
-                    self.shown
-                        .and_then(|tab| self.computer.terminal_of(tab, which))
-                        == Some(terminal)
-                })
+            quick_terminal == Some(terminal)
+                || [TerminalOfATab::Agent, TerminalOfATab::Drawer]
+                    .into_iter()
+                    .any(|which| {
+                        self.shown
+                            .and_then(|tab| self.computer.terminal_of(tab, which))
+                            == Some(terminal)
+                    })
         };
         if self
             .selection
@@ -102,6 +104,10 @@ impl Session {
     }
 
     pub(super) fn start_what_is_due(&mut self) {
+        if self.is_the_quick_terminal() {
+            self.ask_for_the_quick_shell();
+            return;
+        }
         let agent = self.shown_agent_to_start();
         let left = self.left_to_begin;
         let opens_the_first_tab = left.opens_the_first_tab && self.shows_this_computer();
@@ -180,6 +186,10 @@ impl Session {
     }
 
     pub(super) fn start(&mut self, terminal: TerminalNumber) {
+        if self.is_the_quick_terminal() {
+            self.forget_the_quick_shell();
+            return;
+        }
         let room = self.tab_and_kind_of(terminal).and_then(|(tab, which)| {
             let is_open = self.computer.tab(tab)?.drawer_is_open;
             self.room_for(which, is_open)

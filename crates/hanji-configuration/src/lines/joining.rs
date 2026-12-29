@@ -3,8 +3,8 @@ use std::mem;
 use hanji_lisp::{Argument, Failure, Place, Span};
 
 use crate::complaint::Complaint;
-use crate::definitions::{Binding, Does, Order, duplicate};
-use crate::keys::Combination;
+use crate::definitions::{Binding, Does, Order, check_what_a_key_reaches, duplicate};
+use crate::keys::{Reach, WrittenKey};
 use crate::layers::{Layers, nothing_binds};
 use crate::lines::application::LinesTogether;
 use crate::lines::colors::ColorOfTheTerminals;
@@ -17,8 +17,15 @@ use crate::terminal::colors::Appearances;
 
 const TABLES_OF_THE_COLORS: [&str; 2] = [":light-colors", ":dark-colors"];
 
-fn key_in(word: &Word) -> Result<Combination, Box<LeftOut>> {
-    Combination::written(&word.text).map_err(|complaint| LeftOut::at(&word.place, complaint))
+fn key_in(word: &Word) -> Result<WrittenKey, Box<LeftOut>> {
+    WrittenKey::read(&word.text).map_err(|complaint| LeftOut::at(&word.place, complaint))
+}
+
+fn reach_of((key, command): (&Word, &Word)) -> Result<Reach, Box<LeftOut>> {
+    let WrittenKey { reach, .. } = key_in(key)?;
+    check_what_a_key_reaches(&reach, &command.text)
+        .map_err(|complaint| LeftOut::at(&command.place, complaint))?;
+    Ok(reach)
 }
 
 fn order_in((command, arguments): (&Word, &[ArgumentOfAKey])) -> Order {
@@ -48,7 +55,7 @@ impl Layers {
             Act::SetsAnOption { name, .. } => option(&format!(":{name}")),
             Act::SetsAColor { .. } => TABLES_OF_THE_COLORS.into_iter().find_map(option),
             Act::Binds { key, .. } | Act::Unbinds { key } => {
-                let key = key_in(key)?;
+                let key = key_in(key)?.combination;
                 user.and_then(|user| Some(user.definitions.binding(key)?.span))
             }
             Act::SetsAToken { .. } | Act::NamesALook { .. } => None,
@@ -70,10 +77,13 @@ impl Layers {
     fn check_what_the_key_does(&self, line: &MeantLine) -> Result<(), Box<LeftOut>> {
         match &line.act {
             Act::Binds {
-                command, arguments, ..
+                key,
+                command,
+                arguments,
             } => {
+                let reach = reach_of((key, command))?;
                 let is_known = self.command(&command.text).is_some();
-                self.check_an_order(&order_in((command, arguments)))
+                self.check_what_a_key_does((&reach, &order_in((command, arguments))))
                     .map_err(|complaint| {
                         if is_known {
                             return LeftOut::at(&line.starts_at, complaint);
@@ -83,7 +93,7 @@ impl Layers {
                     })
             }
             Act::Unbinds { key } => {
-                let combination = key_in(key)?;
+                let WrittenKey { combination, .. } = key_in(key)?;
                 if self.default.definitions.binding(combination).is_some() {
                     return Ok(());
                 }
@@ -107,7 +117,9 @@ impl Layers {
     ) -> Result<(), Box<LeftOut>> {
         self.check_that_no_scheme_file_sets(line)?;
         match &line.act {
-            Act::Binds { command, .. } if self.command(&command.text).is_none() => Ok(()),
+            Act::Binds { key, command, .. } if self.command(&command.text).is_none() => {
+                reach_of((key, command)).map(drop)
+            }
             Act::Binds { .. }
             | Act::Unbinds { .. }
             | Act::SetsAnOption { .. }
@@ -155,8 +167,10 @@ impl Layers {
             | Act::SetsAColor { .. }
             | Act::NamesALook { .. } => return Ok(()),
         };
+        let WrittenKey { combination, reach } = WrittenKey::read(&key.text)?;
         self.keys_of_the_lines.push(Binding {
-            key: Combination::written(&key.text)?,
+            key: combination,
+            reach,
             does,
             span: Span::default(),
         });
