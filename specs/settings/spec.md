@@ -61,9 +61,11 @@ The row `글자 크기` shows the size that the window draws, and a choice steps
 | --- | --- | --- |
 | `새 탭의 폴더` | `:new-tab-folder` | `고르기`, which opens the folder panel of macOS |
 | `에이전트 시작` | `:start-agents` | `볼 때` for `:when-shown`, `바로` for `:at-once` |
+| `시작할 때 최대화` | `:start-maximised` | `켬`, `끔` |
 | `알림` | `:notifications` | `켬`, `끔` |
 | `글꼴` | `:font-families` | `고르기`, which opens a menu of the fonts of one width that are installed |
 | `글자 크기` | `:font-size` | `작게` and `크게`, one point each, from 6 to 72 |
+| `굵은 글자 밝게` | `:bright-bold` | `켬`, `끔` |
 | `배경의 진하기` | `:opacity` | `100%`, `90%`, `80%` |
 | `커서 모양` | `:cursor-shape` | `네모` for `:block`, `막대` for `:bar`, `밑줄` for `:underline` |
 | `커서 깜빡임` | `:cursor-blink` | `켬`, `끔` |
@@ -73,7 +75,8 @@ The row `글자 크기` shows the size that the window draws, and a choice steps
 #### Scenario: The rows without a configuration of the user
 
 - **WHEN** a person without a configuration opens the settings
-- **THEN** they hold the ten rows of the table in its order, with the folder `~/`, `볼 때`, `켬`, `Menlo`, 14, `100%`, `네모`, `끔`, `켬` and `Alt` as the values in force
+- **THEN** they hold the twelve rows of the table in its order, with the folder `~/`, `볼 때`, `끔`, `켬`, `Menlo`, 14, `끔`, `100%`, `네모`, `끔`, `켬` and `Alt` as the values in force
+- **AND** under them stand the rows `설정 파일` and `에이전트에게 맡기기`, and the settings hold no other row
 
 #### Scenario: Each value of each row is chosen
 
