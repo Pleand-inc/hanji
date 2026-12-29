@@ -94,6 +94,15 @@ final class Frames: NSObject {
       #selector(letGoOfTheSurfaces), with: nil, afterDelay: secondsBeforeAHiddenWindowLetsGo)
   }
 
+  func end() {
+    link?.invalidate()
+    link = nil
+    waiting = nil
+    NSObject.cancelPreviousPerformRequests(
+      withTarget: self, selector: #selector(letGoOfTheSurfaces), object: nil)
+    letGoOfTheSurfaces()
+  }
+
   @objc private func letGoOfTheSurfaces() {
     if !canvas.isStill {
       canvas.removeFromSuperview()

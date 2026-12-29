@@ -9,11 +9,14 @@ export type Command = {
 
 export type Start = (command: Command) => string;
 
+const MOST_BYTES_OF_AN_OUTPUT = 256 * 1024 * 1024;
+
 export function outputOf({ program, words, environment, folder }: Command) {
   const run = spawnSync(program, words, {
     cwd: folder,
     encoding: "utf8",
     env: { ...process.env, ...environment },
+    maxBuffer: MOST_BYTES_OF_AN_OUTPUT,
     stdio: ["ignore", "pipe", "inherit"],
   });
   if (run.error !== undefined) {

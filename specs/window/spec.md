@@ -1042,16 +1042,22 @@ While a command of the configuration runs or waits for the holder, a key that go
 
 ### Requirement: hanji takes keys only while it is active
 
-While another app is active, no key does anything in hanji, and no key of the whole system shows its window. While the window is closed or minimised, no program gets a key.
+While another app is active, no key does anything in hanji, except a key that the configuration binds with `global:` and each key that the person presses while the quick terminal has the keyboard, of which the spec `quick-terminal` tells. No key of the whole system shows the window of this spec. While the window is closed or minimised, no program in it gets a key.
 
 #### Scenario: A bound key in another app
 
-- **WHEN** another app is active, and the user presses a key that the configuration of hanji binds
+- **WHEN** another app is active, the quick terminal does not have the keyboard, and the user presses a key that the configuration of hanji binds without `global:`
 - **THEN** the other app gets the key, no command of hanji runs, and the window of hanji does not come to the front
+
+#### Scenario: A key with `global:` in another app
+
+- **GIVEN** a window of hanji behind the window of another app that is active
+- **WHEN** the user presses a key that the configuration binds with `global:`
+- **THEN** the window of hanji stays behind that window, and the program of its tab gets no byte
 
 #### Scenario: Other keys in another app
 
-- **WHEN** another app is active, and the user presses `a` and then Option-Space, which the configuration does not bind
+- **WHEN** another app is active, the quick terminal does not have the keyboard, and the user presses `a` and then Option-Space, which the configuration does not bind
 - **THEN** no program in hanji gets a byte, and the window of hanji does not come to the front
 
 #### Scenario: hanji is active without a window in view
@@ -2992,7 +2998,7 @@ When the row of a tab begins to ask for the person, as the spec `tabs` says, the
 
 ### Requirement: Hanji.app holds its four programs
 
-The bundle `Hanji.app` holds the programs `hanji`, `hanji-app`, `hanji-holder` and `hanji-enclave` of the same build, and `hanji-app` holds the configuration that hanji ships. macOS starts `hanji`, which has the window, and `hanji` starts `hanji-app`. The app of this spec is these two programs together. When one of the two ends, the other ends within 1 s. `hanji-enclave` reaches the Secure Enclave for the keys of the spec `remote`, and runs only while it answers a request. When it cannot be started or ends without an answer while a person sets up remote access, the app says `이 컴퓨터의 연결 설정을 만들지 못했어요. 다시 시도해 주세요`, and the person can start the setting up again.
+The bundle `Hanji.app` holds the programs `hanji`, `hanji-app`, `hanji-holder` and `hanji-enclave` of the same build, and `hanji-app` holds the configuration that hanji ships. macOS starts `hanji`, which has the window, and `hanji` starts `hanji-app`. The app of this spec is these two programs together. When one of the two ends, the other ends within 1 s. The quick terminal has a second `hanji-app`, whose start and end are in the spec `quick-terminal`. It is of the same build as the `hanji` that runs: where a new build was put in place meanwhile, no `hanji-app` of it serves the quick terminal, which shows the text that the spec `quick-terminal` has for this. `hanji-enclave` reaches the Secure Enclave for the keys of the spec `remote`, and runs only while it answers a request. When it cannot be started or ends without an answer while a person sets up remote access, the app says `이 컴퓨터의 연결 설정을 만들지 못했어요. 다시 시도해 주세요`, and the person can start the setting up again.
 
 #### Scenario: The programs are of one build
 
@@ -3003,6 +3009,12 @@ The bundle `Hanji.app` holds the programs `hanji`, `hanji-app`, `hanji-holder` a
 
 - **WHEN** the bundle is opened
 - **THEN** `hanji` runs and has the window, and `hanji-app` runs as a child of `hanji`
+
+#### Scenario: A new build is in place at the first press
+
+- **GIVEN** `hanji` that runs with its window, whose quick terminal was not shown yet, and a new build that was put in the place of its bundle since
+- **WHEN** the person presses a key of the quick terminal
+- **THEN** the quick terminal shows `hanji가 업데이트됐어요. hanji를 종료하고 다시 열어 주세요`, the one `hanji-app` that runs then is that of the window, and the window shows its tabs as before
 
 #### Scenario: The program that decides ends
 
@@ -3389,17 +3401,28 @@ Putting a new build in place of an installed one changes no file that the runnin
 
 ### Requirement: Permissions outlive a build
 
-The four programs of the bundle are signed with a certificate of our own, which no authority issued, the same from build to build, so that macOS does not ask again for a permission that the user gave.
+The four programs of the bundle are signed with a certificate of our own, which no authority issued, so that macOS does not ask again for a permission that the user gave. The certificate is the same for each build on one computer. The releases have one of their own, which is the same for each release. So a person who built hanji on their Mac and moves to a release is asked for each permission once more, and after that not again from release to release.
 
 #### Scenario: The signatures of two builds
 
-- **WHEN** the signatures of the four programs are read in two builds
+- **WHEN** the signatures of the four programs are read in two builds of one computer
 - **THEN** the eight name the same certificate, whose issuer is its subject
 
 #### Scenario: The second build
 
 - **WHEN** the user allowed access to the Documents folder and to the microphone with one build, and the next build is installed and started
 - **THEN** macOS asks for neither again
+
+#### Scenario: The signatures of two releases
+
+- **WHEN** the signatures of the four programs are read in the packages of two releases
+- **THEN** the eight name the same certificate, whose issuer is its subject
+
+#### Scenario: From a build of the person to the releases
+
+- **GIVEN** a Mac on which the user allowed access to the Documents folder and to the microphone with a build that they made there
+- **WHEN** the package of a release is installed and hanji uses both, and the package of the next release is installed and hanji uses both again
+- **THEN** macOS asks for each of the two once after the first package, and for neither after the second
 
 ### Requirement: A secondary click runs the command that a node has for it
 
@@ -4058,3 +4081,32 @@ A field in which the person types, for the name of a tab or for the text of the 
 - **WHEN** the person edits that name, in a second case types into its field a name that is longer than the place, and in a third opens the find bar and types `error`
 - **THEN** `결제`, and in the third case `error`, begins at the left edge of the place of its text while the field is open, and in the second case the field shows the end of the name with the cursor
 - **AND** the name stands in the middle again after Escape
+
+### Requirement: The bundle holds the licenses of the libraries that its programs link
+
+The bundle holds the file `Contents/Resources/THIRD-PARTY-NOTICES.txt`. It names each library that `hanji-app` or `hanji-holder` links for one of the two processors, once for each version, and the standard library of Rust, each with the texts of its license. A library that only the tests, the build or a macro uses is not in it. `hanji` and `hanji-enclave` link no library but those of macOS, which the file does not name. When neither the package of a library nor the repository holds the text of its license, the build ends with an error that names the library and its version, and leaves the bundle from before in place.
+
+#### Scenario: What the file names
+
+- **WHEN** the bundle was built, and the libraries that `hanji-app` and `hanji-holder` link for `aarch64-apple-darwin` and for `x86_64-apple-darwin` are listed with `cargo tree`
+- **THEN** the file names each library of the lists once with its version, the standard library of Rust, and nothing else, and under each name stands each text of a license that the package of that library holds
+
+#### Scenario: The programs that link no library
+
+- **WHEN** the libraries that `hanji` and `hanji-enclave` of the built bundle link are listed with `otool -L` for each of the two processors
+- **THEN** each of them is a library of macOS, under `/usr/lib` or `/System/Library`
+
+#### Scenario: A library whose package holds no text
+
+- **WHEN** the package of a linked library holds no text of its license, and the repository keeps one for that version
+- **THEN** the file holds the kept text under the name of the library
+
+#### Scenario: Nobody has the text
+
+- **WHEN** the package of a linked library holds no text of its license, and the repository keeps none for it or one for another version alone, each in turn, in a build into a folder that holds a bundle
+- **THEN** the build ends with an error that names the library and its version, and the bundle from before is in place
+
+#### Scenario: The file is covered by the signature
+
+- **WHEN** a byte of the file in a finished bundle is changed
+- **THEN** `codesign --verify --strict` refuses the bundle

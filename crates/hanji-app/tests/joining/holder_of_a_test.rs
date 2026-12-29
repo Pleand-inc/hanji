@@ -62,6 +62,7 @@ pub struct HolderOfATest {
     pub number_of_the_oldest_row: u64,
     pub answers_a_show_with: AnswerToAShow,
     pub answers_a_read: bool,
+    pub quick_shell: Option<TerminalNumber>,
     pub heard: Vec<FromViewer>,
     shown: Vec<TerminalNumber>,
     pub count_of_the_messages: u64,
@@ -184,6 +185,7 @@ impl HolderOfATest {
             number_of_the_oldest_row: 0,
             answers_a_show_with: AnswerToAShow::EveryScreen,
             answers_a_read: true,
+            quick_shell: None,
             heard: Vec::new(),
             shown: Vec::new(),
             count_of_the_messages: 0,
@@ -295,6 +297,16 @@ impl HolderOfATest {
         self.set_the_terminal(terminal(number, state));
     }
 
+    fn open_the_quick_shell(&mut self, terminal: TerminalNumber, request: RequestNumber) {
+        let before = self.terminals.iter().find(|held| held.number == terminal);
+        if before.is_none_or(|held| held.state != State::Running) {
+            self.screens.retain(|screen| screen.terminal != terminal);
+            self.set_the_state_of(terminal.0, State::Starting);
+        }
+        self.set_the_state_of(terminal.0, State::Running);
+        self.answer(request, Outcome::AcceptedWithTerminal(terminal));
+    }
+
     pub fn advance(&mut self) -> bool {
         let mut did_something = self.take_a_new_viewer();
         let mut messages = Vec::new();
@@ -320,6 +332,11 @@ impl HolderOfATest {
                 && self.answers_a_read
             {
                 self.answer_a_read(read);
+            }
+            if let FromViewer::OpenQuickTerminal(open) = &message
+                && let Some(terminal) = self.quick_shell
+            {
+                self.open_the_quick_shell(terminal, open.request);
             }
             self.heard.push(message);
         }

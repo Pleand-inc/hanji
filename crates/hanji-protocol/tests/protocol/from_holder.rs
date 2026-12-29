@@ -255,10 +255,11 @@ fn a_history_carries_its_rows_and_the_oldest_one() {
 }
 
 #[test]
-fn an_accepted_request_is_answered_with_its_number_and_an_opening_with_its_tab() {
+fn an_accepted_request_is_answered_with_its_number_and_with_what_it_opened() {
     for (outcome, bytes) in [
         (Outcome::Accepted, b"\x07\x00".as_slice()),
         (Outcome::AcceptedWithTab(TAB), b"\x07\x01\x05"),
+        (Outcome::AcceptedWithTerminal(TERMINAL), b"\x07\x03\x03"),
     ] {
         let answer = FromHolder::Answer(Answer {
             request: REQUEST,

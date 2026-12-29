@@ -44,6 +44,7 @@ impl From<SharedWithoutTexts> for Shared {
             ends_with_its_input: shared.ends_with_its_input,
             is_open_to_other_devices: shared.is_open_to_other_devices,
             reach: shared.reach,
+            quick_shell: None,
         }
     }
 }

@@ -1,6 +1,5 @@
 use hanji_protocol::answer::Refusal;
 
-use super::commands::Plan;
 use super::terminal::Starting;
 use crate::programs::Reason;
 
@@ -28,10 +27,10 @@ impl From<Reason> for StartFailure {
 }
 
 impl StartFailure {
-    pub(super) fn refusal(self, plan: &Plan, start: &Starting) -> Refusal {
+    pub(super) fn refusal(self, folder: &str, start: &Starting) -> Refusal {
         match self {
             Self::FolderMissing => Refusal::FolderMissing {
-                folder: plan.folder.clone(),
+                folder: folder.to_owned(),
             },
             Self::CommandMissing => start
                 .program

@@ -503,10 +503,10 @@ fn no_operation_on_the_app_asks_the_holder() {
         "(set-value! 'seen
            (list (select-tab 1) (focus :drawer) (copy) (paste) (scroll-by 1) (scroll-to :end)
                  (set-font-size! 16) (edit-name 1) (close-window) (reload-configuration)
-                 (open-find)))",
+                 (open-find) (toggle-quick-terminal)))",
     );
 
-    assert_eq!(world.seen(), Data::List(vec![Data::Boolean(true); 11]));
+    assert_eq!(world.seen(), Data::List(vec![Data::Boolean(true); 12]));
     assert_eq!(world.requests(), []);
 }
 

@@ -230,6 +230,7 @@ pub struct View {
     pub shows_another_computer: bool,
     pub folder_of_the_configuration: String,
     pub first_file: String,
+    pub is_the_quick_terminal: bool,
 }
 
 impl View {

@@ -3,9 +3,10 @@ use hanji_lisp::{Data, Language};
 use crate::complaint::found;
 use crate::definitions::{Binding, Does};
 use crate::drawing::Fault;
+use crate::keys::Reach;
 use crate::lines::colors::ColorOfTheTerminals;
-use crate::lines::meaning::{Names, OFF, ON, ValueOfAToken};
-use crate::lines::number::{ReadNumber, number_in};
+use crate::lines::meaning::{Names, OFF, ON, TakenByAnOption, ValueOfAToken};
+use crate::lines::number::{MARK_OF_A_PERCENTAGE, ReadNumber, number_in};
 use crate::loaded::layers_of;
 use crate::numbers::digits_of;
 use crate::settings::{text_of_a_color, value_of};
@@ -49,11 +50,29 @@ fn one_color_or_two([light, dark]: [String; 2]) -> String {
     }
 }
 
+fn written_percentage(number: &Data) -> String {
+    format!("{}{MARK_OF_A_PERCENTAGE}", digits_of(number))
+}
+
+fn written_option(value: &Data, taken: &TakenByAnOption) -> String {
+    match taken {
+        TakenByAnOption::Percentage { .. } => written_percentage(value),
+        TakenByAnOption::Folder
+        | TakenByAnOption::Command
+        | TakenByAnOption::CommandOrOff
+        | TakenByAnOption::Texts
+        | TakenByAnOption::Switch
+        | TakenByAnOption::Number { .. }
+        | TakenByAnOption::OneOf(_)
+        | TakenByAnOption::RelayOrOff => written(value),
+    }
+}
+
 fn written_token(value: ValueOfAToken) -> String {
     match value {
         ValueOfAToken::Colors { light, dark } => one_color_or_two([light, dark]),
         ValueOfAToken::Number(number) => digits_of(&number),
-        ValueOfAToken::Percentage(number) => format!("{}%", digits_of(&number)),
+        ValueOfAToken::Percentage(number) => written_percentage(&number),
     }
 }
 
@@ -63,7 +82,10 @@ fn written_color(color: ColorOfTheTerminals, appearances: &Appearances) -> Strin
 }
 
 fn line_of_the_key(binding: &Binding) -> String {
-    let key = binding.key;
+    let key = match &binding.reach {
+        Reach::ItsWindows => binding.key.to_string(),
+        Reach::EveryApp { written } => written.clone(),
+    };
     match &binding.does {
         Does::Runs { order, .. } => {
             let arguments = order.arguments.iter().map(written);
@@ -85,9 +107,9 @@ pub fn lines_of_the_default(
     let options = Names::of(shipped)
         .options
         .into_iter()
-        .filter_map(|(name, _)| {
+        .filter_map(|(name, taken)| {
             let value = value_of(&format!(":{name}"), &layers.options);
-            (!holds_nothing(&value)).then(|| (name, written(&value)))
+            (!holds_nothing(&value)).then(|| (name, written_option(&value, &taken)))
         });
     let tokens = Tokens::of(shipped).map_or_default(|tokens| tokens.values());
     let tokens = tokens

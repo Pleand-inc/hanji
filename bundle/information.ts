@@ -1,4 +1,8 @@
-import type { BuildFacts } from "hanji-bundle/build-facts";
+import {
+  type BuildFacts,
+  versionOfThreeNumbers,
+} from "hanji-bundle/build-facts";
+import type { Start } from "hanji-bundle/command";
 import { NAME_OF_THE_ICON } from "hanji-bundle/icon";
 import {
   IDENTIFIER,
@@ -7,6 +11,14 @@ import {
 } from "hanji-bundle/programs";
 
 export type Information = Record<string, string | boolean>;
+
+export const PLUTIL = "/usr/bin/plutil";
+
+const KEY_OF_THE_VERSION = "CFBundleShortVersionString";
+
+const KEY_OF_THE_BUILD = "CFBundleVersion";
+
+export const KEYS_OF_THE_VERSION = [KEY_OF_THE_VERSION, KEY_OF_THE_BUILD];
 
 const REASONS_FOR_PERMISSIONS = {
   NSMicrophoneUsageDescription:
@@ -51,8 +63,8 @@ export function informationOf({
     CFBundleName: "hanji",
     CFBundleExecutable: PROGRAM_OF_THE_WINDOW,
     CFBundleIconFile: NAME_OF_THE_ICON,
-    CFBundleShortVersionString: version,
-    CFBundleVersion: version,
+    [KEY_OF_THE_VERSION]: version,
+    [KEY_OF_THE_BUILD]: version,
     HanjiCommit: commit,
     LSMinimumSystemVersion: OLDEST_MACOS,
     NSPrincipalClass: "NSApplication",
@@ -75,17 +87,38 @@ function elementOf(value: string | boolean) {
   return value ? "<true/>" : "<false/>";
 }
 
-export function propertyListOf(information: Information) {
+function dictionaryOf(information: Information) {
   const entries = Object.entries(information).map(
     ([key, value]) =>
       `  <key>${escaped(key)}</key>\n  ${elementOf(value)}` as const,
   );
+  return `<dict>\n${entries.join("\n")}\n</dict>` as const;
+}
+
+function propertyListAround(content: string) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<dict>
-${entries.join("\n")}
-</dict>
+${content}
 </plist>
 ` as const;
+}
+
+export function propertyListOf(information: Information) {
+  return propertyListAround(dictionaryOf(information));
+}
+
+export function propertyListOfEach(all: Information[]) {
+  return propertyListAround(
+    `<array>\n${all.map(dictionaryOf).join("\n")}\n</array>`,
+  );
+}
+
+export function versionNamedBy(place: string, start: Start) {
+  return versionOfThreeNumbers.parse(
+    start({
+      program: PLUTIL,
+      words: ["-extract", KEY_OF_THE_VERSION, "raw", "-o", "-", place],
+    }).trimEnd(),
+  );
 }

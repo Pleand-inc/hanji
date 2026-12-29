@@ -78,6 +78,7 @@
 (define-command 'toggle-drawer toggle-drawer)
 (define-command 'move-keyboard move-keyboard)
 (define-command 'close-tab (lambda ids (close-tab-of ids)))
+(define-command 'toggle-quick-terminal (lambda () (toggle-quick-terminal)))
 (define-command 'save-setting save-setting)
 (define-command 'choose-new-tab-folder choose-folder-of-new-tabs)
 (define-command 'choose-font-family (lambda () (choose-font 'use-font-family)))

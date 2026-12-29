@@ -23,6 +23,8 @@ winsafe = { version = "=0.0.29", features = ["advapi", "dwm", "gdi", "shell", "u
 
 [dev-dependencies]
 png = "0.18.1"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["raw_value"] }
 
 [target.'cfg(unix)'.dev-dependencies]
 hanji-app = { path = "../hanji-app" }

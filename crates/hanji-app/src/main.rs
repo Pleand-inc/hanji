@@ -28,6 +28,7 @@ use hanji_system::{Waiting, name_of_this_computer};
 
 const VERSION: &str = "--version";
 const DEFAULT_CONFIGURATION: &str = "--default-configuration";
+const QUICK_TERMINAL: &str = "--quick-terminal";
 const FOLDER: &str = "--folder";
 const COMMIT_OF_A_BUILD_WITHOUT_ONE: &str = "unbuilt";
 const LONGEST_FAREWELL_TO_THE_HOLDER: Duration = Duration::from_millis(500);
@@ -72,6 +73,7 @@ impl fmt::Display for Failure {
 #[derive(Default)]
 struct Asked {
     uses_the_default: bool,
+    is_the_quick_terminal: bool,
     folder: Option<PathBuf>,
 }
 
@@ -82,6 +84,7 @@ impl Asked {
         while let Some(argument) = left.next() {
             match argument.as_str() {
                 DEFAULT_CONFIGURATION => asked.uses_the_default = true,
+                QUICK_TERMINAL => asked.is_the_quick_terminal = true,
                 FOLDER => {
                     let folder = left.next().ok_or(Failure::NoFolderAfter(FOLDER))?;
                     asked.folder = Some(folder.into());
@@ -160,6 +163,7 @@ fn session_for(asked: Asked, now: Instant) -> Result<Session, Failure> {
     let name = name_without_local(&name_of_this_computer()).to_owned();
     let view = View {
         device: name.clone(),
+        is_the_quick_terminal: asked.is_the_quick_terminal,
         ..View::default()
     };
     let places = on_this_system::places_of_the_configuration(&installation, &home);
@@ -170,6 +174,9 @@ fn session_for(asked: Asked, now: Instant) -> Result<Session, Failure> {
     link.try_to_attach(now);
     let named = (installation.folder.as_path(), name.clone());
     let mut session = Session::of((configuration, link), named, now);
+    if asked.is_the_quick_terminal {
+        return Ok(session.for_the_quick_terminal());
+    }
     on_this_system::let_it_reach_others(&mut session, (&installation, name), now);
     Ok(session)
 }

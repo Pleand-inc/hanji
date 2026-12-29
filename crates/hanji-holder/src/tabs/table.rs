@@ -11,6 +11,7 @@ use super::terminal::Terminal;
 pub struct Tabs {
     pub(super) in_order: Vec<Tab>,
     pub(super) openings: Vec<Tab>,
+    pub(super) quick_shell: Option<Terminal>,
     pub(super) looks: Looks,
     pub(super) numbers: Numbers,
     pub(super) holder_is_ending: bool,
@@ -36,6 +37,7 @@ impl Tabs {
         self.in_order
             .iter()
             .flat_map(Tab::shown_terminals)
+            .chain(self.quick_shell_that_ran())
             .find(|known| known.number == terminal)
             .map(Terminal::state)
     }

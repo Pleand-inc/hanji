@@ -18,10 +18,11 @@ function partsIn(folder: string) {
     builtFileOf: (program: string) => join(folder, "built", program),
     icon: join(folder, "made", "icon"),
     information: { CFBundleName: "hanji" },
+    notices: "the licenses",
   };
 }
 
-test("the bundle holds the four programs, the icon and the property list", (context) => {
+test("the bundle holds the four programs, the icon, the licenses and the property list", (context) => {
   const folder = folderOf(context);
   const bundle = join(folder, "Hanji.app");
   const parts = partsIn(folder);
@@ -37,6 +38,13 @@ test("the bundle holds the four programs, the icon and the property list", (cont
     );
   }
   assert.equal(readFileSync(placeOfTheIcon(bundle), "utf8"), "made icon");
+  assert.equal(
+    readFileSync(
+      join(bundle, "Contents", "Resources", "THIRD-PARTY-NOTICES.txt"),
+      "utf8",
+    ),
+    "the licenses",
+  );
   assert.match(
     readFileSync(placeOfTheInformation(bundle), "utf8"),
     /<key>CFBundleName<\/key>/,

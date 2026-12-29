@@ -13,9 +13,11 @@ const SESSION: u8 = 11;
 const START_REPORT: u8 = 12;
 const TELL: u8 = 13;
 const SEND_TEXT: u8 = 14;
+const OPEN_QUICK_TERMINAL: u8 = 15;
 
 pub const FIRST_VERSION_WITH_SENT_TEXTS: u16 = 3;
 pub const FIRST_VERSION_WITH_A_NAMED_RELAY: u16 = 4;
+pub const FIRST_VERSION_WITH_THE_QUICK_TERMINAL: u16 = 5;
 
 pub const FIRST_ANSWER: u8 = 33;
 pub const TABS: u8 = 34;
@@ -63,6 +65,7 @@ pub enum KindFromViewer {
     Taken,
     ReadHistory,
     Colours,
+    OpenQuickTerminal,
     Session,
     Tell,
     SendText,
@@ -70,7 +73,7 @@ pub enum KindFromViewer {
 }
 
 impl KindFromViewer {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::ChangeTabs,
         Self::Start,
         Self::Show,
@@ -80,6 +83,7 @@ impl KindFromViewer {
         Self::Taken,
         Self::ReadHistory,
         Self::Colours,
+        Self::OpenQuickTerminal,
         Self::Session,
         Self::Tell,
         Self::SendText,
@@ -98,6 +102,7 @@ impl KindFromViewer {
             Self::Taken => TAKEN,
             Self::ReadHistory => READ_HISTORY,
             Self::Colours => COLOURS,
+            Self::OpenQuickTerminal => OPEN_QUICK_TERMINAL,
             Self::Session => SESSION,
             Self::Tell => TELL,
             Self::SendText => SEND_TEXT,
@@ -109,6 +114,7 @@ impl KindFromViewer {
     pub const fn is_spoken_in(self, version: u16) -> bool {
         match self {
             Self::SendText => version >= FIRST_VERSION_WITH_SENT_TEXTS,
+            Self::OpenQuickTerminal => version >= FIRST_VERSION_WITH_THE_QUICK_TERMINAL,
             Self::ChangeTabs
             | Self::Start
             | Self::Show

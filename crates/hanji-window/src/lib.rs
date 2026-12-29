@@ -1,3 +1,4 @@
+pub mod both_windows;
 pub mod bounds;
 pub mod cell;
 pub mod choosing;
@@ -19,11 +20,13 @@ pub mod pixel;
 pub mod places_of_the_keys;
 pub mod pointing;
 pub mod presses;
+pub mod quick_terminal;
 pub mod said;
 pub mod scale;
 pub mod state_in_windows;
 pub mod toast;
 pub mod typing;
+pub mod version;
 pub mod wheel;
 #[cfg(windows)]
 pub mod windows;

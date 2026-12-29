@@ -1,13 +1,15 @@
 #![cfg(test)]
 
+use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::order::{
-    Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyRules, LineToChoose, Menu, MenuEntry,
-    MenuLine, Notification, OpeningOfTheWindow, Order,
+    Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyFromEveryApp, KeyRules, LineToChoose, Menu,
+    MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order,
 };
 use hanji_configuration::pipe::shape::{Area, Point, Size};
 use hanji_configuration::pipe::told::Modifiers;
+use hanji_configuration::quick_terminal::{Edge, PlaceAtAnEdge, QuickTerminalOptions};
 
 use crate::world::clusters;
 
@@ -57,6 +59,32 @@ fn the_rules_of_the_keys_are_written() {
     });
     let expected = [&[3, 0, 1, 2, 0, 1, 0, 0, 2, 1, 0, 1, 1][..], &HANGUL].concat();
     assert_eq!(kind_and_body(&order), expected);
+}
+
+#[test]
+fn the_keys_from_every_app_are_written_with_their_text_and_modifiers() {
+    let order = Order::TakeTheKeysFromEveryApp(vec![
+        KeyFromEveryApp {
+            written: "한".to_owned(),
+            modifiers: Modifiers(0x0C_0000),
+            key: BoundTo::Code(36),
+        },
+        KeyFromEveryApp {
+            written: "한".to_owned(),
+            modifiers: Modifiers(7),
+            key: BoundTo::Sign("한".to_owned()),
+        },
+    ]);
+    let expected = [
+        &[26, 2, 0][..],
+        &HANGUL,
+        &[0, 0, 0x0C, 0, 0, 36, 0],
+        &HANGUL,
+        &SEVEN,
+        &[1],
+        &HANGUL,
+    ];
+    assert_eq!(kind_and_body(&order), expected.concat());
 }
 
 #[test]
@@ -162,10 +190,30 @@ fn an_element_outside_a_list_names_the_list_0() {
 }
 
 #[test]
+fn the_options_of_the_quick_terminal_are_written_with_a_number_for_the_edge() {
+    for (edge, number) in [
+        (Edge::Top, 1),
+        (Edge::Bottom, 2),
+        (Edge::Left, 3),
+        (Edge::Right, 4),
+    ] {
+        for hides_without_the_keyboard in [true, false] {
+            let order = Order::UseTheQuickTerminalOptions(QuickTerminalOptions {
+                place: PlaceAtAnEdge { edge, percent: 2.0 },
+                hides_without_the_keyboard,
+            });
+            let hides = [u8::from(hides_without_the_keyboard)];
+            let expected = [&[27, number][..], &TWO, &hides];
+            assert_eq!(kind_and_body(&order), expected.concat());
+        }
+    }
+}
+
+#[test]
 fn the_other_orders_are_written() {
     let hangul = || "한".to_owned();
     let opening = |fills_its_screen| Order::OpenTheWindow(OpeningOfTheWindow { fills_its_screen });
-    let orders: [(Order, &[&[u8]]); 21] = [
+    let orders: [(Order, &[&[u8]]); 25] = [
         (Order::EndTheComposition, &[&[4]]),
         (Order::Announce(hangul()), &[&[7], &HANGUL]),
         (
@@ -194,6 +242,7 @@ fn the_other_orders_are_written() {
         (Order::Act(Act::CloseTheWindow), &[&[12, 2]]),
         (Order::Act(Act::MinimiseTheWindow), &[&[12, 3]]),
         (Order::Act(Act::ListTheEmoji), &[&[12, 4]]),
+        (Order::Act(Act::ShowOrHideTheQuickTerminal), &[&[12, 5]]),
         (Order::End, &[&[13]]),
         (
             Order::OpenAMenu {
@@ -241,6 +290,18 @@ fn the_other_orders_are_written() {
         (Order::MarkTheIcon(7), &[&[21], &SEVEN]),
         (opening(false), &[&[24, 0]]),
         (opening(true), &[&[24, 1]]),
+        (
+            Order::TellTheOtherWindow(ConfigurationOfAWindow::ReadsTheFilesAgain),
+            &[&[25, 1]],
+        ),
+        (
+            Order::TellTheOtherWindow(ConfigurationOfAWindow::IsTheDefault),
+            &[&[25, 2]],
+        ),
+        (
+            Order::TellTheOtherWindow(ConfigurationOfAWindow::IsThatOfTheFiles),
+            &[&[25, 3]],
+        ),
     ];
     for (order, bytes) in orders {
         assert_eq!(kind_and_body(&order), bytes.concat());

@@ -135,7 +135,7 @@ A holder that ended with a status other than 0, or by a signal, is started again
 
 ### Requirement: A program that outlived a failed holder is ended by the next one
 
-A program whose holder failed loses its terminal and gets a hang-up from the system. When it still runs as the next holder starts, that holder ends it and the rest of its process group with SIGKILL before it takes a viewer, so that the agent of a tab does not run twice. The holder knows the program by its process number and the time of its start, which the holder before wrote with its records before it answered the start, and ends no program outside that group. When the program has ended and others of its group run on, the holder cannot tell that group from a later one with the same number, and ends none of them. A program whose time of start the system did not tell within 1 second is not in the records, and is not ended. A program that is started while the records cannot be saved is not in them until a write succeeds, so that the next holder does not know it before that, and does not end it. The holder waits 2 seconds at most for a program that SIGKILL does not end at once, such as one that waits for a file system that does not answer, and then takes viewers. Until that program has ended, a `start` for its terminal gets `already-running`.
+A program whose holder failed loses its terminal and gets a hang-up from the system. When it still runs as the next holder starts, that holder ends it and the rest of its process group with SIGKILL before it takes a viewer, so that the agent of a tab does not run twice. The holder knows the program by its process number and the time of its start, which the holder before wrote with its records before it answered the start, and ends no program outside that group. When the program has ended and others of its group run on, the holder cannot tell that group from a later one with the same number, and ends none of them. A program whose time of start the system did not tell within 1 second is not in the records, and is not ended. A program that is started while the records cannot be saved is not in them until a write succeeds, so that the next holder does not know it before that, and does not end it. The quick shell is not in the records either, and is not ended. The holder waits 2 seconds at most for a program that SIGKILL does not end at once, such as one that waits for a file system that does not answer, and then takes viewers. Until that program has ended, a `start` for its terminal gets `already-running`.
 
 #### Scenario: An agent ignores the hang-up
 
@@ -161,6 +161,12 @@ A program whose holder failed loses its terminal and gets a hang-up from the sys
 - **WHEN** the holder is ended with SIGKILL, the agent has ended, and a viewer attaches to the next holder
 - **THEN** that `sleep` runs on
 
+#### Scenario: A program that the agent started is in another process group
+
+- **GIVEN** a tab whose agent ignores SIGHUP, and a `sleep 1000` that the agent started in another process group than its own and that ignores SIGHUP too
+- **WHEN** the holder is ended with SIGKILL, and a viewer attaches to the next one
+- **THEN** the agent had ended when the viewer was attached, and that `sleep` runs on
+
 #### Scenario: An agent does not end at SIGKILL
 
 - **GIVEN** a tab whose agent waits for a file system that does not answer, so that SIGKILL does not end it
@@ -184,6 +190,18 @@ A program whose holder failed loses its terminal and gets a hang-up from the sys
 - **GIVEN** a disk that takes no write, and a tab that is `ended` and whose agent ignores SIGHUP
 - **WHEN** a viewer sends `start` for its agent terminal and gets `accepted` and `not-saved`, the holder is ended with SIGKILL before a write succeeded, and a viewer attaches to the next one
 - **THEN** the agent that was started runs on
+
+#### Scenario: The records are saved after the start
+
+- **GIVEN** a disk that takes no write, and a tab that is `ended` and whose agent ignores SIGHUP
+- **WHEN** a viewer sends `start` for its agent terminal and gets `accepted` and `not-saved`, the disk takes writes again and the viewer gets `saved`, the holder is ended with SIGKILL, and a viewer attaches to the next one
+- **THEN** the agent that was started had ended when the viewer was attached
+
+#### Scenario: The quick shell ignores the hang-up
+
+- **GIVEN** a quick shell that ignores SIGHUP and goes on without a terminal
+- **WHEN** the holder is ended with SIGKILL, and a viewer attaches to the next one and sends `open-quick-terminal`
+- **THEN** the shell of before runs on, and the viewer gets a terminal with a new one
 
 ### Requirement: The holder ends its programs when the system ends it
 
@@ -715,6 +733,7 @@ A viewer sends these messages:
 | taken | A terminal and the sequence number up to which the viewer has taken its screen |
 | read history | A request number, a terminal, the numbering of its rows, the first row and a count of rows |
 | colours | The colours that a program gets when it asks for them |
+| open quick terminal | A request number and the room for the quick shell, as the requirement "The holder has one quick shell" says |
 | session | A request number, the secret of an agent terminal and the session, and with a prompt that prompt and the folder of the agent, as the spec `tabs` says |
 | tell | A request number, the secret of an agent terminal, and the asked text, the place text, both or neither, as the spec `tabs` says |
 | send text | A request number, a session and a text for the program of the agent terminal that has that session |
@@ -822,7 +841,7 @@ The holder sends these messages:
 | clipboard | A terminal that the viewer shows, and the text that its program asked to copy |
 | screen | A terminal, a sequence number, the size, which of its two screens it is, the numbering of the rows and, on the main screen, the number of the first row and that of the oldest row that is kept, the cursor, the modes that a viewer needs to write input, the rows that changed, and whether more of the same screen follows |
 | history | The request number, the numbering, the rows, the oldest row that is kept, and whether more rows follow |
-| answer | The request number, and `accepted`, with the tab for an `open`, or the name of the refusal, with the folder for `folder-missing`, the program for `command-missing` and the work that would stop for `needs-confirmation` |
+| answer | The request number, and `accepted`, with the tab for an `open` and the terminal for an `open-quick-terminal`, or the name of the refusal, with the folder for `folder-missing`, the program for `command-missing` and the work that would stop for `needs-confirmation` |
 | input refused | A terminal and the name of the refusal |
 | size refused | A terminal and the name of the refusal |
 | records | `saved`, `not-saved`, or `set-aside` with the name of a file |
@@ -1462,7 +1481,7 @@ When a viewer leaves, is closed or is killed, each program runs on and gets no s
 
 ### Requirement: A viewer that attaches gets the present state
 
-After the first answer a viewer gets the list of the tabs and one `terminal` message for each terminal, and after its `show` the screen of each terminal that it named.
+After the first answer a viewer gets the list of the tabs and one `terminal` message for each terminal of a tab, and after its `show` the screen of each terminal that it named.
 
 #### Scenario: A viewer attaches and asks for nothing yet
 
@@ -1475,6 +1494,12 @@ After the first answer a viewer gets the list of the tabs and one `terminal` mes
 - **GIVEN** a program that printed for hours while no viewer was attached
 - **WHEN** a viewer attaches and shows its terminal
 - **THEN** it gets the present screen, with the same cells, cursor and modes that the holder has
+
+#### Scenario: A viewer attaches while the quick shell runs
+
+- **GIVEN** a holder with one tab without a drawer shell, and a quick shell that runs
+- **WHEN** a viewer attaches and sends nothing after its first message
+- **THEN** it gets the first answer, then the list with the tab and one `terminal` message, that of the agent terminal of the tab
 
 ### Requirement: A viewer that comes back gets what changed
 
@@ -2982,7 +3007,7 @@ The repository holds a list that names, for each version of the protocol from 2 
 #### Scenario: The versions as committed
 
 - **WHEN** the check reads the repository
-- **THEN** it passes: the programs have the version 0.4.0 and speak the version 4 of the protocol as their highest, whose entry names 0.4.0, the entry of the version 3 names 0.3.0, and that of the version 2 names 0.2.0
+- **THEN** it passes: the programs have the version 0.5.0 and speak the version 5 of the protocol as their highest, whose entry names 0.5.0, the entry of the version 4 names 0.4.0, that of the version 3 names 0.3.0, and that of the version 2 names 0.2.0
 
 #### Scenario: The protocol gets a version and the list does not
 
@@ -2996,8 +3021,8 @@ The repository holds a list that names, for each version of the protocol from 2 
 
 #### Scenario: The list leaves out a version
 
-- **WHEN** the check runs with programs of the version 0.4.0 that speak the version 4 of the protocol, and the list holds the version 2 with 0.2.0 and the version 4 with 0.4.0
-- **THEN** it fails and names the version 3 of the protocol and 0.4.0
+- **WHEN** the check runs with programs of the version 0.4.0 that speak the version 4 of the protocol, and the list holds the version 2 with 0.2.0 and the version 4 with 0.4.0, or the version 3 with 0.3.0 and the version 4 with 0.4.0, or no entry
+- **THEN** it fails each time and names 0.4.0, with the version 3 of the protocol for the first list and the version 2 for the two others
 
 #### Scenario: The tests of the repository are run
 
@@ -3009,6 +3034,11 @@ The repository holds a list that names, for each version of the protocol from 2 
 
 - **WHEN** the check runs with programs of the version 0.2.0 that speak the version 3, and the entry of 3 names 0.2.0, or names 0.3.0
 - **THEN** it fails each time and names the version 3 of the protocol and 0.2.0, for the first because 0.2.0 is not newer than the entry before, and for the second because the programs are older than their entry
+
+#### Scenario: An entry before the last names no newer version
+
+- **WHEN** the check runs with programs of the version 0.4.0 that speak the version 4, and the list holds the version 2 with 0.2.0, the version 3 with 0.2.0 or with 0.1.0, and the version 4 with 0.4.0
+- **THEN** it fails each time and names the version 3 of the protocol and the version of its entry
 
 #### Scenario: Both are raised
 
@@ -3022,9 +3052,9 @@ The repository holds a list that names, for each version of the protocol from 2 
 
 #### Scenario: A holder from before the raised version runs
 
-- **GIVEN** a running holder of the version 0.3.0 that speaks the versions 2 and 3 of the protocol, with programs in its tabs
-- **WHEN** the app of the version 0.4.0, which speaks the versions 2, 3 and 4, is opened
-- **THEN** the holder of 0.4.0 takes over, the window shows the tabs, and each program runs on
+- **GIVEN** on macOS a running holder of the version 0.4.0 that speaks the versions 2, 3 and 4 of the protocol, with programs in its tabs
+- **WHEN** the app of the version 0.5.0, which speaks the versions 2 to 5, is opened
+- **THEN** the holder of 0.5.0 takes over, the window shows the tabs, and each program runs on
 
 ### Requirement: `hanji-holder send-text` sends a text to the agent of a session
 
@@ -3473,7 +3503,7 @@ A sent text is typed by no viewer. The terminal keeps its size, and the viewer t
 
 ### Requirement: The version 2 of the protocol is spoken beside the version 3
 
-The holder and the app speak the version 2 of the protocol beside the version 3 and the later one. Under the version 2 there is no `send text`, and every other message of the version 3 has the form that it has under the version 3.
+The holder and the app speak the version 2 of the protocol beside the version 3 and the later ones. Under the version 2 there is no `send text`, and every other message of the version 3 has the form that it has under the version 3.
 
 #### Scenario: Both speak the version 3
 
@@ -3670,27 +3700,167 @@ The holder checks the name in a `relay` as the spec `lisp` checks the option `:r
 
 ### Requirement: The version 4 of the protocol brings the message that names the relay
 
-The holder and the app speak the versions 2, 3 and 4 of the protocol. An app sends `relay` only to a holder whose first answer named the version 4, and the spec `remote` says what the person reads beside another one. Every other message has under the versions 2 and 3 the form that it had before the version 4.
+The holder and the app speak the versions 2, 3, 4 and 5 of the protocol. An app sends `relay` only to a holder whose first answer named the version 4 or a later one, and the spec `remote` says what the person reads beside another one. Every other message has under the versions 2 and 3 the form that it had before the version 4.
 
 #### Scenario: Both speak the version 4
 
-- **WHEN** the app attaches to a holder of its own build, and a configuration of the person comes into force
+- **GIVEN** a running holder that speaks the versions 2, 3 and 4, and a new version that lies ready and fails in its trial
+- **WHEN** the app is opened with a configuration that names `relay.example.org`
 - **THEN** the first answer names the version 4, and the holder gets a `relay`
+
+#### Scenario: Both speak a later version
+
+- **WHEN** the app attaches to a holder of its own build, and a configuration of the person comes into force
+- **THEN** the first answer names the version 5, and the holder gets a `relay`
 
 #### Scenario: The holder is of the version before
 
-- **GIVEN** a running holder that speaks the versions 2 and 3, and a new version that lies ready and fails in its trial
+- **GIVEN** a running holder that speaks the versions 2 and 3, or the version 2 alone, and a new version that lies ready and fails in its trial
 - **WHEN** the app is opened with a configuration that names `relay.example.org`
 - **THEN** the holder gets no `relay`, its connection to the second socket stays open, and the window shows the tabs
 
 #### Scenario: The app is of the version before
 
-- **GIVEN** a holder of the version 4 that was told `relay.example.org`
+- **GIVEN** a holder of the version 5 that was told `relay.example.org`
 - **WHEN** an app that speaks the versions 2 and 3 is opened, and a tab is opened in it
 - **THEN** the first answer names the version 3, the window shows the tab, and the holder goes on with `relay.example.org`
 
 #### Scenario: Programs of the version before use each socket
 
-- **GIVEN** a holder of the version 4, and an `idle` agent in one of its tabs
+- **GIVEN** a holder of the version 5, and an `idle` agent in one of its tabs
 - **WHEN** a viewer that speaks the versions 2 and 3 attaches and sends one of each kind from the requests on the tabs to `colours`, a process that speaks these versions connects with `report` and sends a `session`, a `tell` and a `send text`, and an app that speaks them hands over an act on trust over the second socket, each in the form from before the version 4
 - **THEN** the first answers to the viewer and to the process name the version 3, the holder carries out each request and the act, and each answer has the form from before the version 4
+
+### Requirement: The holder has one quick shell
+
+The quick shell is a terminal without a command in the home folder of the user, and belongs to no tab. A holder has one at most. A viewer asks for it with `open-quick-terminal`: when none was started, or the one before ended, the holder starts one in an empty terminal, and otherwise it starts nothing. The answer is `accepted` with the terminal once the program runs, or the name of the result of a start that failed. The quick shell needs no viewer: it runs on when the last one that asked for it leaves.
+
+#### Scenario: The first request
+
+- **GIVEN** a holder without a quick shell, and a user with the home folder `/Users/person`
+- **WHEN** a viewer sends `open-quick-terminal` with a room of 80 columns and 24 rows
+- **THEN** the login shell of the user runs in `/Users/person` in a terminal of 80 columns and 24 rows, and the viewer gets `accepted` with that terminal
+
+#### Scenario: A second request
+
+- **GIVEN** a quick shell that runs and whose screen holds `kept`
+- **WHEN** another viewer sends `open-quick-terminal` and shows the terminal that it gets
+- **THEN** it gets the same terminal, whose screen holds `kept`, and no further program was started
+
+#### Scenario: Two requests at one moment
+
+- **GIVEN** a holder without a quick shell, and a user whose shell takes 3 seconds to read its startup files
+- **WHEN** two viewers send `open-quick-terminal` at the same moment
+- **THEN** both get `accepted` with the same terminal, in which one shell runs
+
+#### Scenario: The shell ended
+
+- **GIVEN** a quick shell that ended and whose screen holds `before`
+- **WHEN** a viewer sends `open-quick-terminal`
+- **THEN** a new shell runs, and the terminal holds no `before`
+
+#### Scenario: The last viewer that asked leaves
+
+- **GIVEN** a quick shell that runs and whose screen holds `kept`, and one viewer that asked for it
+- **WHEN** that viewer closes its connection or is ended with SIGKILL, and 60 seconds later another one attaches, sends `open-quick-terminal` and shows the terminal that it gets
+- **THEN** the shell of before runs in that terminal, whose screen holds `kept`
+
+#### Scenario: The start fails
+
+- **GIVEN** a user whose home folder may not be entered, and in another run a holder with 128 terminals
+- **WHEN** a viewer sends `open-quick-terminal`
+- **THEN** it gets `folder-missing` in the first and `no-terminal` in the second, and the holder has no quick shell
+
+### Requirement: The quick shell has the environment of a drawer shell
+
+The holder makes the environment of the quick shell as that of a drawer shell, without the two variables that an agent terminal alone has.
+
+#### Scenario: The environment of the quick shell
+
+- **WHEN** the quick shell prints its environment
+- **THEN** it has what the shell of a drawer has, and neither `HANJI_AGENT_SECRET` nor `HANJI_HOLDER`
+
+### Requirement: The quick shell is told to the viewers that asked for it alone
+
+A viewer gets the messages `terminal` and `bell` of the quick shell from its first `open-quick-terminal` on. To every other viewer the holder tells nothing of it, and the list of the tabs does not hold it.
+
+#### Scenario: One of two viewers asked
+
+- **GIVEN** two viewers, of which one sent `open-quick-terminal`
+- **WHEN** the quick shell sets a title, rings and ends
+- **THEN** the first viewer gets the messages `terminal` and `bell` for it, the last with the state `ended`, and the second gets no message
+
+#### Scenario: The list of the tabs changes
+
+- **GIVEN** a holder without a tab, a quick shell that runs, and two viewers, of which one asked for it
+- **WHEN** one of the two opens a tab
+- **THEN** the `tabs` that each of them gets holds that tab alone
+
+### Requirement: A handover carries the quick shell
+
+A handover carries the quick shell as it carries the terminals of the tabs.
+
+#### Scenario: A new version takes over
+
+- **GIVEN** a quick shell that runs a program that counts upward without end
+- **WHEN** a new version takes over, and a viewer attaches and sends `open-quick-terminal`
+- **THEN** it gets the terminal of before, and no number of the count is missing or doubled
+
+### Requirement: The quick shell is in no record
+
+No record holds the quick shell, so a holder that starts after another one ended or failed has none.
+
+#### Scenario: The holder starts again
+
+- **GIVEN** a quick shell that runs, and a tab
+- **WHEN** the computer is restarted, or the holder is killed and started again, and a viewer attaches
+- **THEN** the holder has the tab and no quick shell, and no file in its folder names the quick shell
+
+### Requirement: The version 4 of the protocol is spoken beside the version 5
+
+The holder and the app speak the versions 2, 3, 4 and 5 of the protocol. Under the versions 2, 3 and 4 there is no `open-quick-terminal`, and the app sends none to a holder with which it agreed on one of them. Every other message, those of the second socket among them, has under the versions 4 and 5 the form that it had before the version 5.
+
+#### Scenario: Both speak the version 5
+
+- **WHEN** the app attaches to a holder of its own build
+- **THEN** the first answer names the version 5
+
+#### Scenario: A viewer of the version before attaches
+
+- **GIVEN** a quick shell that runs
+- **WHEN** a viewer that speaks the version 4 alone, the version 3 alone or the version 2 alone attaches, on this computer or through the carrier of the spec `remote`, opens a tab, types into it, and sends one of each other kind from the requests on the tabs to `colours`, in the form that the requirement "A viewer sends these messages" gives them
+- **THEN** the first answer names that version, the tab is opened and its program gets what was typed, the holder carries out each of the others, and nothing that the viewer gets names the quick shell
+
+#### Scenario: A program of the version before reports
+
+- **GIVEN** an agent terminal, and a second one whose agent is `idle` and has a session
+- **WHEN** a process that speaks the version 4 alone, or the version 3 alone, connects with `report` and sends a `session` and a `tell` with the secret of the first, a `send text` for the session of the second, and a `start report` with a secret that belongs to no start, in the form that the requirement "A viewer sends these messages" gives them
+- **THEN** the first answer names that version, the first three get `accepted`, and the fourth gets `terminal-unknown`
+
+#### Scenario: The holder tells a viewer of the version before
+
+- **GIVEN** a viewer that speaks the version 4 alone, the version 3 alone or the version 2 alone, attached, and shows a tab that it opened with a drawer
+- **WHEN** the program of the tab prints a line, sets a title, reports a status, rings and asks to copy a text, the viewer reads the history, sends input to a terminal whose program ended and a room of 0 columns, the records cannot be written, and a new version takes over
+- **THEN** the viewer gets `tabs`, `terminal`, `bell`, `clipboard`, `screen`, `history`, `answer`, `input refused`, `size refused`, `records` and `closing`, each in the form in which a viewer under the version 5 gets it
+
+#### Scenario: The quick shell is asked for under an older version
+
+- **WHEN** a viewer that agreed on the version 4, on the version 3, or on the version 2, sends an `open-quick-terminal`
+- **THEN** it gets `closing` with `message-malformed`, and no shell is started
+
+#### Scenario: The app attaches to a holder of the version before
+
+- **GIVEN** a running holder that speaks the versions 2, 3 and 4, and a new version that lies ready and fails in its trial
+- **WHEN** the app is opened, and the person opens a tab
+- **THEN** the first answer names the version 4, and the window shows the tab
+
+#### Scenario: The key is pressed beside a holder of the version before
+
+- **GIVEN** a running holder whose highest version of the protocol is 4, 3 or 2
+- **WHEN** the person presses the key of the quick terminal, and then `다시 시도`
+- **THEN** the holder gets no `open-quick-terminal`
+
+#### Scenario: The other messages keep their bytes
+
+- **WHEN** the tests of the protocol write each message of a viewer, of the holder and of the second socket other than `open-quick-terminal` and the answer that names the quick shell, and read it back
+- **THEN** each has the bytes that those tests held for it before the version 5

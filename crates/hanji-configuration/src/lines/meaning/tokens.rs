@@ -7,14 +7,15 @@ use crate::lines::meaning::words::{
     check_that_no_quotes_hold, is_off, only_word_without_quotes, told, wrong_count, wrong_value,
 };
 use crate::lines::meaning::{OFF, TakenByAColor, TakenByAToken, ValueOfAToken};
-use crate::lines::number::number_between;
+use crate::lines::number::{
+    MARK_OF_A_PERCENTAGE, expected_percentage, number_between, percentage_between,
+};
 use crate::lines::reading::Word;
 use crate::pipe::shape::Color;
 use crate::terminal::colors::Rgb;
 
 const ONE_COLOR_OR_TWO: &str = "one colour for both appearances, or a light one and a dark one";
 const A_COLOR: &str = "a colour of the form `#rrggbb` or `#rrggbbaa` in hexadecimal digits";
-const MARK_OF_A_PERCENTAGE: char = '%';
 
 fn light_and_dark(name: &Word, values: &[Word]) -> Result<[Word; 2], Box<LeftOut>> {
     match values {
@@ -85,13 +86,9 @@ pub(super) fn value_in(
                 .ok_or_else(|| wrong_value(name, &value, &expected))
         }
         TakenByAToken::Percentage { least, most } => {
-            let expected =
-                format!("a number from {least} to {most} with `{MARK_OF_A_PERCENTAGE}` after it");
+            let expected = expected_percentage((least, most));
             let value = only_word_without_quotes(name, values, &expected)?;
-            value
-                .text
-                .strip_suffix(MARK_OF_A_PERCENTAGE)
-                .and_then(|number| number_between(number, (least, most)))
+            percentage_between(&value.text, (least, most))
                 .map(ValueOfAToken::Percentage)
                 .ok_or_else(|| wrong_value(name, &value, &expected))
         }

@@ -98,6 +98,7 @@ impl<E: Engine> Holder<E> {
                 | FromViewer::Size(_)
                 | FromViewer::ReadHistory(_)
                 | FromViewer::Colours(_)
+                | FromViewer::OpenQuickTerminal(_)
                 | FromViewer::SendText(_)
                 | FromViewer::StartReport(_) => false,
             }

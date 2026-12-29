@@ -149,6 +149,12 @@ impl ConfigurationOnDisk {
         self.follow(&asked, (read_at, now));
     }
 
+    pub fn read_as_the_other_window_does(&mut self, now: Instant) {
+        if !self.runtime.is_the_default_chosen() {
+            self.read(now);
+        }
+    }
+
     fn is_time_to_read(&mut self, now: Instant) -> bool {
         let Some(watching) = &mut self.watching else {
             return false;
@@ -234,6 +240,7 @@ impl ConfigurationOnDisk {
                 | Effect::OpenAMenu { .. }
                 | Effect::OpenTheFolderPanel { .. }
                 | Effect::OpenTheMenuOfTheFonts { .. }
+                | Effect::LetTheOtherWindowReadIt
                 | Effect::Tell(_) => for_the_window.push(effect),
             }
         }

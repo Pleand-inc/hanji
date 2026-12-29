@@ -1,12 +1,13 @@
 #![cfg(test)]
 
 use std::collections::BTreeSet;
+use std::os::unix::net::UnixStream;
 
 use hanji_protocol::answer::{InputRefusal, Outcome, Refusal};
 use hanji_protocol::closing::Reason;
 use hanji_protocol::first::FirstMessage;
 use hanji_protocol::holder::FromHolder;
-use hanji_protocol::numbers::{RequestNumber, TabNumber};
+use hanji_protocol::numbers::{RequestNumber, TabNumber, TerminalNumber};
 use hanji_protocol::purpose::Purpose;
 use hanji_protocol::tabs::{Tab, TabChange};
 use hanji_protocol::terminal::Status;
@@ -22,18 +23,16 @@ use crate::plan::RECORDS_FIND_NO_ROOM;
 use crate::viewer::{ROOM, Viewer, first_message, room};
 use crate::world::{World, sending};
 
-const THE_VERSION_WITHOUT_A_SENT_TEXT: Versions = Versions {
-    lowest: 2,
-    highest: 2,
-};
-const THE_VERSIONS_WITHOUT_A_NAMED_RELAY: Versions = Versions {
+type WayToAttach = (&'static str, fn(&World) -> UnixStream);
+
+const PRESENT_VERSION: u16 = 5;
+const VERSIONS_BEFORE: [u16; 3] = [2, 3, 4];
+const TWO_AND_THREE: Versions = Versions {
     lowest: 2,
     highest: 3,
 };
-const THOSE_OF_BEFORE: [Versions; 2] = [
-    THE_VERSION_WITHOUT_A_SENT_TEXT,
-    THE_VERSIONS_WITHOUT_A_NAMED_RELAY,
-];
+const WAYS_TO_ATTACH: [WayToAttach; 2] =
+    [("here", World::connection), ("elsewhere", World::channel)];
 const EACH_KIND_FROM_THE_HOLDER: [&str; 12] = [
     "first answer",
     "tabs",
@@ -71,9 +70,16 @@ fn agreed_version_of(viewer: &mut Viewer) -> u16 {
     viewer.greeting.as_ref().unwrap().agreed_version
 }
 
-fn viewer_that_speaks(versions: Versions, world: &World) -> Viewer {
-    let mut viewer = Viewer::that_speaks(world.connection(), versions);
-    assert_eq!(agreed_version_of(&mut viewer), versions.highest);
+const fn alone(version: u16) -> Versions {
+    Versions {
+        lowest: version,
+        highest: version,
+    }
+}
+
+fn attached_under(version: u16, stream: UnixStream) -> Viewer {
+    let mut viewer = Viewer::that_speaks(stream, alone(version));
+    assert_eq!(agreed_version_of(&mut viewer), version);
     viewer
 }
 
@@ -82,8 +88,12 @@ fn reporter_that_speaks(versions: Versions, world: &World) -> Viewer {
         versions,
         ..first_message(Purpose::Report)
     };
-    let mut reporter = Viewer::that_begins_with(world.connection(), &first);
-    assert_eq!(agreed_version_of(&mut reporter), versions.highest);
+    Viewer::that_begins_with(world.connection(), &first)
+}
+
+fn reporter_under(version: u16, world: &World) -> Viewer {
+    let mut reporter = reporter_that_speaks(alone(version), world);
+    assert_eq!(agreed_version_of(&mut reporter), version);
     reporter
 }
 
@@ -106,31 +116,30 @@ const fn each_change_of(tab: &Tab, other: TabNumber) -> [TabChange; 4] {
 }
 
 #[test]
-fn a_viewer_of_this_build_attaches_under_the_version_that_brings_the_relay() {
-    let world = World::named("this-build");
-    assert_eq!(agreed_version_of(&mut world.viewer()), 4);
-}
-
-#[test]
-fn a_program_that_speaks_the_versions_2_and_3_sends_a_text_under_the_version_3() {
-    let world = World::named("both-versions");
-    let mut viewer = world.viewer();
-    let agent = Agent::that_says((&world, &mut viewer), "s1", IS_IDLE);
-    let mut reporter = reporter_that_speaks(THE_VERSIONS_WITHOUT_A_NAMED_RELAY, &world);
-    assert_eq!(reporter.ask(sending("s1", "ls")), Outcome::Accepted);
-    agent.has_read_only((&world, &mut viewer), "ls\r");
-}
-
-#[test]
-fn each_message_of_a_viewer_of_a_version_before_is_carried_out() {
-    for versions in THOSE_OF_BEFORE {
-        each_message_of_a_viewer_is_carried_out_under(versions);
+fn each_connection_of_this_build_agrees_on_the_present_version() {
+    let world = World::named("present-version");
+    for mut greeted in [world.viewer(), world.device(), world.reporter()] {
+        assert_eq!(agreed_version_of(&mut greeted), PRESENT_VERSION);
     }
 }
 
-fn each_message_of_a_viewer_is_carried_out_under(versions: Versions) {
-    let world = World::named(&format!("viewer-of-{}", versions.highest));
-    let mut viewer = viewer_that_speaks(versions, &world);
+#[test]
+fn a_program_that_speaks_two_versions_sends_a_text_under_the_higher_one() {
+    for highest in [TWO_AND_THREE.highest, PRESENT_VERSION] {
+        let mut world = World::planned(&format!("two-versions-beside-{highest}"));
+        world.plan.highest_version = highest;
+        world.start();
+        let mut viewer = Viewer::that_speaks(world.connection(), TWO_AND_THREE);
+        assert_eq!(agreed_version_of(&mut viewer), 3);
+        let agent = Agent::that_says((&world, &mut viewer), "s1", IS_IDLE);
+        let mut reporter = reporter_that_speaks(TWO_AND_THREE, &world);
+        assert_eq!(agreed_version_of(&mut reporter), 3);
+        assert_eq!(reporter.ask(sending("s1", "ls")), Outcome::Accepted);
+        agent.has_read_only((&world, &mut viewer), "ls\r");
+    }
+}
+
+fn each_message_on_the_tabs_is_carried_out_for(viewer: &mut Viewer) {
     let tab = viewer.opens_lines("read line; echo read $line; exit 3");
     let other = viewer.opens_lines("exec cat").number;
     viewer.shows(&[tab.agent]);
@@ -168,19 +177,36 @@ fn each_message_of_a_viewer_is_carried_out_under(versions: Versions) {
     assert_eq!(viewer.closing, None);
 }
 
+fn names(viewer: &Viewer, terminal: TerminalNumber) -> bool {
+    format!("{:?}", viewer.got).contains(&format!("{terminal:?}"))
+}
+
 #[test]
-fn each_message_of_a_program_of_a_version_before_is_answered() {
-    for versions in THOSE_OF_BEFORE {
-        each_message_of_a_program_is_answered_under(versions);
+fn a_viewer_of_each_version_before_is_served_and_told_nothing_of_the_quick_shell() {
+    for (version, way) in VERSIONS_BEFORE
+        .into_iter()
+        .flat_map(|version| WAYS_TO_ATTACH.map(|way| (version, way)))
+    {
+        let world = World::named(&format!("viewer-of-{version}-{}", way.0));
+        let mut asker = world.viewer();
+        let quick = asker.opens_the_quick_terminal();
+        let mut viewer = attached_under(version, (way.1)(&world));
+        asker.types(quick, "printf '\\033]2;a title\\007\\007'\n");
+        each_message_on_the_tabs_is_carried_out_for(&mut viewer);
+        asker.types(quick, "exit\n");
+        asker.until_it_ended(quick);
+        viewer.ping();
+        assert!(names(&asker, quick));
+        assert!(!names(&viewer, quick), "{:?}", viewer.got);
     }
 }
 
-fn each_message_of_a_program_is_answered_under(versions: Versions) {
-    let world = World::named(&format!("program-of-{}", versions.highest));
+fn each_message_of_a_program_is_answered_under(version: u16) {
+    let world = World::named(&format!("program-of-{version}"));
     let mut viewer = world.viewer();
     let tab = opens_with_its_secret_in(&world, &mut viewer, "secret");
     let secret = Secret::new(world.secret_in("secret"));
-    let mut reporter = reporter_that_speaks(versions, &world);
+    let mut reporter = reporter_under(version, &world);
     let named = reporter.ask(|request| {
         FromViewer::Session(Session {
             request,
@@ -216,9 +242,27 @@ fn each_message_of_a_program_is_answered_under(versions: Versions) {
 }
 
 #[test]
-fn a_viewer_of_the_version_before_gets_each_kind_of_message() {
-    let world = World::named("told-under-before");
-    let mut viewer = viewer_that_speaks(THE_VERSION_WITHOUT_A_SENT_TEXT, &world);
+fn each_message_of_a_program_of_each_version_before_is_answered() {
+    VERSIONS_BEFORE
+        .into_iter()
+        .for_each(each_message_of_a_program_is_answered_under);
+}
+
+#[test]
+fn a_program_of_each_version_before_from_3_on_sends_a_text() {
+    for version in VERSIONS_BEFORE.into_iter().filter(|version| *version >= 3) {
+        let world = World::named(&format!("text-under-{version}"));
+        let mut viewer = world.viewer();
+        let agent = Agent::that_says((&world, &mut viewer), "s2", IS_IDLE);
+        let mut reporter = reporter_under(version, &world);
+        assert_eq!(reporter.ask(sending("s2", "ls")), Outcome::Accepted);
+        agent.has_read_only((&world, &mut viewer), "ls\r");
+    }
+}
+
+fn gets_each_kind_under(version: u16) {
+    let world = World::named(&format!("told-under-{version}"));
+    let mut viewer = attached_under(version, world.connection());
     let tab = viewer.opens_lines(&format!(
         "read line; printf 'a line\\033]2;a title\\007{IS_IDLE}\\007\\033]52;c;YWJj\\033\\\\'
          read line; exit 0"
@@ -262,15 +306,33 @@ fn a_viewer_of_the_version_before_gets_each_kind_of_message() {
 }
 
 #[test]
-fn a_text_under_the_version_before_is_malformed_and_reaches_no_program() {
-    let world = World::named("text-under-before");
+fn a_viewer_of_each_version_before_gets_each_kind_of_message() {
+    VERSIONS_BEFORE.into_iter().for_each(gets_each_kind_under);
+}
+
+#[test]
+fn a_text_under_the_version_2_is_malformed_and_reaches_no_program() {
+    let world = World::named("text-under-2");
     let mut viewer = world.viewer();
     let agent = Agent::that_says((&world, &mut viewer), "s1", IS_IDLE);
-    let mut reporter = reporter_that_speaks(THE_VERSION_WITHOUT_A_SENT_TEXT, &world);
+    let mut reporter = reporter_under(2, &world);
     reporter.send(&sending("s1", "ls")(RequestNumber(1)));
     assert_eq!(
         reporter.until_it_is_closed(),
         Some(Reason::MessageMalformed)
     );
     agent.has_read_only((&world, &mut viewer), "");
+}
+
+#[test]
+fn the_quick_terminal_under_each_version_before_is_malformed_and_starts_no_shell() {
+    for version in VERSIONS_BEFORE {
+        let world = World::named(&format!("quick-under-{version}"));
+        let mut viewer = attached_under(version, world.connection());
+        viewer.begins_to_open_the_quick_terminal();
+        assert_eq!(viewer.until_it_is_closed(), Some(Reason::MessageMalformed));
+        world.viewer().opens_lines("exec cat");
+        assert_eq!(world.programs_that_ran().len(), 1);
+        assert_eq!(world.terminals_that_it_holds(), 1);
+    }
 }

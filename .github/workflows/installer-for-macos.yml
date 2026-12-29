@@ -1,0 +1,76 @@
+name: installer-for-macos
+
+on:
+  pull_request:
+    paths:
+      - bundle/**
+      - swift/**
+      - crates/hanji-window/installer/**
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/installer-for-macos.yml
+      - .github/workflows/release.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-for-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+      - name: Install the packages
+        run: pnpm install --frozen-lockfile
+      - name: Install the release of Rust that the bundle names
+        working-directory: bundle
+        run: rustup toolchain install
+      - name: Make a certificate for this run
+        timeout-minutes: 5
+        run: |
+          folder=$(mktemp -d "$RUNNER_TEMP/made.XXXXXX")
+          pnpm run bundle --make-certificate-of-the-releases "$folder"
+          for name in HANJI_BUILD_CERTIFICATE HANJI_BUILD_CERTIFICATE_PASSWORD; do
+            value=$(<"$folder/$name")
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          rm -r "$folder"
+      - name: Take the certificate into a keychain of the run
+        timeout-minutes: 5
+        run: node bundle/take-the-certificate-in.ts
+      - name: Build the app
+        timeout-minutes: 60
+        run: pnpm run bundle
+      - name: Look at the certificate that signed the app and at what is left of it
+        timeout-minutes: 5
+        run: node bundle/look-at-the-signature.ts target/bundle/Hanji.app
+      - name: Make the package
+        timeout-minutes: 5
+        run: node bundle/make-the-package.ts target/bundle/Hanji.app target/package
+      - name: Make the other versions of the trial
+        timeout-minutes: 5
+        run: node bundle/make-the-other-versions.ts target/bundle/Hanji.app target/other-versions
+      - name: Take the keychain of the run away
+        timeout-minutes: 5
+        run: node bundle/take-the-keychain-away.ts
+      - name: Try the package
+        timeout-minutes: 20
+        run: node bundle/try-the-package.ts target/bundle/Hanji.app target/package target/other-versions

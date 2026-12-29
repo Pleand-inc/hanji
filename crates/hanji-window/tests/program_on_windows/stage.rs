@@ -12,6 +12,8 @@ use hanji_configuration::pipe::frame::Incoming;
 use hanji_configuration::pipe::order::{OpeningOfTheWindow, Order};
 use hanji_configuration::pipe::told::{Told, WindowState};
 
+use super::windows_of_a_process::visible_windows_from_the_front;
+
 pub const ARGUMENTS: [&str; 2] = ["--folder", "a-folder-of-the-test"];
 const LONGEST_WAIT: Duration = Duration::from_secs(30);
 const PAUSE: Duration = Duration::from_millis(10);
@@ -49,6 +51,16 @@ pub fn wait_until(mut is_so: impl FnMut() -> bool) -> bool {
         thread::sleep(PAUSE);
     }
     false
+}
+
+pub fn told_to_the_app_in(folder: &Path) -> Vec<Told> {
+    let mut incoming = Incoming::default();
+    incoming.add(&fs::read(folder.join("told")).unwrap_or_default());
+    let mut told = Vec::new();
+    while let Some(message) = incoming.message().unwrap() {
+        told.push(Told::read(&message).unwrap());
+    }
+    told
 }
 
 impl Stage {
@@ -100,13 +112,7 @@ impl Stage {
     }
 
     pub fn told(&self) -> Vec<Told> {
-        let mut incoming = Incoming::default();
-        incoming.add(&fs::read(self.folder.join("told")).unwrap_or_default());
-        let mut told = Vec::new();
-        while let Some(message) = incoming.message().unwrap() {
-            told.push(Told::read(&message).unwrap());
-        }
-        told
+        told_to_the_app_in(&self.folder)
     }
 
     pub fn last_told<Found>(&self, awaited: impl Fn(Told) -> Option<Found>) -> Found {
@@ -130,6 +136,12 @@ impl Stage {
 
 impl Drop for Stage {
     fn drop(&mut self) {
+        if thread::panicking() {
+            eprintln!(
+                "the visible windows from the front: {:#?}",
+                visible_windows_from_the_front()
+            );
+        }
         self.hanji.kill().unwrap_or_default();
         self.hanji.wait().map_or_default(drop);
         wait_until(|| fs::remove_dir_all(&self.folder).is_ok());

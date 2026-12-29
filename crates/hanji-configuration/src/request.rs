@@ -125,6 +125,7 @@ pub enum Act {
     CloseTheSettings,
     OpenTheFirstFile,
     CloseTheWindow,
+    ShowOrHideTheQuickTerminal,
     Type {
         terminal: TerminalNumber,
         pieces: Vec<Typed>,
@@ -188,6 +189,7 @@ pub enum Effect {
     Tell(Notice),
     Log(String),
     ReadTheConfigurationAgain,
+    LetTheOtherWindowReadIt,
     CameIntoForce {
         origin: Origin,
         files: Vec<(String, Vec<u8>)>,

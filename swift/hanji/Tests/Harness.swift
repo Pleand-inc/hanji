@@ -7,6 +7,7 @@ enum TestFailure: Error {
   case notDrawn(DrawFailure)
   case notStarted(any Error)
   case notWritten(any Error)
+  case noTraces(any Error)
 }
 
 struct Test {
@@ -63,15 +64,21 @@ struct OtherSide {
   private let fromWindow = Pipe()
 
   init(notifier: MadeUpNotifier? = MadeUpNotifier()) throws(TestFailure) {
-    clipboard = .withUniqueName()
-    desk = Desk(
+    let clipboard = NSPasteboard.withUniqueName()
+    let desk = Desk(
       app: AppProgram(program: URL(filePath: "/nowhere/hanji-app")), arguments: [],
       clipboard: Clipboard(board: clipboard))
-    talk = Talk(
-      reading: toWindow.fileHandleForReading, writing: fromWindow.fileHandleForWriting)
     if let notifier {
       desk.notify(through: notifier)
     }
+    try self.init(of: desk, clipboard)
+  }
+
+  init(of desk: Desk, _ clipboard: NSPasteboard) throws(TestFailure) {
+    self.desk = desk
+    self.clipboard = clipboard
+    talk = Talk(
+      reading: toWindow.fileHandleForReading, writing: fromWindow.fileHandleForWriting)
     desk.begin(with: talk)
     try expect(told().isEmpty == false, "the window tells its state at the start")
   }

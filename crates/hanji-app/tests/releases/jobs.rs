@@ -14,7 +14,8 @@ const TEST_OF_THE_INSTALLER: &str = "        env:
         run: >-
           cargo test --locked -p hanji-app --test on_windows
           -- --ignored --test-threads=1 installer::";
-const ACTIONS_THAT_WRITE_NOTHING_TO_THE_REPOSITORY: [&str; 4] = [
+const ACTIONS_THAT_WRITE_NOTHING_TO_THE_REPOSITORY: [&str; 5] = [
+    "pnpm/action-setup@",
     "actions/checkout@",
     "actions/setup-node@",
     "actions/upload-artifact@",
@@ -53,7 +54,14 @@ fn the_step_that_publishes_makes_the_tag_and_alone_writes_to_the_repository() {
         assert!(!RELEASE.contains(command), "{command}");
     }
     assert_eq!(RELEASE.matches("gh ").count(), 1);
-    assert_eq!(RELEASE.matches("github.token").count(), 1);
+    let comparison = step(
+        job(RELEASE, "macos"),
+        "Compare the certificate with that of the release before",
+    );
+    for reader in [comparison, publish] {
+        assert_eq!(reader.matches("github.token").count(), 1);
+    }
+    assert_eq!(RELEASE.matches("github.token").count(), 2);
     let last = steps_of(publish).pop().unwrap();
     let commands = commands_of(last);
     assert!(commands.contains("gh release create \"v$version\" \\\n"));
@@ -61,17 +69,30 @@ fn the_step_that_publishes_makes_the_tag_and_alone_writes_to_the_repository() {
 }
 
 #[test]
-fn the_build_waits_for_the_look_at_the_version_and_the_publishing_for_the_build() {
-    assert_eq!(jobs_of(RELEASE).len(), 3);
+fn both_builds_wait_for_the_look_at_the_version_and_the_publishing_for_both_builds() {
+    assert_eq!(jobs_of(RELEASE).len(), 4);
     let look = job(RELEASE, "look");
     assert!(!look.contains("    needs:"));
     assert_eq!(
         place_of(look, LOOK_AT_THE_VERSION),
         steps_of(look).len() - 1
     );
-    assert!(job(RELEASE, "build").contains("\n    needs: look\n"));
-    assert!(job(RELEASE, "publish").contains("\n    needs: build\n"));
+    for build in ["windows", "macos"] {
+        assert!(job(RELEASE, build).contains("\n    needs: look\n"));
+    }
+    assert!(job(RELEASE, "publish").contains("\n    needs: [windows, macos]\n"));
     assert!(holds_no_condition(RELEASE));
+}
+
+#[test]
+fn the_publishing_looks_at_the_version_once_more_before_anything_else() {
+    let publish = job(RELEASE, "publish");
+    assert!(steps_of(publish)[0].starts_with("uses: actions/checkout@"));
+    assert_eq!(place_of(publish, LOOK_AT_THE_VERSION), 1);
+    assert_eq!(
+        commands_of(step(publish, LOOK_AT_THE_VERSION)),
+        commands_of(step(job(RELEASE, "look"), LOOK_AT_THE_VERSION))
+    );
 }
 
 #[test]
@@ -96,7 +117,7 @@ fn a_pull_request_into_main_is_looked_at_with_the_step_of_the_release() {
 #[test]
 fn the_released_programs_are_built_as_the_workflow_for_windows_builds_and_tested_before_the_installer()
  {
-    let build = job(RELEASE, "build");
+    let build = job(RELEASE, "windows");
     assert!(build.contains("\n    runs-on: windows-latest\n"));
     assert!(WINDOWS.contains(FLAGS_OF_THE_COMPILER));
     assert!(build.contains(FLAGS_OF_THE_COMPILER));
@@ -138,7 +159,7 @@ rustup default \"$release\""
 fn both_workflows_make_the_installer_with_the_one_script_and_run_the_same_tests_with_it() {
     let of_each = [
         (job(WINDOWS, "windows"), "target/debug"),
-        (job(RELEASE, "build"), "target/release"),
+        (job(RELEASE, "windows"), "target/release"),
     ];
     for (job, programs) in of_each {
         let make = step(job, "Make the installer");
@@ -153,7 +174,7 @@ fn both_workflows_make_the_installer_with_the_one_script_and_run_the_same_tests_
         assert!(!job.contains("continue-on-error"));
     }
     let handed = step(
-        job(RELEASE, "build"),
+        job(RELEASE, "windows"),
         "Hand the installer to the publishing",
     );
     assert!(handed.contains("          path: target/installer/hanji-setup-*.exe\n"));

@@ -580,6 +580,7 @@ No name of the language or of the app reads or writes a file, opens a connection
 - `load`, which reads the files of the configuration;
 - `open-tab`, `open-drawer` and `open-tab-in-configuration`, which ask the holder to start a program in a terminal;
 - `select-tab` and `close-tab`, after which the app asks the holder to start the agent of the tab that the window then shows when that tab is `off`, as the spec `tabs` says;
+- `toggle-quick-terminal`, after which `hanji` starts the `hanji-app` of the quick terminal, which asks the holder to start the quick shell, as the spec `quick-terminal` says;
 - `send-text` and `paste`, which give input to the program of a terminal, so that a shell runs the commands in it;
 - `log-message`, which writes to the log;
 - `save-option`, `edit-configuration` and `open-tab-in-configuration`, which write the files that the spec `settings` names, into the folder of the configuration;
@@ -607,7 +608,7 @@ When an operation shows another tab of this computer, the app keeps the number o
 #### Scenario: The names after which the holder starts a program
 
 - **WHEN** a command calls `(select-tab 3)` for a tab that is `off`, another closes the shown tab, after which the window shows the tab 4, which is `off` too, and each other name of the app is called while the agent of the shown tab runs
-- **THEN** the holder is asked to start the agent of the tab 3 and that of the tab 4, and apart from these a program for `open-tab`, `open-drawer` and `open-tab-in-configuration` alone
+- **THEN** the holder is asked to start the agent of the tab 3 and that of the tab 4, and apart from these a program for `open-tab`, `open-drawer` and `open-tab-in-configuration`, and the quick shell after `toggle-quick-terminal`, alone
 
 #### Scenario: The number of the shown tab is kept
 
@@ -633,6 +634,11 @@ When an operation shows another tab of this computer, the app keeps the number o
 
 - **WHEN** commands call `(choose-folder "폴더를 골라 주세요" 'open-in)` and `(choose-font 'use-font)`, and the user chooses `/Users/person/work` in the panel and `Monaco` in the menu
 - **THEN** `open-in` gets `"~/work"` and `use-font` gets `"Monaco"`, and neither the calls nor the two commands get another folder or font of the computer
+
+#### Scenario: The operation of the quick terminal starts no program by itself
+
+- **WHEN** a command calls `(toggle-quick-terminal)` for the first time since hanji was started
+- **THEN** the app that ran the command starts no program, `hanji` starts one more `hanji-app`, and that one asks the holder for the quick shell
 
 ### Requirement: An error names its place and what was expected
 
@@ -1224,7 +1230,7 @@ After the answer, `(view)` shows the tabs with the change in them.
 
 ### Requirement: A refusal is a value with a reason
 
-An operation that the holder or the app refuses gives a refusal. `(refused? x)` tells it from other values, and `(refusal-reason x)` gives its reason as a symbol. The reasons are the results of the specs `tabs` and `holder`, and nine of the app: `disconnected` when the holder is not reached, `drawer-closed`, `no-name-shown`, `no-tab-shown`, `other-computer`, `set-in-a-file`, `default-configuration`, `not-saved` and `not-read`.
+An operation that the holder or the app refuses gives a refusal. `(refused? x)` tells it from other values, and `(refusal-reason x)` gives its reason as a symbol. The reasons are the results of the specs `tabs` and `holder`, and ten of the app: `disconnected` when the holder is not reached, `drawer-closed`, `no-name-shown`, `no-tab-shown`, `other-computer`, `set-in-a-file`, `default-configuration`, `not-saved`, `not-read` and `quick-terminal`.
 
 #### Scenario: A command handles a refusal
 
@@ -1238,8 +1244,8 @@ An operation that the holder or the app refuses gives a refusal. `(refused? x)` 
 
 #### Scenario: Reasons of the holder and of the app
 
-- **WHEN** commands call `refusal-reason` on the refusal of `(open-tab)` with too many tabs, of `(focus :drawer)` with a closed drawer, of `(edit-name 3)` without a text of that name, of `(open-find)` without a tab, of `(used-folders)` while the window shows 회사 맥, and of `(save-option :font-size 16)` while `init.scm` sets that option, while `기본 설정 사용` has its check mark, while the folder cannot be written to and while `settings.scm` may not be read
-- **THEN** the calls give `too-many-tabs`, `drawer-closed`, `no-name-shown`, `no-tab-shown`, `other-computer`, `set-in-a-file`, `default-configuration`, `not-saved` and `not-read`
+- **WHEN** commands call `refusal-reason` on the refusal of `(open-tab)` with too many tabs, of `(focus :drawer)` with a closed drawer, of `(edit-name 3)` without a text of that name, of `(open-find)` without a tab, of `(used-folders)` while the window shows 회사 맥, of `(open-tab)` in the quick terminal, and of `(save-option :font-size 16)` while `init.scm` sets that option, while `기본 설정 사용` has its check mark, while the folder cannot be written to and while `settings.scm` may not be read
+- **THEN** the calls give `too-many-tabs`, `drawer-closed`, `no-name-shown`, `no-tab-shown`, `other-computer`, `quick-terminal`, `set-in-a-file`, `default-configuration`, `not-saved` and `not-read`
 
 #### Scenario: The connection is lost
 
@@ -1276,7 +1282,7 @@ When the connection to the holder ends while a command waits, by a `closing` wit
 
 #### Scenario: Each reason is read
 
-- **WHEN** an operation is refused with each result of the specs `tabs` and `holder` that a request can get, and with each of the nine reasons of the app, and the command calls `refusal-reason` on the refusal
+- **WHEN** an operation is refused with each result of the specs `tabs` and `holder` that a request can get, and with each of the ten reasons of the app, and the command calls `refusal-reason` on the refusal
 - **THEN** the call gives the name of that result or reason as a symbol, such as `folder-missing`
 
 ### Requirement: No operation takes a refusal as an argument
@@ -1328,7 +1334,7 @@ The waiting of one command adds up to at most 15 seconds, more than the time aft
 
 ### Requirement: Operations on the app act on this window only
 
-These operations change what this window shows and ask the holder for no change of the tabs. Each gives `#t` or a refusal.
+These operations change what this window shows, the last two also the quick terminal beside it, and ask the holder for no change of the tabs. Each gives `#t` or a refusal.
 
 | Operation | Does |
 | --- | --- |
@@ -1339,12 +1345,19 @@ These operations change what this window shows and ask the holder for no change 
 | `(set-font-size! size)` | sets the size of the terminal font from 6 to 72 points until the app ends, the option changes or a `:font-size` that `save-option` wrote comes into force |
 | `(edit-name id)` | makes the name of a tab editable, as the spec `tabs` says, in the place of the text with `:name-of` that tab. Without such a text in the window it is refused with `no-name-shown` |
 | `(close-window)` | closes the window |
-| `(reload-configuration)` | reads the configuration again after the command has ended |
+| `(reload-configuration)` | reads the configuration again after the command has ended, for the main window and for the quick terminal, whichever of the two the command runs in |
+| `(toggle-quick-terminal)` | shows or hides the quick terminal, as a press of its key does |
 
 #### Scenario: Another viewer shows another tab
 
 - **WHEN** a command calls `(select-tab 2)` while a second viewer of the same holder shows tab 1
 - **THEN** this window shows tab 2, and the second viewer still shows tab 1
+
+#### Scenario: Another viewer shows the same tab
+
+- **GIVEN** two viewers of one holder that both show tab 1 with its drawer open, with the keys in the agent terminal, at the last rows of both terminals and at 14 points
+- **WHEN** commands of the first call `(focus :drawer)`, `(scroll-to :start)`, `(set-font-size! 16)`, `(edit-name 1)` and `(close-window)`
+- **THEN** the second is still open, with the keys in the agent terminal, at the last rows, at 14 points and without a field to edit the name
 
 #### Scenario: The drawer is closed
 
@@ -1396,6 +1409,11 @@ These operations change what this window shows and ask the holder for no change 
 - **WHEN** a command calls `(set-font-size! 16)`, and later a configuration with another `:font-size` than before comes into force
 - **THEN** the terminals of this window are drawn at 16 points, and after that at the size of the option
 
+#### Scenario: The ends of the size of the font
+
+- **WHEN** commands call `(set-font-size! 6)`, `(set-font-size! 72)`, `(set-font-size! 5)` and `(set-font-size! 73)`, one after the other
+- **THEN** the terminals of this window are drawn at 6 points and then at 72, each of the last two commands ends with an error of the kind `value`, and the size stays at 72
+
 #### Scenario: The size that the option has already is chosen
 
 - **WHEN** `settings.scm` holds the size 16, a command calls `(set-font-size! 15)`, and a later one `(save-option :font-size 16)`
@@ -1410,6 +1428,17 @@ These operations change what this window shows and ask the holder for no change 
 
 - **WHEN** a command calls `(reload-configuration)` and then `(name-tab 3 "review")`
 - **THEN** the tab is named first, and the configuration is read after the command has ended
+
+#### Scenario: The main window reads the configuration again for both windows
+
+- **GIVEN** a quick terminal that was shown since hanji was started
+- **WHEN** a command in the main window calls `(reload-configuration)`
+- **THEN** the main window and the quick terminal each read the files of the configuration again
+
+#### Scenario: A command shows and hides the quick terminal
+
+- **WHEN** a command in the main window calls `(toggle-quick-terminal)` while the quick terminal is hidden, and a later one in the quick terminal calls it again
+- **THEN** each call gives `#t`, and the quick terminal is shown with the keyboard after the first and hidden after the second
 
 ### Requirement: A command is a function with a name
 
@@ -1493,12 +1522,17 @@ A command starts when the one before it has ended. Up to 64 wait. A key or a cli
 
 ### Requirement: A key is written as modifiers and a name
 
-A key is a string of the modifiers `cmd`, `ctrl`, `opt` and `shift` in any order and one key, joined by `+`. The key is a letter, a digit, a sign of the keyboard, or one of `enter`, `tab`, `space`, `escape`, `backspace`, `delete`, `up`, `down`, `left`, `right`, `home`, `end`, `page-up`, `page-down` and `f1` to `f20`. A digit and a sign are written as the key gives them without Shift, so `cmd+shift+1` is written and not `cmd+!`, and the sign `+` stands after the `+` that joins it, as in `cmd++`. A key other than `f1` to `f20` needs `cmd`, `ctrl` or `opt`. Another string is an error of the kind `value` that says which part was not understood.
+A key is a string of the modifiers `cmd`, `ctrl`, `opt` and `shift` in any order and one key, joined by `+`. The key is a letter, a digit, a sign of the keyboard, or one of `enter`, `tab`, `space`, `escape`, `backspace`, `delete`, `up`, `down`, `left`, `right`, `home`, `end`, `page-up`, `page-down` and `f1` to `f20`. A digit and a sign are written as the key gives them without Shift, so `cmd+shift+1` is written and not `cmd+!`, and the sign `+` stands after the `+` that joins it, as in `cmd++`. A key other than `f1` to `f20` needs `cmd`, `ctrl` or `opt`. Before the whole may stand `global:`, of which the requirement "A key with `global:` is a key of the quick terminal" tells. Another string is an error of the kind `value` that says which part was not understood.
 
 #### Scenario: The order of the modifiers
 
 - **WHEN** one file binds `shift+cmd+d` and another binds `cmd+shift+d`
 - **THEN** the two are the same key, and loading ends with an error of the kind `duplicate`
+
+#### Scenario: Each modifier
+
+- **WHEN** a file binds `cmd+e`, `ctrl+e`, `opt+e` and `cmd+ctrl+opt+shift+e`, each to a command of its own, and the user presses `e` with the modifiers of each in turn
+- **THEN** loading accepts the four, and each press runs the command of its own key alone
 
 #### Scenario: A plain letter
 
@@ -1515,10 +1549,25 @@ A key is a string of the modifiers `cmd`, `ctrl`, `opt` and `shift` in any order
 - **WHEN** a file binds `cmd++` and `cmd+shift+1`, and the user has a layout in which one key gives `+` and another `1` without Shift
 - **THEN** the first of these keys with Command runs the first command, and the second with Command and Shift the other
 
+#### Scenario: A sign that the key gives with Shift
+
+- **WHEN** a file holds `(bind-key "cmd+!" 'new-tab)`, the user has a layout in which one key gives `1` without Shift and `!` with it, and presses that key with Command and Shift
+- **THEN** no tab opens
+
 #### Scenario: A modifier of another program
 
 - **WHEN** a file holds `(bind-key "super+t" 'new-tab)`
 - **THEN** loading ends with an error of the kind `value` that names `super` and lists the four modifiers
+
+#### Scenario: Another part that is not understood
+
+- **WHEN** a file holds `(bind-key "cmd+retrun" 'new-tab)`, `(bind-key "cmd+" 'new-tab)` or `(bind-key "everywhere:cmd+t" 'new-tab)`
+- **THEN** loading ends with an error of the kind `value` that names `retrun` for the first, says for the second that no key stands after `cmd+`, and names `everywhere:` for the third
+
+#### Scenario: `global:` before the whole and inside it
+
+- **WHEN** a file holds `(bind-key "global:shift+ctrl+enter" 'toggle-quick-terminal)`, and another file `(bind-key "ctrl+global:enter" 'toggle-quick-terminal)`
+- **THEN** loading accepts the first, and ends for the second with an error of the kind `value` that names `global:enter`
 
 #### Scenario: A function key without a modifier
 
@@ -1593,7 +1642,7 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 ### Requirement: Options set what is not drawn by a part
 
-`(set-options! ...)` takes these properties. A property that it does not know, and a value outside the range, is an error at that property.
+`(set-options! ...)` takes these properties and those of the requirement "Options set the place of the quick terminal". A property that it does not know, and a value outside the range, is an error at that property.
 
 | Property | Value |
 | --- | --- |
@@ -1624,6 +1673,11 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 - **WHEN** a file sets `:new-tab-command` to `(claude-command)` and `:new-tab-resume-command` to `(claude-resume-command)`
 - **THEN** a new tab has the start command and the resume command that hanji ships for Claude Code
+
+#### Scenario: An option of the quick terminal beside another
+
+- **WHEN** a file holds `(set-options! :font-size 16 :quick-terminal-size 25)`
+- **THEN** loading accepts it, and the two options have 16 and 25
 
 #### Scenario: A property that does not exist
 
@@ -1688,8 +1742,8 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 #### Scenario: The maximised start and the bright bold text are on
 
-- **WHEN** a file sets `:start-maximised` and `:bright-bold` to `#t`, the app starts, and a program writes bold text in the named colour 1
-- **THEN** the window fills its screen from the first moment that it is seen, and the text is drawn in the named colour 9
+- **WHEN** a file sets `:start-maximised` and `:bright-bold` to `#t`, the app starts, and a program writes bold text in each of the named colours 0 to 7
+- **THEN** the window fills its screen from the first moment that it is seen, and the text is drawn in the named colours 8 to 15, in the same order
 
 #### Scenario: The maximised start and the bright bold text are off
 
@@ -4118,3 +4172,147 @@ A string for `:relay` is the name of a host, alone or with `wss://` before it. T
 
 - **WHEN** files set `:relay` to a name whose first part has 63 letters, to one whose first part has 64, to a name of 253 characters and to one of 254, one in each file
 - **THEN** the first and the third are taken, and loading ends for the other two with an error of the kind `value`
+
+### Requirement: A key with `global:` is a key of the quick terminal
+
+A key with `global:` before it, as in `(bind-key "global:ctrl+opt+enter" 'toggle-quick-terminal)`, is a key that hanji takes from every app, as the spec `quick-terminal` says. It is bound to `toggle-quick-terminal` alone, and with another command it is an error of the kind `value` at that command that names `toggle-quick-terminal`. A press of it does what the operation `(toggle-quick-terminal)` does. It runs no function of the configuration, also where the configuration defines a command of that name, and it waits for no command of the main window.
+
+#### Scenario: The key is bound
+
+- **WHEN** a file holds `(bind-key "global:ctrl+opt+enter" 'toggle-quick-terminal)`
+- **THEN** loading accepts it, and `ctrl+opt+enter` is a key of the quick terminal
+
+#### Scenario: Another command
+
+- **WHEN** a file holds `(bind-key "global:ctrl+opt+t" 'new-tab)`
+- **THEN** loading ends with an error of the kind `value` at `'new-tab` that names `toggle-quick-terminal`
+
+#### Scenario: The configuration defines the command anew
+
+- **WHEN** a file holds `(define-command 'toggle-quick-terminal (lambda () (open-tab)))` and `(bind-key "global:ctrl+opt+enter" 'toggle-quick-terminal)`, and the person presses that key in another app
+- **THEN** the quick terminal is shown, and no tab opens
+
+#### Scenario: A command of the main window waits
+
+- **GIVEN** a command of the main window that waits for the answer to `(open-tab)`, which the holder gives after 10 seconds
+- **WHEN** the person presses a key with `global:` in that time
+- **THEN** the quick terminal is shown before the holder answers, and the command goes on after the answer
+
+### Requirement: A key with `global:` and the same key without it are one key
+
+The key after `global:` follows the rules of a key without it, and the two are one key: both in the files of the user are an error of the kind `duplicate`, and `cmd+q` stays with the app.
+
+#### Scenario: The rules of a key
+
+- **WHEN** a file holds `(bind-key "global:a" 'toggle-quick-terminal)`, `(bind-key "global:super+t" 'toggle-quick-terminal)`, `(bind-key "everywhere:cmd+t" 'toggle-quick-terminal)` or `(bind-key "global:cmd+q" 'toggle-quick-terminal)`
+- **THEN** loading ends with an error of the kind `value` that says for the first that `cmd`, `ctrl` or `opt` is needed, names `super` and `everywhere:` for the second and the third, and says for the fourth that the app keeps it
+
+#### Scenario: A function key without a modifier
+
+- **WHEN** a file holds `(bind-key "global:f5" 'toggle-quick-terminal)`
+- **THEN** `f5` is a key of the quick terminal
+
+#### Scenario: One key with `global:` and without it
+
+- **WHEN** the files of the user hold `(bind-key "global:ctrl+opt+t" 'toggle-quick-terminal)` and `(bind-key "ctrl+opt+t" 'new-tab)`
+- **THEN** loading ends with an error of the kind `duplicate` that gives both places
+
+#### Scenario: A default key is bound with `global:`
+
+- **WHEN** a file holds `(bind-key "global:cmd+j" 'toggle-quick-terminal)`, and the person presses `cmd+j` in a main window that shows a tab with a closed drawer
+- **THEN** the quick terminal is shown, and the drawer stays closed
+
+#### Scenario: A default key is taken away with `global:`
+
+- **WHEN** a file holds `(unbind-key "global:cmd+t")`
+- **THEN** loading accepts it, and `cmd+t` runs no command
+
+### Requirement: Options set the place of the quick terminal
+
+`(set-options! ...)` takes these properties for the quick terminal. What each of them does is in the spec `quick-terminal`.
+
+| Property | Value | In the default configuration |
+| --- | --- | --- |
+| `:quick-terminal-position` | `:top`, `:bottom`, `:left` or `:right`, the edge of the screen | `:top` |
+| `:quick-terminal-size` | a number from 10 to 100, the percentage of the free room that the side away from the edge takes | 40 |
+| `:quick-terminal-autohide` | `#t` or `#f`, whether it hides when it loses the keyboard | `#t` |
+
+#### Scenario: Each property
+
+- **WHEN** a file holds `(set-options! :quick-terminal-position :bottom :quick-terminal-size 25 :quick-terminal-autohide #f)`
+- **THEN** the quick terminal stands at the bottom with 25 percent of the height, and stays shown when it loses the keyboard
+
+#### Scenario: No file sets them
+
+- **WHEN** a person has no configuration
+- **THEN** the three have `:top`, 40 and `#t`
+
+#### Scenario: The other values and the ends of the size
+
+- **WHEN** files set, one in each file, `:quick-terminal-position` to `:top`, `:left` and `:right`, `:quick-terminal-size` to 10, 33.5 and 100, and `:quick-terminal-autohide` to `#t`
+- **THEN** loading accepts each, and the option has that value
+
+#### Scenario: A value that a property refuses
+
+- **WHEN** a file sets `:quick-terminal-position` to `:center`, `:quick-terminal-size` to 9 or 101, or `:quick-terminal-autohide` to 1
+- **THEN** loading ends with an error at that value that gives what the option takes
+
+### Requirement: A command in the quick terminal sees a window without a tab
+
+In a command that a key in the quick terminal runs, each entry of `(view)` tells of the quick terminal, which is a window of this computer without a tab. `:window`, `:font-size` and `:connection` are its own and not those of the main window, `:device` names this computer, and `:focus` is `:agent`, as in a main window without a tab.
+
+#### Scenario: The view of such a command
+
+- **GIVEN** a main window of 1,200 by 800 points that shows two tabs of 회사 맥 at 14 points and has lost the connection to it, and a quick terminal of 1,600 by 400 points that has the keyboard and draws its text at 20 points, while macOS is dark
+- **WHEN** a command that a key in the quick terminal runs calls `(view)`
+- **THEN** `:tabs` is the empty list, `:selected` is `#f`, `:focus` is `:agent`, `:window` holds 1600, 400 and `#t`, `:appearance` is `:dark`, `:connection` is `:attached`, `:device` is the name of this computer, `:font-size` is 20 and `:first-file` is `"~/.config/hanji/init.scm"`
+
+### Requirement: A command in the quick terminal acts on the quick terminal
+
+In a command that a key in the quick terminal runs, `(copy)`, `(paste)`, `(scroll-by rows)`, `(scroll-to place)`, `(set-font-size! size)` and `(open-find)` act on the terminal of the quick terminal, also without a tab, `(close-window)` hides the quick terminal, and `(toggle-quick-terminal)`, `(reload-configuration)` and `log-message` do what they do in the main window.
+
+#### Scenario: What acts on the terminal
+
+- **WHEN** commands in the quick terminal call `(paste)`, `(scroll-by -5)`, `(scroll-to :end)`, `(set-font-size! 16)`, `(open-find)` and, with a selection, `(copy)`
+- **THEN** each gives `#t` and acts on the quick terminal, and the main window stays as it is
+
+#### Scenario: What hides the quick terminal
+
+- **WHEN** a command in the quick terminal calls `(close-window)`, and in another run `(toggle-quick-terminal)`
+- **THEN** each gives `#t` and hides the quick terminal, and the main window stays open
+
+#### Scenario: What does the same as in the main window
+
+- **WHEN** a command in the quick terminal calls `(reload-configuration)` and then `(log-message "from the quick terminal")`
+- **THEN** the log has a line with that text, and the configuration is read again after the command has ended
+
+#### Scenario: The quick terminal reads the configuration again for both windows
+
+- **WHEN** a command in the quick terminal calls `(reload-configuration)`
+- **THEN** the main window and the quick terminal each read the files of the configuration again
+
+### Requirement: An operation that needs the main window is refused in the quick terminal
+
+In a command that a key in the quick terminal runs, each operation on tabs and on the app that the requirement "A command in the quick terminal acts on the quick terminal" does not name is refused with the reason `quick-terminal`, whose text is in the spec `quick-terminal`.
+
+#### Scenario: Each operation that needs the main window
+
+- **GIVEN** a main window with two tabs that shows the second
+- **WHEN** commands in the quick terminal call `(open-tab)`, `(close-tab 1)`, `(move-tab 1 2)`, `(name-tab 1 "review")`, `(open-drawer 1)`, `(close-drawer 1)`, `(send-text 1 :agent "ls")`, `(select-tab 1)`, `(focus :drawer)`, `(edit-name 1)`, `(open-settings)`, `(close-settings)`, `(show-menu (list (list "새 탭" 'new-tab)))`, `(used-folders)`, `(choose-folder "폴더를 골라 주세요" 'open-tab-in)`, `(choose-font 'use-font-family)`, `(save-option :font-size 16)`, `(edit-configuration)` and `(open-tab-in-configuration)`
+- **THEN** each call gives a refusal with the reason `quick-terminal`, the holder gets no request and no input, no menu, no panel and no app opens, no file is written, and the main window stays as it is
+
+### Requirement: A value that a command sets holds in the window of that command
+
+A value of `define-value` that a command sets holds in the window in which the command runs, the main window or the quick terminal, and in no other.
+
+#### Scenario: A value that the quick terminal sets
+
+- **GIVEN** a configuration with `(define-value 'wide #f)`
+- **WHEN** a command in the quick terminal calls `(set-value! 'wide #t)`
+- **THEN** `(value 'wide)` is `#t` in the quick terminal and `#f` in the main window
+
+#### Scenario: A value that the main window sets
+
+- **GIVEN** a configuration with `(define-value 'wide #f)`
+- **WHEN** a command in the main window calls `(set-value! 'wide #t)`
+- **THEN** `(value 'wide)` is `#t` in the main window and `#f` in the quick terminal

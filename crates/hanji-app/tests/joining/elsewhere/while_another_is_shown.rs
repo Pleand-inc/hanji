@@ -24,6 +24,7 @@ fn is_a_wish_of_the_person(message: &FromViewer) -> bool {
         FromViewer::ChangeTabs(_)
         | FromViewer::Start(_)
         | FromViewer::Input(_)
+        | FromViewer::OpenQuickTerminal(_)
         | FromViewer::Session(_)
         | FromViewer::Tell(_)
         | FromViewer::SendText(_)

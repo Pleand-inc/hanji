@@ -4,10 +4,13 @@ use std::env::consts::EXE_SUFFIX;
 use std::env::temp_dir;
 use std::fs;
 use std::io::{Read, Write};
+use std::iter;
 use std::path::PathBuf;
 use std::process::{self, Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
+
+use hanji_app::menus::MenuItem;
 
 use crate::home_of_a_program::give_the_home;
 
@@ -18,6 +21,9 @@ const STATE_OF_THE_WINDOW: [u8; 21] = [
 ];
 const DOUBLE_CLICK: [u8; 4] = [0xF4, 1, 0, 0];
 const KIND_OF_THE_FONTS: u8 = 2;
+const KIND_OF_A_CHOICE: u8 = 9;
+const ORDER_TO_MINIMISE: [u8; 2] = [12, 3];
+const ORDER_TO_END: [u8; 1] = [13];
 
 struct Started {
     program: Child,
@@ -26,6 +32,10 @@ struct Started {
 
 impl Started {
     fn with_a_window(name: &str) -> (Self, ChildStdin, ChildStdout) {
+        Self::with_the_arguments(name, &[])
+    }
+
+    fn with_the_arguments(name: &str, arguments: &[&str]) -> (Self, ChildStdin, ChildStdout) {
         let home = temp_dir().join(format!("hanji-app-program-{name}-{}", process::id()));
         fs::create_dir_all(&home).unwrap();
         let program_without_a_holder = home.join(format!("hanji-app{EXE_SUFFIX}"));
@@ -35,6 +45,7 @@ impl Started {
         let program = command
             .arg("--folder")
             .arg(home.join("holder"))
+            .args(arguments)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -89,6 +100,32 @@ fn the_program_ends_within_a_second_after_its_input_ended() {
     let (mut started, input, _output) = Started::with_a_window("end");
     drop(input);
     assert!(started.end_within_the_time().unwrap().success());
+}
+
+#[test]
+fn the_window_of_the_quick_terminal_is_told_by_the_argument() {
+    for (name, arguments, is_minimised) in [
+        ("main", &[][..], true),
+        ("quick", &["--quick-terminal"][..], false),
+        (
+            "quick-default",
+            &["--quick-terminal", "--default-configuration"][..],
+            false,
+        ),
+    ] {
+        let (_started, mut input, mut output) = Started::with_the_arguments(name, arguments);
+        for item in [MenuItem::MinimiseTheWindow, MenuItem::Quit] {
+            input.write_all(&[5, 0, 0, 0, KIND_OF_A_CHOICE]).unwrap();
+            input.write_all(&item.number().to_le_bytes()).unwrap();
+        }
+
+        let told: Vec<Vec<u8>> = iter::repeat_with(|| next_message(&mut output))
+            .take_while(|message| *message != ORDER_TO_END)
+            .collect();
+
+        let has_told = told.iter().any(|message| *message == ORDER_TO_MINIMISE);
+        assert_eq!(has_told, is_minimised, "{name}");
+    }
 }
 
 #[test]

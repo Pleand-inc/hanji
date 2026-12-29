@@ -10,6 +10,7 @@ use crate::description::Description;
 use crate::description::FontOptions;
 use crate::folders::{FORMS_OF_A_FOLDER, is_a_folder};
 use crate::numbers::length_in;
+use crate::quick_terminal::{Edge, PlaceAtAnEdge, QuickTerminalOptions};
 use crate::relay::{NamedRelay, relay_in};
 use crate::terminal::colors::{Appearances, Colors, Rgb};
 
@@ -315,6 +316,9 @@ pub struct Options {
     pub cursor_blinks: Option<bool>,
     pub copies_on_select: Option<bool>,
     pub option_key: Option<OptionKey>,
+    pub quick_terminal_position: Option<Edge>,
+    pub quick_terminal_size: Option<f32>,
+    pub quick_terminal_autohide: Option<bool>,
     pub relay: Option<NamedRelay>,
 }
 
@@ -367,6 +371,11 @@ impl Options {
                     OptionKey::Alt
                 });
             }
+            ":quick-terminal-position" => {
+                self.quick_terminal_position = Edge::ALL.into_iter().find(|edge| is(edge.word()));
+            }
+            ":quick-terminal-size" => self.quick_terminal_size = length_in(data),
+            ":quick-terminal-autohide" => self.quick_terminal_autohide = Some(is_on),
             ":relay" => self.relay = Some(relay_in(data)?),
             _ => {
                 return Err(Complaint::new(
@@ -402,7 +411,28 @@ impl Options {
             cursor_blinks: self.cursor_blinks.or(below.cursor_blinks),
             copies_on_select: self.copies_on_select.or(below.copies_on_select),
             option_key: self.option_key.or(below.option_key),
+            quick_terminal_position: self
+                .quick_terminal_position
+                .or(below.quick_terminal_position),
+            quick_terminal_size: self.quick_terminal_size.or(below.quick_terminal_size),
+            quick_terminal_autohide: self
+                .quick_terminal_autohide
+                .or(below.quick_terminal_autohide),
             relay: self.relay.or(below.relay.clone()),
+        }
+    }
+
+    #[must_use]
+    pub fn of_the_quick_terminal(&self) -> QuickTerminalOptions {
+        let without = QuickTerminalOptions::default();
+        QuickTerminalOptions {
+            place: PlaceAtAnEdge {
+                edge: self.quick_terminal_position.unwrap_or(without.place.edge),
+                percent: self.quick_terminal_size.unwrap_or(without.place.percent),
+            },
+            hides_without_the_keyboard: self
+                .quick_terminal_autohide
+                .unwrap_or(without.hides_without_the_keyboard),
         }
     }
 

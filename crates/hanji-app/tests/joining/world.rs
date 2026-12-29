@@ -114,6 +114,7 @@ pub struct World {
     pub session: Session,
     pub now: Instant,
     configuration: String,
+    arguments: Arguments,
     pub cell_of_the_font: Size,
     pub window: WindowState,
     pub orders: Vec<Order>,
@@ -243,17 +244,20 @@ pub fn row_of_the_list(place: u8) -> Point {
     }
 }
 
-fn session_in(folder: &Path, asked: (&str, Option<Job>), now: Instant) -> Session {
-    session_started_in((folder, false), asked, now)
+#[derive(Clone, Copy, Default, Debug)]
+struct Arguments {
+    uses_the_default: bool,
+    is_the_quick_terminal: bool,
 }
 
 fn session_started_in(
-    (folder, uses_the_default): (&Path, bool),
+    (folder, arguments): (&Path, Arguments),
     (configuration, job): (&str, Option<Job>),
     now: Instant,
 ) -> Session {
     let view = View {
         device: NAME_OF_THIS_COMPUTER.to_owned(),
+        is_the_quick_terminal: arguments.is_the_quick_terminal,
         ..View::default()
     };
     let shipped = Shipped {
@@ -264,8 +268,8 @@ fn session_started_in(
         claude: ClaudeCommands::reporting_through("/hanji-holder report"),
     };
     let places = Places::in_the_home(folder);
-    let configuration =
-        ConfigurationOnDisk::start((shipped, view), (places, uses_the_default), now).unwrap();
+    let started_with = (places, arguments.uses_the_default);
+    let configuration = ConfigurationOnDisk::start((shipped, view), started_with, now).unwrap();
     let of_the_holder = folder.join("h");
     let installation = Installation {
         folder: of_the_holder.clone(),
@@ -275,7 +279,12 @@ fn session_started_in(
     let mut link = Link::of(installation, VERSION_OF_THE_APP);
     link.try_to_attach(now);
     let name = NAME_OF_THIS_COMPUTER.to_owned();
-    Session::of((configuration, link), (&of_the_holder, name), now)
+    let session = Session::of((configuration, link), (&of_the_holder, name), now);
+    if arguments.is_the_quick_terminal {
+        session.for_the_quick_terminal()
+    } else {
+        session
+    }
 }
 
 impl World {
@@ -317,10 +326,17 @@ impl World {
         world
     }
 
+    fn session_with(&self, job: Option<Job>) -> Session {
+        session_started_in(
+            (&self.folder, self.arguments),
+            (&self.configuration, job),
+            self.now,
+        )
+    }
+
     pub fn begin_the_session_again(&mut self) {
-        let with_the_shipped_one = (self.configuration.as_str(), None);
         self.macos.take_everything_away();
-        self.session = session_in(&self.folder, with_the_shipped_one, self.now);
+        self.session = self.session_with(None);
     }
 
     pub fn start_the_app_again(&mut self) {
@@ -329,13 +345,18 @@ impl World {
     }
 
     pub fn begin_the_session_again_with_the_default_configuration(&mut self) {
-        let shipped = (self.configuration.as_str(), None);
-        self.session = session_started_in((&self.folder, true), shipped, self.now);
+        self.arguments.uses_the_default = true;
+        self.session = self.session_with(None);
     }
 
     pub fn start_the_app_again_with_the_default_configuration(&mut self) {
         self.begin_the_session_again_with_the_default_configuration();
         self.show_the_window();
+    }
+
+    pub fn start_the_app_of_the_quick_terminal(&mut self) {
+        self.arguments.is_the_quick_terminal = true;
+        self.session = self.session_with(None);
     }
 
     pub fn use_the_launchctl(&mut self, script: &str) {
@@ -349,8 +370,7 @@ impl World {
             folder_of_the_jobs: self.folder.join("jobs"),
             domain: "gui/501".to_owned(),
         };
-        let with_the_job = (self.configuration.as_str(), Some(job));
-        self.session = session_in(&self.folder, with_the_job, self.now);
+        self.session = self.session_with(Some(job));
         self.put_the_program("hanji-holder");
     }
 
@@ -375,9 +395,11 @@ impl World {
         for name in ["h", "programs"] {
             fs::create_dir_all(folder.join(name)).unwrap();
         }
+        let arguments = Arguments::default();
         Self {
-            session: session_in(&folder, (&configuration, None), now),
+            session: session_started_in((&folder, arguments), (&configuration, None), now),
             configuration,
+            arguments,
             folder,
             holder,
             now,

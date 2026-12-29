@@ -19,12 +19,35 @@ use crate::request::{
     OnceTheFolderIsReady, Request, TabRequest, typed,
 };
 use crate::runtime::Runtime;
-use crate::sentences::{self, DISCONNECTED, OTHER_COMPUTER};
+use crate::sentences::{self, DISCONNECTED, OTHER_COMPUTER, QUICK_TERMINAL};
 use crate::view::{Condition, Connection, TerminalOfATab};
 
 const DRAWER_CLOSED: &str = "drawer-closed";
 const NO_NAME_SHOWN: &str = "no-name-shown";
 const NO_TAB_SHOWN: &str = "no-tab-shown";
+
+const THAT_ONLY_READ: [&str; 4] = ["view", "value", "claude-command", "claude-resume-command"];
+const THAT_NEED_THE_MAIN_WINDOW: [&str; 19] = [
+    "open-tab",
+    "close-tab",
+    "move-tab",
+    "name-tab",
+    "open-drawer",
+    "close-drawer",
+    "send-text",
+    "select-tab",
+    "focus",
+    "edit-name",
+    "open-settings",
+    "close-settings",
+    "show-menu",
+    "used-folders",
+    "choose-folder",
+    "choose-font",
+    "save-option",
+    "edit-configuration",
+    "open-tab-in-configuration",
+];
 
 const SET_IN_A_FILE: &str = "set-in-a-file";
 const DEFAULT_CONFIGURATION: &str = "default-configuration";
@@ -129,6 +152,7 @@ impl Runtime {
             .unwrap_or(&self.layers.default)
             .configuration
             .place_of(call.span);
+        running.has_acted |= !THAT_ONLY_READ.contains(&call.name.as_str());
         let reply = match self.answer_to(call, (running, &place)) {
             Err(complaint) => Reply::Fails(complaint.into()),
             Ok(Answer::Gives(data)) => Reply::Value(data),
@@ -164,6 +188,11 @@ impl Runtime {
         (running, place): (&mut Running, &Place),
     ) -> Result<Answer, Complaint> {
         match call.name.as_str() {
+            name if self.view.is_the_quick_terminal
+                && THAT_NEED_THE_MAIN_WINDOW.contains(&name) =>
+            {
+                Ok(Answer::Refuses(QUICK_TERMINAL.to_owned()))
+            }
             "view" => Ok(Answer::Gives(self.view.data())),
             "value" => value_named_in(call, &self.layers).map(Answer::Gives),
             "set-value!" => self.set_a_value(call),
@@ -367,6 +396,7 @@ impl Runtime {
     }
 
     fn act_on_the_window(&mut self, call: &Call) -> Answer {
+        let shows_no_terminal = self.view.shown_tab().is_none() && !self.view.is_the_quick_terminal;
         let act = match call.name.as_str() {
             "select-tab" => {
                 let Some(tab) = tab_in(call).filter(|tab| self.view.tab(*tab).is_some()) else {
@@ -394,13 +424,14 @@ impl Runtime {
                 Act::SetTheSizeOfTheFont(size)
             }
             "close-window" => Act::CloseTheWindow,
-            "open-find" if self.view.shown_tab().is_none() => {
+            "toggle-quick-terminal" => Act::ShowOrHideTheQuickTerminal,
+            "open-find" if shows_no_terminal => {
                 return Answer::Refuses(NO_TAB_SHOWN.to_owned());
             }
             "open-find" => Act::OpenTheFindBar,
             "open-settings" => Act::OpenOrCloseTheSettings,
             "close-settings" => Act::CloseTheSettings,
-            _ if self.view.shown_tab().is_none() => return no_such_tab(),
+            _ if shows_no_terminal => return no_such_tab(),
             "focus" => {
                 let terminal = terminal_at(call, 0);
                 if terminal == TerminalOfATab::Drawer && !self.view.is_the_drawer_open() {
@@ -438,7 +469,9 @@ impl Runtime {
     ) {
         let Waiting { request, place, .. } = waiting;
         let reply = match outcome {
-            Outcome::Accepted => Reply::Value(Data::Boolean(true)),
+            Outcome::Accepted | Outcome::AcceptedWithTerminal(_) => {
+                Reply::Value(Data::Boolean(true))
+            }
             Outcome::AcceptedWithTab(tab) => {
                 self.view.focus = TerminalOfATab::Agent;
                 self.show_the_tab(tab, Act::ShowTheNewTab(tab));

@@ -5,6 +5,7 @@ use std::path::Path;
 #[cfg(unix)]
 use std::process::Command;
 
+pub const MACOS: &str = include_str!("../../../../.github/workflows/installer-for-macos.yml");
 pub const RELEASE: &str = include_str!("../../../../.github/workflows/release.yml");
 pub const VERSION: &str = include_str!("../../../../.github/workflows/version.yml");
 pub const WINDOWS: &str = include_str!("../../../../.github/workflows/windows.yml");

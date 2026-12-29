@@ -96,6 +96,29 @@ fn the_tests_of_a_program_in_a_distribution_are_those_of_the_holder_and_run_afte
 }
 
 #[test]
+fn each_test_that_needs_the_keyboard_for_itself_runs_one_at_a_time_in_a_step_of_its_own() {
+    let steps = steps();
+    let test = steps[place_of("Test")];
+    for (tests, step) in [
+        (
+            "three_programs",
+            "Test the three programs together, with nothing else at the keyboard",
+        ),
+        (
+            "quick_terminal_at_the_keyboard",
+            "Test the quick terminal, with nothing else at the keyboard",
+        ),
+    ] {
+        assert!(test.contains(&format!(" --skip {tests}")), "{tests}");
+        let alone = steps[place_of(step)];
+        assert!(
+            alone.ends_with(&format!("-- --test-threads=1 {tests}")),
+            "{tests}"
+        );
+    }
+}
+
+#[test]
 fn the_programs_to_download_are_built_and_kept_last_for_a_push_whose_steps_all_passed() {
     let steps = steps();
     let first = steps

@@ -4,3 +4,5 @@ web/out/
 .session/
 _apalache-out/
 /spec-units/
+HANJI_BUILD_CERTIFICATE
+HANJI_BUILD_CERTIFICATE_PASSWORD

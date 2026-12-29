@@ -30,19 +30,19 @@ impl Plan {
             },
         }
     }
+}
 
-    pub fn shell_in(&self, terminal: TerminalNumber, room: Room) -> programs::StartRequest {
-        programs::StartRequest {
-            terminal: programs::TerminalNumber(terminal.0),
-            wanted: programs::Wanted::DrawerShell,
-            folder: self.folder.clone(),
-            room: programs::Room {
-                columns: room.size.columns,
-                rows: room.size.rows,
-                cell_width: room.width_of_a_cell,
-                cell_height: room.height_of_a_cell,
-            },
-        }
+pub fn shell_in(folder: &str, terminal: TerminalNumber, room: Room) -> programs::StartRequest {
+    programs::StartRequest {
+        terminal: programs::TerminalNumber(terminal.0),
+        wanted: programs::Wanted::DrawerShell,
+        folder: folder.to_owned(),
+        room: programs::Room {
+            columns: room.size.columns,
+            rows: room.size.rows,
+            cell_width: room.width_of_a_cell,
+            cell_height: room.height_of_a_cell,
+        },
     }
 }
 

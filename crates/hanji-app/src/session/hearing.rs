@@ -44,7 +44,9 @@ impl Session {
                     .notices
                     .tell_that_it_ended(LastingState::HolderLost);
                 self.app.holder_was_not_reached(reason);
+                self.begin_the_quick_terminal_with_the_holder();
             }
+            Happened::TheOldVersionGoesOn if self.is_the_quick_terminal() => {}
             Happened::TheOldVersionGoesOn => self
                 .app
                 .notices
@@ -96,7 +98,9 @@ impl Session {
             .tell_that_it_ended(LastingState::HolderLost);
         self.reported.forget_the_holder();
         self.give_up_what_gets_no_answer();
+        self.begin_the_quick_terminal_with_the_holder();
         if is_another_holder {
+            self.forget_the_quick_shell();
             self.close_the_find_bar();
             self.computer.is_another_one();
             self.close_every_question();
@@ -120,6 +124,7 @@ impl Session {
             FromHolder::Tabs(tabs) => self.hear_the_tabs(tabs),
             FromHolder::Terminal(terminal) => {
                 self.computer.take_the_terminal(terminal);
+                self.follow_the_quick_shell();
                 self.show_the_view_to_the_configuration();
             }
             FromHolder::Clipboard(Clipboard { terminal, text }) => {
@@ -145,6 +150,11 @@ impl Session {
     }
 
     fn hear_the_tabs(&mut self, tabs: Vec<Tab>) {
+        if self.is_the_quick_terminal() {
+            self.computer.take_the_tabs(Vec::new());
+            self.forget_the_terminals_beside_the_quick_one();
+            return;
+        }
         self.computer.take_the_tabs(tabs);
         self.tabs_with_the_keys_in_the_drawer.retain(|tab| {
             self.computer
@@ -252,6 +262,9 @@ impl Session {
                 self.keep_the_folder(&folder, &outcome);
                 self.hear_of_the_new_tab(outcome);
             }
+            (Asked::ForTheQuickShell, outcome) => {
+                self.hear_what_was_done_for_the_quick_shell(&outcome);
+            }
             (Asked::ToStart(terminal), Outcome::Refused(refusal)) => {
                 self.hear_that_a_start_failed(terminal, &refusal);
             }
@@ -260,7 +273,7 @@ impl Session {
             }
             (
                 Asked::ToStart(_) | Asked::ToShow | Asked::ForAName | Asked::ForAPlace,
-                Outcome::Accepted | Outcome::AcceptedWithTab(_),
+                Outcome::Accepted | Outcome::AcceptedWithTab(_) | Outcome::AcceptedWithTerminal(_),
             ) => {}
         }
     }
@@ -273,7 +286,7 @@ impl Session {
                     .or_else(|| sentences::of_a_refusal(&refusal.to_string()));
                 self.tell_of_a_refusal(text);
             }
-            Outcome::Accepted => {}
+            Outcome::Accepted | Outcome::AcceptedWithTerminal(_) => {}
         }
     }
 
@@ -284,7 +297,7 @@ impl Session {
         let kept = match outcome {
             Outcome::AcceptedWithTab(_) => self.used_folders.note_a_tab_in(folder),
             Outcome::Refused(Refusal::FolderMissing { .. }) => self.used_folders.forget(folder),
-            Outcome::Accepted | Outcome::Refused(_) => Ok(()),
+            Outcome::Accepted | Outcome::AcceptedWithTerminal(_) | Outcome::Refused(_) => Ok(()),
         };
         if let Err(cause) = kept {
             eprintln!("hanji-app: the folders used before were not kept: {cause}");

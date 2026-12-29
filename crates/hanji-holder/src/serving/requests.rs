@@ -63,6 +63,7 @@ impl<E: Engine> Holder<E> {
             FromViewer::Taken(message) => self.take_what_was_taken(message, by),
             FromViewer::ReadHistory(message) => self.take_a_reading(message, by),
             FromViewer::Colours(message) => self.take_colours(message),
+            FromViewer::OpenQuickTerminal(message) => self.open_the_quick_terminal(message, by),
             FromViewer::StartReport(message) => self.take_a_start_report(&message, by),
         }
     }
@@ -132,7 +133,9 @@ impl<E: Engine> Holder<E> {
             .and_then(|connection| connection.refusals_with_input_full.get(&terminal))
             .copied()
             .unwrap_or_default();
-        let refusal = if known < given {
+        let refusal = if self.is_hidden_from(by, terminal) {
+            InputRefusal::NotRunning
+        } else if known < given {
             InputRefusal::InputFull
         } else {
             match self.give_to_the_program_in(terminal, &bytes) {
@@ -197,7 +200,7 @@ impl<E: Engine> Holder<E> {
 
     fn take_a_reading(&mut self, message: ReadHistory, by: ConnectionNumber) {
         let asker = (by, message.request);
-        if self.tabs.state_of(message.terminal).is_none() {
+        if !self.is_known_to(by, message.terminal) {
             self.refuse(asker, Refusal::TerminalUnknown);
         } else if !(1..=MOST_ROWS_OF_A_READING).contains(&message.count) {
             self.refuse(asker, Refusal::CountRefused);

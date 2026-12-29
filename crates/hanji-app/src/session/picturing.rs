@@ -22,6 +22,7 @@ use crate::session::Session;
 const NUMBER_OF_THE_AGENT_TERMINAL: u32 = 4;
 const NUMBER_OF_THE_DRAWER: u32 = 5;
 const NAME_OF_THE_DRAWER: &str = "서랍";
+const NAME_OF_THE_QUICK_TERMINAL: &str = "빠른 터미널";
 
 fn number_of(which: TerminalOfATab) -> u32 {
     match which {
@@ -73,6 +74,9 @@ impl Session {
     }
 
     fn name_of(&self, which: TerminalOfATab) -> String {
+        if self.is_the_quick_terminal() {
+            return NAME_OF_THE_QUICK_TERMINAL.to_owned();
+        }
         let name = self
             .shown
             .and_then(|tab| self.computer.tab(tab))
@@ -131,7 +135,8 @@ impl Session {
         let runtime = &self.configuration.runtime;
         self.elsewhere.waits_for_the_trees &= runtime.draws() || runtime.wants_a_frame();
         self.app.holds_its_picture = self.elsewhere.waits_for_the_trees
-            || self.end_of_the_wait_for_the_first_rows().is_some();
+            || self.end_of_the_wait_for_the_first_rows().is_some()
+            || self.quick_terminal_has_nothing_to_draw();
         if !self.app.takes_a_picture() {
             return;
         }

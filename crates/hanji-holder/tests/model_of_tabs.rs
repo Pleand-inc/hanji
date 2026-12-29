@@ -261,7 +261,9 @@ fn result_of(reaction: &Reaction) -> String {
         .next_back()
     {
         None => "waits".to_owned(),
-        Some(Outcome::Accepted | Outcome::AcceptedWithTab(_)) => "accepted".to_owned(),
+        Some(
+            Outcome::Accepted | Outcome::AcceptedWithTab(_) | Outcome::AcceptedWithTerminal(_),
+        ) => "accepted".to_owned(),
         Some(Outcome::Refused(refusal)) => refusal.to_string(),
     }
 }

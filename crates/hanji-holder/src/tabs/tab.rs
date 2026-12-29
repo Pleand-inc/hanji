@@ -6,7 +6,7 @@ use hanji_protocol::tabs;
 use hanji_protocol::terminal::{End, Status};
 use hanji_protocol::viewer::Secret;
 
-use super::commands::{Plan, agent_wanted};
+use super::commands::{Plan, agent_wanted, shell_in};
 use super::names::name_of_the_program;
 use super::reaction::{Asker, Reaction, Saving};
 use super::statuses::{FinalReport, is_work_that_closing_would_stop};
@@ -197,7 +197,7 @@ impl Tab {
         });
         StartRequest {
             wanted: agent_wanted(next.command),
-            ..self.plan.shell_in(self.agent.terminal.number, room)
+            ..shell_in(&self.plan.folder, self.agent.terminal.number, room)
         }
     }
 
