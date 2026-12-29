@@ -8,6 +8,7 @@ struct Stage {
   let folder: URL
 
   var leaves: URL { folder.appending(path: "leaves") }
+  var words: URL { folder.appending(path: "words") }
   var parent: URL { folder.appending(path: "parent") }
   var received: URL { folder.appending(path: "received") }
   var ended: URL { folder.appending(path: "ended") }
@@ -29,12 +30,17 @@ func write(_ bytes: Data, to file: URL) throws(TestFailure) {
   }
 }
 
+func bytes(ofWords words: some Sequence<String>) -> Data {
+  words.reduce(into: Data()) { $0 += Data($1.utf8) + [0] }
+}
+
 func playTheApp(on stage: Stage) throws(TestFailure) -> Int32 {
   let arguments = CommandLine.arguments.dropFirst()
   if arguments.first == argumentOfAnAnswer {
     print(arguments.joined(separator: " "))
     return statusOfAnAnswer
   }
+  try write(bytes(ofWords: arguments), to: stage.words)
   try write(Data(String(getppid()).utf8), to: stage.parent)
   var received = Data()
   while true {

@@ -3,7 +3,7 @@
 use hanji_configuration::lines::application::{LinesJudgedAlone, LinesTogether};
 use hanji_configuration::lines::left_out::LeftOut;
 use hanji_configuration::lines::meaning::{
-    Act, Names, TakenByAToken, TakenByAnOption, ValueOfAToken,
+    Act, Names, TakenByAColor, TakenByAToken, TakenByAnOption, ValueOfAToken,
 };
 use hanji_configuration::options::Options;
 use hanji_lisp::{Argument, Data, Kind, Span};
@@ -55,6 +55,7 @@ pub fn names() -> Names {
         ("new-tab-command", TakenByAnOption::Command),
         ("new-tab-resume-command", TakenByAnOption::CommandOrOff),
         ("start-agents", one_of(&["when-shown", "at-once"])),
+        ("start-maximised", TakenByAnOption::Switch),
         ("notifications", TakenByAnOption::Switch),
         ("font-families", TakenByAnOption::Texts),
         (
@@ -64,6 +65,7 @@ pub fn names() -> Names {
                 most: 72.0,
             },
         ),
+        ("bright-bold", TakenByAnOption::Switch),
         (
             "opacity",
             TakenByAnOption::Number {
@@ -87,10 +89,19 @@ pub fn names() -> Names {
         .chain(SIZES.map(|name| (name, number(0.0, 10_000.0))))
         .chain([("size-drawer", drawer)])
         .chain(GAPS_AND_CORNERS.map(|name| (name, number(0.0, 1_000.0))));
-    let colors = ["foreground", "background", "cursor", "selection"]
-        .map(str::to_owned)
+    let of_their_own = [
+        ("foreground", TakenByAColor::Color),
+        ("bold", TakenByAColor::ColorOrOff),
+        ("background", TakenByAColor::Color),
+        ("cursor", TakenByAColor::Color),
+        ("cursor-text", TakenByAColor::ColorOrOff),
+        ("selection", TakenByAColor::Color),
+        ("selection-text", TakenByAColor::ColorOrOff),
+    ]
+    .map(|(name, takes)| (name.to_owned(), takes));
+    let colors = of_their_own
         .into_iter()
-        .chain((0..16).map(|place| format!("color-{place}")));
+        .chain((0..16).map(|place| (format!("color-{place}"), TakenByAColor::Color)));
     Names {
         options: options
             .into_iter()
@@ -99,7 +110,9 @@ pub fn names() -> Names {
         tokens: tokens
             .map(|(name, takes)| (name.to_owned(), takes))
             .collect(),
-        colors: colors.map(|name| format!("terminal-{name}")).collect(),
+        colors: colors
+            .map(|(name, takes)| (format!("terminal-{name}"), takes))
+            .collect(),
     }
 }
 

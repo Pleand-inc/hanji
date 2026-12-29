@@ -215,7 +215,8 @@ let testsOfTheWindow = [
     let desk = Desk(
       app: AppProgram(program: URL(filePath: "/nowhere/hanji-app")), arguments: [],
       clipboard: Clipboard(board: .withUniqueName()))
-    desk.open()
+    desk.start()
+    try expect(desk.window.isVisible, "the window waits for nothing")
     try expect(Set(shownText(in: desk.content)), is: [missing, "다시 시도"])
     desk.tryAgain(NSButton())
     try expect(shownText(in: desk.content).count, is: 2)

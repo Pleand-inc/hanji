@@ -3,8 +3,10 @@
  :new-tab-command (claude-command)
  :new-tab-resume-command (claude-resume-command)
  :start-agents :when-shown
+ :start-maximised #f
  :notifications #t
  :font-size 14
+ :bright-bold #f
  :opacity 1
  :cursor-shape :block
  :cursor-blink #f
@@ -21,14 +23,20 @@
  :light-colors
  (table
   :foreground "#1d1d1f"
+  :bold #f
   :background "#ffffff"
   :cursor "#1d1d1f"
+  :cursor-text #f
   :selection "#b3d7ff"
+  :selection-text #f
   :palette named-colors)
  :dark-colors
  (table
   :foreground "#e6e6e8"
+  :bold #f
   :background "#1c1c1e"
   :cursor "#e6e6e8"
+  :cursor-text #f
   :selection "#3f638b"
+  :selection-text #f
   :palette named-colors))

@@ -38,6 +38,7 @@ mod menus_of_commands;
 mod model_of_keys;
 mod names;
 mod newer_holders;
+mod opening_of_the_window;
 mod operations_of_a_command;
 mod pace_of_the_told_elements;
 mod pastes;

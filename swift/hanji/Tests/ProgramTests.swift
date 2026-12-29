@@ -114,6 +114,24 @@ private func expectASecondStart(
   try installed.leave(first)
 }
 
+private func expectTheAppOfTheWindow(
+  besideThe hanji: URL, gets words: [String]
+) throws(TestFailure) {
+  let installed = try Installed(hanji)
+  let app = AppProgram(program: installed.stage.folder.appending(path: nameOfThePlayedApp))
+  let running: RunningApp
+  do throws(AppProgramFailure) {
+    running = try app.start(words)
+  } catch {
+    throw .notStarted(error)
+  }
+  running.toApp.fileHandleForWriting.closeFile()
+  running.process.waitUntilExit()
+  let got = try present(installed.stage.bytes(of: installed.stage.words), "the words")
+  try expect(Array(got), is: Array(bytes(ofWords: words)))
+  try installed.leave(Started(process: running.process, output: running.fromApp))
+}
+
 @MainActor
 func testsOfTheProgram(_ hanji: URL) -> [Test] {
   [
@@ -159,6 +177,15 @@ func testsOfTheProgram(_ hanji: URL) -> [Test] {
       try expectASecondStart(
         hanji, [argumentForTheDefaultConfiguration],
         tells: .startedAgain(withDefaultConfiguration: true))
+    },
+    Test("The window is opened with a Korean folder") { () throws(TestFailure) in
+      for folder in [
+        "/Users/person/\u{C791}\u{C5C5} $(id)",
+        "/Users/person/\u{110C}\u{1161}\u{11A8}\u{110B}\u{1165}\u{11B8} $(id)",
+      ] {
+        try expectTheAppOfTheWindow(
+          besideThe: hanji, gets: [argumentForTheDefaultConfiguration, "--folder", folder])
+      }
     },
     Test("Another command is answered by hanji-app") { () throws(TestFailure) in
       let installed = try Installed(hanji)

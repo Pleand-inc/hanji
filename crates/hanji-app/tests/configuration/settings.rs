@@ -22,14 +22,16 @@ const WRITTEN: &str = "
    (map (lambda (name) (written (get option name))) '(:option :value :set-in :refused))
    \" \"))";
 const EACH_OPTION: &str = "(column (map (lambda (option) (text (written-option option))) options))";
-const OPTIONS: [&str; 14] = [
+const OPTIONS: [&str; 16] = [
     ":new-tab-folder",
     ":new-tab-command",
     ":new-tab-resume-command",
     ":start-agents",
+    ":start-maximised",
     ":notifications",
     ":font-families",
     ":font-size",
+    ":bright-bold",
     ":light-colors",
     ":dark-colors",
     ":opacity",

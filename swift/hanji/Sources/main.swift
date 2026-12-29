@@ -27,6 +27,8 @@ do throws(CommandFailure) {
     } catch {
       switch error {
       case .noFolder: complain("the folder of the program was not found")
+      case .noAppThatCanBeRun:
+        complain("the folder of the program holds no hanji-app that can be run")
       case .notStarted(let cause): complain("hanji-app was not started: \(cause)")
       }
       exit(1)
@@ -53,7 +55,7 @@ do throws(CommandFailure) {
         desk.notify(through: NotifierOfMacOS())
       }
       application.delegate = desk
-      desk.open()
+      desk.start()
       application.run()
       switch desk.ending {
       case nil, .appEnded, .notTold: exit(0)

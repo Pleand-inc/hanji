@@ -43,11 +43,13 @@
         (list
          (value-read-as "볼 때" :when-shown)
          (value-read-as "바로" :at-once)))
+   (put (setting-of :start-maximised "시작할 때 최대화") :values on-and-off)
    setting-of-notifications
    (put (setting-of :font-families "글꼴")
         :buttons
         (list (words-that-run 'choose-font-family "고르기")))
    setting-of-size
+   (put (setting-of :bright-bold "굵은 글자 밝게") :values on-and-off)
    (put (setting-of :opacity "배경의 진하기")
         :values
         (list

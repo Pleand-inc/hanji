@@ -30,7 +30,7 @@ function isWrittenInSwift(program: Program) {
   );
 }
 
-function fileOfTheSlice({ program, processor }: Slice, target: string) {
+export function fileOfTheSlice({ program, processor }: Slice, target: string) {
   return isWrittenInSwift(program)
     ? join(target, "swift", processor, program)
     : join(target, TARGETS_OF_RUST[processor], "release", program);

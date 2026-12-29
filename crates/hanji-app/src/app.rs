@@ -244,6 +244,7 @@ impl App {
             font_size: self.fonts.size(),
             colors: *self.appearances.of(window.appearance),
             opacity: self.appearances.opacity,
+            bold_is_bright: self.appearances.bold_is_bright,
             cursor: self.cursor,
             is_active: window.is_active,
             a_question_or_field_takes_the_keys: self.a_question_or_field_takes_the_keys,
