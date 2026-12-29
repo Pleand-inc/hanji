@@ -122,6 +122,7 @@ jobs:
         timeout-minutes: 60
         run: pnpm run bundle
       - name: Compare the version and the commit that each program of the app prints
+        timeout-minutes: 5
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
           for program in hanji hanji-app hanji-holder hanji-enclave; do
