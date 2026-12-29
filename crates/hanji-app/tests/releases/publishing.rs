@@ -10,10 +10,12 @@ use crate::room::{Room, mode_of, set_mode};
 use crate::workflow::{RELEASE, bash_as_github_starts_it, job, step};
 
 const RIGHT_TO_START: u32 = 0o100;
-const OF_ITS_VERSION: &str = "hanji-setup-1.2.3.exe";
-const NEWEST: &str = "hanji-setup.exe";
+const HANDED: [(&str, &str); 2] = [
+    ("hanji-setup-1.2.3.exe", "the bytes of an installer"),
+    ("hanji-setup-1.2.3.pkg", "the bytes of a package"),
+];
+const NEWEST: [&str; 2] = ["hanji-setup.exe", "hanji-setup.pkg"];
 const CHECKSUMS: &str = "SHA256SUMS";
-const BYTES_OF_THE_INSTALLER: &str = "the bytes of an installer";
 const GH_THAT_WRITES_ITS_WORDS: &str = "#!/bin/sh\nprintf '%s\\n' \"$@\" > ../words-of-gh\n";
 
 struct Published {
@@ -30,9 +32,11 @@ impl Published {
         fs::write(&gh, GH_THAT_WRITES_ITS_WORDS).unwrap();
         set_mode(&gh, mode_of(&gh) | RIGHT_TO_START);
         let published = Self { room };
-        fs::write(published.file(OF_ITS_VERSION), BYTES_OF_THE_INSTALLER).unwrap();
+        for (name, bytes) in HANDED {
+            fs::write(published.file(name), bytes).unwrap();
+        }
         for name in [
-            "Write the second name and the checksums",
+            "Write the second names and the checksums",
             "Publish the release with its files",
         ] {
             published.runs_the_step(name);
@@ -72,13 +76,19 @@ impl Published {
     }
 }
 
+fn names_to_install() -> [&'static str; 4] {
+    [HANDED[0].0, HANDED[1].0, NEWEST[0], NEWEST[1]]
+}
+
 #[test]
-fn a_release_is_the_latest_one_at_the_pushed_commit_with_the_installer_twice_and_its_checksums() {
+fn a_release_is_the_latest_one_at_the_pushed_commit_with_each_file_twice_and_the_checksums() {
     let published = Published::in_the_room("files-of-a-release");
 
     let words = fs::read_to_string(published.room.at("words-of-gh")).unwrap();
+    let words: Vec<&str> = words.lines().collect();
+    let (options, files) = words.split_at(11);
     assert_eq!(
-        words.lines().collect::<Vec<_>>(),
+        options,
         [
             "release",
             "create",
@@ -91,31 +101,34 @@ fn a_release_is_the_latest_one_at_the_pushed_commit_with_the_installer_twice_and
             "hanji 1.2.3",
             "--generate-notes",
             "--latest",
-            OF_ITS_VERSION,
-            NEWEST,
-            CHECKSUMS,
         ]
     );
-    let newest = fs::read_to_string(published.file(NEWEST)).unwrap();
-    assert_eq!(newest, BYTES_OF_THE_INSTALLER);
+    assert_eq!(
+        files,
+        [names_to_install().as_slice(), &[CHECKSUMS]].concat()
+    );
+    for ((_, bytes), newest) in HANDED.into_iter().zip(NEWEST) {
+        assert_eq!(fs::read_to_string(published.file(newest)).unwrap(), bytes);
+    }
 }
 
 #[test]
-fn the_checksums_name_both_installers_and_tell_a_changed_one() {
+fn the_checksums_name_each_file_to_install_and_tell_a_changed_one() {
     let published = Published::in_the_room("checksums-of-a-release");
 
     let ran = published.checks_its_sums();
     let said = String::from_utf8(ran.stdout).unwrap();
     assert!(ran.status.success(), "{said}");
-    let expected = [OF_ITS_VERSION, NEWEST].map(|name| format!("{name}: OK"));
+    let expected = names_to_install().map(|name| format!("{name}: OK"));
     assert_eq!(said.lines().collect::<Vec<_>>(), expected);
 
-    for name in [OF_ITS_VERSION, NEWEST] {
-        fs::write(published.file(name), "the bytes of an installeR").unwrap();
+    for name in names_to_install() {
+        let bytes = fs::read(published.file(name)).unwrap();
+        fs::write(published.file(name), "other bytes").unwrap();
         let ran = published.checks_its_sums();
         assert!(!ran.status.success());
         let said = String::from_utf8(ran.stdout).unwrap();
         assert!(said.contains(&format!("{name}: FAILED")), "{said}");
-        fs::write(published.file(name), BYTES_OF_THE_INSTALLER).unwrap();
+        fs::write(published.file(name), bytes).unwrap();
     }
 }

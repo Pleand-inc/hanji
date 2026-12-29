@@ -14,7 +14,35 @@ pnpm run comments:check
 
 ## Installing
 
-A release holds an installer for Windows. It holds no file for macOS: on a Mac, build hanji as [Building the app](#building-the-app) says.
+A release holds a package for macOS and an installer for Windows. Who wants to build hanji from the source on a Mac finds the way in [Building the app](#building-the-app).
+
+### On a Mac
+
+hanji runs on macOS 14 and later, on Macs with an Apple processor and on Macs with an Intel processor. This address gives the newest package:
+
+<https://github.com/Pleand-inc/hanji/releases/latest/download/hanji-setup.pkg>
+
+This command, run in a terminal in the folder of the downloaded file, prints its checksum. `SHA256SUMS` of the [release](https://github.com/Pleand-inc/hanji/releases/latest) holds the one to compare it with.
+
+```sh
+shasum -a 256 hanji-setup.pkg
+```
+
+The package carries no signature of Apple and was not checked by Apple, so macOS does not open it when you open it for the first time after the download. Open it in this way:
+
+1. Open the package once, and close the warning.
+2. In the system settings, open `Privacy & Security` (`개인정보 보호 및 보안`) and press `Open Anyway` (`그래도 열기`). The button is there for about an hour after the first try.
+3. Press `Open` (`열기`) in the warning that comes again.
+
+The package puts `Hanji.app` into `/Applications` and asks for the password of an administrator.
+
+If you built hanji on this Mac before, macOS asks once more for each permission that you gave to your build, because the releases are signed with another certificate than your build. A newer package does not have macOS ask again.
+
+### A newer version on a Mac
+
+Open the package of the newer version. Each downloaded package carries no signature of Apple, so each one is opened through the system settings as the first one was. hanji and the programs of its tabs go on meanwhile. Quit hanji and open it again: the new version runs then, with the same tabs.
+
+After an installation that broke off, hanji can be missing from `/Applications`. Open the package again, and it puts hanji there.
 
 ### On Windows
 
@@ -32,7 +60,7 @@ The installer carries no signature, so Windows shows a warning when it is starte
 
 The installer puts hanji into `%LOCALAPPDATA%\Programs\hanji` for the user who runs it, and an entry `hanji` into the start menu.
 
-### A newer version
+### A newer version on Windows
 
 Run the installer of the newer version. The tabs that run go on in the holder of the version before, which is the program that keeps them. The holder of the new version runs after you signed out of Windows and in again. Until then hanji shows one of these:
 
@@ -41,7 +69,7 @@ Run the installer of the newer version. The tabs that run go on in the holder of
 
 Neither text tells of a failed update, and signing out and in ends both.
 
-### Removing hanji
+### Removing hanji on Windows
 
 Remove hanji among the installed apps in the settings of Windows. The programs of the open tabs end then. Two folders stay: `%LOCALAPPDATA%\hanji` with the tabs and the logs, and `%APPDATA%\hanji` with the configuration.
 
@@ -214,4 +242,4 @@ The design and the specs of a unit cite files such as `pty/limits.md` and `termi
 
 Apache-2.0, in `LICENSE`. The seeds in `crates/hanji-engine/fuzz/seeds` come from Ghostty and keep its MIT licence beside them.
 
-`THIRD-PARTY-NOTICES.txt` in `%LOCALAPPDATA%\Programs\hanji`, the folder of the installed programs, holds the licences of the libraries that the programs for Windows link.
+`THIRD-PARTY-NOTICES.txt` holds the licences of the libraries that the programs link. On Windows it is in `%LOCALAPPDATA%\Programs\hanji`, the folder of the installed programs, and on a Mac in `Contents/Resources` of `Hanji.app`.

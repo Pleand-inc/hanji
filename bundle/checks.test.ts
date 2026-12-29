@@ -85,11 +85,11 @@ test("the property list, each program and the bundle are verified", () => {
     commandsThatVerify("/Hanji.app").map(({ words }) => words.join(" ")),
     [
       "-lint /Hanji.app/Contents/Info.plist",
-      "--verify --strict /Hanji.app/Contents/MacOS/hanji",
-      "--verify --strict /Hanji.app/Contents/MacOS/hanji-app",
-      "--verify --strict /Hanji.app/Contents/MacOS/hanji-holder",
-      "--verify --strict /Hanji.app/Contents/MacOS/hanji-enclave",
-      "--verify --strict /Hanji.app",
+      "--verify --strict --verbose /Hanji.app/Contents/MacOS/hanji",
+      "--verify --strict --verbose /Hanji.app/Contents/MacOS/hanji-app",
+      "--verify --strict --verbose /Hanji.app/Contents/MacOS/hanji-holder",
+      "--verify --strict --verbose /Hanji.app/Contents/MacOS/hanji-enclave",
+      "--verify --strict --verbose /Hanji.app",
     ],
   );
 });

@@ -33,7 +33,7 @@ for (const program of ["hanji-app", "hanji-holder"] as const) {
     ["arm64", "aarch64-apple-darwin"],
     ["x86_64", "x86_64-apple-darwin"],
   ] as const) {
-    test(`the tools of a build: the cargo of rustup builds ${program} for ${target} and the oldest macOS, with the compiler beside it and the commit`, () => {
+    test(`the tools of a build: the cargo of rustup builds the program ${program} alone for ${target} and the oldest macOS, with the compiler beside it and the commit`, () => {
       assert.deepEqual(
         commandThatBuilds({ program, processor }, "/hanji", facts),
         {
@@ -47,6 +47,8 @@ for (const program of ["hanji-app", "hanji-holder"] as const) {
             "--target",
             target,
             "-p",
+            program,
+            "--bin",
             program,
           ],
           environment: {
@@ -134,7 +136,7 @@ function cratesThatCargoBuildsWith(words: string[]) {
     program: "cargo",
     words: [
       "tree",
-      ...words.slice(words.indexOf("--locked")),
+      ...words.slice(words.indexOf("--locked"), words.indexOf("--bin")),
       "--edges",
       "normal,build",
       "--prefix",

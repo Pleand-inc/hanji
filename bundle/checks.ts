@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import type { BuildFacts } from "hanji-bundle/build-facts";
 import type { Command, Start } from "hanji-bundle/command";
 import { LIPO } from "hanji-bundle/compiling";
+import { PLUTIL } from "hanji-bundle/information";
 import { placeOfAProgram, placeOfTheInformation } from "hanji-bundle/layout";
 import { PROCESSORS, PROGRAMS } from "hanji-bundle/programs";
 import { CODESIGN } from "hanji-bundle/signing";
@@ -14,12 +15,12 @@ export function commandsThatVerify(bundle: string) {
   ];
   return [
     {
-      program: "/usr/bin/plutil",
+      program: PLUTIL,
       words: ["-lint", placeOfTheInformation(bundle)],
     },
     ...signed.map((place) => ({
       program: CODESIGN,
-      words: ["--verify", "--strict", place],
+      words: ["--verify", "--strict", "--verbose", place],
     })),
   ] satisfies Command[];
 }

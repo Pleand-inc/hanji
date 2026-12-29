@@ -3,7 +3,9 @@ import { dirname, isAbsolute, join } from "node:path";
 import type { Command, Start } from "hanji-bundle/command";
 import * as z from "zod";
 
-export type Cargo = Required<Pick<Command, "program" | "environment">>;
+export interface Cargo extends Pick<Command, "program"> {
+  environment: { RUSTC: string };
+}
 
 const placeOfCargo = z.string().trim().refine(isAbsolute);
 

@@ -289,5 +289,5 @@ Each run of the workflow of the spec `windows` makes an installer from the progr
 
 #### Scenario: The installer of a release
 
-- **WHEN** the job of `.github/workflows/release.yml` that builds is read
+- **WHEN** the job of `.github/workflows/release.yml` that builds for Windows is read
 - **THEN** it runs the tests of the installer that the workflow of the spec `windows` runs, with the file that it then hands to the job that publishes

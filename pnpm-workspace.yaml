@@ -1,6 +1,7 @@
 packages:
   - bundle
   - code-checks
+  - crates/hanji-window/installer
   - relay
   - web
 allowBuilds:

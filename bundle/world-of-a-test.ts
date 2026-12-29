@@ -90,6 +90,8 @@ export class ComputerOfATest {
   readonly started = new Array<Command>();
   readonly target: string;
   readonly certificate: X509Certificate;
+  readonly folderOfTheLibrary: string;
+  library = { name: "a-library", version: "1.2.3" };
   listing = LISTING_WITH_ONE_CERTIFICATE;
   contentOfTheBuild = "first build";
   processorsNamedBy = (_program: string) => "x86_64 arm64";
@@ -98,6 +100,8 @@ export class ComputerOfATest {
   constructor(folder: string) {
     this.target = join(folder, "target");
     this.certificate = newCertificateIn(join(folder, "certificate"));
+    this.folderOfTheLibrary = join(folder, "library");
+    write(join(this.folderOfTheLibrary, "LICENSE"), "text of the library");
   }
 
   readonly start = (command: Command) => {
@@ -138,15 +142,43 @@ export class ComputerOfATest {
     }
   }
 
+  private descriptionOfThePackages() {
+    const ofTheRepository = ["hanji-app", "hanji-holder"].map((name) => ({
+      name,
+      version: VERSION,
+      manifest_path: join(this.folderOfTheLibrary, "..", "Cargo.toml"),
+      license: null,
+      source: null,
+    }));
+    const library = {
+      ...this.library,
+      manifest_path: join(this.folderOfTheLibrary, "Cargo.toml"),
+      license: "MIT",
+      source: "registry",
+    };
+    return JSON.stringify({
+      target_directory: this.target,
+      packages: [...ofTheRepository, library],
+    });
+  }
+
   private answerOfCargo({ words }: Command) {
     if (words[0] === "metadata") {
-      return JSON.stringify({
-        target_directory: this.target,
-        packages: [
-          { name: "hanji-app", version: VERSION },
-          { name: "hanji-holder", version: VERSION },
-        ],
-      });
+      return words.includes("--no-deps")
+        ? JSON.stringify({
+            target_directory: this.target,
+            packages: [
+              { name: "hanji-app", version: VERSION },
+              { name: "hanji-holder", version: VERSION },
+            ],
+          })
+        : this.descriptionOfThePackages();
+    }
+    if (words[0] === "tree") {
+      return [
+        `hanji-app v${VERSION} (/repository/crates/hanji-app)`,
+        `${this.library.name} v${this.library.version}`,
+      ].join("\n");
     }
     const target = wordAfter("--target", words);
     writeAProgram(

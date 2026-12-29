@@ -17,7 +17,7 @@ export const LIPO = "/usr/bin/lipo";
 
 const FILE_OF_THE_BUILD = "Build.swift";
 
-const TARGETS_OF_RUST = {
+export const TARGETS_OF_RUST = {
   arm64: "aarch64-apple-darwin",
   x86_64: "x86_64-apple-darwin",
 } as const satisfies Record<Processor, string>;
@@ -64,6 +64,8 @@ function commandOfCargo(
       "--target",
       TARGETS_OF_RUST[processor],
       "-p",
+      program,
+      "--bin",
       program,
     ],
     environment: {

@@ -4,7 +4,7 @@ import type { Command, Start } from "hanji-bundle/command";
 import { type Cargo, cargoOfRustup } from "hanji-bundle/toolchain";
 import * as z from "zod";
 
-const versionOfThreeNumbers = z.string().regex(/^\d+\.\d+\.\d+$/);
+export const versionOfThreeNumbers = z.string().regex(/^\d+\.\d+\.\d+$/);
 
 const workspace = z.object({
   target_directory: z.string().min(1),

@@ -37,7 +37,7 @@ jobs:
             exit 1
           fi
 
-  build:
+  windows:
     needs: look
     runs-on: windows-latest
     timeout-minutes: 60
@@ -91,22 +91,108 @@ jobs:
           path: target/installer/hanji-setup-*.exe
           if-no-files-found: error
 
+  macos:
+    needs: look
+    runs-on: macos-26
+    timeout-minutes: 90
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+      - name: Install the packages
+        run: pnpm install --frozen-lockfile
+      - name: Install the release of Rust that the bundle names
+        working-directory: bundle
+        run: rustup toolchain install
+      - name: Take the certificate into a keychain of the run
+        timeout-minutes: 5
+        env:
+          HANJI_BUILD_CERTIFICATE: ${{ secrets.HANJI_BUILD_CERTIFICATE }}
+          HANJI_BUILD_CERTIFICATE_PASSWORD: ${{ secrets.HANJI_BUILD_CERTIFICATE_PASSWORD }}
+        run: node bundle/take-the-certificate-in.ts
+      - name: Build the app
+        timeout-minutes: 60
+        run: pnpm run bundle
+      - name: Compare the version and the commit that each program of the app prints
+        timeout-minutes: 5
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          for program in hanji hanji-app hanji-holder hanji-enclave; do
+            said=$("target/bundle/Hanji.app/Contents/MacOS/$program" --version)
+            echo "$said"
+            [ "$said" = "$program $version ${GITHUB_SHA:0:12}" ]
+          done
+      - name: Compare the certificate with that of the release before
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node bundle/compare-with-the-release-before.ts target/bundle/Hanji.app
+      - name: Look at the certificate that signed the app and at what is left of it
+        timeout-minutes: 5
+        run: node bundle/look-at-the-signature.ts target/bundle/Hanji.app
+      - name: Make the package
+        timeout-minutes: 5
+        run: node bundle/make-the-package.ts target/bundle/Hanji.app target/package
+      - name: Make the other versions of the trial
+        timeout-minutes: 5
+        run: node bundle/make-the-other-versions.ts target/bundle/Hanji.app target/other-versions
+      - name: Take the keychain of the run away
+        timeout-minutes: 5
+        run: node bundle/take-the-keychain-away.ts
+      - name: Try the package
+        timeout-minutes: 20
+        run: node bundle/try-the-package.ts target/bundle/Hanji.app target/package target/other-versions
+      - name: Hand the package to the publishing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: package
+          path: target/package/hanji-setup-*.pkg
+          if-no-files-found: error
+
   publish:
-    needs: build
+    needs: [windows, macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fail when the version is not new
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          tags=$(git ls-remote --tags --refs origin 'v*')
+          released=$(sed -n 's#.*refs/tags/v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' <<< "$tags")
+          highest=$(printf '%s\n' "$released" "$version" | sort -V | tail -n 1)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+            [ "$version" != "$highest" ] ||
+            grep -Fxq "$version" <<< "$released"; then
+            echo "::error file=Cargo.toml::the version $version is not new: write three numbers that are higher than each released version"
+            exit 1
+          fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: installer
           path: release
-      - name: Write the second name and the checksums
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: package
+          path: release
+      - name: Write the second names and the checksums
         working-directory: release
         run: |
           cp hanji-setup-*.exe hanji-setup.exe
-          sha256sum hanji-setup-*.exe hanji-setup.exe > SHA256SUMS
+          cp hanji-setup-*.pkg hanji-setup.pkg
+          sha256sum hanji-setup-*.exe hanji-setup-*.pkg hanji-setup.exe hanji-setup.pkg > SHA256SUMS
       - name: Publish the release with its files
         working-directory: release
         env:
@@ -121,4 +207,4 @@ jobs:
             --title "hanji $version" \
             --generate-notes \
             --latest \
-            "$installer" hanji-setup.exe SHA256SUMS
+            "$installer" "hanji-setup-$version.pkg" hanji-setup.exe hanji-setup.pkg SHA256SUMS
