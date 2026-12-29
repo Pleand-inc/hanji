@@ -308,20 +308,16 @@ fn a_hanja_from_the_list_below_the_syllable_in_work_takes_the_place_of_that_syll
 
 #[test]
 #[ignore = "the input language of the computer has to be Korean"]
-fn escape_closes_the_list_of_the_hanja_and_leaves_the_syllable_in_work() {
+fn escape_closes_the_list_of_the_hanja_and_leaves_the_syllable_as_it_was_typed() {
     let mut person = Person::at_the_keyboard("no-hanja");
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
 
     let of_the_syllable = opens_the_list_of_the_hanja_of_guk(&person, &mut tab);
     person.strikes(|| strike(ESCAPE));
-    person.until_the_window_shows("the syllable in work without a list", |picture| {
+    person.until_the_window_shows("no list", |picture| {
         of_the_syllable.have_only_ground_below_them(picture)
-            && of_the_syllable.have_a_line_under_them(picture)
     });
-    tab.until_the_row_of_the_prompt("한", |row| row.ends_with(">한"));
-
-    person.types(" ");
     tab.until_the_row_of_the_prompt("한국", |row| row.ends_with(">한국"));
 }
 
@@ -337,7 +333,6 @@ fn an_arrow_in_the_list_of_the_hanja_brings_no_earlier_command_back() {
     person.strikes(|| strike_the_extended(UP_ARROW));
     thread::sleep(TIME_BETWEEN_TWO_KEYS);
     strikes_slowly(&person, ESCAPE);
-    person.types(" ");
 
     tab.until_the_row_of_the_prompt("한국", |row| row.ends_with(">한국"));
 }

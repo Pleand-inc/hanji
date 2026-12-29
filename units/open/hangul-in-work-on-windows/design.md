@@ -13,6 +13,7 @@ Two trials ran on a computer of GitHub with Windows Server 2025 and the Korean i
 | The program took the finished `하` out of the context while `나` was in work | The next key made `난` of the `나`, and Backspace went on through it |
 | The Hanja key with `한` taken out and `국` in work | The choice replaced `국` with `國` |
 | The Hanja key | The composition is completed, begins anew, and the syllable is selected, three happenings in a row |
+| Escape in the list of the Hanja key | The list closes and the composition is completed. The window gets no message of the key |
 | The Hanja key when the context held no text | Nothing |
 | Another window in front and back | The context takes letters again only after the program told it that the focus entered |
 
@@ -46,7 +47,7 @@ When the input method finishes a syllable, the text goes to `hanji-app`, and the
 
 Reason: the shell has the syllable then, and nothing can take it back. If the kept text still held it, the Hanja key would replace a syllable that was sent.
 
-What it accepts: the Hanja key does nothing for a syllable that was sent.
+What it accepts: the Hanja key does nothing for a syllable that was sent. Escape in the list sends the syllable, because the input method finishes it there, while on macOS it stays in work. The person sees the same letters, and the next Backspace takes the whole syllable. A program has no call that takes a finished text back into a composition.
 
 ### The end of a composition comes from hanji
 

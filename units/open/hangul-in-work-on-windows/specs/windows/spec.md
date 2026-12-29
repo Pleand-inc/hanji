@@ -39,7 +39,7 @@
 
 ### Requirement: The Hanja key replaces the syllable in work alone
 
-`hanji.exe` tells Windows where on the screen the text in work stands, and the list of characters that the Hanja key opens stands below it. The character that the person chooses takes the place of the syllable in work. A syllable that was sent stays as it is. The program in the tab gets no key that the list takes.
+`hanji.exe` tells Windows where on the screen the text in work stands, and the list of characters that the Hanja key opens stands below it. The character that the person chooses takes the place of the syllable in work. When the person leaves the list without a choice, the syllable stays as it was typed. A syllable that was sent stays as it is. The program in the tab gets no key that the list takes.
 
 #### Scenario: The second of two syllables
 
@@ -49,14 +49,13 @@
 
 #### Scenario: Escape in the list
 
-- **WHEN** the list of the Hanja key is open for `국` after a sent `한`, and the person presses Escape and then a space
-- **THEN** after Escape no list stands on the screen, the line stands under the two cells of `국`, and the row of the prompt holds `한`
-- **AND** after the space the row of the prompt holds `한국`
+- **WHEN** the list of the Hanja key is open for `국` after a sent `한`, and the person presses Escape
+- **THEN** no list stands on the screen, and the row of the prompt holds `한국`
 
 #### Scenario: An arrow in the list
 
 - **GIVEN** a shell that ran a command, which the up arrow brings back
-- **WHEN** the list of the Hanja key is open for `국` after a sent `한`, and the person presses the up arrow, Escape and a space
+- **WHEN** the list of the Hanja key is open for `국` after a sent `한`, and the person presses the up arrow and Escape
 - **THEN** the row of the prompt holds `한국`
 
 #### Scenario: Nothing in work
