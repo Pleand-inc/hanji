@@ -7,7 +7,7 @@ use hanji_configuration::pipe::told::Appearance;
 use hanji_configuration::shipped::{ClaudeCommands, Shipped};
 
 use crate::drawing::shipped_by_hanji;
-use crate::fonts_of_each_system::{OF_MACOS, OF_WINDOWS, shipped_with_the_fonts};
+use crate::what_each_system_has::{OF_MACOS, OF_WINDOWS, shipped_with_the_file};
 use crate::world::{claude, language, read_of_the_user};
 
 const TOKENS: [&str; 5] = ["color-", "text-", "size-", "spacing-", "radius-"];
@@ -31,7 +31,7 @@ fn is_drawn_as(layers: [&mut Layers; 2], (name, appearance): (&str, Appearance))
 
 #[test]
 fn there_is_a_line_for_each_option_token_colour_and_default_key() {
-    let shipped = shipped_with_the_fonts(OF_MACOS);
+    let shipped = shipped_with_the_file(OF_MACOS);
 
     let lines = lines_of(&shipped);
 
@@ -68,9 +68,9 @@ fn there_is_a_line_for_each_option_token_colour_and_default_key() {
 #[test]
 fn the_families_have_no_line_where_the_default_describes_none() {
     let is_of_the_families = |line: &String| line.starts_with("set font-families");
-    let mut of_macos = lines_of(&shipped_with_the_fonts(OF_MACOS));
+    let mut of_macos = lines_of(&shipped_with_the_file(OF_MACOS));
 
-    let of_windows = lines_of(&shipped_with_the_fonts(OF_WINDOWS));
+    let of_windows = lines_of(&shipped_with_the_file(OF_WINDOWS));
 
     of_macos.retain(|line| !is_of_the_families(line));
     assert_eq!(of_windows, of_macos);

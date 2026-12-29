@@ -9,12 +9,16 @@ use crate::json::Json;
 
 pub const COMMITTED: &str = include_str!("../../../../catalog/catalog.json");
 
+pub const FILE_OF_MACOS: &str = include_str!("../../../../configuration/system.scm");
+
 pub fn committed() -> Catalogue {
     Catalogue::read(COMMITTED.as_bytes()).unwrap()
 }
 
 pub fn shipped() -> Shipped {
     Shipped::with_the_default(ClaudeCommands::reporting_through("/hanji-holder report"))
+        .with_the_text("system.scm", FILE_OF_MACOS)
+        .unwrap()
 }
 
 pub fn default_configuration() -> DefaultConfiguration {

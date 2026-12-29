@@ -1001,6 +1001,7 @@ A part gets the view as its argument, and `(view)` gives it to a command. It hol
 | `:connection` | `:attached` or `:lost`, the connection to the holder |
 | `:device` | the name of the one computer whose holder the window shows, this computer or another device |
 | `:font-size` | the size of the terminal font in points |
+| `:first-file` | the path of the `init.scm` in the folder of the configuration of this computer, whether that file is there or not, from `~/` when it is in the folder of the user |
 
 Each tab is a table of these, whose meaning is in the spec `tabs`:
 
@@ -1028,6 +1029,11 @@ While `:connection` is `:lost`, the view keeps the tabs and the statuses that th
 
 - **WHEN** the window has no focus, its keys go to the agent terminal, it shows the holder of this computer, and macOS is light
 - **THEN** `:focused` in `:window` is `#f`, `:focus` is `:agent`, `:device` is the name of this computer and `:appearance` is `:light`
+
+#### Scenario: The path of the first file
+
+- **WHEN** hanji starts on macOS without an `init.scm`, in another case with one, and in a third the window shows the holder of another device
+- **THEN** `:first-file` is `"~/.config/hanji/init.scm"` in each case
 
 #### Scenario: The number, the name and the folder of a tab
 
@@ -3287,6 +3293,7 @@ The app loads the forms that declare examples, with their checks, and calls the 
 | `:connection` | `:attached` |
 | `:device` | `이 컴퓨터` |
 | `:font-size` | the size of the option `:font-size` |
+| `:first-file` | `~/.config/hanji/init.scm`, on each system |
 | of a tab: `:id` | the place of the tab in the list, counted from 1 |
 | of a tab: `:name`, `:folder` | `탭` with that number, and `~/` |
 | of a tab: `:place` | `""` |
@@ -3314,7 +3321,7 @@ A name that the view does not have, a value outside what the requirement or this
 #### Scenario: Each name that the view leaves out
 
 - **WHEN** the view of an example is `(table :tabs (list (table)))`, the parts of the user show each value that they get as a text, and `hanji draw` writes the example
-- **THEN** the document holds each value of the table, with `1` as the `:id` and as `:selected`, and `탭 1` as the name
+- **THEN** the document holds each value of the table, with `1` as the `:id` and as `:selected`, and `탭 1` as the name, when it is written on macOS and when it is written on Windows
 
 #### Scenario: A window with one of its sizes
 

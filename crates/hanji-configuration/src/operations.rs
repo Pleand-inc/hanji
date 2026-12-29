@@ -22,7 +22,6 @@ use crate::runtime::Runtime;
 use crate::sentences::{self, DISCONNECTED, OTHER_COMPUTER};
 use crate::view::{Condition, Connection, TerminalOfATab};
 
-const FOLDER_OF_THE_CONFIGURATION: &str = "~/.config/hanji";
 const DRAWER_CLOSED: &str = "drawer-closed";
 const NO_NAME_SHOWN: &str = "no-name-shown";
 const NO_TAB_SHOWN: &str = "no-tab-shown";
@@ -211,7 +210,7 @@ impl Runtime {
             }
             "open-tab-in-configuration" => {
                 let folder = (
-                    FOLDER_OF_THE_CONFIGURATION.to_owned(),
+                    self.view.folder_of_the_configuration.clone(),
                     FolderSource::TheCall,
                 );
                 let (start, resume) = self.commands_of_a_new_tab((None, None))?;

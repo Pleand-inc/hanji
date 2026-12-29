@@ -59,7 +59,11 @@
   (get (cadr tabs) :id))
 
 (define (view-of tabs selected appearance)
-  (table :tabs tabs :selected selected :appearance appearance))
+  (table
+   :tabs tabs
+   :selected selected
+   :appearance appearance
+   :first-file "~/.config/hanji/init.scm"))
 
 (define (on-panel child appearance)
   (column

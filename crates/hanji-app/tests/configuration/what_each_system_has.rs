@@ -14,22 +14,22 @@ use crate::world::{World, read_of_the_user, text, three_tabs};
 const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../configuration");
 const KEY_THAT_USES_CONSOLAS: &str = r#"(bind-key "cmd+opt+f" 'use-font-family "Consolas")"#;
 
-pub const OF_MACOS: &str = "fonts.scm";
-pub const OF_WINDOWS: &str = "windows/fonts.scm";
+pub const OF_MACOS: &str = "system.scm";
+pub const OF_WINDOWS: &str = "windows/system.scm";
 
-pub fn shipped_with_the_fonts(file: &str) -> Shipped {
-    let fonts = fs::read_to_string(Path::new(FOLDER).join(file)).unwrap();
+pub fn shipped_with_the_file(file: &str) -> Shipped {
+    let text = fs::read_to_string(Path::new(FOLDER).join(file)).unwrap();
     shipped_by_hanji()
-        .with_the_text("fonts.scm", &fonts)
+        .with_the_text("system.scm", &text)
         .unwrap()
 }
 
-fn world_with_the_fonts(file: &str) -> World {
+fn world_with_the_file(file: &str) -> World {
     let start = Start::With {
         user: read_of_the_user(&[("init.scm", KEY_THAT_USES_CONSOLAS)]),
         copy: None,
     };
-    World::shipping((shipped_with_the_fonts(file), three_tabs()), start)
+    World::shipping((shipped_with_the_file(file), three_tabs()), start)
 }
 
 fn kept_by(world: &World) -> Vec<(String, Data)> {
@@ -53,7 +53,7 @@ fn kept_by(world: &World) -> Vec<(String, Data)> {
 fn macos_has_two_described_families_and_windows_has_none() {
     let of_macos: &[&str] = &["Menlo", "Apple SD Gothic Neo"];
     for (file, families) in [(OF_MACOS, of_macos), (OF_WINDOWS, &[])] {
-        let world = world_with_the_fonts(file);
+        let world = world_with_the_file(file);
 
         let description = world.runtime.layers().options.description();
         assert_eq!(description.fonts.families, families, "{file}");
@@ -66,7 +66,7 @@ fn a_chosen_family_is_kept_with_the_font_of_hangul_of_the_system_after_it() {
         (OF_MACOS, "Apple SD Gothic Neo"),
         (OF_WINDOWS, "Malgun Gothic"),
     ] {
-        let mut world = world_with_the_fonts(file);
+        let mut world = world_with_the_file(file);
 
         world.press("cmd+opt+f");
 
