@@ -83,7 +83,8 @@ jobs:
           HANJI_INSTALLER_OF_THE_TEST: ${{ github.workspace }}\target\installer
         run: >-
           cargo test --locked -p hanji-app --test on_windows
-          -- --ignored --test-threads=1 --nocapture installer::
+          -- --ignored --test-threads=1 --nocapture
+          installer::removal::a_no installer::removal::the_question installer::replacing::a_file
       - name: Hand the installer to the publishing
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

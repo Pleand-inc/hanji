@@ -18,13 +18,8 @@ use crate::stage::{Stage, wait_until};
 
 const QUESTION: &str =
     "hanji를 제거할까요? 열린 탭의 프로그램이 모두 끝나요. 탭 기록과 설정은 남아요";
-const NO: &str = "아니요(&N)";
+const NO: [&str; 2] = ["아니요(&N)", "&No"];
 const EACH_START_THAT_ASKS: [&[&str]; 2] = [&[], &["/SILENT"]];
-
-fn assert_asks_the_question(asked: &BoxOnTheScreen) {
-    let texts = asked.texts();
-    assert!(texts.contains(&QUESTION), "{texts:?}");
-}
 
 #[test]
 #[ignore = "it changes the hanji of the user"]
@@ -87,9 +82,7 @@ fn a_no_to_the_question_leaves_the_programs_and_the_installed_hanji_as_they_are(
 
     for words in EACH_START_THAT_ASKS {
         let uninstaller = computer.starts_the_uninstaller(words);
-        let asked = BoxOnTheScreen::awaited();
-        assert_asks_the_question(&asked);
-        asked.gets_the_answer(NO);
+        BoxOnTheScreen::that_says(QUESTION).gets_the_answer(NO);
         end_of(uninstaller, &computer.log());
 
         let running = holder_and_its_programs(&computer.holder());
@@ -108,9 +101,8 @@ fn the_question_is_asked_also_when_no_program_of_hanji_runs() {
     for words in EACH_START_THAT_ASKS {
         let uninstaller = computer.starts_the_uninstaller(words);
 
-        let asked = BoxOnTheScreen::awaited();
+        let asked = BoxOnTheScreen::that_says(QUESTION);
         assert_eq!(what_is_installed(), before);
-        assert_asks_the_question(&asked);
         asked.gets_the_answer(NO);
         end_of(uninstaller, &computer.log());
     }
