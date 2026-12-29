@@ -75,20 +75,25 @@ fn a_key_that_opens_a_tab_in_a_folder_of_windows_opens_it_there() {
 #[test]
 fn the_view_names_the_first_file_in_a_folder_outside_the_folder_of_the_user() {
     let mut person = Person::at_the_keyboard("path-of-the-first-file");
-    let names_the_tab_by_the_file = "
+    let first_file = as_a_text_of_the_configuration(&person, r"roaming\hanji\init.scm");
+    let names_the_tab_by_the_file = format!(
+        "
 (define-command 'name-by-the-file
-  (lambda () (name-tab (get (view) :selected) (get (view) :first-file))))
-(bind-key \"cmd+e\" 'name-by-the-file)";
+  (lambda ()
+    (name-tab
+      (get (view) :selected)
+      (if (equal? (get (view) :first-file) \"{first_file}\") \"the first file\" \"another file\"))))
+(bind-key \"cmd+e\" 'name-by-the-file)"
+    );
     person
         .stage
-        .configures("init.scm", names_the_tab_by_the_file);
+        .configures("init.scm", &names_the_tab_by_the_file);
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
 
     person.strikes_with(CMD, E);
 
-    let first_file = person.stage.room.at("roaming").join(r"hanji\init.scm");
-    tab.until_its_name_is(first_file.to_str().unwrap());
+    tab.until_its_name_is("the first file");
 }
 
 #[test]
