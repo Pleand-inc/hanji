@@ -34,12 +34,13 @@ After each change of the size of the window, `hanji.exe` draws the inside of the
 
 - **WHEN** the window is made wider and higher, and then as small as before
 - **THEN** the part that was not in the window before is drawn in the ground of the terminal
-- **AND** the list of the tabs, the line beside it and the row of the shown tab keep their places in both sizes
+- **AND** the list of the tabs, the line beside it, the row of the shown tab and the first line of the terminal keep their places in both sizes
 
 #### Scenario: An edge that is still dragged
 
 - **WHEN** Windows shows the content of a window that is dragged, and the person drags the right edge of the window outwards and holds it there
 - **THEN** the part that was not in the window before is drawn in the ground of the terminal while the button is still held
+- **AND** the list of the tabs, the line beside it, the row of the shown tab and the first line of the terminal keep their places
 
 ### Requirement: The window program of Windows answers for a picture after a refresh of the screen
 
