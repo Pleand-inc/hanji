@@ -169,7 +169,6 @@ The tests of Windows run in the workflow `windows`, on a computer of GitHub with
 | How the disc of the count lies over the icon | The same look, while a tab calls |
 | Whether the Explorer shows the new icon at once after an update in the same folder, because it may keep the picture that it had for a file | The same look, with the version before this unit in that folder first |
 | Whether Windows takes the picture of the exact size or scales another one, because the pictures of the trial had one colour | No test of this unit tells the two apart |
-| That the linker takes the file with ten pictures. The one of the trial had seven, in the same form | The first build on Windows |
 
 ## What was read
 
