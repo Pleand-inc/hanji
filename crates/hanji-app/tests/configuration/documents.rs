@@ -145,6 +145,22 @@ fn a_text_in_the_font_of_the_terminal_names_the_families_of_the_option() {
 }
 
 #[test]
+fn only_a_centred_text_is_centred_in_its_place() {
+    let document = node((
+        "document-centred",
+        "(column (text :text-align :center \"닫기\") (text :text-align :start \"닫기\") (text \"닫기\"))",
+    ));
+
+    let aligned: Vec<(f32, String)> = document
+        .of_the_class("text")
+        .into_iter()
+        .map(|text| (text.area.width, text.styled("text-align")))
+        .collect();
+    let wanted = ["center", "", ""].map(|align| (240.0, align.to_owned()));
+    assert_eq!(aligned, wanted);
+}
+
+#[test]
 fn a_text_that_does_not_fit_is_cut_with_an_ellipsis() {
     let long = "a".repeat(2_000);
 
@@ -371,7 +387,7 @@ fn a_list_that_is_longer_than_its_region_is_shown_from_its_first_row() {
     assert_eq!(names, ["탭 1", "탭 2", "탭 3", "탭 4", "탭 5", "탭 6"]);
     let last = rows.last().unwrap();
     assert_eq!(last.area.height, 46.0);
-    assert_eq!(last.seen.y + last.seen.height, 280.0);
+    assert_eq!(last.seen.y + last.seen.height, 276.0);
     assert!(last.seen.height < last.area.height, "{last:?}");
 }
 

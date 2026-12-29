@@ -11,11 +11,11 @@ use hanji_configuration::layout::NodePlace;
 use hanji_configuration::names::PartName;
 use hanji_configuration::pipe::told::Appearance;
 use hanji_configuration::shipped::Shipped;
-use hanji_configuration::tree::{Node, NodeKind, Tree};
+use hanji_configuration::tree::{Length, Node, NodeKind, Tree};
 
 use crate::world::{shipped, shipped_with};
 
-const LAST_SIZE: &str = ":radius-control 6";
+const LAST_SIZE: &str = ":radius-group 10";
 const CLICK_OF_THE_BUTTON: &str = ":on-click (list command)";
 const SIZES_OF_THE_BUTTON: &str = "(lambda (words command look)
     (row
@@ -23,9 +23,9 @@ const SIZES_OF_THE_BUTTON: &str = "(lambda (words command look)
      :height (get sizes :size-control)
      :padding (get sizes :spacing-control)";
 const RADIUS_OF_THE_BUTTON: &str = ":radius (get sizes :radius-control)\n     :align :center\n     \
-                                    :hover-background (get look :color-background-hover)";
+                                    :border (get look :color-border-edge)";
 const TEXT_OF_THE_BUTTON: &str =
-    ":size (get sizes :text-small)\n      :color (get look :color-text-primary)\n      words";
+    ":size (get sizes :text-small)\n      :color (get look :color-text-primary)\n      :text-align";
 const BACKGROUND_OF_THE_ROW: &str = ":background (background-of shown look)";
 const MARK_OF_A_TAB_THAT_WAITS: &str = "◆";
 
@@ -99,7 +99,7 @@ fn changes_the_button(token: &str, appearance: Appearance, property: Property) -
 fn each_committed_token_changes_an_example_and_properties_of_its_kind_alone() {
     let probe = Probe::of(&shipped()).unwrap();
 
-    assert_eq!(probe.all.len(), 25);
+    assert_eq!(probe.all.len(), 31);
     for probed in &probe.all {
         assert!(!probed.changes.is_empty(), "{}", probed.token);
     }
@@ -122,7 +122,7 @@ fn a_token_that_nothing_reads_is_named() {
 #[test]
 fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
     let text_with = |size: &str, color: &str| {
-        format!(":size (get sizes :{size})\n      :color (get look :{color})\n      words")
+        format!(":size (get sizes :{size})\n      :color (get look :{color})\n      :text-align")
     };
     let before_the_click = |added: &str| format!("{added}\n   {CLICK_OF_THE_BUTTON}");
     for (before, after, (token, property)) in [
@@ -132,8 +132,8 @@ fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
             ("color-background-panel", Property::Color),
         ),
         (
-            CLICK_OF_THE_BUTTON,
-            before_the_click(":border (get look :color-text-primary)"),
+            RADIUS_OF_THE_BUTTON,
+            RADIUS_OF_THE_BUTTON.replace("color-border-edge", "color-text-primary"),
             ("color-text-primary", Property::Border),
         ),
         (
@@ -272,7 +272,11 @@ fn is_a_row_of_the_list(node: &Node) -> bool {
 }
 
 fn is_a_row_of_a_setting(node: &Node) -> bool {
-    node.style.borders.bottom.is_some()
+    node.style.height == Some(Length::Points(46.0)) && !is_a_row_of_the_list(node)
+}
+
+fn is_a_group_of_settings(node: &Node) -> bool {
+    node.kind == NodeKind::Column && node.style.radius > 0.0
 }
 
 fn column_of_the_lines(node: &Node) -> Option<usize> {
@@ -286,13 +290,15 @@ fn column_of_the_lines(node: &Node) -> Option<usize> {
 }
 
 #[test]
-fn a_padding_changes_the_rows_and_no_other_property() {
+fn a_padding_changes_the_rows_and_the_groups_and_no_other_property() {
     let changes = changes_with("spacing-row", "9");
 
     let mut properties = changes.iter().map(|change| change.property);
     assert!(properties.all(|property| property == Property::Padding));
-    let rows = places_where(|node| is_a_row_of_the_list(node) || is_a_row_of_a_setting(node));
-    assert_eq!(places_of(&changes), rows);
+    let rows_and_groups = places_where(|node| {
+        is_a_row_of_the_list(node) || is_a_row_of_a_setting(node) || is_a_group_of_settings(node)
+    });
+    assert_eq!(places_of(&changes), rows_and_groups);
 }
 
 #[test]

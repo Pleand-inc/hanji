@@ -1,5 +1,7 @@
 use hanji_configuration::pipe::order::Order;
-use hanji_configuration::pipe::picture::{CursorForm, Field, Item, LineKind, Picture, TextLook};
+use hanji_configuration::pipe::picture::{
+    CursorForm, Field, Item, LineKind, Picture, TextAlign, TextLook,
+};
 use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
 
 use crate::world::clusters;
@@ -167,19 +169,32 @@ fn each_form_of_the_cursor_has_its_number() {
 }
 
 #[test]
-fn a_label_and_a_field_are_written_with_their_look() {
+fn a_label_is_written_with_its_look_and_the_place_of_its_words() {
+    for (align, number) in [(TextAlign::Start, 1), (TextAlign::Center, 2)] {
+        let label = Item::Label {
+            area: AREA,
+            look: LOOK,
+            align,
+            color: RED,
+            text: "한".to_owned(),
+        };
+        let expected = [
+            &[5],
+            &bytes_of_the_area()[..],
+            &[1, 0],
+            &TWO,
+            &[number],
+            &BYTES_OF_RED,
+            &HANGUL,
+        ];
+        assert_eq!(bytes_of_the_only(label), expected.concat());
+    }
+}
+
+#[test]
+fn a_field_is_written_with_its_look() {
     let area = bytes_of_the_area();
-    let label = Item::Label {
-        area: AREA,
-        look: LOOK,
-        color: RED,
-        text: "한".to_owned(),
-    };
     let head = [&area[..], &[1, 0], &TWO, &BYTES_OF_RED].concat();
-    assert_eq!(
-        bytes_of_the_only(label),
-        [&[5], &head[..], &HANGUL].concat()
-    );
     let field = Item::Field(Field {
         area: AREA,
         look: LOOK,

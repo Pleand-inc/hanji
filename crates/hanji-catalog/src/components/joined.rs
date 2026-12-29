@@ -13,6 +13,7 @@ use crate::property::{Property, differences};
 enum Step {
     First,
     Last,
+    Each,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -22,9 +23,9 @@ struct Drawn {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum SlotInside {
-    IsTheNode(&'static [Step]),
-    HoldsWhatIsBelow(&'static [Step]),
+enum LeftOut {
+    Node(&'static [Step]),
+    ChildrenFrom(usize, &'static [Step]),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -32,7 +33,7 @@ struct Pair {
     entry: &'static str,
     slot: &'static str,
     component: &'static str,
-    repeated_with: Option<SlotInside>,
+    left_out_of_further_ones: &'static [LeftOut],
     in_the_slot: Drawn,
     alone: Drawn,
 }
@@ -57,7 +58,7 @@ const PAIRS: [Pair; 9] = [
         entry: "C-1",
         slot: "mark",
         component: "C-2",
-        repeated_with: None,
+        left_out_of_further_ones: &[],
         in_the_slot: Drawn {
             example: "목록의 줄/오류",
             at: &[Step::First],
@@ -71,10 +72,10 @@ const PAIRS: [Pair; 9] = [
         entry: "C-4",
         slot: "rows",
         component: "C-1",
-        repeated_with: Some(SlotInside::IsTheNode(&[Step::First])),
+        left_out_of_further_ones: &[LeftOut::Node(&[Step::First])],
         in_the_slot: Drawn {
             example: "에이전트 목록/탭 여럿",
-            at: &[Step::First, Step::First, Step::First],
+            at: &[Step::First, Step::First, Step::Each],
         },
         alone: Drawn {
             example: "목록의 줄/작업 중",
@@ -85,7 +86,7 @@ const PAIRS: [Pair; 9] = [
         entry: "C-4",
         slot: "foot",
         component: "C-3",
-        repeated_with: None,
+        left_out_of_further_ones: &[],
         in_the_slot: Drawn {
             example: "에이전트 목록/탭 없음",
             at: &[Step::First, Step::Last, Step::First],
@@ -96,7 +97,7 @@ const PAIRS: [Pair; 9] = [
         entry: "C-5",
         slot: "end",
         component: "C-3",
-        repeated_with: None,
+        left_out_of_further_ones: &[],
         in_the_slot: Drawn {
             example: "탭 줄/탭 셋",
             at: &[Step::First, Step::Last],
@@ -107,21 +108,21 @@ const PAIRS: [Pair; 9] = [
         entry: "C-8",
         slot: "control",
         component: "C-7",
-        repeated_with: None,
+        left_out_of_further_ones: &[],
         in_the_slot: Drawn {
             example: "설정의 줄/여럿 중 하나",
-            at: &[Step::First, Step::Last, Step::First],
+            at: &[Step::First, Step::Last, Step::First, Step::First],
         },
         alone: Drawn {
             example: "고르는 칸/고른 것",
-            at: &[Step::First, Step::First],
+            at: &[Step::First, Step::First, Step::First],
         },
     },
     Pair {
         entry: "C-8",
         slot: "control",
         component: "C-3",
-        repeated_with: None,
+        left_out_of_further_ones: &[],
         in_the_slot: Drawn {
             example: "설정의 줄/고르는 창",
             at: &[Step::First, Step::Last, Step::First],
@@ -135,7 +136,7 @@ const PAIRS: [Pair; 9] = [
         entry: "C-9",
         slot: "head",
         component: "C-3",
-        repeated_with: None,
+        left_out_of_further_ones: &[],
         in_the_slot: Drawn {
             example: "설정 화면/고를 수 있음",
             at: &[Step::First, Step::Last],
@@ -149,10 +150,13 @@ const PAIRS: [Pair; 9] = [
         entry: "C-9",
         slot: "rows",
         component: "C-8",
-        repeated_with: Some(SlotInside::HoldsWhatIsBelow(&[Step::Last])),
+        left_out_of_further_ones: &[
+            LeftOut::ChildrenFrom(1, &[Step::First]),
+            LeftOut::ChildrenFrom(0, &[Step::Last]),
+        ],
         in_the_slot: Drawn {
             example: "설정 화면/고를 수 있음",
-            at: &[Step::Last, Step::First],
+            at: &[Step::Last, Step::Each, Step::Each, Step::First],
         },
         alone: Drawn {
             example: "설정의 줄/고르는 창",
@@ -163,7 +167,7 @@ const PAIRS: [Pair; 9] = [
         entry: "P-1",
         slot: "list",
         component: "C-4",
-        repeated_with: None,
+        left_out_of_further_ones: &[],
         in_the_slot: Drawn {
             example: "창/탭 여럿",
             at: &[Step::First],
@@ -175,53 +179,80 @@ const PAIRS: [Pair; 9] = [
     },
 ];
 
-fn node_after(trees: &Trees, place: NodePlace, step: Step) -> Option<NodePlace> {
-    let children = &trees.of(place.part)?.node(place.number)?.children;
-    let child = match step {
-        Step::First => children.first(),
-        Step::Last => children.last(),
+fn children_of(trees: &Trees, place: NodePlace) -> Vec<NodePlace> {
+    let Some(tree) = trees.of(place.part) else {
+        return Vec::new();
     };
-    let number = *child?;
-    let node = trees.of(place.part)?.node(number)?;
-    let part = node.place().and_then(PlaceName::part);
-    let root = part.map(|part| NodePlace {
-        part,
-        number: Tree::ROOT,
-    });
-    Some(root.unwrap_or(NodePlace { number, ..place }))
+    let numbers = tree.node(place.number).map(|node| node.children.iter());
+    let numbers = numbers.into_iter().flatten().copied();
+    numbers
+        .filter_map(|number| {
+            let part = tree.node(number)?.place().and_then(PlaceName::part);
+            let root = part.map(|part| NodePlace {
+                part,
+                number: Tree::ROOT,
+            });
+            Some(root.unwrap_or(NodePlace { number, ..place }))
+        })
+        .collect()
 }
 
-fn node_from(trees: &Trees, place: NodePlace, steps: &[Step]) -> Option<NodePlace> {
-    let mut steps = steps.iter();
-    steps.try_fold(place, |place, step| node_after(trees, place, *step))
+fn nodes_after(trees: &Trees, place: NodePlace, step: Step) -> Vec<NodePlace> {
+    let children = children_of(trees, place);
+    match step {
+        Step::First => children.first().copied().into_iter().collect(),
+        Step::Last => children.last().copied().into_iter().collect(),
+        Step::Each => children,
+    }
 }
 
-fn node_at(trees: &Trees, steps: &[Step]) -> Option<NodePlace> {
+fn nodes_from(trees: &Trees, place: NodePlace, steps: &[Step]) -> Vec<NodePlace> {
+    steps.iter().fold(vec![place], |places, step| {
+        let places = places.into_iter();
+        places
+            .flat_map(|place| nodes_after(trees, place, *step))
+            .collect()
+    })
+}
+
+fn nodes_at(trees: &Trees, steps: &[Step]) -> Vec<NodePlace> {
     let root = NodePlace {
         part: PartName::Window,
         number: Tree::ROOT,
     };
-    node_from(trees, root, steps)
+    nodes_from(trees, root, steps)
 }
 
-impl SlotInside {
-    fn sizes_in(self, trees: &Trees, component: NodePlace) -> Vec<(usize, Property)> {
-        let (steps, is_held_by_the_node) = match self {
-            Self::IsTheNode(steps) => (steps, false),
-            Self::HoldsWhatIsBelow(steps) => (steps, true),
+fn each_size_below(tree: &Tree, number: usize) -> Vec<(usize, Property)> {
+    let numbers = tree.with_all_below(number).into_iter();
+    numbers
+        .flat_map(|number| SIZES.map(|size| (number, size)))
+        .collect()
+}
+
+impl LeftOut {
+    fn sizes_in(self, tree: &Tree, node: usize) -> Vec<(usize, Property)> {
+        match self {
+            Self::Node(_) => each_size_below(tree, node),
+            Self::ChildrenFrom(kept, _) => {
+                let children = tree.node(node).map(|node| node.children.iter().skip(kept));
+                let children = children.into_iter().flatten();
+                children
+                    .flat_map(|child| each_size_below(tree, *child))
+                    .chain([(node, Property::Children)])
+                    .collect()
+            }
+        }
+    }
+
+    fn sizes_below(self, trees: &Trees, component: NodePlace) -> Vec<(usize, Property)> {
+        let steps = match self {
+            Self::Node(steps) | Self::ChildrenFrom(_, steps) => steps,
         };
-        let Some(slot) = node_from(trees, component, steps) else {
-            return Vec::new();
-        };
-        let Some(tree) = trees.of(slot.part) else {
-            return Vec::new();
-        };
-        let numbers = tree.with_all_below(slot.number).into_iter();
-        numbers
-            .flat_map(|number| SIZES.map(|size| (number, size)))
-            .filter(|(number, size)| {
-                !is_held_by_the_node || *number != slot.number || *size == Property::Children
-            })
+        let nodes = nodes_from(trees, component, steps).into_iter();
+        nodes
+            .filter_map(|node| Some(self.sizes_in(trees.of(node.part)?, node.number)))
+            .flatten()
             .collect()
     }
 }
@@ -232,7 +263,7 @@ fn drawn_in(
     appearance: Appearance,
 ) -> Option<(&Tree, usize)> {
     let trees = &examples.named(drawn.example, appearance)?.plan.trees;
-    let place = node_at(trees, drawn.at)?;
+    let place = nodes_at(trees, drawn.at).into_iter().next()?;
     Some((trees.of(place.part)?, place.number))
 }
 
@@ -263,20 +294,17 @@ impl Pair {
         appearance: Appearance,
     ) -> Option<ComponentFault> {
         let Drawn { example, at } = self.in_the_slot;
-        let slot = self.repeated_with?;
-        let (_, above) = at.split_last()?;
         let trees = &examples.named(example, appearance)?.plan.trees;
-        let around = node_at(trees, above)?;
-        let tree = trees.of(around.part)?;
-        let (first, further) = tree.node(around.number)?.children.split_first()?;
-        let first_one = NodePlace {
-            number: *first,
-            ..around
-        };
-        let left_out = slot.sizes_in(trees, first_one);
+        let ones = nodes_at(trees, at);
+        let (first, further) = ones.split_first()?;
+        let tree = trees.of(first.part)?;
+        let left_out = self.left_out_of_further_ones.iter();
+        let left_out: Vec<(usize, Property)> = left_out
+            .flat_map(|left_out| left_out.sizes_below(trees, *first))
+            .collect();
         let mut found = further
             .iter()
-            .flat_map(|one| differences([(tree, *first), (tree, *one)]));
+            .flat_map(|one| differences([(tree, first.number), (tree, one.number)]));
         let (_, property) =
             found.find(|found| SIZES.contains(&found.1) && !left_out.contains(found))?;
         Some(ComponentFault::FurtherOneOfAnotherSize {

@@ -101,6 +101,7 @@ pub(super) fn shapes_on_the_ground(node: &Node, area: Area, color: Color) -> Vec
                 is_bold: text.is_bold,
                 size: text.size,
             },
+            align: text.align,
             color: text.color.unwrap_or(color),
             text: text.text.clone(),
         }),

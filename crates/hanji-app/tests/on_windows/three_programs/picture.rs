@@ -44,6 +44,10 @@ fn save_the_screen(area: RECT, file: &Path, format: &str) {
 impl Picture {
     pub fn of(area: RECT, file: &Path) -> Self {
         save_the_screen(area, file, "Bmp");
+        Self::in_the_file(file)
+    }
+
+    pub fn in_the_file(file: &Path) -> Self {
         let bytes = fs::read(file).unwrap();
         let number_at = |place: usize| {
             let number = u32::from_le_bytes(bytes[place..place + 4].try_into().unwrap());
@@ -69,6 +73,10 @@ impl Picture {
 
     pub fn at(&self, x: usize, y: usize) -> Rgb {
         self.rows[y][x]
+    }
+
+    pub fn width(&self) -> usize {
+        self.rows.first().map_or(0, Vec::len)
     }
 
     pub fn height(&self) -> usize {

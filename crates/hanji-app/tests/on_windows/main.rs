@@ -9,7 +9,9 @@ mod clipboard_of_windows;
 #[path = "../../../hanji-window/tests/program_on_windows/copied_files.rs"]
 mod copied_files;
 mod ending;
+mod file_of_a_program;
 mod hooks;
+mod icons;
 #[path = "../../../hanji-window/tests/program_on_windows/keyboard.rs"]
 mod keyboard;
 mod libraries;
@@ -24,6 +26,8 @@ mod places;
 #[path = "../../../hanji-window/tests/program_on_windows/powershell.rs"]
 mod powershell;
 mod relay;
+#[path = "../../../hanji-window/tests/window/resource_file.rs"]
+mod resource_file;
 #[path = "../../../hanji-system/tests/system/room.rs"]
 mod room;
 mod stage;

@@ -20,6 +20,8 @@ const CALL_OF_A_BUTTON_OF_ITS_OWN: &str = "((own-one \"새 탭\") \"새 탭\" 'n
 const CALL_OF_A_ROW_OF_AN_OPTION: &str = "((row-of-setting (get setting :name) look)";
 const ROW_OF_THE_FOLDER_AND_ELSE_ITS_OWN: &str =
     "(if (eq? (get setting :option) :new-tab-folder) row-of-setting own-one)";
+const ROW_OF_THE_FIRST_GROUP_AND_ELSE_ITS_OWN: &str =
+    "(if (memq setting settings-of-new-tabs-and-the-start) row-of-setting own-one)";
 const LIST_IN_THE_WINDOW: &str = "(agent-list
       :width (get sizes :size-list)
       :background (get look :color-background-panel)
@@ -89,6 +91,18 @@ fn told_of(faults: &[ComponentFault], pair: [&str; 2]) -> Vec<(Appearance, Optio
         (*examples == pair).then_some((*appearance, *property))
     });
     told.collect()
+}
+
+fn assert_told_of_the_rows(shipped: &Shipped, property: Property) {
+    let faults = faults(&committed(), shipped);
+
+    let told = told_of(&faults, ROWS_OF_THE_LIST);
+    let wanted = [Appearance::Light, Appearance::Dark];
+    assert_eq!(
+        told,
+        wanted.map(|appearance| (appearance, Some(property))),
+        "{property:?}"
+    );
 }
 
 #[test]
@@ -173,17 +187,70 @@ fn a_list_that_draws_other_rows_by_itself_is_named_with_the_row() {
         ),
         ("\n     :moves-tab id", "", Property::MovesTab),
     ] {
-        let shipped = list_with_rows_of_its_own(before, after);
+        assert_told_of_the_rows(&list_with_rows_of_its_own(before, after), property);
+    }
+}
 
-        let faults = faults(&committed(), &shipped);
-
-        let told = told_of(&faults, ROWS_OF_THE_LIST);
-        let wanted = [Appearance::Light, Appearance::Dark];
-        assert_eq!(
-            told,
-            wanted.map(|appearance| (appearance, Some(property))),
-            "{before}"
-        );
+#[test]
+fn a_list_whose_rows_differ_in_any_other_property_is_named_with_the_row() {
+    let place_in_the_row = ":moves-tab id";
+    let place_in_the_name = ":weight (name-weight shown)";
+    for (before, after, property) in [
+        (
+            place_in_the_row,
+            ":moves-tab id :width (get sizes :size-list)",
+            Property::Width,
+        ),
+        (":align :center", ":align :start", Property::Align),
+        (
+            "(hover-background-of shown look)",
+            "(hover-background-of #t look)",
+            Property::HoverBackground,
+        ),
+        (
+            place_in_the_row,
+            ":moves-tab id :border (get look :color-border-edge)",
+            Property::Border,
+        ),
+        (
+            place_in_the_row,
+            ":moves-tab id :border-top (get look :color-border-edge)",
+            Property::BorderTop,
+        ),
+        (
+            place_in_the_row,
+            ":moves-tab id :border-bottom (get look :color-border-edge)",
+            Property::BorderBottom,
+        ),
+        (
+            place_in_the_row,
+            ":moves-tab id :border-left (get look :color-border-edge)",
+            Property::BorderLeft,
+        ),
+        (
+            place_in_the_row,
+            ":moves-tab id :border-right (get look :color-border-edge)",
+            Property::BorderRight,
+        ),
+        (":grow 1", ":grow 2", Property::Grow),
+        (
+            place_in_the_name,
+            ":weight (name-weight shown) :font :terminal",
+            Property::Font,
+        ),
+        (
+            place_in_the_name,
+            ":weight (name-weight shown) :text-align :center",
+            Property::TextAlign,
+        ),
+        ("\n       :name-of id", "", Property::NameOf),
+        (
+            place_in_the_name,
+            ":weight (name-weight shown) :find-field #t",
+            Property::FindField,
+        ),
+    ] {
+        assert_told_of_the_rows(&list_with_rows_of_its_own(before, after), property);
     }
 }
 
@@ -268,32 +335,43 @@ fn a_further_row_of_another_size_is_named_with_the_list() {
 }
 
 #[test]
-fn a_further_row_of_the_settings_with_another_height_is_named() {
-    let height = (
-        ":height (get sizes :size-row)",
-        ":height (get sizes :size-control)",
-    );
-    let shipped = settings_with_rows_of_their_own(ROW_OF_THE_FOLDER_AND_ELSE_ITS_OWN, height);
+fn a_further_row_of_the_settings_of_another_size_is_named() {
+    for (function_of_a_row, change, property) in [
+        (
+            ROW_OF_THE_FOLDER_AND_ELSE_ITS_OWN,
+            (
+                ":height (get sizes :size-row)",
+                ":height (get sizes :size-control)",
+            ),
+            Property::Height,
+        ),
+        (
+            ROW_OF_THE_FIRST_GROUP_AND_ELSE_ITS_OWN,
+            (
+                ":padding (get sizes :spacing-row)",
+                ":padding (get sizes :spacing-control)",
+            ),
+            Property::Padding,
+        ),
+    ] {
+        let shipped = settings_with_rows_of_their_own(function_of_a_row, change);
 
-    let faults = faults(&committed(), &shipped);
+        let faults = faults(&committed(), &shipped);
 
-    let wanted = [Appearance::Light, Appearance::Dark].map(|appearance| {
-        ComponentFault::FurtherOneOfAnotherSize {
-            example: "설정 화면/고를 수 있음".to_owned(),
-            appearance,
-            property: Property::Height,
-        }
-    });
-    assert_eq!(faults, wanted);
+        let wanted = [Appearance::Light, Appearance::Dark].map(|appearance| {
+            ComponentFault::FurtherOneOfAnotherSize {
+                example: "설정 화면/고를 수 있음".to_owned(),
+                appearance,
+                property,
+            }
+        });
+        assert_eq!(faults, wanted, "{function_of_a_row}");
+    }
 }
 
 #[test]
 fn each_other_pair_is_compared() {
     let another_padding = (":spacing-control", ":spacing-row");
-    let another_radius = (
-        ":radius (get sizes :radius-control)",
-        ":radius (get sizes :spacing-control)",
-    );
     let button_in = |file: &str| {
         let place = (file, CALL_OF_THE_BUTTON);
         let own = ("button-read-as", CALL_OF_A_BUTTON_OF_ITS_OWN);
@@ -317,7 +395,7 @@ fn each_other_pair_is_compared() {
             in_the_settings(
                 "(choice-of-setting (get setting :name) look)",
                 ("choice-of-setting", "(own-one (get setting :name) look)"),
-                another_radius,
+                (":radius-choice", ":radius-control"),
             ),
             ["설정의 줄/여럿 중 하나", "고르는 칸/고른 것"],
         ),
@@ -329,7 +407,7 @@ fn each_other_pair_is_compared() {
                     "(lambda (words command look)
        ((own-one (string-append (get setting :name) \" \" words)) words command look))",
                 ),
-                another_radius,
+                (":radius-control", ":spacing-control"),
             ),
             ["설정의 줄/고르는 창", "단추/고르기"],
         ),

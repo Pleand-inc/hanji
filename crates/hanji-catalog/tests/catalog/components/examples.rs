@@ -5,7 +5,7 @@ use hanji_configuration::examples::KindOfExample;
 use hanji_configuration::layout::Scrolls;
 use hanji_configuration::pipe::told::Appearance;
 use hanji_configuration::shipped::Shipped;
-use hanji_configuration::tree::PlaceName;
+use hanji_configuration::tree::{Length, PlaceName};
 
 use crate::components::document::{Document, SHOWN, TURNING, printed};
 use crate::components::drawn::{assert_near, drawn_in, plan_in};
@@ -89,11 +89,11 @@ fn wanted_examples() -> Vec<ListedExample> {
         named("단추", &["새 탭", "고르기", "닫기"], (60.0, 40.0)),
         named("에이전트 목록", &["탭 여럿", "탭 없음"], (240.0, 480.0)),
         named("에이전트 목록", &["넘치는 목록"], (240.0, 320.0)),
-        named("탭 줄", &["탭 셋"], (480.0, 32.0)),
+        named("탭 줄", &["탭 셋"], (480.0, 36.0)),
         named(
             "찾기 줄",
             &["빈 칸", "맞은 곳", "없음", "너무 많음"],
-            (480.0, 32.0),
+            (480.0, 36.0),
         ),
         named("고르는 칸", &["고른 것", "고르지 않은 것"], (60.0, 40.0)),
         named("설정의 줄", &STATES_OF_A_ROW_OF_A_SETTING, (464.0, 46.0)),
@@ -356,6 +356,24 @@ fn the_examples_of_the_choice_show_the_chosen_value_in_bold() {
     }
 }
 
+#[test]
+fn the_choice_of_an_example_stands_alone_in_a_frame_that_is_seen_whole() {
+    for state in ["고른 것", "고르지 않은 것"] {
+        let plan = plan_in(&shipped(), &format!("고르는 칸/{state}"), Appearance::Light);
+
+        let placed = plan.layout(&Scrolls::default()).placed.into_iter();
+        let mut frames = placed.filter(|placed| {
+            let node = plan.node(placed.node).unwrap();
+            node.style.borders.around.is_some()
+        });
+        let frame = frames.next().unwrap();
+        assert_eq!((frame.area.width, frame.area.height), (48.0, 28.0));
+        assert_eq!(frame.seen, Some(frame.area), "{state}");
+        assert_eq!(plan.node(frame.node).unwrap().children.len(), 1);
+        assert_eq!(frames.next(), None, "{state}");
+    }
+}
+
 fn words_in(name: &str) -> Vec<String> {
     let told = Document::of(name).tells().into_iter();
     told.filter(|words| words != SHOWN).collect()
@@ -387,7 +405,8 @@ fn the_examples_of_the_row_of_a_setting_show_a_name_and_what_can_be_done() {
 fn rows_and_commands_in(state: &str) -> Vec<usize> {
     let name = format!("설정 화면/{state}");
     let drawn = drawn_in(&plan_in(&shipped(), &name, Appearance::Light));
-    let of_each = drawn.chunk_by(|_, next| next.node.style.borders.bottom.is_none());
+    let height_of_a_row = Some(Length::Points(46.0));
+    let of_each = drawn.chunk_by(|_, next| next.node.style.height != height_of_a_row);
     let counts = of_each.skip(1).map(|row| {
         let targets = row.iter().filter(|drawn| drawn.node.on_click.is_some());
         targets.count()
@@ -398,8 +417,8 @@ fn rows_and_commands_in(state: &str) -> Vec<usize> {
 #[test]
 fn the_examples_of_the_settings_show_what_each_row_offers() {
     for (state, wanted) in [
-        ("고를 수 있음", [1, 2, 2, 2, 1, 2, 2, 3, 3, 2, 2, 2, 1, 1]),
-        ("파일이 정한 값", [1, 2, 2, 2, 0, 0, 2, 3, 3, 2, 2, 2, 1, 1]),
+        ("고를 수 있음", [1, 2, 2, 2, 1, 2, 3, 3, 2, 2, 2, 2, 1, 1]),
+        ("파일이 정한 값", [1, 2, 2, 2, 0, 0, 3, 3, 2, 2, 2, 2, 1, 1]),
         (
             "기본 설정을 쓰는 중",
             [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
@@ -423,7 +442,7 @@ fn the_narrow_settings_show_the_head_and_the_rows_that_fit_under_it() {
     let shown = words_in("설정 화면/좁은 화면");
 
     assert_eq!(shown[..2], ["설정", "닫기"]);
-    let names = ["새 탭의 폴더", "글자 크기", "배경의 진하기"];
+    let names = ["새 탭의 폴더", "글꼴", "글자 크기"];
     let are_shown = names.map(|name| shown.iter().any(|words| words == name));
     assert_eq!(are_shown, [true, true, false]);
 }
@@ -479,21 +498,23 @@ fn the_region_of_an_open_drawer_stands_below_that_of_the_agent_terminal() {
 }
 
 #[test]
-fn an_example_without_a_background_of_its_own_stands_on_the_panel() {
-    for (name, (width, height)) in [
-        ("상태의 표시/오류", (30, 30)),
-        ("단추/새 탭", (60, 40)),
-        ("에이전트 목록/탭 없음", (240, 480)),
-        ("탭 줄/탭 셋", (480, 32)),
-        ("고르는 칸/고른 것", (60, 40)),
-        ("설정의 줄/여럿 중 하나", (464, 46)),
+fn an_example_without_a_background_of_its_own_stands_on_that_of_what_holds_it() {
+    let panel = "#232326";
+    let raised_surface = "#2a2a2e";
+    for (name, (width, height), background) in [
+        ("상태의 표시/오류", (30, 30), panel),
+        ("단추/새 탭", (60, 40), panel),
+        ("에이전트 목록/탭 없음", (240, 480), panel),
+        ("탭 줄/탭 셋", (480, 36), panel),
+        ("고르는 칸/고른 것", (60, 40), raised_surface),
+        ("설정의 줄/여럿 중 하나", (464, 46), raised_surface),
     ] {
         let document = Document::drawn_with(&shipped(), &["--appearance", "dark", name]);
 
         let grounds = document.elements.iter();
         let mut grounds = grounds.filter(|element| element.is("ground"));
         let ground = grounds.next().unwrap();
-        assert_eq!(ground.styled("background"), "#232326", "{name}");
+        assert_eq!(ground.styled("background"), background, "{name}");
         assert_eq!(ground.styled("width"), format!("{width}px"), "{name}");
         assert_eq!(ground.styled("height"), format!("{height}px"), "{name}");
         assert!(document.has_the_size((width, height)), "{name}");

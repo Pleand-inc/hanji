@@ -141,15 +141,26 @@ struct LabelLook: Hashable {
   }
 }
 
+enum TextAlign: UInt8 {
+  case start = 1
+  case center
+}
+
 struct Label {
   let box: CGRect
   let look: LabelLook
+  let align: TextAlign
   let color: Color
   let text: String
 
   init(from reader: inout Reader) throws(Malformed) {
     box = try CGRect(from: &reader)
     look = try LabelLook(from: &reader)
+    let value = try reader.number(UInt8.self)
+    guard let align = TextAlign(rawValue: value) else {
+      throw .value(value)
+    }
+    self.align = align
     color = try Color(from: &reader)
     text = try reader.text()
   }

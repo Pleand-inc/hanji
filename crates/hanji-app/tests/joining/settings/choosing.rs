@@ -111,6 +111,20 @@ fn each_value_of_each_row_is_in_force_and_shown_after_its_choice() {
 }
 
 #[test]
+fn the_file_keeps_the_order_of_the_options_and_not_that_of_the_rows() {
+    let mut world = opened_with(tabs(1), &[]);
+    choose_in(&mut world, "알림", "끔");
+    choose_in(&mut world, "시작할 때 최대화", "켬");
+
+    let kept = text_of_the_file(&world, "settings.scm");
+    let place = |line: &str| kept.find(line).unwrap();
+    assert!(
+        place(":start-maximised #t") < place(":notifications #f"),
+        "{kept}"
+    );
+}
+
+#[test]
 fn a_selection_leaves_the_clipboard_as_it_was_after_the_choice_and_after_a_new_start() {
     let mut world = opened_with(tabs(1), &[]);
     choose_in(&mut world, "선택하면 복사", "끔");
