@@ -16,6 +16,7 @@ use crate::configuration::copy::KeptCopy;
 use crate::configuration::folder::Folder;
 use crate::configuration::log::ConfigurationLog;
 use crate::configuration::watching::Watching;
+use crate::used_folders::named_from_the_home;
 
 #[derive(Debug)]
 pub struct ConfigurationOnDisk {
@@ -64,6 +65,12 @@ impl ConfigurationOnDisk {
         let Places { home, copy, log } = places;
         let language = offers::language()?;
         let folder = Folder::of_the_user(&home);
+        let named = |path: &Path| named_from_the_home(&path.to_string_lossy(), &home);
+        let view = View {
+            folder_of_the_configuration: named(&folder.root),
+            first_file: named(&folder.path_of(FIRST_FILE)),
+            ..view
+        };
         let read_at = SystemTime::now();
         let user = if uses_the_default {
             None

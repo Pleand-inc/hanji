@@ -12,8 +12,12 @@ use hanji_app::configuration::guide::guide_naming;
 use hanji_configuration::request::{Act, Effect, FolderSource, TabRequest};
 
 use crate::disk::App;
-use crate::world::{DEFAULT, Home, order};
+use crate::world::{DEFAULT, Home, order, text};
 
+#[cfg(windows)]
+const FOLDER: &str = "~/AppData/Roaming/hanji";
+#[cfg(not(windows))]
+const FOLDER: &str = "~/.config/hanji";
 const PROGRAM: &str = "/Applications/Hanji.app/Contents/MacOS/hanji-app";
 const EARLIER_PROGRAM: &str = "/Users/person/Old Apps/Hanji.app/Contents/MacOS/hanji-app";
 const FILES: [&str; 3] = ["AGENTS.md", "CLAUDE.md", "init.scm"];
@@ -207,11 +211,24 @@ fn the_folder_is_ready_when_the_tab_is_asked_for() {
             None
         }
     });
-    assert_eq!(
-        asked.next(),
-        Some(("~/.config/hanji", FolderSource::TheCall))
-    );
+    assert_eq!(asked.next(), Some((FOLDER, FolderSource::TheCall)));
     assert_eq!(names_in_the_folder(&home), FILES);
+}
+
+#[test]
+fn the_view_names_the_first_file_from_the_home_folder() {
+    for (name, held) in [("named-without-it", None), ("named-with-it", Some(""))] {
+        let home = Home::named(name);
+        if let Some(held) = held {
+            home.write("init.scm", held);
+        }
+
+        let app = App::started(&home);
+
+        let view = app.on_disk.runtime.view().data();
+        let named = view.entry(":first-file").unwrap();
+        assert_eq!(*named, text(&format!("{FOLDER}/init.scm")), "{name}");
+    }
 }
 
 #[cfg(unix)]

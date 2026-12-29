@@ -268,8 +268,8 @@ fn in_menus_and_panels() -> Vec<Offer> {
             needing(vec![Parameter::new("entries", Takes::Anything)]),
             &Texts {
                 gives: "#t",
-                sentence: "Opens a menu of macOS, whose items run commands. An entry is `:line` \
-                           or a list of a text, the name of a command and its arguments.",
+                sentence: "Opens a menu of the system, whose items run commands. An entry is \
+                           `:line` or a list of a text, the name of a command and its arguments.",
                 example: "(show-menu (list (list \"창 닫기\" 'close-window)))",
             },
         ),
@@ -334,8 +334,8 @@ fn on_the_files_of_the_user() -> Vec<Offer> {
             Shape::default(),
             &Texts {
                 gives: ANSWER,
-                sentence: "Opens `init.scm` in the app of macOS for plain text, and makes the \
-                           file first when it is missing.",
+                sentence: "Opens `init.scm` in the app that the system opens plain text with, and \
+                           makes the file first when it is missing.",
                 example: "(edit-configuration)",
             },
         ),

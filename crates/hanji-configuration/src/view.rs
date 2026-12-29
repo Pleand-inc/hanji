@@ -228,6 +228,8 @@ pub struct View {
     pub font_size: f32,
     pub used_folders: Vec<String>,
     pub shows_another_computer: bool,
+    pub folder_of_the_configuration: String,
+    pub first_file: String,
 }
 
 impl View {
@@ -267,6 +269,7 @@ impl View {
             (":connection", word(word_of_a_connection(self.connection))),
             (":device", text(&self.device)),
             (":font-size", data_of(self.font_size)),
+            (":first-file", text(&self.first_file)),
         ])
     }
 }

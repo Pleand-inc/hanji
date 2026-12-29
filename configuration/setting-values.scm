@@ -35,7 +35,7 @@
         (words-that-run 'make-font-smaller "작게")
         (words-that-run 'make-font-larger "크게"))))
 
-(define settings-in-order
+(define settings-of-each-system
   (list
    setting-of-folder
    (put (setting-of :start-agents "에이전트 시작")
@@ -61,12 +61,19 @@
          (value-read-as "막대" :bar)
          (value-read-as "밑줄" :underline)))
    (put (setting-of :cursor-blink "커서 깜빡임") :values on-and-off)
-   (put (setting-of :copy-on-select "선택하면 복사") :values on-and-off)
-   (put (setting-of :option-key "Option 키")
-        :values
-        (list
-         (value-read-as "Alt" :alt)
-         (value-read-as "글자" :characters)))))
+   (put (setting-of :copy-on-select "선택하면 복사") :values on-and-off)))
+
+(define setting-of-the-option-key
+  (put (setting-of :option-key "Option 키")
+       :values
+       (list
+        (value-read-as "Alt" :alt)
+        (value-read-as "글자" :characters))))
+
+(define settings-in-order
+  (if has-an-option-key
+      (append settings-of-each-system (list setting-of-the-option-key))
+      settings-of-each-system))
 
 (define (option-of setting options)
   (find (lambda (option)
@@ -89,7 +96,7 @@
 (define (words-without-an-offer option)
   (let ((value (get option :value)))
     (case (get option :option)
-      ((:font-families) (if (null? value) "" (car value)))
+      ((:font-families) (if (null? value) font-without-a-setting (car value)))
       ((:font-size) (number->string value))
       ((:opacity) (in-percent value))
       (else value))))
@@ -106,8 +113,7 @@
 (define (second-line setting option)
   (let ((words (words-in-force setting option)) (set-in (get option :set-in)))
     (cond
-     ((is-kept-from-telling option)
-      "시스템 설정의 알림에서 hanji를 켜 주세요")
+     ((is-kept-from-telling option) words-of-refused-notifications)
      ((eq? set-in :default-configuration)
       (string-append "기본 설정을 쓰고 있어요: " words))
      (set-in (string-append set-in "에서 정한 값이에요: " words))

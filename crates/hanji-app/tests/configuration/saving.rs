@@ -215,11 +215,13 @@ fn a_tab_in_the_folder_of_the_configuration_has_the_commands_of_the_options() {
          {}",
         command_with("(set-value! 'seen (open-tab-in-configuration))")
     ));
+    let folder = "~/settings of hanji";
+    world.change_the_view(|view| view.folder_of_the_configuration = folder.to_owned());
 
     world.run("go");
 
     let opened = TabRequest::Open {
-        folder: "~/.config/hanji".to_owned(),
+        folder: folder.to_owned(),
         folder_source: FolderSource::TheCall,
         start: command(&["codex"]),
         resume: Some(command(&["codex", "resume", "{session}"])),

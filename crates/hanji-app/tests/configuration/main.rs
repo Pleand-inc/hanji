@@ -13,7 +13,6 @@ mod examples_in_the_check;
 mod failing;
 mod files_of_lines;
 mod find_bar;
-mod fonts_of_each_system;
 #[cfg(unix)]
 mod formatting_on_unix;
 mod frames;
@@ -47,5 +46,6 @@ mod settings;
 mod tools;
 mod values;
 mod views;
+mod what_each_system_has;
 mod window_examples;
 mod world;

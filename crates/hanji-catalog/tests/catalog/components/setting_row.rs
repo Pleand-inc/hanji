@@ -134,7 +134,7 @@ fn a_button_is_read_with_the_name_of_its_row() {
         ["글자 크기 작게", "글자 크기 크게"]
     );
     assert_eq!(
-        labels_of(&row("(row-of-the-file look)")),
+        labels_of(&row("((row-of-the-file (view-of '() #f appearance)) look)")),
         ["설정 파일 열기"]
     );
 }
