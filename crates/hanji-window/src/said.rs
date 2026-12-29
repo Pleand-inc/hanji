@@ -15,6 +15,7 @@ pub enum Said {
     Mouse(Mouse),
     Wheel(Wheel),
     ThePointerLeft,
+    ChosenInTheMenus(u32),
     Clipboard {
         question: u32,
         holds: Clipboard,
@@ -64,6 +65,7 @@ impl Said {
             Self::Mouse(_) => 6,
             Self::Wheel(_) => 7,
             Self::ThePointerLeft => 8,
+            Self::ChosenInTheMenus(_) => 9,
             Self::Clipboard { .. } => 10,
             Self::Drawn(_) => 11,
             Self::Metrics(_) => 12,
@@ -101,7 +103,9 @@ impl Said {
                 Allowed::Notifications => 2,
                 Allowed::NotificationsAndMarks => 3,
             }),
-            Self::TheNotificationWasClicked(number) => writer.number_of_4_bytes(*number),
+            Self::ChosenInTheMenus(number) | Self::TheNotificationWasClicked(number) => {
+                writer.number_of_4_bytes(*number);
+            }
             Self::Drawn(answer)
             | Self::Opened(answer)
             | Self::ClipboardWritten(answer)

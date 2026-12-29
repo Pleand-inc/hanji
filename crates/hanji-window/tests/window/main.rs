@@ -10,6 +10,7 @@ mod items;
 mod kept_text;
 #[cfg(unix)]
 mod keys_of_the_app;
+mod menus_of_the_app;
 mod missing_app;
 #[cfg(windows)]
 mod on_windows;

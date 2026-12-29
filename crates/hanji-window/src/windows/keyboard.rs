@@ -1,4 +1,4 @@
-use winsafe::{GetKeyState, MapVirtualKey, co};
+use winsafe::{GetKeyState, HwKbMouse, KEYBDINPUT, MapVirtualKey, SendInput, SysResult, co};
 
 use crate::happening::MovedKey;
 use crate::places_of_the_keys::Place;
@@ -29,6 +29,24 @@ pub fn held_now() -> Held {
         control: is_held(co::VK::CONTROL),
         alt: is_held(co::VK::MENU),
     }
+}
+
+pub fn strike_the_keys_of_the_emoji_panel() -> SysResult<()> {
+    let moved = |virtual_key: co::VK, way: co::KEYEVENTF| {
+        HwKbMouse::Kb(KEYBDINPUT {
+            wVk: virtual_key,
+            dwFlags: way,
+            ..KEYBDINPUT::default()
+        })
+    };
+    let down = co::KEYEVENTF::default();
+    SendInput(&[
+        moved(co::VK::LWIN, down),
+        moved(co::VK::OEM_PERIOD, down),
+        moved(co::VK::OEM_PERIOD, co::KEYEVENTF::KEYUP),
+        moved(co::VK::LWIN, co::KEYEVENTF::KEYUP),
+    ])
+    .map(drop)
 }
 
 fn is_held(virtual_key: co::VK) -> bool {

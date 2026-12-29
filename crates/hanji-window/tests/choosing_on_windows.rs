@@ -3,12 +3,20 @@
 
 #[path = "program_on_windows/buttons.rs"]
 mod buttons;
+#[path = "program_on_windows/fonts.rs"]
+mod fonts;
 #[path = "program_on_windows/front.rs"]
 mod front;
 #[path = "program_on_windows/mouse.rs"]
 mod mouse;
+#[path = "program_on_windows/open_menus.rs"]
+mod open_menus;
 #[path = "program_on_windows/orders.rs"]
 mod orders;
+#[path = "program_on_windows/pictures.rs"]
+mod pictures;
+#[path = "program_on_windows/powershell.rs"]
+mod powershell;
 #[path = "program_on_windows/stage.rs"]
 mod stage;
 #[path = "program_on_windows/strokes.rs"]
@@ -18,32 +26,34 @@ mod windows_of_a_process;
 
 use std::fs;
 use std::path::{self, PathBuf};
-use std::process::Command;
 use std::thread;
 use std::time::Duration;
 
-use hanji_configuration::pipe::order::{FolderPanel, FontOrder, LineToChoose, Order};
-use hanji_configuration::pipe::picture::Picture;
-use hanji_configuration::pipe::shape::{Color, Point, Size};
-use hanji_configuration::pipe::told::{Answer, Button, Told};
+use hanji_configuration::pipe::order::{FolderPanel, LineToChoose, Order};
+use hanji_configuration::pipe::shape::Point;
+use hanji_configuration::pipe::told::{Button, Modifier, Modifiers, Told};
 use winsafe::{GetSystemMetrics, HWND, POINT, SIZE, co};
 
 use buttons::{click, press, release};
+use fonts::families_told_to;
 use front::alone_at_the_keyboard;
 use mouse::PictureOnTheScreen;
+use open_menus::{PLAIN, lines_of_the_menu};
 use orders::{send, send_the_bytes};
+use pictures::{until_a_picture_is_drawn, use_a_font};
+use powershell::lines_of_powershell;
 use stage::{Stage, wait_until};
 use strokes::{strike, strike_the_extended};
 use windows_of_a_process::visible_windows_of;
 
+const GREY: u32 = 1;
 const A: u16 = 0x1E;
+const CONTROL: u16 = 0x1D;
 const ENTER: u16 = 0x1C;
 const ESCAPE: u16 = 0x01;
 const DOWN_ARROW: u16 = 0x50;
 const CLASS_OF_A_MENU: &str = "#32768";
 const CLASS_OF_A_DIALOG: &str = "#32770";
-const MESSAGE_THAT_GIVES_THE_MENU: u32 = 0x01E1;
-const BY_ITS_PLACE: u32 = 0x0400;
 const CORNER: POINT = POINT { x: 200, y: 20 };
 const SIZE_OF_THE_WINDOW: SIZE = SIZE { cx: 400, cy: 400 };
 const PLACE: (i32, i32) = (60, 80);
@@ -54,12 +64,6 @@ const PLACE_IN_THE_FIRST_ITEM: (i32, i32) = (80, 94);
 const TIME_IN_WHICH_IT_WOULD_CLOSE: Duration = Duration::from_millis(500);
 const TEXT_OF_THE_PANEL: &str = "새 탭을 열 폴더를 골라 주세요";
 const BUTTON_OF_THE_PANEL: &str = "열기";
-const COLOR: Color = Color {
-    red: 200,
-    green: 100,
-    blue: 50,
-    alpha: 255,
-};
 
 fn item(text: &str) -> LineToChoose {
     LineToChoose::Item(text.to_owned())
@@ -133,18 +137,6 @@ fn end_of_the_panel(stage: &Stage, awaited: u32) -> Option<String> {
     })
 }
 
-fn lines_of_powershell(script: &str) -> Vec<String> {
-    let command = format!("[Console]::OutputEncoding = [Text.Encoding]::UTF8; {script}");
-    let told = Command::new("powershell.exe")
-        .args(["-NoProfile", "-Command", &command])
-        .output()
-        .unwrap();
-    String::from_utf8_lossy(&told.stdout)
-        .lines()
-        .map(str::to_owned)
-        .collect()
-}
-
 fn names_in(window: &HWND) -> Vec<String> {
     let handle = window.ptr().addr();
     lines_of_powershell(&format!(
@@ -153,60 +145,6 @@ fn names_in(window: &HWND) -> Vec<String> {
          [Windows.Automation.TreeScope]::Descendants, \
          [Windows.Automation.Condition]::TrueCondition) | ForEach-Object {{ $_.Current.Name }}"
     ))
-}
-
-fn texts_that_windows_holds_for(menu: &HWND) -> Vec<String> {
-    let handle = menu.ptr().addr();
-    lines_of_powershell(&format!(
-        "$user = Add-Type -PassThru -Name User -Namespace Tests -MemberDefinition \
-         '[DllImport(\"user32.dll\")] \
-         public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr first, IntPtr second); \
-         [DllImport(\"user32.dll\")] public static extern int GetMenuItemCount(IntPtr menu); \
-         [DllImport(\"user32.dll\", CharSet = CharSet.Unicode)] \
-         public static extern int GetMenuString(IntPtr menu, uint place, System.Text.StringBuilder text, int most, uint by);'; \
-         $menu = $user::SendMessage([IntPtr]{handle}, {MESSAGE_THAT_GIVES_THE_MENU}, [IntPtr]::Zero, [IntPtr]::Zero); \
-         for ($place = 0; $place -lt $user::GetMenuItemCount($menu); $place++) {{ \
-         $text = New-Object System.Text.StringBuilder 100; \
-         [void]$user::GetMenuString($menu, $place, $text, 100, {BY_ITS_PLACE}); $text.ToString() }}"
-    ))
-}
-
-fn until_a_picture_is_drawn(stage: &Stage, number: u32) {
-    let picture = Picture {
-        size: Size {
-            width: 300.0,
-            height: 200.0,
-        },
-        base: COLOR,
-        items: Vec::new(),
-    };
-    send(stage, &Order::Draw { number, picture });
-    let answer = Answer {
-        number,
-        is_done: true,
-    };
-    stage.last_told(|told| (told == Told::Drawn(answer)).then_some(()));
-}
-
-fn use_a_font(stage: &Stage) {
-    send(
-        stage,
-        &Order::UseFonts(FontOrder {
-            number: 1,
-            size: 14.0,
-            families: Vec::new(),
-        }),
-    );
-}
-
-fn families_told_to(stage: &Stage) -> Vec<String> {
-    send(stage, &Order::AskForTheFontsOfOneWidth);
-    stage.last_told(|told| {
-        let Told::TheFontsOfOneWidth(families) = told else {
-            return None;
-        };
-        Some(families)
-    })
 }
 
 fn folder_made_in(stage: &Stage, name: &str) -> PathBuf {
@@ -225,8 +163,14 @@ fn a_menu_stands_at_its_point_with_its_items_and_the_keys_choose_a_line_of_it() 
         let awaited = picture.window.ClientToScreen(POINT { x, y }).unwrap();
         assert_eq!((place.left, place.top), (awaited.x, awaited.y));
         assert_eq!(
-            texts_that_windows_holds_for(&opened),
-            ["이름 바꾸기", "R&&D 폴더", "", "탭 닫기"]
+            lines_of_the_menu(&opened),
+            [
+                (PLAIN, "이름 바꾸기"),
+                (PLAIN, "R&&D 폴더"),
+                (GREY, ""),
+                (PLAIN, "탭 닫기"),
+            ]
+            .map(|(state, text)| (state, text.to_owned()))
         );
 
         strike(A);
@@ -238,6 +182,31 @@ fn a_menu_stands_at_its_point_with_its_items_and_the_keys_choose_a_line_of_it() 
         let told = stage.told();
         let is_of_the_keys = |told: &Told| matches!(told, Told::Key(_) | Told::Text(_));
         assert!(!told.iter().any(is_of_the_keys), "{told:?}");
+    });
+}
+
+fn modifiers_after_the_last_key_of_one(stage: &Stage) -> Option<Modifiers> {
+    let told = stage.told();
+    told.into_iter().rev().find_map(|told| {
+        let Told::ModifierKey(key) = told else {
+            return None;
+        };
+        Some(key.modifiers_after_it)
+    })
+}
+
+#[test]
+fn a_control_that_is_held_is_told_as_let_go_when_a_menu_opens() {
+    alone_at_the_keyboard("control-under-a-menu", |stage| {
+        strokes::send(CONTROL, co::KEYEVENTF::SCANCODE);
+        let held = Modifiers::of(&[Modifier::Control]);
+        let was_told = wait_until(|| modifiers_after_the_last_key_of_one(stage) == Some(held));
+        send(stage, &menu(7));
+        let is_let_go =
+            wait_until(|| modifiers_after_the_last_key_of_one(stage) == Some(Modifiers::default()));
+        let is_open = wait_until(|| window_of(stage, CLASS_OF_A_MENU).is_some());
+        strokes::send(CONTROL, co::KEYEVENTF::SCANCODE | co::KEYEVENTF::KEYUP);
+        assert!(was_told && is_let_go && is_open, "{:?}", stage.told());
     });
 }
 
@@ -419,6 +388,7 @@ fn a_picture_is_drawn_under_an_open_folder_panel_and_an_order_closes_the_panel()
         send(stage, &panel(9, folder.to_str().unwrap().to_owned()));
         window_that_opened(stage, CLASS_OF_A_DIALOG);
         until_a_picture_is_drawn(stage, 2);
+        assert_ne!(families_told_to(stage), Vec::<String>::new());
 
         let begins_at = folder.to_str().unwrap().to_owned();
         send(stage, &Order::CloseWhatIsOpen { number: 9 });
