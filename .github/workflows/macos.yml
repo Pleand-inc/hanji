@@ -22,18 +22,8 @@ defaults:
 
 jobs:
   macos:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - machine: macos-26
-            tests: --workspace
-          - machine: macos-26-intel
-            tests: >-
-              --workspace --exclude hanji-engine-reference
-              -- --test-threads=2 --skip a_state_of_a_gibibyte_is_handed_over
-    name: ${{ matrix.machine }}
-    runs-on: ${{ matrix.machine }}
+    name: macos-26
+    runs-on: macos-26
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -68,7 +58,7 @@ jobs:
           QUINT: ${{ github.workspace }}/code-checks/node_modules/.bin/quint
         run: |
           ulimit -n 10240
-          cargo test --locked --no-fail-fast ${{ matrix.tests }}
+          cargo test --locked --no-fail-fast --workspace
       - name: Test the web
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         timeout-minutes: 20
