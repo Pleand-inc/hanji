@@ -6,6 +6,7 @@ mod desk;
 mod explorer;
 pub mod faces;
 mod keyboard;
+mod menu_of_the_window;
 pub mod notifier;
 mod opener;
 pub mod painter;
@@ -126,7 +127,9 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
                 && happening.is_some_and(|happening| {
                     matches!(
                         happening,
-                        Happening::Paint | Happening::TheScaleChanged { .. }
+                        Happening::Paint
+                            | Happening::TheScaleChanged { .. }
+                            | Happening::ChosenInTheMenus(_)
                     )
                 });
             if let Some(happening) = happening

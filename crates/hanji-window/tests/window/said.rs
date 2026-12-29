@@ -94,6 +94,7 @@ fn the_app_reads_what_is_allowed_a_click_and_whether_a_notification_was_given() 
 
 #[test]
 fn the_app_reads_what_was_chosen_and_the_fonts_of_one_width() {
+    assert_eq!(told_by(&Said::ChosenInTheMenus(12)), Told::Chosen(12));
     for chosen_line in [Some(0), None] {
         assert_eq!(
             told_by(&Said::TheMenuEnded {

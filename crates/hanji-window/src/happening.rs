@@ -2,6 +2,7 @@ use std::num::NonZeroU16;
 
 use hanji_configuration::pipe::told::{Button, KeyPhase};
 
+use crate::menus_of_the_app::number_of_the_chosen_item;
 use crate::pixel::Pixel;
 use crate::places_of_the_keys::Place;
 
@@ -19,6 +20,7 @@ const WM_SYSKEYDOWN: u32 = 0x0104;
 const WM_SYSKEYUP: u32 = 0x0105;
 const WM_SYSCHAR: u32 = 0x0106;
 const WM_SYSDEADCHAR: u32 = 0x0107;
+const WM_SYSCOMMAND: u32 = 0x0112;
 const WM_TIMER: u32 = 0x0113;
 const WM_MOUSEMOVE: u32 = 0x0200;
 const WM_LBUTTONDOWN: u32 = 0x0201;
@@ -31,6 +33,8 @@ const WM_MBUTTONDOWN: u32 = 0x0207;
 const WM_MBUTTONUP: u32 = 0x0208;
 const WM_MBUTTONDBLCLK: u32 = 0x0209;
 const WM_MOUSEWHEEL: u32 = 0x020A;
+const WM_ENTERMENULOOP: u32 = 0x0211;
+const WM_EXITMENULOOP: u32 = 0x0212;
 const WM_CAPTURECHANGED: u32 = 0x0215;
 const WM_ENTERSIZEMOVE: u32 = 0x0231;
 const WM_EXITSIZEMOVE: u32 = 0x0232;
@@ -92,6 +96,9 @@ pub enum Happening {
     Paint,
     Tick,
     TheButtonWasMade,
+    AMenuOpened,
+    AMenuEnded,
+    ChosenInTheMenus(u32),
 }
 
 impl Message {
@@ -130,6 +137,9 @@ impl Message {
             }
             WM_PAINT => Some(Happening::Paint),
             WM_TIMER => Some(Happening::Tick),
+            WM_ENTERMENULOOP => Some(Happening::AMenuOpened),
+            WM_EXITMENULOOP => Some(Happening::AMenuEnded),
+            WM_SYSCOMMAND => number_of_the_chosen_item(self.first).map(Happening::ChosenInTheMenus),
             _ => self.of_the_mouse().map(Happening::Mouse),
         }
     }

@@ -11,6 +11,9 @@ const WM_KEYUP: u32 = 0x0101;
 const WM_SYSKEYDOWN: u32 = 0x0104;
 const WM_SYSKEYUP: u32 = 0x0105;
 const WM_SYSCHAR: u32 = 0x0106;
+const WM_SYSCOMMAND: u32 = 0x0112;
+const WM_ENTERMENULOOP: u32 = 0x0211;
+const WM_EXITMENULOOP: u32 = 0x0212;
 const VK_B: u16 = 0x42;
 const SCAN_CODE_OF_B: u8 = 0x30;
 const WAS_DOWN: u32 = 0x4000_0000;
@@ -164,6 +167,23 @@ fn the_message_that_windows_registered_for_a_made_button_is_told_apart_from_the_
         message(0x0113, 0, 0).happening_beside_a_made_button(of_a_made_button),
         Some(Happening::Tick)
     );
+}
+
+#[test]
+fn a_menu_opens_and_ends_and_an_item_of_the_app_is_told_apart_from_those_of_windows() {
+    assert_eq!(
+        message(WM_ENTERMENULOOP, 0, 0).happening(),
+        Some(Happening::AMenuOpened)
+    );
+    assert_eq!(
+        message(WM_EXITMENULOOP, 0, 0).happening(),
+        Some(Happening::AMenuEnded)
+    );
+    assert_eq!(
+        message(WM_SYSCOMMAND, 0x30, 0).happening(),
+        Some(Happening::ChosenInTheMenus(3))
+    );
+    assert_eq!(message(WM_SYSCOMMAND, 0xF020, 0).happening(), None);
 }
 
 #[test]

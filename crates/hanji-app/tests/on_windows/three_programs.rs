@@ -10,6 +10,7 @@ mod fonts;
 mod keys_of_cmd;
 mod korean;
 mod lines;
+mod menus;
 mod name_field;
 mod opening;
 mod other_window;

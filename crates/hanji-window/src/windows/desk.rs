@@ -17,7 +17,8 @@ use super::canvas::Canvas;
 use super::chooser::{Asking, quit_also_under_a_menu};
 use super::clipboard::ErrandsAtTheClipboard;
 use super::faces::{Faces, families_of_one_width};
-use super::keyboard::{held_now, struck_now};
+use super::keyboard::{held_now, strike_the_keys_of_the_emoji_panel, struck_now};
+use super::menu_of_the_window::MenuOfTheWindow;
 use super::notifier;
 use super::opener;
 use super::painter::Painter;
@@ -98,6 +99,7 @@ pub struct Desk {
     opener: Option<Sender<opener::Errand>>,
     asking: Option<Asking>,
     text_services: Option<TextServices>,
+    menu_of_the_window: MenuOfTheWindow,
     tabs_that_call: u32,
 }
 
@@ -143,6 +145,7 @@ impl Desk {
             opener: None,
             asking: None,
             text_services: None,
+            menu_of_the_window: MenuOfTheWindow::default(),
             tabs_that_call: 0,
         }
     }
@@ -219,13 +222,7 @@ impl Desk {
                 is_visible: true,
                 ..self.state
             }),
-            Happening::Minimised => {
-                self.tell_the_state(WindowState {
-                    is_visible: false,
-                    ..self.state
-                })?;
-                self.answer_for_the_picture(false)
-            }
+            Happening::Minimised => self.leave_the_screen(),
             Happening::BeganToMove => self.tell_the_state(WindowState {
                 is_moving: true,
                 ..self.state
@@ -271,7 +268,30 @@ impl Desk {
                 }
                 Ok(())
             }
+            Happening::AMenuOpened => {
+                self.menu_of_the_window.a_menu_opened();
+                self.let_go_of_what_is_held()
+            }
+            Happening::AMenuEnded => {
+                self.menu_of_the_window.a_menu_ended(&self.window);
+                Ok(())
+            }
+            Happening::ChosenInTheMenus(number) => self.tell(&Said::ChosenInTheMenus(number)),
         }
+    }
+
+    fn leave_the_screen(&mut self) -> Result<(), Failure> {
+        self.tell_the_state(WindowState {
+            is_visible: false,
+            ..self.state
+        })?;
+        self.answer_for_the_picture(false)
+    }
+
+    fn let_go_of_what_is_held(&mut self) -> Result<(), Failure> {
+        self.take(Happening::Mouse(OfTheMouse::TakenAway))?;
+        let said = self.typing.leave(held_now());
+        self.tell_each(&said)
     }
 
     fn lose_the_focus(&mut self) -> Result<(), Failure> {
@@ -424,17 +444,7 @@ impl Desk {
 
     fn follow(&mut self, order: Order) -> Result<(), Failure> {
         match order {
-            Order::Draw { number, picture } => {
-                self.answer_for_the_picture(false)?;
-                self.picture = Some(picture);
-                self.waits_for_an_answer = Some(number);
-                if self.state.is_visible {
-                    self.ask_for_a_paint();
-                    Ok(())
-                } else {
-                    self.answer_for_the_picture(false)
-                }
-            }
+            Order::Draw { number, picture } => self.take_the_picture(number, picture),
             Order::UseFonts(fonts) => {
                 let faces = Faces::of(&fonts, self.state.scale).ok_or(Failure::NoFamily)?;
                 self.use_the_faces(faces)
@@ -453,8 +463,8 @@ impl Desk {
                 });
                 self.run_the_errands()
             }
-            Order::Act(Act::ShowTheWindow) => {
-                self.show_the_window();
+            Order::Act(act) => {
+                self.act(act);
                 Ok(())
             }
             Order::AskWhatMacosAllows | Order::AskForThePermission => {
@@ -474,7 +484,7 @@ impl Desk {
                 self.show_the_count_on_the_taskbar();
                 Ok(())
             }
-            Order::Act(Act::CloseTheWindow) | Order::End => {
+            Order::End => {
                 quit_also_under_a_menu();
                 Ok(())
             }
@@ -490,22 +500,27 @@ impl Desk {
                 self.have_the_opener_run(opener::Errand::OpenAsPlainText(path));
                 Ok(())
             }
-            Order::Act(Act::MinimiseTheWindow) => {
-                self.window
-                    .ShowWindowAsync(co::SW::MINIMIZE)
-                    .unwrap_or_else(drop);
+            Order::ShowMenus(menus) => {
+                self.menu_of_the_window.hold(menus, &self.window);
                 Ok(())
             }
             Order::OpenAMenu {
                 number,
                 point,
                 lines,
-            } => self.ask_to_open(ToOpen::Menu(Menu {
-                number,
-                corner: nearest_pixel_to(point, self.state.scale),
-                lines,
-            })),
-            Order::OpenTheFolderPanel(panel) => self.ask_to_open(ToOpen::FolderPanel(panel)),
+            } => {
+                self.ask_to_open(ToOpen::Menu(Menu {
+                    number,
+                    corner: nearest_pixel_to(point, self.state.scale),
+                    lines,
+                }));
+                Ok(())
+            }
+            Order::OpenTheFolderPanel(panel) => {
+                self.let_go_of_what_is_held()?;
+                self.ask_to_open(ToOpen::FolderPanel(panel));
+                Ok(())
+            }
             Order::CloseWhatIsOpen { number } => {
                 if let Some(asking) = &mut self.asking {
                     asking.close(number);
@@ -517,22 +532,38 @@ impl Desk {
                 Ok(())
             }
             Order::EndTheComposition => self.end_the_composition(),
-            Order::UseKeyRules(_)
-            | Order::ShowMenus(_)
-            | Order::ShowElements(_)
-            | Order::Announce(_)
-            | Order::Act(Act::ListTheEmoji) => Ok(()),
+            Order::UseKeyRules(_) | Order::ShowElements(_) | Order::Announce(_) => Ok(()),
         }
     }
 
-    fn ask_to_open(&mut self, what: ToOpen) -> Result<(), Failure> {
-        self.take(Happening::Mouse(OfTheMouse::TakenAway))?;
-        let said = self.typing.leave(held_now());
-        self.tell_each(&said)?;
+    fn take_the_picture(&mut self, number: u32, picture: Picture) -> Result<(), Failure> {
+        self.answer_for_the_picture(false)?;
+        self.picture = Some(picture);
+        self.waits_for_an_answer = Some(number);
+        if self.state.is_visible {
+            self.ask_for_a_paint();
+            Ok(())
+        } else {
+            self.answer_for_the_picture(false)
+        }
+    }
+
+    fn act(&self, act: Act) {
+        match act {
+            Act::ShowTheWindow => self.show_the_window(),
+            Act::CloseTheWindow => quit_also_under_a_menu(),
+            Act::MinimiseTheWindow => self
+                .window
+                .ShowWindowAsync(co::SW::MINIMIZE)
+                .unwrap_or_else(drop),
+            Act::ListTheEmoji => strike_the_keys_of_the_emoji_panel().unwrap_or_else(drop),
+        }
+    }
+
+    fn ask_to_open(&self, what: ToOpen) {
         if let Some(asking) = &self.asking {
             asking.open(what);
         }
-        Ok(())
     }
 
     fn have_the_fonts_told(&self) {

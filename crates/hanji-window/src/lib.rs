@@ -9,6 +9,7 @@ pub mod families;
 pub mod happening;
 pub mod kept_text;
 pub mod lines;
+pub mod menus_of_the_app;
 pub mod missing_app;
 pub mod modifier_keys;
 pub mod orders;
