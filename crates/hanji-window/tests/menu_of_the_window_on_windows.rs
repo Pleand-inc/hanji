@@ -83,6 +83,8 @@ public static class Keys {
 [Keys]::Listen($env:FOLDER_OF_THE_KEYS)
 "#;
 
+type EndOfTheMenus = fn(&Stage);
+
 struct Listener {
     powershell: Child,
 }
@@ -323,17 +325,20 @@ fn the_fonts_are_told_under_the_open_menu_of_the_window() {
     });
 }
 
+fn ordered_menu() -> Order {
+    Order::OpenAMenu {
+        number: 7,
+        point: Point { x: 60.0, y: 80.0 },
+        lines: vec![LineToChoose::Item("이름 바꾸기".to_owned())],
+    }
+}
+
 #[test]
 fn a_menu_that_the_app_orders_opens_after_the_menu_of_the_window_ended() {
     alone_at_the_keyboard("ordered-under-the-menu-of-the-window", |stage| {
         use_a_font(stage);
         let of_the_window = lines_of_the_menu(&menu_on_alt_with_space(stage));
-        let ordered = Order::OpenAMenu {
-            number: 7,
-            point: Point { x: 60.0, y: 80.0 },
-            lines: vec![LineToChoose::Item("이름 바꾸기".to_owned())],
-        };
-        send(stage, &ordered);
+        send(stage, &ordered_menu());
         until_a_picture_is_drawn(stage, 1);
         let open = front_one_of_the_open_menus(stage, 1);
         assert_eq!(lines_of_the_menu(&open), of_the_window);
@@ -367,21 +372,54 @@ fn alt_alone_opens_no_menu_and_the_next_letter_is_told() {
     });
 }
 
+fn opens_the_first_menu_of_the_app(stage: &Stage) {
+    menu_on_alt_with_space(stage);
+    go_up_and_enter(2);
+    front_one_of_the_open_menus(stage, 2);
+}
+
+fn leaves_both_menus(stage: &Stage) {
+    opens_the_first_menu_of_the_app(stage);
+    strike(ESCAPE);
+    front_one_of_the_open_menus(stage, 1);
+    strike(ESCAPE);
+}
+
+fn chooses_an_item_of_the_app(stage: &Stage) {
+    opens_the_first_menu_of_the_app(stage);
+    strike(ENTER);
+}
+
+fn leaves_an_ordered_menu(stage: &Stage) {
+    send(stage, &ordered_menu());
+    front_one_of_the_open_menus(stage, 1);
+    strike(ESCAPE);
+}
+
+fn chooses_in_an_ordered_menu(stage: &Stage) {
+    send(stage, &ordered_menu());
+    front_one_of_the_open_menus(stage, 1);
+    go_up_and_enter(1);
+}
+
 #[test]
-fn the_first_letter_after_escape_in_the_menu_is_told() {
-    alone_at_the_keyboard("letter-after-the-menu", |stage| {
-        use_a_font(stage);
-        gives_the_menus(stage, menus_in_their_states(), 1);
-        menu_on_alt_with_space(stage);
-        go_up_and_enter(2);
-        front_one_of_the_open_menus(stage, 2);
-        strike(ESCAPE);
-        front_one_of_the_open_menus(stage, 1);
-        strike(ESCAPE);
-        until_no_menu_is_open(stage);
-        strike(A);
-        assert_eq!(last_letter_told_to(stage), "a");
-    });
+fn the_first_letter_after_the_last_open_menu_is_told() {
+    let ways: [EndOfTheMenus; 4] = [
+        leaves_both_menus,
+        chooses_an_item_of_the_app,
+        leaves_an_ordered_menu,
+        chooses_in_an_ordered_menu,
+    ];
+    for ends_the_menus in ways {
+        alone_at_the_keyboard("letter-after-the-menu", |stage| {
+            use_a_font(stage);
+            gives_the_menus(stage, menus_in_their_states(), 1);
+            ends_the_menus(stage);
+            until_no_menu_is_open(stage);
+            strike(A);
+            assert_eq!(last_letter_told_to(stage), "a");
+        });
+    }
 }
 
 #[test]

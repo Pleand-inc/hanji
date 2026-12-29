@@ -109,6 +109,10 @@ On Windows Server 2025 the keys of the panel were struck, and no panel was on th
 
 Ended: 2026-12-29T04:33:00Z
 
+A second run searched "An open menu on Windows takes the keys" alone, with its 3 scenarios, after a look on a PC gave it a sentence. It returned 4 clauses, 1 of them shown in part, and no behavior.
+
+Ended: 2026-12-29T05:11:57Z
+
 Cut:
 
 - Reworded: the scenario "The title bar" named the secondary click alone. It names the click on the icon too, which the requirement lists beside it. Nothing was split, and nothing was taken out
@@ -128,6 +132,7 @@ Added:
 | The Space that opens the menu of the window is told to the app too | "The Space that opens the menu of the window together with Alt is not told either" | "Keys under the open menu of the window" |
 | "follows its orders", for the menu of the window and for the folder panel | | "Another order under an open menu" |
 | A menu that the app orders takes the place of the open menu of the window | "A menu that the app orders while the menu of the window is open opens when that one ended" | "A menu that the app orders under the menu of the window" |
+| "When no menu is open any more, the next key is told to the app", for a chosen item and for a menu that the app ordered. The second run found it | | "The letter after another end of a menu" |
 
 Asked:
 

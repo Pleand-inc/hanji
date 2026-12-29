@@ -175,6 +175,11 @@ While a menu that the app ordered or the menu of the window is open, the keys th
 - **WHEN** the person opens a menu of the app in the menu of the window with the keys, leaves both with Escape twice, and strikes `a`
 - **THEN** after the first Escape the menu of the window is still open, and the app is told of the text `a`
 
+#### Scenario: The letter after another end of a menu
+
+- **WHEN** the person chooses an item of the app in the menu of the window, in another case leaves a menu that the app ordered with Escape, and in a third chooses an item in it, and then strikes `a`
+- **THEN** each time the app is told of the text `a`
+
 ### Requirement: The window of Windows goes on under an open menu and under an open panel
 
 While a menu that the app ordered, the menu of the window or the folder panel is open, the window program of Windows draws the pictures that the app sends and follows its orders. A menu that the app orders while the menu of the window is open opens when that one ended.
