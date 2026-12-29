@@ -2,13 +2,18 @@
 
 ### Requirement: The menu of the window holds the menus of the app on Windows
 
-The menu of the window is the one that Windows opens on a click on the icon in the title bar, on a secondary click on the title bar and on Alt with Space. Below the items of Windows it holds a line and then the menus that the app gives, each under its name, in the order of the app. Each of them holds the items and the lines between them in the order of the app, with a check mark at an item that the app marks, and grey where the app turns an item off. An `&` in a name or in the text of an item is shown as it is. The window has no menu bar.
+The menu of the window is the one that Windows opens on a click on the icon in the title bar, on a secondary click on the title bar and on Alt with Space. Below the items of Windows it holds a line and then the menus that the app gives, each under its name, in the order of the app. Each of them holds the items and the lines between them in the order of the app, with a check mark at an item that the app marks, and grey where the app turns an item off. An `&` in a name or in the text of an item is shown as it is. The window has no menu bar, and Alt that is pressed alone opens no menu.
 
 #### Scenario: The menus of hanji
 
 - **WHEN** hanji runs with its default configuration, and the person presses Alt with Space
 - **THEN** the menu of the window ends with a line, `hanji`, `편집`, `보기` and `윈도우`, below the item of Windows that closes the window
-- **AND** `편집` holds `복사`, `붙여넣기`, `찾기`, a line and `이모지 및 기호`
+- **AND** `편집` holds `복사`, `붙여넣기`, `찾기`, a line and `이모지 및 기호`, and the window has no menu bar
+
+#### Scenario: Alt alone
+
+- **WHEN** the person presses and releases Alt, and then strikes `a`
+- **THEN** no menu is open, and `hanji-app.exe` is told of the text `a`
 
 #### Scenario: Items in their states
 
@@ -27,7 +32,7 @@ An item whose key the app gives shows behind its text the keys that a person pre
 #### Scenario: The keys of hanji
 
 - **WHEN** the configuration binds no key of an item, and the person opens `편집` and `보기` in the menu of the window
-- **THEN** `복사` shows `Ctrl+Shift+C`, `글자 크게` shows `Ctrl+Shift+=`, and `이모지 및 기호`, whose key is `cmd+ctrl+space`, shows none
+- **THEN** `복사` shows `Ctrl+Shift+C` behind its text, `글자 크게` shows `Ctrl+Shift+=`, and `이모지 및 기호`, whose key is `cmd+ctrl+space`, shows none
 
 #### Scenario: The keys that are held
 
@@ -36,12 +41,17 @@ An item whose key the app gives shows behind its text the keys that a person pre
 
 ### Requirement: A chosen item of the menus runs on Windows
 
-When the person chooses an item of a menu of the app, `hanji.exe` tells the app that item, and the app does what the spec `window` says of it. An item of Windows does in the window of hanji what it does in each window, and the app is told of no chosen item.
+When the person chooses an item of a menu of the app, `hanji.exe` tells the app that item, and the app does what the spec `window` says of it. The item `윈도우 닫기` does what the item of Windows that closes the window does: the window and the app end, and the holder and the programs of the tabs go on. An item of Windows does in the window of hanji what it does in each window, and the app is told of no chosen item.
 
 #### Scenario: Pasting from the menu
 
 - **WHEN** the clipboard holds `from-the-menu`, and the person opens the menu of the window with Alt and Space and chooses `붙여넣기` in `편집` with the arrows and Enter
 - **THEN** the row of the prompt holds `from-the-menu`
+
+#### Scenario: Closing from the menu
+
+- **WHEN** `echo before-the-close` was typed with Enter, the person chooses `윈도우 닫기` in `윈도우`, and `hanji.exe` is started again for the same folder
+- **THEN** `hanji.exe` and `hanji-app.exe` ended with the choice, the holder is the same process as before, and the window shows the line `before-the-close`
 
 #### Scenario: An item of Windows
 
@@ -50,7 +60,7 @@ When the person chooses an item of a menu of the app, `hanji.exe` tells the app 
 
 ### Requirement: The menus of the window follow the app
 
-When the app gives other menus, the menu of the window holds them in place of the earlier ones when it opens the next time. A menu of the window that is open then stays open as it is.
+When the app gives other menus, the menu of the window holds them in place of the earlier ones when it opens the next time. A menu of the window that is open then stays open as it is. Windows puts its own menu back before the other menus are written, so an item that another program added to the menu of the window goes with the earlier ones.
 
 #### Scenario: The default configuration is chosen
 
@@ -60,16 +70,26 @@ When the app gives other menus, the menu of the window holds them in place of th
 #### Scenario: Other menus under an open menu
 
 - **WHEN** the menu of the window is open, and the app of a test gives other menus
-- **THEN** the open menu holds the earlier ones until it ends, and the next one holds the other ones alone
+- **THEN** the open menu is still open and holds the earlier ones until it ends, and the next one holds the other ones alone
+
+#### Scenario: An item of another program
+
+- **WHEN** another program added an item to the menu of the window, and the app of a test gives menus after it
+- **THEN** the menu of the window that opens next holds the items of Windows and the menus of the app, and not that item
 
 ### Requirement: The item for the emoji opens the emoji panel of Windows
 
-On the order to list the emoji, `hanji.exe` strikes the Windows key with the period, the keys on which Windows opens its emoji panel.
+On the order to list the emoji, `hanji.exe` strikes the Windows key with the period, the keys on which Windows opens its emoji panel. An emoji that Windows gives the window as a character of two halves is told to the app once, as one text.
 
 #### Scenario: The item is chosen
 
 - **WHEN** the app of a test orders that the emoji are listed
 - **THEN** the period goes down and up while the Windows key is held, and no key is held after it
+
+#### Scenario: An emoji of two halves
+
+- **WHEN** Windows gives the window the two halves of `😀` one after the other
+- **THEN** the app is told of the text `😀` once, and of no other text
 
 ## MODIFIED Requirements
 
@@ -126,6 +146,11 @@ On the order to list the emoji, `hanji.exe` strikes the Windows key with the per
 - **WHEN** the person opens the menu of the window with Alt and Space, releases both, and leaves it with Escape
 - **THEN** the last key of a modifier that `hanji-app.exe` was told of holds none of the four bits
 
+#### Scenario: A menu that opens while Control is held
+
+- **WHEN** the person holds Control, and the app orders a menu
+- **THEN** `hanji-app.exe` is told, while the menu is open and Control is still down, of a key of a modifier with none of the four bits
+
 #### Scenario: A link under the pointer
 
 - **WHEN** the pointer is on an address in the text of the tab, and the person holds Control and Shift
@@ -133,7 +158,7 @@ On the order to list the emoji, `hanji.exe` strikes the Windows key with the per
 
 ### Requirement: An open menu on Windows takes the keys
 
-While a menu that the app ordered or the menu of the window is open, the keys that the person strikes go to the menu and are not told to the app.
+While a menu that the app ordered or the menu of the window is open, the keys that the person strikes go to the menu and are not told to the app. The Space that opens the menu of the window together with Alt is not told either.
 
 #### Scenario: Keys under an open menu
 
@@ -142,12 +167,12 @@ While a menu that the app ordered or the menu of the window is open, the keys th
 
 #### Scenario: Keys under the open menu of the window
 
-- **WHEN** the menu of the window is open, and the person strikes the arrows and Return on an item of the app
-- **THEN** the app is told of that item, and of no key and no text
+- **WHEN** the person opens the menu of the window with Alt and Space, and strikes the arrows and Return on an item of the app
+- **THEN** the app is told of that item, and of no key and no text, the Space among them
 
 ### Requirement: The window of Windows goes on under an open menu and under an open panel
 
-While a menu that the app ordered, the menu of the window or the folder panel is open, the window program of Windows draws the pictures that the app sends and follows its orders.
+While a menu that the app ordered, the menu of the window or the folder panel is open, the window program of Windows draws the pictures that the app sends and follows its orders. A menu that the app orders while the menu of the window is open opens when that one ended.
 
 #### Scenario: A picture under an open menu and under an open panel
 
@@ -156,5 +181,10 @@ While a menu that the app ordered, the menu of the window or the folder panel is
 
 #### Scenario: Another order under an open menu
 
-- **WHEN** a menu is open, and the app orders that the fonts of one width are told
-- **THEN** the app is told them while the menu is open
+- **WHEN** a menu that the app ordered is open, in another case the menu of the window, in a third the folder panel, and the app orders that the fonts of one width are told
+- **THEN** each time the app is told them while the menu or the panel is open
+
+#### Scenario: A menu that the app orders under the menu of the window
+
+- **WHEN** the menu of the window is open, the app orders a menu of one item, and the person leaves the menu of the window with Escape
+- **THEN** the menu of the window stays as it is until it ends, and the menu of one item is open after it

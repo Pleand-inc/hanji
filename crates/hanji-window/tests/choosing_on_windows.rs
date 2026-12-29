@@ -3,6 +3,8 @@
 
 #[path = "program_on_windows/buttons.rs"]
 mod buttons;
+#[path = "program_on_windows/fonts.rs"]
+mod fonts;
 #[path = "program_on_windows/front.rs"]
 mod front;
 #[path = "program_on_windows/mouse.rs"]
@@ -29,10 +31,11 @@ use std::time::Duration;
 
 use hanji_configuration::pipe::order::{FolderPanel, LineToChoose, Order};
 use hanji_configuration::pipe::shape::Point;
-use hanji_configuration::pipe::told::{Button, Told};
+use hanji_configuration::pipe::told::{Button, Modifier, Modifiers, Told};
 use winsafe::{GetSystemMetrics, HWND, POINT, SIZE, co};
 
 use buttons::{click, press, release};
+use fonts::families_told_to;
 use front::alone_at_the_keyboard;
 use mouse::PictureOnTheScreen;
 use open_menus::{PLAIN, lines_of_the_menu};
@@ -43,7 +46,9 @@ use stage::{Stage, wait_until};
 use strokes::{strike, strike_the_extended};
 use windows_of_a_process::visible_windows_of;
 
+const GREY: u32 = 1;
 const A: u16 = 0x1E;
+const CONTROL: u16 = 0x1D;
 const ENTER: u16 = 0x1C;
 const ESCAPE: u16 = 0x01;
 const DOWN_ARROW: u16 = 0x50;
@@ -142,16 +147,6 @@ fn names_in(window: &HWND) -> Vec<String> {
     ))
 }
 
-fn families_told_to(stage: &Stage) -> Vec<String> {
-    send(stage, &Order::AskForTheFontsOfOneWidth);
-    stage.last_told(|told| {
-        let Told::TheFontsOfOneWidth(families) = told else {
-            return None;
-        };
-        Some(families)
-    })
-}
-
 fn folder_made_in(stage: &Stage, name: &str) -> PathBuf {
     let folder = path::absolute(&stage.folder).unwrap().join(name);
     fs::create_dir_all(&folder).unwrap();
@@ -169,7 +164,13 @@ fn a_menu_stands_at_its_point_with_its_items_and_the_keys_choose_a_line_of_it() 
         assert_eq!((place.left, place.top), (awaited.x, awaited.y));
         assert_eq!(
             lines_of_the_menu(&opened),
-            ["이름 바꾸기", "R&&D 폴더", "", "탭 닫기"].map(|text| (PLAIN, text.to_owned()))
+            [
+                (PLAIN, "이름 바꾸기"),
+                (PLAIN, "R&&D 폴더"),
+                (GREY, ""),
+                (PLAIN, "탭 닫기"),
+            ]
+            .map(|(state, text)| (state, text.to_owned()))
         );
 
         strike(A);
@@ -181,6 +182,31 @@ fn a_menu_stands_at_its_point_with_its_items_and_the_keys_choose_a_line_of_it() 
         let told = stage.told();
         let is_of_the_keys = |told: &Told| matches!(told, Told::Key(_) | Told::Text(_));
         assert!(!told.iter().any(is_of_the_keys), "{told:?}");
+    });
+}
+
+fn modifiers_after_the_last_key_of_one(stage: &Stage) -> Option<Modifiers> {
+    let told = stage.told();
+    told.into_iter().rev().find_map(|told| {
+        let Told::ModifierKey(key) = told else {
+            return None;
+        };
+        Some(key.modifiers_after_it)
+    })
+}
+
+#[test]
+fn a_control_that_is_held_is_told_as_let_go_when_a_menu_opens() {
+    alone_at_the_keyboard("control-under-a-menu", |stage| {
+        strokes::send(CONTROL, co::KEYEVENTF::SCANCODE);
+        let held = Modifiers::of(&[Modifier::Control]);
+        let was_told = wait_until(|| modifiers_after_the_last_key_of_one(stage) == Some(held));
+        send(stage, &menu(7));
+        let is_let_go =
+            wait_until(|| modifiers_after_the_last_key_of_one(stage) == Some(Modifiers::default()));
+        let is_open = wait_until(|| window_of(stage, CLASS_OF_A_MENU).is_some());
+        strokes::send(CONTROL, co::KEYEVENTF::SCANCODE | co::KEYEVENTF::KEYUP);
+        assert!(was_told && is_let_go && is_open, "{:?}", stage.told());
     });
 }
 
@@ -362,6 +388,7 @@ fn a_picture_is_drawn_under_an_open_folder_panel_and_an_order_closes_the_panel()
         send(stage, &panel(9, folder.to_str().unwrap().to_owned()));
         window_that_opened(stage, CLASS_OF_A_DIALOG);
         until_a_picture_is_drawn(stage, 2);
+        assert_ne!(families_told_to(stage), Vec::<String>::new());
 
         let begins_at = folder.to_str().unwrap().to_owned();
         send(stage, &Order::CloseWhatIsOpen { number: 9 });

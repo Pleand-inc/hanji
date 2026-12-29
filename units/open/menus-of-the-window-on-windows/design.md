@@ -48,6 +48,12 @@ Reason: the menu that Windows puts back is another one than the one that is open
 
 Rejected: changing the items one by one. The window program would have to compare the menus with those before it, for a change that comes a few times in the life of a window.
 
+### `윈도우 닫기` ends the window and the app
+
+The order to close the window ends `hanji.exe` on Windows, and with it `hanji-app.exe`. The holder keeps the tabs.
+
+Reason: the item of Windows that closes the window does the same. On macOS the app goes on without a window, and the Dock brings the window back. Windows has no place that would bring back the window of a program without one.
+
 ### What is held is let go when a menu opens
 
 The desk lets go of the button and of the keys that it holds as pressed when Windows says that a menu opened, whichever menu it is. Until now it did so before it ordered a menu of its own.
@@ -81,7 +87,43 @@ This unit touches the levels code and architecture. The texts of the items come 
 | What is not known | What shows it |
 | --- | --- |
 | How the menus look on Windows 11, with its scale and its Korean words | A look on a PC with Windows 11 |
-| That the emoji panel opens over the window and gives its emoji to the tab | The same look. A Windows Server is not known to have the panel |
+| That the emoji panel opens over the window and gives its emoji to the tab | The same look. On Windows Server 2025 the keys were struck, and no panel was on the screen |
+
+## Scenario review
+
+9 requirements and 24 scenarios were searched. The run returned 39 clauses, 5 of them not shown or shown in part, and 6 behaviors.
+
+Ended: 2026-12-29T04:33:00Z
+
+Cut:
+
+- Reworded: the scenario "The title bar" named the secondary click alone. It names the click on the icon too, which the requirement lists beside it. Nothing was split, and nothing was taken out
+
+Added:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| "The window has no menu bar" | | "The menus of hanji" |
+| Alt that is pressed alone opens the menu, and the next key goes to it | "Alt that is pressed alone opens no menu" | "Alt alone" |
+| "shows behind its text the keys" | | "The keys of hanji" |
+| `윈도우 닫기` leaves hanji running without a window, as on macOS, where the Dock brings the window back | "The item `윈도우 닫기` does what the item of Windows that closes the window does" | "Closing from the menu" |
+| "A menu of the window that is open then stays open" | | "Other menus under an open menu" |
+| An item that another program added stays when the app gives other menus | "an item that another program added to the menu of the window goes with the earlier ones" | "An item of another program" |
+| An emoji that the person chose reaches the app twice or by halves | "is told to the app once, as one text" | "An emoji of two halves" |
+| "a menu opens over it, while one of them is held, `hanji.exe` tells that none is held" | | "A menu that opens while Control is held" |
+| The Space that opens the menu of the window is told to the app too | "The Space that opens the menu of the window together with Alt is not told either" | "Keys under the open menu of the window" |
+| "follows its orders", for the menu of the window and for the folder panel | | "Another order under an open menu" |
+| A menu that the app orders takes the place of the open menu of the window | "A menu that the app orders while the menu of the window is open opens when that one ended" | "A menu that the app orders under the menu of the window" |
+
+Asked:
+
+- none
+
+Dropped:
+
+- none
+
+Not searched: the sentences and the scenarios of the table above
 
 ## Domains read
 

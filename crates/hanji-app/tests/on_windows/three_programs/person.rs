@@ -310,7 +310,7 @@ impl Person {
         programs
     }
 
-    fn waits_until_only_the_holder_runs(&mut self) {
+    pub fn waits_until_only_the_holder_runs(&mut self) {
         wait_until("the end of hanji.exe and of hanji-app.exe", || {
             let programs = self.programs_that_run();
             programs.iter().all(|(name, _)| name == HOLDER)

@@ -22,6 +22,8 @@ const FROM_BELOW_TO_EDITING: usize = 3;
 const FROM_BELOW_TO_HANJI: usize = 4;
 const FROM_BELOW_TO_THE_DEFAULT_CONFIGURATION: usize = 3;
 const FROM_BELOW_TO_PASTING: usize = 3;
+const FROM_BELOW_TO_THE_WINDOW: usize = 1;
+const FROM_BELOW_TO_CLOSING: usize = 1;
 
 fn open_menus_of(person: &Person) -> Vec<HWND> {
     visible_windows_of(person.process_of_the_window())
@@ -83,6 +85,23 @@ fn an_item_of_the_menu_of_the_window_pastes_the_text_of_the_clipboard() {
     chooses(&person, FROM_BELOW_TO_PASTING);
     tab.until_its_prompt_ends_with(COPIED);
     drop(clipboard);
+}
+
+#[test]
+fn the_item_that_closes_the_window_leaves_the_holder_with_its_tab() {
+    let mut person = Person::at_the_keyboard("closed-by-the-menu");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+    person.types_the_line("echo before-the-close");
+    tab.until_it_has_the_line("before-the-close");
+    let holder = person.stage.holder();
+    opens_a_menu_of_the_app(&person, FROM_BELOW_TO_THE_WINDOW);
+    goes_up(&person, FROM_BELOW_TO_CLOSING);
+    person.strikes(|| strike(ENTER));
+    person.waits_until_only_the_holder_runs();
+    let mut tab = person.opens_hanji();
+    tab.until_it_has_the_line("before-the-close");
+    assert_eq!(person.stage.holder(), holder);
 }
 
 #[test]

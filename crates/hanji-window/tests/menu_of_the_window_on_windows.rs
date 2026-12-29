@@ -3,6 +3,8 @@
 
 #[path = "program_on_windows/buttons.rs"]
 mod buttons;
+#[path = "program_on_windows/fonts.rs"]
+mod fonts;
 #[path = "program_on_windows/front.rs"]
 mod front;
 #[path = "program_on_windows/mouse.rs"]
@@ -25,11 +27,13 @@ mod windows_of_a_process;
 use std::fs;
 use std::process::{Child, Command};
 
-use hanji_configuration::pipe::order::{Act, Menu, MenuEntry, MenuLine, Order};
+use hanji_configuration::pipe::order::{Act, LineToChoose, Menu, MenuEntry, MenuLine, Order};
+use hanji_configuration::pipe::shape::Point;
 use hanji_configuration::pipe::told::{Button, Modifier, Modifiers, Told};
 use winsafe::{HWND, POINT, SIZE, co};
 
 use buttons::click;
+use fonts::families_told_to;
 use front::alone_at_the_keyboard;
 use mouse::PictureOnTheScreen;
 use open_menus::{PLAIN, lines_of_the_menu};
@@ -39,6 +43,7 @@ use stage::{Stage, wait_until};
 use strokes::{strike, strike_the_extended};
 use windows_of_a_process::visible_windows_of;
 
+const A: u16 = 0x1E;
 const ALT: u16 = 0x38;
 const SPACE: u16 = 0x39;
 const ENTER: u16 = 0x1C;
@@ -52,6 +57,7 @@ const SIZE_OF_THE_WINDOW: SIZE = SIZE { cx: 400, cy: 400 };
 const PLACE_ON_THE_TITLE_BAR: (i32, i32) = (150, -12);
 const PLACE_ON_THE_ICON: (i32, i32) = (10, -14);
 const STEPS_FROM_BELOW_TO_THE_MINIMISING: usize = 5;
+const ITEM_OF_ANOTHER_PROGRAM: &str = "항상 위에";
 const LISTENER_TO_THE_KEYS: &str = r#"
 Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition '
 using System;
@@ -204,6 +210,8 @@ fn the_menus_stand_below_the_items_of_windows_and_an_item_is_told_when_it_is_cho
     alone_at_the_keyboard("menus-of-the-app", |stage| {
         use_a_font(stage);
         gives_the_menus(stage, menus_in_their_states(), 1);
+        let window = PictureOnTheScreen::of_the_window(stage).window;
+        assert!(window.GetMenu().is_none());
         let opened = menu_on_alt_with_space(stage);
         let texts = last_texts_of(&opened, 4);
         assert!(texts[0].ends_with("Alt+F4"), "{texts:?}");
@@ -211,7 +219,7 @@ fn the_menus_stand_below_the_items_of_windows_and_an_item_is_told_when_it_is_cho
 
         go_up_and_enter(2);
         let of_the_app = front_one_of_the_open_menus(stage, 2);
-        let awaited = [(CHECKED, "A&&B\tCtrl+Shift+C"), (PLAIN, ""), (GREY, "꺼짐")];
+        let awaited = [(CHECKED, "A&&B\tCtrl+Shift+C"), (GREY, ""), (GREY, "꺼짐")];
         assert_eq!(
             lines_of_the_menu(&of_the_app),
             awaited.map(|(state, text)| (state, text.to_owned()))
@@ -270,8 +278,88 @@ fn other_menus_wait_for_the_end_of_an_open_menu_and_take_the_place_of_the_earlie
         assert_eq!(after[..count_of_windows], before[..count_of_windows]);
         assert_eq!(
             after[count_of_windows..],
-            ["", "편집"].map(|text| (PLAIN, text.to_owned()))
+            [(GREY, ""), (PLAIN, "편집")].map(|(state, text)| (state, text.to_owned()))
         );
+    });
+}
+
+fn another_program_adds_an_item(window: &HWND) {
+    let handle = window.ptr().addr();
+    let answer = powershell::lines_of_powershell(&format!(
+        "$user = Add-Type -PassThru -Name User -Namespace Tests -MemberDefinition \
+         '[DllImport(\"user32.dll\")] \
+         public static extern IntPtr GetSystemMenu(IntPtr window, bool puts_back); \
+         [DllImport(\"user32.dll\", CharSet = CharSet.Unicode)] \
+         public static extern bool AppendMenu(IntPtr menu, uint state, UIntPtr number, string text);'; \
+         $user::AppendMenu($user::GetSystemMenu([IntPtr]{handle}, $false), 0, [UIntPtr]::new(48), '{ITEM_OF_ANOTHER_PROGRAM}')"
+    ));
+    assert_eq!(answer, ["True"]);
+}
+
+#[test]
+fn an_item_that_another_program_added_goes_with_the_earlier_menus() {
+    alone_at_the_keyboard("item-of-another-program", |stage| {
+        use_a_font(stage);
+        gives_the_menus(stage, menus_in_their_states(), 1);
+        another_program_adds_an_item(&PictureOnTheScreen::of_the_window(stage).window);
+        let with_it = menu_on_alt_with_space(stage);
+        assert_eq!(last_texts_of(&with_it, 1), [ITEM_OF_ANOTHER_PROGRAM]);
+        strike(ESCAPE);
+        until_no_menu_is_open(stage);
+
+        gives_the_menus(stage, menus_in_their_states(), 2);
+        let texts = last_texts_of(&menu_on_alt_with_space(stage), 4);
+        assert!(texts[0].ends_with("Alt+F4"), "{texts:?}");
+        assert_eq!(texts[1..], ["", "R&&D", "보기"]);
+    });
+}
+
+#[test]
+fn the_fonts_are_told_under_the_open_menu_of_the_window() {
+    alone_at_the_keyboard("fonts-under-the-menu-of-the-window", |stage| {
+        menu_on_alt_with_space(stage);
+        assert_ne!(families_told_to(stage), Vec::<String>::new());
+        assert_eq!(open_menus_of(stage).len(), 1);
+    });
+}
+
+#[test]
+fn a_menu_that_the_app_orders_opens_after_the_menu_of_the_window_ended() {
+    alone_at_the_keyboard("ordered-under-the-menu-of-the-window", |stage| {
+        use_a_font(stage);
+        let of_the_window = lines_of_the_menu(&menu_on_alt_with_space(stage));
+        let ordered = Order::OpenAMenu {
+            number: 7,
+            point: Point { x: 60.0, y: 80.0 },
+            lines: vec![LineToChoose::Item("이름 바꾸기".to_owned())],
+        };
+        send(stage, &ordered);
+        until_a_picture_is_drawn(stage, 1);
+        let open = front_one_of_the_open_menus(stage, 1);
+        assert_eq!(lines_of_the_menu(&open), of_the_window);
+
+        strike(ESCAPE);
+        assert!(wait_until(|| {
+            let open = open_menus_of(stage);
+            let is_the_ordered_one =
+                |menu: &HWND| lines_of_the_menu(menu) == [(PLAIN, "이름 바꾸기".to_owned())];
+            open.len() == 1 && open.iter().all(is_the_ordered_one)
+        }));
+    });
+}
+
+#[test]
+fn alt_alone_opens_no_menu_and_the_next_letter_is_told() {
+    alone_at_the_keyboard("alt-alone", |stage| {
+        strike(ALT);
+        strike(A);
+        let text = stage.last_told(|told| {
+            let Told::Key(key) = told else {
+                return None;
+            };
+            (!key.text.is_empty()).then_some(key.text)
+        });
+        assert_eq!((text.as_str(), open_menus_of(stage).len()), ("a", 0));
     });
 }
 
@@ -328,5 +416,20 @@ fn the_order_to_list_the_emoji_strikes_the_windows_key_with_the_period() {
         });
         assert_eq!(struck, "down 91\ndown 190\nup 190\nup 91\n");
         drop(listener);
+    });
+}
+
+#[test]
+fn an_emoji_of_two_halves_is_told_once_as_one_text() {
+    alone_at_the_keyboard("emoji-of-two-halves", |stage| {
+        for half in "😀".encode_utf16() {
+            strokes::send(half, co::KEYEVENTF::UNICODE);
+            strokes::send(half, co::KEYEVENTF::UNICODE | co::KEYEVENTF::KEYUP);
+        }
+        strike(ENTER);
+        stage.last_told(|told| matches!(told, Told::Key(_)).then_some(()));
+        let mut told = stage.told();
+        told.retain(|told| matches!(told, Told::Text(_)));
+        assert_eq!(told, [Told::Text("😀".to_owned())]);
     });
 }
