@@ -123,10 +123,14 @@ fn the_app_reads_what_was_chosen_and_the_fonts_of_one_width() {
 }
 
 #[test]
-fn the_app_reads_a_text_an_answer_and_the_metrics_of_the_font() {
+fn the_app_reads_a_text_a_composition_an_answer_and_the_metrics_of_the_font() {
     assert_eq!(
         told_by(&Said::Text("한".to_owned())),
         Told::Text("한".to_owned())
+    );
+    assert_eq!(
+        told_by(&Said::Composition("하".to_owned())),
+        Told::Composition("하".to_owned())
     );
     for is_done in [true, false] {
         let answer = Answer { number: 9, is_done };

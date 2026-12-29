@@ -7,6 +7,7 @@ mod disc;
 mod families;
 mod happenings;
 mod items;
+mod kept_text;
 #[cfg(unix)]
 mod keys_of_the_app;
 mod missing_app;

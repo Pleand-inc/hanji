@@ -7,6 +7,7 @@ pub mod errands;
 pub mod extent;
 pub mod families;
 pub mod happening;
+pub mod kept_text;
 pub mod lines;
 pub mod missing_app;
 pub mod modifier_keys;

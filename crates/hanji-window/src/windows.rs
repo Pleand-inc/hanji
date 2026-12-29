@@ -15,6 +15,7 @@ pub mod reason;
 pub mod refreshes;
 mod settings;
 pub mod taskbar;
+mod text_services;
 
 use std::env;
 use std::fmt;
@@ -38,6 +39,7 @@ use opener::opener_for;
 use placing::{place_a_new_window, scale_now};
 use refreshes::answers_after_a_refresh;
 use taskbar::{discs_for, number_of_the_message_of_a_made_button};
+use text_services::TextServices;
 
 const TITLE: &str = "hanji";
 const TIMER: usize = 1;
@@ -143,6 +145,7 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     let of_the_reader = titled(&own_title)?;
     let of_the_taskbar = titled(&own_title)?;
     let of_the_chooser = titled(&own_title)?;
+    let of_the_text_services = titled(&own_title)?;
     own.SetWindowText(TITLE)?;
     let scale = scale_now(&own)?;
     place_a_new_window(&own, scale)?;
@@ -172,7 +175,8 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
                 .with_the_notifier(line_to_the_notifier)
                 .with_the_discs(discs)
                 .with_the_opener(opener)
-                .with_the_asking(asking),
+                .with_the_asking(asking)
+                .with_the_text_services(TextServices::over(of_the_text_services).ok()),
         )
         .unwrap_or_else(drop);
     own.SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;
