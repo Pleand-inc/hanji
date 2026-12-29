@@ -10,7 +10,8 @@ use std::time::{Duration, Instant};
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
 const FOLDER_OF_THE_HOLDER: &str = "Library/Application Support/hanji";
-const COPY_OF_THE_CONFIGURATION: &str = "Library/Application Support/hanji/configuration";
+const LAST_FILE_OF_A_CONFIGURATION_IN_FORCE: &str =
+    "Library/Application Support/hanji/configuration.relay";
 const LOG: &str = "Library/Logs/hanji/configuration.log";
 const PATIENCE: Duration = Duration::from_secs(20);
 const MOST_BYTES_OF_A_FIRST_MESSAGE: usize = 4_096;
@@ -86,8 +87,8 @@ impl RunningApp {
         let mut first = [0; MOST_BYTES_OF_A_FIRST_MESSAGE];
         assert!(connection.read(&mut first).unwrap() > 0);
         let began = Instant::now();
-        let copy = home.path.join(COPY_OF_THE_CONFIGURATION);
-        while !(home.log().contains("in force") && copy.exists()) {
+        let last = home.path.join(LAST_FILE_OF_A_CONFIGURATION_IN_FORCE);
+        while !(home.log().contains("in force") && last.exists()) {
             assert!(began.elapsed() < PATIENCE, "no configuration is in force");
             sleep(Duration::from_millis(10));
         }

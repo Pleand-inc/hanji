@@ -254,16 +254,17 @@ impl<E: Engine> Holder<E> {
     }
 
     fn look_at_the_relays(&mut self, now: u64) {
-        let (Some(trust), Some(reach)) = (&self.acts.trust, &self.acts.reach) else {
+        let (Some(trust), Some(way)) = (&self.acts.trust, &self.acts.way) else {
             return;
         };
         let own = trust.own_identity();
+        let seen = (own, self.keeping.relay());
         let wanted = [GroupKind::Personal, GroupKind::Organisation]
             .into_iter()
             .filter_map(|kind| trust.record(kind))
             .filter(|record| {
                 is_open_through(record, trust)
-                    || self.acts.removals.hold_one_for_the_relay(own, record)
+                    || self.acts.removals.hold_one_for_the_relay(record, seen)
             })
             .map(Record::group)
             .collect::<BTreeSet<_>>();
@@ -279,7 +280,7 @@ impl<E: Engine> Holder<E> {
         let mut began = Vec::new();
         for group in wanted {
             if !channels.relays.contains_key(&group) && !channels.replaced.contains(&group) {
-                let mut relay = Relayed::for_the_group(group, (own, reach));
+                let mut relay = Relayed::for_the_group(group, (own, way));
                 began.push((group, relay.connect(now)));
                 channels.relays.insert(group, relay);
             }

@@ -11,6 +11,7 @@ use hanji_configuration::runtime::{Runtime, Start};
 use hanji_configuration::shipped::Shipped;
 use hanji_configuration::view::View;
 use hanji_lisp::NotALanguage;
+use hanji_protocol::relay::RelayHost;
 
 use crate::configuration::copy::KeptCopy;
 use crate::configuration::folder::Folder;
@@ -24,6 +25,7 @@ pub struct ConfigurationOnDisk {
     home: PathBuf,
     folder: Folder,
     copy: KeptCopy,
+    relay: Option<RelayHost>,
     log: ConfigurationLog,
     watching: Option<Watching>,
     failures: Vec<String>,
@@ -84,11 +86,18 @@ impl ConfigurationOnDisk {
             let copy = user.as_ref().and_then(|_| copy.read(&language));
             Start::With { user, copy }
         };
-        let (watching, failures) = match Watching::start() {
+        let (watching, mut failures) = match Watching::start() {
             Ok(watching) => (Some(watching), Vec::new()),
             Err(cause) => (None, vec![cause.to_string()]),
         };
+        let relay = copy.relay().unwrap_or_else(|cause| {
+            failures.push(format!(
+                "the relay of the configuration was not read: {cause}"
+            ));
+            None
+        });
         let mut started = Self {
+            relay,
             runtime: Runtime::of((language, shipped), view, start),
             home,
             folder,
@@ -171,6 +180,20 @@ impl ConfigurationOnDisk {
         }
     }
 
+    #[must_use]
+    pub const fn relay(&self) -> Option<&RelayHost> {
+        self.relay.as_ref()
+    }
+
+    fn take_the_relay_in_force(&mut self) {
+        self.relay = self.runtime.layers().options.host_of_the_relay();
+        if let Err(cause) = self.copy.keep_the_relay(self.relay()) {
+            self.failures.push(format!(
+                "the relay of the configuration was not kept: {cause}"
+            ));
+        }
+    }
+
     pub fn advance(&mut self, now: Instant) -> Vec<Effect> {
         if self.is_time_to_read(now) && !self.runtime.is_the_default_chosen() {
             self.read(now);
@@ -193,19 +216,20 @@ impl ConfigurationOnDisk {
                     }
                 }
                 Effect::ReadTheConfigurationAgain => self.read(now),
-                Effect::CameIntoForce {
-                    origin: Origin::User,
-                    ref files,
-                } => {
-                    if let Err(cause) = self.copy.keep(files) {
+                Effect::CameIntoForce { origin, ref files } => {
+                    if origin == Origin::User
+                        && let Err(cause) = self.copy.keep(files)
+                    {
                         self.failures.push(format!(
                             "the copy of the configuration was not kept: {cause}"
                         ));
                     }
+                    if origin.is_of_the_person() {
+                        self.take_the_relay_in_force();
+                    }
                     for_the_window.push(effect);
                 }
-                Effect::CameIntoForce { .. }
-                | Effect::Ask { .. }
+                Effect::Ask { .. }
                 | Effect::Do(_)
                 | Effect::OpenAMenu { .. }
                 | Effect::OpenTheFolderPanel { .. }

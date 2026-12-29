@@ -83,6 +83,7 @@ pub fn names() -> Names {
         ("cursor-blink", TakenByAnOption::Switch),
         ("copy-on-select", TakenByAnOption::Switch),
         ("option-key", one_of(&["alt", "characters"])),
+        ("relay", TakenByAnOption::RelayOrOff),
     ];
     let drawer = TakenByAToken::Percentage {
         least: 0.0,

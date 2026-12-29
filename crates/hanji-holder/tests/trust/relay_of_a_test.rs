@@ -272,6 +272,19 @@ impl Guest {
         }
     }
 
+    pub fn statements_until_it_is_gone(&mut self) -> Vec<Statement> {
+        let mut statements = Vec::new();
+        loop {
+            match self.next_envelope(PATIENCE) {
+                Ok(Envelope::Statements(content)) => statements.extend(statements_in(&content)),
+                Ok(Envelope::Ping(content)) => self.says(&Envelope::Ping(content)),
+                Ok(_) => {}
+                Err(RecvTimeoutError::Disconnected) => return statements,
+                Err(RecvTimeoutError::Timeout) => panic!("the holder stayed"),
+            }
+        }
+    }
+
     pub fn answers_the_next_ping(&mut self) {
         loop {
             if let Envelope::Ping(content) = self.next_envelope(PATIENCE).unwrap() {

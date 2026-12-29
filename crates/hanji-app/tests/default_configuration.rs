@@ -19,6 +19,7 @@ use hanji_configuration::loading::{ReadFiles, list_of};
 use hanji_configuration::names::PartName;
 use hanji_configuration::offers;
 use hanji_configuration::options::{OptionKey, Options, StartAgents, TerminalColors};
+use hanji_configuration::relay::NamedRelay;
 use hanji_configuration::runtime::{Runtime, Start};
 use hanji_configuration::settings::{OptionsAreSet, Settings};
 use hanji_configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
@@ -368,6 +369,7 @@ fn the_other_options_have_the_values_of_the_spec() {
     assert_eq!(options.cursor_blinks, Some(false));
     assert_eq!(options.copies_on_select, Some(true));
     assert_eq!(options.option_key, Some(OptionKey::Alt));
+    assert_eq!(options.relay, Some(NamedRelay::None));
 }
 
 #[test]

@@ -120,6 +120,12 @@ impl Window {
         }
     }
 
+    pub fn was_told_of_the_records(&self) -> bool {
+        self.got
+            .iter()
+            .any(|message| matches!(message, FromHolder::Records(_)))
+    }
+
     fn asks(&mut self, make: impl FnOnce(RequestNumber) -> FromViewer) -> RequestNumber {
         self.requests += 1;
         let request = RequestNumber(self.requests);

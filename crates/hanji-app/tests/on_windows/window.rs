@@ -33,6 +33,7 @@ pub struct Window {
     orders: Receiver<Order>,
     lines: Vec<String>,
     labels: Vec<String>,
+    size_of_the_text: Option<f32>,
     question_about_the_clipboard: Option<u32>,
 }
 
@@ -137,6 +138,7 @@ impl Window {
             orders,
             lines: Vec::new(),
             labels: Vec::new(),
+            size_of_the_text: None,
             question_about_the_clipboard: None,
         };
         window.say(&Said::Window(state()));
@@ -150,6 +152,7 @@ impl Window {
 
     fn follow(&mut self, order: Order) {
         if let Order::UseFonts(fonts) = &order {
+            self.size_of_the_text = Some(fonts.size);
             self.say(&Said::Metrics(metrics(fonts.number)));
         }
         if let Order::ReadTheClipboard { question, .. } = &order {
@@ -177,6 +180,16 @@ impl Window {
                 ),
             }
         }
+    }
+
+    pub fn number_of_the_app(&self) -> u32 {
+        self.app.id()
+    }
+
+    pub fn until_the_text_has(&mut self, points: f32) {
+        self.until("the size of the text", |window| {
+            window.size_of_the_text == Some(points)
+        });
     }
 
     pub fn until_it_shows_the_line(&mut self, line: &str) {

@@ -13,7 +13,7 @@ use super::apps::{App, AppNumber, Given, Topic};
 use super::deciding::Offered;
 use super::engine::Engine;
 use super::holder::Holder;
-use super::reach::{Clocks, Reach};
+use super::reach::{Clocks, Reach, WayToARelay};
 use super::setting_up::{Looked, Made};
 use super::trust_in_force::Source;
 use crate::log::{Event, Log};
@@ -46,6 +46,7 @@ pub struct Acts {
     pub apps_made: u64,
     pub waits: Option<WaitsFor>,
     pub reach: Option<Reach>,
+    pub way: Option<WayToARelay>,
     pub file_of_the_keys: PathBuf,
     pub on_disk: Vec<u8>,
     pub own: Option<OwnKeys>,
@@ -279,6 +280,10 @@ impl<E: Engine> Holder<E> {
             }
             FromApp::ChangeOfTheComputer(change) => {
                 self.the_computer_changed(change);
+                Kept::Open
+            }
+            FromApp::Relay(named) => {
+                self.is_told_the_relay(named);
                 Kept::Open
             }
         }

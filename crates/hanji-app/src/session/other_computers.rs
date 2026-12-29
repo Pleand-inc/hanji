@@ -129,8 +129,24 @@ impl OtherComputers {
 }
 
 impl Session {
-    pub fn reaches_others_by(&mut self, others: Others) {
+    pub fn reaches_others_by(&mut self, mut others: Others) {
+        others.begin_with_the_relay(self.configuration.relay().cloned());
         self.elsewhere.others = Some(others);
+    }
+
+    pub(super) fn go_over_the_relay_of_the_person(&mut self) {
+        let relay = self.configuration.relay().cloned();
+        let was_missed = relay.is_some()
+            && self
+                .elsewhere
+                .cut
+                .is_some_and(|cut| cut.why == Some(WhyNot::RelayNotNamed));
+        if let Some(others) = self.elsewhere.others_mut() {
+            others.a_configuration_names(relay);
+        }
+        if was_missed {
+            self.open_the_shown_one_again();
+        }
     }
 
     #[must_use]
@@ -317,12 +333,21 @@ impl Session {
         }
     }
 
+    fn version_agreed_with_this_computer(&self) -> Option<u16> {
+        let arriving = self.elsewhere.arriving.as_ref();
+        self.link
+            .version_agreed_with_this_computer()
+            .or_else(|| arriving?.link.version_agreed_with_this_computer())
+    }
+
     pub(super) fn advance_the_others(&mut self) {
-        let news = self
-            .elsewhere
-            .others
-            .as_mut()
-            .map_or_default(|others| others.advance(self.now));
+        let agreed = self.version_agreed_with_this_computer();
+        let news = self.elsewhere.others.as_mut().map_or_default(|others| {
+            if let Some(version) = agreed {
+                others.the_holder_speaks(version);
+            }
+            others.advance(self.now)
+        });
         for one in news {
             match one {
                 News::Happened(text) => self.app.notices.tell_what_happened(text, self.now),
@@ -669,7 +694,12 @@ impl Session {
         };
         let name = self.name_of_the_shown_computer();
         let milliseconds = self.now.saturating_duration_since(cut.since).as_millis();
-        let text = match cut.why.filter(|why| why.stands_in_the_place_of_the_time()) {
+        let why = if self.configuration.relay().is_some() {
+            cut.why
+        } else {
+            Some(WhyNot::RelayNotNamed)
+        };
+        let text = match why.filter(|why| why.stands_in_the_place_of_the_time()) {
             Some(why) => why.text(&name),
             None => text_since(&name, u64::try_from(milliseconds).unwrap_or(u64::MAX)),
         };

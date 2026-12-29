@@ -5,7 +5,7 @@ use hanji_protocol::trust::StandingOfARelay;
 use hanji_system::{Aside, Interests, Ready, Standing};
 use hanji_trust::{Connection, ConnectionKind, DeviceId, GroupId, Statement, StatementId, packed};
 
-use super::reach::Reach;
+use super::reach::WayToARelay;
 use crate::carrier::{Carrier, Cut, Happened, NotSent, Place, every_statement_was_given};
 use crate::enclave;
 use crate::trusting::removals_in;
@@ -69,18 +69,14 @@ fn standing_after(cut: &Cut) -> StandingOfARelay {
 }
 
 impl Relayed {
-    pub fn for_the_group(group: GroupId, (own, reach): (DeviceId, &Reach)) -> Self {
+    pub fn for_the_group(group: GroupId, (own, way): (DeviceId, &WayToARelay)) -> Self {
         let connection = Connection {
             group,
             device: own,
             kind: ConnectionKind::Holder,
         };
         Self {
-            carrier: Carrier::at_rest(
-                reach.relay.clone(),
-                Place::Group(connection),
-                reach.tls.clone(),
-            ),
+            carrier: Carrier::at_rest(way.relay.clone(), Place::Group(connection), way.tls.clone()),
             connection,
             standing: StandingOfARelay::Connecting,
             stage: Stage::NotConnected,

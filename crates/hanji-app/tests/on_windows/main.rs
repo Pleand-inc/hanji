@@ -26,6 +26,7 @@ mod pastes;
 mod places;
 #[path = "../../../hanji-window/tests/program_on_windows/powershell.rs"]
 mod powershell;
+mod relay;
 #[path = "../../../hanji-window/tests/window/resource_file.rs"]
 mod resource_file;
 #[path = "../../../hanji-system/tests/system/room.rs"]

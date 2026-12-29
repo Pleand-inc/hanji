@@ -87,15 +87,19 @@ impl Writer {
         self.give(Job::End)?;
         let mut last_of_the_tabs = Ok(());
         let mut last_of_the_trust = Ok(());
+        let mut last_of_the_relay = Ok(());
         loop {
             let left = last.saturating_duration_since(Instant::now());
             match self.outcomes.recv_timeout(left) {
                 Ok(outcome) => match outcome.kept {
                     Kept::Tabs => last_of_the_tabs = outcome.result,
                     Kept::Trust => last_of_the_trust = outcome.result,
+                    Kept::Relay => last_of_the_relay = outcome.result,
                 },
                 Err(RecvTimeoutError::Disconnected) => {
-                    return last_of_the_tabs.and(last_of_the_trust);
+                    return last_of_the_tabs
+                        .and(last_of_the_trust)
+                        .and(last_of_the_relay);
                 }
                 Err(RecvTimeoutError::Timeout) => return Err(Failure::NotEndedInTime),
             }

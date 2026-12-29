@@ -1,4 +1,5 @@
 use hanji_lisp::{Argument, Data, Kind, Written};
+use hanji_protocol::relay::RelayHost;
 use hanji_protocol::tabs::{Command, MOST_ARGUMENTS_OF_A_COMMAND};
 
 use crate::color::{opaque_color_in, opaque_color_or_none_in};
@@ -9,6 +10,7 @@ use crate::description::Description;
 use crate::description::FontOptions;
 use crate::folders::{FORMS_OF_A_FOLDER, is_a_folder};
 use crate::numbers::length_in;
+use crate::relay::{NamedRelay, relay_in};
 use crate::terminal::colors::{Appearances, Colors, Rgb};
 
 pub(super) const COLORS_OF_A_PALETTE: usize = 16;
@@ -313,6 +315,7 @@ pub struct Options {
     pub cursor_blinks: Option<bool>,
     pub copies_on_select: Option<bool>,
     pub option_key: Option<OptionKey>,
+    pub relay: Option<NamedRelay>,
 }
 
 impl Options {
@@ -364,6 +367,7 @@ impl Options {
                     OptionKey::Alt
                 });
             }
+            ":relay" => self.relay = Some(relay_in(data)?),
             _ => {
                 return Err(Complaint::new(
                     Kind::Internal,
@@ -398,7 +402,13 @@ impl Options {
             cursor_blinks: self.cursor_blinks.or(below.cursor_blinks),
             copies_on_select: self.copies_on_select.or(below.copies_on_select),
             option_key: self.option_key.or(below.option_key),
+            relay: self.relay.or(below.relay.clone()),
         }
+    }
+
+    #[must_use]
+    pub fn host_of_the_relay(&self) -> Option<RelayHost> {
+        self.relay.as_ref().and_then(NamedRelay::host)
     }
 
     #[must_use]

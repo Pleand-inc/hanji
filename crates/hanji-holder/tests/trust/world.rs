@@ -16,8 +16,8 @@ use crate::app::App;
 use crate::certificates::certificates_in;
 use crate::enclave_of_a_test::EnclaveOfATest;
 use crate::plan::{
-    FOLDER_OF_THE_TEST, LEAD_OF_THE_CLOCKS, NETWORK, PLAN, Plan, RECORDS_ARE_NOT_READ,
-    TRUST_DOES_NOT_RETURN,
+    FOLDER_OF_THE_TEST, LEAD_OF_THE_CLOCKS, NAME_OF_THE_RELAY, NETWORK, PLAN, Plan,
+    RECORDS_ARE_NOT_READ, TRUST_DOES_NOT_RETURN,
 };
 use crate::relay_of_a_test::RelayOfATest;
 
@@ -41,6 +41,7 @@ pub struct World {
     pub base: PathBuf,
     pub plan: Plan,
     pub relay: RelayOfATest,
+    pub other_relay: RelayOfATest,
     pub enclave: EnclaveOfATest,
     holder: Option<Child>,
     lead: Duration,
@@ -72,7 +73,9 @@ impl World {
         let name = short_enough_for_a_socket(name);
         let base = temporary.join(format!("ht-{}-{name}", process::id()));
         fs::create_dir_all(&base).unwrap();
-        let relay = RelayOfATest::with(certificates_in(&base.join("certificates")));
+        let certificates = certificates_in(&base.join("certificates"));
+        let other_relay = RelayOfATest::with(certificates.clone());
+        let relay = RelayOfATest::with(certificates);
         let enclave = EnclaveOfATest::in_folder(&base);
         let plan = Plan {
             user: getuid().as_raw(),
@@ -80,17 +83,39 @@ impl World {
             log: base.join("logs/holder.log"),
             caffeinate: base.join("caffeinate"),
             port_of_the_relay: relay.port,
+            port_of_the_other_relay: other_relay.port,
             authority_of_the_relay: relay.authority.clone(),
             enclave: enclave.program.clone(),
         };
-        Self {
+        let world = Self {
             base,
             plan,
             relay,
+            other_relay,
             enclave,
             holder: None,
             lead: Duration::ZERO,
-        }
+        };
+        fs::create_dir(&world.plan.folder).unwrap();
+        world.keeps_the_relay(&format!(
+            r#"{{ "form": 1, "relay": "{NAME_OF_THE_RELAY}" }}"#
+        ));
+        world
+    }
+
+    pub fn without_a_relay(name: &str) -> Self {
+        let mut world = Self::planned(name);
+        fs::remove_file(world.file_of_the_relay()).unwrap();
+        world.start();
+        world
+    }
+
+    pub fn keeps_the_relay(&self, text: &str) {
+        fs::write(self.file_of_the_relay(), text).unwrap();
+    }
+
+    pub fn file_of_the_relay(&self) -> PathBuf {
+        self.plan.folder.join("relay.json")
     }
 
     pub fn named(name: &str) -> Self {

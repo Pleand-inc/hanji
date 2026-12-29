@@ -55,7 +55,10 @@ impl Session {
                 self.ask_for_the_fonts(order, came_from);
             }
             Effect::Tell(notice) => self.tell_of(notice),
-            Effect::CameIntoForce { .. } => {
+            Effect::CameIntoForce { origin, .. } => {
+                if origin.is_of_the_person() {
+                    self.go_over_the_relay_of_the_person();
+                }
                 self.close_what_is_open();
                 let options = &self.configuration.runtime.layers().options;
                 let opening = OpeningOfTheWindow {

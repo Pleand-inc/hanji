@@ -107,12 +107,12 @@ impl<E: Engine> Holder<E> {
     }
 
     fn removals_in_parts(&mut self) -> Vec<ToApp> {
-        let now = self.acts.seconds();
+        let seen_now = (self.keeping.relay(), self.acts.seconds());
         let open = self
             .acts
             .trust
             .as_ref()
-            .map_or_default(|trust| self.acts.removals.open_ones(trust, now));
+            .map_or_default(|trust| self.acts.removals.open_ones(trust, seen_now));
         match OpenRemovals::in_parts(open) {
             Ok(parts) if parts.is_empty() => vec![ToApp::OpenRemovals(OpenRemovals {
                 removals: Vec::new(),

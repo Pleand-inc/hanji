@@ -41,7 +41,10 @@ fn a_place_that_nobody_renewed_for_ninety_days_has_ended_and_is_told_so() {
     }
 }
 
-fn administers_places_approved(others: &mut WorldWithOthers, days_ago: &[u64]) -> Vec<Device> {
+pub(super) fn administers_places_approved(
+    others: &mut WorldWithOthers,
+    days_ago: &[u64],
+) -> Vec<Device> {
     let own = others.trust.own.clone();
     let founding = (GROUP_OF_A_FOUNDING, own.founding(GroupKind::Organisation));
     let founded_at = seconds() - days(DAYS_OF_A_PLACE - 1);

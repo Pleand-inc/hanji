@@ -328,9 +328,13 @@ impl World {
         self.show_the_window();
     }
 
-    pub fn start_the_app_again_with_the_default_configuration(&mut self) {
+    pub fn begin_the_session_again_with_the_default_configuration(&mut self) {
         let shipped = (self.configuration.as_str(), None);
         self.session = session_started_in((&self.folder, true), shipped, self.now);
+    }
+
+    pub fn start_the_app_again_with_the_default_configuration(&mut self) {
+        self.begin_the_session_again_with_the_default_configuration();
         self.show_the_window();
     }
 

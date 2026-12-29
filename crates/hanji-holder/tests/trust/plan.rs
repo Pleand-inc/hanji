@@ -9,8 +9,12 @@ pub const LEAD_OF_THE_CLOCKS: &str = "lead-of-the-clocks";
 pub const TRUST_FINDS_NO_ROOM: &str = "trust-finds-no-room";
 pub const TRUST_DOES_NOT_RETURN: &str = "trust-does-not-return";
 pub const RECORDS_ARE_NOT_READ: &str = "records-are-not-read";
+pub const RELAY_FINDS_NO_ROOM: &str = "relay-finds-no-room";
 pub const IS_HANDED_OVER: &str = "is-handed-over";
 pub const NETWORK: &str = "network";
+
+pub const NAME_OF_THE_RELAY: &str = "relay.example.org";
+pub const NAME_OF_THE_OTHER_RELAY: &str = "other.example.org";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Plan {
@@ -19,6 +23,7 @@ pub struct Plan {
     pub log: PathBuf,
     pub caffeinate: PathBuf,
     pub port_of_the_relay: u16,
+    pub port_of_the_other_relay: u16,
     pub authority_of_the_relay: PathBuf,
     pub enclave: PathBuf,
 }

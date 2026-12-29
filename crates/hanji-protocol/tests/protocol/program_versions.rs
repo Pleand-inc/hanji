@@ -6,7 +6,7 @@ use hanji_protocol::versions::SPOKEN;
 
 const FIRST_LISTED: u16 = 2;
 
-const VERSIONS_THAT_BROUGHT_A_PROTOCOL: [Brought; 2] = [
+const VERSIONS_THAT_BROUGHT_A_PROTOCOL: [Brought; 3] = [
     Brought {
         protocol: 2,
         programs: Version([0, 2, 0]),
@@ -14,6 +14,10 @@ const VERSIONS_THAT_BROUGHT_A_PROTOCOL: [Brought; 2] = [
     Brought {
         protocol: 3,
         programs: Version([0, 3, 0]),
+    },
+    Brought {
+        protocol: 4,
+        programs: Version([0, 4, 0]),
     },
 ];
 

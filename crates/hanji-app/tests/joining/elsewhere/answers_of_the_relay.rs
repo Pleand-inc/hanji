@@ -2,7 +2,6 @@
 
 use std::time::{Duration, Instant};
 
-use hanji_app::others::why_not::WhyNot;
 use hanji_channel::Code;
 use hanji_protocol::trust::{PairingResult, StandingOfARelay};
 use hanji_trust::{GroupKind, Record};
@@ -224,14 +223,6 @@ fn a_channel_is_open_again_within_five_seconds_after_the_relay_cut_both_ends() {
     others.wait_until("the second tab", |others| {
         others.world.shown_tab() == Some(2)
     });
-}
-
-#[test]
-fn a_build_without_a_relay_says_which_build_to_install() {
-    assert_eq!(
-        WhyNot::RelayNotNamed.text(""),
-        "이 hanji에는 중계 서버가 정해져 있지 않아서 다른 컴퓨터를 열 수 없어요. 중계 서버가 정해진 hanji를 설치해 주세요"
-    );
 }
 
 #[test]

@@ -5,6 +5,7 @@ use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
 use hanji_protocol::closing::Reason;
+use hanji_protocol::relay::RelayHost;
 use hanji_protocol::trust::FromApp;
 
 use crate::viewer::Viewer;
@@ -50,13 +51,16 @@ fn a_ninth_connection_for_acts_is_closed_and_takes_no_place_of_a_viewer() {
 }
 
 #[test]
-fn an_act_that_a_viewer_sends_is_malformed() {
+fn an_act_and_a_relay_that_a_viewer_sends_are_malformed() {
     let world = World::named("viewer-act");
-    let act = FromApp::Act(vec![1, 2, 3]).to_bytes().unwrap();
-    for mut viewer in [world.viewer(), world.device()] {
-        viewer.send_bytes(&act);
-        assert_eq!(viewer.until_it_is_closed(), Some(Reason::MessageMalformed));
+    let relay = RelayHost::named_by("other.example.org");
+    for sent in [FromApp::Act(vec![1, 2, 3]), FromApp::Relay(relay)] {
+        for mut viewer in [world.viewer(), world.device()] {
+            viewer.send_bytes(&sent.to_bytes().unwrap());
+            assert_eq!(viewer.until_it_is_closed(), Some(Reason::MessageMalformed));
+        }
     }
+    assert!(!world.plan.folder.join("relay.json").exists());
 }
 
 #[test]

@@ -48,13 +48,14 @@ fn there_is_a_line_for_each_option_token_colour_and_default_key() {
         .definitions
         .bindings
         .len();
-    assert_eq!((set.len() - tokens - colors, tokens, colors), (14, 31, 23));
+    assert_eq!((set.len() - tokens - colors, tokens, colors), (15, 31, 23));
     assert_eq!(names("bind ").len(), keys);
-    assert_eq!(lines.len(), 68 + keys);
+    assert_eq!(lines.len(), 69 + keys);
     for line in [
         "set start-maximised off",
         "set font-size 14",
         "set bright-bold off",
+        "set relay off",
         "set color-background-raised #fbfbfc #2a2a2e",
         "set color-background-shown #dcdce2 #3f3f46",
         "set size-drawer 40%",

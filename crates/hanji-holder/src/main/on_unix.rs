@@ -83,12 +83,7 @@ fn take_over(settings: Settings) -> Result<Holder<Terminal>, Failure> {
 }
 
 pub fn serve(mut holder: Holder<Terminal>) -> Result<(), Failure> {
-    match Reach::over(option_env!("HANJI_RELAY"), enclave_beside_this_program()?) {
-        Ok(reach) => {
-            holder.reaches_others_by(reach);
-            holder.watches_the_network(NetworkWatch::begin());
-        }
-        Err(cause) => holder.reaches_nobody(&cause),
-    }
+    holder.reaches_others_by(Reach::with(enclave_beside_this_program()?));
+    holder.watches_the_network(NetworkWatch::begin());
     holder.serve().map_err(Failure::Holder)
 }

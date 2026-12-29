@@ -136,9 +136,9 @@ fn an_app_goes_on_with_a_holder_of_the_version_before_whose_new_version_fails_in
 }
 
 #[test]
-fn an_app_and_a_holder_that_both_speak_the_version_3_agree_on_it() {
+fn an_app_and_a_holder_that_both_speak_the_version_4_agree_on_it() {
     let world = World::of(tabs(1));
-    assert_eq!(world.holder.agreed_versions, [3]);
+    assert_eq!(world.holder.agreed_versions, [4]);
 }
 
 #[test]

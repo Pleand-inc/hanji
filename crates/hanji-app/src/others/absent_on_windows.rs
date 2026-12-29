@@ -7,6 +7,7 @@ pub mod why_not;
 use std::time::Instant;
 
 use hanji_configuration::pipe::told::Key;
+use hanji_protocol::relay::RelayHost;
 use hanji_system::Interests;
 use hanji_trust::DeviceId;
 
@@ -20,6 +21,18 @@ use crate::others::why_not::WhyNot;
 pub enum Others {}
 
 impl Others {
+    pub fn begin_with_the_relay(&mut self, _relay: Option<RelayHost>) {
+        match *self {}
+    }
+
+    pub fn a_configuration_names(&mut self, _relay: Option<RelayHost>) {
+        match *self {}
+    }
+
+    pub fn the_holder_speaks(&mut self, _version: u16) {
+        match *self {}
+    }
+
     #[must_use]
     pub fn name_of(&self, _device: DeviceId) -> String {
         match *self {}

@@ -33,6 +33,7 @@ pub mod output;
 pub mod pipe;
 pub mod quiet;
 pub mod reference;
+pub mod relay;
 pub mod request;
 pub mod runtime;
 pub mod search;

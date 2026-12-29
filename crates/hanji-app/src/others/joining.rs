@@ -3,7 +3,7 @@ use std::fmt;
 use hanji_channel::{Code, Invitation, Joining, JoiningEvent, PairingEnd, TextsToSign};
 use hanji_holder::carrier::{Cut, Room};
 use hanji_holder::enclave::Question;
-use hanji_holder::serving::Reach;
+use hanji_holder::serving::WayToARelay;
 use hanji_system::{Aside, Interests, Standing};
 use hanji_trust::{Card, DeviceId};
 
@@ -77,12 +77,16 @@ pub enum ShownJoining {
 
 impl Entering {
     #[must_use]
-    pub fn with((code, card): (Code, Card), question: String, (reach, now): (&Reach, u64)) -> Self {
+    pub fn with(
+        (code, card): (Code, Card),
+        question: String,
+        (way, now): (&WayToARelay, u64),
+    ) -> Self {
         let room = Room {
             digits: code.room().to_owned(),
             ticket: None,
         };
-        let mut line = RoomLine::to(room, reach);
+        let mut line = RoomLine::to(room, way);
         drop(line.connect(now));
         Self {
             line,
@@ -165,6 +169,13 @@ impl Entering {
         self.line.put(message);
         self.stage = Stage::Runs(Box::new(joining), Proof::NotDue);
         vec![FromJoining::Started]
+    }
+
+    pub fn the_relay_is_left(&mut self) -> Vec<FromJoining> {
+        self.ends(match self.stage {
+            Stage::Connects { .. } => JoiningEnd::NotReached(WhyNot::RelayNotReached),
+            Stage::Runs(..) | Stage::IsOver(_) => JoiningEnd::Pairing(PairingEnd::PairingBroken),
+        })
     }
 
     fn was_not_let_in(&mut self, cut: &Cut) -> Vec<FromJoining> {

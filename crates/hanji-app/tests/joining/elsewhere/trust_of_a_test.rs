@@ -188,6 +188,7 @@ impl TrustOfATest {
             | FromApp::SetUp(_)
             | FromApp::StatementsOfAMember(_)
             | FromApp::ConnectAgain
+            | FromApp::Relay(_)
             | FromApp::ChangeOfTheComputer(_) => self.heard.push(message),
         }
     }

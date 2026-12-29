@@ -7,9 +7,9 @@ use crate::world::Home;
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
 #[cfg(windows)]
-const OPTIONS: usize = 13;
-#[cfg(not(windows))]
 const OPTIONS: usize = 14;
+#[cfg(not(windows))]
+const OPTIONS: usize = 15;
 const TOKENS: usize = 31;
 const COLOURS_OF_THE_TERMINALS: usize = 23;
 
@@ -49,6 +49,7 @@ fn the_lines_are_those_of_the_default_configuration_beside_files_of_the_person()
     for line in [
         "set font-size 14",
         "set cursor-shape block",
+        "set relay off",
         "bind cmd+t new-tab",
     ] {
         assert!(text.lines().any(|held| held == line), "{line}: {text}");

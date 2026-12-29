@@ -42,7 +42,11 @@ impl<E: Engine> Holder<E> {
         self.tell_of_the_relays();
     }
 
-    fn channels_over_a_relay_are_lost(&mut self, group: GroupId, of_a_device: Option<DeviceId>) {
+    pub(super) fn channels_over_a_relay_are_lost(
+        &mut self,
+        group: GroupId,
+        of_a_device: Option<DeviceId>,
+    ) {
         let lost = self
             .channels
             .open

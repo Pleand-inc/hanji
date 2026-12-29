@@ -92,6 +92,18 @@ impl Held {
     }
 
     #[must_use]
+    pub fn is_kept(&self) -> bool {
+        self.after_a_cut == AfterACut::OpensAgain
+    }
+
+    pub fn waits_for_another_relay(&mut self) {
+        self.note_what_is_on_the_way();
+        self.waits.set_back();
+        self.opened_at = None;
+        self.open_again();
+    }
+
+    #[must_use]
     pub fn has_to_go_over(&self) -> bool {
         !self.goes_over && self.next.as_ref().is_some_and(Call::is_open)
     }

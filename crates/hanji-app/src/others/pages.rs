@@ -151,6 +151,7 @@ impl Others {
 
     fn part_of_the_settings(&self, panel: &mut Panel) {
         panel.title("이 컴퓨터의 연결 설정");
+        self.part_of_the_named_relay(panel);
         if self.has_no_secure_enclave {
             panel.text(texts::NO_SECURE_ENCLAVE);
         }
