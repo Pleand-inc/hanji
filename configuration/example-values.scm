@@ -29,7 +29,8 @@
    (free-option :cursor-shape :block)
    (free-option :cursor-blink #f)
    (free-option :copy-on-select #t)
-   (free-option :option-key :alt)))
+   (free-option :option-key :alt)
+   (free-option :relay #f)))
 
 (define options-with-a-font-of-a-file
   (map (lambda (option)

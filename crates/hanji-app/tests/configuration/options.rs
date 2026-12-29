@@ -162,6 +162,8 @@ fn each_other_option_refuses_a_value_that_it_does_not_take() {
         (":cursor-blink 1", "#t or #f"),
         (":copy-on-select 1", "#t or #f"),
         (":option-key :meta", ":characters"),
+        (":relay :off", "the name of a host"),
+        (":relay #t", "or #f for none"),
     ];
     for (option, expected) in cases {
         let failure = failure_of(&format!("(set-options! {option})"));

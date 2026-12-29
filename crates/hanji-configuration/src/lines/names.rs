@@ -26,6 +26,7 @@ fn taken_by((option, takes): &(&str, Takes)) -> Option<TakenByAnOption> {
             ":new-tab-folder" => Some(TakenByAnOption::Folder),
             ":new-tab-command" => Some(TakenByAnOption::Command),
             ":new-tab-resume-command" => Some(TakenByAnOption::CommandOrOff),
+            ":relay" => Some(TakenByAnOption::RelayOrOff),
             _ => None,
         },
         Takes::Data { .. }

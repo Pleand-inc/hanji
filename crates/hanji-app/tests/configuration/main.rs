@@ -42,6 +42,7 @@ mod options;
 mod places;
 mod read_document;
 mod ready_folder;
+mod relay;
 mod reloading;
 mod saving;
 mod settings;

@@ -39,12 +39,15 @@ set font-families Hack "Apple SD Gothic Neo"
 set color-background-shown #d2e3ff #24344f
 set size-row 54
 set terminal-background #fffdf7 #1f1c17
+set relay relay.example.org
 bind cmd+k new-tab
 unbind cmd+o
 look paper
 ```
 
 `set` gives a value to an option, to a colour or a size of the window, or to a colour of the terminals. Of two colours the first is for the light appearance and the second for the dark one. `look paper` reads `looks/paper` in that folder, a file of `set` lines for colours and sizes that a person can pass on to another.
+
+`set relay` names the host of the relay, over which computers with hanji reach each other, alone or with `wss://` before it. It takes no path and no port. `set relay off` names none, as the default configuration does. In Scheme the option is `:relay`, and `#f` is none.
 
 Two commands help to write a line. `hanji` stands in them for the program `Contents/MacOS/hanji-app` inside `Hanji.app`, and for `hanji-app.exe` on Windows:
 

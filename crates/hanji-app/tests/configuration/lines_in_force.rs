@@ -24,7 +24,8 @@ set opacity 0.9
 set cursor-shape bar
 set cursor-blink on
 set copy-on-select off
-set option-key characters";
+set option-key characters
+set relay relay.example.org";
 const EACH_OPTION_IN_SCHEME: &str = "(set-options!
  :new-tab-folder \"~/work\"
  :new-tab-command '(\"codex\")
@@ -39,7 +40,8 @@ const EACH_OPTION_IN_SCHEME: &str = "(set-options!
  :cursor-shape :bar
  :cursor-blink #t
  :copy-on-select #f
- :option-key :characters)";
+ :option-key :characters
+ :relay \"relay.example.org\")";
 const REVIEW: &str = "(define-command 'review (lambda () (log-message \"review\")))";
 
 fn world_with_the_lines(lines: &str) -> World {

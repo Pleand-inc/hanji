@@ -117,7 +117,7 @@ fn keys() -> Vec<Offer> {
     ]
 }
 
-pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 16] {
+pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 17] {
     [
         (":new-tab-folder", Takes::Anything),
         (":new-tab-command", Takes::Anything),
@@ -135,6 +135,7 @@ pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 16] {
         (":cursor-blink", Takes::Boolean),
         (":copy-on-select", Takes::Boolean),
         (":option-key", one_of(&[":alt", ":characters"])),
+        (":relay", Takes::Anything),
     ]
 }
 
@@ -151,7 +152,8 @@ fn options() -> Offer {
         &Texts {
             gives: "#t",
             sentence: "Sets what no part draws: the new tab, the window at the start, the \
-                       notifications, the fonts, the colours, the cursor and the Option key.",
+                       notifications, the fonts, the colours, the cursor, the Option key and \
+                       the relay.",
             example: "(set-options! :new-tab-folder \"~/work\" :font-size 13)",
         },
     )

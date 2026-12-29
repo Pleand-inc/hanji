@@ -2,12 +2,16 @@
 
 use hanji_configuration::description::CursorShape;
 use hanji_configuration::options::{OptionKey, Options, ResumeCommand, StartAgents};
+use hanji_configuration::relay::{NamedRelay, RelayHost};
 use hanji_lisp::{Data, Kind};
 use hanji_protocol::tabs::Command;
 
-use crate::world::{act, acts, assert_the_fault, fault, option, options_of, texts};
+use crate::world::{act, acts, assert_the_fault, fault, option, options_of, text, texts};
 
 const MOST_ARGUMENTS: usize = 1_024;
+const FORMS_OF_A_RELAY: &str = "the name of a host without a path or a port, such as \
+                                `relay.example.org`, alone or with `wss://` before it, \
+                                or `off` for none";
 #[cfg(windows)]
 const FORMS_OF_A_FOLDER: &str = "an absolute path, such as `C:/work`, or one that starts with `~`";
 #[cfg(not(windows))]
@@ -40,7 +44,8 @@ fn each_option_takes_its_value_from_a_line() {
          set cursor-shape bar\n\
          set cursor-blink on\n\
          set copy-on-select off\n\
-         set option-key characters",
+         set option-key characters\n\
+         set relay relay.example.org",
     );
 
     assert_eq!(
@@ -64,6 +69,7 @@ fn each_option_takes_its_value_from_a_line() {
             cursor_blinks: Some(true),
             copies_on_select: Some(false),
             option_key: Some(OptionKey::Characters),
+            relay: RelayHost::named_by("relay.example.org").map(NamedRelay::Is),
             ..Options::default()
         }
     );
@@ -126,6 +132,17 @@ fn the_word_off_alone_takes_the_resume_command_away() {
 }
 
 #[test]
+fn the_relay_is_the_text_of_its_line_or_none_by_the_word_off() {
+    for relay in ["relay.example.org", "wss://Relay.Example.org"] {
+        assert_eq!(
+            act(&format!("set relay {relay}")),
+            option("relay", text(relay))
+        );
+    }
+    assert_eq!(act("set relay off"), option("relay", Data::Boolean(false)));
+}
+
+#[test]
 fn a_value_that_the_option_does_not_take_is_told_with_what_it_takes() {
     for (name, value, taken) in [
         ("new-tab-folder", "work", FORMS_OF_A_FOLDER),
@@ -141,6 +158,7 @@ fn a_value_that_the_option_does_not_take_is_told_with_what_it_takes() {
         ("cursor-shape", "box", "`block`, `bar` or `underline`"),
         ("cursor-blink", "1", "`on` or `off`"),
         ("option-key", "meta", "`alt` or `characters`"),
+        ("relay", "https://relay.example.org", FORMS_OF_A_RELAY),
     ] {
         let line = format!("set {name} {value}");
         assert_the_fault(&line, Kind::Value, value);
@@ -218,6 +236,11 @@ fn another_count_of_values_is_a_fault() {
         ("set font-families", "font-families"),
         ("set notifications on off", "off"),
         ("set new-tab-folder ~/a ~/b", "~/b"),
+        ("set relay", "relay"),
+        (
+            "set relay relay.example.org other.example.org",
+            "other.example.org",
+        ),
     ] {
         assert_the_fault(line, Kind::Arguments, at);
     }

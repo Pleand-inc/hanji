@@ -146,6 +146,10 @@ pub(super) fn value_of(name: &str, options: &Options) -> Data {
             Some(OptionKey::Characters) => ":characters",
             Some(OptionKey::Alt) | None => ":alt",
         }),
+        ":relay" => {
+            let host = options.host_of_the_relay();
+            or_false(host.map(|host| text(host.as_written())))
+        }
         _ => Data::Boolean(false),
     }
 }

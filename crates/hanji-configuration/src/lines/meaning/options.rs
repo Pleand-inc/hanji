@@ -7,6 +7,7 @@ use crate::lines::meaning::words::{is_off, only_word_without_quotes, wrong_count
 use crate::lines::number::number_between;
 use crate::lines::reading::Word;
 use crate::options::{command_in, folder_in};
+use crate::relay::{FORMS_OF_A_RELAY, RelayHost};
 
 pub(in crate::lines) const ON: &str = "on";
 pub(in crate::lines) const OFF: &str = "off";
@@ -52,6 +53,20 @@ fn folder_of(name: &Word, values: &[Word]) -> Result<Data, Box<LeftOut>> {
     }
 }
 
+fn relay_of(name: &Word, values: &[Word]) -> Result<Data, Box<LeftOut>> {
+    let expected = format!("{FORMS_OF_A_RELAY}, or `{OFF}` for none");
+    let [only] = values else {
+        return Err(wrong_count(name, (values, 1), &expected));
+    };
+    if is_off(only) {
+        return Ok(Data::Boolean(false));
+    }
+    match RelayHost::named_by(&only.text) {
+        Some(_) => Ok(Data::Text(only.text.clone())),
+        None => Err(wrong_value(name, only, &expected)),
+    }
+}
+
 pub(super) fn value_in(
     name: &Word,
     values: &[Word],
@@ -91,5 +106,6 @@ pub(super) fn value_in(
                 Err(wrong_value(name, &word, &expected))
             }
         }
+        TakenByAnOption::RelayOrOff => relay_of(name, values),
     }
 }

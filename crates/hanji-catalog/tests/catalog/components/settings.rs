@@ -151,7 +151,7 @@ fn chosen_in(row: &SettingRow) -> Vec<&str> {
 }
 
 #[test]
-fn every_free_option_and_the_two_ways_beside_them_have_a_row_that_is_whole() {
+fn every_free_option_but_the_relay_and_the_two_ways_beside_them_have_a_row_that_is_whole() {
     let settings = Settings::built("free-options", PLACE);
 
     let rows = settings.rows();

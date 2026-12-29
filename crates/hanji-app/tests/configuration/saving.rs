@@ -72,6 +72,25 @@ fn a_value_is_given_to_the_folder_and_the_files_are_read_again() {
 }
 
 #[test]
+fn a_relay_and_none_are_given_to_the_folder_as_they_are_written() {
+    for (written, value) in [
+        (
+            "\"wss://relay.example.org\"",
+            text("wss://relay.example.org"),
+        ),
+        ("#f", Data::Boolean(false)),
+    ] {
+        let world = World::after(&format!("(save-option :relay {written})"));
+
+        let kept = FolderRequest::Keep {
+            option: ":relay".to_owned(),
+            value,
+        };
+        assert_eq!(requests_of_the_folder(&world), [kept], "{written}");
+    }
+}
+
+#[test]
 fn a_name_and_a_value_that_no_option_takes_end_with_the_error_of_the_form() {
     for option in [
         ":font-size 5",
@@ -79,6 +98,7 @@ fn a_name_and_a_value_that_no_option_takes_end_with_the_error_of_the_form() {
         ":copy-on-select \"yes\"",
         ":new-tab-command '()",
         ":dark-colors (table :cursor \"red\")",
+        ":relay \"relay.example.org:443\"",
     ] {
         let world = World::after(&format!("(save-option {option})"));
 

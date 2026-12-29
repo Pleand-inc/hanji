@@ -26,6 +26,7 @@ pub enum TakenByAnOption {
     Switch,
     Number { least: f64, most: f64 },
     OneOf(Vec<String>),
+    RelayOrOff,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]

@@ -11,7 +11,8 @@
  :cursor-shape :block
  :cursor-blink #f
  :copy-on-select #t
- :option-key :alt)
+ :option-key :alt
+ :relay #f)
 
 (define named-colors
   '("#000000" "#c23621" "#258224" "#916e00"
