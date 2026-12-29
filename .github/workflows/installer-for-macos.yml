@@ -58,6 +58,7 @@ jobs:
         timeout-minutes: 60
         run: pnpm run bundle
       - name: Look at the certificate that signed the app and at what is left of it
+        timeout-minutes: 5
         run: node bundle/look-at-the-signature.ts target/bundle/Hanji.app
       - name: Make the package
         run: node bundle/make-the-package.ts target/bundle/Hanji.app target/package

@@ -197,7 +197,7 @@ One script of `bundle/` takes the certificate that the variables `HANJI_BUILD_CE
 
 - **WHEN** the script was run on a computer of GitHub with the two values that the command for the certificate of the releases wrote, and the bundle is then built there
 - **THEN** the build ends with 0, and the four programs name that certificate
-- **AND** the list of the keychains holds the new one and each that it held before, no file with the certificate is left beside the keychain, in the folder of the run or in the folder for temporary files, the output of the script holds neither value, and an export of the key from the new keychain fails
+- **AND** the list of the keychains holds the new one and each that it held before, no file with the certificate is left beside the keychain, in the folder of the run or in the folder for temporary files, the output of the script holds neither value, and `security dump-keychain` names the one key of the new keychain as one that cannot be exported
 
 #### Scenario: A value that cannot be used
 

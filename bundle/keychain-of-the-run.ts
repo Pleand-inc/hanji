@@ -29,6 +29,10 @@ const PROGRAMS_THAT_USE_THE_KEY = "apple-tool:,apple:,codesign:";
 
 const ENDING_OF_AN_IDENTITY = ".p12";
 
+const CLASS_OF_A_PRIVATE_KEY = "0x00000010";
+
+const CAN_BE_TAKEN_OUT = /^\s*0x00000010 <uint32>=(\S+)/m;
+
 function placeOfTheKeychain(folderOfTheRun: string) {
   return join(folderOfTheRun, "hanji-build.keychain-db");
 }
@@ -106,33 +110,16 @@ export function takeTheCertificateIn(
   }
 }
 
-function refuseAKeyThatCanBeTakenOut(
-  place: string,
-  scratch: string,
-  start: Start,
-) {
-  const file = join(scratch, `taken-out${ENDING_OF_AN_IDENTITY}`);
-  try {
-    security(
-      [
-        "export",
-        "-k",
-        place,
-        "-t",
-        "identities",
-        "-f",
-        "pkcs12",
-        "-P",
-        "taken-out",
-        "-o",
-        file,
-      ],
-      start,
+function refuseAKeyThatCanBeTakenOut(place: string, start: Start) {
+  const keys = security(["dump-keychain", place], start)
+    .split(/^class: /m)
+    .filter((entry) => entry.startsWith(CLASS_OF_A_PRIVATE_KEY));
+  const answers = keys.map((key) => CAN_BE_TAKEN_OUT.exec(key)?.[1]);
+  if (answers.length !== 1 || answers[0] !== "0x00000000") {
+    throw new Error(
+      `the keychain of the run does not hold one key that cannot be taken out: it answers ${answers.join(" and ") || "with no key"}`,
     );
-  } catch {
-    return;
   }
-  throw new Error("the key can be taken out of the keychain of the run");
 }
 
 function refuseAFileWithTheCertificateIn(folder: string) {
@@ -171,7 +158,7 @@ export function lookAtTheSignatureOf(
         `${app} is signed with ${signed.fingerprint256} and not with ${taken.fingerprint256}`,
       );
     }
-    refuseAKeyThatCanBeTakenOut(place, scratch, start);
+    refuseAKeyThatCanBeTakenOut(place, start);
     return taken.fingerprint256;
   } finally {
     rmSync(scratch, { recursive: true, force: true });

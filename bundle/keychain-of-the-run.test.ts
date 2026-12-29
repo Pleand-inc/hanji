@@ -180,6 +180,19 @@ for (const value of [undefined, "false"]) {
   });
 }
 
+function keychainWithAKey(answer: string) {
+  return `class: 0x80001000
+attributes:
+    "labl"<blob>="Hanji Build"
+class: 0x00000010
+attributes:
+    0x00000000 <uint32>=0x00000010
+    0x0000000E <uint32>=0x00000001
+    0x00000010 <uint32>=${answer}
+    0x00000011 <uint32>=0x00000000
+` as const;
+}
+
 function signedAppOf(context: TestContext) {
   const folderOfTheRun = folderOf(context);
   const temporary = folderOf(context);
@@ -194,10 +207,9 @@ function signedAppOf(context: TestContext) {
           writeFileSync(`${prefix}0`, signing.raw);
           return "";
         }
-        if (words[0] === "export" && !canBeTakenOut) {
-          throw new Error("security ended with 1");
-        }
-        return taken.toString();
+        return words[0] === "dump-keychain"
+          ? keychainWithAKey(canBeTakenOut ? "0x00000001" : "0x00000000")
+          : taken.toString();
       },
     );
   return { folderOfTheRun, temporary, signing, look };
@@ -219,7 +231,7 @@ test("the look at the signature refuses another certificate than that of the key
 
 test("the look at the signature refuses a key that can be taken out", (context) => {
   const { signing, look } = signedAppOf(context);
-  assert.throws(() => look(signing, true), /the key can be taken out/);
+  assert.throws(() => look(signing, true), /it answers 0x00000001$/);
 });
 
 for (const place of ["folderOfTheRun", "temporary"] as const) {
