@@ -1,5 +1,10 @@
 use std::path::Path;
 
+#[cfg(windows)]
+use hanji_system::places::as_a_distribution_names;
+
+#[cfg(windows)]
+use crate::holder::installation::as_one_word_of_a_posix_shell;
 use crate::holder::installation::quoted_for_the_shell;
 
 pub const FILE_OF_THE_GUIDE: &str = "AGENTS.md";
@@ -32,19 +37,49 @@ const TEXT_BEFORE_THE_FILE_OF_LINES: &str = "\
 - 저장한 파일은 바로 적용돼요. 잘못된 설정은 적용되지 않고, 앞의 설정이 그대로 남아요.
 ";
 
+#[cfg(windows)]
+const LINE_FOR_WSL: &str =
+    "- WSL 안에서는 위의 명령에 있는 프로그램 경로 대신 `{program}`를 써 주세요.\n";
+
+#[cfg(windows)]
+fn line_for_wsl_naming(program: &Path) -> String {
+    as_a_distribution_names(program).map_or_default(|named| {
+        LINE_FOR_WSL.replace(PLACE_OF_THE_PROGRAM, &as_one_word_of_a_posix_shell(&named))
+    })
+}
+
+#[cfg(unix)]
+const fn line_for_wsl_naming(_program: &Path) -> String {
+    String::new()
+}
+
 #[must_use]
 pub fn guide_naming(program: &Path) -> String {
-    TEXT.replace(PLACE_OF_THE_PROGRAM, &quoted_for_the_shell(program))
+    let named = quoted_for_the_shell(program);
+    TEXT.replace(PLACE_OF_THE_PROGRAM, &named) + &line_for_wsl_naming(program)
+}
+
+fn quoted_program_in(text: &str, template: &str) -> Option<String> {
+    let mut pieces = template.split(PLACE_OF_THE_PROGRAM);
+    let (before, after) = (pieces.next()?, pieces.next()?);
+    let (quoted, _) = text.strip_prefix(before)?.split_once(after)?;
+    Some(quoted.to_owned())
 }
 
 fn is_written_from(template: &str, text: &str) -> bool {
-    let mut pieces = template.split(PLACE_OF_THE_PROGRAM);
-    let (Some(before), Some(after)) = (pieces.next(), pieces.next()) else {
-        return false;
-    };
-    text.strip_prefix(before)
-        .and_then(|rest| rest.split_once(after))
-        .is_some_and(|(program, _)| template.replace(PLACE_OF_THE_PROGRAM, program) == text)
+    quoted_program_in(text, template)
+        .is_some_and(|quoted| template.replace(PLACE_OF_THE_PROGRAM, &quoted) == text)
+}
+
+#[cfg(windows)]
+fn has_the_line_for_wsl_of_its_program(text: &str) -> bool {
+    quoted_program_in(text, TEXT)
+        .is_some_and(|quoted| guide_naming(Path::new(quoted.trim_matches('"'))) == text)
+}
+
+#[cfg(unix)]
+const fn has_the_line_for_wsl_of_its_program(_text: &str) -> bool {
+    false
 }
 
 #[must_use]
@@ -52,4 +87,5 @@ pub fn is_a_guide_that_hanji_wrote(text: &str) -> bool {
     [TEXT, TEXT_BEFORE_THE_FILE_OF_LINES]
         .into_iter()
         .any(|template| is_written_from(template, text))
+        || has_the_line_for_wsl_of_its_program(text)
 }

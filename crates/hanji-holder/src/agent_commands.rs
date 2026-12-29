@@ -1,3 +1,5 @@
+mod home_folder;
+
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::fmt;
@@ -16,14 +18,18 @@ use crate::programs::AGENT_SECRET;
 use crate::serving::tell_for_an_agent;
 use crate::tabs::{what_is_kept_of, what_is_sent_of_the_folder};
 
+pub use home_folder::HomeFolder;
+
+pub const REPORT: &str = "report";
+pub const TELL: &str = "tell";
 const LONGEST_COMMAND: Duration = Duration::from_secs(8);
 const REQUEST: RequestNumber = RequestNumber(1);
 const ASKED: &str = "asked";
 const PLACE: &str = "place";
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum AgentCommand {
-    Report,
+    Report(HomeFolder),
     Tell,
 }
 
@@ -83,7 +89,17 @@ fn text_named(name: &str, parts: &BTreeMap<String, Part>) -> serde_json::Result<
     }
 }
 
-fn session_in(input: &[u8], secret: Secret) -> serde_json::Result<FromViewer> {
+fn what_is_reported_of(folder: String, home: &HomeFolder) -> String {
+    match home.in_place_of(&folder) {
+        Some(of_the_user) => of_the_user.to_owned(),
+        None => what_is_sent_of_the_folder(folder),
+    }
+}
+
+fn session_in(
+    input: &[u8],
+    (secret, home): (Secret, &HomeFolder),
+) -> serde_json::Result<FromViewer> {
     parts_of_the_object(input)?;
     let InputOfAHook {
         session_id,
@@ -96,7 +112,7 @@ fn session_in(input: &[u8], secret: Secret) -> serde_json::Result<FromViewer> {
         session: session_id,
         prompt: prompt.map(|text| Prompt {
             text: what_is_kept_of(&text),
-            folder: cwd.map(what_is_sent_of_the_folder),
+            folder: cwd.map(|folder| what_is_reported_of(folder, home)),
         }),
     }))
 }
@@ -112,28 +128,20 @@ fn texts_in(input: &[u8], secret: Secret) -> serde_json::Result<FromViewer> {
 }
 
 impl AgentCommand {
-    #[must_use]
-    pub fn named(word: &str) -> Option<Self> {
-        [Self::Report, Self::Tell]
-            .into_iter()
-            .find(|command| command.word() == word)
-    }
-
-    #[must_use]
-    pub const fn word(self) -> &'static str {
+    const fn word(&self) -> &'static str {
         match self {
-            Self::Report => "report",
-            Self::Tell => "tell",
+            Self::Report(_) => REPORT,
+            Self::Tell => TELL,
         }
     }
 
-    fn tells_what_the_input_holds(self, secret: Secret, socket: &Path) -> Result<(), Failure> {
+    fn tells_what_the_input_holds(&self, secret: Secret, socket: &Path) -> Result<(), Failure> {
         let mut input = Vec::new();
         io::stdin()
             .read_to_end(&mut input)
             .map_err(Failure::InputNotRead)?;
         let message = match self {
-            Self::Report => session_in(&input, secret).map_err(Failure::NoSession),
+            Self::Report(home) => session_in(&input, (secret, home)).map_err(Failure::NoSession),
             Self::Tell => texts_in(&input, secret).map_err(Failure::NoTexts),
         }?;
         tell_for_an_agent(socket, &message).map_err(Failure::NotTold)

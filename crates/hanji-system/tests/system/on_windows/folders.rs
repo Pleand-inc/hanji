@@ -4,7 +4,9 @@ use std::os::windows::fs::symlink_dir;
 use std::path::{Path, PathBuf};
 
 use hanji_system::files::keep_folder_for;
-use hanji_system::places::{configuration_of_hanji_in, folder_of_hanji_in, logs_of_hanji_in};
+use hanji_system::places::{
+    as_a_distribution_names, configuration_of_hanji_in, folder_of_hanji_in, logs_of_hanji_in,
+};
 use hanji_system::{FolderFailure, User};
 
 use super::rights::{open_to_everyone, the_user_the_system_and_administrators, who_may_use};
@@ -33,6 +35,28 @@ fn the_folders_of_this_user_lie_where_windows_says() {
     let told = |variable| PathBuf::from(env::var_os(variable).unwrap()).join("hanji");
     assert_eq!(folder_of_hanji_in(&home), told("LOCALAPPDATA"));
     assert_eq!(configuration_of_hanji_in(&home), told("APPDATA"));
+}
+
+#[test]
+fn a_path_on_a_drive_is_named_as_a_distribution_mounts_the_drive() {
+    for (path, named) in [
+        (r"C:\work\a b.txt", "/mnt/c/work/a b.txt"),
+        (r"C:\work\it's.txt", "/mnt/c/work/it's.txt"),
+        (r"C:\work\한글.txt", "/mnt/c/work/한글.txt"),
+        (r"c:\Work", "/mnt/c/Work"),
+        (r"D:\work", "/mnt/d/work"),
+        (r"\\?\C:\work", "/mnt/c/work"),
+    ] {
+        let told = as_a_distribution_names(Path::new(path)).unwrap();
+        assert_eq!(told.to_str(), Some(named), "{path}");
+    }
+}
+
+#[test]
+fn a_path_on_no_drive_and_one_without_its_whole_way_have_no_name_in_a_distribution() {
+    for path in [r"\\server\share\work", r"\work", r"C:work", "work"] {
+        assert_eq!(as_a_distribution_names(Path::new(path)), None, "{path}");
+    }
 }
 
 #[test]
