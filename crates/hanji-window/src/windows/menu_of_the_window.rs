@@ -6,14 +6,24 @@ use winsafe::{BmpPtrStr, EndMenu, HMENU, HWND, IdMenu, SysResult, co};
 use crate::choosing::text_of_an_item;
 use crate::menus_of_the_app::{number_in_the_menu, text_with_its_key};
 
-#[derive(Default)]
 pub struct MenuOfTheWindow {
+    own: Option<HMENU>,
     waiting: Option<Vec<Menu>>,
     is_a_menu_open: bool,
     still_takes_the_keys: bool,
 }
 
 impl MenuOfTheWindow {
+    #[must_use]
+    pub fn of(window: &HWND) -> Self {
+        Self {
+            own: window.GetSystemMenu(false),
+            waiting: None,
+            is_a_menu_open: false,
+            still_takes_the_keys: false,
+        }
+    }
+
     pub fn hold(&mut self, menus: Vec<Menu>, window: &HWND) {
         self.waiting = Some(menus);
         self.write_what_waits(window);
@@ -24,8 +34,8 @@ impl MenuOfTheWindow {
     }
 
     pub fn a_menu_closed(&mut self, closed: usize, window: &HWND) {
-        let of_the_window = window.GetSystemMenu(false);
-        self.still_takes_the_keys = of_the_window.is_some_and(|menu| menu.ptr().addr() == closed);
+        let own = self.own.as_ref();
+        self.still_takes_the_keys = own.is_some_and(|menu| menu.ptr().addr() == closed);
         if self.still_takes_the_keys {
             window.InvalidateRect(None, false).unwrap_or_else(drop);
         }
@@ -47,18 +57,21 @@ impl MenuOfTheWindow {
         if !self.is_a_menu_open
             && let Some(menus) = self.waiting.take()
         {
-            write(&menus, window).unwrap_or_else(drop);
+            self.own = as_windows_gives_it(window);
+            if let Some(own) = &self.own {
+                write(&menus, own).unwrap_or_else(drop);
+            }
         }
     }
 }
 
-fn write(menus: &[Menu], window: &HWND) -> SysResult<()> {
-    let as_windows_gives_it = window
+fn as_windows_gives_it(window: &HWND) -> Option<HMENU> {
+    window
         .GetSystemMenu(true)
-        .or_else(|| window.GetSystemMenu(false));
-    let Some(of_the_window) = as_windows_gives_it else {
-        return Ok(());
-    };
+        .or_else(|| window.GetSystemMenu(false))
+}
+
+fn write(menus: &[Menu], of_the_window: &HMENU) -> SysResult<()> {
     of_the_window.AppendMenu(co::MF::SEPARATOR, IdMenu::None, BmpPtrStr::None)?;
     for menu in menus {
         let of_the_app = HMENU::CreatePopupMenu()?;

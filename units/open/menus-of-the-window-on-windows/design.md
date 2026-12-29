@@ -77,6 +77,8 @@ A window with such a menu printed what Windows sent on that PC, for each moment 
 
 `WM_UNINITMENUPOPUP` says `MF_SYSMENU` of a menu inside the menu of the window too. The handle of the menu tells the two apart.
 
+The window takes a menu of its own at its start and keeps the handle. Until a window asks for its menu it shows the one that Windows shares among windows, and the first question gives it a copy with another handle. A window that asked only when its menu closed compared with that copy: where the app had given no menus, the state stayed on after Escape, and the menu that the app ordered did not open (run 52459813743).
+
 Rejected: a message of its own that is posted. The window program has no such message, and `PostMessage` is an unsafe function of the library. It wakes itself with a paint already, when something came from the app.
 
 ### The order to list the emoji strikes the Windows key with the period

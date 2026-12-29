@@ -127,6 +127,7 @@ impl Desk {
         canvas: Canvas,
     ) -> Self {
         Self {
+            menu_of_the_window: MenuOfTheWindow::of(&window),
             window,
             app,
             came,
@@ -145,7 +146,6 @@ impl Desk {
             opener: None,
             asking: None,
             text_services: None,
-            menu_of_the_window: MenuOfTheWindow::default(),
             tabs_that_call: 0,
         }
     }

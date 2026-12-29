@@ -344,12 +344,16 @@ fn a_menu_that_the_app_orders_opens_after_the_menu_of_the_window_ended() {
         assert_eq!(lines_of_the_menu(&open), of_the_window);
 
         strike(ESCAPE);
-        assert!(wait_until(|| {
-            let open = open_menus_of(stage);
-            let is_the_ordered_one =
-                |menu: &HWND| lines_of_the_menu(menu) == [(PLAIN, "이름 바꾸기".to_owned())];
-            open.len() == 1 && open.iter().all(is_the_ordered_one)
-        }));
+        let mut open = Vec::new();
+        let is_the_ordered_one = wait_until(|| {
+            open = open_menus_of(stage).iter().map(lines_of_the_menu).collect();
+            open == [[(PLAIN, "이름 바꾸기".to_owned())]]
+        });
+        assert!(
+            is_the_ordered_one,
+            "open: {open:?}, told: {:?}",
+            stage.told()
+        );
     });
 }
 
