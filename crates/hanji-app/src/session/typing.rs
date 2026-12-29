@@ -71,6 +71,7 @@ pub(super) struct PasteInQuestion {
 pub(super) struct Typing {
     pressed: BTreeMap<u16, (Taker, PressedKey)>,
     composition: Option<(Taker, String)>,
+    taker_of_the_open_word: Option<Taker>,
     taker_of_the_ended_composition: Option<Taker>,
     pastes: Vec<PasteOnItsWay>,
     pub(super) paste_in_question: Option<PasteInQuestion>,
@@ -212,6 +213,7 @@ impl Session {
     pub(super) fn take_a_key(&mut self, key: &Key) {
         match key.phase {
             KeyPhase::Press => {
+                self.typing.taker_of_the_open_word = None;
                 if self.app.takes_input() {
                     let taker = self.press(key);
                     let pressed = PressedKey::Letter(Box::new(key.clone()));
@@ -401,6 +403,7 @@ impl Session {
         let taker = ended
             .or(of_the_composition)
             .unwrap_or_else(|| self.taker_of_new_text());
+        self.typing.taker_of_the_open_word = (!was_ended_by_the_app).then_some(taker);
         match taker {
             Taker::Terminal(terminal) => {
                 let bytes = bytes_of_a_text(text, self.forms_of(terminal).modes);
@@ -460,9 +463,13 @@ impl Session {
     }
 
     pub(super) fn end_the_composition(&mut self) {
-        if let Some((taker, _)) = self.typing.composition.take() {
-            self.typing.taker_of_the_ended_composition = Some(taker);
+        let has_an_open_word = self.typing.taker_of_the_open_word.take().is_some();
+        let composition = self.typing.composition.take();
+        if has_an_open_word || composition.is_some() {
             self.orders.push(Order::EndTheComposition);
+        }
+        if let Some((taker, _)) = composition {
+            self.typing.taker_of_the_ended_composition = Some(taker);
         }
     }
 
@@ -474,15 +481,14 @@ impl Session {
 
     pub(super) fn drop_the_input_for_what_is_gone(&mut self) {
         let focused = self.focused_terminal().map(Taker::Terminal);
-        let composes_elsewhere =
-            self.typing
-                .composition
-                .as_ref()
-                .is_some_and(|(taker, _)| match taker {
-                    Taker::Field | Taker::FindBar | Taker::Panel => false,
-                    Taker::Terminal(_) | Taker::Nobody => Some(*taker) != focused,
-                });
-        if composes_elsewhere {
+        let of_the_composition = self.typing.composition.as_ref().map(|(taker, _)| *taker);
+        let writes_elsewhere = of_the_composition
+            .or(self.typing.taker_of_the_open_word)
+            .is_some_and(|taker| match taker {
+                Taker::Field | Taker::FindBar | Taker::Panel => false,
+                Taker::Terminal(_) | Taker::Nobody => Some(taker) != focused,
+            });
+        if writes_elsewhere {
             self.end_the_composition();
         }
         let is_there = |taker: Taker| match taker {

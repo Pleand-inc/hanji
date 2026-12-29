@@ -67,6 +67,14 @@ fn is_a_field_with_a_typed_name_and_the_cursor_behind_it(picture: &Picture) -> b
         && !has_a_selected_part_in_the_first_name(picture)
 }
 
+pub fn opens_the_field_of_the_name(person: &Person) {
+    person.strikes_with(CMD_AND_SHIFT, R);
+    person.until_the_window_shows(
+        "the field of the name",
+        is_a_field_with_its_whole_name_selected,
+    );
+}
+
 #[test]
 fn the_key_that_renames_a_tab_shows_the_typed_name_in_a_field_with_its_cursor() {
     let mut person = Person::at_the_keyboard("name-of-a-tab");
@@ -74,11 +82,7 @@ fn the_key_that_renames_a_tab_shows_the_typed_name_in_a_field_with_its_cursor() 
     tab.until_it_shows_a_prompt();
 
     for name in ["one", "two"] {
-        person.strikes_with(CMD_AND_SHIFT, R);
-        person.until_the_window_shows(
-            "the field of the name",
-            is_a_field_with_its_whole_name_selected,
-        );
+        opens_the_field_of_the_name(&person);
         person.types(name);
         person.until_the_window_shows(
             "the typed name in the field",
