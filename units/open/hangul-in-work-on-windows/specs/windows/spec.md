@@ -39,7 +39,7 @@
 
 ### Requirement: The Hanja key replaces the syllable in work alone
 
-`hanji.exe` tells Windows where on the screen the text in work stands, and the list of characters that the Hanja key opens stands below it. The character that the person chooses takes the place of the syllable in work. When the person leaves the list without a choice, the syllable stays as it was typed. A syllable that was sent stays as it is. The program in the tab gets no key that the list takes.
+`hanji.exe` tells Windows where on the screen the text in work stands, and the list of characters that the Hanja key opens stands below it. The character that the person chooses takes the place of the syllable in work. When the person leaves the list without a choice, the syllable stays as it was typed. A syllable that was sent stays as it is. Neither hanji nor the program in the tab gets a key that the list takes. The list closes when the person turns to something else, such as another tab.
 
 #### Scenario: The second of two syllables
 
@@ -57,6 +57,18 @@
 - **GIVEN** a shell that ran a command, which the up arrow brings back
 - **WHEN** the list of the Hanja key is open for `국` after a sent `한`, and the person presses the up arrow and Escape
 - **THEN** the row of the prompt holds `한국`
+
+#### Scenario: Enter in the list below a field
+
+- **WHEN** the field for the name of a tab is open, and the person types the keys of `한국`, presses the Hanja key, chooses the first character of the list with Enter, types `1` and presses Enter
+- **THEN** the list stands below the field
+- **AND** the tab has the name `한國1`
+
+#### Scenario: Another tab while the list is open
+
+- **WHEN** the list of the Hanja key is open for `국` after a sent `한` in the second of two tabs, and the person presses the first tab
+- **THEN** no list stands on the screen
+- **AND** the row of the prompt of the second tab holds `한국`
 
 #### Scenario: Nothing in work
 

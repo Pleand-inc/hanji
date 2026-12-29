@@ -55,6 +55,12 @@ At `EndTheComposition` and when the window loses the keyboard, the desk takes th
 
 Reason: the same order as on macOS: the syllable goes first, and to the tab in which it was typed.
 
+### The window draws the line under a syllable in a field
+
+`hanji.exe` fills the lowest part of the field, one point high, from the start of the text in work to the cursor. The window program of macOS draws that line itself too.
+
+Reason: the line that the text layout of Windows adds to a part of a text was not on the screen. A picture of the field with `한` in work held the syllable and the cursor, and no line in any of the 17 rows of the field. That the line fell below the field and was cut off there is a reading of the code; the picture does not tell it from a line that was never drawn.
+
 ### Without text services the window works as before
 
 When Windows gives the window no edit context, the window program starts all the same. The input method then shows its small window, and a finished syllable comes with `WM_CHAR`.
@@ -91,7 +97,11 @@ This unit touches the levels code and architecture, and what a person sees of a 
 
 One run searched 3 requirements with 10 scenarios. It returned 12 clauses, 3 of them shown in part, and 4 behaviors.
 
+A second run searched the requirement "The Hanja key replaces the syllable in work alone" alone, because the log of a trial changed what Escape leaves. It returned 6 clauses, 2 of them shown in part, and 2 behaviors.
+
 Ended: 2026-12-29T02:17:16Z
+
+Ended: 2026-12-29T02:47:35Z
 
 Cut:
 
@@ -110,6 +120,9 @@ Added:
 | The next letter begins a new syllable when the window is in front again | The sentence itself | "Another window in front": its next letter `ㅎ` would join `한` as `핞` |
 | The syllable lands in the name when the key that renames the tab is pressed | "the app confirms the composition to the terminal in which it began before it does what the user asked" of the spec `window` | "The key that renames the tab" |
 | A paste comes before the syllable | The same sentence, and "the program gets `한` and then the paste" of the same spec | "A paste" |
+| The list stands below a syllable in a field | "the list of characters that the Hanja key opens stands below it" | "Enter in the list below a field" |
+| The Enter that chooses a character closes the field too | "the composition is confirmed, and the older match is the current one" of the spec `finding`: a key that the input method takes does nothing in a field of hanji. The requirement now names hanji beside the program in the tab | "Enter in the list below a field" |
+| The list stays over another tab that the person pressed | The list is for the syllable in work alone, and the press sends that syllable. The requirement now says that the list closes | "Another tab while the list is open" |
 
 Asked:
 
@@ -117,7 +130,7 @@ Asked:
 
 Dropped:
 
-- none
+- The other keys that the list takes, such as the other arrows and the page keys: the sentence treats them alike, and "An arrow in the list" shows it.
 
 Not searched: the sentences and the scenarios that this review wrote.
 

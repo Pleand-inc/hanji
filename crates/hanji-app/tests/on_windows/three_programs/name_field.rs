@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use std::ops::RangeInclusive;
+use std::ops::{Range, RangeInclusive};
 use std::thread;
 use std::time::Duration;
 
@@ -9,7 +9,7 @@ use winsafe::GetDoubleClickTime;
 
 use super::colors::ColorsOfTheWindow;
 use super::person::{CMD_AND_SHIFT, Person};
-use super::picture::Picture;
+use super::picture::{Picture, Rgb};
 use super::places::point_on_the_tab;
 use crate::buttons::click;
 use crate::keyboard::ENTER;
@@ -18,8 +18,10 @@ use crate::strokes::strike;
 const R: u16 = 0x13;
 const COLUMNS_OF_THE_NAME: RangeInclusive<usize> = 36..=230;
 const HEIGHTS_OF_THE_FIRST_NAME: RangeInclusive<usize> = 16..=27;
-const HEIGHTS_UNDER_THE_FIRST_NAME: RangeInclusive<usize> = 24..=33;
+const HEIGHTS_UNDER_THE_FIRST_NAME: RangeInclusive<usize> = 29..=31;
 const COLUMNS_OF_THE_FIRST_SYLLABLE: RangeInclusive<usize> = 37..=46;
+const COLUMNS_BELOW_THE_FIRST_TAB: Range<usize> = 36..160;
+const HEIGHTS_BELOW_THE_FIRST_TAB: Range<usize> = 60..160;
 const NARROWEST_NAME: usize = 10;
 const MORE_THAN_A_DOUBLE_CLICK: Duration = Duration::from_millis(200);
 
@@ -47,6 +49,10 @@ pub fn has_a_line_under_the_start_of_the_first_name(picture: &Picture) -> bool {
         let mut columns = COLUMNS_OF_THE_FIRST_SYLLABLE;
         columns.all(|x| picture.at(x, y) != ground)
     })
+}
+
+pub fn part_below_the_first_tab(picture: &Picture) -> Vec<Vec<Rgb>> {
+    picture.part(COLUMNS_BELOW_THE_FIRST_TAB, HEIGHTS_BELOW_THE_FIRST_TAB)
 }
 
 fn is_a_field_with_its_whole_name_selected(picture: &Picture) -> bool {

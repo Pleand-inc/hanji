@@ -7,7 +7,7 @@ use hanji_configuration::pipe::told::Button;
 use hanji_window::clipboard::bytes_of;
 use winsafe::{HwKbMouse, KEYBDINPUT, SendInput, co};
 
-use super::name_field::has_a_line_under_the_start_of_the_first_name;
+use super::name_field::{has_a_line_under_the_start_of_the_first_name, part_below_the_first_tab};
 use super::other_window::OtherWindow;
 use super::person::{CMD, CMD_AND_SHIFT, Person, bring_to_the_front};
 use super::places::{Cells, point_on_the_tab};
@@ -335,6 +335,46 @@ fn an_arrow_in_the_list_of_the_hanja_brings_no_earlier_command_back() {
     strikes_slowly(&person, ESCAPE);
 
     tab.until_the_row_of_the_prompt("한국", |row| row.ends_with(">한국"));
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
+fn a_press_on_another_tab_closes_the_list_of_the_hanja() {
+    let mut person = Person::at_the_keyboard("hanja-and-another-tab");
+    let [_, mut second] = person.opens_hanji_with_two_tabs();
+
+    let of_the_syllable = opens_the_list_of_the_hanja_of_guk(&person, &mut second);
+    person.points_at(point_on_the_tab(0));
+    click(Button::Left);
+
+    person.until_the_shown_tab_is(0);
+    person.until_the_window_shows("no list", |picture| {
+        of_the_syllable.have_only_ground_below_them(picture)
+    });
+    second.until_the_row_of_the_prompt("한국", |row| row.ends_with(">한국"));
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
+fn enter_in_the_list_of_the_hanja_below_a_field_leaves_the_field_open() {
+    let mut person = Person::at_the_keyboard("hanja-in-a-field");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+    person.strikes_with(CMD_AND_SHIFT, R);
+    turns_to_hangul(&person);
+    types_slowly(&person, KEYS_OF_HANGUK);
+    let without_a_list = part_below_the_first_tab(&person.picture_at_rest());
+
+    person.strikes(|| strike_the_key(co::VK::HANJA));
+    person.until_the_window_shows("the list of the hanja below the field", |picture| {
+        part_below_the_first_tab(picture) != without_a_list
+    });
+    thread::sleep(TIME_UNTIL_THE_INPUT_METHOD_IS_READY);
+    strikes_slowly(&person, ENTER);
+    types_slowly(&person, "1");
+    person.strikes(|| strike(ENTER));
+
+    tab.until_its_name_is("한國1");
 }
 
 #[test]

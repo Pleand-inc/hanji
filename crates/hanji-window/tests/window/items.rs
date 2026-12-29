@@ -55,6 +55,18 @@ fn a_composition_lies_between_the_place_of_the_input_and_the_cursor() {
 }
 
 #[test]
+fn the_line_under_a_composition_is_the_lowest_part_of_the_field_up_to_the_cursor() {
+    let line = places(20.0, 20.0, 30.0).line_under_the_composition(1.0);
+    let lowest = Area {
+        x: 120.0,
+        y: 35.0,
+        width: 10.0,
+        height: 1.0,
+    };
+    assert_eq!(line, lowest);
+}
+
+#[test]
 fn a_text_moves_to_the_left_from_the_width_at_which_the_cursor_would_leave_the_field() {
     let starts = [58.0, 59.0, 200.0].map(|end| places(end, end, end).start_of_the_text);
     assert_eq!(starts, [100.0, 99.0, -42.0]);

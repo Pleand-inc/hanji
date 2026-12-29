@@ -10,6 +10,7 @@ use crate::lines::field::{EndsOfTheParts, PlacesInAField};
 use crate::scale::{area_on_whole_pixels, whole_pixels_of};
 
 const WIDER_THAN_ANY_FIELD: f32 = 10_000.0;
+const POINTS_OF_A_LINE: f32 = 1.0;
 
 pub fn draw_a_field(
     field: &Field,
@@ -35,16 +36,15 @@ pub fn draw_a_field(
         },
         whole_pixels_of(POINTS_OF_A_THIN_CURSOR, faces.scale),
     );
-    let mut whole = laid(&[until_the_cursor.as_str(), &field.after].concat());
-    if !field.composition.is_empty() {
-        whole.set_underline(until_the_composition.len()..until_the_cursor.len(), true);
-    }
+    let line = places.line_under_the_composition(whole_pixels_of(POINTS_OF_A_LINE, faces.scale));
+    let whole = laid(&[until_the_cursor.as_str(), &field.after].concat());
     session.with_clip(&room, || {
         brush.set_color(drawn(field.color_of_the_selection));
         session.fill_rect(&placed_in_pixels(places.selection), brush);
         brush.set_color(drawn(field.color));
         let corner = Vector2::new(places.start_of_the_text.round(), room.top);
         session.draw_text_layout(corner, &whole, brush);
+        session.fill_rect(&placed_in_pixels(line), brush);
         brush.set_color(drawn(field.color_of_the_cursor));
         session.fill_rect(&placed_in_pixels(places.cursor), brush);
     });

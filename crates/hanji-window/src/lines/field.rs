@@ -39,4 +39,14 @@ impl PlacesInAField {
             },
         }
     }
+
+    #[must_use]
+    pub fn line_under_the_composition(&self, thickness: f32) -> Area {
+        Area {
+            x: self.input.x,
+            y: self.input.y + self.input.height - thickness,
+            width: self.cursor.x - self.input.x,
+            height: thickness,
+        }
+    }
 }
