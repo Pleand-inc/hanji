@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_configuration::pipe::picture::{Clusters, CursorForm, Item, LineKind, TextLook};
-use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
 use hanji_window::windows::reason::draw_the_reason_of_a_missing_app;
 
 use super::sheet::{BASE, RED, SIZE, Sheet, are_in, faces};
@@ -37,16 +37,20 @@ fn room_of(cells: u8) -> Area {
     }
 }
 
-fn written(text: &str, (is_bold, is_italic): (bool, bool)) -> Sheet {
+fn cells(text: &str, (is_bold, is_italic): (bool, bool)) -> Item {
     let mut clusters = Clusters::default();
     clusters.push((1, 2), text);
-    Sheet::with(vec![Item::Cells {
+    Item::Cells {
         point: PLACE,
         is_bold,
         is_italic,
         color: RED,
         clusters,
-    }])
+    }
+}
+
+fn written(text: &str, look: (bool, bool)) -> Sheet {
+    Sheet::with(vec![cells(text, look)])
 }
 
 fn cursor(form: CursorForm) -> Vec<(u16, u16)> {
@@ -85,6 +89,27 @@ fn a_fill_has_its_color_in_its_area_and_the_base_around_it() {
     assert_eq!(sheet.color_at(40, 60), RED);
     assert_eq!(sheet.color_at(89, 89), RED);
     assert_eq!(sheet.ink().len(), 50 * 30);
+}
+
+#[test]
+fn a_ground_that_is_not_opaque_keeps_its_opacity_under_an_opaque_fill_and_opaque_letters() {
+    let ground = Color { alpha: 128, ..BASE };
+    let drawn_on_it = |item| Sheet::on_the_ground(ground, (faces(&[], 40.0), vec![item]));
+
+    let sheet = drawn_on_it(fill(AREA));
+    assert_eq!(sheet.color_at(0, 0).alpha, 128);
+    assert_eq!(sheet.color_at(40, 60), RED);
+
+    let sheet = drawn_on_it(Item::Fill {
+        area: AREA,
+        radius: 0.0,
+        color: Color { alpha: 128, ..RED },
+    });
+    assert!(sheet.color_at(40, 60).alpha.abs_diff(192) <= 1);
+
+    let sheet = drawn_on_it(cells("한", (true, false)));
+    let ink = sheet.places_apart_from(sheet.color_at(0, 0));
+    assert!(ink.iter().any(|(x, y)| sheet.color_at(*x, *y) == RED));
 }
 
 #[test]

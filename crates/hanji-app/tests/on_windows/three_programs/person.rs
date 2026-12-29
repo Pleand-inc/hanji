@@ -44,6 +44,21 @@ pub struct Person {
     keyboard: File,
 }
 
+pub struct HeldButton;
+
+impl HeldButton {
+    fn from_now_on() -> Self {
+        press(Button::Left);
+        Self
+    }
+}
+
+impl Drop for HeldButton {
+    fn drop(&mut self) {
+        release(Button::Left);
+    }
+}
+
 fn key_of(letter: char) -> (u16, bool) {
     for (first, plain, with_shift) in ROWS_OF_THE_KEYBOARD {
         for (letters, is_with_shift) in [(plain, false), (with_shift, true)] {
@@ -181,13 +196,17 @@ impl Person {
         SetCursorPos(corner.x + x, corner.y + y).unwrap();
     }
 
-    pub fn drags(&self, from: Point, to: Point) {
+    pub fn drags_and_holds(&self, from: Point, to: Point) -> HeldButton {
         self.points_at(from);
-        press(Button::Left);
+        let held = HeldButton::from_now_on();
         thread::sleep(PAUSE_IN_A_DRAG);
         self.points_at(to);
         thread::sleep(PAUSE_IN_A_DRAG);
-        release(Button::Left);
+        held
+    }
+
+    pub fn drags(&self, from: Point, to: Point) {
+        drop(self.drags_and_holds(from, to));
     }
 
     pub fn strikes(&self, keys: impl FnOnce()) {

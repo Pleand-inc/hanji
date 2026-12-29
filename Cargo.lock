@@ -878,6 +878,7 @@ dependencies = [
  "hanji-configuration",
  "windows",
  "windows-canvas",
+ "windows-composition",
  "windows-core",
  "windows-text",
  "windows-window",

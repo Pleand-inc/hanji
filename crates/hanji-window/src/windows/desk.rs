@@ -8,11 +8,12 @@ use hanji_configuration::pipe::order::{Act, Order};
 use hanji_configuration::pipe::picture::Picture;
 use hanji_configuration::pipe::shape::Size;
 use hanji_configuration::pipe::told::{Answer, WindowState};
-use windows_canvas::{Result as Drawn, SwapChain, is_device_lost};
+use windows_canvas::Result as Drawn;
 use windows_core::Error;
 use winsafe::{HWND, co};
 
 use super::app_program::{AppProgram, Came};
+use super::canvas::Canvas;
 use super::chooser::{Asking, quit_also_under_a_menu};
 use super::clipboard::ErrandsAtTheClipboard;
 use super::faces::{Faces, families_of_one_width};
@@ -77,17 +78,11 @@ impl From<Error> for Failure {
     }
 }
 
-pub struct Canvases {
-    pub given: Receiver<SwapChain>,
-    pub lost: Sender<()>,
-}
-
 pub struct Desk {
     window: HWND,
     app: Option<AppProgram>,
     came: Receiver<Came>,
-    canvases: Canvases,
-    canvas: Option<SwapChain>,
+    canvas: Canvas,
     painter: Option<Painter>,
     picture: Option<Picture>,
     waits_for_an_answer: Option<u32>,
@@ -96,6 +91,7 @@ pub struct Desk {
     clipboard: ErrandsAtTheClipboard,
     state: WindowState,
     told: Option<WindowState>,
+    answers: Option<Sender<u32>>,
     notifier: Option<Sender<notifier::Errand>>,
     discs: Option<Sender<u32>>,
     opener: Option<Sender<opener::Errand>>,
@@ -124,14 +120,13 @@ impl Desk {
     pub fn of(
         (window, scale): (HWND, f32),
         (app, came): (Option<AppProgram>, Receiver<Came>),
-        canvases: Canvases,
+        canvas: Canvas,
     ) -> Self {
         Self {
             window,
             app,
             came,
-            canvases,
-            canvas: None,
+            canvas,
             painter: None,
             picture: None,
             waits_for_an_answer: None,
@@ -140,12 +135,18 @@ impl Desk {
             clipboard: ErrandsAtTheClipboard::default(),
             state: state_of_a_new_window(scale),
             told: None,
+            answers: None,
             notifier: None,
             discs: None,
             opener: None,
             asking: None,
             tabs_that_call: 0,
         }
+    }
+
+    #[must_use]
+    pub fn with_the_answers(self, answers: Option<Sender<u32>>) -> Self {
+        Self { answers, ..self }
     }
 
     #[must_use]
@@ -283,10 +284,10 @@ impl Desk {
     fn take_the_size(&mut self, state: WindowState) -> Result<(), Failure> {
         let has_the_same_pixels = extent_of(state) == extent_of(self.state);
         self.tell_the_state(state)?;
-        if has_the_same_pixels {
-            return Ok(());
+        if !has_the_same_pixels {
+            self.ask_for_a_paint();
         }
-        self.give_room_to_the_canvas()
+        Ok(())
     }
 
     fn notice_that_it_is_shown(&mut self) -> Result<(), Failure> {
@@ -543,55 +544,38 @@ impl Desk {
         self.tell(&Said::Drawn(Answer { number, is_done }))
     }
 
-    fn give_room_to_the_canvas(&mut self) -> Result<(), Failure> {
-        let Extent { width, height } = extent_of(self.state);
-        let Some(canvas) = &mut self.canvas else {
-            return Ok(());
-        };
-        let given = canvas.resize(width.into(), height.into());
-        self.is_shown(given.map(|()| true)).map(drop)
+    fn answer_after_a_refresh(&mut self) {
+        if let Some(answers) = &self.answers
+            && let Some(number) = self.waits_for_an_answer.take()
+        {
+            answers.send(number).unwrap_or_else(drop);
+        }
     }
 
     fn draw(&mut self) -> Result<(), Failure> {
-        if let Ok(canvas) = self.canvases.given.try_recv() {
-            self.canvas = Some(canvas);
-            self.give_room_to_the_canvas()?;
-        }
-        let drawn = self.draw_on_the_canvas();
-        if self.is_shown(drawn)? && self.picture.is_some() && self.painter.is_some() {
-            self.answer_for_the_picture(true)?;
+        let is_drawn = self.draw_on_the_canvas()?;
+        if !is_drawn {
+            self.ask_for_a_paint();
+        } else if self.picture.is_some() && self.painter.is_some() {
+            self.answer_after_a_refresh();
         }
         Ok(())
     }
 
     fn draw_on_the_canvas(&mut self) -> Drawn<bool> {
-        let Some(canvas) = &mut self.canvas else {
-            return Ok(false);
-        };
-        let session = canvas.begin_draw()?;
-        match (&self.picture, &mut self.painter) {
-            (Some(picture), Some(painter)) => painter.draw(picture, &session)?,
-            (Some(_) | None, None) | (None, Some(_)) if self.app.is_none() => {
-                let WindowState { size, scale, .. } = self.state;
-                draw_the_reason_of_a_missing_app(&session, size, scale)?;
+        let WindowState { size, scale, .. } = self.state;
+        let has_no_app = self.app.is_none();
+        self.canvas.draw(extent_of(self.state), |session| {
+            match (&self.picture, &mut self.painter) {
+                (Some(picture), Some(painter)) => painter.draw(picture, session),
+                (Some(_) | None, None) | (None, Some(_)) if has_no_app => {
+                    draw_the_reason_of_a_missing_app(session, size, scale)
+                }
+                (Some(_) | None, None) | (None, Some(_)) => {
+                    session.clear(GROUND_WITHOUT_A_PICTURE);
+                    Ok(())
+                }
             }
-            (Some(_) | None, None) | (None, Some(_)) => session.clear(GROUND_WITHOUT_A_PICTURE),
-        }
-        drop(session);
-        canvas.present()
-    }
-
-    fn is_shown(&mut self, drawn: Drawn<bool>) -> Result<bool, Failure> {
-        let is_lost = match &drawn {
-            Ok(is_shown) => !is_shown,
-            Err(cause) => is_device_lost(cause.code()),
-        };
-        if !is_lost {
-            return Ok(drawn?);
-        }
-        if self.canvas.take().is_some() {
-            self.canvases.lost.send(()).unwrap_or_else(drop);
-        }
-        Ok(false)
+        })
     }
 }

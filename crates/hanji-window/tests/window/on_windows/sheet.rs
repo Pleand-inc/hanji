@@ -60,9 +60,13 @@ impl Sheet {
     }
 
     pub fn written_in(faces: Faces, items: Vec<Item>) -> Self {
+        Self::on_the_ground(BASE, (faces, items))
+    }
+
+    pub fn on_the_ground(base: Color, (faces, items): (Faces, Vec<Item>)) -> Self {
         let picture = Picture {
             size: SIZE,
-            base: BASE,
+            base,
             items,
         };
         let mut painter = Painter::with(faces);
