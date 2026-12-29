@@ -113,7 +113,9 @@ fn show_by_the_key(stage: &Stage) -> HWND {
 }
 
 fn assert_hidden(stage: &Stage) {
-    assert!(wait_until(|| shown_quick_terminal(stage).is_none()));
+    let is_hidden = wait_until(|| shown_quick_terminal(stage).is_none());
+    let in_front = process_and_title_of_what_is_in_front();
+    assert!(is_hidden, "in front is {in_front:?}");
 }
 
 fn assert_back_in(other: &OtherProgram) {
@@ -141,6 +143,17 @@ fn codes_of_the_pressed_keys(stage: &Stage) -> Vec<u16> {
 
 fn codes_of_the_keys_pressed_in_it(stage: &Stage) -> Vec<u16> {
     codes_of_the_presses_among(told_to_the_app_in(&stage.folder.join("quick")))
+}
+
+fn keys_and_states_among(told: Vec<Told>) -> Vec<Told> {
+    let told = told.into_iter();
+    told.filter(|told| {
+        matches!(
+            told,
+            Told::Window(_) | Told::Key(_) | Told::ModifierKey(_) | Told::Text(_)
+        )
+    })
+    .collect()
 }
 
 fn codes_of_the_presses_among(told: Vec<Told>) -> Vec<u16> {
@@ -212,7 +225,13 @@ fn it_takes_the_keyboard_from_the_main_window_and_gives_it_back() {
         assert!(wait_until(|| stage.last_state(|_| true).is_active));
         strike(B);
         assert!(wait_until(|| !codes_of_the_pressed_keys(stage).is_empty()));
-        assert_eq!(codes_of_the_pressed_keys(stage), [CODE_OF_B]);
+        let main = keys_and_states_among(stage.told());
+        let its_own = keys_and_states_among(told_to_the_app_in(&stage.folder.join("quick")));
+        assert_eq!(
+            codes_of_the_pressed_keys(stage),
+            [CODE_OF_B],
+            "the main app was told {main:?}, and its app {its_own:?}"
+        );
     });
 }
 
