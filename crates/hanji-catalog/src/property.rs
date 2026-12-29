@@ -14,6 +14,7 @@ pub enum Property {
     Font,
     TextAlign,
     NameOf,
+    FindField,
     Width,
     Height,
     Grow,
@@ -69,7 +70,7 @@ fn differs<T: PartialEq>(nodes: [&Node; 2], value_of: impl Fn(&Node) -> T) -> bo
 }
 
 impl Property {
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 29] = [
         Self::Kind,
         Self::Text,
         Self::Color,
@@ -78,6 +79,7 @@ impl Property {
         Self::Font,
         Self::TextAlign,
         Self::NameOf,
+        Self::FindField,
         Self::Width,
         Self::Height,
         Self::Grow,
@@ -111,6 +113,7 @@ impl Property {
             Self::Font => ":font",
             Self::TextAlign => ":text-align",
             Self::NameOf => ":name-of",
+            Self::FindField => ":find-field",
             Self::Width => ":width",
             Self::Height => ":height",
             Self::Grow => ":grow",
@@ -147,6 +150,7 @@ impl Property {
             Self::Font => is_another_in_the_text(|held| held.is_in_the_font_of_the_terminal),
             Self::TextAlign => differs(nodes, |node| text_of(node).map(|held| held.align)),
             Self::NameOf => differs(nodes, Node::name_of),
+            Self::FindField => differs(nodes, Node::is_the_find_field),
             Self::Width => differs(nodes, |node| node.style.width),
             Self::Height => differs(nodes, |node| node.style.height),
             Self::Grow => differs(nodes, |node| node.style.grow),
@@ -181,6 +185,7 @@ impl fmt::Display for Property {
             | Self::Font
             | Self::TextAlign
             | Self::NameOf
+            | Self::FindField
             | Self::Width
             | Self::Height
             | Self::Grow

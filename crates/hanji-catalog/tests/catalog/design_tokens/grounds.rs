@@ -8,7 +8,7 @@ use crate::world::{catalogue_after, committed, shipped, shipped_with_more};
 
 const PANEL_ALONE: &str = r#"["color-background-panel"]"#;
 const PANEL_AND_SHOWN: &str = r#"["color-background-panel", "color-background-shown"]"#;
-const SHOWN_AND_HOVER: &str = r#"["color-background-shown", "color-background-hover"]"#;
+const SHOWN_ALONE: &str = r#"["color-background-shown"]"#;
 const SHOWN_ROW_THAT_IS_DONE: &str = "(define-example \"목록의 줄/보이는 완료\"
   :width 224 :height 46
   (lambda (appearance)
@@ -56,8 +56,8 @@ fn a_color_of_text_that_names_nothing_is_named() {
 fn a_color_of_text_that_names_something_else_is_named_with_it() {
     for other in ["color-border-edge", "color-background-knob"] {
         let named = format!(
-            r#"["color-background-panel", "color-background-shown",
-                "color-background-hover", "{other}"]"#
+            r#"["color-background-panel", "color-background-raised",
+                "color-background-shown", "color-background-hover", "{other}"]"#
         );
 
         let faults = faults(&catalogue_with("color-text-quiet", &named), &shipped());
@@ -106,12 +106,12 @@ fn a_text_on_a_background_under_the_pointer_that_its_color_does_not_name_is_name
 
 #[test]
 fn a_text_without_a_background_around_it_stands_on_the_panel() {
-    let catalogue = catalogue_with("color-text-error", SHOWN_AND_HOVER);
-    let shipped = shipped_with_the_node("(text :color (get look :color-text-error) \"말\")");
+    let catalogue = catalogue_with("color-text-done", SHOWN_ALONE);
+    let shipped = shipped_with_the_node("(row (text :color (get look :color-text-done) \"완료\"))");
 
     let faults = faults(&catalogue, &shipped);
 
-    for fault in in_both_appearances("color-text-error", "`color-background-panel`", "시험") {
+    for fault in in_both_appearances("color-text-done", "`color-background-panel`", "시험") {
         assert!(faults.contains(&fault), "{faults:#?}");
     }
 }

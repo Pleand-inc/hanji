@@ -16,8 +16,10 @@ use crate::world::{changed, shipped, shipped_with};
 const BUTTON: &str = "단추/새 탭";
 const LABEL_OF_THE_BUTTON: &str = "\n     :label label";
 const WORDS_OF_THE_BUTTON: &str = "\n     (text
+      :grow 1
       :size (get sizes :text-small)
       :color (get look :color-text-primary)
+      :text-align :center
       words)";
 
 fn examples(shipped: &Shipped) -> BuiltExamples {
@@ -34,10 +36,12 @@ fn small_button(width: f32, height: f32) -> ComponentFault {
 
 fn has_the_size_of_its_component(target: &Target) -> bool {
     let Size { width, height } = target.size;
-    if target.command != "select-tab" {
+    if target.command == "save-setting" {
         (width, height) == (44.0, 24.0)
+    } else if target.command != "select-tab" {
+        (width, height) == (56.0, 28.0)
     } else if target.example.starts_with("탭 줄/") {
-        width > 24.0 && (height - 24.0).abs() < f32::EPSILON
+        width > 24.0 && (height - 28.0).abs() < f32::EPSILON
     } else {
         (width, height) == (224.0, 46.0)
     }
@@ -58,20 +62,37 @@ fn each_committed_target_has_the_size_of_its_component() {
 
 #[test]
 fn a_target_that_is_too_low_or_too_narrow_is_named_with_its_command() {
-    let low = shipped_with(("tokens.scm", ":size-control 24"), ":size-control 20");
-    let narrow = shipped_with(("tokens.scm", ":size-button 44"), ":size-button 20");
+    let low = shipped_with(("tokens.scm", ":size-control 28"), ":size-control 20");
+    let narrow = shipped_with(("tokens.scm", ":size-button 56"), ":size-button 20");
 
     let of_the_low = faults_in_the_sizes(&examples(&low));
     let of_the_narrow = faults_in_the_sizes(&examples(&narrow));
 
     assert!(
-        of_the_low.contains(&small_button(44.0, 20.0)),
+        of_the_low.contains(&small_button(56.0, 20.0)),
         "{of_the_low:#?}"
     );
     assert!(
-        of_the_narrow.contains(&small_button(20.0, 24.0)),
+        of_the_narrow.contains(&small_button(20.0, 28.0)),
         "{of_the_narrow:#?}"
     );
+}
+
+#[test]
+fn a_choice_that_its_frame_makes_too_low_is_named_with_its_command() {
+    let shipped = shipped_with(("tokens.scm", ":spacing-track 2"), ":spacing-track 3");
+
+    let faults = faults_in_the_sizes(&examples(&shipped));
+
+    let of_the_choice = ComponentFault::TargetTooSmall {
+        example: "고르는 칸/고른 것".to_owned(),
+        command: "save-setting".to_owned(),
+        size: Size {
+            width: 44.0,
+            height: 22.0,
+        },
+    };
+    assert!(faults.contains(&of_the_choice), "{faults:#?}");
 }
 
 #[test]
@@ -87,7 +108,7 @@ fn a_row_that_the_list_cuts_counts_by_its_whole_box() {
         node.on_double_click.is_some()
     });
     let sixth = rows.nth(5).unwrap();
-    assert_near(sixth.seen.unwrap().height, 12.0);
+    assert_near(sixth.seen.unwrap().height, 8.0);
 
     let targets = targets_in(&examples).into_iter();
     let rows = targets.filter(|target| target.example == name && target.command == "select-tab");

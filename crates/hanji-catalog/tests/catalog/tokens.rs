@@ -8,8 +8,14 @@ use crate::world::{
     shipped_with,
 };
 
-const LAST_SIZE: &str = ":radius-control 6";
-const BACKGROUNDS: [&str; 3] = [
+const LAST_SIZE: &str = ":radius-group 10";
+const BACKGROUNDS_OF_THE_NAMES_AND_THE_QUIET_TEXTS: [&str; 4] = [
+    "color-background-panel",
+    "color-background-raised",
+    "color-background-shown",
+    "color-background-hover",
+];
+const BACKGROUNDS_OF_THE_MARKS: [&str; 3] = [
     "color-background-panel",
     "color-background-shown",
     "color-background-hover",
@@ -27,7 +33,13 @@ fn the_committed_tokens_are_those_of_the_file_with_their_uses() {
         let usage = token.usage.value().unwrap();
         assert!(usage.contains(char::is_alphabetic), "{name}");
         if name.starts_with("color-text-") {
-            assert_eq!(token.stands_on.items(), BACKGROUNDS, "{name}");
+            let backgrounds = if ["color-text-primary", "color-text-quiet"].contains(&name.as_str())
+            {
+                BACKGROUNDS_OF_THE_NAMES_AND_THE_QUIET_TEXTS.as_slice()
+            } else {
+                &BACKGROUNDS_OF_THE_MARKS
+            };
+            assert_eq!(token.stands_on.items(), backgrounds, "{name}");
             count_of_texts += 1;
         }
         listed.push(name.clone());
@@ -36,10 +48,10 @@ fn the_committed_tokens_are_those_of_the_file_with_their_uses() {
     declared.sort();
     listed.sort();
     assert_eq!(listed, declared);
-    assert_eq!((listed.len(), count_of_texts), (25, 5));
+    assert_eq!((listed.len(), count_of_texts), (31, 5));
     let entries = catalogue.entries().all.into_iter();
     let tokens = entries.filter(|read| read.entry.list == ListName::Tokens);
-    assert_eq!(tokens.count(), 25);
+    assert_eq!(tokens.count(), 31);
 }
 
 #[test]
@@ -76,11 +88,16 @@ fn a_number_in_the_use_of_a_token_is_named_with_the_token() {
 
 #[test]
 fn a_token_without_a_use_or_with_a_misplaced_background_is_named() {
-    let without_a_use = faults_with("tokens/size-row/use", r#""""#);
+    for usage in [r#""""#, r#""—""#, r#""12""#] {
+        assert_eq!(
+            faults_with("tokens/size-row/use", usage),
+            ["T-size-row (size-row): `use` says nothing"],
+            "{usage}"
+        );
+    }
     let misplaced = faults_with("tokens/size-row/standsOn", r#"["color-background-panel"]"#);
     let missing = faults_after(|catalogue| catalogue.take_out("tokens/color-text-quiet/standsOn"));
 
-    assert_eq!(without_a_use, ["T-size-row (size-row): `use` says nothing"]);
     assert_eq!(
         misplaced,
         ["T-size-row (size-row): it holds no key `standsOn`"]

@@ -35,7 +35,7 @@
         (words-that-run 'make-font-smaller "작게")
         (words-that-run 'make-font-larger "크게"))))
 
-(define settings-of-each-system
+(define settings-of-new-tabs-and-the-start
   (list
    setting-of-folder
    (put (setting-of :start-agents "에이전트 시작")
@@ -43,13 +43,15 @@
         (list
          (value-read-as "볼 때" :when-shown)
          (value-read-as "바로" :at-once)))
-   (put (setting-of :start-maximised "시작할 때 최대화") :values on-and-off)
    setting-of-notifications
+   (put (setting-of :start-maximised "시작할 때 최대화") :values on-and-off)))
+
+(define settings-of-the-terminals
+  (list
    (put (setting-of :font-families "글꼴")
         :buttons
         (list (words-that-run 'choose-font-family "고르기")))
    setting-of-size
-   (put (setting-of :bright-bold "굵은 글자 밝게") :values on-and-off)
    (put (setting-of :opacity "배경의 진하기")
         :values
         (list
@@ -63,7 +65,10 @@
          (value-read-as "막대" :bar)
          (value-read-as "밑줄" :underline)))
    (put (setting-of :cursor-blink "커서 깜빡임") :values on-and-off)
-   (put (setting-of :copy-on-select "선택하면 복사") :values on-and-off)))
+   (put (setting-of :bright-bold "굵은 글자 밝게") :values on-and-off)))
+
+(define setting-of-copying
+  (put (setting-of :copy-on-select "선택하면 복사") :values on-and-off))
 
 (define setting-of-the-option-key
   (put (setting-of :option-key "Option 키")
@@ -72,10 +77,16 @@
         (value-read-as "Alt" :alt)
         (value-read-as "글자" :characters))))
 
-(define settings-in-order
+(define settings-of-the-keys-and-the-mouse
   (if has-an-option-key
-      (append settings-of-each-system (list setting-of-the-option-key))
-      settings-of-each-system))
+      (list setting-of-copying setting-of-the-option-key)
+      (list setting-of-copying)))
+
+(define settings-in-groups
+  (list
+   settings-of-new-tabs-and-the-start
+   settings-of-the-terminals
+   settings-of-the-keys-and-the-mouse))
 
 (define (option-of setting options)
   (find (lambda (option)
