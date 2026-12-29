@@ -3,3 +3,4 @@ target/
 web/out/
 .session/
 _apalache-out/
+/spec-units/
