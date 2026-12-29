@@ -324,7 +324,11 @@ The guide to the Lisp of hanji, and of `disciplines/design` the levels, software
 
 One run searched the 32 requirements and the 155 scenarios of the six delta specs. It returned 156 clauses, 20 of them not shown or shown in part, and 8 behaviors that every scenario of their requirement passed.
 
+A second run searched the requirement "The Lisp reaches nothing but the operations" of the spec `lisp` alone, which the delta took in after the first run because the app keeps the relay in a file that the requirement did not list. It returned 13 clauses, 3 of them not shown or shown in part, and 1 behavior that every scenario passed.
+
 Ended: 2026-12-29T13:59:55Z
+
+Ended: 2026-12-29T14:56:56Z
 
 Cut:
 
@@ -397,6 +401,9 @@ Added:
 | `remote`, "A configuration without a relay ends the connections": A choice and a pairing under way end when a configuration without a relay comes into force, as at a change of the relay. | none, a clause | A choice or a pairing is under way when the relay is taken away |
 | `remote`, "A removal goes to each relay that takes the place of another": The new relay gets each removal that this device signed, and not the newest alone. | none, a clause | The person removed two devices |
 | `remote`, "A removal goes to each relay that takes the place of another": A relay took a removal, then no relay is named, then another one is, and the removal does not go to the new relay. | When another relay comes into use, the holder hands it each removal that this device signed and that this relay did not take yet, whatever was named in between. | No relay was named in between |
+| `lisp`, "The Lisp reaches nothing but the operations": the app keeps the relay that a configuration of the person names in a file beside the copy | | "The relay of the person is kept" |
+| `lisp`, the same: a configuration of the person that names no relay leaves the relay of the one before in the file, and the default configuration uses it again | "No relay is named where that configuration names none", of the requirement "The last configuration of the person names the relay" of `remote`; the requirement now says that the app keeps that it names none | "That the person names no relay is kept" |
+| `lisp`, the same: `edit-configuration` has macOS open `init.scm`, and the scenario said only "a file" | | "What the names reach", which now names `init.scm` and no other file |
 
 Asked:
 
@@ -408,5 +415,6 @@ Dropped:
 - `holder`, "The version 4 of the protocol brings the message that names the relay": The holder and the app speak the version 2 beside the versions 3 and 4. holder, "A viewer of the version before attaches", under "The version 2 of the protocol is spoken beside the version 3"
 - `remote`, "The last configuration of the person names the relay": No relay is named where the last configuration of the person names none. remote, "The line is deleted, or names `off`", under "A configuration without a relay ends the connections"
 - `remote`, "A cut connection comes back by itself": While no relay is named a device makes no attempt at all. remote, "A computer is open and shows another one" and "A change that would start an attempt", under "Without a relay hanji makes no attempt to connect"
+- `lisp`, "The Lisp reaches nothing but the operations": no name outside the listed exceptions reads or writes a file, which "What the names reach" shows with one list of files for all names together and not name by name. The sentence and that list stand in the main spec as they are, and this unit adds one file to the list and changes nothing of which name reaches which file. Dropped by a reading of the lead session, without a scenario that shows it name by name
 
-Not searched: the 24 additions above, with the requirement "hanji says that a holder of a version before uses no relay" of the spec `remote`, which the sorting wrote.
+Not searched: the 24 additions above and the 3 of the second run, with the requirement "hanji says that a holder of a version before uses no relay" of the spec `remote`, which the sorting wrote.
