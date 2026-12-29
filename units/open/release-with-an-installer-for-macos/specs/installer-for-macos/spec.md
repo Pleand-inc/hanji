@@ -68,13 +68,20 @@ A package that a browser downloaded carries the attribute `com.apple.quarantine`
 
 ### Requirement: The package replaces the installed app whole
 
-The package puts its app in the place of the `Hanji.app` in `/Applications`, whichever of the two versions is higher, and whether a package or a person put that app there. No file of the app before stays in the bundle. The app is replaced in one step: at each moment of an installation `/Applications/Hanji.app` is the whole app from before or the whole app of the package.
+The package puts its app in the place of the `Hanji.app` in `/Applications`, whichever of the two versions is higher, and whether a package or a person put that app there. No file of the app before stays in the bundle. The installation takes the app from before away and then puts the app of the package there as a whole: for a moment the folder holds no whole app, and at no moment a file of the one beside a file of the other. An installation that breaks off after it took the app from before away leaves no whole app, and the package installed again puts the whole app there.
 
 #### Scenario: The app during an installation
 
 - **GIVEN** an installed hanji of a lower version
-- **WHEN** the package is installed, and the version of the property list and the four programs of `/Applications/Hanji.app` are read again and again from before the installation starts until after it ended
-- **THEN** each reading finds a property list that names one of the two versions, and each of the four programs
+- **WHEN** the package is installed, and the files of `/Applications/Hanji.app` are listed again and again, each with the file that stands at its path, from before the installation starts until after it ended
+- **THEN** the listings hold files of the app from before alone, all of them at first and then fewer or none, until one holds a file of the package
+- **AND** each listing that begins after that one holds the files of the package, all of them and no other
+
+#### Scenario: An app that lacks files
+
+- **GIVEN** an installed hanji from which files were taken away, as an installation that broke off leaves it, and in a second case a Mac from which the whole `Hanji.app` was taken away while the record of its installation stayed
+- **WHEN** the package is installed
+- **THEN** `/Applications/Hanji.app` holds the files of the package and no other
 
 #### Scenario: A higher version
 
@@ -94,20 +101,20 @@ The package puts its app in the place of the `Hanji.app` in `/Applications`, whi
 
 ### Requirement: An installation ends no program of hanji
 
-The window, `hanji-app`, the holder and the programs of the tabs that run while the package is installed go on, and the package asks for none of them to be closed. What the running programs use stays whole, as the requirement `A new build leaves the running app whole` of the spec `window` says. The next start of hanji is the installed app.
+The window, `hanji-app`, the holder and the programs of the tabs that run while the package is installed go on, and the package asks for none of them to be closed. The package writes into no file of the app from before: each file of the installed app is a new one, so a program that runs keeps the files that it has open, as it does after a new build of the spec `window`. A program of the version before that starts another program of the app after the installation, as `hanji` starts `hanji-enclave` for one request, starts the one of the installed version, as it does after a new build. The next start of hanji is the installed app, and the requirement `The app brings the newer holder` of the spec `holder` says when its holder takes the tabs over.
 
 #### Scenario: hanji runs while it is updated
 
 - **GIVEN** an installed hanji whose window is open and shows a tab that runs a shell
 - **WHEN** the package of another version is installed
 - **THEN** `hanji`, `hanji-app`, `hanji-holder` and the shell are the same processes as before
-- **AND** `/Applications/Hanji.app` is another folder than the one that `hanji` was started from
+- **AND** `/Applications/Hanji.app` is another folder than the one that `hanji` was started from, and each file of it is another file than the one at its path before the installation
 
-#### Scenario: The files of the running app after an update
+#### Scenario: A file that a program has open
 
-- **GIVEN** an installed hanji whose window is open
+- **GIVEN** a program that opened a file of the installed app and holds it open
 - **WHEN** the package of another version is installed
-- **THEN** the path that the system gives for the running `hanji` is a file of a folder that holds each file of the app that was installed before, with the bytes that it had
+- **THEN** the program reads from the open file the bytes that the file had before the installation
 
 #### Scenario: The start after an update
 

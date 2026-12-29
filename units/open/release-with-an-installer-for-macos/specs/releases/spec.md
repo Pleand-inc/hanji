@@ -274,12 +274,17 @@ The section "Installing" says that the package carries no signature of Apple and
 
 ### Requirement: The readme says what a newer package does on a Mac
 
-For macOS the section "Installing" says that a newer version is installed by opening its package, in the way of the first one, through the system settings, because each downloaded package carries no signature of Apple. It says that hanji and the programs of its tabs go on meanwhile, and that the new version runs when hanji is quit and opened again, with the same tabs.
+For macOS the section "Installing" says that a newer version is installed by opening its package, in the way of the first one, through the system settings, because each downloaded package carries no signature of Apple. It says that hanji and the programs of its tabs go on meanwhile, and that the new version runs when hanji is quit and opened again, with the same tabs. It says that hanji can be missing from `/Applications` after an installation that broke off, and that opening the package again puts it there.
 
 #### Scenario: A newer package
 
 - **WHEN** the part of the section on macOS is read
 - **THEN** it says that the package of the newer version is opened, that hanji and the programs of the tabs go on, and that quitting hanji and opening it again brings the new version with the same tabs
+
+#### Scenario: An installation that broke off
+
+- **WHEN** the part of the section on a newer package is read
+- **THEN** it says that hanji can be missing from `/Applications` after an installation that broke off, and that opening the package again puts it there
 
 #### Scenario: The opening of a newer package
 

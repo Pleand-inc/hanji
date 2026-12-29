@@ -54,11 +54,23 @@ Cost: the holder of the higher version goes on. An app that is older than the ho
 
 The package names no app that has to be closed, and runs nothing at its end.
 
-Reason: the programs of the tabs are agents at work. The bundle is replaced as a whole, so the running programs keep the files that they have open, as the spec `window` asks of each new build. The next start is the new app, which takes the holder over while the programs of the tabs run on. A person who updates loses nothing and has nothing to do but to open hanji again.
+Reason: the programs of the tabs are agents at work. The installation writes into no file of the app from before: it takes those files away and puts a new folder with new files there, so the running programs keep the files that they have open, as after a new build, whose folder from before is removed too. The next start is the new app, which takes the holder over while the programs of the tabs run on. A person who updates loses nothing and has nothing to do but to open hanji again.
 
 Rejected: closing hanji from the package, and starting it at the end. The window that a person has open would go away in the middle of their work.
 
 Cost: a running app of the version before finds the new files at the paths of the bundle. By a reading of the code it starts `hanji-enclave` from there for a request of remote access, and takes `hanji-holder` from there when it has to start a holder. A person who built hanji and puts a new build in place of a running one meets the same today. It ends with the next start of the app.
+
+### The package stays without a script, though the app is missing for a moment
+
+The manual page of `pkgbuild` says that `upgrade` replaces the bundle atomically. A run on a Mac of GitHub with macOS 26 showed otherwise: the installation removed the app from before file by file in its place and then moved the new one in. In 11,939 readings of `/Applications/Hanji.app` the app lacked files for about 74 ms, and the folder was not there for about 32 ms of that. No reading found files of both versions, the new folder and its programs were new files, and the two programs that ran went on. The app of that run was a stand-in of four small programs and about 200 files.
+
+The package keeps `upgrade` and gets no script that moves the app from before aside.
+
+Reason: a person who opens hanji in that moment of an installation that they started gets an error once and opens it again. The build from the source has such a moment too, between its two renames. A script of the package would run as root on each Mac that installs hanji, and would have to keep and remove the folder from before by a rule of its own.
+
+Rejected: a script that renames the app from before aside and the new one in. Rejected: a swap of the two folders in one call of the system, which was not tried.
+
+Cost: the moment grows with the app. It was measured with the stand-in alone.
 
 ### The package refuses a macOS before 14 with a text of our own
 
@@ -254,7 +266,11 @@ This unit touches the levels code, architecture and content. The pages of the in
 
 One run searched 33 requirements with 89 scenarios. It returned 147 clauses, 25 of them not shown (9 by no scenario of their requirement, 16 in part), and 4 behaviors.
 
+A second run searched the two requirements that a trial of the build changed, "The package replaces the installed app whole" and "An installation ends no program of hanji", with 8 scenarios. It returned 11 clauses, 4 of them not shown (2 by no scenario, 2 in part), and 3 behaviors.
+
 Ended: 2026-12-29T18:43:41Z
+
+Ended: 2026-12-29T19:02:45Z
 
 Cut:
 
@@ -267,12 +283,12 @@ Added:
 | --- | --- | --- |
 | Behavior: the failed jobs of the run of a version are started again after a higher version was released, and the lower one is published as the newest release | "one address gives the newest package", of the proposal | The sentence on the second look in "Only a new version is released", and "A run that is started again after a higher version" |
 | Behavior: the newest release holds no package, the address answers 404, and a release with another certificate is published | "The release compares it with the certificate of the release before and publishes nothing when they differ", of the proposal | "Every release is signed with the certificate of the releases" compares with the release of the highest version that holds a package: "The first release with a package", "The newest release holds no package", "GitHub does not answer" |
-| Behavior: an installation over an installed hanji leaves, while it goes on, a `Hanji.app` that is missing or holds part of the files | "The package replaces the whole app in one step while hanji goes on", of the proposal | The sentence on one step in "The package replaces the installed app whole", and "The app during an installation" |
+| Behavior: an installation over an installed hanji leaves, while it goes on, a `Hanji.app` that is missing or holds part of the files | The proposal forbade it when the run searched, with "in one step". A run of the build then showed that the installation of macOS does it, and the proposal and the requirement now allow that moment and forbid files of both versions side by side | "The app during an installation" |
 | Behavior: the readme says that a newer package opens like any file | "A person opens each downloaded package through the settings of macOS", of the proposal | The sentence on the way of the first one in "The readme says what a newer package does on a Mac", and "The opening of a newer package" |
 | "one of the two secrets is missing or cannot be used": no scenario named one secret alone or one that cannot be used | | "The secrets are not set" names both cases |
 | "The four programs of the released app are signed with the certificate that `HANJI_BUILD_CERTIFICATE` holds" | | "The certificate of the released programs" |
 | "with the same tabs" | | "A newer package" names it |
-| "What the running programs use stays whole": the scenario asked only for another folder | | "The files of the running app after an update" |
+| "What the running programs use stays whole": the scenario asked only for another folder | | "hanji runs while it is updated" names the four programs as new files. The sentence now says what the run of the build showed: the package writes into no file of the app from before |
 | "the package asks for none of them to be closed": a restart or a logout passed | | "Nobody is asked to close a program" names both |
 | "The script leaves no other file with the certificate", and "prints neither value" for a run that succeeds | | "The certificate is taken in" names the folder for temporary files and the output, and "A value that cannot be used" names the file |
 | "which only a run for the branch `main` may use": the same values as secrets of the repository passed | | The sentence on the repository and the organization in "One step of the release alone reads the certificate", and "Where the secrets are kept" |
@@ -287,15 +303,20 @@ Added:
 | "with `pnpm run bundle`" | | "The build of the released app" |
 | "was not checked by Apple" | | "What the section says of the first opening" names it |
 
+| Second run. "then puts the app of the package there as a whole": the scenario let an app of the package that lacks files pass. "at no moment a file of the one beside a file of the other": the readings covered the property list and the four programs alone | | "The app during an installation" lists each file of the app, and asks that each listing after the first file of the package holds the files of the package, all of them and no other |
+| Second run. "The package writes into no file of the app from before", and "each file of the installed app is a new one" for the four programs alone | | "A file that a program has open", and "hanji runs while it is updated" names each file |
+| Second run. Behavior: an installation breaks off after the app from before was taken away, and `/Applications` keeps no whole app | None. The decision "The package stays without a script, though the app is missing for a moment" has the installation of macOS do the replacing, so the sentence allows it and says what brings the app back | The sentence on an installation that breaks off, "An app that lacks files", and in the spec `releases` "An installation that broke off" |
+| Second run. Behavior: the `hanji` from before runs on and starts the `hanji-enclave` of the other version | None. The cost of the decision "An update asks nobody to close hanji" names it, and a new build from the source does the same | The sentence on a program that starts another program of the app. "hanji runs while it is updated" shows that the files at the paths are those of the package |
+
 Asked:
 
 - none
 
 Dropped:
 
-- none
+- Second run. Behavior: after the update the new app attaches to the holder of the version before, and the new holder never takes the tabs over. The scenarios of the requirement `The app brings the newer holder` of the main spec `holder` reject it for each way in which an app comes to its folder, and the requirement of the package now names that requirement.
 
-Not searched: the scenarios "A run that is started again after a higher version", "The certificate of the released programs", "The newest release holds no package", "Where the secrets are kept", "The build of the released app", "The opening of a newer package", "The programs that link no library", "Nothing outside the app", "The app during an installation", "The files of the running app after an update", "Two runs of the command", "The installations of the trial" and "The workflow names no secret", and the sentences that they show.
+Not searched: the scenarios "An app that lacks files", "A file that a program has open" and "An installation that broke off", the sentences that they show, and the scenarios "A run that is started again after a higher version", "The certificate of the released programs", "The newest release holds no package", "Where the secrets are kept", "The build of the released app", "The opening of a newer package", "The programs that link no library", "Nothing outside the app", "The app during an installation", "Two runs of the command", "The installations of the trial" and "The workflow names no secret", and the sentences that they show.
 
 ## Domains read
 
@@ -303,7 +324,7 @@ The notes of the team that are kept outside this repository: on windows, signing
 
 ## Risks
 
-- That a package replaces the bundle of a running app as a whole is taken from the manual page of `pkgbuild`. The build of this unit tries it first. When it does not hold, the decision on the package without a script is made again.
+- For a moment of an installation over an installed hanji, `/Applications/Hanji.app` is missing or lacks files. How long that is with the real app was not measured.
 - The key is on GitHub. Who can merge into `main`, or change the environment, can get at it.
 - The certificate ends after ten years. The build looks for it without asking whether it is still valid, and what macOS does with the permissions then is not known.
 - A person who has both an installed hanji and a build of theirs has two apps with one identifier, and macOS decides which one it opens by the name.

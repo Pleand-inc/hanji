@@ -11,7 +11,7 @@ A release could not hold the app so far, because each build is signed with a cer
 - **A release holds a package for macOS.** `hanji-setup-<version>.pkg` puts `Hanji.app`, for Macs with an Apple processor and with an Intel processor, into `/Applications`. `hanji-setup.pkg` is the same file under a name that stays, so one address gives the newest package. `SHA256SUMS` holds both beside the two of the installer for Windows.
 - **Every release is signed with one certificate**, which is made for the releases alone. One job of the release reads it from the environment `release` of the repository on GitHub and takes it into a keychain of its run. The release compares it with the certificate of the release before and publishes nothing when they differ.
 - **One command makes that certificate** as the two files that the environment takes, so that it can be made again in the same form.
-- **An update ends no tab.** The package replaces the whole app in one step while hanji goes on, and the next start is the new version, which takes the tabs over.
+- **An update ends no tab.** The package replaces the whole app while hanji goes on: it takes the files of the app from before away and puts new ones there, so the programs that run keep the files that they have open. For a moment of the installation the folder holds no whole app. The next start is the new version, which takes the tabs over.
 - **The licenses of the libraries come with the app.** Each build puts `THIRD-PARTY-NOTICES.txt` into `Hanji.app`.
 - **A pull request that changes the package makes it and tries it** on a Mac of GitHub, with a certificate that is made in the run and no secret.
 - **A release holds the files for both systems or is not made.** When the build or the trial for one of them fails, nothing is published.
@@ -22,6 +22,8 @@ A release could not hold the app so far, because each build is signed with a cer
 
 - Until the environment and its two secrets are set on GitHub, no release can be made, for Windows neither. The design says what has to be there.
 - A person opens each downloaded package through the settings of macOS, because it carries no signature of Apple.
+- An installation that breaks off after it took the app from before away leaves no whole app in `/Applications`. The tabs that run go on, and the package installed again puts the app there.
+- A hanji of the version before that runs on after an update starts the `hanji-enclave` of the new version for a request of remote access, as it does after a new build from the source.
 - A person who built hanji from the source and moves to the package is asked for each permission once more.
 - The private key of the certificate is on GitHub. Who gets it can sign a program that macOS takes for hanji, with the permissions that a person gave to hanji.
 - A release waits for a Mac of GitHub too, and so does each pull request that changes the package.
