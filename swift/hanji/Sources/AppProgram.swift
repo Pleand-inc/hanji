@@ -2,9 +2,22 @@ import Foundation
 
 let argumentForTheDefaultConfiguration = "--default-configuration"
 private let nameOfTheAppProgram = "hanji-app"
+private let statusBeforeTheNumberOfASignal: Int32 = 128
+private let digitsOfAByte = 3
+private let shell = URL(filePath: "/bin/sh")
+private let nameInTheMessagesOfTheShell = "hanji"
+private let scriptThatBecomesTheProgram = """
+  for word do
+    word=$(printf "${word}x")
+    set -- "$@" "${word%x}"
+    shift
+  done
+  exec "$@"
+  """
 
 enum AppProgramFailure: Error {
   case noFolder
+  case noAppThatCanBeRun
   case notStarted(any Error)
 }
 
@@ -41,16 +54,30 @@ struct AppProgram {
     let process = Process()
     try run(process, arguments)
     process.waitUntilExit()
-    return process.terminationStatus
+    return process.terminationReason == .uncaughtSignal
+      ? statusBeforeTheNumberOfASignal + process.terminationStatus : process.terminationStatus
   }
 
   private func run(_ process: Process, _ arguments: [String]) throws(AppProgramFailure) {
-    process.executableURL = program
-    process.arguments = arguments
+    let path = program.path(percentEncoded: false)
+    guard FileManager.default.isExecutableFile(atPath: path) else {
+      throw .noAppThatCanBeRun
+    }
+    process.executableURL = shell
+    process.arguments =
+      ["-c", scriptThatBecomesTheProgram, nameInTheMessagesOfTheShell]
+      + ([path] + arguments).map(bytesInOctal)
     do {
       try process.run()
     } catch {
       throw .notStarted(error)
     }
   }
+}
+
+private func bytesInOctal(of word: String) -> String {
+  word.utf8.map { byte in
+    let digits = String(byte, radix: 8)
+    return "\\" + String(repeating: "0", count: digitsOfAByte - digits.count) + digits
+  }.joined()
 }

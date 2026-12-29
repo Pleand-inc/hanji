@@ -54,7 +54,7 @@ export function write(file: string, text: string | Buffer) {
   writeFileSync(file, text);
 }
 
-function writeAProgram(file: string, text: string) {
+export function writeAProgram(file: string, text: string) {
   write(file, text);
   chmodSync(file, 0o755);
 }
