@@ -1,4 +1,4 @@
-use crate::pipe::picture::{Field, Item, TextLook};
+use crate::pipe::picture::{Field, Item, TextAlign, TextLook};
 use crate::pipe::shape::{Area, Color};
 
 #[derive(Clone, PartialEq, Debug)]
@@ -17,6 +17,7 @@ pub enum Shape {
     Text {
         area: Area,
         look: TextLook,
+        align: TextAlign,
         color: Color,
         text: String,
     },
@@ -67,11 +68,13 @@ impl Shape {
             Self::Text {
                 area,
                 look,
+                align,
                 color,
                 text,
             } => vec![Item::Label {
                 area: *area,
                 look: *look,
+                align: *align,
                 color: *color,
                 text: text.clone(),
             }],

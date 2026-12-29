@@ -145,6 +145,22 @@ fn a_text_in_the_font_of_the_terminal_names_the_families_of_the_option() {
 }
 
 #[test]
+fn only_a_centred_text_is_centred_in_its_place() {
+    let document = node((
+        "document-centred",
+        "(column (text :text-align :center \"닫기\") (text :text-align :start \"닫기\") (text \"닫기\"))",
+    ));
+
+    let aligned: Vec<(f32, String)> = document
+        .of_the_class("text")
+        .into_iter()
+        .map(|text| (text.area.width, text.styled("text-align")))
+        .collect();
+    let wanted = ["center", "", ""].map(|align| (240.0, align.to_owned()));
+    assert_eq!(aligned, wanted);
+}
+
+#[test]
 fn a_text_that_does_not_fit_is_cut_with_an_ellipsis() {
     let long = "a".repeat(2_000);
 

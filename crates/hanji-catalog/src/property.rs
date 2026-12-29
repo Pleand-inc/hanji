@@ -12,6 +12,7 @@ pub enum Property {
     Size,
     Weight,
     Font,
+    TextAlign,
     NameOf,
     Width,
     Height,
@@ -68,13 +69,14 @@ fn differs<T: PartialEq>(nodes: [&Node; 2], value_of: impl Fn(&Node) -> T) -> bo
 }
 
 impl Property {
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 28] = [
         Self::Kind,
         Self::Text,
         Self::Color,
         Self::Size,
         Self::Weight,
         Self::Font,
+        Self::TextAlign,
         Self::NameOf,
         Self::Width,
         Self::Height,
@@ -107,6 +109,7 @@ impl Property {
             Self::Size => ":size",
             Self::Weight => ":weight",
             Self::Font => ":font",
+            Self::TextAlign => ":text-align",
             Self::NameOf => ":name-of",
             Self::Width => ":width",
             Self::Height => ":height",
@@ -142,6 +145,7 @@ impl Property {
             Self::Size => differs(nodes, size_of),
             Self::Weight => is_another_in_the_text(|held| held.is_bold),
             Self::Font => is_another_in_the_text(|held| held.is_in_the_font_of_the_terminal),
+            Self::TextAlign => differs(nodes, |node| text_of(node).map(|held| held.align)),
             Self::NameOf => differs(nodes, Node::name_of),
             Self::Width => differs(nodes, |node| node.style.width),
             Self::Height => differs(nodes, |node| node.style.height),
@@ -175,6 +179,7 @@ impl fmt::Display for Property {
             | Self::Size
             | Self::Weight
             | Self::Font
+            | Self::TextAlign
             | Self::NameOf
             | Self::Width
             | Self::Height

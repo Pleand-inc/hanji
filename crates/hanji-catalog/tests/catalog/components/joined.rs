@@ -120,6 +120,11 @@ fn a_list_that_draws_other_rows_by_itself_is_named_with_the_row() {
             Property::Size,
         ),
         (
+            ":size (get sizes :text-name)",
+            ":size (get sizes :text-name) :text-align :center",
+            Property::TextAlign,
+        ),
+        (
             ":weight (name-weight shown)",
             ":weight (name-weight #t)",
             Property::Weight,

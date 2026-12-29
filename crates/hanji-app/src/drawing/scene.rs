@@ -1,7 +1,7 @@
 use hanji_configuration::description::CursorOptions;
 use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::pipe::elements::Element;
-use hanji_configuration::pipe::picture::{Item, Picture, TextLook};
+use hanji_configuration::pipe::picture::{Item, Picture, TextAlign, TextLook};
 use hanji_configuration::pipe::shape::{Area, Size};
 use hanji_configuration::terminal::colors::Colors;
 
@@ -111,6 +111,7 @@ fn notice_items(text: &str, situation: &Situation) -> [Item; 2] {
                 is_bold: false,
                 size: situation.font_size,
             },
+            align: TextAlign::Start,
             color: colors.background.opaque(),
             text: text.to_owned(),
         },

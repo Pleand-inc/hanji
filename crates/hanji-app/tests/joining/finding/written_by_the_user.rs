@@ -18,8 +18,12 @@ const BAR_OF_THE_USER: &str = r##"
 const BESIDE_THE_FIELD: &str = "2/3";
 
 fn with_the_bar_of_the_user() -> World {
+    with_the_bar(BAR_OF_THE_USER)
+}
+
+fn with_the_bar(bar: &str) -> World {
     let mut world = World::as_shipped(HolderOfATest::with(tabs(1)));
-    world.write_the_configuration_of_the_user(BAR_OF_THE_USER);
+    world.write_the_configuration_of_the_user(bar);
     world.start_the_app_again();
     world
 }
@@ -61,4 +65,18 @@ fn the_field_has_the_place_and_the_look_of_its_text_and_moves_nothing() {
     assert_eq!((field.area.x, field.area.width), (bar.x, 100.0));
     assert_eq!(field.look.size.to_string(), "20");
     assert_eq!(field.color, opaque(0xff, 0, 0));
+}
+
+#[test]
+fn the_field_over_a_centred_text_is_the_one_over_a_text_at_the_left() {
+    let centred = BAR_OF_THE_USER.replace(":find-field #t", ":find-field #t :text-align :center");
+    let [over_a_centred_text, over_a_text_at_the_left] =
+        [centred.as_str(), BAR_OF_THE_USER].map(|bar| {
+            let mut world = with_the_bar(bar);
+            find(&mut world, "error");
+            field(&world).unwrap().clone()
+        });
+
+    assert_eq!(over_a_centred_text.before, "error");
+    assert_eq!(over_a_centred_text, over_a_text_at_the_left);
 }
