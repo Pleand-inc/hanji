@@ -2,7 +2,11 @@ use std::fmt;
 use std::num::{NonZeroU16, TryFromIntError};
 
 use hanji_configuration::pipe::order::OpeningOfTheWindow;
-use winsafe::{GetStartupInfo, HWND, HwndPlace, POINT, RECT, SIZE, WINDOWPLACEMENT, co};
+use winsafe::prelude::Handle;
+use winsafe::{
+    GetCursorPos, GetStartupInfo, HDC, HMONITOR, HWND, HwndPlace, POINT, RECT, SIZE,
+    WINDOWPLACEMENT, co,
+};
 
 use crate::bounds::{Bounds, FramedPicture};
 use crate::extent::Extent;
@@ -78,7 +82,36 @@ fn room_beside_the_taskbar(window: &HWND) -> Result<Bounds, Failure> {
     Ok(bounds_of(display.GetMonitorInfo()?.rcWork))
 }
 
-fn place(window: &HWND, bounds: Bounds) -> Result<(), Failure> {
+pub struct Display {
+    pub name: String,
+    pub room: Bounds,
+}
+
+pub fn display_in_use() -> Result<Display, Failure> {
+    let nearest = co::MONITOR::DEFAULTTONEAREST;
+    let display = match HWND::GetForegroundWindow() {
+        Some(in_front) => in_front.MonitorFromWindow(nearest),
+        None => HMONITOR::MonitorFromPoint(GetCursorPos()?, nearest),
+    };
+    let told = display.GetMonitorInfo()?;
+    Ok(Display {
+        name: told.szDevice(),
+        room: bounds_of(told.rcWork),
+    })
+}
+
+pub fn has_a_display(name: &str) -> Result<bool, Failure> {
+    let mut is_there = false;
+    HDC::NULL.EnumDisplayMonitors(None, |display, _, _| {
+        is_there |= display
+            .GetMonitorInfo()
+            .is_ok_and(|told| told.szDevice() == name);
+        true
+    })?;
+    Ok(is_there)
+}
+
+fn corner_and_size(bounds: Bounds) -> (POINT, SIZE) {
     let corner = POINT {
         x: bounds.left,
         y: bounds.top,
@@ -87,8 +120,19 @@ fn place(window: &HWND, bounds: Bounds) -> Result<(), Failure> {
         cx: bounds.width(),
         cy: bounds.height(),
     };
+    (corner, size)
+}
+
+fn place(window: &HWND, bounds: Bounds) -> Result<(), Failure> {
+    let (corner, size) = corner_and_size(bounds);
     let flags = co::SWP::NOZORDER | co::SWP::NOACTIVATE;
     Ok(window.SetWindowPos(HwndPlace::None, corner, size, flags)?)
+}
+
+pub fn stand_on_top(window: &HWND, bounds: Bounds) -> Result<(), Failure> {
+    let (corner, size) = corner_and_size(bounds);
+    let on_top = HwndPlace::Place(co::HWND_PLACE::TOPMOST);
+    Ok(window.SetWindowPos(on_top, corner, size, co::SWP::NOACTIVATE)?)
 }
 
 pub fn place_a_new_window(window: &HWND, scale: f32) -> Result<(), Failure> {

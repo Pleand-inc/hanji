@@ -5,6 +5,7 @@ mod clipboard;
 mod desk;
 mod explorer;
 pub mod faces;
+mod hot_key;
 mod keyboard;
 mod menu_of_the_window;
 pub mod notifier;
@@ -12,6 +13,7 @@ mod opener;
 pub mod painter;
 mod placing;
 mod pointer;
+mod quick_terminal;
 pub mod reason;
 pub mod refreshes;
 mod settings;
@@ -33,11 +35,13 @@ use winsafe::{AttachConsole, CoInitializeEx, HWND, PidParent, co};
 
 use crate::happening::{Happening, Message};
 use crate::missing_app::app_beside;
+use crate::quick_terminal::place::{Edge, PlaceAtAnEdge};
 use crate::scale::scale_of;
 use app_program::AppProgram;
-use canvas::Canvas;
-use chooser::{chooser_over, quit_also_under_a_menu};
+use canvas::Compositing;
+use chooser::{Chooser, chooser_over, quit_also_under_a_menu};
 use desk::Desk;
+use hot_key::key_of_the_quick_terminal;
 use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
 use opener::opener_for;
 use placing::{dots_now, open, place_a_new_window};
@@ -50,6 +54,13 @@ const TIMER: usize = 1;
 const MILLISECONDS_BETWEEN_TWO_TICKS: u32 = 500;
 const OPENING_WITHOUT_AN_APP: OpeningOfTheWindow = OpeningOfTheWindow {
     fills_its_screen: false,
+};
+const OPTIONS_OF_THE_QUICK_TERMINAL: quick_terminal::Options = quick_terminal::Options {
+    place: PlaceAtAnEdge {
+        edge: Edge::Top,
+        percent: 40.0,
+    },
+    hides_without_the_keyboard: true,
 };
 
 #[derive(Debug)]
@@ -109,6 +120,7 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
 }
 
 fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
+    let compositing = Compositing::on_this_thread()?;
     let program = app_beside(&env::current_exe().map_err(Failure::NoFolder)?);
     let own_title = format!("{TITLE} {}", process::id());
     let (hand_over_the_desk, desks) = mpsc::channel();
@@ -177,7 +189,7 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
         .map(|app| chooser_over(of_the_chooser, app.line()))
         .unzip();
     let answers = app.as_ref().map(|app| answers_after_a_refresh(app.line()));
-    let canvas = Canvas::over(&window)?;
+    let canvas = compositing.canvas_over(&window)?;
     hand_over_the_desk
         .send(
             Desk::of((of_the_desk, dots_of_an_inch), (app, came), canvas)
@@ -196,16 +208,26 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     if let Some(opening) = opening {
         open(&own, opening)?;
     }
+    let quick_terminal = quick_terminal::open_hidden(
+        key_of_the_quick_terminal(),
+        OPTIONS_OF_THE_QUICK_TERMINAL,
+        &compositing,
+    );
 
-    run_with(|| {
-        if let Some(chooser) = &chooser {
-            chooser.open_what_waits();
-        }
-        Ok(false)
-    })?;
+    turn_until_the_end(chooser.as_ref())?;
+    drop(quick_terminal);
     failures
         .try_recv()
         .map_or(Ok(()), |failure| Err(Failure::Desk(failure)))
+}
+
+fn turn_until_the_end(chooser: Option<&Chooser>) -> Result<(), Failure> {
+    Ok(run_with(|| {
+        if let Some(chooser) = chooser {
+            chooser.open_what_waits();
+        }
+        Ok(false)
+    })?)
 }
 
 fn titled(title: &str) -> Result<HWND, Failure> {
