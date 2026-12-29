@@ -51,6 +51,10 @@ This unit touches the level code. It draws nothing new and adds no text that a p
 
 - During up to half a second, the time between two ticks, hanji can hold the wrong answer when the message was lost and no order came. Before this unit it held it until the focus changed again.
 
+## What ran where
+
+The tests run on each change on Windows Server 2025. A press on a notification cannot be made there, so "Hangul after a press on a notification" was looked at by hand on a PC with Windows 11, build 26300, with the program of this change. After the press the letter `q` stood at the prompt of the tab, and in a second look `한` stood there in work and then `한국`.
+
 ## Scenario review
 
 1 requirement with 3 scenarios was searched. The run returned 5 clauses, of which 2 were shown in part and none was without a scenario, and 2 behaviors that every scenario passed.
