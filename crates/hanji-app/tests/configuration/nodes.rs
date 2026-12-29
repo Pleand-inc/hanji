@@ -131,6 +131,16 @@ fn a_property_that_the_node_does_not_have_fails_with_those_that_it_has() {
         ("(row :find-field #t)", ":find-field", [":gap", ":radius"]),
         ("(row :color \"#ffffff\")", ":color", [":gap", ":radius"]),
         (
+            "(row :text-align :center)",
+            ":text-align",
+            [":gap", ":radius"],
+        ),
+        (
+            "(text :text-aline :center \"a\")",
+            ":text-aline",
+            [":text-align", ":weight"],
+        ),
+        (
             "(turning-sign :weight :bold)",
             ":weight",
             [":color", ":size"],
@@ -171,6 +181,8 @@ fn each_other_property_refuses_a_value_that_it_does_not_take() {
         ("(row :align :left)", ":stretch"),
         ("(text :weight :heavy \"a\")", ":bold"),
         ("(text :font :serif \"a\")", ":terminal"),
+        ("(text :text-align :middle \"a\")", ":start"),
+        ("(text :text-align :middle \"a\")", ":center"),
         ("(row :moves-tab \"결제\")", "the `:id` of a tab"),
         ("(text :find-field 1 \"a\")", "#t or #f"),
     ] {

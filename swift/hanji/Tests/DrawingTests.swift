@@ -5,6 +5,7 @@ private let bold = Style(bold: true, italic: false)
 private let italic = Style(bold: false, italic: true)
 private let boldItalic = Style(bold: true, italic: true)
 private let underlines: [LineKind] = [.straight, .double, .curly, .dotted, .dashed]
+private let placeOfAButton = CGRect(x: 10, y: 0, width: 48, height: 20)
 
 @MainActor
 private func underlined(_ kind: LineKind?, _ color: UInt32, _ row: Row) throws(TestFailure)
@@ -26,6 +27,7 @@ private func label(_ text: String, _ style: Style) throws(TestFailure) -> Picked
   sheet.item(5) { item in
     item.put(box: CGRect(x: 0, y: 0, width: 60, height: 20))
     item.put(look: (true, style.bold, 14))
+    item.put(TextAlign.start.rawValue)
     item.put(color: white)
     item.put(text)
   }
@@ -339,6 +341,31 @@ let testsOfThePicture = [
       }
     }
   },
+  Test("Centred words that fit") { () throws(TestFailure) in
+    let centred = try onAButton("닫기", .center).columnsWithInk()
+    let first = try present(centred.first, "the words")
+    let last = try present(centred.last, "the words")
+    let start = Int(placeOfAButton.minX) * 2
+    let middle = Int(placeOfAButton.midX) * 2
+    try expect(
+      abs(first + last + 1 - 2 * middle) <= 4, "\(first) to \(last) stand around \(middle)")
+    let atTheLeft = try present(
+      try onAButton("닫기", .start).columnsWithInk().first, "the words at the left")
+    try expect((start..<start + 6).contains(atTheLeft), "\(atTheLeft) is at the left edge")
+  },
+  Test("Centred words that do not fit") { () throws(TestFailure) in
+    let centred = try onAButton("다시 시작하기", .center)
+    try expect(
+      centred.pixels == (try onAButton("다시 시작하기", .start)).pixels, "both are drawn alike")
+    let place = Int(placeOfAButton.minX) * 2..<Int(placeOfAButton.maxX) * 2
+    let ink = centred.columnsWithInk()
+    try expect(!ink.isEmpty && ink.allSatisfy { place.contains($0) }, "no letter is outside")
+  },
+  Test("The words of a field") { () throws(TestFailure) in
+    let picture = try field("결제", "")
+    let first = try present(picture.columnsWithInk().first, "the words")
+    try expect(first < 6, "\(first) is at the left edge")
+  },
   Test("A sign that turns") { () throws(TestFailure) in
     var pictures: [[Pixel]] = []
     for step in UInt8(0)..<8 {
@@ -406,6 +433,19 @@ private func labelled(_ text: String, _ width: CGFloat, _ terminalFont: Bool) th
   var sheet = Sheet(300, 20)
   sheet.label(
     text, in: CGRect(x: 0, y: 0, width: width, height: 20), terminalFont: terminalFont)
+  return try picked(sheet)
+}
+
+@MainActor
+private func onAButton(_ text: String, _ align: TextAlign) throws(TestFailure) -> Picked {
+  var sheet = Sheet(80, 20)
+  sheet.item(5) { item in
+    item.put(box: placeOfAButton)
+    item.put(look: (false, false, 12))
+    item.put(align.rawValue)
+    item.put(color: white)
+    item.put(text)
+  }
   return try picked(sheet)
 }
 

@@ -108,6 +108,21 @@ impl TextLook {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum TextAlign {
+    Start,
+    Center,
+}
+
+impl TextAlign {
+    fn number(self) -> u8 {
+        match self {
+            Self::Start => 1,
+            Self::Center => 2,
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Debug)]
 pub struct Field {
     pub area: Area,
@@ -164,6 +179,7 @@ pub enum Item {
     Label {
         area: Area,
         look: TextLook,
+        align: TextAlign,
         color: Color,
         text: String,
     },
@@ -251,11 +267,13 @@ impl Item {
             Self::Label {
                 area,
                 look,
+                align,
                 color,
                 text,
             } => {
                 writer.area(*area);
                 look.write(writer);
+                writer.byte(align.number());
                 writer.color(*color);
                 writer.text(text)?;
             }

@@ -3,7 +3,7 @@ use std::path::Path;
 
 use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::pipe::elements::{Element, ElementKind};
-use hanji_configuration::pipe::picture::TextLook;
+use hanji_configuration::pipe::picture::{TextAlign, TextLook};
 use hanji_configuration::pipe::shape::{Area, Color, Point};
 use hanji_configuration::pipe::told::{Button, Mouse, MousePhase};
 use hanji_configuration::terminal::colors::Colors;
@@ -251,6 +251,7 @@ fn line_of_text(area: Area, color: Color, text: String) -> Shape {
             is_bold: false,
             size: POINTS_OF_THE_TEXT,
         },
+        align: TextAlign::Start,
         color,
         text,
     }

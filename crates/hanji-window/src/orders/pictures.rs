@@ -3,7 +3,7 @@ use hanji_configuration::pipe::fields::{
     byte, flag, length, number_of_2_bytes, number_of_4_bytes, point, short_text, size, text,
 };
 use hanji_configuration::pipe::picture::{
-    Clusters, CursorForm, Field, Item, LineKind, Picture, TextLook,
+    Clusters, CursorForm, Field, Item, LineKind, Picture, TextAlign, TextLook,
 };
 use hanji_configuration::pipe::shape::{Area, Color};
 
@@ -61,6 +61,7 @@ fn item(rest: &mut &[u8]) -> Result<Item, Fault> {
         5 => Ok(Item::Label {
             area: area(rest)?,
             look: look(rest)?,
+            align: text_align(rest)?,
             color: color(rest)?,
             text: text(rest)?,
         }),
@@ -139,6 +140,14 @@ fn look(rest: &mut &[u8]) -> Result<TextLook, Fault> {
         is_bold: flag(rest)?,
         size: length(rest)?,
     })
+}
+
+fn text_align(rest: &mut &[u8]) -> Result<TextAlign, Fault> {
+    match byte(rest)? {
+        1 => Ok(TextAlign::Start),
+        2 => Ok(TextAlign::Center),
+        other => Err(Fault::NotAValue(other)),
+    }
 }
 
 fn field(rest: &mut &[u8]) -> Result<Field, Fault> {

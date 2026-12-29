@@ -11,6 +11,8 @@ const TABLE_OF_THE_LIGHT_COLORS: &str = "light-colors";
 const TABLE_OF_THE_DARK_COLORS: &str = "dark-colors";
 const TABLE_OF_THE_SIZES: &str = "sizes";
 const PERCENT: &str = "percent";
+const PANEL: &str = "color-background-panel";
+const RAISED_SURFACE: &str = "color-background-raised";
 
 #[derive(Clone, PartialEq, Debug)]
 enum WrittenValue {
@@ -109,6 +111,16 @@ fn definition_of((name, table): (&str, &Table)) -> String {
     format!("(define {name}\n  (table\n{}))\n", entries.join("\n"))
 }
 
+fn raised_surface_that_follows_the_panel(
+    values: &[(String, ValueOfAToken)],
+) -> Option<(String, ValueOfAToken)> {
+    let value_of = |token: &str| values.iter().find(|(name, _)| name == token);
+    match (value_of(PANEL), value_of(RAISED_SURFACE)) {
+        (Some((_, panel)), None) => Some((RAISED_SURFACE.to_owned(), panel.clone())),
+        (Some(_), Some(_)) | (None, _) => None,
+    }
+}
+
 impl Tokens {
     #[must_use]
     pub fn of(shipped: &Shipped) -> Option<Self> {
@@ -192,7 +204,9 @@ impl Shipped {
         let Some(tokens) = Tokens::of(&self).filter(|_| !values.is_empty()) else {
             return self;
         };
-        let text = values.iter().fold(tokens, Tokens::with).text();
+        let raised = raised_surface_that_follows_the_panel(values);
+        let values = values.iter().chain(&raised);
+        let text = values.fold(tokens, Tokens::with).text();
         let files = self.files.into_iter().map(|file| {
             if file.name == FILE_OF_THE_TOKENS {
                 SourceFile {

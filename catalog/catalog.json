@@ -477,7 +477,7 @@
       "structure": {
         "sentences": [
           {
-            "text": "A box of a fixed width and height with round corners and its words in the middle. It has no background of its own.",
+            "text": "A box of a fixed width and height with a line on each side, round corners and its words in the middle. It has no background of its own.",
             "points": []
           }
         ],
@@ -488,6 +488,7 @@
           "T-radius-control",
           "T-text-small",
           "T-color-text-primary",
+          "T-color-border-edge",
           "T-color-background-hover",
           "T-color-background-panel"
         ],
@@ -536,7 +537,7 @@
           "points": []
         },
         {
-          "text": "The button stands on the background of the panel, on which its words and its background under the pointer reach the contrast.",
+          "text": "The button stands on the background of the panel or on the raised surface of a group of the settings. Its words reach the contrast on both and on its background under the pointer.",
           "points": ["R-7"]
         }
       ],
@@ -593,7 +594,8 @@
           "T-color-text-done",
           "T-color-background-panel",
           "T-color-background-shown",
-          "T-color-background-hover"
+          "T-color-background-hover",
+          "T-color-border-edge"
         ],
         "slots": [
           { "name": "rows", "holds": ["C-1"], "allows": ["R-4", "R-6", "R-13", "R-14"] },
@@ -686,7 +688,8 @@
           "T-color-text-primary",
           "T-color-background-panel",
           "T-color-background-shown",
-          "T-color-background-hover"
+          "T-color-background-hover",
+          "T-color-border-edge"
         ],
         "slots": [{ "name": "end", "holds": ["C-3"], "allows": ["R-5"] }]
       },
@@ -844,26 +847,29 @@
       "structure": {
         "sentences": [
           {
-            "text": "A box of a fixed width and height with round corners and the words of its value in the middle.",
-            "points": []
+            "text": "A box of a fixed width with round corners and the words of its value in the middle. It is as high as the inside of the frame that the row of a setting puts around its choices.",
+            "points": ["C-8"]
           }
         ],
         "tokens": [
-          "T-size-button",
+          "T-size-choice",
           "T-size-control",
           "T-spacing-control",
+          "T-spacing-track",
+          "T-radius-choice",
           "T-radius-control",
           "T-text-small",
           "T-color-text-primary",
-          "T-color-background-panel",
+          "T-color-background-raised",
           "T-color-background-shown",
-          "T-color-background-hover"
+          "T-color-background-hover",
+          "T-color-border-edge"
         ],
         "slots": []
       },
       "use": [
         {
-          "text": "For a setting whose value is one of a few, one choice beside the other in the row of the setting. An act without a value is a button.",
+          "text": "For a setting whose value is one of a few, one choice beside the other in one frame in the row of the setting. An act without a value is a button.",
           "points": ["C-8", "C-3"]
         }
       ],
@@ -875,7 +881,7 @@
       ],
       "states": [
         {
-          "text": "The chosen one has a background of its own, under the pointer too, and bold words. Each other one has the background of the panel and, under the pointer, the background for that.",
+          "text": "The chosen one has a background of its own, under the pointer too, and bold words. Each other one has no background and, under the pointer, the background for that.",
           "points": ["R-8", "R-2"]
         }
       ],
@@ -902,6 +908,10 @@
         {
           "text": "Of the choices of one setting one is the chosen one, or none when the value in force is not offered.",
           "points": []
+        },
+        {
+          "text": "The thing that holds the choices gives them their height, and stands on the raised surface of a group of the settings.",
+          "points": ["C-8"]
         }
       ],
       "checks": {
@@ -940,7 +950,7 @@
       "structure": {
         "sentences": [
           {
-            "text": "A row of a fixed height with a line at its lower edge that holds, from the left, a column of two lines, which takes the width that is left, and the choices or the buttons beside each other. The lines are the name and under it what holds, and the second keeps its height without words.",
+            "text": "A row of a fixed height that holds, from the left, a column of its lines, which takes the width that is left, and its choices in one frame or its buttons beside each other. The lines are the name and under it what holds, and without words for that the name is the only line.",
             "points": ["C-7", "C-3"]
           }
         ],
@@ -948,16 +958,19 @@
           "T-size-row",
           "T-size-control",
           "T-size-button",
+          "T-size-choice",
           "T-spacing-row",
           "T-spacing-in-row",
           "T-spacing-lines",
           "T-spacing-control",
+          "T-spacing-track",
           "T-radius-control",
+          "T-radius-choice",
           "T-text-name",
           "T-text-small",
           "T-color-text-primary",
           "T-color-text-quiet",
-          "T-color-background-panel",
+          "T-color-background-raised",
           "T-color-background-shown",
           "T-color-background-hover",
           "T-color-border-edge"
@@ -982,7 +995,7 @@
       ],
       "states": [
         {
-          "text": "A setting that can be changed here has its choices or its buttons. One that a file or the default configuration sets has none, and its two lines take the width.",
+          "text": "A setting that can be changed here has its choices or its buttons. One that a file or the default configuration sets has none, and its lines take the width.",
           "points": []
         },
         {
@@ -1001,17 +1014,17 @@
       },
       "accessibility": [
         {
-          "text": "The two lines are read as texts, and each choice and each button with the name of the setting before its words.",
+          "text": "The lines are read as texts, and each choice and each button with the name of the setting before its words.",
           "points": ["R-10"]
         },
         {
-          "text": "Both lines reach the contrast on the background of the panel.",
+          "text": "Each line reaches the contrast on the raised surface of a group of the settings.",
           "points": ["R-7"]
         }
       ],
       "userMustKeep": [
         {
-          "text": "The thing that holds the row gives it the whole width of its column and the background of the panel, so that the choices and the buttons end under each other from row to row.",
+          "text": "The thing that holds the row gives it the whole width of its column and the raised surface of a group, so that the choices and the buttons end under each other from row to row.",
           "points": []
         },
         {
@@ -1042,32 +1055,41 @@
       "function": "settings-of",
       "examples": ["고를 수 있음", "파일이 정한 값", "기본 설정을 쓰는 중", "좁은 화면"],
       "summary": {
-        "text": "Every setting that can be chosen in the window as one row each, under a head that closes them.",
+        "text": "Every setting that can be chosen in the window as one row each, in groups under a head that closes them.",
         "points": ["C-8", "C-3"]
       },
       "structure": {
         "sentences": [
           {
-            "text": "A column: the head, which holds the title and at its right the button that closes the settings, and under it a region that scrolls and holds the rows.",
-            "points": ["C-3", "C-8"]
+            "text": "A column: the head, which holds the title and at its right the button that closes the settings, and under it a region that scrolls and holds the groups.",
+            "points": ["C-3"]
+          },
+          {
+            "text": "A group is a raised surface with round corners. Its rows stand on it under each other, with a line between two of them.",
+            "points": ["C-8"]
           }
         ],
         "tokens": [
           "T-spacing-list",
-          "T-spacing-rows",
+          "T-spacing-groups",
           "T-size-row",
           "T-size-control",
           "T-size-button",
+          "T-size-choice",
           "T-spacing-row",
           "T-spacing-in-row",
           "T-spacing-lines",
           "T-spacing-control",
+          "T-spacing-track",
           "T-radius-control",
+          "T-radius-choice",
+          "T-radius-group",
           "T-text-name",
           "T-text-small",
           "T-color-text-primary",
           "T-color-text-quiet",
           "T-color-background-panel",
+          "T-color-background-raised",
           "T-color-background-shown",
           "T-color-background-hover",
           "T-color-border-edge"
@@ -1085,7 +1107,7 @@
       ],
       "content": [
         {
-          "text": "The rows of the settings stand in a fixed order, and after them one that opens the file of the configuration and one that opens an agent for it.",
+          "text": "The groups and their rows stand in a fixed order: what belongs to a new tab and to the start, then the look of the terminals, then the keys and the mouse, and last a row that opens the file of the configuration and one that opens an agent for it. No group shows a title.",
           "points": ["C-8"]
         }
       ],
@@ -1133,7 +1155,7 @@
         ],
         "joined": [
           {
-            "text": "The first row is the row of its own example, and the button of the head is the button of its own example, apart from their places. Each further row has the sizes of the first.",
+            "text": "The first row is the row of its own example, and the button of the head is the button of its own example, apart from their places. Each further row of each group has the sizes of the first, apart from its second line and what can be pressed in it.",
             "points": ["C-8", "C-3", "J-1"]
           }
         ]
@@ -1315,12 +1337,22 @@
     {
       "name": "color-text-primary",
       "use": "The names of the tabs and of the settings, the title of the settings, the words of a button and of a choice, and the text of the field of the find bar.",
-      "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
+      "standsOn": [
+        "color-background-panel",
+        "color-background-raised",
+        "color-background-shown",
+        "color-background-hover"
+      ]
     },
     {
       "name": "color-text-quiet",
       "use": "The place text of a tab, the second line of a setting, the count of the find bar, and the mark of a state that asks nothing of the person: working, resting, off and ended.",
-      "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
+      "standsOn": [
+        "color-background-panel",
+        "color-background-raised",
+        "color-background-shown",
+        "color-background-hover"
+      ]
     },
     {
       "name": "color-text-waiting",
@@ -1339,8 +1371,9 @@
     },
     {
       "name": "color-background-panel",
-      "use": "The background of the agent list, of the tab bar, of the find bar and of the settings, of a row that is not shown and of a choice that is not the chosen one."
+      "use": "The background of the agent list, of the tab bar, of the find bar and of the settings, and of the row and of the box of a tab that is not shown."
     },
+    { "name": "color-background-raised", "use": "The surface of a group of the settings." },
     {
       "name": "color-background-shown",
       "use": "The background of the row and of the box of the shown tab, of the chosen choice of a setting, and of the box around the field of the find bar."
@@ -1351,7 +1384,7 @@
     },
     {
       "name": "color-border-edge",
-      "use": "The line between the agent list and the terminals, the line above the drawer, the line under a setting, and the line around the find bar."
+      "use": "The line between the agent list and the terminals, the line above the drawer, the line between two settings of a group, and the lines around a button, around the choices of a setting and around the find bar."
     },
     {
       "name": "text-name",
@@ -1366,25 +1399,24 @@
     { "name": "size-mark", "use": "The width of the place of a mark." },
     {
       "name": "size-control",
-      "use": "The height of a button, of a choice, of a box of the tab bar and of the box around the field of the find bar."
+      "use": "The height of a button, of the frame around the choices of a setting, of a box of the tab bar and of the box around the field of the find bar."
     },
-    { "name": "size-button", "use": "The width of a button and of a choice." },
+    { "name": "size-button", "use": "The width of a button." },
+    { "name": "size-choice", "use": "The width of a choice." },
     { "name": "size-drawer", "use": "The share of the height of the terminals that an open drawer takes." },
     {
       "name": "spacing-list",
-      "use": "The space around the rows of the list and around its buttons, and around the head and the rows of the settings."
+      "use": "The space around the rows of the list and around its buttons, and around the head and the groups of the settings."
     },
-    {
-      "name": "spacing-rows",
-      "use": "The space between two rows of the list and between two rows of settings."
-    },
+    { "name": "spacing-rows", "use": "The space between two rows of the list." },
+    { "name": "spacing-groups", "use": "The space between two groups of the settings." },
     {
       "name": "spacing-row",
-      "use": "The space inside a row of the list and inside a row of a setting, around what it holds."
+      "use": "The space inside a row of the list, inside a row of a setting and inside a group of the settings, around what it holds."
     },
     {
       "name": "spacing-in-row",
-      "use": "The space between the mark of a row and its two lines, between the two lines of a setting and what can be pressed, between the two buttons of the list, and between the box and the count of the find bar."
+      "use": "The space between the mark of a row and its two lines, between the lines of a setting and what can be pressed, between the two buttons of the list, and between the box and the count of the find bar."
     },
     {
       "name": "spacing-lines",
@@ -1392,13 +1424,16 @@
     },
     {
       "name": "spacing-control",
-      "use": "The space inside a button, inside a choice, between two of them in the row of a setting, inside a box of the tab bar, inside the find bar and inside its box."
+      "use": "The space inside a button, inside a choice, between two buttons in the row of a setting, inside a box of the tab bar, inside the find bar and inside its box."
     },
+    { "name": "spacing-track", "use": "The space inside the frame around the choices of a setting." },
     { "name": "spacing-bar", "use": "The space around and between the boxes of the tab bar." },
     {
       "name": "radius-control",
-      "use": "The round corners of a row of the list, of a button, of a choice, of a box of the tab bar and of the box around the field of the find bar."
-    }
+      "use": "The round corners of a row of the list, of a button, of the frame around the choices of a setting, of a box of the tab bar and of the box around the field of the find bar."
+    },
+    { "name": "radius-choice", "use": "The round corners of a choice." },
+    { "name": "radius-group", "use": "The round corners of a group of the settings." }
   ],
   "joiningRules": [
     {

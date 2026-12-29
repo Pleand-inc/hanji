@@ -3,12 +3,12 @@ mod field;
 use std::collections::HashMap;
 use std::slice::Iter;
 
-use hanji_configuration::pipe::picture::{CursorForm, Item, LineKind, Picture};
+use hanji_configuration::pipe::picture::{CursorForm, Item, LineKind, Picture, TextAlign};
 use hanji_configuration::pipe::shape::{Area, Color, Point};
 use windows_canvas::{
     Brush, ColorF, DrawingSession, Matrix3x2, Rect, Result, RoundedRect, Vector2,
 };
-use windows_text::TextLayout;
+use windows_text::{TextAlignment, TextFormat, TextLayout, Trimming};
 
 use super::faces::Faces;
 use crate::lines::turning::TurningArc;
@@ -82,6 +82,12 @@ fn draw_a_turning_sign(arc: &TurningArc, (session, brush): (&DrawingSession<'_>,
     for (start, end) in &arc.overlapping_strokes {
         session.draw_line(vector(*start), vector(*end), brush, arc.thickness);
     }
+}
+
+fn fits_in(room: Area, (text, format): (&str, &TextFormat)) -> bool {
+    let whole = format.clone().with_trimming(Trimming::None);
+    let laid = TextLayout::new(text, &whole, room.width.max(0.0), room.height.max(0.0));
+    laid.metrics().width_including_trailing_whitespace <= room.width
 }
 
 fn inside(area: Area, corner: Point) -> Area {
@@ -197,10 +203,21 @@ impl Painter {
                 self.draw_a_line((corner, *cells, *kind), (session, brush));
             }
             Item::Label {
-                area, look, text, ..
+                area,
+                look,
+                align,
+                text,
+                ..
             } => {
+                let room = area_on_whole_pixels(*area, scale);
                 let format = self.faces.format_of_a_label(*look);
-                session.draw_text(text, &format, &placed(*area, scale), brush);
+                let format = match align {
+                    TextAlign::Center if fits_in(room, (text, &format)) => {
+                        format.with_alignment(TextAlignment::Center)
+                    }
+                    TextAlign::Start | TextAlign::Center => format,
+                };
+                session.draw_text(text, &format, &box_of(room), brush);
             }
             Item::Cursor {
                 point, cells, form, ..

@@ -7,6 +7,7 @@ use crate::definitions::Order;
 use crate::names::PartName;
 use crate::numbers::length_in;
 use crate::offers::{MOST_BYTES_OF_A_TEXT_IN_A_TREE, NODE, PERCENTAGE};
+use crate::pipe::picture::TextAlign;
 use crate::pipe::shape::Color;
 use crate::tree::{Align, Length, Node, NodeKind, PlaceName, Style, TextOfANode, Tree};
 
@@ -106,6 +107,13 @@ fn set_the_drawing(kind: &mut NodeKind, name: &str, argument: &Argument) -> Resu
             ":size" => text.size = length_in(data).unwrap_or(text.size),
             ":weight" => text.is_bold = is_the_word(data, ":bold"),
             ":font" => text.is_in_the_font_of_the_terminal = is_the_word(data, ":terminal"),
+            ":text-align" => {
+                text.align = if is_the_word(data, ":center") {
+                    TextAlign::Center
+                } else {
+                    TextAlign::Start
+                };
+            }
             ":name-of" => text.name_of = tab_in(data),
             ":find-field" => text.is_the_find_field = truth_of_the_find_field(data)?,
             _ => {}
@@ -202,6 +210,7 @@ impl Sheet {
                 color: None,
                 is_bold: false,
                 is_in_the_font_of_the_terminal: false,
+                align: TextAlign::Start,
                 name_of: None,
                 is_the_find_field: false,
             }),

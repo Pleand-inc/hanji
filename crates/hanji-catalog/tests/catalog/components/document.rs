@@ -13,7 +13,7 @@ pub const TURNING: &str = "the sign that turns";
 const BACKGROUND_OF_THE_SHOWN: &str = "#dcdce2";
 const HOME_WITHOUT_A_CONFIGURATION: &str = "/no-such-home";
 const RULE_THAT_ENDS_A_TEXT: &str = ".text{overflow:hidden;white-space:pre;text-overflow:ellipsis;";
-const PART_OF_ITS_SIZE_THAT_A_SYLLABLE_IS_WIDER_THAN: f32 = 0.6;
+const PART_OF_ITS_SIZE_THAT_A_SYLLABLE_IS_WIDER_THAN: f32 = 0.8;
 const PART_OF_ITS_SIZE_THAT_A_LATIN_LETTER_IS_WIDER_THAN: f32 = 0.25;
 
 pub struct Element {

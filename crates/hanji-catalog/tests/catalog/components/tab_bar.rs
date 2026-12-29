@@ -5,7 +5,7 @@ use hanji_configuration::pipe::told::Appearance;
 use crate::components::drawn::{Drawn, area, assert_near, color, drawn, order};
 
 const PLACE_OF_THE_BAR: (u16, u16) = (480, 40);
-const WIDTH_OF_A_TAB: f32 = (480.0 - 44.0 - 5.0 * 4.0) / 3.0;
+const WIDTH_OF_A_TAB: f32 = (480.0 - 56.0 - 5.0 * 4.0) / 3.0;
 
 fn targets_with_their_texts() -> Vec<[Drawn; 2]> {
     let bar = "(tab-bar-of (view-of three-tabs (id-of-second three-tabs) appearance))";
@@ -32,7 +32,7 @@ fn the_bar_shares_its_width_between_the_tabs_and_ends_with_the_button() {
     for [tab, name] in tabs {
         assert_near(tab.area.x, left_edge);
         assert_near(tab.area.width, WIDTH_OF_A_TAB);
-        assert_eq!((tab.area.y, tab.area.height), (8.0, 24.0));
+        assert_eq!((tab.area.y, tab.area.height), (6.0, 28.0));
         assert_near(tab.node.style.radius, 6.0);
         assert_near(name.area.x, left_edge + 4.0);
         assert_near(name.text().size, 12.0);
@@ -40,7 +40,7 @@ fn the_bar_shares_its_width_between_the_tabs_and_ends_with_the_button() {
         left_edge += WIDTH_OF_A_TAB + 4.0;
     }
     assert_near(button.area.x, left_edge);
-    let at_its_right_place = area((button.area.x, 8.0), (44.0, 24.0));
+    let at_its_right_place = area((button.area.x, 6.0), (56.0, 28.0));
     assert_eq!(button.area, at_its_right_place);
     assert_near(button.area.x + button.area.width, 476.0);
 }

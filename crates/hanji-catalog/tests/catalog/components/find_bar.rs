@@ -4,7 +4,7 @@ use hanji_configuration::pipe::told::Appearance;
 
 use crate::components::drawn::{Drawn, area, assert_near, color, drawn};
 
-const HEIGHT: u16 = 32;
+const HEIGHT: u16 = 36;
 const NARROWEST_TERMINAL: u16 = 240;
 const POINTS_OF_THE_LONGEST_COUNT: f32 = 82.82;
 const SECOND_OF_THREE: &str = ":count 3 :place 2 :more #f";
@@ -19,7 +19,7 @@ fn bar(width: u16, (text, count): (&str, &str)) -> [Drawn; 4] {
 fn the_bar_shows_the_word_in_a_box_and_the_count_at_its_right_edge() {
     let [bar, field_box, word, count] = bar(480, ("error", SECOND_OF_THREE));
 
-    assert_eq!(bar.area, area((0.0, 0.0), (480.0, 32.0)));
+    assert_eq!(bar.area, area((0.0, 0.0), (480.0, 36.0)));
     assert_eq!(bar.node.style.background, Some(color(0xf3_f3f5)));
     assert_eq!(bar.node.style.borders.around, Some(color(0xcf_cfd6)));
     assert_eq!(field_box.node.style.background, Some(color(0xdc_dce2)));
@@ -42,7 +42,7 @@ fn the_bar_shows_the_word_in_a_box_and_the_count_at_its_right_edge() {
 fn the_box_takes_three_parts_of_the_width_and_the_count_two() {
     let [_, field_box, word, count] = bar(476, ("error", SECOND_OF_THREE));
 
-    assert_eq!(field_box.area, area((4.0, 4.0), (276.0, 24.0)));
+    assert_eq!(field_box.area, area((4.0, 4.0), (276.0, 28.0)));
     assert_eq!((word.area.x, word.area.width), (8.0, 268.0));
     assert_eq!((count.area.x, count.area.width), (288.0, 184.0));
 }
@@ -52,7 +52,7 @@ fn the_box_and_the_count_are_centred_in_the_height_of_the_bar() {
     let [_, field_box, _, count] = bar(480, ("error", SECOND_OF_THREE));
 
     for drawn in [field_box, count] {
-        assert_near(drawn.area.y + drawn.area.height / 2.0, 16.0);
+        assert_near(drawn.area.y + drawn.area.height / 2.0, 18.0);
     }
 }
 
