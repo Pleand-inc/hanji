@@ -91,6 +91,15 @@ impl Stage {
         stage
     }
 
+    pub fn in_the_room(room: Room, programs: PathBuf, folder: PathBuf) -> Self {
+        Self {
+            room,
+            programs,
+            folder,
+            environment: Vec::new(),
+        }
+    }
+
     pub fn configures(&self, file: &str, text: &str) {
         let folder = self.room.at("roaming").join("hanji");
         fs::create_dir_all(&folder).unwrap();

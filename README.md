@@ -1,6 +1,6 @@
 # hanji
 
-A terminal for coding agents on macOS: one window with tabs, each tab an agent with a shell beside it, and a list of the agents at the left.
+A terminal for coding agents on macOS and Windows: one window with tabs, each tab an agent with a shell beside it, and a list of the agents at the left.
 
 The specs are in `specs/`, one folder a part, and a change to them is a unit in `units/`, kept with `spec-units`.
 
@@ -11,6 +11,39 @@ pnpm install
 pnpm run specs:check
 pnpm run comments:check
 ```
+
+## Installing
+
+A release holds an installer for Windows. It holds no file for macOS: on a Mac, build hanji as [Building the app](#building-the-app) says.
+
+### On Windows
+
+hanji runs on Windows 11 on an x86_64 processor. This address gives the newest installer:
+
+<https://github.com/Pleand-inc/hanji/releases/latest/download/hanji-setup.exe>
+
+This command, run in PowerShell in the folder of the downloaded file, prints its checksum. `SHA256SUMS` of the [release](https://github.com/Pleand-inc/hanji/releases/latest) holds the one to compare it with.
+
+```powershell
+(Get-FileHash hanji-setup.exe).Hash.ToLower()
+```
+
+The installer carries no signature, so Windows shows a warning when it is started for the first time after the download: `Windows protected your PC`, in Korean `Windows의 PC 보호`. Press `More info` (`추가 정보`) and then `Run anyway` (`실행`). Where Smart App Control is on, Windows does not start the installer.
+
+The installer puts hanji into `%LOCALAPPDATA%\Programs\hanji` for the user who runs it, and an entry `hanji` into the start menu.
+
+### A newer version
+
+Run the installer of the newer version. The tabs that run go on in the holder of the version before, which is the program that keeps them. The holder of the new version runs after you signed out of Windows and in again. Until then hanji shows one of these:
+
+- The tabs, with the notice `새 버전으로 바꾸지 못했어요. 지금 버전으로 계속 쓸 수 있어요` at each start.
+- When the new version does not speak the protocol of the holder of before, `앱과 터미널의 버전이 맞지 않아요. hanji를 새 버전으로 설치해 주세요` in the place of the terminals.
+
+Neither text tells of a failed update, and signing out and in ends both.
+
+### Removing hanji
+
+Remove hanji among the installed apps in the settings of Windows. The programs of the open tabs end then. Two folders stay: `%LOCALAPPDATA%\hanji` with the tabs and the logs, and `%APPDATA%\hanji` with the configuration.
 
 ## Building the app
 
@@ -131,3 +164,5 @@ The design and the specs of a unit cite files such as `pty/limits.md` and `termi
 ## Licence
 
 Apache-2.0, in `LICENSE`. The seeds in `crates/hanji-engine/fuzz/seeds` come from Ghostty and keep its MIT licence beside them.
+
+`THIRD-PARTY-NOTICES.txt` in `%LOCALAPPDATA%\Programs\hanji`, the folder of the installed programs, holds the licences of the libraries that the programs for Windows link.

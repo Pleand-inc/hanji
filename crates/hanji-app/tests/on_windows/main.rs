@@ -12,6 +12,7 @@ mod ending;
 mod file_of_a_program;
 mod hooks;
 mod icons;
+mod installer;
 #[path = "../../../hanji-window/tests/program_on_windows/keyboard.rs"]
 mod keyboard;
 mod libraries;
