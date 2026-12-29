@@ -1,0 +1,47 @@
+name: try-the-installer
+
+on:
+  push:
+    branches:
+      - feat/release-with-an-installer-for-windows
+
+permissions:
+  contents: read
+
+concurrency:
+  group: try-the-installer
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      RUST_RELEASE: 1.100.1
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: code-checks/package.json
+      - run: |
+          rustup toolchain install "$RUST_RELEASE" --profile minimal
+          rustup default "$RUST_RELEASE"
+      - run: cargo build --locked -p hanji-system -p hanji-holder -p hanji-app -p hanji-window
+      - run: node crates/hanji-system/console-host-for-windows.ts target/debug
+      - run: node crates/hanji-window/installer/make-the-installer.ts target/debug target/installer
+      - timeout-minutes: 25
+        env:
+          HANJI_INSTALLER_OF_THE_TEST: ${{ github.workspace }}\target\installer
+          RUST_BACKTRACE: "1"
+        run: >-
+          cargo test --locked -p hanji-app --test on_windows
+          -- --ignored --test-threads=1 installer::
