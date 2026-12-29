@@ -70,7 +70,7 @@ Reason: a person who opens hanji in that moment of an installation that they sta
 
 Rejected: a script that renames the app from before aside and the new one in. Rejected: a swap of the two folders in one call of the system, which was not tried.
 
-Cost: the moment grows with the app. It was measured with the stand-in alone.
+Cost: how long the moment is depends on the Mac. The trial of the package of the real app on a Mac of GitHub measured 30 ms, for 27 ms of which the folder held no file. Each trial prints its own measure.
 
 ### The package refuses a macOS before 14 with a text of our own
 
@@ -175,21 +175,21 @@ After the build a script lists the releases of the repository, takes the one of 
 
 Reason: a secret that was set again with another certificate would otherwise go out in silence, and each person would find it out by the questions of macOS. The list is read and not the address of the newest package, because that address answers 404 too when the newest release lost its package or was made by hand, and the comparison would then pass a release with another certificate.
 
+Rejected: the fingerprint of the certificate in a file of the repository. The certificate would have to be made before this unit is merged, and its fingerprint kept in two places. Rejected: no comparison.
+
+Cost: when the certificate has to change on purpose, this step has to be changed in the same release.
+
 ### The job that publishes looks at the version once more
 
 The job that publishes runs the look at the version again as its first step, and publishes nothing when the version is not new by then.
 
 Reason: the failed jobs of a run can be started again after a higher version was released. The job that looked at the version passed in that run and does not run again, so the run would publish the lower version as the newest release.
 
-Rejected: the fingerprint of the certificate in a file of the repository. The certificate would have to be made before this unit is merged, and its fingerprint kept in two places. Rejected: no comparison.
-
-Cost: when the certificate has to change on purpose, this step has to be changed in the same release.
-
 ### A pull request tries the package in a workflow of its own
 
 `installer-for-macos.yml` has one job on `macos-26`. It makes a certificate with the command for the releases, writes the two values into the variables of its run, and then goes the way of the release. It runs for a pull request that changes one of the files that the package is made of and tried by. A newer commit of the pull request cancels the older run.
 
-Reason: the job of `macos.yml` takes 28 to 35 minutes, and the build and the trial would add about 15 to it for each pull request. Beside it the workflow runs at the same time, and only where it can find something. A pull request into `main` has to raise the version in `Cargo.toml`, so the way of the release is always gone once before a release.
+Reason: the job of `macos.yml` takes 28 to 35 minutes, and the build and the trial, which take about 6, would add to it for each pull request. Beside it the workflow runs at the same time, and only where it can find something. A pull request into `main` has to raise the version in `Cargo.toml`, so the way of the release is always gone once before a release.
 
 Rejected: a step in `macos.yml`, for that time. Rejected: a run for each pull request without a list of files. Rejected: a start by hand, which would be forgotten.
 
@@ -220,7 +220,8 @@ While this does not stand, a push to `main` with a new version ends like this: t
 
 - The new files are TypeScript in `bundle/`, beside the code that they use, and run with the packages that `pnpm install` brings: the package, the certificate of the releases, the keychain of the run, the comparison and the trial.
 - The package is made in a folder of its own that holds nothing but a copy of the app, made with `ditto`. The script reads the version from the property list of the app, checks the signature with the checks of `bundle/checks.ts`, and writes the package without a signature.
-- The lower version of the trial is a copy of the built app whose property list names 0.0.1 and which holds one more file. It is signed anew with the same certificate while the keychain is there, and packed by the same script. Its programs print the version of the release, so the handover of the holder is not a part of the trial.
+- The lower version of the trial is a copy of the built app whose property list names 0.0.1 and which holds one more file. It is signed anew with the same certificate while the keychain is there, and packed by the same script. Its programs print the version of the release, so the handover of the holder is not a part of the trial. A second copy names 1000.0.0. It is signed in the same way and not packed, and stands in another folder while the package is installed.
+- The build of the bundle names to cargo the one program that it takes from each package. The package of the holder holds programs of its tests too, and one of them does not build with the libraries of the holder alone.
 - `actions/upload-artifact` hands on `hanji-setup-*.pkg` under a name of its own, from a folder in which the package of the lower version is not.
 - The job for macOS has a `timeout-minutes`, and so has each step that waits for a program or a window.
 - The checkout takes no tags: the comparison of the commit reads the 12 digits that `git describe --always` gives and compares them with the start of `GITHUB_SHA`.
@@ -324,7 +325,7 @@ The notes of the team that are kept outside this repository: on windows, signing
 
 ## Risks
 
-- For a moment of an installation over an installed hanji, `/Applications/Hanji.app` is missing or lacks files. How long that is with the real app was not measured.
+- For a moment of an installation over an installed hanji, `/Applications/Hanji.app` is missing or lacks files. How long that is on a slower Mac, or on one with an Intel processor, was not measured.
 - The key is on GitHub. Who can merge into `main`, or change the environment, can get at it.
 - The certificate ends after ten years. The build looks for it without asking whether it is still valid, and what macOS does with the permissions then is not known.
 - A person who has both an installed hanji and a build of theirs has two apps with one identifier, and macOS decides which one it opens by the name.
