@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use hanji_configuration::pipe::told::{Key, KeyPhase, Letters, Modifiers};
 use hanji_window::kept_text::{KeptText, Part, Typed};
 use hanji_window::said::Said;
 
@@ -23,7 +24,14 @@ fn begun_with(letters: &str) -> KeptText {
     let mut kept = KeptText::default();
     kept.begin_a_composition();
     writes(&mut kept, (0, 0), letters);
-    assert_eq!(kept.take_what_was_typed().said, [composition(letters)]);
+    assert_eq!(kept.take_what_was_typed(), [composition(letters)]);
+    kept
+}
+
+fn finished_with(letters: &str) -> KeptText {
+    let mut kept = begun_with(letters);
+    kept.complete_the_composition();
+    assert_eq!(kept.take_what_was_typed(), [text(letters), composition("")]);
     kept
 }
 
@@ -37,7 +45,7 @@ fn a_syllable_in_work_is_told_as_it_grows_and_is_no_text() {
     for syllable in ["하", "한"] {
         writes(&mut kept, (0, 1), syllable);
         kept.select(part(0, 1));
-        assert_eq!(kept.take_what_was_typed().said, [composition(syllable)]);
+        assert_eq!(kept.take_what_was_typed(), [composition(syllable)]);
     }
 }
 
@@ -45,43 +53,109 @@ fn a_syllable_in_work_is_told_as_it_grows_and_is_no_text() {
 fn a_syllable_that_did_not_change_is_told_once() {
     let mut kept = begun_with("하");
     kept.select(part(0, 1));
-    assert_eq!(
-        kept.take_what_was_typed(),
-        Typed {
-            selection: part(0, 1),
-            ..Typed::default()
-        }
-    );
+    assert_eq!(kept.take_what_was_typed(), []);
 }
 
 #[test]
-fn a_finished_syllable_is_told_as_a_text_and_forgotten() {
-    let mut kept = begun_with("한");
+fn a_finished_syllable_is_told_once_and_kept_until_it_is_forgotten() {
+    let mut kept = finished_with("한");
+    assert_eq!(kept.take_what_was_typed(), []);
+    assert_eq!(
+        (all_of(&kept), kept.selection()),
+        ("한".to_owned(), part(1, 1))
+    );
+
+    let typed = kept.forget_what_is_finished();
+    assert_eq!((typed.said, typed.forgotten), (Vec::new(), 1));
+    assert_eq!(
+        (all_of(&kept), kept.selection()),
+        (String::new(), part(0, 0))
+    );
+    assert_eq!(kept.forget_what_is_finished(), Typed::default());
+}
+
+fn with_the_next_syllable(mut kept: KeptText, [finished, next]: [&str; 2]) -> KeptText {
+    let end = kept.units_in(part(0, usize::MAX)).len();
     kept.complete_the_composition();
-    let typed = kept.take_what_was_typed();
-    assert_eq!(typed.said, [text("한"), composition("")]);
-    assert_eq!((typed.forgotten, typed.selection), (1, part(0, 0)));
-    assert_eq!(all_of(&kept), "");
-    assert_eq!(kept.take_what_was_typed(), Typed::default());
+    kept.begin_a_composition();
+    writes(&mut kept, (end, end), next);
+    assert_eq!(
+        kept.take_what_was_typed(),
+        [text(finished), composition(next)]
+    );
+    kept
 }
 
 #[test]
 fn a_last_letter_that_moves_to_the_next_syllable_leaves_the_first_as_a_text() {
     let mut kept = begun_with("한");
     writes(&mut kept, (0, 1), "하");
+    let mut kept = with_the_next_syllable(kept, ["하", "나"]);
+    writes(&mut kept, (1, 2), "난");
     kept.complete_the_composition();
+    assert_eq!(kept.take_what_was_typed(), [text("난"), composition("")]);
+}
+
+#[test]
+fn nothing_is_forgotten_while_a_syllable_is_in_work() {
+    let mut kept = with_the_next_syllable(begun_with("한"), ["한", "구"]);
+    assert_eq!(kept.forget_what_is_finished(), Typed::default());
+    assert_eq!(all_of(&kept), "한구");
+}
+
+fn backspace_struck() -> [Said; 2] {
+    [KeyPhase::Press, KeyPhase::Release].map(|phase| {
+        Said::Key(Key {
+            phase,
+            code: 0x33,
+            modifiers: Modifiers::default(),
+            text: String::new(),
+            letters: Letters {
+                given: String::new(),
+                without_modifiers: String::new(),
+                with_shift: String::new(),
+                with_command: String::new(),
+            },
+        })
+    })
+}
+
+#[test]
+fn a_composition_that_takes_a_sent_word_in_takes_it_back_with_backspace() {
+    let mut kept = with_the_next_syllable(begun_with("한"), ["한", "국"]);
+    kept.complete_the_composition();
+    assert_eq!(kept.take_what_was_typed(), [text("국"), composition("")]);
     kept.begin_a_composition();
-    writes(&mut kept, (1, 1), "나");
-    kept.select(part(1, 2));
+    kept.select(part(0, 2));
+    let [press, release] = backspace_struck();
+    let twice = [press.clone(), release.clone(), press, release];
+    let mut expected = twice.to_vec();
+    expected.push(composition("한국"));
+    assert_eq!(kept.take_what_was_typed(), expected);
 
-    let typed = kept.take_what_was_typed();
-    assert_eq!(typed.said, [text("하"), composition("나")]);
-    assert_eq!((typed.forgotten, typed.selection), (1, part(0, 1)));
-
-    writes(&mut kept, (0, 1), "난");
+    writes(&mut kept, (0, 2), "韓國");
     kept.complete_the_composition();
-    let typed = kept.take_what_was_typed();
-    assert_eq!(typed.said, [text("난"), composition("")]);
+    assert_eq!(kept.take_what_was_typed(), [text("韓國"), composition("")]);
+}
+
+#[test]
+fn a_sent_syllable_that_is_replaced_without_a_look_in_between_is_taken_back() {
+    let mut kept = finished_with("하나");
+    kept.begin_a_composition();
+    writes(&mut kept, (1, 2), "難");
+    kept.complete_the_composition();
+    let [press, release] = backspace_struck();
+    assert_eq!(kept.take_what_was_typed(), [press, release, text("難")]);
+}
+
+#[test]
+fn a_character_of_two_halves_is_taken_back_with_one_backspace() {
+    for (sent, other) in [("𠮷", "가"), ("😀", "😃")] {
+        let mut kept = finished_with(sent);
+        writes(&mut kept, (0, 2), other);
+        let [press, release] = backspace_struck();
+        assert_eq!(kept.take_what_was_typed(), [press, release, text(other)]);
+    }
 }
 
 #[test]
@@ -90,8 +164,7 @@ fn a_next_syllable_that_looks_like_the_one_before_it_is_told_again() {
     kept.complete_the_composition();
     kept.begin_a_composition();
     writes(&mut kept, (1, 1), "ㅋ");
-    let typed = kept.take_what_was_typed();
-    assert_eq!(typed.said, [text("ㅋ"), composition("ㅋ")]);
+    assert_eq!(kept.take_what_was_typed(), [text("ㅋ"), composition("ㅋ")]);
 }
 
 #[test]
@@ -99,7 +172,7 @@ fn a_composition_that_was_taken_back_leaves_no_text() {
     let mut kept = begun_with("ㅇ");
     writes(&mut kept, (0, 1), "");
     kept.complete_the_composition();
-    assert_eq!(kept.take_what_was_typed().said, [composition("")]);
+    assert_eq!(kept.take_what_was_typed(), [composition("")]);
 }
 
 #[test]
@@ -109,12 +182,11 @@ fn a_syllable_for_which_a_hanja_is_chosen_stays_in_work_until_the_choice() {
     kept.complete_the_composition();
     kept.begin_a_composition();
     kept.select(part(0, 1));
-    assert_eq!(kept.take_what_was_typed().said, Vec::new());
+    assert_eq!(kept.take_what_was_typed(), []);
 
     writes(&mut kept, (0, 1), "漢");
     kept.complete_the_composition();
-    let typed = kept.take_what_was_typed();
-    assert_eq!(typed.said, [text("漢"), composition("")]);
+    assert_eq!(kept.take_what_was_typed(), [text("漢"), composition("")]);
 }
 
 #[test]
@@ -122,25 +194,25 @@ fn nothing_is_finished_while_a_new_composition_has_no_place_yet() {
     let mut kept = begun_with("한");
     kept.complete_the_composition();
     kept.begin_a_composition();
-    let typed = kept.take_what_was_typed();
-    assert_eq!((typed.said, typed.forgotten), (Vec::new(), 0));
+    assert_eq!(kept.take_what_was_typed(), []);
+    assert_eq!(kept.forget_what_is_finished(), Typed::default());
 }
 
 #[test]
 fn a_composition_of_several_letters_is_changed_in_its_middle() {
     let mut kept = begun_with("にほ");
     writes(&mut kept, (2, 2), "ん");
-    assert_eq!(kept.take_what_was_typed().said, [composition("にほん")]);
+    assert_eq!(kept.take_what_was_typed(), [composition("にほん")]);
     writes(&mut kept, (0, 2), "日");
-    assert_eq!(kept.take_what_was_typed().said, [composition("日ん")]);
+    assert_eq!(kept.take_what_was_typed(), [composition("日ん")]);
 }
 
 #[test]
 fn a_text_without_a_composition_is_told_at_once() {
     let mut kept = KeptText::default();
     writes(&mut kept, (0, 0), "😀");
-    let typed = kept.take_what_was_typed();
-    assert_eq!((typed.said, typed.forgotten), (vec![text("😀")], 2));
+    assert_eq!(kept.take_what_was_typed(), [text("😀")]);
+    assert_eq!(kept.forget_what_is_finished().forgotten, 2);
 }
 
 #[test]
@@ -150,7 +222,7 @@ fn a_composition_that_the_program_ends_is_a_text_once() {
     assert_eq!(typed.said, [text("한"), composition("")]);
     assert_eq!(typed.forgotten, 1);
     kept.complete_the_composition();
-    assert_eq!(kept.take_what_was_typed(), Typed::default());
+    assert_eq!(kept.take_what_was_typed(), []);
     assert_eq!(kept.end_the_composition(), Typed::default());
 }
 

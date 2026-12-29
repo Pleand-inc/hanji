@@ -186,19 +186,19 @@ impl Desk {
             Happening::Mouse(happened) => {
                 self.settle()?;
                 let said = self.pointer.take(happened, (&self.window, self.state));
-                self.tell_each(&said)
+                self.tell_what_a_hand_did(&said)
             }
             Happening::Key(key) => {
                 let said = self.typing.strike(&struck_now(key));
                 if self.typing.waits_for_a_letter() {
                     self.ask_for_a_paint();
                 }
-                self.tell_each(&said)
+                self.tell_what_a_hand_did(&said)
             }
             Happening::KeyOfTheInputMethod => self.settle(),
             Happening::Character(unit) => {
                 let said = self.typing.take_a_character(unit);
-                self.tell_each(&said)
+                self.tell_what_a_hand_did(&said)
             }
             Happening::DeadCharacter => {
                 self.typing.drop_the_dead_key();
@@ -295,6 +295,18 @@ impl Desk {
         if !said.is_empty() {
             self.settle()?;
         }
+        self.tell_each(&said)
+    }
+
+    fn tell_what_a_hand_did(&self, said: &[Said]) -> Result<(), Failure> {
+        self.tell_each(said)?;
+        if !said.iter().any(Said::ends_a_word) {
+            return Ok(());
+        }
+        let said = self
+            .text_services
+            .as_ref()
+            .map_or_default(TextServices::forget_what_is_finished);
         self.tell_each(&said)
     }
 
