@@ -147,7 +147,7 @@ When no `hanji-app` stands in its place, the window program shows the window at 
 
 ### On macOS the window is zoomed
 
-`Desk` calls the zoom of the window before it shows it. By the documentation of AppKit a zoom takes the room that the screen leaves beside the menu bar and the Dock, and a second zoom gives the size from before.
+`Desk` holds the frame of the window to its screen, zooms the window when macOS does not take it for zoomed after that, and then shows it. A trial on a Mac with Apple silicon and macOS 26.7.3, on a screen of 1024 by 768 points, showed what this rests on: a zoom before the first showing gives a window of 600 by 400 points the room of the screen before it is seen, and a second zoom gives back its size and its place. A window of 1200 by 800 points that is zoomed as it was made keeps a size to go back to that reaches past the screen. Held to the screen first, it fills the room, and macOS takes it for zoomed, so a zoom would make it smaller.
 
 Reason: this is what the button and the menu of macOS do, so the person ends it in the way that they know. Rejected: setting the frame alone. macOS would hold no size to go back to.
 
@@ -163,7 +163,7 @@ Reason: the crate holds no `unsafe`, and posting a message to the window is unsa
 
 ### A window that leaves the zoom has the size of a start without the option
 
-On macOS the window has that size when the person ends the zoom that it started with, and on Windows when they restore the window that started maximised. It is the size that such a start gives on the same screen, also where the screen has no room for 1200 by 800 points.
+On macOS the window has that size when the person ends the zoom that it started with, and on Windows when they restore the window that started maximised. Where the screen has no room for 1200 by 800 points, a start fills the room of the screen with the option on and off alike, and the window is that of a start with the option off in what a zoom does to it too: in the trial a zoom by the person gave 1004 by 654 points after each.
 
 Reason: one rule gives the size of an unzoomed window, whatever the option says.
 
@@ -220,6 +220,22 @@ Dropped: none
 
 Not searched: the scenarios, the names in scenarios and the sentences that the list `Added:` names, and the sentences and the scenarios that hold the five decisions of the lead session.
 
+A second run searched the requirement "The window fills its screen at the start when the option asks for it" of `window` alone, after the trial on macOS changed two of its sentences and one scenario. It returned 14 clauses, 4 of them not shown (1 in part), and 2 behaviors.
+
+Ended: 2026-12-29T10:57:43Z
+
+Added by the second run:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that forbids the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| "macOS takes it for zoomed, and a zoom by the person makes it smaller" | The clause itself | "The zoom ends on a screen without room for that size", which now asks for a smaller window after each zoom |
+| "Whether the option is on or off, the window is not shown before `hanji-app` has read the configuration", with the option on | The clause itself | "The configuration takes a while to read", which now names both |
+| "A window whose bundle lacks `hanji-app` waits for nothing" and what it shows | The clauses themselves | "The bundle lacks hanji-app" |
+| A `hanji-app` that is there and cannot be started leaves `hanji` without a window and without a message | The requirement, which now takes it as a bundle that lacks `hanji-app`; one that started and ended ends `hanji`, as the main spec says of the two programs | "hanji-app ends before it has read the configuration" |
+| A window that was closed with the option off opens again with 1200 by 800 points | The requirement, which now says that a window that is opened again in the same run has the size that it had | "The window is closed and opened again", which now names both |
+
+Not searched by a third run: the sentences and the two scenarios that the second sorting added.
+
 ## The questions of the design levels
 
 | Level | Question | Answer | Where it is checked |
@@ -244,9 +260,8 @@ Not searched: the scenarios, the names in scenarios and the sentences that the l
 
 | What is not known | What shows it |
 | --- | --- |
-| Whether a zoom before the first showing of the window on macOS gives the window its room and keeps the size to go back to | A trial with a small window before the code is written |
-| Whether Windows takes the command to maximise at the first showing of a window when the start names a way to show it, as the Explorer does | A trial on a computer of GitHub before the code is written |
-| Whether a window that was started minimised is maximised when it is opened from the taskbar | The same trial |
+| The zoom at the start in the window program of macOS itself, on a screen with room for 1200 by 800 points. The trial ran a program of its own on a screen of 1024 by 768 points, and no workflow runs the tests of `swift/hanji` | The tests of `swift/hanji/Tests/OpeningTests.swift`, run by a person on a Mac, and a look at the built app |
+| Whether Windows takes the command to maximise at the first showing of a window when the start names a way to show it, and whether a window that was started minimised is maximised when it is opened from the taskbar, on a PC with a person and not on a computer of GitHub alone | The tests of `crates/hanji-window/tests/program_on_windows/starting_maximised.rs` run on a computer of GitHub; a look on a PC with Windows 11 |
 | How much later the window is seen with a configuration of a person, and on Windows | A measurement of the start before and after, with the built programs |
 | How the two rows and the four settings of colour look | A look at the built app on macOS and on Windows |
 

@@ -9,6 +9,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use hanji_configuration::pipe::frame::Incoming;
+use hanji_configuration::pipe::order::{OpeningOfTheWindow, Order};
 use hanji_configuration::pipe::told::{Told, WindowState};
 
 pub const ARGUMENTS: [&str; 2] = ["--folder", "a-folder-of-the-test"];
@@ -23,6 +24,12 @@ pub struct Stage {
 fn app_of_a_test() -> PathBuf {
     let programs = Path::new(env!("CARGO_BIN_EXE_hanji")).parent().unwrap();
     programs.join("examples").join("app_of_a_test.exe")
+}
+
+pub fn command_of(program: &Path) -> Command {
+    let mut command = Command::new(program);
+    command.args(ARGUMENTS);
+    command
 }
 
 fn path_that_begins_with(folder: &Path) -> OsString {
@@ -50,24 +57,32 @@ impl Stage {
     }
 
     pub fn open_with_the_app_in(name: &str, folder_of_the_app: &str) -> Self {
-        Self::open_by((name, folder_of_the_app), |program| {
-            let mut command = Command::new(program);
-            command.args(ARGUMENTS);
-            command
-        })
+        Self::open_by((name, folder_of_the_app), command_of)
     }
 
-    pub fn open_by(
+    pub fn open_by(place: (&str, &str), command_for: impl FnOnce(&Path) -> Command) -> Self {
+        let opening = Order::OpenTheWindow(OpeningOfTheWindow {
+            fills_its_screen: false,
+        });
+        Self::start_by(place, &[opening], command_for)
+    }
+
+    pub fn start_by(
         (name, folder_of_the_app): (&str, &str),
+        orders: &[Order],
         command_for: impl FnOnce(&Path) -> Command,
     ) -> Self {
+        let orders: Vec<Vec<u8>> = orders
+            .iter()
+            .map(|order| order.message().unwrap())
+            .collect();
         let folder = Path::new(env!("CARGO_TARGET_TMPDIR"))
             .join(format!("hanji-window-{}-{name}", process::id()));
         let programs = folder.join("programs");
         let elsewhere = folder.join("elsewhere");
         fs::create_dir_all(&programs).unwrap();
         fs::create_dir_all(&elsewhere).unwrap();
-        fs::write(folder.join("orders"), "").unwrap();
+        fs::write(folder.join("orders"), orders.concat()).unwrap();
         let program = programs.join("hanji.exe");
         fs::copy(env!("CARGO_BIN_EXE_hanji"), &program).unwrap();
         fs::copy(

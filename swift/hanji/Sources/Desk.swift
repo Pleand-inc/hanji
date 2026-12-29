@@ -31,6 +31,15 @@ func isInFront(isKey: Bool, isInTheActiveApp: Bool, during absences: Set<Absence
   isKey && isInTheActiveApp && absences.isEmpty
 }
 
+extension NSWindow {
+  fileprivate func fillItsScreen() {
+    setFrame(constrainFrameRect(frame, to: screen), display: false)
+    if !isZoomed {
+      zoom(nil)
+    }
+  }
+}
+
 final class Content: NSView {
   private var desk: Desk?
 
@@ -61,6 +70,7 @@ final class Desk: NSObject {
   private var notifier: (any Notifier)?
   private var told: WindowState?
   private var missingApp: NSView?
+  private var isOpened = false
   private var isMoving = false
   private var isLeaving = false
   private(set) var absences: Set<Absence> = []
@@ -100,13 +110,33 @@ final class Desk: NSObject {
     notifier.takeEverythingAway()
   }
 
-  func open() {
+  func start() {
     watchTheScreens()
     watchForAbsences()
-    window.makeKeyAndOrderFront(nil)
-    window.makeFirstResponder(input)
-    NSApplication.shared.activate()
     startTheApp()
+  }
+
+  private func openTheWindow(fillingItsScreen: Bool) {
+    guard !isOpened else {
+      return
+    }
+    isOpened = true
+    if fillingItsScreen {
+      window.fillItsScreen()
+    }
+    showTheWindow()
+    window.makeFirstResponder(input)
+  }
+
+  private func showTheWindow() {
+    guard isOpened else {
+      return
+    }
+    if window.isMiniaturized {
+      window.deminiaturize(nil)
+    }
+    window.makeKeyAndOrderFront(nil)
+    NSApplication.shared.activate()
   }
 
   private func startTheApp() {
@@ -137,6 +167,7 @@ final class Desk: NSObject {
     content.addSubview(reason)
     missingApp = reason
     NSApplication.shared.mainMenu = menuBarWithoutTheApp()
+    openTheWindow(fillingItsScreen: false)
   }
 
   @objc func tryAgain(_ sender: NSButton) {
@@ -278,6 +309,7 @@ extension Desk {
     case .markIcon(let count): markTheIcon(count)
     case .askForFontsOfOneWidth: talk.tell(.fontsOfOneWidth(familiesOfOneWidth()))
     case .openAsPlainText(let path): openAsPlainText(URL(filePath: path))
+    case .openWindow(let fillsItsScreen): openTheWindow(fillingItsScreen: fillsItsScreen)
     }
   }
 
@@ -301,12 +333,7 @@ extension Desk {
 
   private func carryOut(_ act: Act) {
     switch act {
-    case .show:
-      if window.isMiniaturized {
-        window.deminiaturize(nil)
-      }
-      window.makeKeyAndOrderFront(nil)
-      NSApplication.shared.activate()
+    case .show: showTheWindow()
     case .close: window.close()
     case .minimise: window.miniaturize(nil)
     case .listCharacters: NSApplication.shared.orderFrontCharacterPalette(nil)

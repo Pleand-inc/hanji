@@ -53,7 +53,7 @@ do throws(CommandFailure) {
         desk.notify(through: NotifierOfMacOS())
       }
       application.delegate = desk
-      desk.open()
+      desk.start()
       application.run()
       switch desk.ending {
       case nil, .appEnded, .notTold: exit(0)

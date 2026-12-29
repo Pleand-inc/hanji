@@ -5,7 +5,7 @@ use hanji_configuration::pipe::fault::Fault;
 use hanji_configuration::pipe::frame::{Incoming, framed};
 use hanji_configuration::pipe::order::{
     Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyRules, LineToChoose, Menu, MenuEntry,
-    MenuLine, Notification, Order,
+    MenuLine, Notification, OpeningOfTheWindow, Order,
 };
 use hanji_configuration::pipe::picture::{
     Clusters, CursorForm, Field, Item, LineKind, Picture, TextLook,
@@ -273,6 +273,12 @@ fn every_other_order_is_read() {
         Order::MarkTheIcon(7),
         Order::AskForTheFontsOfOneWidth,
         Order::OpenAsPlainText(text()),
+        Order::OpenTheWindow(OpeningOfTheWindow {
+            fills_its_screen: true,
+        }),
+        Order::OpenTheWindow(OpeningOfTheWindow {
+            fills_its_screen: false,
+        }),
     ];
     orders.iter().for_each(comes_back_whole);
 }
@@ -293,7 +299,7 @@ fn a_message_that_is_not_whole_is_refused() {
 
 #[test]
 fn a_kind_without_a_meaning_is_refused() {
-    for kind in [0, 24] {
+    for kind in [0, 25] {
         assert_eq!(
             read(&framed(kind, &[]).unwrap()),
             Err(Misread::Field(Fault::UnknownKind(kind)))

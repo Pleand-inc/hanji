@@ -140,7 +140,7 @@ When the description gives a colour for selected text, the characters of a selec
 
 ### Requirement: The window fills its screen at the start when the option asks for it
 
-When the option `:start-maximised` of the spec `lisp` is on, the window fills the room that macOS leaves beside the menu bar and the Dock on the screen on which it opens, from the first moment that it is seen. The window is zoomed, as macOS calls it, and not in the full screen mode. With the option off the window opens with a content of 1200 by 800 points. When the person ends the zoom that the window started with, the window has the size that a start with the option off gives on that screen. Whether the option is on or off, the window is not shown before `hanji-app` has read the configuration. A window whose bundle lacks `hanji-app` waits for nothing, and shows what the requirement `A window without a holder says why` says. The option is read when the app starts, and changes nothing of a window that is open.
+When the option `:start-maximised` of the spec `lisp` is on, the window fills the room that macOS leaves beside the menu bar and the Dock on the screen on which it opens, from the first moment that it is seen. The window is zoomed, as macOS calls it, and not in the full screen mode. With the option off the window opens with a content of 1200 by 800 points. When the person ends the zoom that the window started with, the window has the size that a start with the option off gives on that screen. On a screen without room for a content of 1200 by 800 points a start fills the room of the screen with the option on and off alike, and the window then behaves as one of a start with the option off: macOS takes it for zoomed, and a zoom by the person makes it smaller. Whether the option is on or off, the window is not shown before `hanji-app` has read the configuration. A window whose bundle lacks `hanji-app`, or holds one that cannot be started, waits for nothing, and shows what the requirement `A window without a holder says why` says. A `hanji-app` that started and ends before it has read the configuration ends `hanji` too, and no window is seen. The option is read when the app starts, and changes nothing of a window that is open. A window that was closed and is opened again in the same run has the size that it had when it was closed, whatever the option says.
 
 #### Scenario: The option is on
 
@@ -159,13 +159,23 @@ When the option `:start-maximised` of the spec `lisp` is on, the window fills th
 
 #### Scenario: The zoom ends on a screen without room for that size
 
-- **WHEN** the app started with the option on, on a screen without room for a content of 1200 by 800 points, and the person ends the zoom of the window with macOS
-- **THEN** the window has the size that it has on that screen after a start with the option off
+- **WHEN** the app started with the option on, and then with the option off, on a screen without room for a content of 1200 by 800 points, and the person zooms the window with macOS each time
+- **THEN** the window fills the room of the screen after each start, and after each zoom it is smaller than that, with the same size both times
 
 #### Scenario: The configuration takes a while to read
 
-- **WHEN** the app starts with the option off, and `hanji-app` has read the configuration 1 s after the start
-- **THEN** no window is seen in that second, and the first that is seen of the window has its content of 1200 by 800 points
+- **WHEN** the app starts with the option off, and then with the option on, and `hanji-app` has read the configuration 1 s after each start
+- **THEN** no window is seen in that second, and the first that is seen of the window has its content of 1200 by 800 points with the option off and fills its screen with the option on
+
+#### Scenario: The bundle lacks hanji-app
+
+- **WHEN** the app starts from a bundle without `hanji-app`
+- **THEN** the window is seen at once, with the reason in the place of the terminals
+
+#### Scenario: hanji-app ends before it has read the configuration
+
+- **WHEN** the app starts, and `hanji-app` ends before it has read the configuration
+- **THEN** no window is seen, and `hanji` ends
 
 #### Scenario: The option changes while the app runs
 
@@ -174,7 +184,7 @@ When the option `:start-maximised` of the spec `lisp` is on, the window fills th
 
 #### Scenario: The window is closed and opened again
 
-- **WHEN** the app started with the option on, the person made the window smaller and closed it, and then clicks the app in the Dock
+- **WHEN** the app started with the option on, and in another run with the option off, the person made the window smaller and closed it, and then clicks the app in the Dock
 - **THEN** the window has the size that it had when it was closed
 
 ## MODIFIED Requirements

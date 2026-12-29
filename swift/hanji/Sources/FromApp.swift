@@ -164,6 +164,7 @@ enum FromApp {
   case markIcon(UInt32)
   case askForFontsOfOneWidth
   case openAsPlainText(String)
+  case openWindow(fillsItsScreen: Bool)
 
   init(_ message: Message) throws(Malformed) {
     var reader = Reader(message.body)
@@ -191,6 +192,7 @@ enum FromApp {
     case 21: self = .markIcon(try reader.number(UInt32.self))
     case 22: self = .askForFontsOfOneWidth
     case 23: self = .openAsPlainText(try reader.text())
+    case 24: self = .openWindow(fillsItsScreen: try reader.flag())
     default: throw .kind(message.kind)
     }
     try reader.end()
