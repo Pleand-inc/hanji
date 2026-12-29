@@ -24,6 +24,7 @@ use crate::windows_of_a_process::visible_windows_of;
 pub const CMD: &[u16] = &[CONTROL, SHIFT];
 pub const CMD_AND_SHIFT: &[u16] = &[CONTROL, SHIFT, ALT];
 const T: u16 = 0x14;
+const KEY_AFTER_WHICH_WINDOWS_LETS_A_WINDOW_COME_IN_FRONT: u16 = ALT;
 
 const FILE_OF_THE_ONE_KEYBOARD: &str = "hanji-keyboard-of-the-tests";
 const WIDTH_THAT_THE_SCREEN_HOLDS: i32 = 1_000;
@@ -97,13 +98,10 @@ pub fn bring_to_the_front(process: u32) {
     while !is_in_front(process) {
         assert!(
             begun.elapsed() < PATIENCE,
-            "{process} is not in front of {:?} among {}",
-            process_and_title_of_what_is_in_front(),
-            answer_of_powershell(
-                "Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } \
-                 | ForEach-Object { \"$($_.Id) $($_.ProcessName) $($_.MainWindowTitle)\" }"
-            )
+            "{process} does not come in front of {:?}",
+            process_and_title_of_what_is_in_front()
         );
+        strike(KEY_AFTER_WHICH_WINDOWS_LETS_A_WINDOW_COME_IN_FRONT);
         answer_of_powershell(&activation);
     }
 }
