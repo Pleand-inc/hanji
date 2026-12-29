@@ -43,6 +43,7 @@ jobs:
         working-directory: bundle
         run: rustup toolchain install
       - name: Make a certificate for this run
+        timeout-minutes: 5
         run: |
           folder=$(mktemp -d "$RUNNER_TEMP/made.XXXXXX")
           pnpm run bundle --make-certificate-of-the-releases "$folder"
