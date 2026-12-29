@@ -27,6 +27,22 @@ pub enum BoundTo {
     Sign(String),
 }
 
+impl BoundTo {
+    fn write(&self, writer: &mut Writer) -> Result<(), NotWritten> {
+        match self {
+            Self::Code(code) => {
+                writer.flag(false);
+                writer.number_of_2_bytes(*code);
+                Ok(())
+            }
+            Self::Sign(sign) => {
+                writer.flag(true);
+                writer.text(sign)
+            }
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct BoundKey {
     pub is_with_shift: bool,
@@ -38,17 +54,22 @@ impl BoundKey {
     fn write(&self, writer: &mut Writer) -> Result<(), NotWritten> {
         writer.flag(self.is_with_shift);
         writer.flag(self.is_with_option);
-        match &self.key {
-            BoundTo::Code(code) => {
-                writer.flag(false);
-                writer.number_of_2_bytes(*code);
-                Ok(())
-            }
-            BoundTo::Sign(sign) => {
-                writer.flag(true);
-                writer.text(sign)
-            }
-        }
+        self.key.write(writer)
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct KeyFromEveryApp {
+    pub written: String,
+    pub modifiers: Modifiers,
+    pub key: BoundTo,
+}
+
+impl KeyFromEveryApp {
+    fn write(&self, writer: &mut Writer) -> Result<(), NotWritten> {
+        writer.text(&self.written)?;
+        writer.number_of_4_bytes(self.modifiers.0);
+        self.key.write(writer)
     }
 }
 
@@ -120,6 +141,7 @@ pub enum Act {
     CloseTheWindow,
     MinimiseTheWindow,
     ListTheEmoji,
+    ShowOrHideTheQuickTerminal,
 }
 
 impl Act {
@@ -129,6 +151,7 @@ impl Act {
             Self::CloseTheWindow => 2,
             Self::MinimiseTheWindow => 3,
             Self::ListTheEmoji => 4,
+            Self::ShowOrHideTheQuickTerminal => 5,
         }
     }
 }
@@ -235,6 +258,7 @@ pub enum Order {
     OpenAsPlainText(String),
     OpenTheWindow(OpeningOfTheWindow),
     TellTheOtherWindow(ConfigurationOfAWindow),
+    TakeTheKeysFromEveryApp(Vec<KeyFromEveryApp>),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -270,6 +294,7 @@ impl Order {
             Self::OpenAsPlainText(_) => 23,
             Self::OpenTheWindow(_) => 24,
             Self::TellTheOtherWindow(_) => 25,
+            Self::TakeTheKeysFromEveryApp(_) => 26,
         }
     }
 
@@ -332,6 +357,9 @@ impl Order {
             Self::TellTheOtherWindow(configuration) => {
                 writer.byte(configuration.number());
                 Ok(())
+            }
+            Self::TakeTheKeysFromEveryApp(keys) => {
+                writer.list(keys, |writer, key| key.write(writer))
             }
             Self::CloseWhatIsOpen { number }
             | Self::TakeAwayTheNotification { number }

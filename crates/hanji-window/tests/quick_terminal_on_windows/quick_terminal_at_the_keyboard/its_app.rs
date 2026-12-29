@@ -12,11 +12,11 @@ use hanji_configuration::pipe::picture::Picture;
 use hanji_configuration::pipe::shape::{Color, Size};
 use hanji_configuration::pipe::told::{Answer, KeyPhase, Told, WindowState};
 
+use super::held_keys::alone_with_the_key;
 use super::{
     A, TIME_IN_WHICH_IT_WOULD_COME_OR_GO, assert_hidden, codes_of_the_pressed_keys, main_window,
     press_the_key, show_by_the_key, shown_quick_terminal, strike,
 };
-use crate::front::alone_at_the_keyboard;
 use crate::orders::{have_the_app_send, send};
 use crate::stage::{Stage, told_to_the_app_in, wait_until};
 
@@ -102,7 +102,7 @@ fn assert_that_it_stays_shown_without_an_app(stage: &Stage) {
 
 #[test]
 fn the_first_press_starts_its_app_and_the_next_showing_goes_on_with_the_same() {
-    alone_at_the_keyboard("quick-app-starts", |stage| {
+    alone_with_the_key("quick-app-starts", |stage| {
         assert!(!ItsApp::of(stage).folder.exists());
 
         let app = ItsApp::started_by_the_key(stage);
@@ -125,7 +125,7 @@ fn the_first_press_starts_its_app_and_the_next_showing_goes_on_with_the_same() {
 
 #[test]
 fn a_struck_key_is_told_to_its_app_alone() {
-    alone_at_the_keyboard("quick-app-key", |stage| {
+    alone_with_the_key("quick-app-key", |stage| {
         let app = ItsApp::started_by_the_key(stage);
         assert!(app.is_told_a_window(true));
         strike(A);
@@ -138,7 +138,7 @@ fn a_struck_key_is_told_to_its_app_alone() {
 
 #[test]
 fn the_pictures_of_its_app_are_drawn() {
-    alone_at_the_keyboard("quick-app-draws", |stage| {
+    alone_with_the_key("quick-app-draws", |stage| {
         let app = ItsApp::started_by_the_key(stage);
         app.sends(&Order::UseFonts(FontOrder {
             number: 1,
@@ -166,7 +166,7 @@ fn the_pictures_of_its_app_are_drawn() {
 
 #[test]
 fn an_order_of_its_app_to_close_the_window_hides_it_and_the_app_runs_on() {
-    alone_at_the_keyboard("quick-app-closes", |stage| {
+    alone_with_the_key("quick-app-closes", |stage| {
         let app = ItsApp::started_by_the_key(stage);
         app.sends(&Order::Act(Act::CloseTheWindow));
         assert_hidden(stage);
@@ -176,8 +176,19 @@ fn an_order_of_its_app_to_close_the_window_hides_it_and_the_app_runs_on() {
 }
 
 #[test]
+fn an_order_of_its_app_to_show_or_hide_it_hides_it_as_a_press_does() {
+    alone_with_the_key("quick-app-toggles", |stage| {
+        let app = ItsApp::started_by_the_key(stage);
+        app.sends(&Order::Act(Act::ShowOrHideTheQuickTerminal));
+        assert_hidden(stage);
+        assert_that_the_main_window_stays(stage);
+        assert!(!app.has_ended());
+    });
+}
+
+#[test]
 fn an_order_of_its_app_to_minimise_the_window_does_nothing() {
-    alone_at_the_keyboard("quick-app-minimises", |stage| {
+    alone_with_the_key("quick-app-minimises", |stage| {
         let app = ItsApp::started_by_the_key(stage);
         app.sends(&Order::Act(Act::MinimiseTheWindow));
         thread::sleep(TIME_IN_WHICH_IT_WOULD_COME_OR_GO);
@@ -188,7 +199,7 @@ fn an_order_of_its_app_to_minimise_the_window_does_nothing() {
 
 #[test]
 fn the_end_of_its_app_hides_it_and_the_next_press_starts_another() {
-    alone_at_the_keyboard("quick-app-ends", |stage| {
+    alone_with_the_key("quick-app-ends", |stage| {
         let app = ItsApp::started_by_the_key(stage);
         let process = app.process();
         fs::write(app.folder.join("end"), "").unwrap();
@@ -206,7 +217,7 @@ fn the_end_of_its_app_hides_it_and_the_next_press_starts_another() {
 
 #[test]
 fn a_message_of_its_app_that_is_not_understood_ends_that_app_alone() {
-    alone_at_the_keyboard("quick-app-misreads", |stage| {
+    alone_with_the_key("quick-app-misreads", |stage| {
         let app = ItsApp::started_by_the_key(stage);
         let message = framed(KIND_WITHOUT_A_MEANING, &[]).unwrap();
         have_the_app_send(&app.folder, &message);
@@ -218,7 +229,7 @@ fn a_message_of_its_app_that_is_not_understood_ends_that_app_alone() {
 
 #[test]
 fn the_end_of_hanji_ends_its_app_within_a_second() {
-    alone_at_the_keyboard("quick-app-of-an-ended-hanji", |stage| {
+    alone_with_the_key("quick-app-of-an-ended-hanji", |stage| {
         let app = ItsApp::started_by_the_key(stage);
         send(stage, &Order::Act(Act::CloseTheWindow));
         assert!(wait_until(|| stage.folder.join("ended").exists()));
@@ -230,7 +241,7 @@ fn the_end_of_hanji_ends_its_app_within_a_second() {
 
 #[test]
 fn it_stays_shown_while_the_app_is_missing_and_starts_it_once_it_is_there() {
-    alone_at_the_keyboard("quick-app-missing", |stage| {
+    alone_with_the_key("quick-app-missing", |stage| {
         let app = stage.folder.join("programs").join("hanji-app.exe");
         let elsewhere = stage.folder.join("programs").join("put-away.exe");
         fs::rename(&app, &elsewhere).unwrap();
@@ -245,7 +256,7 @@ fn it_stays_shown_while_the_app_is_missing_and_starts_it_once_it_is_there() {
 
 #[test]
 fn no_app_of_another_build_is_started() {
-    alone_at_the_keyboard("quick-app-of-another-build", |stage| {
+    alone_with_the_key("quick-app-of-another-build", |stage| {
         fs::write(stage.folder.join("another-build"), "").unwrap();
         assert_that_it_stays_shown_without_an_app(stage);
         assert_that_the_main_window_stays(stage);
@@ -254,7 +265,7 @@ fn no_app_of_another_build_is_started() {
 
 #[test]
 fn both_apps_are_told_of_the_configuration_of_the_other_window() {
-    alone_at_the_keyboard("quick-app-configuration", |stage| {
+    alone_with_the_key("quick-app-configuration", |stage| {
         send(
             stage,
             &Order::TellTheOtherWindow(ConfigurationOfAWindow::IsTheDefault),

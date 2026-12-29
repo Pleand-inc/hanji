@@ -1,0 +1,44 @@
+use std::sync::mpsc::{Receiver, Sender};
+
+use hanji_configuration::pipe::told::KeysNotTaken;
+
+use super::canvas::Compositing;
+use super::quick_terminal::{Opened, Options, Surroundings, open_hidden, tell_the_keys_not_taken};
+use crate::both_windows::OtherWindow;
+use crate::quick_terminal::asked::Asked;
+
+pub struct QuickTerminalAtNeed<'a> {
+    pub asked: Receiver<Asked>,
+    pub to_the_main_app: Option<Sender<Vec<u8>>>,
+    pub options: Options,
+    pub compositing: &'a Compositing,
+    pub not_opened_yet: Option<(Surroundings, OtherWindow)>,
+    pub opened: Option<Opened>,
+}
+
+impl QuickTerminalAtNeed<'_> {
+    pub fn do_what_was_asked(&mut self) {
+        while let Ok(asked) = self.asked.try_recv() {
+            if asked.needs_the_quick_terminal() {
+                self.open();
+            }
+            match (&self.opened, asked) {
+                (Some(opened), asked) => opened.ask(asked),
+                (None, Asked::HoldTheKeys(keys)) => {
+                    let not_taken = KeysNotTaken {
+                        of_other_programs: Vec::new(),
+                        without_use: keys.into_iter().map(|key| key.written).collect(),
+                    };
+                    tell_the_keys_not_taken(not_taken, self.to_the_main_app.as_ref());
+                }
+                (None, Asked::AskWindowsAgain | Asked::ShowOrHide) => {}
+            }
+        }
+    }
+
+    fn open(&mut self) {
+        if let Some(parts) = self.not_opened_yet.take() {
+            self.opened = open_hidden(self.options, parts, self.compositing).ok();
+        }
+    }
+}

@@ -424,6 +424,7 @@ impl Runtime {
                 Act::SetTheSizeOfTheFont(size)
             }
             "close-window" => Act::CloseTheWindow,
+            "toggle-quick-terminal" => Act::ShowOrHideTheQuickTerminal,
             "open-find" if shows_no_terminal => {
                 return Answer::Refuses(NO_TAB_SHOWN.to_owned());
             }

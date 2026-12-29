@@ -37,7 +37,7 @@ private struct Scene {
         program: folder.appending(path: nameOfThePlayedApp), of: buildOfThePlayedApp),
       arguments: arguments, clipboard: Clipboard(board: clipboard))
     main = try OtherSide(of: desk, clipboard)
-    quickTerminal = QuickTerminal(options)
+    quickTerminal = QuickTerminal(options, keysOf: MadeUpSystem())
     desk.stand(beside: quickTerminal)
     do {
       try FileManager.default.createDirectory(
@@ -268,6 +268,15 @@ let testsOfTheAppOfTheQuickTerminal = [
       try expect(scene.main.desk.ending == nil, "hanji runs on")
       quick.desk.carryOut(try fonts(ofPoints: 14))
       try expect(!quick.told().isEmpty, "its hanji-app is heard on")
+    }
+  },
+  Test("The key is pressed in hanji") { () throws(TestFailure) in
+    try betweenTwoApps { (scene, quick) throws(TestFailure) in
+      scene.main.desk.carryOut(try act(.showOrHideTheQuickTerminal))
+      try expect(scene.panel.isVisible, "the command of the main window shows it")
+      pass(secondsForTheKeyboard)
+      quick.desk.carryOut(try act(.showOrHideTheQuickTerminal))
+      try expect(!scene.panel.isVisible, "the command of its own app hides it")
     }
   },
   Test("What the main window alone does") { () throws(TestFailure) in

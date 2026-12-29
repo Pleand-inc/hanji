@@ -125,6 +125,7 @@ pub enum Act {
     CloseTheSettings,
     OpenTheFirstFile,
     CloseTheWindow,
+    ShowOrHideTheQuickTerminal,
     Type {
         terminal: TerminalNumber,
         pieces: Vec<Typed>,

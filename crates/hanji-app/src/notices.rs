@@ -14,6 +14,8 @@ pub enum LastingState {
     ConfigurationFailed,
     PartFailed,
     LinesLeftOut,
+    KeyOfAnotherProgram,
+    KeyWithoutUse,
     AnotherComputerCut,
     DeviceAttached,
     RemovalNotAtTheRelay,

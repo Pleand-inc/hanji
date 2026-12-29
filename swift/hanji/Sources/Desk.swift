@@ -164,6 +164,9 @@ final class Desk: NSObject {
   func stand(beside quickTerminal: QuickTerminal) {
     self.quickTerminal = quickTerminal
     quickTerminal.start(beside: self)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(theLayoutChanged),
+      name: NSTextInputContext.keyboardSelectionDidChangeNotification, object: nil)
   }
 
   func hangTheMenuBar() {
@@ -436,7 +439,18 @@ extension Desk {
     case .tellTheOtherWindow(let configuration):
       main.keepInMind(configuration)
       other?.talk?.tell(.ofTheOtherWindow(configuration))
+    case .takeTheKeysFromEveryApp(let keys): tell(quickTerminal?.hold(keys))
     }
+  }
+
+  private func tell(_ keys: KeysNotTaken?) {
+    if let keys {
+      talk?.tell(.theKeysNotTaken(keys))
+    }
+  }
+
+  @objc private func theLayoutChanged() {
+    tell(quickTerminal?.followTheLayout())
   }
 
   private func keepInMind(_ configuration: ConfigurationOfAWindow) {
@@ -481,6 +495,8 @@ extension Desk {
     case (.quickTerminal, .show), (.quickTerminal, .minimise): break
     case (.main, .listCharacters), (.quickTerminal, .listCharacters):
       NSApplication.shared.orderFrontCharacterPalette(nil)
+    case (.main, .showOrHideTheQuickTerminal), (.quickTerminal, .showOrHideTheQuickTerminal):
+      main.quickTerminal?.press()
     }
   }
 }
@@ -521,6 +537,7 @@ extension Desk: NSWindowDelegate {
 
   func windowDidBecomeKey(_ notification: Notification) {
     tellTheState()
+    tell(quickTerminal?.askForTheKeysAgain())
   }
 
   func windowDidResignKey(_ notification: Notification) {

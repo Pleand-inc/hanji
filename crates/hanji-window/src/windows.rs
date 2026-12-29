@@ -14,6 +14,7 @@ pub mod painter;
 mod placing;
 mod pointer;
 mod quick_terminal;
+mod quick_terminal_at_need;
 pub mod reason;
 pub mod refreshes;
 mod settings;
@@ -42,9 +43,9 @@ use app_program::AppProgram;
 use canvas::Compositing;
 use chooser::{Chooser, quit_also_under_a_menu};
 use desk::{Desk, WindowToServe};
-use hot_key::key_of_the_quick_terminal;
 use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
 use placing::{dots_now, open, place_a_new_window};
+use quick_terminal_at_need::QuickTerminalAtNeed;
 use taskbar::{discs_for, number_of_the_message_of_a_made_button};
 use text_services::TextServices;
 
@@ -54,9 +55,12 @@ const MILLISECONDS_BETWEEN_TWO_TICKS: u32 = 500;
 const OPENING_WITHOUT_AN_APP: OpeningOfTheWindow = OpeningOfTheWindow {
     fills_its_screen: false,
 };
-const PLACE_OF_THE_QUICK_TERMINAL: PlaceAtAnEdge = PlaceAtAnEdge {
-    edge: Edge::Top,
-    percent: 40.0,
+const OPTIONS_OF_THE_QUICK_TERMINAL: quick_terminal::Options = quick_terminal::Options {
+    place: PlaceAtAnEdge {
+        edge: Edge::Top,
+        percent: 40.0,
+    },
+    hides_without_the_keyboard: true,
 };
 
 #[derive(Debug)]
@@ -176,12 +180,15 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     let discs = app.as_ref().ok().map(|_| discs_for(of_the_taskbar));
     let [seen_from_the_main_window, seen_from_the_quick_terminal] =
         OtherWindow::of_each_of_both(arguments);
+    let (to_the_quick_terminal, asked) = mpsc::channel();
+    let to_the_main_app = app.as_ref().ok().map(AppProgram::line);
     let mut desk_to_hand_over = Desk::of(WindowToServe {
         window: of_the_desk,
         dots_of_an_inch,
         canvas: compositing.canvas_over(&window)?,
         own: WindowOfHanji::Main,
         other: seen_from_the_main_window,
+        to_the_quick_terminal: to_the_quick_terminal.clone(),
     })
     .with_the_notifier(line_to_the_notifier)
     .with_the_discs(discs)
@@ -191,30 +198,42 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
         .send(desk_to_hand_over)
         .unwrap_or_else(drop);
     own.SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;
-    let opening = openings.map_or(Some(OPENING_WITHOUT_AN_APP), |openings| {
-        openings.recv().ok()
-    });
-    if let Some(opening) = opening {
-        open(&own, opening)?;
-    }
+    open_as_asked(&own, openings)?;
     let (hand_over_a_chooser, choosers) = mpsc::channel();
     let surroundings = quick_terminal::Surroundings {
         program_of_the_app: program,
         arguments_of_hanji: arguments.to_vec(),
         main_window: own,
+        to_the_main_app: to_the_main_app.clone(),
         choosers: hand_over_a_chooser,
+        to_the_quick_terminal,
     };
-    let quick_terminal = quick_terminal::open_hidden(
-        options_of_the_quick_terminal(),
-        (surroundings, seen_from_the_quick_terminal),
-        &compositing,
-    );
+    let quick_terminal = QuickTerminalAtNeed {
+        asked,
+        to_the_main_app,
+        options: OPTIONS_OF_THE_QUICK_TERMINAL,
+        compositing: &compositing,
+        not_opened_yet: Some((surroundings, seen_from_the_quick_terminal)),
+        opened: None,
+    };
 
-    turn_until_the_end(chooser.as_ref(), &choosers)?;
-    drop(quick_terminal);
+    turn_until_the_end((chooser.as_ref(), &choosers), quick_terminal)?;
     failures
         .try_recv()
         .map_or(Ok(()), |failure| Err(Failure::Desk(failure)))
+}
+
+fn open_as_asked(
+    window: &HWND,
+    openings: Option<Receiver<OpeningOfTheWindow>>,
+) -> Result<(), Failure> {
+    let opening = openings.map_or(Some(OPENING_WITHOUT_AN_APP), |openings| {
+        openings.recv().ok()
+    });
+    if let Some(opening) = opening {
+        open(window, opening)?;
+    }
+    Ok(())
 }
 
 fn notifier_for(app: &AppProgram) -> Notifier {
@@ -225,20 +244,13 @@ fn notifier_for(app: &AppProgram) -> Notifier {
     Notifier::start(whose, app.line())
 }
 
-fn options_of_the_quick_terminal() -> quick_terminal::Options {
-    quick_terminal::Options {
-        key: key_of_the_quick_terminal(),
-        place: PLACE_OF_THE_QUICK_TERMINAL,
-        hides_without_the_keyboard: true,
-    }
-}
-
 fn turn_until_the_end(
-    of_the_main_window: Option<&Chooser>,
-    of_the_quick_terminal: &Receiver<Option<Chooser>>,
+    (of_the_main_window, of_the_quick_terminal): (Option<&Chooser>, &Receiver<Option<Chooser>>),
+    mut quick_terminal: QuickTerminalAtNeed<'_>,
 ) -> Result<(), Failure> {
     let mut in_the_quick_terminal = None;
     Ok(run_with(|| {
+        quick_terminal.do_what_was_asked();
         if let Some(latest) = of_the_quick_terminal.try_iter().last() {
             in_the_quick_terminal = latest;
         }

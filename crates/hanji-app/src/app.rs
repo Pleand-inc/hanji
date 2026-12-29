@@ -173,6 +173,7 @@ impl App {
             | Told::WhatMacosAllows(_)
             | Told::TheFontsOfOneWidth(_)
             | Told::OfTheOtherWindow(_)
+            | Told::TheKeysNotTaken(_)
             | Told::TheNotificationWasGiven(_) => Vec::new(),
         }
     }

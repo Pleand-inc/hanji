@@ -3,8 +3,8 @@ use hanji_configuration::pipe::fault::Fault;
 use hanji_configuration::pipe::frame::Incoming;
 use hanji_configuration::pipe::shape::{Point, Size};
 use hanji_configuration::pipe::told::{
-    Allowed, Answer, Appearance, Button, Clipboard, Key, KeyPhase, Letters, Metrics, Modifier,
-    ModifierKey, Modifiers, Mouse, MousePhase, Told, Wheel, WheelUnit, WindowState,
+    Allowed, Answer, Appearance, Button, Clipboard, Key, KeyPhase, KeysNotTaken, Letters, Metrics,
+    Modifier, ModifierKey, Modifiers, Mouse, MousePhase, Told, Wheel, WheelUnit, WindowState,
 };
 
 const TWO: [u8; 4] = [0, 0, 0, 0x40];
@@ -280,6 +280,19 @@ fn the_configuration_of_the_other_window_is_read() {
             Told::OfTheOtherWindow(configuration)
         );
     }
+}
+
+#[test]
+fn the_keys_that_were_not_taken_are_read() {
+    let told = read(&[&[26, 1, 0], &HANGUL, &[2, 0], &HANGUL, &[0, 0, 0, 0]]);
+    let hangul = || "한".to_owned();
+    assert_eq!(
+        told,
+        Told::TheKeysNotTaken(KeysNotTaken {
+            of_other_programs: vec![hangul()],
+            without_use: vec![hangul(), String::new()],
+        })
+    );
 }
 
 #[test]

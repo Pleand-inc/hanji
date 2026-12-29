@@ -1,6 +1,6 @@
-use hanji_configuration::keys::{Combination, HeldKey, KEY_OF_THE_APP, PressedKey};
+use hanji_configuration::keys::{Combination, KEY_OF_THE_APP, PressedKey};
 use hanji_configuration::pipe::order::{Menu, MenuEntry, MenuLine};
-use hanji_configuration::pipe::told::{Key, Modifier, Modifiers};
+use hanji_configuration::pipe::told::{Key, Modifiers};
 
 const NAME_OF_THE_APP: &str = "hanji";
 const NAME_OF_THE_MENU_FOR_EDITING: &str = "편집";
@@ -152,12 +152,7 @@ fn key_and_modifiers(key: Combination) -> (String, Modifiers) {
         PressedKey::Sign(sign) => sign.to_string(),
         PressedKey::Named(_) => " ".to_owned(),
     };
-    let held: Vec<Modifier> = HeldKey::ALL
-        .into_iter()
-        .filter(|held| key.held.hold(*held))
-        .map(HeldKey::modifier)
-        .collect();
-    (sign, Modifiers::of(&held))
+    (sign, key.held.modifiers())
 }
 
 #[must_use]

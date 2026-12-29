@@ -3,6 +3,7 @@ use hanji_lisp::{Data, Language};
 use crate::complaint::found;
 use crate::definitions::{Binding, Does};
 use crate::drawing::Fault;
+use crate::keys::Reach;
 use crate::lines::colors::ColorOfTheTerminals;
 use crate::lines::meaning::{Names, OFF, ON, ValueOfAToken};
 use crate::lines::number::{ReadNumber, number_in};
@@ -63,7 +64,10 @@ fn written_color(color: ColorOfTheTerminals, appearances: &Appearances) -> Strin
 }
 
 fn line_of_the_key(binding: &Binding) -> String {
-    let key = binding.key;
+    let key = match &binding.reach {
+        Reach::ItsWindows => binding.key.to_string(),
+        Reach::EveryApp { written } => written.clone(),
+    };
     match &binding.does {
         Does::Runs { order, .. } => {
             let arguments = order.arguments.iter().map(written);

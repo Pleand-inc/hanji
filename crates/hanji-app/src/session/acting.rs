@@ -67,6 +67,7 @@ impl Session {
                 if !had_one_before {
                     self.orders.push(Order::OpenTheWindow(opening));
                 }
+                self.have_the_keys_taken_from_every_app();
             }
             Effect::LetTheOtherWindowReadIt => {
                 self.tell_the_other_window(ConfigurationOfAWindow::ReadsTheFilesAgain);
@@ -156,6 +157,7 @@ impl Session {
                 self.orders.push(Order::OpenAsPlainText(path));
             }
             Act::CloseTheWindow => self.orders.push(Order::Act(ActOfTheWindow::CloseTheWindow)),
+            Act::ShowOrHideTheQuickTerminal => self.show_or_hide_the_quick_terminal(),
             Act::Type { terminal, pieces } => self.type_the_pieces(terminal, pieces),
         }
     }

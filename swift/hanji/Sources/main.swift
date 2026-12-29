@@ -57,7 +57,8 @@ do throws(CommandFailure) {
       desk.stand(
         beside: QuickTerminal(
           QuickTerminalOptions(
-            place: PlaceAtAnEdge(edge: .top, percent: 40), hidesWithoutTheKeyboard: true)))
+            place: PlaceAtAnEdge(edge: .top, percent: 40), hidesWithoutTheKeyboard: true),
+          keysOf: HotKeysOfMacOS()))
       application.delegate = desk
       desk.start()
       application.run()

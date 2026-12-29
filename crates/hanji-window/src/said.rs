@@ -1,8 +1,8 @@
 use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::told::{
-    Allowed, Answer, Appearance, Button, Clipboard, Key, KeyPhase, Letters, Metrics, ModifierKey,
-    Mouse, MousePhase, Wheel, WheelUnit, WindowState,
+    Allowed, Answer, Appearance, Button, Clipboard, Key, KeyPhase, KeysNotTaken, Letters, Metrics,
+    ModifierKey, Mouse, MousePhase, Wheel, WheelUnit, WindowState,
 };
 use hanji_configuration::pipe::writer::Writer;
 
@@ -38,6 +38,7 @@ pub enum Said {
     },
     TheFontsOfOneWidth(Vec<String>),
     OfTheOtherWindow(ConfigurationOfAWindow),
+    TheKeysNotTaken(KeysNotTaken),
 }
 
 impl Said {
@@ -80,6 +81,7 @@ impl Said {
             Self::TheNotificationWasGiven(_) => 23,
             Self::TheFontsOfOneWidth(_) => 24,
             Self::OfTheOtherWindow(_) => 25,
+            Self::TheKeysNotTaken(_) => 26,
         }
     }
 
@@ -138,6 +140,11 @@ impl Said {
                 writer.list(families, |writer, family| writer.text(family))?;
             }
             Self::OfTheOtherWindow(configuration) => writer.byte(configuration.number()),
+            Self::TheKeysNotTaken(keys) => {
+                for texts in [&keys.of_other_programs, &keys.without_use] {
+                    writer.list(texts, |writer, key| writer.text(key))?;
+                }
+            }
         }
         writer.message(self.kind())
     }

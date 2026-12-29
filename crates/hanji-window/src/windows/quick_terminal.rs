@@ -1,11 +1,11 @@
 use std::fmt;
-use std::mem;
 use std::path::PathBuf;
 use std::process;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use hanji_configuration::description::POINTS_WITHOUT_A_SETTING;
-use hanji_configuration::pipe::order::FontOrder;
+use hanji_configuration::pipe::order::{FontOrder, KeyFromEveryApp};
+use hanji_configuration::pipe::told::KeysNotTaken;
 use windows_core::Error;
 use windows_window::Window;
 use winsafe::{DwmAttr, EnumWindows, HWND, co};
@@ -15,7 +15,8 @@ use super::canvas::Compositing;
 use super::chooser::Chooser;
 use super::desk::{self, Desk, Leaving, WindowToServe};
 use super::faces::Faces;
-use super::hot_key::HotKey;
+use super::hot_key::{HotKeysOf, layout_now};
+use super::keyboard::held_now;
 use super::placing::{
     self, Display, display_in_use, dots_now, has_a_display, picture_now, stand_on_top,
 };
@@ -25,14 +26,22 @@ use crate::bounds::Bounds;
 use crate::cell::Cell;
 use crate::happening::{self, Message};
 use crate::missing_app::MissingApp;
-use crate::quick_terminal::happening::Happening;
+use crate::quick_terminal::asked::Asked;
+use crate::quick_terminal::happening::{Happening, TIMER_OF_A_PRESS_THAT_WAITS};
+use crate::quick_terminal::keys::KeysToHold;
 use crate::quick_terminal::place::PlaceAtAnEdge;
 use crate::quick_terminal::presses::{Order, Presses, Stage};
+use crate::quick_terminal::waiting::PressesAfterTheKeysBefore;
+use crate::said::Said;
 use crate::scale::scale_of;
+use crate::typing::Held;
 
 const TITLE: &str = "빠른 터미널";
 const TIMER: usize = 1;
 const MILLISECONDS_BETWEEN_TWO_TICKS: u32 = 500;
+const TIMER_OF_WHAT_WAITS: usize = 2;
+const MILLISECONDS_TO_WHAT_WAITS: u32 = 1;
+const LONGEST_WAIT_OF_A_PRESS_IN_MILLISECONDS: u32 = 200;
 
 #[derive(Debug)]
 pub enum Failure {
@@ -87,7 +96,6 @@ impl From<desk::Failure> for Failure {
 
 #[derive(Clone, Copy)]
 pub struct Options {
-    pub key: HotKey,
     pub place: PlaceAtAnEdge,
     pub hides_without_the_keyboard: bool,
 }
@@ -96,18 +104,28 @@ pub struct Surroundings {
     pub program_of_the_app: PathBuf,
     pub arguments_of_hanji: Vec<String>,
     pub main_window: HWND,
+    pub to_the_main_app: Option<Sender<Vec<u8>>>,
     pub choosers: Sender<Option<Chooser>>,
+    pub to_the_quick_terminal: Sender<Asked>,
+}
+
+pub struct Opened {
+    window: HWND,
+    asked: Sender<Asked>,
+    _open: Window,
 }
 
 struct QuickTerminal {
     window: HWND,
+    asked: Receiver<Asked>,
+    keys: KeysToHold,
     desk: Desk,
     surroundings: Surroundings,
     faces: Faces,
     cell: Option<Cell>,
     options: Options,
     presses: Presses,
-    presses_after_the_waiting_keys: u32,
+    waiting_presses: PressesAfterTheKeysBefore,
     window_of_before: Option<HWND>,
     display: Option<Display>,
 }
@@ -116,7 +134,7 @@ pub fn open_hidden(
     options: Options,
     (surroundings, other): (Surroundings, OtherWindow),
     compositing: &Compositing,
-) -> Result<Window, Failure> {
+) -> Result<Opened, Failure> {
     let own_title = format!("{TITLE} {}", process::id());
     let (hand_over, handed_over) = mpsc::channel();
     let mut quick_terminal: Option<QuickTerminal> = None;
@@ -145,8 +163,9 @@ pub fn open_hidden(
     let own = titled(&own_title)?;
     let of_the_desk = titled(&own_title)?;
     let of_the_text_services = titled(&own_title)?;
+    let of_the_asking = titled(&own_title)?;
     own.SetWindowText(TITLE)?;
-    options.key.take_for(&own)?;
+    let (ask, asked) = mpsc::channel();
     let served = WindowToServe {
         window: of_the_desk,
         dots_of_an_inch: dots_now(&own)?,
@@ -155,10 +174,13 @@ pub fn open_hidden(
             .map_err(Failure::NotDrawn)?,
         own: WindowOfHanji::QuickTerminal,
         other,
+        to_the_quick_terminal: surroundings.to_the_quick_terminal.clone(),
     };
     hand_over
         .send(QuickTerminal {
             window: own,
+            asked,
+            keys: KeysToHold::default(),
             desk: Desk::of(served)
                 .with_the_text_services(TextServices::over(of_the_text_services).ok()),
             surroundings,
@@ -166,12 +188,33 @@ pub fn open_hidden(
             cell: None,
             options,
             presses: Presses::default(),
-            presses_after_the_waiting_keys: 0,
+            waiting_presses: PressesAfterTheKeysBefore::default(),
             window_of_before: None,
             display: None,
         })
         .unwrap_or_else(drop);
-    Ok(window)
+    Ok(Opened {
+        window: of_the_asking,
+        asked: ask,
+        _open: window,
+    })
+}
+
+pub fn tell_the_keys_not_taken(keys: KeysNotTaken, app: Option<&Sender<Vec<u8>>>) {
+    if let Some(app) = app
+        && let Ok(message) = Said::TheKeysNotTaken(keys).message()
+    {
+        app.send(message).unwrap_or_else(drop);
+    }
+}
+
+impl Opened {
+    pub fn ask(&self, asked: Asked) {
+        self.asked.send(asked).unwrap_or_else(drop);
+        self.window
+            .SetTimer(TIMER_OF_WHAT_WAITS, MILLISECONDS_TO_WHAT_WAITS, None)
+            .map_or_default(drop);
+    }
 }
 
 fn titled(title: &str) -> Result<HWND, Failure> {
@@ -238,6 +281,7 @@ impl QuickTerminal {
     }
 
     fn answer_to_all_of(&mut self, message: Message) -> Result<(), Failure> {
+        self.notice_the_keys_before_the_press();
         if let Some(happening) = Happening::told_by(message) {
             self.answer_to(happening)?;
         }
@@ -249,14 +293,24 @@ impl QuickTerminal {
 
     fn answer_to(&mut self, happening: Happening) -> Result<(), Failure> {
         match happening {
-            Happening::TheKeyWasPressed => {
+            Happening::TheKeyWasPressed { held } => {
                 self.follow_the_keyboard()?;
                 if self.presses.stage() != Stage::WithTheKeyboard {
                     return self.press();
                 }
-                self.presses_after_the_waiting_keys += 1;
-                self.ask_for_a_paint();
+                self.waiting_presses.add(held);
+                self.window.SetTimer(
+                    TIMER_OF_A_PRESS_THAT_WAITS,
+                    LONGEST_WAIT_OF_A_PRESS_IN_MILLISECONDS,
+                    None,
+                )?;
+                self.notice_the_keys_before_the_press();
                 Ok(())
+            }
+            Happening::ThePressHasWaitedLongEnough => {
+                self.follow_the_keyboard()?;
+                let presses = self.waiting_presses.take_all();
+                self.press_as_often_as(presses)
             }
             Happening::TheCloseWasAsked => {
                 self.follow_the_keyboard()?;
@@ -274,11 +328,61 @@ impl QuickTerminal {
                 self.follow_the_keyboard()?;
                 self.leave_with_its_display()
             }
+            Happening::Tick => {
+                self.do_what_was_asked()?;
+                self.follow_the_layout();
+                Ok(())
+            }
             Happening::Paint => {
                 self.follow_the_keyboard()?;
-                self.press_after_the_waiting_keys()
+                let presses = self.waiting_presses.take_those_that_may_go();
+                self.press_as_often_as(presses)
             }
         }
+    }
+
+    fn do_what_was_asked(&mut self) -> Result<(), Failure> {
+        self.window
+            .KillTimer(TIMER_OF_WHAT_WAITS)
+            .unwrap_or_else(drop);
+        while let Ok(asked) = self.asked.try_recv() {
+            match asked {
+                Asked::HoldTheKeys(keys) => self.hold(keys)?,
+                Asked::AskWindowsAgain => {
+                    let not_taken = self.keys.ask(&mut HotKeysOf(&self.window));
+                    self.tell_the_main_app(not_taken);
+                }
+                Asked::ShowOrHide => self.answer_to(Happening::TheKeyWasPressed {
+                    held: Held::default(),
+                })?,
+            }
+        }
+        Ok(())
+    }
+
+    fn hold(&mut self, keys: Vec<KeyFromEveryApp>) -> Result<(), Failure> {
+        let mut windows = HotKeysOf(&self.window);
+        let not_taken = self.keys.hold(keys, (&layout_now(), &mut windows));
+        self.tell_the_main_app(not_taken);
+        if self.keys.hang_on_the_layout() {
+            self.window
+                .SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;
+        }
+        Ok(())
+    }
+
+    fn follow_the_layout(&mut self) {
+        if !self.keys.hang_on_the_layout() {
+            return;
+        }
+        let mut windows = HotKeysOf(&self.window);
+        if let Some(not_taken) = self.keys.follow((&layout_now(), &mut windows)) {
+            self.tell_the_main_app(not_taken);
+        }
+    }
+
+    fn tell_the_main_app(&self, not_taken: KeysNotTaken) {
+        tell_the_keys_not_taken(not_taken, self.surroundings.to_the_main_app.as_ref());
     }
 
     fn have_the_desk_take(&mut self, happening: happening::Happening) -> Result<(), Failure> {
@@ -303,8 +407,18 @@ impl QuickTerminal {
         self.follow_the_keyboard()
     }
 
-    fn press_after_the_waiting_keys(&mut self) -> Result<(), Failure> {
-        let presses = mem::take(&mut self.presses_after_the_waiting_keys);
+    fn notice_the_keys_before_the_press(&mut self) {
+        if self.waiting_presses.come_with(held_now()) {
+            self.ask_for_a_paint();
+        }
+    }
+
+    fn press_as_often_as(&mut self, presses: u32) -> Result<(), Failure> {
+        if presses > 0 {
+            self.window
+                .KillTimer(TIMER_OF_A_PRESS_THAT_WAITS)
+                .unwrap_or_else(drop);
+        }
         if self.presses.stage() == Stage::WithTheKeyboard {
             for _ in 0..presses {
                 self.press()?;

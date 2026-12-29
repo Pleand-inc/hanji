@@ -71,13 +71,22 @@ private let told: [(message: ToApp, bytes: [UInt8])] = [
   (.ofTheOtherWindow(.readsTheFilesAgain), [25, 1]),
   (.ofTheOtherWindow(.isTheDefault), [25, 2]),
   (.ofTheOtherWindow(.isThatOfTheFiles), [25, 3]),
+  (
+    .theKeysNotTaken(KeysNotTaken(ofOtherPrograms: ["한"], withoutUse: [])),
+    [26, 1, 0] + hangulInUTF8 + [0, 0]
+  ),
+  (
+    .theKeysNotTaken(KeysNotTaken(ofOtherPrograms: [], withoutUse: ["한"])),
+    [26, 0, 0, 1, 0] + hangulInUTF8
+  ),
 ]
 
 private let refused: [(message: [UInt8], why: Malformed)] = [
   ([1, 0, 0, 0, 255], .kind(255)),
   ([2, 0, 0, 0, 13, 0], .goesOn(1)),
-  ([2, 0, 0, 0, 12, 5], .value(5)),
+  ([2, 0, 0, 0, 12, 6], .value(6)),
   ([2, 0, 0, 0, 25, 4], .value(4)),
+  ([3, 0, 0, 0, 26, 1, 0], .endsEarly),
   ([5, 0, 0, 0, 7, 1, 0, 0, 0], .endsEarly),
   ([5, 0, 0, 0, 3, 2, 0, 0, 0], .value(2)),
   ([0, 0, 0, 0], .length(0)),
@@ -107,8 +116,32 @@ private func messages(in incoming: inout Incoming) throws(TestFailure) -> [[UInt
   return bodies
 }
 
+private func keysFromEveryApp(in bytes: [UInt8]) throws(TestFailure) -> [KeyFromEveryApp] {
+  let got = try order(26) { writer in
+    for byte in bytes {
+      writer.put(byte)
+    }
+  }
+  guard case .takeTheKeysFromEveryApp(let keys) = got else {
+    throw .missing("the keys from every app")
+  }
+  return keys
+}
+
 @MainActor
 let testsOfMessages = [
+  Test("The keys that the configuration names") { () throws(TestFailure) in
+    let bytes: [UInt8] =
+      [2, 0] + hangulInUTF8 + [0, 0, 0xC, 0, 0, 0x24, 0]
+      + hangulInUTF8 + [0, 0, 0x10, 0, 1, 1, 0, 0, 0, 0x74]
+    try expect(
+      try keysFromEveryApp(in: bytes),
+      is: [
+        KeyFromEveryApp(written: "한", flags: 0xC_0000, key: .code(0x24)),
+        KeyFromEveryApp(written: "한", flags: 0x10_0000, key: .sign("t")),
+      ])
+    try expect(try keysFromEveryApp(in: [0, 0]), is: [])
+  },
   Test("The bytes of what the window tells") { () throws(TestFailure) in
     for one in told {
       let length = UInt8(one.bytes.count)

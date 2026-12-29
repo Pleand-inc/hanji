@@ -7,6 +7,7 @@ private let edgeOfTheOptions = PlaceAtAnEdge(edge: .top, percent: 40)
 private struct Scene {
   let other: OtherSide
   let quickTerminal: QuickTerminal
+  let system = MadeUpSystem()
 
   var panel: NSPanel { quickTerminal.panel }
   var desk: Desk { other.desk }
@@ -15,7 +16,8 @@ private struct Scene {
     other = try OtherSide()
     quickTerminal = QuickTerminal(
       QuickTerminalOptions(
-        place: edgeOfTheOptions, hidesWithoutTheKeyboard: hidesWithoutTheKeyboard))
+        place: edgeOfTheOptions, hidesWithoutTheKeyboard: hidesWithoutTheKeyboard),
+      keysOf: system)
     other.desk.stand(beside: quickTerminal)
   }
 
@@ -56,8 +58,54 @@ private func inAScene(
   try look(scene)
 }
 
+private let writtenKey = "ctrl+opt+return"
+private let codeOfTheKey = UInt16(0x24)
+private let flagsOfTheKey: NSEvent.ModifierFlags = [.control, .option]
+
+private func orderToTakeTheKey() throws(TestFailure) -> FromApp {
+  try order(26) { writer in
+    writer.put(UInt16(1))
+    writer.put(writtenKey)
+    writer.put(flagsOfTheKey.told)
+    writer.put(false)
+    writer.put(codeOfTheKey)
+  }
+}
+
 @MainActor
 let testsOfTheQuickTerminal = [
+  Test("The key of the configuration is taken and given back") { () throws(TestFailure) in
+    try inAScene { scene throws(TestFailure) in
+      let nothingRefused = ToApp.theKeysNotTaken(
+        KeysNotTaken(ofOtherPrograms: [], withoutUse: []))
+      scene.desk.carryOut(try orderToTakeTheKey())
+      try scene.other.expectTold([nothingRefused])
+      let key = HotKey(code: codeOfTheKey, flags: flagsOfTheKey)
+      try expect(Array(scene.system.held.values), is: [key])
+      scene.desk.carryOut(try order(26) { $0.put(UInt16(0)) })
+      try scene.other.expectTold([nothingRefused])
+      try expect(scene.system.held.isEmpty, "the key is given back")
+    }
+  },
+  Test("The other program ends") { () throws(TestFailure) in
+    try inAScene { scene throws(TestFailure) in
+      let key = HotKey(code: codeOfTheKey, flags: flagsOfTheKey)
+      scene.system.ofAnotherProgram = [key]
+      scene.desk.carryOut(try orderToTakeTheKey())
+      try scene.other.expectTold([
+        .theKeysNotTaken(KeysNotTaken(ofOtherPrograms: [writtenKey], withoutUse: []))
+      ])
+      scene.system.ofAnotherProgram = []
+      scene.desk.windowDidBecomeKey(
+        Notification(name: NSWindow.didBecomeKeyNotification, object: scene.desk.window))
+      try expect(Array(scene.system.held.values), is: [key])
+      let nothingRefused = ToApp.theKeysNotTaken(
+        KeysNotTaken(ofOtherPrograms: [], withoutUse: []))
+      try expect(
+        scene.other.told().range(of: nothingRefused.message.bytes) != nil,
+        "the app is told that no key is refused")
+    }
+  },
   Test("The second press") { () throws(TestFailure) in
     try inAScene { scene throws(TestFailure) in
       scene.press()

@@ -25,6 +25,11 @@ struct FontSettings: Equatable {
 enum BoundTo: Equatable {
   case code(UInt16)
   case sign(String)
+
+  init(from reader: inout Reader) throws(Malformed) {
+    let isASign = try reader.flag()
+    self = isASign ? .sign(try reader.text()) : .code(try reader.number(UInt16.self))
+  }
 }
 
 struct BoundKey: Equatable {
@@ -35,8 +40,25 @@ struct BoundKey: Equatable {
   init(from reader: inout Reader) throws(Malformed) {
     withShift = try reader.flag()
     withOption = try reader.flag()
-    let isASign = try reader.flag()
-    key = isASign ? .sign(try reader.text()) : .code(try reader.number(UInt16.self))
+    key = try BoundTo(from: &reader)
+  }
+}
+
+struct KeyFromEveryApp: Equatable {
+  let written: String
+  let flags: UInt32
+  let key: BoundTo
+
+  init(written: String, flags: UInt32, key: BoundTo) {
+    self.written = written
+    self.flags = flags
+    self.key = key
+  }
+
+  init(from reader: inout Reader) throws(Malformed) {
+    written = try reader.text()
+    flags = try reader.number(UInt32.self)
+    key = try BoundTo(from: &reader)
   }
 }
 
@@ -138,6 +160,7 @@ enum Act: UInt8 {
   case close
   case minimise
   case listCharacters
+  case showOrHideTheQuickTerminal
 }
 
 enum ConfigurationOfAWindow: UInt8 {
@@ -172,6 +195,7 @@ enum FromApp {
   case openAsPlainText(String)
   case openWindow(fillsItsScreen: Bool)
   case tellTheOtherWindow(ConfigurationOfAWindow)
+  case takeTheKeysFromEveryApp([KeyFromEveryApp])
 
   init(_ message: Message) throws(Malformed) {
     var reader = Reader(message.body)
@@ -201,9 +225,20 @@ enum FromApp {
     case 23: self = .openAsPlainText(try reader.text())
     case 24: self = .openWindow(fillsItsScreen: try reader.flag())
     case 25: self = .tellTheOtherWindow(try FromApp.configuration(from: &reader))
+    case 26: self = .takeTheKeysFromEveryApp(try FromApp.keysFromEveryApp(from: &reader))
     default: throw .kind(message.kind)
     }
     try reader.end()
+  }
+
+  private static func keysFromEveryApp(
+    from reader: inout Reader
+  ) throws(Malformed) -> [KeyFromEveryApp] {
+    var keys: [KeyFromEveryApp] = []
+    for _ in 0..<(try reader.number(UInt16.self)) {
+      keys.append(try KeyFromEveryApp(from: &reader))
+    }
+    return keys
   }
 
   private static func menus(from reader: inout Reader) throws(Malformed) -> [MenuFacts] {

@@ -64,6 +64,7 @@ fn each_operation_on_the_terminal_acts_on_the_quick_terminal() {
         ("(set-font-size! 16)", Act::SetTheSizeOfTheFont(16.0)),
         ("(open-find)", Act::OpenTheFindBar),
         ("(close-window)", Act::CloseTheWindow),
+        ("(toggle-quick-terminal)", Act::ShowOrHideTheQuickTerminal),
     ] {
         let world = after(&format!("(set-value! 'seen {operation})"));
 

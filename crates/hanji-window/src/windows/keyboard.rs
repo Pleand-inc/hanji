@@ -60,7 +60,8 @@ fn place_of(virtual_key: u16) -> Place {
     Place::of(scan_code, beginning != 0)
 }
 
-fn letter_of(virtual_key: u16) -> Option<char> {
+#[must_use]
+pub fn letter_of(virtual_key: u16) -> Option<char> {
     let letter = MapVirtualKey(virtual_key.into(), co::MAPVK::VK_TO_CHAR);
     char::from_u32(letter & !BIT_OF_A_DEAD_KEY).filter(|letter| *letter != '\0')
 }

@@ -1,6 +1,8 @@
 #![cfg(test)]
 
+mod held_keys;
 mod its_app;
+mod its_keys;
 
 use std::thread;
 use std::time::Duration;
@@ -11,8 +13,9 @@ use winsafe::{
     EnumWindows, HWND, HwKbMouse, KEYBDINPUT, POINT, RECT, SIZE, SendInput, SetCursorPos, co,
 };
 
+use self::held_keys::alone_with_the_key;
 use crate::buttons::{click, press, release};
-use crate::front::{alone_at_the_keyboard, process_and_title_of_what_is_in_front};
+use crate::front::process_and_title_of_what_is_in_front;
 use crate::mouse::PictureOnTheScreen;
 use crate::orders::send;
 use crate::other_program::{Got, OtherProgram};
@@ -151,7 +154,7 @@ fn edges_of(window: &HWND) -> [i32; 4] {
 
 #[test]
 fn a_press_shows_it_over_another_program_with_the_keyboard_and_the_next_press_gives_it_back() {
-    alone_at_the_keyboard("quick-over-another", |stage| {
+    alone_with_the_key("quick-over-another", |stage| {
         let main_window = main_window(stage);
         let other = OtherProgram::in_front("before", BELOW_THE_QUICK_TERMINAL);
 
@@ -170,7 +173,7 @@ fn a_press_shows_it_over_another_program_with_the_keyboard_and_the_next_press_gi
 
 #[test]
 fn it_takes_the_keyboard_from_the_main_window_and_gives_it_back() {
-    alone_at_the_keyboard("quick-over-the-main", |stage| {
+    alone_with_the_key("quick-over-the-main", |stage| {
         show_by_the_key(stage);
         assert!(wait_until(|| !stage.last_state(|_| true).is_active));
         strike(A);
@@ -186,7 +189,7 @@ fn it_takes_the_keyboard_from_the_main_window_and_gives_it_back() {
 
 #[test]
 fn a_minimised_main_window_stays_minimised() {
-    alone_at_the_keyboard("quick-minimised", |stage| {
+    alone_with_the_key("quick-minimised", |stage| {
         let main_window = main_window(stage);
         main_window.ShowWindowAsync(co::SW::MINIMIZE).unwrap();
         assert!(wait_until(|| main_window.IsIconic()));
@@ -198,7 +201,7 @@ fn a_minimised_main_window_stays_minimised() {
 
 #[test]
 fn a_held_key_is_one_press() {
-    alone_at_the_keyboard("quick-held", |stage| {
+    alone_with_the_key("quick-held", |stage| {
         let mut moves = vec![(ENTER, Way::Down); 6];
         moves.push((ENTER, Way::Up));
         move_keys_while_held(&CONTROL_AND_ALT, &moves);
@@ -211,7 +214,7 @@ fn a_held_key_is_one_press() {
 
 #[test]
 fn a_second_press_before_it_is_in_view_leaves_it_hidden() {
-    alone_at_the_keyboard("quick-two-presses", |stage| {
+    alone_with_the_key("quick-two-presses", |stage| {
         let other = OtherProgram::in_front("before", BELOW_THE_QUICK_TERMINAL);
         let twice = [
             (ENTER, Way::Down),
@@ -231,7 +234,7 @@ fn a_second_press_before_it_is_in_view_leaves_it_hidden() {
 
 #[test]
 fn when_the_window_of_before_was_closed_the_main_window_stays_behind_the_next_one() {
-    alone_at_the_keyboard("quick-closed-before", |stage| {
+    alone_with_the_key("quick-closed-before", |stage| {
         let main_window = main_window(stage);
         let next = OtherProgram::in_front("next", BELOW_THE_QUICK_TERMINAL);
         let before = OtherProgram::in_front("before", BELOW_THE_QUICK_TERMINAL);
@@ -250,7 +253,7 @@ fn when_the_window_of_before_was_closed_the_main_window_stays_behind_the_next_on
 
 #[test]
 fn alt_with_f4_hides_it_as_the_key_does_and_the_main_window_stays_open() {
-    alone_at_the_keyboard("quick-alt-f4", |stage| {
+    alone_with_the_key("quick-alt-f4", |stage| {
         let main_window = main_window(stage);
         let other = OtherProgram::in_front("before", BELOW_THE_QUICK_TERMINAL);
         show_by_the_key(stage);
@@ -268,7 +271,7 @@ fn alt_with_f4_hides_it_as_the_key_does_and_the_main_window_stays_open() {
 
 #[test]
 fn a_click_into_another_program_hides_it_and_leaves_the_keyboard_there() {
-    alone_at_the_keyboard("quick-click-another", |stage| {
+    alone_with_the_key("quick-click-another", |stage| {
         let clicked = OtherProgram::in_front("clicked", BELOW_THE_QUICK_TERMINAL);
         let beside = (POINT { x: 620, y: 420 }, SIZE { cx: 300, cy: 200 });
         let before = OtherProgram::in_front("before", beside);
@@ -288,7 +291,7 @@ fn a_click_into_another_program_hides_it_and_leaves_the_keyboard_there() {
 
 #[test]
 fn a_click_into_the_main_window_hides_it_and_leaves_the_keyboard_there() {
-    alone_at_the_keyboard("quick-click-main", |stage| {
+    alone_with_the_key("quick-click-main", |stage| {
         let picture = PictureOnTheScreen::of_the_window_moved_to(
             stage,
             CORNER_BELOW_THE_QUICK_TERMINAL,
@@ -308,7 +311,7 @@ fn a_click_into_the_main_window_hides_it_and_leaves_the_keyboard_there() {
 
 #[test]
 fn it_stands_at_the_top_of_the_room_that_the_taskbar_leaves_with_its_share_of_the_height() {
-    alone_at_the_keyboard("quick-place", |stage| {
+    alone_with_the_key("quick-place", |stage| {
         let display = main_window(stage).MonitorFromWindow(co::MONITOR::DEFAULTTONEAREST);
         let room = display.GetMonitorInfo().unwrap().rcWork;
         let height = (room.bottom - room.top) * SHARE_IN_PERCENT / 100;
@@ -324,7 +327,7 @@ fn it_stands_at_the_top_of_the_room_that_the_taskbar_leaves_with_its_share_of_th
 
 #[test]
 fn it_has_no_frame_and_a_drag_in_it_or_at_its_edge_does_not_move_it() {
-    alone_at_the_keyboard("quick-fixed", |stage| {
+    alone_with_the_key("quick-fixed", |stage| {
         let shown = show_by_the_key(stage);
         let frame = co::WS::CAPTION | co::WS::THICKFRAME | co::WS::SYSMENU;
         assert!(!shown.style().has(frame), "{}", shown.style());
@@ -344,7 +347,7 @@ fn it_has_no_frame_and_a_drag_in_it_or_at_its_edge_does_not_move_it() {
 
 #[test]
 fn it_opens_over_a_window_as_large_as_the_screen_that_stays_as_it_is() {
-    alone_at_the_keyboard("quick-full-screen", |stage| {
+    alone_with_the_key("quick-full-screen", |stage| {
         let display = main_window(stage).MonitorFromWindow(co::MONITOR::DEFAULTTONEAREST);
         let screen = display.GetMonitorInfo().unwrap().rcMonitor;
         let corner = POINT {
@@ -367,7 +370,7 @@ fn it_opens_over_a_window_as_large_as_the_screen_that_stays_as_it_is() {
 
 #[test]
 fn neither_the_taskbar_nor_alt_with_tab_is_given_it() {
-    alone_at_the_keyboard("quick-lists", |stage| {
+    alone_with_the_key("quick-lists", |stage| {
         let shown = show_by_the_key(stage);
         assert!(shown.style_ex().has(co::WS_EX::TOOLWINDOW));
         assert!(!shown.style_ex().has(co::WS_EX::APPWINDOW));
@@ -377,7 +380,7 @@ fn neither_the_taskbar_nor_alt_with_tab_is_given_it() {
 
 #[test]
 fn it_goes_with_the_main_window_and_the_key_is_given_back() {
-    alone_at_the_keyboard("quick-ends", |stage| {
+    alone_with_the_key("quick-ends", |stage| {
         let other = OtherProgram::in_front("before", BELOW_THE_QUICK_TERMINAL);
         show_by_the_key(stage);
         send(stage, &Order::Act(Act::CloseTheWindow));

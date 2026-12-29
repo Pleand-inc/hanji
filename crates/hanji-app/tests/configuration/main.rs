@@ -22,6 +22,7 @@ mod guide_on_windows;
 mod home_of_a_program;
 mod kept_choices;
 mod keys;
+mod keys_from_every_app;
 mod layouts_of_generated_trees;
 mod limits;
 mod lines_beside_scheme_files;

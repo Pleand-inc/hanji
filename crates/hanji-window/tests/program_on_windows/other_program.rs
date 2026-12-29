@@ -15,12 +15,16 @@ const WM_KEYDOWN: u32 = 0x0100;
 const WM_CHAR: u32 = 0x0102;
 const WM_SYSKEYDOWN: u32 = 0x0104;
 const VK_RETURN: usize = 0x0D;
+pub const VK_K: usize = 0x4B;
+pub const VK_F5: usize = 0x74;
+pub const VK_F12: usize = 0x7B;
 const PAUSE: Duration = Duration::from_millis(5);
 const LONGEST_WAIT_FOR_A_KEY: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Got {
     Enter,
+    Key(usize),
     Letter(char),
 }
 
@@ -33,7 +37,11 @@ pub struct OtherProgram {
 
 fn got_by((number, first): (u32, usize)) -> Option<Got> {
     match number {
-        WM_KEYDOWN | WM_SYSKEYDOWN => (first == VK_RETURN).then_some(Got::Enter),
+        WM_KEYDOWN | WM_SYSKEYDOWN => match first {
+            VK_RETURN => Some(Got::Enter),
+            VK_K | VK_F5 | VK_F12 => Some(Got::Key(first)),
+            _ => None,
+        },
         WM_CHAR => u8::try_from(first)
             .ok()
             .map(char::from)

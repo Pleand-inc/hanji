@@ -9,8 +9,8 @@ use hanji_configuration::pipe::fields::{
     byte, flag, length, number_of_2_bytes, number_of_4_bytes, point, text, texts,
 };
 use hanji_configuration::pipe::order::{
-    Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyRules, LineToChoose, Menu, MenuEntry,
-    MenuLine, Notification, OpeningOfTheWindow, Order,
+    Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyFromEveryApp, KeyRules, LineToChoose, Menu,
+    MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order,
 };
 use hanji_configuration::pipe::told::Modifiers;
 
@@ -106,6 +106,7 @@ pub fn order_in(message: &[u8]) -> Result<Order, Misread> {
             fills_its_screen: flag(rest)?,
         }),
         25 => Order::TellTheOtherWindow(ConfigurationOfAWindow::numbered(byte(rest)?)?),
+        26 => Order::TakeTheKeysFromEveryApp(list(rest, key_from_every_app)?),
         other => return Err(Fault::UnknownKind(other).into()),
     };
     if rest.is_empty() {
@@ -127,12 +128,24 @@ fn bound_key(rest: &mut &[u8]) -> Result<BoundKey, Fault> {
     Ok(BoundKey {
         is_with_shift: flag(rest)?,
         is_with_option: flag(rest)?,
-        key: if flag(rest)? {
-            BoundTo::Sign(text(rest)?)
-        } else {
-            BoundTo::Code(number_of_2_bytes(rest)?)
-        },
+        key: bound_to(rest)?,
     })
+}
+
+fn key_from_every_app(rest: &mut &[u8]) -> Result<KeyFromEveryApp, Fault> {
+    Ok(KeyFromEveryApp {
+        written: text(rest)?,
+        modifiers: Modifiers(number_of_4_bytes(rest)?),
+        key: bound_to(rest)?,
+    })
+}
+
+fn bound_to(rest: &mut &[u8]) -> Result<BoundTo, Fault> {
+    if flag(rest)? {
+        text(rest).map(BoundTo::Sign)
+    } else {
+        number_of_2_bytes(rest).map(BoundTo::Code)
+    }
 }
 
 fn menu(rest: &mut &[u8]) -> Result<Menu, Fault> {
@@ -162,6 +175,7 @@ fn act(rest: &mut &[u8]) -> Result<Act, Fault> {
         2 => Ok(Act::CloseTheWindow),
         3 => Ok(Act::MinimiseTheWindow),
         4 => Ok(Act::ListTheEmoji),
+        5 => Ok(Act::ShowOrHideTheQuickTerminal),
         other => Err(Fault::NotAValue(other)),
     }
 }

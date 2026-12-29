@@ -1,9 +1,5 @@
 import AppKit
 
-extension Notification.Name {
-  static let quickTerminalKeyPressed = Notification.Name("hanji.quick-terminal-key-pressed")
-}
-
 extension NSScreen {
   static var inUse: NSScreen? {
     main ?? screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
@@ -30,9 +26,12 @@ final class QuickTerminal: NSObject {
   private let options: QuickTerminalOptions
   private var presses = Presses()
   private var screen: NSNumber?
+  private var keys = KeysToHold()
+  private let system: any HoldsKeys
 
-  init(_ options: QuickTerminalOptions) {
+  init(_ options: QuickTerminalOptions, keysOf system: any HoldsKeys) {
     self.options = options
+    self.system = system
     panel = PanelForTheKeyboard(
       contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
       defer: false)
@@ -65,6 +64,18 @@ final class QuickTerminal: NSObject {
     center.addObserver(
       self, selector: #selector(theKeyboardWent), name: NSWindow.didResignKeyNotification,
       object: panel)
+  }
+
+  func hold(_ asked: [KeyFromEveryApp]) -> KeysNotTaken {
+    keys.hold(asked, in: KeyOfALayout.now(), by: system)
+  }
+
+  func askForTheKeysAgain() -> KeysNotTaken? {
+    keys.isEmpty ? nil : keys.ask(system)
+  }
+
+  func followTheLayout() -> KeysNotTaken? {
+    keys.isEmpty ? nil : keys.follow(KeyOfALayout.now(), by: system)
   }
 
   @objc func press() {

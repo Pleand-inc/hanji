@@ -202,16 +202,26 @@ extension KeySettings {
       }
       return switch bound.key {
       case .code(let code): code == key.code
-      case .sign(let sign): sign == key.letters.latin
+      case .sign(let sign): sign == key.letters.latin(with: [])
       }
     }
   }
 }
 
 extension KeyLetters {
-  fileprivate var latin: String {
+  init(of event: NSEvent) {
+    self.init(
+      given: event.characters ?? "",
+      withoutModifiers: event.characters(byApplyingModifiers: []) ?? "",
+      withShift: event.characters(byApplyingModifiers: .shift) ?? "",
+      withCommand: event.characters(byApplyingModifiers: .command) ?? "")
+  }
+
+  func latin(with flags: NSEvent.ModifierFlags) -> String {
     let isLatin = !withoutModifiers.isEmpty && withoutModifiers.allSatisfy(\.isASCII)
-    return (isLatin || withCommand.isEmpty ? withoutModifiers : withCommand).lowercased()
+    let isByThePlainLetter = isLatin && !flags.contains(.command)
+    return (isByThePlainLetter || withCommand.isEmpty ? withoutModifiers : withCommand)
+      .lowercased()
   }
 }
 
@@ -219,10 +229,6 @@ extension KeyFacts {
   init(_ event: NSEvent, _ phase: KeyPhase, text: String) {
     self.init(
       phase: phase, code: event.keyCode, flags: event.modifierFlags.told, text: text,
-      letters: KeyLetters(
-        given: event.characters ?? "",
-        withoutModifiers: event.characters(byApplyingModifiers: []) ?? "",
-        withShift: event.characters(byApplyingModifiers: .shift) ?? "",
-        withCommand: event.characters(byApplyingModifiers: .command) ?? ""))
+      letters: KeyLetters(of: event))
   }
 }

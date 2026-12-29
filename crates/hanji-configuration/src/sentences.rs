@@ -77,6 +77,22 @@ pub fn of_the_lines_left_out(count: usize, first: &LeftOut) -> String {
 }
 
 #[must_use]
+pub fn of_keys_of_other_programs(keys: &[String]) -> String {
+    format!(
+        "다른 프로그램이 이 키를 쓰고 있어요. 다른 키로 바꿔 주세요: {}",
+        keys.join(", ")
+    )
+}
+
+#[must_use]
+pub fn of_keys_without_use(keys: &[String]) -> String {
+    format!(
+        "이 키로는 빠른 터미널을 열 수 없어요. 다른 키로 바꿔 주세요: {}",
+        keys.join(", ")
+    )
+}
+
+#[must_use]
 pub fn stopped_by_another_computer(command: &str) -> String {
     format!("창이 다른 컴퓨터로 바뀌어서 명령을 멈췄어요: {command}")
 }

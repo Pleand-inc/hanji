@@ -4,8 +4,8 @@ use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::frame::Incoming;
 use hanji_configuration::pipe::shape::{Point, Size};
 use hanji_configuration::pipe::told::{
-    Allowed, Answer, Appearance, Button, Key, KeyPhase, Letters, Metrics, Modifier, Modifiers,
-    Mouse, MousePhase, Told, WindowState,
+    Allowed, Answer, Appearance, Button, Key, KeyPhase, KeysNotTaken, Letters, Metrics, Modifier,
+    Modifiers, Mouse, MousePhase, Told, WindowState,
 };
 use hanji_window::said::Said;
 
@@ -181,6 +181,18 @@ fn the_app_reads_the_configuration_of_the_other_window() {
             Told::OfTheOtherWindow(configuration)
         );
     }
+}
+
+#[test]
+fn the_app_reads_the_keys_that_were_not_taken() {
+    let keys = KeysNotTaken {
+        of_other_programs: vec!["global:f5".to_owned()],
+        without_use: vec!["global:f12".to_owned(), "global:cmd+opt+k".to_owned()],
+    };
+    assert_eq!(
+        told_by(&Said::TheKeysNotTaken(keys.clone())),
+        Told::TheKeysNotTaken(keys)
+    );
 }
 
 #[test]

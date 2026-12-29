@@ -5,8 +5,8 @@ use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextO
 use hanji_configuration::pipe::fault::Fault;
 use hanji_configuration::pipe::frame::{Incoming, framed};
 use hanji_configuration::pipe::order::{
-    Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyRules, LineToChoose, Menu, MenuEntry,
-    MenuLine, Notification, OpeningOfTheWindow, Order,
+    Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyFromEveryApp, KeyRules, LineToChoose, Menu,
+    MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order,
 };
 use hanji_configuration::pipe::picture::{
     Clusters, CursorForm, Field, Item, LineKind, Picture, TextLook,
@@ -261,6 +261,7 @@ fn every_other_order_is_read() {
         Order::Act(Act::CloseTheWindow),
         Order::Act(Act::MinimiseTheWindow),
         Order::Act(Act::ListTheEmoji),
+        Order::Act(Act::ShowOrHideTheQuickTerminal),
         Order::End,
         Order::AskWhatMacosAllows,
         Order::AskForThePermission,
@@ -283,6 +284,18 @@ fn every_other_order_is_read() {
         Order::TellTheOtherWindow(ConfigurationOfAWindow::ReadsTheFilesAgain),
         Order::TellTheOtherWindow(ConfigurationOfAWindow::IsTheDefault),
         Order::TellTheOtherWindow(ConfigurationOfAWindow::IsThatOfTheFiles),
+        Order::TakeTheKeysFromEveryApp(vec![
+            KeyFromEveryApp {
+                written: text(),
+                modifiers: Modifiers(0x10_0000),
+                key: BoundTo::Code(258),
+            },
+            KeyFromEveryApp {
+                written: String::new(),
+                modifiers: Modifiers(0),
+                key: BoundTo::Sign(text()),
+            },
+        ]),
     ];
     orders.iter().for_each(comes_back_whole);
 }
@@ -303,7 +316,7 @@ fn a_message_that_is_not_whole_is_refused() {
 
 #[test]
 fn a_kind_without_a_meaning_is_refused() {
-    for kind in [0, 26] {
+    for kind in [0, 27] {
         assert_eq!(
             read(&framed(kind, &[]).unwrap()),
             Err(Misread::Field(Fault::UnknownKind(kind)))
@@ -316,8 +329,8 @@ fn a_kind_without_a_meaning_is_refused() {
         );
     }
     assert_eq!(
-        read(&framed(KIND_OF_AN_ACT, &[5]).unwrap()),
-        Err(Misread::Field(Fault::NotAValue(5)))
+        read(&framed(KIND_OF_AN_ACT, &[6]).unwrap()),
+        Err(Misread::Field(Fault::NotAValue(6)))
     );
 }
 

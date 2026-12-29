@@ -3,6 +3,7 @@ mod arriving;
 mod asking;
 mod attention;
 mod finding;
+mod from_every_app;
 mod hearing;
 mod laying_out;
 mod opened;
@@ -40,6 +41,7 @@ use crate::menus::MenuItem;
 use crate::name_field::NameField;
 use crate::selecting::Selected;
 use crate::session::finding::FindBar;
+use crate::session::from_every_app::KeysFromEveryApp;
 use crate::session::laying_out::LaidOut;
 use crate::session::opened::{Opened, WaitsForTheFonts};
 use crate::session::other_computers::OtherComputers;
@@ -104,6 +106,7 @@ pub struct Session {
     has_a_configuration: bool,
     left_to_begin: LeftToBegin,
     quick: Option<QuickTerminal>,
+    keys_from_every_app: KeysFromEveryApp,
 }
 
 impl Session {
@@ -153,6 +156,7 @@ impl Session {
                 starts_every_agent: true,
             },
             quick: None,
+            keys_from_every_app: KeysFromEveryApp::default(),
         }
     }
 
@@ -222,6 +226,7 @@ impl Session {
                 with_the_default_configuration: true,
             } => self.choose_the_default_in_both_windows(true),
             Told::OfTheOtherWindow(configuration) => self.follow_the_other_window(configuration),
+            Told::TheKeysNotTaken(keys) => self.tell_of_the_keys_not_taken(keys),
             Told::Pressed(number) => self.press_an_element(number),
             Told::Opened(Answer { is_done: false, .. }) => {
                 eprintln!("hanji-app: macOS did not open the address");

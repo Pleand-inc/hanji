@@ -19,6 +19,12 @@ pub struct Held {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct LetterOfAKey {
+    pub virtual_key: u16,
+    pub letter: Option<char>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Struck {
     pub key: MovedKey,
     pub letter: Option<char>,
@@ -48,6 +54,22 @@ pub struct Typing {
 
 impl Held {
     #[must_use]
+    pub fn that_is_told_as(modifiers: Modifiers) -> Option<Self> {
+        let either = [false, true];
+        either
+            .into_iter()
+            .flat_map(|shift| either.map(|control| (shift, control)))
+            .flat_map(|(shift, control)| {
+                either.map(|alt| Self {
+                    shift,
+                    control,
+                    alt,
+                })
+            })
+            .find(|held| held.told() == modifiers)
+    }
+
+    #[must_use]
     pub fn told(self) -> Modifiers {
         let is_command = self.control && self.shift;
         let is_shift = if is_command { self.alt } else { self.shift };
@@ -63,6 +85,11 @@ impl Held {
             .map(|(_, modifier)| modifier)
             .collect();
         Modifiers::of(&held)
+    }
+
+    #[must_use]
+    pub fn holds_all_of(self, other: Self) -> bool {
+        self.shift >= other.shift && self.control >= other.control && self.alt >= other.alt
     }
 
     fn is_alt_gr(self) -> bool {
@@ -81,9 +108,34 @@ impl Held {
     }
 }
 
-impl Struck {
-    fn visible_letter(&self) -> Option<char> {
+impl LetterOfAKey {
+    fn visible(self) -> Option<char> {
         self.letter.filter(|letter| !letter.is_control())
+    }
+
+    #[must_use]
+    pub fn told(self) -> Letters {
+        Letters {
+            given: String::new(),
+            without_modifiers: self
+                .visible()
+                .map_or_default(|letter| letter.to_lowercase().collect()),
+            with_shift: String::new(),
+            with_command: latin_letter_of(self.virtual_key),
+        }
+    }
+}
+
+impl Struck {
+    fn letter_of_the_key(&self) -> LetterOfAKey {
+        LetterOfAKey {
+            virtual_key: self.key.virtual_key,
+            letter: self.letter,
+        }
+    }
+
+    fn visible_letter(&self) -> Option<char> {
+        self.letter_of_the_key().visible()
     }
 
     fn told(&self) -> Option<Key> {
@@ -92,14 +144,7 @@ impl Struck {
             code: self.key.place.number()?,
             modifiers: self.held.told(),
             text: String::new(),
-            letters: Letters {
-                given: String::new(),
-                without_modifiers: self
-                    .visible_letter()
-                    .map_or_default(|letter| letter.to_lowercase().collect()),
-                with_shift: String::new(),
-                with_command: latin_letter_of(self.key.virtual_key),
-            },
+            letters: self.letter_of_the_key().told(),
         })
     }
 }

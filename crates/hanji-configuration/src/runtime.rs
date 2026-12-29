@@ -296,6 +296,13 @@ impl Runtime {
     }
 
     #[must_use]
+    pub fn is_from_every_app(&self, key: &Key) -> bool {
+        Combination::pressed(key)
+            .and_then(|key| self.layers.binding(key)?.from_every_app())
+            .is_some()
+    }
+
+    #[must_use]
     pub fn binds(&self, key: &Key) -> bool {
         Combination::pressed(key).is_some_and(|key| self.layers.order_of(key).is_some())
     }

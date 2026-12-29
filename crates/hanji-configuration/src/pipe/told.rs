@@ -223,6 +223,13 @@ pub enum Told {
     TheNotificationWasGiven(Answer),
     TheFontsOfOneWidth(Vec<String>),
     OfTheOtherWindow(ConfigurationOfAWindow),
+    TheKeysNotTaken(KeysNotTaken),
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct KeysNotTaken {
+    pub of_other_programs: Vec<String>,
+    pub without_use: Vec<String>,
 }
 
 impl Told {
@@ -268,6 +275,10 @@ impl Told {
             23 => Self::TheNotificationWasGiven(answer(rest)?),
             24 => Self::TheFontsOfOneWidth(texts(rest)?),
             25 => Self::OfTheOtherWindow(ConfigurationOfAWindow::numbered(byte(rest)?)?),
+            26 => Self::TheKeysNotTaken(KeysNotTaken {
+                of_other_programs: texts(rest)?,
+                without_use: texts(rest)?,
+            }),
             other => return Err(Fault::UnknownKind(other)),
         };
         if rest.is_empty() {

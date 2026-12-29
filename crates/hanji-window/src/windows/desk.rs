@@ -39,6 +39,7 @@ use crate::happening::Happening;
 use crate::missing_app::MissingApp;
 use crate::orders::Misread;
 use crate::pixel::nearest_pixel_to;
+use crate::quick_terminal::asked::Asked;
 use crate::said::Said;
 use crate::scale::scale_of;
 use crate::state_in_windows::{FollowedState, Part};
@@ -99,12 +100,14 @@ pub struct WindowToServe {
     pub canvas: Canvas,
     pub own: WindowOfHanji,
     pub other: OtherWindow,
+    pub to_the_quick_terminal: Sender<Asked>,
 }
 
 pub struct Desk {
     window: HWND,
     own: WindowOfHanji,
     other: OtherWindow,
+    to_the_quick_terminal: Sender<Asked>,
     leaving: Option<Leaving>,
     app: Result<AppProgram, MissingApp>,
     came: Receiver<Came>,
@@ -153,12 +156,14 @@ impl Desk {
             canvas,
             own,
             other,
+            to_the_quick_terminal,
         } = served;
         Self {
             menu_of_the_window: MenuOfTheWindow::of(&window),
             window,
             own,
             other,
+            to_the_quick_terminal,
             leaving: None,
             app: Err(MissingApp::WasNotStartedYet),
             came: mpsc::channel().1,
@@ -400,6 +405,9 @@ impl Desk {
         if let Some(text_services) = &self.text_services {
             text_services.enter();
         }
+        if self.own == WindowOfHanji::Main {
+            self.ask_of_the_quick_terminal(Asked::AskWindowsAgain);
+        }
         self.tell_the_state(WindowState {
             is_active: true,
             ..self.state
@@ -576,19 +584,15 @@ impl Desk {
                 self.use_the_faces(faces)
             }
             Order::WriteTheClipboard { number, text } => {
-                self.clipboard.add(Errand::Write { number, text });
-                self.run_the_errands()
+                self.run_a_new_errand(Errand::Write { number, text })
             }
             Order::ReadTheClipboard {
                 question,
                 most_bytes,
-            } => {
-                self.clipboard.add(Errand::Read {
-                    question,
-                    most_bytes,
-                });
-                self.run_the_errands()
-            }
+            } => self.run_a_new_errand(Errand::Read {
+                question,
+                most_bytes,
+            }),
             Order::Act(act) => {
                 self.act(act);
                 Ok(())
@@ -634,6 +638,10 @@ impl Desk {
             }
             Order::TellTheOtherWindow(configuration) => {
                 self.other.tell(configuration);
+                Ok(())
+            }
+            Order::TakeTheKeysFromEveryApp(keys) => {
+                self.ask_of_the_quick_terminal(Asked::HoldTheKeys(keys));
                 Ok(())
             }
             Order::OpenAMenu {
@@ -695,7 +703,14 @@ impl Desk {
             (Act::ListTheEmoji, _) => {
                 strike_the_keys_of_the_emoji_panel().unwrap_or_else(drop);
             }
+            (Act::ShowOrHideTheQuickTerminal, _) => {
+                self.ask_of_the_quick_terminal(Asked::ShowOrHide);
+            }
         }
+    }
+
+    fn ask_of_the_quick_terminal(&self, asked: Asked) {
+        self.to_the_quick_terminal.send(asked).unwrap_or_else(drop);
     }
 
     fn ask_to_open(&self, what: ToOpen) {
@@ -719,6 +734,11 @@ impl Desk {
         if let Some(opener) = &self.opener {
             opener.send(errand).unwrap_or_else(drop);
         }
+    }
+
+    fn run_a_new_errand(&mut self, errand: Errand) -> Result<(), Failure> {
+        self.clipboard.add(errand);
+        self.run_the_errands()
     }
 
     fn run_the_errands(&mut self) -> Result<(), Failure> {

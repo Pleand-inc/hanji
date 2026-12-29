@@ -101,7 +101,9 @@ fn keys() -> Vec<Offer> {
             },
             &Texts {
                 gives: "#t",
-                sentence: "Makes a key run a command with the arguments that follow its name.",
+                sentence: "Makes a key run a command with the arguments that follow its name. With \
+                           `global:` before it, the key runs `toggle-quick-terminal` alone, in \
+                           every app.",
                 example: "(bind-key \"cmd+opt+n\" 'close-window)",
             },
         ),

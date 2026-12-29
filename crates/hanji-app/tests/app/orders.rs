@@ -4,8 +4,8 @@ use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::order::{
-    Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyRules, LineToChoose, Menu, MenuEntry,
-    MenuLine, Notification, OpeningOfTheWindow, Order,
+    Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyFromEveryApp, KeyRules, LineToChoose, Menu,
+    MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order,
 };
 use hanji_configuration::pipe::shape::{Area, Point, Size};
 use hanji_configuration::pipe::told::Modifiers;
@@ -58,6 +58,32 @@ fn the_rules_of_the_keys_are_written() {
     });
     let expected = [&[3, 0, 1, 2, 0, 1, 0, 0, 2, 1, 0, 1, 1][..], &HANGUL].concat();
     assert_eq!(kind_and_body(&order), expected);
+}
+
+#[test]
+fn the_keys_from_every_app_are_written_with_their_text_and_modifiers() {
+    let order = Order::TakeTheKeysFromEveryApp(vec![
+        KeyFromEveryApp {
+            written: "한".to_owned(),
+            modifiers: Modifiers(0x0C_0000),
+            key: BoundTo::Code(36),
+        },
+        KeyFromEveryApp {
+            written: "한".to_owned(),
+            modifiers: Modifiers(7),
+            key: BoundTo::Sign("한".to_owned()),
+        },
+    ]);
+    let expected = [
+        &[26, 2, 0][..],
+        &HANGUL,
+        &[0, 0, 0x0C, 0, 0, 36, 0],
+        &HANGUL,
+        &SEVEN,
+        &[1],
+        &HANGUL,
+    ];
+    assert_eq!(kind_and_body(&order), expected.concat());
 }
 
 #[test]
@@ -166,7 +192,7 @@ fn an_element_outside_a_list_names_the_list_0() {
 fn the_other_orders_are_written() {
     let hangul = || "한".to_owned();
     let opening = |fills_its_screen| Order::OpenTheWindow(OpeningOfTheWindow { fills_its_screen });
-    let orders: [(Order, &[&[u8]]); 24] = [
+    let orders: [(Order, &[&[u8]]); 25] = [
         (Order::EndTheComposition, &[&[4]]),
         (Order::Announce(hangul()), &[&[7], &HANGUL]),
         (
@@ -195,6 +221,7 @@ fn the_other_orders_are_written() {
         (Order::Act(Act::CloseTheWindow), &[&[12, 2]]),
         (Order::Act(Act::MinimiseTheWindow), &[&[12, 3]]),
         (Order::Act(Act::ListTheEmoji), &[&[12, 4]]),
+        (Order::Act(Act::ShowOrHideTheQuickTerminal), &[&[12, 5]]),
         (Order::End, &[&[13]]),
         (
             Order::OpenAMenu {

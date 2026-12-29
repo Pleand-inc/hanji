@@ -256,6 +256,10 @@ impl Session {
         if self.press_in_the_find_bar(key) {
             return Taker::FindBar;
         }
+        if self.configuration.runtime.is_from_every_app(key) {
+            self.show_or_hide_the_quick_terminal();
+            return Taker::Nobody;
+        }
         if let Some(order) = self.configuration.runtime.order_of(key) {
             if !self.closes_the_settings_by(&order) {
                 self.configuration.runtime.run(order);
