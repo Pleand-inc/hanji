@@ -10,7 +10,7 @@ use hanji_lisp::Language;
 use serde::{Deserialize, Serialize};
 
 const HOME_WITHOUT_A_CONFIGURATION: &str = "/no-such-home";
-const REPORTS: &str = "/hanji-holder report";
+const COMMAND_OF_THE_MODULE_FOR_THE_WEB: &str = "claude";
 
 #[derive(Deserialize)]
 struct File {
@@ -53,7 +53,10 @@ fn answered(asked: Asked, language: &Language) -> Vec<Answered> {
         files: files
             .map(|File { name, text }| SourceFile { name, text })
             .collect(),
-        claude: ClaudeCommands::reporting_through(REPORTS),
+        claude: ClaudeCommands {
+            start: vec![COMMAND_OF_THE_MODULE_FOR_THE_WEB.to_owned()],
+            resume: vec![COMMAND_OF_THE_MODULE_FOR_THE_WEB.to_owned()],
+        },
     };
     let home = Path::new(HOME_WITHOUT_A_CONFIGURATION);
     let calls = asked.calls.iter();
