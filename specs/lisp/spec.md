@@ -586,7 +586,7 @@ No name of the language or of the app reads or writes a file, opens a connection
 - `edit-configuration`, which has macOS open `init.scm` in an app;
 - `used-folders`, which gives folders that the app read from a file of its own, and `choose-folder` and `choose-font`, which give what the user chose among the folders and the fonts of the computer.
 
-When an operation shows another tab of this computer, the app keeps the number of that tab in a file of its own, because it shows again the tab it showed last, as the spec `tabs` says. When one opens a tab of this computer, the app keeps the folder in another such file, as that spec says too.
+When an operation shows another tab of this computer, the app keeps the number of that tab in a file of its own, because it shows again the tab it showed last, as the spec `tabs` says. When one opens a tab of this computer, the app keeps the folder in another such file, as that spec says too. When a configuration of the person comes into force, the app keeps the relay that it names, or that it names none, in a file of its own beside the copy of that configuration, because what the person named last goes on while the default configuration is in force, as the spec `remote` says.
 
 #### Scenario: The names are listed
 
@@ -596,8 +596,8 @@ When an operation shows another tab of this computer, the app keeps the number o
 #### Scenario: What the names reach
 
 - **WHEN** each name of the language and of the app is called with accepted arguments, with a holder of the tests
-- **THEN** the app opens no file but those of the configuration, their copy, the files that the spec `settings` has it write, the log, the one in which it keeps the tab that it showed last and the one with the folders used before, opens no connection to another computer and none to a program of this computer but the holder, and starts no program
-- **AND** the holder gets input for a terminal from `send-text` and `paste` alone, and macOS is asked to open a file by `edit-configuration` alone
+- **THEN** the app opens no file but those of the configuration, their copy, the file with the relay beside that copy, the files that the spec `settings` has it write, the log, the one in which it keeps the tab that it showed last and the one with the folders used before, opens no connection to another computer and none to a program of this computer but the holder, and starts no program
+- **AND** the holder gets input for a terminal from `send-text` and `paste` alone, and macOS is asked to open `init.scm` and no other file, by `edit-configuration` alone
 
 #### Scenario: The environment, the time and chance change no result
 
@@ -618,6 +618,16 @@ When an operation shows another tab of this computer, the app keeps the number o
 
 - **WHEN** a command calls `(open-tab :folder "~/shop")` while the window shows this computer, and another calls `(open-tab :folder "~/blog")` while it shows `회사 맥`
 - **THEN** the file in which the app keeps the folders used before holds `~/shop` and not `~/blog`
+
+#### Scenario: The relay of the person is kept
+
+- **WHEN** a configuration of the person that names `relay.example.org` came into force, and the app is started with the default configuration
+- **THEN** that app uses `relay.example.org`
+
+#### Scenario: That the person names no relay is kept
+
+- **WHEN** a configuration of the person that names `relay.example.org` came into force, after it one whose file of lines holds `set relay off`, and the app is then started with the default configuration
+- **THEN** that app uses no relay
 
 #### Scenario: What is given of the folders and the fonts of the computer
 
@@ -1601,8 +1611,9 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 | `:cursor-shape` | `:block`, `:bar` or `:underline`, while a program sets none |
 | `:cursor-blink`, `:copy-on-select` | `#t` or `#f` |
 | `:option-key` | `:alt`, or `:characters` for the characters that macOS gives |
+| `:relay` | a string, the host of the relay of the spec `remote`, as the requirement "The option `:relay` takes the name of a host" says, or `#f` for none |
 
-`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`. The default configuration sets `:notifications` to `#t`, and `:start-maximised` and `:bright-bold` to `#f`.
+`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`. The default configuration sets `:notifications` to `#t`, and `:start-maximised`, `:bright-bold` and `:relay` to `#f`.
 
 #### Scenario: The folder and the command of a new tab
 
@@ -1636,8 +1647,13 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 #### Scenario: A value that each of the other options refuses
 
-- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:notifications` to `:done`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:start-maximised`, `:bright-bold`, `:cursor-blink` or `:copy-on-select` to 1, or `:option-key` to `:meta`
+- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:notifications` to `:done`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:start-maximised`, `:bright-bold`, `:cursor-blink` or `:copy-on-select` to 1, `:option-key` to `:meta`, or `:relay` to `:off` or to `#t`
 - **THEN** loading ends with an error at that value that gives what the option takes
+
+#### Scenario: No relay in a Scheme file
+
+- **WHEN** a file sets `:relay` to `#f`
+- **THEN** the configuration works, and names no relay
 
 #### Scenario: The ends of the size and of the opacity
 
@@ -4063,3 +4079,42 @@ The entries `:bold`, `:cursor-text` and `:selection-text` of `:light-colors` and
 
 - **WHEN** files set `:dark-colors`, one in each file, to a table with `:bold` alone, with `:cursor-text` alone and with `:selection-text` alone, and macOS is dark
 - **THEN** with each file the text that its entry is for has that colour, and the text that the two others are for is drawn as without the table
+
+### Requirement: The option `:relay` takes the name of a host
+
+A string for `:relay` is the name of a host, alone or with `wss://` before it. The name has at most 253 characters and is made of parts with a `.` between two of them. A part has 1 to 63 of the letters `a` to `z` in either case, the digits and `-`, and neither starts nor ends with `-`. The last part is no number, also none of base 16 that starts with `0x`, so an address made of numbers is no name. Two strings that differ in the case of the letters or in `wss://` name the same relay. Any other string is an error of the kind `value` at that string that gives what the option takes: another scheme, a path, a port, an address made of numbers and an empty string among them.
+
+#### Scenario: A host
+
+- **WHEN** files set `:relay` to `"relay.example.org"`, `"relay-2.example.org"` and `"relay"`, one in each file
+- **THEN** each configuration works, and the relay is the host of that name
+
+#### Scenario: A host with the scheme that hanji uses
+
+- **WHEN** a file sets `:relay` to `"wss://relay.example.org"`, and another one to `"WSS://Relay.Example.org"`
+- **THEN** both configurations work, and in both the relay is the host `relay.example.org`
+
+#### Scenario: Another scheme, a path or a port
+
+- **WHEN** files set `:relay` to `"ws://relay.example.org"`, `"http://relay.example.org"`, `"https://relay.example.org"`, `"relay.example.org/"`, `"relay.example.org/group"`, `"wss://relay.example.org/other"`, `"relay.example.org:443"` and `"relay.example.org:8443"`, one in each file
+- **THEN** loading ends each time with an error of the kind `value` at that string that gives what the option takes
+
+#### Scenario: An address made of numbers
+
+- **WHEN** files set `:relay` to `"192.0.2.1"`, `"[2001:db8::1]"` and `"relay.0x7f"`, one in each file
+- **THEN** loading ends each time with an error of the kind `value` at that string
+
+#### Scenario: A name whose last part is a number
+
+- **WHEN** files set `:relay` to `"relay.7"`, `"relay.example.42"` and `"7"`, one in each file
+- **THEN** loading ends each time with an error of the kind `value` at that string
+
+#### Scenario: A text that is no name
+
+- **WHEN** files set `:relay` to `""`, `"wss://"`, `"relay example"`, `"relay..example.org"`, `"relay.example.org."`, `"-relay.example.org"`, `"relay-.example.org"`, `"my_relay.example.org"` and `"중계.example.org"`, one in each file
+- **THEN** loading ends each time with an error of the kind `value` at that string
+
+#### Scenario: The ends of the lengths
+
+- **WHEN** files set `:relay` to a name whose first part has 63 letters, to one whose first part has 64, to a name of 253 characters and to one of 254, one in each file
+- **THEN** the first and the third are taken, and loading ends for the other two with an error of the kind `value`
