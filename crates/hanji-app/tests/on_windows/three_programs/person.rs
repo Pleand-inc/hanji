@@ -41,6 +41,7 @@ const ROWS_OF_THE_KEYBOARD: [(u16, &str, &str); 5] = [
 pub struct Person {
     pub stage: Stage,
     hanji: Option<u32>,
+    window: Option<HWND>,
     keyboard: File,
 }
 
@@ -105,6 +106,7 @@ impl Person {
         Self {
             stage,
             hanji: None,
+            window: None,
             keyboard,
         }
     }
@@ -134,7 +136,8 @@ impl Person {
         let process = self.starts_hanji_as_the_explorer_does();
         self.hanji = Some(process);
         wait_until("a window of hanji.exe on the screen", || {
-            !visible_windows_of(process).is_empty()
+            self.window = visible_windows_of(process).pop();
+            self.window.is_some()
         });
         self.gives_the_window(WIDTH_THAT_THE_SCREEN_HOLDS, HEIGHT_THAT_THE_SCREEN_HOLDS);
         bring_to_the_front(process);
@@ -164,9 +167,8 @@ impl Person {
         self.hanji.unwrap()
     }
 
-    fn window(&self) -> HWND {
-        let mut windows = visible_windows_of(self.hanji.unwrap());
-        windows.pop().unwrap()
+    fn window(&self) -> &HWND {
+        self.window.as_ref().unwrap()
     }
 
     pub fn until_the_window_is_minimised(&self) {
