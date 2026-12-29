@@ -194,6 +194,7 @@ fn kinds_and_what_they_name(world: &World) -> Vec<(KindFromViewer, Vec<u64>)> {
         | FromViewer::ChangeTabs(_)
         | FromViewer::Start(_)
         | FromViewer::ReadHistory(_)
+        | FromViewer::OpenQuickTerminal(_)
         | FromViewer::Session(_)
         | FromViewer::Tell(_)
         | FromViewer::SendText(_)

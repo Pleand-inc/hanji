@@ -3,7 +3,7 @@ use hanji_protocol::numbers::{Room, TabNumber, TerminalNumber};
 use hanji_protocol::tabs::{ChangeTabs, Opening, TabChange};
 use hanji_protocol::viewer::Start;
 
-use super::commands::Plan;
+use super::commands::{Plan, shell_in};
 use super::names::name_from_a_person;
 use super::reaction::{Act, Asker, Reaction, Saving, Sent};
 use super::tab::{Drawer, Tab};
@@ -55,7 +55,11 @@ impl Plan {
             ..Starting::default()
         });
         Reaction {
-            acts: vec![Act::Start(self.shell_in(drawer.terminal.number, room))],
+            acts: vec![Act::Start(shell_in(
+                &self.folder,
+                drawer.terminal.number,
+                room,
+            ))],
             ..Reaction::default()
         }
     }

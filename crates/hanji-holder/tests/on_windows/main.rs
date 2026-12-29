@@ -14,6 +14,7 @@ mod one_holder;
 mod pipe;
 mod places;
 mod programs;
+mod quick_terminal;
 #[path = "../../../hanji-system/tests/system/on_windows/rights.rs"]
 mod rights;
 #[path = "../records/room.rs"]

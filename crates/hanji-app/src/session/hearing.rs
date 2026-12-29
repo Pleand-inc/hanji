@@ -260,7 +260,7 @@ impl Session {
             }
             (
                 Asked::ToStart(_) | Asked::ToShow | Asked::ForAName | Asked::ForAPlace,
-                Outcome::Accepted | Outcome::AcceptedWithTab(_),
+                Outcome::Accepted | Outcome::AcceptedWithTab(_) | Outcome::AcceptedWithTerminal(_),
             ) => {}
         }
     }
@@ -273,7 +273,7 @@ impl Session {
                     .or_else(|| sentences::of_a_refusal(&refusal.to_string()));
                 self.tell_of_a_refusal(text);
             }
-            Outcome::Accepted => {}
+            Outcome::Accepted | Outcome::AcceptedWithTerminal(_) => {}
         }
     }
 
@@ -284,7 +284,7 @@ impl Session {
         let kept = match outcome {
             Outcome::AcceptedWithTab(_) => self.used_folders.note_a_tab_in(folder),
             Outcome::Refused(Refusal::FolderMissing { .. }) => self.used_folders.forget(folder),
-            Outcome::Accepted | Outcome::Refused(_) => Ok(()),
+            Outcome::Accepted | Outcome::AcceptedWithTerminal(_) | Outcome::Refused(_) => Ok(()),
         };
         if let Err(cause) = kept {
             eprintln!("hanji-app: the folders used before were not kept: {cause}");

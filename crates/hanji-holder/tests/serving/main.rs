@@ -42,6 +42,7 @@ mod order;
 mod pastes;
 mod plan;
 mod program_of_the_enclave;
+mod quick_terminal;
 mod refused_handovers;
 mod reported_sessions;
 mod requests;

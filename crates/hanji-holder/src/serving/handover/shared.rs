@@ -16,7 +16,7 @@ use crate::serving::handing_the_reach_on::WrittenReach;
 use crate::serving::holder::Holder;
 use crate::serving::kept_engine::{Held, KeptEngine, Mark};
 use crate::serving::processes::WrittenProcesses;
-use crate::tabs::WrittenTabs;
+use crate::tabs::{WrittenTabs, WrittenTerminal};
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 struct WrittenColor {
@@ -66,6 +66,7 @@ pub struct Shared {
     pub ends_with_its_input: bool,
     pub is_open_to_other_devices: bool,
     pub reach: WrittenReach,
+    pub quick_shell: Option<WrittenTerminal>,
 }
 
 impl From<ViewerColors> for WrittenColors {
@@ -146,6 +147,10 @@ impl Shared {
                 let shared: SharedWithoutReportedSessions = postcard::from_bytes(bytes)?;
                 Ok(shared.into())
             }
+            Form::WithoutTheQuickShell => {
+                let no_quick_shell = postcard::to_allocvec(&None::<WrittenTerminal>)?;
+                postcard::from_bytes(&[bytes, &no_quick_shell].concat())
+            }
             Form::Present => postcard::from_bytes(bytes),
         }
     }
@@ -178,6 +183,41 @@ impl<E: Engine> Holder<E> {
             ends_with_its_input: self.input_of_its_life.is_some(),
             is_open_to_other_devices: self.awake.is_wanted_for(Want::ItIsOpenToOtherDevices),
             reach: self.what_the_reach_keeps(),
+            quick_shell: self.tabs.written_quick_shell(moments),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Shared;
+    use crate::serving::handover::form::Form;
+
+    const WRITTEN_AT_AND_NUMBER_OF_THE_HOLDER: &[u8] =
+        &[0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+    const COUNTS_AND_NO_COLORS: &[u8] = b"\x05\x06\x07\x00\x00";
+    const NO_TABS_AND_THE_HIGHEST_NUMBERS: &[u8] = b"\x00\x02\x02";
+    const NO_PROGRAMS_NO_ENGINES_AND_NO_PROCESSES: &[u8] = b"\x00\x00\x00\x00\x00\x00\x00";
+    const OPENING_WITHOUT_TABS: &[u8] = b"\x02\x00\x00\x00\x00\x00\x00";
+    const END: &[u8] = b"\x01\x00\x00";
+
+    #[test]
+    fn a_state_of_the_version_0_3_0_is_read_whole_and_has_no_quick_shell() {
+        let state = [
+            WRITTEN_AT_AND_NUMBER_OF_THE_HOLDER,
+            COUNTS_AND_NO_COLORS,
+            NO_TABS_AND_THE_HIGHEST_NUMBERS,
+            NO_PROGRAMS_NO_ENGINES_AND_NO_PROCESSES,
+            OPENING_WITHOUT_TABS,
+            END,
+        ]
+        .concat();
+        let shared = Shared::of_the_form(Form::WithoutTheQuickShell, &state).unwrap();
+        assert!(shared.quick_shell.is_none());
+        assert_eq!(shared.connections_made, 5);
+        assert!(shared.ends_with_its_input);
+        let written_anew = shared.to_bytes().unwrap();
+        assert_eq!(written_anew.strip_suffix(b"\x00"), Some(state.as_slice()));
+        assert!(Shared::of_the_form(Form::Present, &state).is_err());
     }
 }

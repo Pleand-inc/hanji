@@ -11,6 +11,7 @@ mod moving;
 mod names;
 mod opening;
 mod prompts;
+mod quick_shell;
 mod sessions;
 mod statuses;
 mod texts_from_outside;

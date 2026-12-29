@@ -19,7 +19,8 @@ use hanji_protocol::tabs::{ChangeTabs, Command, Opening, Tab, TabChange};
 use hanji_protocol::terminal::{End, State, Status, Terminal};
 use hanji_protocol::versions::{SPOKEN, Versions};
 use hanji_protocol::viewer::{
-    FromViewer, Input, InputSource, Looking, NewRoom, ReadHistory, Show, Shown, Start, Taken,
+    FromViewer, Input, InputSource, Looking, NewRoom, OpenQuickTerminal, ReadHistory, Show, Shown,
+    Start, Taken,
 };
 
 use crate::world::PATIENCE;
@@ -349,6 +350,28 @@ impl Viewer {
         self.tab(tab).drawer.unwrap()
     }
 
+    pub fn begins_to_open_the_quick_terminal(&mut self) -> RequestNumber {
+        self.request(|request| {
+            FromViewer::OpenQuickTerminal(OpenQuickTerminal {
+                request,
+                room: ROOM,
+            })
+        })
+    }
+
+    pub fn asks_for_the_quick_terminal(&mut self) -> Outcome {
+        let request = self.begins_to_open_the_quick_terminal();
+        self.outcome_of(request)
+    }
+
+    pub fn opens_the_quick_terminal(&mut self) -> TerminalNumber {
+        let outcome = self.asks_for_the_quick_terminal();
+        let Outcome::AcceptedWithTerminal(terminal) = outcome else {
+            panic!("no quick terminal was opened: {outcome:?}");
+        };
+        terminal
+    }
+
     pub fn begins_to_start(&mut self, terminal: TerminalNumber) -> RequestNumber {
         self.request(|request| {
             FromViewer::Start(Start {
@@ -451,7 +474,9 @@ impl Viewer {
         });
         match self.outcomes.get(&request) {
             Some(Outcome::Refused(refusal)) => Err(refusal.clone()),
-            Some(Outcome::Accepted | Outcome::AcceptedWithTab(_)) => {
+            Some(
+                Outcome::Accepted | Outcome::AcceptedWithTab(_) | Outcome::AcceptedWithTerminal(_),
+            ) => {
                 panic!("a reading was accepted without its rows")
             }
             None => Ok(self.histories[&request].clone()),

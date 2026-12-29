@@ -6,8 +6,9 @@ use hanji_protocol::numbers::{
 };
 use hanji_protocol::tabs::{ChangeTabs, Command, Opening, TabChange};
 use hanji_protocol::viewer::{
-    Colours, FromViewer, Input, InputSource, Looking, NewRoom, Prompt, ReadHistory, Rgb, Secret,
-    SendText, Session, Show, Shown, Start, StartReport, StartResult, Taken, Tell,
+    Colours, FromViewer, Input, InputSource, Looking, NewRoom, OpenQuickTerminal, Prompt,
+    ReadHistory, Rgb, Secret, SendText, Session, Show, Shown, Start, StartReport, StartResult,
+    Taken, Tell,
 };
 
 pub const REQUEST: RequestNumber = RequestNumber(7);
@@ -214,6 +215,14 @@ pub fn what_an_attached_viewer_sends_of_terminals() -> Vec<(FromViewer, u8, &'st
             b"\x07\x03\x02\xD6\x26\x64",
         ),
         (colours(), 10, b"\xFF\xFE\xFD\x10\x20\x30"),
+        (
+            FromViewer::OpenQuickTerminal(OpenQuickTerminal {
+                request: REQUEST,
+                room: ROOM,
+            }),
+            15,
+            b"\x07\x50\x18\x08\x10",
+        ),
     ]
 }
 

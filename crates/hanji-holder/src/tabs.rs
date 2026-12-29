@@ -7,6 +7,7 @@ mod keeping;
 mod looks;
 mod names;
 mod numbers;
+mod quick_shell;
 mod reaction;
 mod reports;
 mod requests;
@@ -21,7 +22,7 @@ mod texts;
 mod texts_from_outside;
 
 #[cfg(unix)]
-pub use handing_on::WrittenTabs;
+pub use handing_on::{WrittenTabs, WrittenTerminal};
 #[cfg(unix)]
 pub(crate) use handing_on::{WrittenTabsWithoutReportedSessions, WrittenTabsWithoutTexts};
 pub use reaction::{Act, Answered, ConnectionNumber, Reaction, Saving, Sent};

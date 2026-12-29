@@ -438,7 +438,9 @@ impl Runtime {
     ) {
         let Waiting { request, place, .. } = waiting;
         let reply = match outcome {
-            Outcome::Accepted => Reply::Value(Data::Boolean(true)),
+            Outcome::Accepted | Outcome::AcceptedWithTerminal(_) => {
+                Reply::Value(Data::Boolean(true))
+            }
             Outcome::AcceptedWithTab(tab) => {
                 self.view.focus = TerminalOfATab::Agent;
                 self.show_the_tab(tab, Act::ShowTheNewTab(tab));

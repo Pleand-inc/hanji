@@ -24,7 +24,7 @@ fn every_message() -> Vec<(Purpose, Vec<u8>)> {
 
 #[test]
 fn a_kind_that_the_version_does_not_have_is_malformed() {
-    for kind in [0, 1, 15, 33, 65, 66, 67, 97, 255] {
+    for kind in [0, 1, 16, 33, 65, 66, 67, 97, 255] {
         let fault = FromViewer::read(&[kind], Purpose::Attach).unwrap_err();
         assert_eq!(fault, Fault::UnknownKind(kind));
         assert_eq!(fault.reason(), Reason::MessageMalformed);
@@ -32,16 +32,17 @@ fn a_kind_that_the_version_does_not_have_is_malformed() {
 }
 
 #[test]
-fn a_sent_text_alone_is_unknown_under_the_version_2() {
+fn a_version_knows_no_kind_that_a_later_one_brought() {
     let sent = [what_an_attached_viewer_sends(), reports()].concat();
-    for (message, kind, _) in sent {
-        assert_eq!(message.clone().under(3), Ok(message.clone()));
-        let expected = if kind == 14 {
-            Err(Fault::UnknownKind(kind))
-        } else {
-            Ok(message.clone())
-        };
-        assert_eq!(message.under(2), expected);
+    for (version, brought_later) in [(2, [14, 15].as_slice()), (3, &[15]), (4, &[])] {
+        for (message, kind, _) in &sent {
+            let expected = if brought_later.contains(kind) {
+                Err(Fault::UnknownKind(*kind))
+            } else {
+                Ok(message.clone())
+            };
+            assert_eq!(message.clone().under(version), expected);
+        }
     }
 }
 

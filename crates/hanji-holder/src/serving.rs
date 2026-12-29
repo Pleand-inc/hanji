@@ -44,6 +44,7 @@ mod opening;
 mod output;
 mod pending;
 mod processes;
+mod quick_terminal;
 #[cfg(unix)]
 mod reach;
 mod reacting;
