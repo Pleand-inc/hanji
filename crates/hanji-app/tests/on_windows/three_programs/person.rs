@@ -92,10 +92,20 @@ fn is_in_front(process: u32) -> bool {
 
 pub fn bring_to_the_front(process: u32) {
     let activation = format!("(New-Object -ComObject WScript.Shell).AppActivate({process})");
-    wait_until("a window in front", || {
+    let begun = Instant::now();
+    answer_of_powershell(&activation);
+    while !is_in_front(process) {
+        assert!(
+            begun.elapsed() < PATIENCE,
+            "{process} is not in front of {:?} among {}",
+            process_and_title_of_what_is_in_front(),
+            answer_of_powershell(
+                "Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } \
+                 | ForEach-Object { \"$($_.Id) $($_.ProcessName) $($_.MainWindowTitle)\" }"
+            )
+        );
         answer_of_powershell(&activation);
-        is_in_front(process)
-    });
+    }
 }
 
 impl Person {
