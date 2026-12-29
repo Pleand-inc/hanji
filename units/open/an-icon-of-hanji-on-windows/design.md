@@ -100,7 +100,7 @@ What it accepts: the picture of 256 pixels takes 270,376 bytes. The guide of Win
 
 `cargo run -p hanji-window --example write_the_icon` reads `bundle/icon.png` with the crate `png`, scales it and writes `hanji.res`. The scaling is a mean over the area that a dot covers, in whole numbers, and is a function of the library without a file or a call of a system. `png` is among the crates for tests and examples alone, so no program links it.
 
-Reason: the repository keeps no other file that a command makes and a test compares. `catalog/catalog.json` is the nearest one, which tests compare with the default configuration. The test of the icon makes the bytes in memory from the picture and compares them with the file, so it runs wherever the tests of the crate run. The example and the test share the lines that read the picture.
+Reason: the repository keeps no other file that a command makes and a test compares. `catalog/catalog.json` is the nearest one, which tests compare with the default configuration. The test of the icon runs the command in a folder of its own, with a copy of the picture, and compares what it wrote with the file of the repository, so it runs wherever the tests of the crate run and never writes the file of the repository.
 
 Rejected:
 
@@ -148,13 +148,16 @@ The disc is drawn by the same code as before, over any icon.
 
 | Scenario | Test | Where it runs |
 | --- | --- | --- |
-| "The file of the repository", "The start of the file", "The picture in each size", "A dot over more than one color", "A column that two dots share" | Tests of `hanji-window` that make the bytes in memory and read them | The Mac and the Windows computer of GitHub |
-| "A picture that cannot be used" | A test that starts the example in a folder of its own | The same two |
-| "The icon in the programs of a build" | A test beside `crates/hanji-app/tests/on_windows/libraries.rs`, which reads the three built files | Windows |
+| "The picture in each size", "A dot over more than one color", "A column that two dots share", "A row that two dots share", "A value below a half and one above it" | `crates/hanji-window/tests/window/icon.rs`, which makes the bytes in memory from a drawn picture and reads them | The Mac and the Windows computer of GitHub |
+| "The file of the repository", "The start of the file" | `crates/hanji-window/tests/window/command_of_the_icon.rs`, which starts the example in a folder of its own with a copy of `bundle/icon.png`. The first compares the file that it wrote with the one of the repository | The same two |
+| "A picture that cannot be used" | The same test file, which starts the example once for each of the pictures, over a resource file that it then finds unchanged | The same two |
+| "The icon in the programs of a build" | `crates/hanji-app/tests/on_windows/icons.rs`, which reads the resources from the three built files | Windows |
 | "Windows is asked for the icon of a file" | The same test file, which asks the shell for the small and the large picture of each file and reads the dots | Windows |
-| "The button of an open window" | A test of the three programs that reads the taskbar from the screen | Windows |
+| "The button of an open window", "The button after the disc with the count" | `crates/hanji-app/tests/on_windows/three_programs/icon.rs`, which reads the taskbar from the screen. For the disc a program in the tab that is not shown says that it waits for the person, and a click on that tab ends the call | Windows |
+| "The title bar of an open window" | The same test file, which reads the dots where the title bar has its picture | Windows |
+| "The window is asked for its icon" | The same test file, which sends the window `WM_GETICON` for both icons, and a question for the length of its title to show that the window answers | Windows |
 
-The tests of Windows run in the workflow `windows`, on a computer of GitHub with Windows Server.
+The tests of Windows run in the workflow `windows`, on a computer of GitHub with Windows Server. A pull request that changes `bundle/icon.png` alone does not start it: the workflow `macos`, which each pull request starts, then finds that the resource file does not fit.
 
 ## Not verified
 
