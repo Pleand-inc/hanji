@@ -32,17 +32,26 @@ fn history_of(viewer: &mut Viewer, terminal: TerminalNumber) -> Vec<String> {
 fn a_program_whose_drawing_breaks_each_engine_is_told_to_draw_once() {
     let world = World::named("drawing");
     let mut viewer = world.viewer();
-    let file = world.path("signals");
-    let tab = viewer.opens_lines(&format!(
-        "trap 'echo drawn >> {file}; echo {WORDS_THAT_MAKE_THE_ENGINE_FAIL}' WINCH
-         echo {WORDS_THAT_MAKE_THE_ENGINE_FAIL}
-         while :; do sleep 0.02; done"
-    ));
+    let [file, begin, go] = ["signals", "begin", "go"].map(|name| world.path(name));
+    let agent = viewer
+        .opens_lines(&format!(
+            "trap 'echo drawn >> {file}; echo {WORDS_THAT_MAKE_THE_ENGINE_FAIL}' WINCH
+             until [ -e {begin} ]; do sleep 0.02; done
+             echo {WORDS_THAT_MAKE_THE_ENGINE_FAIL}
+             until [ -e {go} ]; do sleep 0.02; done
+             echo runs on >> {file}
+             while :; do sleep 0.02; done"
+        ))
+        .agent;
+    viewer.shows(&[agent]);
+    world.holds("begin");
     wait_until("the second fault", || failures_in_the_log(&world) >= 2);
-    viewer.shows(&[tab.agent]);
-    viewer.types(tab.agent, "typed after the faults");
-    viewer.until_it_shows(tab.agent, "typed after the faults");
-    assert_eq!(world.file("signals"), "drawn\n");
+    viewer.ping();
+    world.holds("go");
+    world.wait_for_the_file("signals", "runs on\n");
+    assert_eq!(world.file("signals"), "drawn\nruns on\n");
+    viewer.types(agent, "typed after the faults");
+    viewer.until_it_shows(agent, "typed after the faults");
     assert_eq!(failures_in_the_log(&world), 2);
 }
 
