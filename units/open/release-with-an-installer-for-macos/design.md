@@ -84,7 +84,7 @@ The function of the check takes the version as a value, so that it is run for 13
 
 ### The licenses of the libraries are in the bundle, for each build
 
-The build writes `Contents/Resources/THIRD-PARTY-NOTICES.txt` before it signs, from what `cargo tree` names for the two targets, without the libraries of tests, of builds and of macros. The part of `make-the-installer.ts` that writes the notices becomes a file of its own in `crates/hanji-window/installer/`, which the installer for Windows and `bundle/` use, with the one folder of the kept texts beside it. The texts of `objc2-core-foundation` 0.3.2 and `objc2-core-services` 0.3.2 are added there.
+The build writes `Contents/Resources/THIRD-PARTY-NOTICES.txt` before it signs, from what `cargo tree` names for the two targets, without the libraries of tests, of builds and of macros. The part of `make-the-installer.ts` that writes the notices becomes a file of its own in `crates/hanji-window/installer/`, which the installer for Windows and `bundle/` use, with the one folder of the kept texts beside it. The folder `crates/hanji-window/installer/` is the package `hanji-installer` of the workspace (`pnpm-workspace.yaml`), because `bundle/` imports the file by the name `hanji-installer/notices`. The texts of `objc2-core-foundation` 0.3.2 and `objc2-core-services` 0.3.2 are added there.
 
 Reason: the licenses ask that their notices go with a copy in binary form, and the package is such a copy. In the bundle they stay with the app wherever it goes. One bundle for everyone means that what a person builds and what a release holds differ only by the certificate.
 
@@ -138,6 +138,8 @@ The first makes a keychain with a random password in `RUNNER_TEMP`, imports the 
 
 The import names no format. A run on a Mac of GitHub with macOS 26 showed that `security import` with `-f pkcs12` leaves the key one that can be exported in spite of `-x`, and that without `-f` the export ends with 1. The step after the build reads the mark of the key with `security dump-keychain`. An export of a key that can be exported asks in a window, and on a Mac of GitHub nobody answers it.
 
+The same step looks for a file with the certificate that was left in the folder of the run or in the folder for temporary files. It goes by the names that the scripts give, `*.p12` for a file and `hanji-certificate-*` for a folder, and reads no contents, so it does not find a copy with another name.
+
 Reason: `bundle/signing.ts` looks through the list of the keychains and stays as it is. A missing or broken secret fails in the first minutes and not after the build. With the keychain gone the app is tried on a Mac that does not know the certificate, which is the Mac of a person.
 
 Rejected:
@@ -147,7 +149,7 @@ Rejected:
 - Taking the keychain away in a step that runs after a failure too. The spec `releases` asks that no step holds a condition, and the computer is thrown away with the keychain after the job.
 - A job of its own that signs and gets nothing but the finished programs. The scripts of the libraries that run in a build would then never be on the computer that holds the key. It needs a second Mac, for which a run waits again, and the signing, which is now one part of the build, would be split from it.
 
-Cost: the code that a build of the locked libraries runs is on the computer that holds the key, for the time of the build. The versions are those of `Cargo.lock` and `pnpm-lock.yaml` on `main`.
+Cost: the code that a build of the locked libraries runs is on the computer that holds the key, for the time of the build. The versions are those of `Cargo.lock` and `pnpm-lock.yaml` on `main`. A process of the same user there can read the files of the run and list the arguments of each program that runs. The password of the certificate is an argument of `security import -P`, because `security import` takes it in no other way without a window, and the password of the keychain of the run is an argument of `security` too. Both are there while the script takes the certificate in, before the build starts, so a process that an earlier step left running could list them.
 
 ### One step of one job gets the two values, from an environment
 
@@ -193,7 +195,7 @@ Reason: the job of `macos.yml` takes 28 to 35 minutes, and the build and the tri
 
 Rejected: a step in `macos.yml`, for that time. Rejected: a run for each pull request without a list of files. Rejected: a start by hand, which would be forgotten.
 
-Cost: a change of a crate alone that breaks the build for `x86_64`, or the bundle, shows in the next pull request that starts this workflow, at the latest in the one into `main`. A run may wait for a Mac.
+Cost: a change of a crate alone that breaks the build for `x86_64`, or the bundle, shows in the next pull request that starts this workflow, at the latest in the one into `main`. A pull request that changes only `code-checks`, `pnpm-lock.yaml` or the `package.json` of the repository, from which the package is made and tried too, does not start it either. The job `macos` of the release makes and tries the package before anything is published. A run may wait for a Mac.
 
 ### The programs keep the version 0.5.0
 
@@ -219,8 +221,10 @@ While this does not stand, a push to `main` with a new version ends like this: t
 ## Details
 
 - The new files are TypeScript in `bundle/`, beside the code that they use, and run with the packages that `pnpm install` brings: the package, the certificate of the releases, the keychain of the run, the comparison and the trial.
-- The package is made in a folder of its own that holds nothing but a copy of the app, made with `ditto`. The script reads the version from the property list of the app, checks the signature with the checks of `bundle/checks.ts`, and writes the package without a signature.
+- The package is made in a folder of its own that holds nothing but a copy of the app, made with `ditto`. The script reads the version from the property list of the app, checks the signature with the checks of `bundle/checks.ts`, and writes the package without a signature. Those checks call `codesign --verify` with `--verbose`, because without it the answer names the app and not the file that was changed.
 - The lower version of the trial is a copy of the built app whose property list names 0.0.1 and which holds one more file. It is signed anew with the same certificate while the keychain is there, and packed by the same script. Its programs print the version of the release, so the handover of the holder is not a part of the trial. A second copy names 1000.0.0. It is signed in the same way and not packed, and stands in another folder while the package is installed.
+- The trial writes a `hanjirc` of its own into `~/.config/hanji`, with which the shell of a new tab prints the number of its process, because the trial finds the shell of the tab by that number in the window.
+- The trial registers each copy of the app that it puts into a folder by itself with macOS, by `lsregister`. No reason for it was recorded.
 - The build of the bundle names to cargo the one program that it takes from each package. The package of the holder holds programs of its tests too, and one of them does not build with the libraries of the holder alone.
 - `actions/upload-artifact` hands on `hanji-setup-*.pkg` under a name of its own, from a folder in which the package of the lower version is not.
 - The job for macOS has a `timeout-minutes`, and so has each step that waits for a program or a window.
