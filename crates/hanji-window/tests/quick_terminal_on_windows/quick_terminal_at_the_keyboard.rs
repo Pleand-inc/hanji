@@ -20,7 +20,7 @@ use crate::front::process_and_title_of_what_is_in_front;
 use crate::mouse::PictureOnTheScreen;
 use crate::orders::send;
 use crate::other_program::{Got, OtherProgram};
-use crate::stage::{Stage, wait_until};
+use crate::stage::{Stage, told_to_the_app_in, wait_until};
 use crate::windows_of_a_process::visible_windows_of;
 
 const TITLE_OF_THE_QUICK_TERMINAL: &str = "빠른 터미널";
@@ -30,6 +30,7 @@ const ENTER: u16 = 0x1C;
 const F4: u16 = 0x3E;
 const A: u16 = 0x1E;
 const B: u16 = 0x30;
+const CODE_OF_A: u16 = 0x00;
 const CODE_OF_B: u16 = 0x0B;
 const NO_KEY: [u16; 0] = [];
 const SHARE_IN_PERCENT: i32 = 40;
@@ -135,7 +136,15 @@ fn is_above(upper: &HWND, lower: &HWND) -> bool {
 }
 
 fn codes_of_the_pressed_keys(stage: &Stage) -> Vec<u16> {
-    let told = stage.told().into_iter();
+    codes_of_the_presses_among(stage.told())
+}
+
+fn codes_of_the_keys_pressed_in_it(stage: &Stage) -> Vec<u16> {
+    codes_of_the_presses_among(told_to_the_app_in(&stage.folder.join("quick")))
+}
+
+fn codes_of_the_presses_among(told: Vec<Told>) -> Vec<u16> {
+    let told = told.into_iter();
     told.filter_map(|told| {
         let Told::Key(key) = told else {
             return None;
@@ -169,6 +178,25 @@ fn a_press_shows_it_over_another_program_with_the_keyboard_and_the_next_press_gi
         strike(B);
         assert_eq!(other.got_until('b'), [Got::Letter('b')]);
         assert_eq!(codes_of_the_pressed_keys(stage), NO_KEY);
+    });
+}
+
+#[test]
+fn a_key_struck_right_after_its_first_showing_goes_to_its_app_alone() {
+    alone_with_the_key("quick-first-key", |stage| {
+        show_by_the_key(stage);
+        strike(A);
+
+        let has_arrived = wait_until(|| {
+            let in_it = codes_of_the_keys_pressed_in_it(stage);
+            !in_it.is_empty() || !codes_of_the_pressed_keys(stage).is_empty()
+        });
+        let in_it = codes_of_the_keys_pressed_in_it(stage);
+        assert!(has_arrived);
+        assert_eq!(
+            (in_it, codes_of_the_pressed_keys(stage)),
+            (vec![CODE_OF_A], Vec::new())
+        );
     });
 }
 

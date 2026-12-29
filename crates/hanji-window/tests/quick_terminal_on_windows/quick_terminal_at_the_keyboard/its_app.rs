@@ -23,7 +23,7 @@ use super::its_options::{
     PARTLY_UNDER_THE_QUICK_TERMINAL, assert_it_stays_shown_above, have_it_stay_without_the_keyboard,
 };
 use super::{
-    A, BELOW_THE_QUICK_TERMINAL, TIME_IN_WHICH_IT_WOULD_COME_OR_GO, assert_hidden,
+    A, BELOW_THE_QUICK_TERMINAL, CODE_OF_A, TIME_IN_WHICH_IT_WOULD_COME_OR_GO, assert_hidden,
     codes_of_the_pressed_keys, edges_of, main_window, press_the_key, show_by_the_key,
     shown_quick_terminal, strike,
 };
@@ -32,7 +32,6 @@ use crate::orders::{have_the_app_send, send};
 use crate::other_program::{Got, OtherProgram};
 use crate::stage::{Stage, told_to_the_app_in, wait_until};
 
-const CODE_OF_A: u16 = 0;
 const MOST_TIME_TO_THE_OTHER_END: Duration = Duration::from_secs(1);
 const KIND_WITHOUT_A_MEANING: u8 = 200;
 const GROUND: Color = Color {
