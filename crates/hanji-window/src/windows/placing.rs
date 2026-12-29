@@ -5,7 +5,6 @@ use winsafe::{HWND, HwndPlace, POINT, RECT, SIZE, co};
 
 use crate::bounds::{Bounds, FramedPicture};
 use crate::extent::Extent;
-use crate::scale::scale_of;
 
 #[derive(Debug)]
 pub enum Failure {
@@ -45,11 +44,10 @@ fn bounds_of(edges: RECT) -> Bounds {
     }
 }
 
-pub fn scale_now(window: &HWND) -> Result<f32, Failure> {
+pub fn dots_now(window: &HWND) -> Result<NonZeroU16, Failure> {
     u16::try_from(window.GetDpiForWindow())
         .ok()
         .and_then(NonZeroU16::new)
-        .map(scale_of)
         .ok_or(Failure::NoScale)
 }
 

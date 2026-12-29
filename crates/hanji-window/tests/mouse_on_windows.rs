@@ -24,18 +24,20 @@ use std::process::Command;
 use std::thread;
 use std::time::Duration;
 
-use hanji_configuration::pipe::order::{FontOrder, Order};
+use hanji_configuration::pipe::order::{Act, FontOrder, Order};
 use hanji_configuration::pipe::shape::Point;
 use hanji_configuration::pipe::told::{
     Button, Modifier, Modifiers, Mouse, MousePhase, Told, Wheel, WheelUnit,
 };
 use winsafe::{
-    GetDoubleClickTime, HKEY, HwKbMouse, KEYBDINPUT, POINT, RegistryValue, SIZE, SendInput, co,
+    GetDoubleClickTime, HKEY, HwKbMouse, KEYBDINPUT, POINT, RegistryValue, SIZE, SendInput,
+    SetDoubleClickTime, co,
 };
 
 use buttons::{click, press, release};
 use front::{alone_at_the_keyboard, come_to_the_front};
 use mouse::PictureOnTheScreen;
+use orders::send;
 use stage::{Stage, wait_until};
 use told_scale::tell_a_scale_of_150_percent;
 use turns_of_the_wheel::turn_the_wheel;
@@ -60,6 +62,16 @@ struct HeldShift;
 
 struct LinesOfTheComputer {
     lines: u32,
+}
+
+struct TimeOfADoubleClick {
+    milliseconds: u32,
+}
+
+impl Drop for TimeOfADoubleClick {
+    fn drop(&mut self) {
+        SetDoubleClickTime(self.milliseconds).unwrap_or_else(drop);
+    }
 }
 
 fn send_shift(flags: co::KEYEVENTF) {
@@ -265,6 +277,31 @@ fn a_drag_out_of_the_window_and_the_release_there_are_told() {
             (come[1].phase, come[1].button, come[1].point),
             (MousePhase::Release, Button::Left, POINT_BEFORE_THE_WINDOW)
         );
+    });
+}
+
+#[test]
+fn a_window_that_is_minimised_under_a_held_button_lets_the_button_go() {
+    with_the_mouse("minimised-under-a-button", |stage, _| {
+        press(Button::Left);
+        let is_pressed = is_told_in(stage, (MousePhase::Press, POINT_OF_THE_PLACE));
+        send(stage, &Order::Act(Act::MinimiseTheWindow));
+        let is_let_go = is_told_in(stage, (MousePhase::Release, POINT_OF_THE_PLACE));
+        release(Button::Left);
+        assert!(is_pressed && is_let_go);
+        stage.last_state(|state| !state.is_visible && !state.is_active);
+    });
+}
+
+#[test]
+fn a_time_of_a_double_click_that_no_message_told_reaches_the_app() {
+    alone_at_the_keyboard("time-of-a-double-click", |stage| {
+        let kept = TimeOfADoubleClick {
+            milliseconds: GetDoubleClickTime(),
+        };
+        let another = kept.milliseconds + 1;
+        SetDoubleClickTime(another).unwrap();
+        stage.last_state(|state| state.milliseconds_of_a_double_click == another);
     });
 }
 

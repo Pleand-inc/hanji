@@ -1,5 +1,6 @@
 use std::fmt;
 use std::io;
+use std::num::NonZeroU16;
 use std::sync::mpsc::{Receiver, Sender};
 use std::thread;
 
@@ -26,15 +27,17 @@ use super::placing;
 use super::pointer::Pointer;
 use super::reason::{GROUND_WITHOUT_A_PICTURE, draw_the_reason_of_a_missing_app};
 use super::settings::{appearance, milliseconds_of_a_double_click};
+use super::state_now::state_now;
 use super::text_services::TextServices;
 use crate::choosing::{Menu, ToOpen};
 use crate::errands::Errand;
 use crate::extent::Extent;
-use crate::happening::{Happening, OfTheMouse};
+use crate::happening::Happening;
 use crate::orders::Misread;
 use crate::pixel::nearest_pixel_to;
 use crate::said::Said;
 use crate::scale::scale_of;
+use crate::state_in_windows::{FollowedState, Part};
 use crate::typing::Typing;
 
 #[derive(Debug)]
@@ -91,6 +94,7 @@ pub struct Desk {
     typing: Typing,
     pointer: Pointer,
     clipboard: ErrandsAtTheClipboard,
+    followed: FollowedState,
     state: WindowState,
     told: Option<WindowState>,
     answers: Option<Sender<u32>>,
@@ -122,7 +126,7 @@ fn extent_of(state: WindowState) -> Extent {
 impl Desk {
     #[must_use]
     pub fn of(
-        (window, scale): (HWND, f32),
+        (window, dots_of_an_inch): (HWND, NonZeroU16),
         (app, came): (Option<AppProgram>, Receiver<Came>),
         canvas: Canvas,
     ) -> Self {
@@ -138,7 +142,8 @@ impl Desk {
             typing: Typing::default(),
             pointer: Pointer::of_a_new_window(),
             clipboard: ErrandsAtTheClipboard::default(),
-            state: state_of_a_new_window(scale),
+            followed: FollowedState::of_a_new_window(dots_of_an_inch),
+            state: state_of_a_new_window(scale_of(dots_of_an_inch)),
             told: None,
             answers: None,
             notifier: None,
@@ -184,6 +189,11 @@ impl Desk {
     }
 
     pub fn take(&mut self, happening: Happening) -> Result<(), Failure> {
+        self.answer_to(happening)?;
+        self.follow_the_state_in_windows()
+    }
+
+    fn answer_to(&mut self, happening: Happening) -> Result<(), Failure> {
         self.tell_what_the_input_method_typed()?;
         match happening {
             Happening::Mouse(happened) => {
@@ -210,44 +220,19 @@ impl Desk {
                 self.typing.drop_the_dead_key();
                 Ok(())
             }
-            Happening::Focused => self.gain_the_focus(),
-            Happening::Unfocused => self.lose_the_focus(),
-            Happening::Sized { width, height } => self.take_the_size(WindowState {
-                size: Extent { width, height }.in_points(self.state.scale),
-                is_visible: true,
-                ..self.state
-            }),
-            Happening::Minimised => self.leave_the_screen(),
-            Happening::BeganToMove => self.tell_the_state(WindowState {
-                is_moving: true,
-                ..self.state
-            }),
-            Happening::EndedToMove => {
-                let size = self.size_after_the_move()?;
-                self.take_the_size(WindowState {
-                    size,
-                    is_moving: false,
-                    ..self.state
-                })
+            Happening::TheStateChanged => {
+                self.ask_for_a_paint();
+                Ok(())
             }
             Happening::TheScaleChanged { dots_of_an_inch } => {
                 self.use_the_scale(scale_of(dots_of_an_inch))
             }
-            Happening::TheSettingsChanged => {
-                self.pointer.read_the_settings();
-                self.tell_the_state(WindowState {
-                    appearance: appearance(),
-                    milliseconds_of_a_double_click: milliseconds_of_a_double_click(),
-                    ..self.state
-                })
-            }
+            Happening::TheSettingsChanged => self.read_the_settings(),
             Happening::Paint => {
                 self.window.ValidateRect(None).unwrap_or_else(drop);
                 self.menu_of_the_window.give_the_keys_back();
-                self.notice_that_it_is_shown()?;
                 self.settle()?;
                 self.hear()?;
-                self.notice_who_has_the_keyboard()?;
                 self.draw()
             }
             Happening::Tick => {
@@ -257,7 +242,7 @@ impl Desk {
                 self.settle()?;
                 self.run_the_errands()?;
                 self.hear()?;
-                self.notice_who_has_the_keyboard()?;
+                self.read_the_settings()?;
                 self.end_with_the_app()
             }
             Happening::TheButtonWasMade => {
@@ -266,17 +251,65 @@ impl Desk {
                 }
                 Ok(())
             }
-            Happening::AMenuOpened => self.give_way_to_a_menu(),
             Happening::AMenuClosed(menu) => {
                 self.menu_of_the_window.a_menu_closed(menu, &self.window);
                 Ok(())
             }
-            Happening::AMenuEnded => {
+            Happening::ChosenInTheMenus(number) => self.tell(&Said::ChosenInTheMenus(number)),
+        }
+    }
+
+    fn follow_the_state_in_windows(&mut self) -> Result<(), Failure> {
+        while let Ok(now) = state_now(&self.window)
+            && let Some(changed) = self.followed.take_the_first_change_in(now)
+        {
+            self.follow(changed)?;
+        }
+        Ok(())
+    }
+
+    fn follow(&mut self, changed: Part) -> Result<(), Failure> {
+        match changed {
+            Part::TheMouse { is_here: true } => Ok(()),
+            Part::TheMouse { is_here: false } => self.let_go_of_the_mouse(),
+            Part::AMenu { is_open: true } => self.give_way_to_a_menu(),
+            Part::AMenu { is_open: false } => {
                 self.menu_of_the_window.a_menu_ended(&self.window);
                 Ok(())
             }
-            Happening::ChosenInTheMenus(number) => self.tell(&Said::ChosenInTheMenus(number)),
+            Part::TheKeyboard { is_here: true } => self.gain_the_focus(),
+            Part::TheKeyboard { is_here: false } => self.lose_the_focus(),
+            Part::TheDotsOfAnInch(dots) => self.use_the_scale(scale_of(dots)),
+            Part::ThePicture(None) => self.leave_the_screen(),
+            Part::ThePicture(Some(picture)) => self.take_the_size(WindowState {
+                size: picture.in_points(self.state.scale),
+                is_visible: true,
+                ..self.state
+            }),
+            Part::ADrag { goes_on: true } => self.tell_the_state(WindowState {
+                is_moving: true,
+                ..self.state
+            }),
+            Part::ADrag { goes_on: false } => self.end_the_drag(),
         }
+    }
+
+    fn end_the_drag(&mut self) -> Result<(), Failure> {
+        let size = self.size_after_the_move()?;
+        self.take_the_size(WindowState {
+            size,
+            is_moving: false,
+            ..self.state
+        })
+    }
+
+    fn read_the_settings(&mut self) -> Result<(), Failure> {
+        self.pointer.read_the_settings();
+        self.tell_the_state(WindowState {
+            appearance: appearance(),
+            milliseconds_of_a_double_click: milliseconds_of_a_double_click(),
+            ..self.state
+        })
     }
 
     fn leave_the_screen(&mut self) -> Result<(), Failure> {
@@ -294,21 +327,15 @@ impl Desk {
     }
 
     fn let_go_of_what_is_held(&mut self) -> Result<(), Failure> {
-        self.take(Happening::Mouse(OfTheMouse::TakenAway))?;
+        self.let_go_of_the_mouse()?;
         let said = self.typing.leave(held_now());
         self.tell_each(&said)
     }
 
-    fn notice_who_has_the_keyboard(&mut self) -> Result<(), Failure> {
-        let in_front = HWND::GetForegroundWindow();
-        let has_the_keyboard = in_front.is_some_and(|in_front| in_front == self.window);
-        if has_the_keyboard == self.state.is_active {
-            Ok(())
-        } else if has_the_keyboard {
-            self.gain_the_focus()
-        } else {
-            self.lose_the_focus()
-        }
+    fn let_go_of_the_mouse(&mut self) -> Result<(), Failure> {
+        self.settle()?;
+        let said = self.pointer.let_go();
+        self.tell_each(&said)
     }
 
     fn gain_the_focus(&mut self) -> Result<(), Failure> {
@@ -391,17 +418,6 @@ impl Desk {
         Ok(())
     }
 
-    fn notice_that_it_is_shown(&mut self) -> Result<(), Failure> {
-        if self.state.is_visible || self.window.IsIconic() {
-            return Ok(());
-        }
-        self.take_the_size(WindowState {
-            size: placing::picture_now(&self.window)?.in_points(self.state.scale),
-            is_visible: true,
-            ..self.state
-        })
-    }
-
     fn has_a_size_of_its_own(&self) -> bool {
         self.state.is_visible && !self.window.IsZoomed()
     }
@@ -428,6 +444,9 @@ impl Desk {
     }
 
     fn use_the_scale(&mut self, scale: f32) -> Result<(), Failure> {
+        if scale.to_bits() == self.state.scale.to_bits() {
+            return Ok(());
+        }
         let size = self.size_at_the_scale(scale)?;
         self.take_the_size(WindowState {
             size,
@@ -473,7 +492,7 @@ impl Desk {
     fn hear(&mut self) -> Result<(), Failure> {
         while let Ok(came) = self.came.try_recv() {
             match came {
-                Came::Order(order) => self.follow(order)?,
+                Came::Order(order) => self.carry_out(order)?,
                 Came::Misread(cause) => return Err(Failure::Misread(cause)),
                 Came::TheEnd => quit_also_under_a_menu(),
             }
@@ -481,7 +500,7 @@ impl Desk {
         Ok(())
     }
 
-    fn follow(&mut self, order: Order) -> Result<(), Failure> {
+    fn carry_out(&mut self, order: Order) -> Result<(), Failure> {
         match order {
             Order::Draw { number, picture } => self.take_the_picture(number, picture),
             Order::UseFonts(fonts) => {

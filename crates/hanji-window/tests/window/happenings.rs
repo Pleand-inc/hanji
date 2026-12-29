@@ -6,6 +6,9 @@ use hanji_configuration::pipe::told::KeyPhase;
 use hanji_window::happening::{Happening, Message};
 use hanji_window::places_of_the_keys::Place;
 
+const WM_SIZE: u32 = 0x0005;
+const WM_SETFOCUS: u32 = 0x0007;
+const WM_KILLFOCUS: u32 = 0x0008;
 const WM_KEYDOWN: u32 = 0x0100;
 const WM_KEYUP: u32 = 0x0101;
 const WM_SYSKEYDOWN: u32 = 0x0104;
@@ -15,6 +18,9 @@ const WM_SYSCOMMAND: u32 = 0x0112;
 const WM_UNINITMENUPOPUP: u32 = 0x0125;
 const WM_ENTERMENULOOP: u32 = 0x0211;
 const WM_EXITMENULOOP: u32 = 0x0212;
+const WM_CAPTURECHANGED: u32 = 0x0215;
+const WM_ENTERSIZEMOVE: u32 = 0x0231;
+const WM_EXITSIZEMOVE: u32 = 0x0232;
 const VK_B: u16 = 0x42;
 const SCAN_CODE_OF_B: u8 = 0x30;
 const WAS_DOWN: u32 = 0x4000_0000;
@@ -109,20 +115,23 @@ fn a_character_comes_with_and_without_alt_and_a_dead_one_apart() {
 }
 
 #[test]
-fn a_window_is_sized_and_minimised() {
-    for way in [0, 2] {
+fn a_message_about_the_state_of_the_window_says_only_that_it_changed() {
+    let messages = [
+        WM_SIZE,
+        WM_SETFOCUS,
+        WM_KILLFOCUS,
+        WM_ENTERMENULOOP,
+        WM_EXITMENULOOP,
+        WM_CAPTURECHANGED,
+        WM_ENTERSIZEMOVE,
+        WM_EXITSIZEMOVE,
+    ];
+    for number in messages {
         assert_eq!(
-            message(0x0005, way, 0x0320_04B0).happening(),
-            Some(Happening::Sized {
-                width: 1200,
-                height: 800
-            })
+            message(number, 1, 0x0320_04B0).happening(),
+            Some(Happening::TheStateChanged)
         );
     }
-    assert_eq!(
-        message(0x0005, 1, 0).happening(),
-        Some(Happening::Minimised)
-    );
 }
 
 #[test]
@@ -138,13 +147,9 @@ fn another_scale_comes_with_its_dots_of_an_inch() {
 #[test]
 fn the_other_messages_that_the_window_acts_on_are_told_apart() {
     let happenings = [
-        (0x0007, Happening::Focused),
-        (0x0008, Happening::Unfocused),
         (0x000F, Happening::Paint),
         (0x001A, Happening::TheSettingsChanged),
         (0x0113, Happening::Tick),
-        (0x0231, Happening::BeganToMove),
-        (0x0232, Happening::EndedToMove),
     ];
     for (number, happening) in happenings {
         assert_eq!(message(number, 0, 0).happening(), Some(happening));
@@ -171,15 +176,7 @@ fn the_message_that_windows_registered_for_a_made_button_is_told_apart_from_the_
 }
 
 #[test]
-fn a_menu_opens_and_ends_and_an_item_of_the_app_is_told_apart_from_those_of_windows() {
-    assert_eq!(
-        message(WM_ENTERMENULOOP, 0, 0).happening(),
-        Some(Happening::AMenuOpened)
-    );
-    assert_eq!(
-        message(WM_EXITMENULOOP, 0, 0).happening(),
-        Some(Happening::AMenuEnded)
-    );
+fn an_item_of_the_app_is_told_apart_from_those_of_windows() {
     assert_eq!(
         message(WM_SYSCOMMAND, 0x30, 0).happening(),
         Some(Happening::ChosenInTheMenus(3))
