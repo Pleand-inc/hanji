@@ -23,6 +23,10 @@ use crate::world::{
 
 const ROW_OF_THE_EXAMPLES: &str = "목록의 줄/상태 없음";
 const HEIGHT_OF_THE_TERMINALS: f32 = 800.0;
+#[cfg(windows)]
+const CHOICES_OF_THE_SETTINGS: usize = 18;
+#[cfg(not(windows))]
+const CHOICES_OF_THE_SETTINGS: usize = 20;
 
 fn applied(files: &[(&str, &str)]) -> World {
     let world = World::of_hanji(files);
@@ -403,7 +407,7 @@ fn a_frame_that_a_line_leaves_no_height_gives_its_choices_none() {
             orders.any(|order| order.command == "save-setting")
         });
         let heights: Vec<f32> = choices.map(|choice| choice.area.height).collect();
-        assert_eq!(heights, [0.0; 20], "{lines}");
+        assert_eq!(heights, [0.0; CHOICES_OF_THE_SETTINGS], "{lines}");
     }
 }
 
