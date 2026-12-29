@@ -150,9 +150,11 @@ fn each_other_option_refuses_a_value_that_it_does_not_take() {
     let cases = [
         (":new-tab-folder \"work\"", "one that starts with `~"),
         (":new-tab-resume-command \"claude\"", "a list of strings"),
+        (":start-maximised 1", "#t or #f"),
         (":notifications :done", "#t or #f"),
         (":font-families \"Menlo\"", "a list of strings"),
         (":font-size 5", "6 to 72"),
+        (":bright-bold 1", "#t or #f"),
         (":light-colors (table :text \"#000000\")", ":foreground"),
         (colors.as_str(), "a list of 16 colours"),
         (":opacity 0.1", "0.2 to 1"),
@@ -248,7 +250,8 @@ fn the_look_of_the_terminals_is_that_of_the_options() {
     let description = layers_with(&format!(
         ":font-families '(\"Hack\" \"Menlo\") :font-size 16 :opacity 0.8
          :light-colors (table :foreground \"#010101\" :background \"#020202\" :cursor \"#030303\"
-                              :selection \"#040404\" :palette (list {palette}))"
+                              :selection \"#040404\" :bold \"#050505\" :cursor-text \"#060606\"
+                              :selection-text \"#070707\" :palette (list {palette}))"
     ))
     .options
     .description();
@@ -260,12 +263,98 @@ fn the_look_of_the_terminals_is_that_of_the_options() {
         description.appearances.light,
         Colors {
             text: Rgb::new(1, 1, 1),
+            bold: Some(Rgb::new(5, 5, 5)),
             background: Rgb::new(2, 2, 2),
             cursor: Rgb::new(3, 3, 3),
+            cursor_text: Some(Rgb::new(6, 6, 6)),
             selection: Rgb::new(4, 4, 4),
+            selection_text: Some(Rgb::new(7, 7, 7)),
             named: [Rgb::new(10, 11, 12); 16],
         }
     );
+}
+
+#[test]
+fn the_maximised_start_and_the_bright_bold_text_are_on_or_off() {
+    for (word, is_on) in [("#t", true), ("#f", false)] {
+        let options = layers_with(&format!(":start-maximised {word} :bright-bold {word}")).options;
+
+        assert_eq!(options.start_maximised, Some(is_on));
+        assert_eq!(options.description().appearances.bold_is_bright, is_on);
+    }
+}
+
+const BOLD: Rgb = Rgb::new(0xFF, 0xAA, 0);
+const UNDER_THE_CURSOR: Rgb = Rgb::new(0x10, 0x10, 0x10);
+const SELECTED: Rgb = Rgb::new(0xFE, 0xFE, 0xFE);
+
+#[test]
+fn the_three_colours_that_can_be_left_out_are_those_of_their_appearance() {
+    let default = layers_with("").options.description().appearances;
+
+    let three = ":dark-colors (table :bold \"#ffaa00\" :cursor-text \"#101010\"
+                                     :selection-text \"#fefefe\")";
+
+    assert_eq!(colors_with(three, Appearance::Light), default.light);
+    assert_eq!(
+        colors_with(three, Appearance::Dark),
+        Colors {
+            bold: Some(BOLD),
+            cursor_text: Some(UNDER_THE_CURSOR),
+            selection_text: Some(SELECTED),
+            ..default.dark
+        }
+    );
+}
+
+#[test]
+fn each_of_the_three_colours_can_be_set_alone() {
+    let default = colors_with("", Appearance::Dark);
+    for (entry, wanted) in [
+        (
+            ":bold \"#ffaa00\"",
+            Colors {
+                bold: Some(BOLD),
+                ..default
+            },
+        ),
+        (
+            ":cursor-text \"#101010\"",
+            Colors {
+                cursor_text: Some(UNDER_THE_CURSOR),
+                ..default
+            },
+        ),
+        (
+            ":selection-text \"#fefefe\"",
+            Colors {
+                selection_text: Some(SELECTED),
+                ..default
+            },
+        ),
+    ] {
+        let options = format!(":dark-colors (table {entry})");
+        assert_eq!(colors_with(&options, Appearance::Dark), wanted, "{entry}");
+    }
+}
+
+#[test]
+fn false_gives_the_terminals_none_of_the_three_colours() {
+    let none = "(table :bold #f :cursor-text #f :selection-text #f)";
+    let layers = layers_with(&format!(":light-colors {none} :dark-colors {none}"));
+
+    let appearances = layers.options.description().appearances;
+
+    assert_eq!(
+        appearances,
+        layers_with("").options.description().appearances
+    );
+    for colors in [appearances.light, appearances.dark] {
+        assert_eq!(
+            [colors.bold, colors.cursor_text, colors.selection_text],
+            [None; 3]
+        );
+    }
 }
 
 #[test]
@@ -388,12 +477,56 @@ fn a_colour_of_a_node_that_is_none_fails_with_the_two_forms() {
 }
 
 #[test]
-fn a_colour_of_a_terminal_that_is_not_opaque_names_the_opacity() {
-    let failure = failure_of("(set-options! :dark-colors (table :background \"#00000080\"))");
+fn false_for_a_colour_that_the_terminals_always_have_fails_with_the_two_forms() {
+    for entry in [":foreground", ":background", ":cursor", ":selection"] {
+        let failure = failure_of(&format!("(set-options! :light-colors (table {entry} #f))"));
 
-    assert_eq!(failure.kind, Kind::Value);
-    assert_eq!((failure.place.line, failure.place.column), (1, 47));
-    assert!(failure.to_string().contains("`:opacity`"), "{failure}");
+        assert_gives_the_forms(&failure);
+        assert!(!failure.expected.contains("#f"), "{failure}");
+        let after_the_name = 37 + entry.len();
+        assert_eq!(
+            failure.place.column,
+            u32::try_from(after_the_name).unwrap(),
+            "{entry}"
+        );
+    }
+}
+
+#[test]
+fn a_word_for_a_colour_that_can_be_left_out_fails_with_the_two_forms_and_false() {
+    for entry in [":bold", ":cursor-text", ":selection-text"] {
+        let failure = failure_of(&format!(
+            "(set-options! :light-colors (table {entry} \"dark\"))"
+        ));
+
+        assert_gives_the_forms(&failure);
+        assert!(failure.expected.contains("#f"), "{failure}");
+    }
+}
+
+#[test]
+fn a_colour_of_a_terminal_that_is_not_opaque_names_the_opacity() {
+    for (table, column) in [
+        (":dark-colors (table :background \"#00000080\")", 47),
+        (":light-colors (table :background \"#ffffff80\")", 48),
+        (":dark-colors (table :bold \"#ffaa0080\")", 41),
+    ] {
+        let failure = failure_of(&format!("(set-options! {table})"));
+
+        assert_eq!(failure.kind, Kind::Value);
+        assert_eq!((failure.place.line, failure.place.column), (1, column));
+        assert!(failure.to_string().contains("`:opacity`"), "{failure}");
+    }
+}
+
+#[test]
+fn a_colour_of_a_terminal_in_the_long_form_is_taken_when_it_is_opaque() {
+    let opaque = ":dark-colors (table :background \"#000000ff\")";
+
+    assert_eq!(
+        colors_with(opaque, Appearance::Dark).background,
+        Rgb::new(0, 0, 0)
+    );
 }
 
 #[test]

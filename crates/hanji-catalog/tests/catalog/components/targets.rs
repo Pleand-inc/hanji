@@ -49,7 +49,7 @@ fn each_committed_target_has_the_size_of_its_component() {
 
     let targets = targets_in(&examples);
 
-    assert_eq!(targets.len(), 384);
+    assert_eq!(targets.len(), 408);
     for target in &targets {
         assert!(has_the_size_of_its_component(target), "{target:?}");
     }

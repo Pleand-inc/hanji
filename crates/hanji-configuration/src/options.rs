@@ -1,7 +1,7 @@
 use hanji_lisp::{Argument, Data, Kind, Written};
 use hanji_protocol::tabs::{Command, MOST_ARGUMENTS_OF_A_COMMAND};
 
-use crate::color::opaque_color_in;
+use crate::color::{opaque_color_in, opaque_color_or_none_in};
 use crate::complaint::{Complaint, found};
 use crate::description::CursorOptions;
 use crate::description::CursorShape;
@@ -12,7 +12,8 @@ use crate::numbers::length_in;
 use crate::terminal::colors::{Appearances, Colors, Rgb};
 
 pub(super) const COLORS_OF_A_PALETTE: usize = 16;
-const ENTRIES_OF_THE_COLORS: &str = ":foreground, :background, :cursor, :selection and :palette";
+const ENTRIES_OF_THE_COLORS: &str = ":foreground, :bold, :background, :cursor, :cursor-text, \
+                                     :selection, :selection-text and :palette";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum StartAgents {
@@ -42,12 +43,36 @@ impl ResumeCommand {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum ColorOrNone {
+    None,
+    Is(Rgb),
+}
+
+impl From<Option<Rgb>> for ColorOrNone {
+    fn from(color: Option<Rgb>) -> Self {
+        color.map_or(Self::None, Self::Is)
+    }
+}
+
+impl ColorOrNone {
+    fn color(self) -> Option<Rgb> {
+        match self {
+            Self::None => None,
+            Self::Is(color) => Some(color),
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct TerminalColors {
     foreground: Option<Rgb>,
+    bold: Option<ColorOrNone>,
     background: Option<Rgb>,
     cursor: Option<Rgb>,
+    cursor_text: Option<ColorOrNone>,
     selection: Option<Rgb>,
+    selection_text: Option<ColorOrNone>,
     palette: Option<[Rgb; COLORS_OF_A_PALETTE]>,
 }
 
@@ -55,9 +80,12 @@ impl From<Colors> for TerminalColors {
     fn from(colors: Colors) -> Self {
         Self {
             foreground: Some(colors.text),
+            bold: Some(colors.bold.into()),
             background: Some(colors.background),
             cursor: Some(colors.cursor),
+            cursor_text: Some(colors.cursor_text.into()),
             selection: Some(colors.selection),
+            selection_text: Some(colors.selection_text.into()),
             palette: Some(colors.named),
         }
     }
@@ -75,9 +103,16 @@ impl TerminalColors {
             let written = items.get(place);
             match name.as_str() {
                 ":foreground" => colors.foreground = Some(color_written_at(written, value)?),
+                ":bold" => colors.bold = Some(color_or_none_written_at(written, value)?),
                 ":background" => colors.background = Some(color_written_at(written, value)?),
                 ":cursor" => colors.cursor = Some(color_written_at(written, value)?),
+                ":cursor-text" => {
+                    colors.cursor_text = Some(color_or_none_written_at(written, value)?);
+                }
                 ":selection" => colors.selection = Some(color_written_at(written, value)?),
+                ":selection-text" => {
+                    colors.selection_text = Some(color_or_none_written_at(written, value)?);
+                }
                 ":palette" => colors.palette = Some(palette_written_at(written, value)?),
                 _ => {
                     return Err(Complaint::new(
@@ -95,9 +130,12 @@ impl TerminalColors {
     fn on(self, below: &Self) -> Self {
         Self {
             foreground: self.foreground.or(below.foreground),
+            bold: self.bold.or(below.bold),
             background: self.background.or(below.background),
             cursor: self.cursor.or(below.cursor),
+            cursor_text: self.cursor_text.or(below.cursor_text),
             selection: self.selection.or(below.selection),
+            selection_text: self.selection_text.or(below.selection_text),
             palette: self.palette.or(below.palette),
         }
     }
@@ -105,19 +143,39 @@ impl TerminalColors {
     fn over(&self, colors: Colors) -> Colors {
         Colors {
             text: self.foreground.unwrap_or(colors.text),
+            bold: self.bold.map_or(colors.bold, ColorOrNone::color),
             background: self.background.unwrap_or(colors.background),
             cursor: self.cursor.unwrap_or(colors.cursor),
+            cursor_text: self
+                .cursor_text
+                .map_or(colors.cursor_text, ColorOrNone::color),
             selection: self.selection.unwrap_or(colors.selection),
+            selection_text: self
+                .selection_text
+                .map_or(colors.selection_text, ColorOrNone::color),
             named: self.palette.unwrap_or(colors.named),
         }
     }
 }
 
-fn color_written_at(written: Option<&Written>, data: &Data) -> Result<Rgb, Complaint> {
-    opaque_color_in(data).map_err(|complaint| match written {
+fn at_its_value(written: Option<&Written>, complaint: Complaint) -> Complaint {
+    match written {
         Some(written) => complaint.at(written.span),
         None => complaint,
-    })
+    }
+}
+
+fn color_written_at(written: Option<&Written>, data: &Data) -> Result<Rgb, Complaint> {
+    opaque_color_in(data).map_err(|complaint| at_its_value(written, complaint))
+}
+
+fn color_or_none_written_at(
+    written: Option<&Written>,
+    data: &Data,
+) -> Result<ColorOrNone, Complaint> {
+    opaque_color_or_none_in(data)
+        .map(ColorOrNone::from)
+        .map_err(|complaint| at_its_value(written, complaint))
 }
 
 fn palette_written_at(
@@ -243,9 +301,11 @@ pub struct Options {
     pub new_tab_command: Option<Command>,
     pub new_tab_resume_command: Option<ResumeCommand>,
     pub start_agents: Option<StartAgents>,
+    pub start_maximised: Option<bool>,
     pub notifications: Option<bool>,
     pub font_families: Option<Vec<String>>,
     pub font_size: Option<f32>,
+    pub bright_bold: Option<bool>,
     pub light_colors: TerminalColors,
     pub dark_colors: TerminalColors,
     pub opacity: Option<f32>,
@@ -278,9 +338,11 @@ impl Options {
                     StartAgents::WhenShown
                 });
             }
+            ":start-maximised" => self.start_maximised = Some(is_on),
             ":notifications" => self.notifications = Some(is_on),
             ":font-families" => self.font_families = Some(texts_in(data)),
             ":font-size" => self.font_size = length_in(data),
+            ":bright-bold" => self.bright_bold = Some(is_on),
             ":light-colors" => self.light_colors = TerminalColors::in_a_table(data, items)?,
             ":dark-colors" => self.dark_colors = TerminalColors::in_a_table(data, items)?,
             ":opacity" => self.opacity = length_in(data),
@@ -324,9 +386,11 @@ impl Options {
             new_tab_command: self.new_tab_command.or(below.new_tab_command.clone()),
             new_tab_resume_command: self.new_tab_resume_command.or(resume_below),
             start_agents: self.start_agents.or(below.start_agents),
+            start_maximised: self.start_maximised.or(below.start_maximised),
             notifications: self.notifications.or(below.notifications),
             font_families: self.font_families.or(below.font_families.clone()),
             font_size: self.font_size.or(below.font_size),
+            bright_bold: self.bright_bold.or(below.bright_bold),
             light_colors: self.light_colors.on(&below.light_colors),
             dark_colors: self.dark_colors.on(&below.dark_colors),
             opacity: self.opacity.or(below.opacity),
@@ -350,6 +414,7 @@ impl Options {
                 light: self.light_colors.over(without.light),
                 dark: self.dark_colors.over(without.dark),
                 opacity: self.opacity.unwrap_or(without.opacity),
+                bold_is_bright: self.bright_bold.unwrap_or(without.bold_is_bright),
             },
             cursor: CursorOptions {
                 shape: self.cursor_shape.unwrap_or(cursor.shape),

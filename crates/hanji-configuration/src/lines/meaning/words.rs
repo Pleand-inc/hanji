@@ -2,6 +2,7 @@ use hanji_lisp::{Data, Kind};
 
 use crate::complaint::{Complaint, found};
 use crate::lines::left_out::LeftOut;
+use crate::lines::meaning::OFF;
 use crate::lines::reading::Word;
 
 pub(super) fn told(word: &Word) -> String {
@@ -10,6 +11,10 @@ pub(super) fn told(word: &Word) -> String {
     } else {
         format!("`{}`", found(&Data::Symbol(word.text.clone())))
     }
+}
+
+pub(super) fn is_off(word: &Word) -> bool {
+    !word.is_quoted && word.text == OFF
 }
 
 pub(super) fn check_that_no_quotes_hold(word: &Word, what: &str) -> Result<(), Box<LeftOut>> {

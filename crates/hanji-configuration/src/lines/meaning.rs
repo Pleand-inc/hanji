@@ -35,11 +35,17 @@ pub enum TakenByAToken {
     Percentage { least: f64, most: f64 },
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum TakenByAColor {
+    Color,
+    ColorOrOff,
+}
+
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct Names {
     pub options: Vec<(String, TakenByAnOption)>,
     pub tokens: Vec<(String, TakenByAToken)>,
-    pub colors: Vec<String>,
+    pub colors: Vec<(String, TakenByAColor)>,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -67,8 +73,8 @@ pub enum Act {
     },
     SetsAColor {
         name: String,
-        light: Rgb,
-        dark: Rgb,
+        light: Option<Rgb>,
+        dark: Option<Rgb>,
     },
     Binds {
         key: Word,

@@ -93,11 +93,15 @@ fn written(color: Rgb) -> Data {
 }
 
 fn table_of_the_colors(colors: &Colors) -> Data {
+    let written_or_false = |color: Option<Rgb>| or_false(color.map(written));
     table(vec![
         (":foreground", written(colors.text)),
+        (":bold", written_or_false(colors.bold)),
         (":background", written(colors.background)),
         (":cursor", written(colors.cursor)),
+        (":cursor-text", written_or_false(colors.cursor_text)),
         (":selection", written(colors.selection)),
+        (":selection-text", written_or_false(colors.selection_text)),
         (
             ":palette",
             Data::List(colors.named.iter().copied().map(written).collect()),
@@ -123,9 +127,11 @@ pub(super) fn value_of(name: &str, options: &Options) -> Data {
             Some(StartAgents::AtOnce) => ":at-once",
             Some(StartAgents::WhenShown) | None => ":when-shown",
         }),
+        ":start-maximised" => is_on(options.start_maximised),
         NOTIFICATIONS => is_on(options.notifications),
         ":font-families" => list_of(&description.fonts.families),
         FONT_SIZE => data_of(options.font_size.unwrap_or(POINTS_WITHOUT_A_SETTING)),
+        ":bright-bold" => is_on(options.bright_bold),
         ":light-colors" => table_of_the_colors(&description.appearances.light),
         ":dark-colors" => table_of_the_colors(&description.appearances.dark),
         ":opacity" => data_of(description.appearances.opacity),

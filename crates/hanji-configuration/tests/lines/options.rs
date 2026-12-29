@@ -31,9 +31,11 @@ fn each_option_takes_its_value_from_a_line() {
          set new-tab-command codex\n\
          set new-tab-resume-command codex resume {session}\n\
          set start-agents at-once\n\
+         set start-maximised on\n\
          set notifications off\n\
          set font-families Hack Menlo\n\
          set font-size 15\n\
+         set bright-bold on\n\
          set opacity 0.9\n\
          set cursor-shape bar\n\
          set cursor-blink on\n\
@@ -52,9 +54,11 @@ fn each_option_takes_its_value_from_a_line() {
                 "{session}"
             ]))),
             start_agents: Some(StartAgents::AtOnce),
+            start_maximised: Some(true),
             notifications: Some(false),
             font_families: Some(vec!["Hack".to_owned(), "Menlo".to_owned()]),
             font_size: Some(15.0),
+            bright_bold: Some(true),
             opacity: Some(0.9),
             cursor_shape: Some(CursorShape::Bar),
             cursor_blinks: Some(true),
@@ -69,7 +73,9 @@ fn each_option_takes_its_value_from_a_line() {
 fn an_option_with_two_or_three_values_takes_each() {
     let options = options_of(
         "set start-agents when-shown\n\
+         set start-maximised off\n\
          set notifications on\n\
+         set bright-bold off\n\
          set cursor-shape underline\n\
          set cursor-blink off\n\
          set copy-on-select on\n\
@@ -80,7 +86,9 @@ fn an_option_with_two_or_three_values_takes_each() {
         options,
         Options {
             start_agents: Some(StartAgents::WhenShown),
+            start_maximised: Some(false),
             notifications: Some(true),
+            bright_bold: Some(false),
             cursor_shape: Some(CursorShape::Underline),
             cursor_blinks: Some(false),
             copies_on_select: Some(true),
@@ -122,7 +130,9 @@ fn a_value_that_the_option_does_not_take_is_told_with_what_it_takes() {
     for (name, value, taken) in [
         ("new-tab-folder", "work", FORMS_OF_A_FOLDER),
         ("start-agents", "now", "`when-shown` or `at-once`"),
+        ("start-maximised", "full", "`on` or `off`"),
         ("notifications", "yes", "`on` or `off`"),
+        ("bright-bold", "1", "`on` or `off`"),
         ("font-size", "5", "a number from 6 to 72"),
         ("font-size", "73", "a number from 6 to 72"),
         ("font-size", "large", "a number from 6 to 72"),

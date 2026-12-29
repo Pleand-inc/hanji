@@ -7,11 +7,11 @@ use crate::world::Home;
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
 #[cfg(windows)]
-const OPTIONS: usize = 11;
+const OPTIONS: usize = 13;
 #[cfg(not(windows))]
-const OPTIONS: usize = 12;
+const OPTIONS: usize = 14;
 const TOKENS: usize = 25;
-const COLOURS_OF_THE_TERMINALS: usize = 20;
+const COLOURS_OF_THE_TERMINALS: usize = 23;
 
 fn run(home: &Home, arguments: &[&str]) -> Output {
     let mut command = Command::new(PROGRAM);

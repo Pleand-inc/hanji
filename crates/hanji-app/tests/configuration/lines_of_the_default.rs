@@ -48,13 +48,18 @@ fn there_is_a_line_for_each_option_token_colour_and_default_key() {
         .definitions
         .bindings
         .len();
-    assert_eq!((set.len() - tokens - colors, tokens, colors), (12, 25, 20));
+    assert_eq!((set.len() - tokens - colors, tokens, colors), (14, 25, 23));
     assert_eq!(names("bind ").len(), keys);
-    assert_eq!(lines.len(), 57 + keys);
+    assert_eq!(lines.len(), 62 + keys);
     for line in [
+        "set start-maximised off",
         "set font-size 14",
+        "set bright-bold off",
         "set color-background-shown #dcdce2 #3f3f46",
         "set size-drawer 40%",
+        "set terminal-bold off",
+        "set terminal-cursor-text off",
+        "set terminal-selection-text off",
         "set terminal-color-1 #c23621",
         "set cursor-shape block",
         "set font-families Menlo \"Apple SD Gothic Neo\"",
