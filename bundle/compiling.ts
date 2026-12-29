@@ -65,6 +65,8 @@ function commandOfCargo(
       TARGETS_OF_RUST[processor],
       "-p",
       program,
+      "--bin",
+      program,
     ],
     environment: {
       ...cargo.environment,
