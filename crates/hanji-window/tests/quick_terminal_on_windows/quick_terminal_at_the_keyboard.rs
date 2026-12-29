@@ -85,13 +85,13 @@ fn press_the_key() {
 fn shown_quick_terminal(stage: &Stage) -> Option<HWND> {
     visible_windows_of(stage.hanji.id())
         .into_iter()
-        .find(|window| window.GetWindowText().unwrap() == TITLE_OF_THE_QUICK_TERMINAL)
+        .find(|window| window.GetWindowText().unwrap_or_default() == TITLE_OF_THE_QUICK_TERMINAL)
 }
 
 fn main_window(stage: &Stage) -> HWND {
     visible_windows_of(stage.hanji.id())
         .into_iter()
-        .find(|window| window.GetWindowText().unwrap() == "hanji")
+        .find(|window| window.GetWindowText().unwrap_or_default() == "hanji")
         .unwrap()
 }
 
@@ -438,7 +438,7 @@ fn it_goes_with_the_main_window_and_the_key_is_given_back() {
         send(stage, &Order::Act(Act::CloseTheWindow));
         assert!(wait_until(|| {
             let window = HWND::FindWindow(None, Some(TITLE_OF_THE_QUICK_TERMINAL));
-            window.unwrap().is_none()
+            window.unwrap_or_default().is_none()
         }));
 
         other.come_to_the_front();

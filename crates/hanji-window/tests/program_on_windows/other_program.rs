@@ -89,7 +89,7 @@ impl OtherProgram {
         });
         let mut found = None;
         wait_until(|| {
-            found = HWND::FindWindow(None, Some(&title)).unwrap();
+            found = HWND::FindWindow(None, Some(&title)).unwrap_or_default();
             found.as_ref().is_some_and(HWND::IsWindowVisible)
         });
         let window = found.unwrap();
