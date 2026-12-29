@@ -110,15 +110,7 @@ export function commandThatImports(
 ) {
   return {
     program: SECURITY,
-    words: [
-      "import",
-      file,
-      "-P",
-      password,
-      ...choices,
-      "-T",
-      CODESIGN,
-    ],
+    words: ["import", file, "-P", password, ...choices, "-T", CODESIGN],
   } satisfies Command;
 }
 
