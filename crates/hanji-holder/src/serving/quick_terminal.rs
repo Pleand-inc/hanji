@@ -24,7 +24,13 @@ impl<E: Engine> Holder<E> {
             }
         }
         let reaction = self.tabs.open_the_quick_shell(Sent { by, message });
+        let is_a_start = !reaction.acts.is_empty();
         self.react(reaction);
+        if let Some(terminal) = self.tabs.quick_terminal().filter(|_| is_a_start) {
+            for connection in self.viewers_told_of(terminal) {
+                connection.pending.start(terminal);
+            }
+        }
     }
 
     pub(super) fn viewers_told_of(

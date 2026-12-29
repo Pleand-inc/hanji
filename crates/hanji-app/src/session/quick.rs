@@ -34,6 +34,7 @@ enum Shell {
 pub(super) struct QuickTerminal {
     terminal: Option<TerminalNumber>,
     shell: Shell,
+    is_known_from_its_start: bool,
     runs_since: Option<Instant>,
 }
 
@@ -42,7 +43,7 @@ impl QuickTerminal {
         let is_young = self.runs_since.is_none_or(|start| {
             now.saturating_duration_since(start) <= LONGEST_LIFE_OF_A_FAILED_START
         });
-        is_young && end != End::Status(0)
+        self.is_known_from_its_start && is_young && end != End::Status(0)
     }
 
     fn begin_with_the_holder(&mut self, is_still_asked_for: bool) {
@@ -158,14 +159,16 @@ impl Session {
     }
 
     pub(super) fn follow_the_quick_shell(&mut self) {
-        let state = self
+        let (state, has_started) = self
             .quick_terminal()
-            .and_then(|terminal| self.computer.terminal(terminal)?.state());
+            .and_then(|terminal| self.computer.terminal_mut(terminal))
+            .map_or_default(|known| (known.state(), known.take_the_told_start()));
         let is_visible = self.is_the_window_visible();
         let Some(quick) = &mut self.quick else {
             return;
         };
-        if state == Some(State::Starting) {
+        if has_started {
+            quick.is_known_from_its_start = true;
             quick.runs_since = None;
         }
         if quick.shell != Shell::IsThere {

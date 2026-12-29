@@ -4,7 +4,7 @@ use hanji_configuration::keys::Combination;
 use hanji_configuration::pipe::order::{KeyFromEveryApp, Order};
 use hanji_configuration::pipe::told::{KeysNotTaken, Told};
 
-use crate::front::alone_at_the_keyboard;
+use super::its_options::alone_with_its_options;
 use crate::orders::send;
 use crate::stage::{Stage, wait_until};
 
@@ -37,7 +37,7 @@ pub fn have_held(stage: &Stage, written: &[&str]) -> KeysNotTaken {
 }
 
 pub fn alone_with_the_key(name: &str, test: impl FnOnce(&Stage)) {
-    alone_at_the_keyboard(name, |stage| {
+    alone_with_its_options(name, |stage| {
         let not_taken = have_held(stage, &["ctrl+opt+enter"]);
         assert_eq!(not_taken, KeysNotTaken::default());
         test(stage);

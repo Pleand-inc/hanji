@@ -77,6 +77,18 @@ pub fn names() -> Names {
         ("cursor-blink", TakenByAnOption::Switch),
         ("copy-on-select", TakenByAnOption::Switch),
         ("option-key", one_of(&["alt", "characters"])),
+        (
+            "quick-terminal-position",
+            one_of(&["top", "bottom", "left", "right"]),
+        ),
+        (
+            "quick-terminal-size",
+            TakenByAnOption::Percentage {
+                least: 10.0,
+                most: 100.0,
+            },
+        ),
+        ("quick-terminal-autohide", TakenByAnOption::Switch),
     ];
     let drawer = TakenByAToken::Percentage {
         least: 0.0,

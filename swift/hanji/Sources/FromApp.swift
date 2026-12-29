@@ -169,6 +169,25 @@ enum ConfigurationOfAWindow: UInt8 {
   case isThatOfTheFiles
 }
 
+struct QuickTerminalOptions: Equatable {
+  let place: PlaceAtAnEdge
+  let hidesWithoutTheKeyboard: Bool
+
+  init(place: PlaceAtAnEdge, hidesWithoutTheKeyboard: Bool) {
+    self.place = place
+    self.hidesWithoutTheKeyboard = hidesWithoutTheKeyboard
+  }
+
+  init(from reader: inout Reader) throws(Malformed) {
+    let number = try reader.number(UInt8.self)
+    guard let edge = EdgeOfTheScreen(rawValue: number) else {
+      throw .value(number)
+    }
+    place = PlaceAtAnEdge(edge: edge, percent: try reader.length())
+    hidesWithoutTheKeyboard = try reader.flag()
+  }
+}
+
 enum FromApp {
   case picture(Picture)
   case fonts(FontSettings)
@@ -196,6 +215,7 @@ enum FromApp {
   case openWindow(fillsItsScreen: Bool)
   case tellTheOtherWindow(ConfigurationOfAWindow)
   case takeTheKeysFromEveryApp([KeyFromEveryApp])
+  case useTheQuickTerminalOptions(QuickTerminalOptions)
 
   init(_ message: Message) throws(Malformed) {
     var reader = Reader(message.body)
@@ -226,6 +246,7 @@ enum FromApp {
     case 24: self = .openWindow(fillsItsScreen: try reader.flag())
     case 25: self = .tellTheOtherWindow(try FromApp.configuration(from: &reader))
     case 26: self = .takeTheKeysFromEveryApp(try FromApp.keysFromEveryApp(from: &reader))
+    case 27: self = .useTheQuickTerminalOptions(try QuickTerminalOptions(from: &reader))
     default: throw .kind(message.kind)
     }
     try reader.end()

@@ -2,12 +2,15 @@
 
 use hanji_configuration::description::CursorShape;
 use hanji_configuration::options::{OptionKey, Options, ResumeCommand, StartAgents};
+use hanji_configuration::quick_terminal::Edge;
 use hanji_lisp::{Data, Kind};
 use hanji_protocol::tabs::Command;
 
 use crate::world::{act, acts, assert_the_fault, fault, option, options_of, texts};
 
 const MOST_ARGUMENTS: usize = 1_024;
+const EDGES: &str = "`top`, `bottom`, `left` or `right`";
+const SHARE_OF_THE_SCREEN: &str = "a number from 10 to 100 with `%` after it";
 #[cfg(windows)]
 const FORMS_OF_A_FOLDER: &str = "an absolute path, such as `C:/work`, or one that starts with `~`";
 #[cfg(not(windows))]
@@ -40,7 +43,10 @@ fn each_option_takes_its_value_from_a_line() {
          set cursor-shape bar\n\
          set cursor-blink on\n\
          set copy-on-select off\n\
-         set option-key characters",
+         set option-key characters\n\
+         set quick-terminal-position left\n\
+         set quick-terminal-size 25%\n\
+         set quick-terminal-autohide off",
     );
 
     assert_eq!(
@@ -64,6 +70,9 @@ fn each_option_takes_its_value_from_a_line() {
             cursor_blinks: Some(true),
             copies_on_select: Some(false),
             option_key: Some(OptionKey::Characters),
+            quick_terminal_position: Some(Edge::Left),
+            quick_terminal_size: Some(25.0),
+            quick_terminal_autohide: Some(false),
             ..Options::default()
         }
     );
@@ -79,7 +88,9 @@ fn an_option_with_two_or_three_values_takes_each() {
          set cursor-shape underline\n\
          set cursor-blink off\n\
          set copy-on-select on\n\
-         set option-key alt",
+         set option-key alt\n\
+         set quick-terminal-position top\n\
+         set quick-terminal-autohide on",
     );
 
     assert_eq!(
@@ -93,6 +104,8 @@ fn an_option_with_two_or_three_values_takes_each() {
             cursor_blinks: Some(false),
             copies_on_select: Some(true),
             option_key: Some(OptionKey::Alt),
+            quick_terminal_position: Some(Edge::Top),
+            quick_terminal_autohide: Some(true),
             ..Options::default()
         }
     );
@@ -100,6 +113,10 @@ fn an_option_with_two_or_three_values_takes_each() {
         options_of("set cursor-shape block").cursor_shape,
         Some(CursorShape::Block)
     );
+    for (word, edge) in [("bottom", Edge::Bottom), ("right", Edge::Right)] {
+        let options = options_of(&format!("set quick-terminal-position {word}"));
+        assert_eq!(options.quick_terminal_position, Some(edge));
+    }
 }
 
 #[test]
@@ -141,6 +158,11 @@ fn a_value_that_the_option_does_not_take_is_told_with_what_it_takes() {
         ("cursor-shape", "box", "`block`, `bar` or `underline`"),
         ("cursor-blink", "1", "`on` or `off`"),
         ("option-key", "meta", "`alt` or `characters`"),
+        ("quick-terminal-position", "center", EDGES),
+        ("quick-terminal-size", "9%", SHARE_OF_THE_SCREEN),
+        ("quick-terminal-size", "101%", SHARE_OF_THE_SCREEN),
+        ("quick-terminal-size", "40", SHARE_OF_THE_SCREEN),
+        ("quick-terminal-autohide", "yes", "`on` or `off`"),
     ] {
         let line = format!("set {name} {value}");
         assert_the_fault(&line, Kind::Value, value);
@@ -194,6 +216,10 @@ fn the_ends_of_the_ranges_are_taken() {
     assert_eq!(options_of("set font-size 72").font_size, Some(72.0));
     assert_eq!(options_of("set opacity 0.2").opacity, Some(0.2));
     assert_eq!(options_of("set opacity 1").opacity, Some(1.0));
+    for (word, percent) in [("10%", 10.0), ("33.5%", 33.5), ("100%", 100.0)] {
+        let options = options_of(&format!("set quick-terminal-size {word}"));
+        assert_eq!(options.quick_terminal_size, Some(percent));
+    }
 }
 
 #[test]
@@ -218,6 +244,8 @@ fn another_count_of_values_is_a_fault() {
         ("set font-families", "font-families"),
         ("set notifications on off", "off"),
         ("set new-tab-folder ~/a ~/b", "~/b"),
+        ("set quick-terminal-size", "quick-terminal-size"),
+        ("set quick-terminal-size 40% 50%", "50%"),
     ] {
         assert_the_fault(line, Kind::Arguments, at);
     }

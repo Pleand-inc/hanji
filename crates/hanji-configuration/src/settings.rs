@@ -116,6 +116,7 @@ pub(super) fn value_of(name: &str, options: &Options) -> Data {
         list_of(&words)
     };
     let description = options.description();
+    let quick_terminal = options.of_the_quick_terminal();
     match name {
         ":new-tab-folder" => or_false(options.new_tab_folder.as_deref().map(text)),
         ":new-tab-command" => or_false(options.new_tab_command.clone().map(command)),
@@ -146,6 +147,9 @@ pub(super) fn value_of(name: &str, options: &Options) -> Data {
             Some(OptionKey::Characters) => ":characters",
             Some(OptionKey::Alt) | None => ":alt",
         }),
+        ":quick-terminal-position" => word(quick_terminal.place.edge.word()),
+        ":quick-terminal-size" => data_of(quick_terminal.place.percent),
+        ":quick-terminal-autohide" => Data::Boolean(quick_terminal.hides_without_the_keyboard),
         _ => Data::Boolean(false),
     }
 }

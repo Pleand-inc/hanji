@@ -194,6 +194,22 @@ fn a_shell_that_fails_at_its_start_leaves_its_output_and_a_box() {
 }
 
 #[test]
+fn a_shell_that_ran_before_hanji_and_fails_soon_after_its_first_showing_hides_it() {
+    for fault in each_fault() {
+        let mut holder = holder_that_starts_the_shell();
+        holder.set_the_state_of(SHELL, State::Running);
+        let mut world = hidden(holder, "");
+        show(&mut world);
+        world.forget();
+
+        end(&mut world, fault);
+
+        assert!(is_to_be_hidden(&world), "{fault:?}");
+        assert_eq!(world.labels(), [""; 0], "{fault:?}");
+    }
+}
+
+#[test]
 fn enter_starts_a_new_shell_after_a_failure() {
     for fault in each_fault() {
         let mut world = whose_shell_failed_at_its_start_by(fault);

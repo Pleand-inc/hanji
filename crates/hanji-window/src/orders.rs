@@ -13,6 +13,7 @@ use hanji_configuration::pipe::order::{
     MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order,
 };
 use hanji_configuration::pipe::told::Modifiers;
+use hanji_configuration::quick_terminal::{Edge, PlaceAtAnEdge, QuickTerminalOptions};
 
 use elements::element;
 use pictures::picture;
@@ -107,6 +108,13 @@ pub fn order_in(message: &[u8]) -> Result<Order, Misread> {
         }),
         25 => Order::TellTheOtherWindow(ConfigurationOfAWindow::numbered(byte(rest)?)?),
         26 => Order::TakeTheKeysFromEveryApp(list(rest, key_from_every_app)?),
+        27 => Order::UseTheQuickTerminalOptions(QuickTerminalOptions {
+            place: PlaceAtAnEdge {
+                edge: Edge::numbered(byte(rest)?)?,
+                percent: length(rest)?,
+            },
+            hides_without_the_keyboard: flag(rest)?,
+        }),
         other => return Err(Fault::UnknownKind(other).into()),
     };
     if rest.is_empty() {

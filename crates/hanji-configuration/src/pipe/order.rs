@@ -5,6 +5,7 @@ use crate::pipe::picture::Picture;
 use crate::pipe::shape::Point;
 use crate::pipe::told::Modifiers;
 use crate::pipe::writer::Writer;
+use crate::quick_terminal::QuickTerminalOptions;
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct FontOrder {
@@ -259,11 +260,20 @@ pub enum Order {
     OpenTheWindow(OpeningOfTheWindow),
     TellTheOtherWindow(ConfigurationOfAWindow),
     TakeTheKeysFromEveryApp(Vec<KeyFromEveryApp>),
+    UseTheQuickTerminalOptions(QuickTerminalOptions),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct OpeningOfTheWindow {
     pub fills_its_screen: bool,
+}
+
+impl QuickTerminalOptions {
+    fn write(self, writer: &mut Writer) {
+        writer.byte(self.place.edge.number());
+        writer.length(self.place.percent);
+        writer.flag(self.hides_without_the_keyboard);
+    }
 }
 
 impl Order {
@@ -295,6 +305,7 @@ impl Order {
             Self::OpenTheWindow(_) => 24,
             Self::TellTheOtherWindow(_) => 25,
             Self::TakeTheKeysFromEveryApp(_) => 26,
+            Self::UseTheQuickTerminalOptions(_) => 27,
         }
     }
 
@@ -360,6 +371,10 @@ impl Order {
             }
             Self::TakeTheKeysFromEveryApp(keys) => {
                 writer.list(keys, |writer, key| key.write(writer))
+            }
+            Self::UseTheQuickTerminalOptions(options) => {
+                options.write(writer);
+                Ok(())
             }
             Self::CloseWhatIsOpen { number }
             | Self::TakeAwayTheNotification { number }

@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 
 use hanji_configuration::pipe::order::Order;
 use hanji_configuration::pipe::told::{Answer, MousePhase, Told};
+use hanji_configuration::quick_terminal::QuickTerminalOptions;
 use hanji_configuration::request::{QuestionNumber, TabRequest};
 use hanji_configuration::view::{Connection, TerminalOfATab, View};
 use hanji_protocol::numbers::{RequestNumber, TabNumber, TerminalNumber};
@@ -106,6 +107,7 @@ pub struct Session {
     has_a_configuration: bool,
     left_to_begin: LeftToBegin,
     quick: Option<QuickTerminal>,
+    options_of_the_quick_terminal: Option<QuickTerminalOptions>,
     keys_from_every_app: KeysFromEveryApp,
 }
 
@@ -156,6 +158,7 @@ impl Session {
                 starts_every_agent: true,
             },
             quick: None,
+            options_of_the_quick_terminal: None,
             keys_from_every_app: KeysFromEveryApp::default(),
         }
     }

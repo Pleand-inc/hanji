@@ -13,6 +13,7 @@ use hanji_configuration::pipe::picture::{
 };
 use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
 use hanji_configuration::pipe::told::Modifiers;
+use hanji_configuration::quick_terminal::{Edge, PlaceAtAnEdge, QuickTerminalOptions};
 use hanji_window::orders::{Misread, order_in};
 
 const AREA: Area = Area {
@@ -40,6 +41,7 @@ const LOOK: TextLook = TextLook {
 const KIND_OF_A_PICTURE: u8 = 1;
 const KIND_OF_AN_ACT: u8 = 12;
 const KIND_OF_THE_END: u8 = 13;
+const KIND_OF_THE_QUICK_TERMINAL_OPTIONS: u8 = 27;
 const ITEMS_OF_AN_UNKNOWN_KIND: [u8; 2] = [0, 12];
 
 fn read(message: &[u8]) -> Result<Order, Misread> {
@@ -301,6 +303,21 @@ fn every_other_order_is_read() {
 }
 
 #[test]
+fn the_options_of_the_quick_terminal_are_read_for_each_edge() {
+    for edge in Edge::ALL {
+        for hides_without_the_keyboard in [true, false] {
+            comes_back_whole(&Order::UseTheQuickTerminalOptions(QuickTerminalOptions {
+                place: PlaceAtAnEdge {
+                    edge,
+                    percent: 33.5,
+                },
+                hides_without_the_keyboard,
+            }));
+        }
+    }
+}
+
+#[test]
 fn a_message_that_is_not_whole_is_refused() {
     let act_without_its_number = framed(KIND_OF_AN_ACT, &[]).unwrap();
     assert_eq!(
@@ -316,7 +333,7 @@ fn a_message_that_is_not_whole_is_refused() {
 
 #[test]
 fn a_kind_without_a_meaning_is_refused() {
-    for kind in [0, 27] {
+    for kind in [0, 28] {
         assert_eq!(
             read(&framed(kind, &[]).unwrap()),
             Err(Misread::Field(Fault::UnknownKind(kind)))
@@ -332,6 +349,13 @@ fn a_kind_without_a_meaning_is_refused() {
         read(&framed(KIND_OF_AN_ACT, &[6]).unwrap()),
         Err(Misread::Field(Fault::NotAValue(6)))
     );
+    for edge in [0, 5] {
+        let options = framed(KIND_OF_THE_QUICK_TERMINAL_OPTIONS, &[edge, 0, 0, 0, 0, 1]);
+        assert_eq!(
+            read(&options.unwrap()),
+            Err(Misread::Field(Fault::NotAValue(edge)))
+        );
+    }
 }
 
 #[test]

@@ -37,7 +37,8 @@ private struct Scene {
         program: folder.appending(path: nameOfThePlayedApp), of: buildOfThePlayedApp),
       arguments: arguments, clipboard: Clipboard(board: clipboard))
     main = try OtherSide(of: desk, clipboard)
-    quickTerminal = QuickTerminal(options, keysOf: MadeUpSystem())
+    quickTerminal = QuickTerminal(keysOf: MadeUpSystem())
+    quickTerminal.use(options)
     desk.stand(beside: quickTerminal)
     do {
       try FileManager.default.createDirectory(
@@ -343,6 +344,15 @@ let testsOfTheAppOfTheQuickTerminal = [
       let first = try present(told.range(of: bytes), "the composed text")
       try expect(
         told[first.upperBound...].range(of: bytes) == nil, "the composed text is told once")
+    }
+  },
+  Test("The maximised start is on") { () throws(TestFailure) in
+    try betweenTwoApps { (scene, quick) throws(TestFailure) in
+      scene.press()
+      let place = scene.panel.frame
+      quick.desk.carryOut(try order(24) { $0.put(true) })
+      try expect(scene.panel.isVisible, "the quick terminal is shown")
+      try expect(scene.panel.frame, is: place)
     }
   },
   Test("A small share and a large text") { () throws(TestFailure) in

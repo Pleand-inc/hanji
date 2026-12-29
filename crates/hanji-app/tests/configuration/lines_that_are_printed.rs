@@ -7,9 +7,9 @@ use crate::world::Home;
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
 #[cfg(windows)]
-const OPTIONS: usize = 13;
+const OPTIONS: usize = 16;
 #[cfg(not(windows))]
-const OPTIONS: usize = 14;
+const OPTIONS: usize = 17;
 const TOKENS: usize = 25;
 const COLOURS_OF_THE_TERMINALS: usize = 23;
 

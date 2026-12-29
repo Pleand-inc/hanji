@@ -1,16 +1,17 @@
 use std::sync::mpsc::{Receiver, Sender};
 
 use hanji_configuration::pipe::told::KeysNotTaken;
+use hanji_configuration::quick_terminal::QuickTerminalOptions;
 
 use super::canvas::Compositing;
-use super::quick_terminal::{Opened, Options, Surroundings, open_hidden, tell_the_keys_not_taken};
+use super::quick_terminal::{Opened, Surroundings, open_hidden, tell_the_keys_not_taken};
 use crate::both_windows::OtherWindow;
 use crate::quick_terminal::asked::Asked;
 
 pub struct QuickTerminalAtNeed<'a> {
     pub asked: Receiver<Asked>,
     pub to_the_main_app: Option<Sender<Vec<u8>>>,
-    pub options: Options,
+    pub options: Option<QuickTerminalOptions>,
     pub compositing: &'a Compositing,
     pub not_opened_yet: Option<(Surroundings, OtherWindow)>,
     pub opened: Option<Opened>,
@@ -24,6 +25,7 @@ impl QuickTerminalAtNeed<'_> {
             }
             match (&self.opened, asked) {
                 (Some(opened), asked) => opened.ask(asked),
+                (None, Asked::UseTheOptions(options)) => self.options = Some(options),
                 (None, Asked::HoldTheKeys(keys)) => {
                     let not_taken = KeysNotTaken {
                         of_other_programs: Vec::new(),
@@ -37,8 +39,10 @@ impl QuickTerminalAtNeed<'_> {
     }
 
     fn open(&mut self) {
-        if let Some(parts) = self.not_opened_yet.take() {
-            self.opened = open_hidden(self.options, parts, self.compositing).ok();
+        if let Some(options) = self.options
+            && let Some(parts) = self.not_opened_yet.take()
+        {
+            self.opened = open_hidden(options, parts, self.compositing).ok();
         }
     }
 }

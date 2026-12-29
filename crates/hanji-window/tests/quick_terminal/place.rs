@@ -1,8 +1,9 @@
 #![cfg(test)]
 
+use hanji_configuration::quick_terminal::{Edge, PlaceAtAnEdge};
 use hanji_window::bounds::Bounds;
 use hanji_window::cell::Cell;
-use hanji_window::quick_terminal::place::{Edge, PlaceAtAnEdge};
+use hanji_window::quick_terminal::place::bounds_of;
 
 const ROOM: Bounds = Bounds {
     left: 100,
@@ -27,9 +28,7 @@ const CELL_OF_72_POINTS: Cell = Cell {
 };
 
 fn place((edge, percent): (Edge, f32), room: Bounds, cell: Cell) -> Bounds {
-    PlaceAtAnEdge { edge, percent }
-        .bounds_in(room, cell)
-        .unwrap()
+    bounds_of(PlaceAtAnEdge { edge, percent }, (room, cell)).unwrap()
 }
 
 #[test]

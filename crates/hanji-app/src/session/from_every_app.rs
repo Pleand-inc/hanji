@@ -24,6 +24,17 @@ fn follow(
 }
 
 impl Session {
+    pub(super) fn have_the_quick_terminal_use_its_options(&mut self) {
+        let layers = self.configuration.runtime.layers();
+        let options = Some(layers.options.of_the_quick_terminal());
+        if self.is_the_quick_terminal() || options == self.options_of_the_quick_terminal {
+            return;
+        }
+        self.orders
+            .extend(options.map(Order::UseTheQuickTerminalOptions));
+        self.options_of_the_quick_terminal = options;
+    }
+
     pub(super) fn have_the_keys_taken_from_every_app(&mut self) {
         let keys = self.configuration.runtime.layers().keys_from_every_app();
         if self.is_the_quick_terminal() || keys == self.keys_from_every_app.asked_for {

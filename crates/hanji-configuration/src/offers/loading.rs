@@ -4,6 +4,7 @@ use crate::names::PartName;
 use crate::offers::{
     KIBIBYTE, MOST_BYTES_OF_DATA, Texts, data, needing, number, offer, one_of, text,
 };
+use crate::quick_terminal::Edge;
 
 fn at_the_argument(needed: Vec<Parameter>) -> Shape {
     Shape {
@@ -119,7 +120,7 @@ fn keys() -> Vec<Offer> {
     ]
 }
 
-pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 16] {
+pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 19] {
     [
         (":new-tab-folder", Takes::Anything),
         (":new-tab-command", Takes::Anything),
@@ -137,6 +138,12 @@ pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 16] {
         (":cursor-blink", Takes::Boolean),
         (":copy-on-select", Takes::Boolean),
         (":option-key", one_of(&[":alt", ":characters"])),
+        (
+            ":quick-terminal-position",
+            one_of(&Edge::ALL.map(Edge::word)),
+        ),
+        (":quick-terminal-size", number(10.0, 100.0)),
+        (":quick-terminal-autohide", Takes::Boolean),
     ]
 }
 
@@ -153,7 +160,8 @@ fn options() -> Offer {
         &Texts {
             gives: "#t",
             sentence: "Sets what no part draws: the new tab, the window at the start, the \
-                       notifications, the fonts, the colours, the cursor and the Option key.",
+                       notifications, the fonts, the colours, the cursor, the Option key and the \
+                       quick terminal.",
             example: "(set-options! :new-tab-folder \"~/work\" :font-size 13)",
         },
     )

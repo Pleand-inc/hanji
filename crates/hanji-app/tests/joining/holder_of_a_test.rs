@@ -299,7 +299,7 @@ impl HolderOfATest {
 
     fn open_the_quick_shell(&mut self, terminal: TerminalNumber, request: RequestNumber) {
         let before = self.terminals.iter().find(|held| held.number == terminal);
-        if before.is_some_and(|held| matches!(held.state, State::Ended(_))) {
+        if before.is_none_or(|held| held.state != State::Running) {
             self.screens.retain(|screen| screen.terminal != terminal);
             self.set_the_state_of(terminal.0, State::Starting);
         }

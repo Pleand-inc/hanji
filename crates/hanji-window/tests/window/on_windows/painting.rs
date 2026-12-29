@@ -2,7 +2,8 @@
 
 use hanji_configuration::pipe::picture::{Clusters, CursorForm, Item, LineKind, TextLook};
 use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
-use hanji_window::missing_app::MissingApp;
+use hanji_window::both_windows::WindowOfHanji;
+use hanji_window::missing_app::{MissingApp, PlacesOfTheReason};
 use hanji_window::windows::reason::draw_the_reason_of;
 
 use super::sheet::{BASE, RED, SIZE, Sheet, are_in, faces};
@@ -246,11 +247,31 @@ fn an_item_of_a_kind_that_is_not_drawn_leaves_the_others_as_they_are() {
     assert_eq!(sheet.ink().len(), 2 * 50 * 30);
 }
 
+fn reason_in(which: WindowOfHanji, window: Size) -> Sheet {
+    let places = PlacesOfTheReason::in_the_window(which, window);
+    Sheet::drawn_by(|session| draw_the_reason_of(MissingApp::HasNoFile, session, (places, 1.0)))
+}
+
+#[test]
+fn the_quick_terminal_has_its_button_below_the_reason() {
+    let sheet = reason_in(WindowOfHanji::QuickTerminal, SIZE);
+    let ground = sheet.color_at(0, 0);
+    let ink = sheet.places_apart_from(ground);
+    let places = PlacesOfTheReason::in_the_window(WindowOfHanji::QuickTerminal, SIZE);
+    let button = places.button.unwrap();
+    let (in_the_button, above): (Vec<_>, Vec<_>) = ink
+        .into_iter()
+        .partition(|(_, row)| f32::from(*row) >= button.y);
+    assert!(are_in(&above, places.text));
+    assert!(are_in(&in_the_button, button));
+    let area = f32::from(u16::try_from(in_the_button.len()).unwrap());
+    assert!(area > button.width * button.height / 2.0);
+    assert!(area < button.width * button.height);
+}
+
 #[test]
 fn the_reason_of_a_missing_app_is_written_in_the_window() {
-    let written_in = |window: Size| {
-        Sheet::drawn_by(|session| draw_the_reason_of(MissingApp::HasNoFile, session, (window, 1.0)))
-    };
+    let written_in = |window: Size| reason_in(WindowOfHanji::Main, window);
     let sheet = written_in(SIZE);
     let ground = sheet.color_at(0, 0);
     let middle = Area {
@@ -269,8 +290,9 @@ fn the_reason_of_a_missing_app_is_written_in_the_window() {
 
 #[test]
 fn an_app_that_was_not_started_yet_leaves_the_window_empty() {
+    let places = PlacesOfTheReason::in_the_window(WindowOfHanji::QuickTerminal, SIZE);
     let sheet = Sheet::drawn_by(|session| {
-        draw_the_reason_of(MissingApp::WasNotStartedYet, session, (SIZE, 1.0))
+        draw_the_reason_of(MissingApp::WasNotStartedYet, session, (places, 1.0))
     });
     assert_eq!(sheet.places_apart_from(sheet.color_at(0, 0)), []);
 }

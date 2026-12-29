@@ -2,7 +2,9 @@
 
 use std::path::Path;
 
-use hanji_window::missing_app::{MissingApp, app_beside};
+use hanji_configuration::pipe::shape::{Area, Size};
+use hanji_window::both_windows::WindowOfHanji;
+use hanji_window::missing_app::{MissingApp, PlacesOfTheReason, TITLE_OF_THE_BUTTON, app_beside};
 use hanji_window::version::is_the_app_of_this_build;
 
 const SOURCE_OF_THE_WINDOW_PROGRAM_OF_MACOS: &str =
@@ -17,6 +19,44 @@ fn the_words_are_those_of_the_window_program_of_macos() {
             "{written}"
         );
     }
+}
+
+#[test]
+fn the_button_of_the_quick_terminal_has_the_title_of_macos() {
+    assert!(SOURCE_OF_THE_WINDOW_PROGRAM_OF_MACOS.contains(&format!("\"{TITLE_OF_THE_BUTTON}\"")));
+}
+
+#[test]
+fn the_quick_terminal_has_a_button_below_the_words_and_the_main_window_has_none() {
+    let room = Size {
+        width: 1600.0,
+        height: 400.0,
+    };
+    let places = PlacesOfTheReason::in_the_window(WindowOfHanji::QuickTerminal, room);
+    let button = places.button.unwrap();
+    assert!(places.text.y + places.text.height < button.y);
+    let above = places.text.y;
+    let below = room.height - button.y - button.height;
+    assert_eq!(above.to_bits(), below.to_bits());
+    let left = button.x;
+    let right = room.width - button.x - button.width;
+    assert_eq!(left.to_bits(), right.to_bits());
+
+    let of_the_main_window = PlacesOfTheReason::in_the_window(WindowOfHanji::Main, room);
+    assert_eq!(of_the_main_window.text, Area::at_the_origin(room));
+    assert_eq!(of_the_main_window.button, None);
+}
+
+#[test]
+fn the_button_is_in_view_in_a_quick_terminal_of_five_rows() {
+    let of_five_rows = Size {
+        width: 1600.0,
+        height: 85.0,
+    };
+    let places = PlacesOfTheReason::in_the_window(WindowOfHanji::QuickTerminal, of_five_rows);
+    let button = places.button.unwrap();
+    assert!(places.text.y >= 0.0);
+    assert!(button.y + button.height <= of_five_rows.height);
 }
 
 #[test]

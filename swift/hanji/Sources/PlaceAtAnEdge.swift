@@ -3,14 +3,14 @@ import CoreGraphics
 private let leastColumns = 20
 private let leastRows = 5
 
-enum EdgeOfTheScreen {
-  case top
+enum EdgeOfTheScreen: UInt8 {
+  case top = 1
   case bottom
   case left
   case right
 }
 
-struct PlaceAtAnEdge {
+struct PlaceAtAnEdge: Equatable {
   let edge: EdgeOfTheScreen
   let percent: Double
 

@@ -10,11 +10,6 @@ extension NSScreen {
   }
 }
 
-struct QuickTerminalOptions {
-  let place: PlaceAtAnEdge
-  let hidesWithoutTheKeyboard: Bool
-}
-
 final class PanelForTheKeyboard: NSPanel {
   override var canBecomeKey: Bool { true }
 }
@@ -23,14 +18,14 @@ final class PanelForTheKeyboard: NSPanel {
 final class QuickTerminal: NSObject {
   let panel: NSPanel
   private(set) var desk: Desk?
-  private let options: QuickTerminalOptions
+  private var options: QuickTerminalOptions?
+  private var place: PlaceAtAnEdge?
   private var presses = Presses()
   private var screen: NSNumber?
   private var keys = KeysToHold()
   private let system: any HoldsKeys
 
-  init(_ options: QuickTerminalOptions, keysOf system: any HoldsKeys) {
-    self.options = options
+  init(keysOf system: any HoldsKeys) {
     self.system = system
     panel = PanelForTheKeyboard(
       contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
@@ -66,6 +61,10 @@ final class QuickTerminal: NSObject {
       object: panel)
   }
 
+  func use(_ options: QuickTerminalOptions) {
+    self.options = options
+  }
+
   func hold(_ asked: [KeyFromEveryApp]) -> KeysNotTaken {
     keys.hold(asked, in: KeyOfALayout.now(), by: system)
   }
@@ -79,7 +78,9 @@ final class QuickTerminal: NSObject {
   }
 
   @objc func press() {
-    carryOut(presses.press())
+    if options != nil {
+      carryOut(presses.press())
+    }
   }
 
   func hide() {
@@ -108,18 +109,18 @@ final class QuickTerminal: NSObject {
   }
 
   @objc private func theKeyboardWent() {
-    carryOut(presses.theKeyboardWent(hidesWithoutIt: options.hidesWithoutTheKeyboard))
+    if let options {
+      carryOut(presses.theKeyboardWent(hidesWithoutIt: options.hidesWithoutTheKeyboard))
+    }
   }
 
   private func carryOut(_ order: Presses.Order?) {
     switch order {
     case nil: break
-    case .show, .askForTheKeyboard:
-      if let screen = NSScreen.inUse {
-        stand(on: screen)
-      }
-      panel.makeKeyAndOrderFront(nil)
-      desk?.startTheAppUnlessItRuns()
+    case .show:
+      place = options?.place
+      comeToTheFront()
+    case .askForTheKeyboard: comeToTheFront()
     case .hide:
       desk?.input.endTheComposition()
       panel.orderOut(nil)
@@ -128,13 +129,20 @@ final class QuickTerminal: NSObject {
     desk?.tellTheState()
   }
 
+  private func comeToTheFront() {
+    if let screen = NSScreen.inUse {
+      stand(on: screen)
+    }
+    panel.makeKeyAndOrderFront(nil)
+    desk?.startTheAppUnlessItRuns()
+  }
+
   private func stand(on screen: NSScreen) {
-    guard let desk else {
+    guard let desk, let place else {
       return
     }
     self.screen = screen.number
     let cell = desk.canvas.cell(at: screen.backingScaleFactor)
-    panel.setFrame(
-      options.place.frame(in: screen.visibleFrame, withRoomFor: cell), display: false)
+    panel.setFrame(place.frame(in: screen.visibleFrame, withRoomFor: cell), display: false)
   }
 }

@@ -33,6 +33,16 @@ pub(super) fn number_in(text: &str) -> ReadNumber {
     }
 }
 
+pub(super) const MARK_OF_A_PERCENTAGE: char = '%';
+
+pub(super) fn expected_percentage((least, most): (f64, f64)) -> String {
+    format!("a number from {least} to {most} with `{MARK_OF_A_PERCENTAGE}` after it")
+}
+
+pub(super) fn percentage_between(text: &str, range: (f64, f64)) -> Option<Data> {
+    number_between(text.strip_suffix(MARK_OF_A_PERCENTAGE)?, range)
+}
+
 pub(super) fn number_between(text: &str, (least, most): (f64, f64)) -> Option<Data> {
     match number_in(text) {
         ReadNumber::Is { data, size } if (least..=most).contains(&size) => Some(data),

@@ -25,6 +25,7 @@ pub enum TakenByAnOption {
     Texts,
     Switch,
     Number { least: f64, most: f64 },
+    Percentage { least: f64, most: f64 },
     OneOf(Vec<String>),
 }
 

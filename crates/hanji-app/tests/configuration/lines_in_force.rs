@@ -24,7 +24,10 @@ set opacity 0.9
 set cursor-shape bar
 set cursor-blink on
 set copy-on-select off
-set option-key characters";
+set option-key characters
+set quick-terminal-position left
+set quick-terminal-size 25%
+set quick-terminal-autohide off";
 const EACH_OPTION_IN_SCHEME: &str = "(set-options!
  :new-tab-folder \"~/work\"
  :new-tab-command '(\"codex\")
@@ -39,7 +42,10 @@ const EACH_OPTION_IN_SCHEME: &str = "(set-options!
  :cursor-shape :bar
  :cursor-blink #t
  :copy-on-select #f
- :option-key :characters)";
+ :option-key :characters
+ :quick-terminal-position :left
+ :quick-terminal-size 25
+ :quick-terminal-autohide #f)";
 const REVIEW: &str = "(define-command 'review (lambda () (log-message \"review\")))";
 
 fn world_with_the_lines(lines: &str) -> World {

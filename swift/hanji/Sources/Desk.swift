@@ -440,6 +440,7 @@ extension Desk {
       main.keepInMind(configuration)
       other?.talk?.tell(.ofTheOtherWindow(configuration))
     case .takeTheKeysFromEveryApp(let keys): tell(quickTerminal?.hold(keys))
+    case .useTheQuickTerminalOptions(let options): quickTerminal?.use(options)
     }
   }
 

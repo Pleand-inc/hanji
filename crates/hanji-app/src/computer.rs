@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::mem;
 
 use hanji_configuration::view::{Condition, TerminalOfATab, ViewedTab};
 use hanji_protocol::answer::Refusal;
@@ -16,6 +17,7 @@ pub struct KnownTerminal {
     pub contents: Contents,
     pub refusals_with_input_full: u64,
     told: Option<Terminal>,
+    a_start_was_told: bool,
     condition: Option<Condition>,
     why_it_did_not_start: Option<String>,
 }
@@ -129,10 +131,15 @@ impl KnownTerminal {
         }
     }
 
+    pub fn take_the_told_start(&mut self) -> bool {
+        mem::take(&mut self.a_start_was_told)
+    }
+
     fn take(&mut self, told: Terminal) {
         if told.state == State::Running {
             self.why_it_did_not_start = None;
         }
+        self.a_start_was_told |= told.state == State::Starting;
         self.condition = Some(Condition::of(told.state, self.condition));
         self.told = Some(told);
     }

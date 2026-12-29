@@ -4,7 +4,7 @@ use hanji_protocol::tabs::MOST_ARGUMENTS_OF_A_COMMAND;
 use crate::lines::left_out::LeftOut;
 use crate::lines::meaning::TakenByAnOption;
 use crate::lines::meaning::words::{is_off, only_word_without_quotes, wrong_count, wrong_value};
-use crate::lines::number::number_between;
+use crate::lines::number::{expected_percentage, number_between, percentage_between};
 use crate::lines::reading::Word;
 use crate::options::{command_in, folder_in};
 
@@ -80,6 +80,12 @@ pub(super) fn value_in(
             let expected = format!("a number from {least} to {most}");
             let word = only_word_without_quotes(name, values, &expected)?;
             number_between(&word.text, (*least, *most))
+                .ok_or_else(|| wrong_value(name, &word, &expected))
+        }
+        TakenByAnOption::Percentage { least, most } => {
+            let expected = expected_percentage((*least, *most));
+            let word = only_word_without_quotes(name, values, &expected)?;
+            percentage_between(&word.text, (*least, *most))
                 .ok_or_else(|| wrong_value(name, &word, &expected))
         }
         TakenByAnOption::OneOf(words) => {

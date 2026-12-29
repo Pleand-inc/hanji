@@ -31,6 +31,7 @@ pub mod operations;
 pub mod options;
 pub mod output;
 pub mod pipe;
+pub mod quick_terminal;
 pub mod quiet;
 pub mod reference;
 pub mod request;

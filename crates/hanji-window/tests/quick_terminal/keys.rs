@@ -5,6 +5,7 @@ use std::mem;
 use hanji_configuration::keys::Combination;
 use hanji_configuration::pipe::order::KeyFromEveryApp;
 use hanji_configuration::pipe::told::KeysNotTaken;
+use hanji_configuration::quick_terminal::QuickTerminalOptions;
 use hanji_window::quick_terminal::asked::Asked;
 use hanji_window::quick_terminal::keys::{Form, HoldsKeys, KeysToHold, Refusal};
 use hanji_window::typing::{Held, LetterOfAKey};
@@ -272,6 +273,7 @@ fn the_quick_terminal_is_made_for_a_key_or_a_command_alone() {
     let asked = [
         (Asked::HoldTheKeys(keys(&["f5"])), true),
         (Asked::ShowOrHide, true),
+        (Asked::UseTheOptions(QuickTerminalOptions::default()), false),
         (Asked::HoldTheKeys(Vec::new()), false),
         (Asked::AskWindowsAgain, false),
     ];

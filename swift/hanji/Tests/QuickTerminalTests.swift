@@ -14,11 +14,26 @@ private struct Scene {
 
   init(hidesWithoutTheKeyboard: Bool = true) throws(TestFailure) {
     other = try OtherSide()
-    quickTerminal = QuickTerminal(
-      QuickTerminalOptions(
-        place: edgeOfTheOptions, hidesWithoutTheKeyboard: hidesWithoutTheKeyboard),
-      keysOf: system)
+    quickTerminal = QuickTerminal(keysOf: system)
     other.desk.stand(beside: quickTerminal)
+    try use(edgeOfTheOptions, hidesWithoutTheKeyboard: hidesWithoutTheKeyboard)
+  }
+
+  func use(
+    _ place: PlaceAtAnEdge, hidesWithoutTheKeyboard: Bool = true
+  ) throws(TestFailure) {
+    desk.carryOut(
+      try order(27) { writer in
+        writer.put(place.edge.rawValue)
+        writer.put(CGFloat(place.percent))
+        writer.put(hidesWithoutTheKeyboard)
+      })
+  }
+
+  func expectAt(_ place: PlaceAtAnEdge) throws(TestFailure) {
+    let screen = try present(NSScreen.main, "the screen with the keyboard")
+    let cell = Fonts(families: [], size: 14).cell(at: screen.backingScaleFactor)
+    try expect(panel.frame, is: place.frame(in: screen.visibleFrame, withRoomFor: cell))
   }
 
   func press() {
@@ -195,12 +210,31 @@ let testsOfTheQuickTerminal = [
   },
   Test("The pointer is on another screen") { () throws(TestFailure) in
     try inAScene { scene throws(TestFailure) in
-      let screen = try present(NSScreen.main, "the screen with the keyboard")
-      let cell = Fonts(families: [], size: 14).cell(at: screen.backingScaleFactor)
       scene.press()
-      try expect(
-        scene.panel.frame,
-        is: edgeOfTheOptions.frame(in: screen.visibleFrame, withRoomFor: cell))
+      try scene.expectAt(edgeOfTheOptions)
+    }
+  },
+  Test("The file is saved while the quick terminal is shown") { () throws(TestFailure) in
+    try inAScene { scene throws(TestFailure) in
+      let edgeOfTheFile = PlaceAtAnEdge(edge: .bottom, percent: 20)
+      scene.press()
+      try scene.use(edgeOfTheFile)
+      scene.quickTerminal.standWithItsFont()
+      try scene.expectAt(edgeOfTheOptions)
+      scene.press()
+      try expect(!scene.panel.isVisible, "the first press hides it")
+      scene.press()
+      try scene.expectAt(edgeOfTheFile)
+    }
+  },
+  Test("Hiding without the keyboard is chosen while the quick terminal is shown") {
+    () throws(TestFailure) in
+    try inAScene { scene throws(TestFailure) in
+      scene.press()
+      try scene.use(edgeOfTheOptions, hidesWithoutTheKeyboard: false)
+      let window = windowThatTakesTheKeyboard()
+      defer { window.close() }
+      try scene.expectShown(withTheKeyboard: false)
     }
   },
   Test("Another app is active") { () throws(TestFailure) in

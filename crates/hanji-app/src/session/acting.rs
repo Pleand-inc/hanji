@@ -67,6 +67,7 @@ impl Session {
                 if !had_one_before {
                     self.orders.push(Order::OpenTheWindow(opening));
                 }
+                self.have_the_quick_terminal_use_its_options();
                 self.have_the_keys_taken_from_every_app();
             }
             Effect::LetTheOtherWindowReadIt => {

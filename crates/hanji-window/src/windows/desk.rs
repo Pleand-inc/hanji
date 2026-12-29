@@ -5,10 +5,10 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
 use hanji_configuration::pipe::fault::NotWritten;
-use hanji_configuration::pipe::order::{Act, Order};
+use hanji_configuration::pipe::order::{Act, FolderPanel, Order};
 use hanji_configuration::pipe::picture::Picture;
 use hanji_configuration::pipe::shape::Size;
-use hanji_configuration::pipe::told::{Answer, WindowState};
+use hanji_configuration::pipe::told::{Answer, Button, WindowState};
 use windows_canvas::Result as Drawn;
 use windows_core::Error;
 use winsafe::{HWND, co};
@@ -35,8 +35,8 @@ use crate::cell::Cell;
 use crate::choosing::{Menu, ToOpen};
 use crate::errands::Errand;
 use crate::extent::Extent;
-use crate::happening::Happening;
-use crate::missing_app::MissingApp;
+use crate::happening::{Happening, OfTheMouse};
+use crate::missing_app::{MissingApp, PlacesOfTheReason};
 use crate::orders::Misread;
 use crate::pixel::nearest_pixel_to;
 use crate::quick_terminal::asked::Asked;
@@ -225,6 +225,19 @@ impl Desk {
     #[must_use]
     pub fn missing_app(&self) -> Option<MissingApp> {
         self.app.as_ref().err().copied()
+    }
+
+    #[must_use]
+    pub fn is_asked_to_try_again_by(&self, happening: Happening) -> bool {
+        let shows_a_reason = self.missing_app().and_then(MissingApp::reason).is_some();
+        let button = PlacesOfTheReason::in_the_window(self.own, self.state.size).button;
+        if let Happening::Mouse(OfTheMouse::Released(Button::Left, pixel)) = happening
+            && let Some(button) = button
+        {
+            shows_a_reason && button.holds(pixel.in_points(self.state.scale))
+        } else {
+            false
+        }
     }
 
     #[must_use]
@@ -640,6 +653,10 @@ impl Desk {
                 self.other.tell(configuration);
                 Ok(())
             }
+            Order::UseTheQuickTerminalOptions(options) => {
+                self.ask_of_the_quick_terminal(Asked::UseTheOptions(options));
+                Ok(())
+            }
             Order::TakeTheKeysFromEveryApp(keys) => {
                 self.ask_of_the_quick_terminal(Asked::HoldTheKeys(keys));
                 Ok(())
@@ -656,15 +673,9 @@ impl Desk {
                 }));
                 Ok(())
             }
-            Order::OpenTheFolderPanel(panel) => {
-                self.let_go_of_what_is_held()?;
-                self.ask_to_open(ToOpen::FolderPanel(panel));
-                Ok(())
-            }
+            Order::OpenTheFolderPanel(panel) => self.open_the_folder_panel(panel),
             Order::CloseWhatIsOpen { number } => {
-                if let Some(asking) = &mut self.asking {
-                    asking.close(number);
-                }
+                self.close_what_is_open(number);
                 Ok(())
             }
             Order::AskForTheFontsOfOneWidth => {
@@ -713,9 +724,21 @@ impl Desk {
         self.to_the_quick_terminal.send(asked).unwrap_or_else(drop);
     }
 
+    fn open_the_folder_panel(&mut self, panel: FolderPanel) -> Result<(), Failure> {
+        self.let_go_of_what_is_held()?;
+        self.ask_to_open(ToOpen::FolderPanel(panel));
+        Ok(())
+    }
+
     fn ask_to_open(&self, what: ToOpen) {
         if let Some(asking) = &self.asking {
             asking.open(what);
+        }
+    }
+
+    fn close_what_is_open(&mut self, number: u32) {
+        if let Some(asking) = &mut self.asking {
+            asking.close(number);
         }
     }
 
@@ -809,11 +832,12 @@ impl Desk {
     pub fn draw_in(&mut self, room: Extent) -> Drawn<bool> {
         let scale = self.state.scale;
         let missing = self.missing_app();
+        let places = PlacesOfTheReason::in_the_window(self.own, room.in_points(scale));
         self.canvas.draw(room, |session| {
             match (&self.picture, &mut self.painter, missing) {
                 (Some(picture), Some(painter), _) => painter.draw(picture, session),
                 (Some(_) | None, None, Some(missing)) | (None, Some(_), Some(missing)) => {
-                    draw_the_reason_of(missing, session, (room.in_points(scale), scale))
+                    draw_the_reason_of(missing, session, (places, scale))
                 }
                 (Some(_) | None, None, None) | (None, Some(_), None) => {
                     draw_the_ground(session);

@@ -14,10 +14,14 @@ fn taken_by((option, takes): &(&str, Takes)) -> Option<TakenByAnOption> {
     match takes {
         Takes::Boolean => Some(TakenByAnOption::Switch),
         Takes::Texts => Some(TakenByAnOption::Texts),
-        Takes::Number { least, most } => Some(TakenByAnOption::Number {
-            least: *least,
-            most: *most,
-        }),
+        Takes::Number { least, most } => {
+            let (least, most) = (*least, *most);
+            Some(if *option == ":quick-terminal-size" {
+                TakenByAnOption::Percentage { least, most }
+            } else {
+                TakenByAnOption::Number { least, most }
+            })
+        }
         Takes::OneOf(words) => {
             let words = words.iter().map(|word| without_the_colon(word));
             Some(TakenByAnOption::OneOf(words.collect()))

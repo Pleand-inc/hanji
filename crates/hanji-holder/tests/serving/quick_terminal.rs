@@ -71,6 +71,38 @@ fn a_second_request_gets_the_terminal_with_its_screen_and_starts_nothing() {
     assert_eq!(programs_that_ran_before_a_tab(&world).len(), 1);
 }
 
+fn states_told(viewer: &Viewer) -> Vec<State> {
+    let told = viewer.got.iter().filter_map(|message| {
+        if let FromHolder::Terminal(terminal) = message {
+            Some(terminal.state)
+        } else {
+            None
+        }
+    });
+    let mut states: Vec<State> = told.collect();
+    states.dedup();
+    states
+}
+
+#[test]
+fn a_viewer_is_told_a_start_that_it_asked_for_and_none_of_a_shell_that_ran_before() {
+    let world = World::named("quick-start-told");
+    let mut first = world.viewer();
+    first.opens_the_quick_terminal();
+    assert_eq!(states_told(&first), [State::Starting, State::Running]);
+
+    let mut later = world.viewer();
+    let quick = later.opens_the_quick_terminal();
+    assert_eq!(states_told(&later), [State::Running]);
+
+    later.types(quick, "exit\n");
+    let end = later.until_it_ended(quick);
+    later.forgets();
+    later.opens_the_quick_terminal();
+    assert_eq!(end, End::Status(0));
+    assert_eq!(states_told(&later), [State::Starting, State::Running]);
+}
+
 #[test]
 fn two_requests_at_one_moment_get_one_shell() {
     let world = World::named("quick-at-once");
@@ -163,7 +195,7 @@ fn a_home_folder_that_may_not_be_entered_refuses_the_quick_shell_until_it_may() 
         })
     );
     viewer.ping();
-    assert!(viewer.terminals.is_empty());
+    assert_eq!(states_told(&viewer), [State::Starting]);
     assert_eq!(world.terminals_that_it_holds(), 0);
     opens_it_and_prints(&mut viewer, "runs");
 }

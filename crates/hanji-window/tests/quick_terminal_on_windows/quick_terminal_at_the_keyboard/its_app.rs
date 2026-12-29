@@ -7,17 +7,29 @@ use std::time::{Duration, Instant};
 
 use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::frame::framed;
-use hanji_configuration::pipe::order::{Act, FontOrder, Order};
+use hanji_configuration::pipe::order::{Act, FontOrder, OpeningOfTheWindow, Order};
 use hanji_configuration::pipe::picture::Picture;
-use hanji_configuration::pipe::shape::{Color, Size};
-use hanji_configuration::pipe::told::{Answer, KeyPhase, Told, WindowState};
+use hanji_configuration::pipe::shape::{Color, Point, Size};
+use hanji_configuration::pipe::told::{Answer, Button, KeyPhase, Told, WindowState};
+use hanji_window::both_windows::WindowOfHanji;
+use hanji_window::extent::Extent;
+use hanji_window::missing_app::PlacesOfTheReason;
+use hanji_window::pixel::nearest_pixel_to;
+use hanji_window::scale::scale_of;
+use winsafe::{HWND, POINT, SetCursorPos};
 
 use super::held_keys::alone_with_the_key;
-use super::{
-    A, TIME_IN_WHICH_IT_WOULD_COME_OR_GO, assert_hidden, codes_of_the_pressed_keys, main_window,
-    press_the_key, show_by_the_key, shown_quick_terminal, strike,
+use super::its_options::{
+    PARTLY_UNDER_THE_QUICK_TERMINAL, assert_it_stays_shown_above, have_it_stay_without_the_keyboard,
 };
+use super::{
+    A, BELOW_THE_QUICK_TERMINAL, TIME_IN_WHICH_IT_WOULD_COME_OR_GO, assert_hidden,
+    codes_of_the_pressed_keys, edges_of, main_window, press_the_key, show_by_the_key,
+    shown_quick_terminal, strike,
+};
+use crate::buttons::click;
 use crate::orders::{have_the_app_send, send};
+use crate::other_program::{Got, OtherProgram};
 use crate::stage::{Stage, told_to_the_app_in, wait_until};
 
 const CODE_OF_A: u16 = 0;
@@ -93,11 +105,41 @@ fn assert_that_the_main_window_stays(stage: &Stage) {
     assert!(!stage.folder.join("ended").exists());
 }
 
-fn assert_that_it_stays_shown_without_an_app(stage: &Stage) {
-    let shown = show_by_the_key(stage);
+fn assert_that_no_app_comes_to((shown, stage): (&HWND, &Stage)) {
     thread::sleep(TIME_IN_WHICH_IT_WOULD_COME_OR_GO);
-    assert_eq!(shown_quick_terminal(stage), Some(shown));
+    assert_eq!(shown_quick_terminal(stage).as_ref(), Some(shown));
     assert_eq!(ItsApp::of(stage).process(), None);
+}
+
+fn assert_that_it_stays_shown_without_an_app(stage: &Stage) -> HWND {
+    let shown = show_by_the_key(stage);
+    assert_that_no_app_comes_to((&shown, stage));
+    shown
+}
+
+fn click_the_button_in(shown: &HWND) {
+    let room = shown.GetClientRect().unwrap();
+    let scale = scale_of(
+        u16::try_from(shown.GetDpiForWindow())
+            .unwrap()
+            .try_into()
+            .unwrap(),
+    );
+    let picture = Extent {
+        width: u16::try_from(room.right).unwrap(),
+        height: u16::try_from(room.bottom).unwrap(),
+    };
+    let size = picture.in_points(scale);
+    let places = PlacesOfTheReason::in_the_window(WindowOfHanji::QuickTerminal, size);
+    let button = places.button.unwrap();
+    let middle = Point {
+        x: button.x + button.width / 2.0,
+        y: button.y + button.height / 2.0,
+    };
+    let (x, y) = nearest_pixel_to(middle, scale);
+    let place = shown.ClientToScreen(POINT { x, y }).unwrap();
+    SetCursorPos(place.x, place.y).unwrap();
+    click(Button::Left);
 }
 
 #[test]
@@ -176,6 +218,25 @@ fn an_order_of_its_app_to_close_the_window_hides_it_and_the_app_runs_on() {
 }
 
 #[test]
+fn closed_without_the_keyboard_it_leaves_the_keyboard_where_it_is() {
+    alone_with_the_key("quick-app-closes-without", |stage| {
+        have_it_stay_without_the_keyboard(stage);
+        let other = OtherProgram::in_front("beside", PARTLY_UNDER_THE_QUICK_TERMINAL);
+        let before = OtherProgram::in_front("before", BELOW_THE_QUICK_TERMINAL);
+        let app = ItsApp::started_by_the_key(stage);
+        let shown = shown_quick_terminal(stage).unwrap();
+        other.come_to_the_front();
+        assert_it_stays_shown_above(&shown, (stage, &other));
+
+        app.sends(&Order::Act(Act::CloseTheWindow));
+        assert_hidden(stage);
+        strike(A);
+        assert_eq!(other.got_until('a'), [Got::Letter('a')]);
+        assert!(!before.is_in_front());
+    });
+}
+
+#[test]
 fn an_order_of_its_app_to_show_or_hide_it_hides_it_as_a_press_does() {
     alone_with_the_key("quick-app-toggles", |stage| {
         let app = ItsApp::started_by_the_key(stage);
@@ -194,6 +255,21 @@ fn an_order_of_its_app_to_minimise_the_window_does_nothing() {
         thread::sleep(TIME_IN_WHICH_IT_WOULD_COME_OR_GO);
         let shown = shown_quick_terminal(stage);
         assert!(shown.is_some_and(|window| !window.IsIconic()));
+    });
+}
+
+#[test]
+fn a_maximised_start_leaves_it_in_its_place() {
+    alone_with_the_key("quick-app-maximised", |stage| {
+        let app = ItsApp::started_by_the_key(stage);
+        let shown = shown_quick_terminal(stage).unwrap();
+        let place = edges_of(&shown);
+        app.sends(&Order::OpenTheWindow(OpeningOfTheWindow {
+            fills_its_screen: true,
+        }));
+        thread::sleep(TIME_IN_WHICH_IT_WOULD_COME_OR_GO);
+        assert_eq!(shown_quick_terminal(stage).as_ref(), Some(&shown));
+        assert_eq!(edges_of(&shown), place);
     });
 }
 
@@ -251,6 +327,25 @@ fn it_stays_shown_while_the_app_is_missing_and_starts_it_once_it_is_there() {
         press_the_key();
         assert_hidden(stage);
         ItsApp::started_by_the_key(stage);
+    });
+}
+
+#[test]
+fn the_button_below_the_reason_starts_the_app_once_it_is_there() {
+    alone_with_the_key("quick-app-again", |stage| {
+        let app = stage.folder.join("programs").join("hanji-app.exe");
+        let elsewhere = stage.folder.join("programs").join("put-away.exe");
+        fs::rename(&app, &elsewhere).unwrap();
+        let shown = assert_that_it_stays_shown_without_an_app(stage);
+        click_the_button_in(&shown);
+        assert_that_no_app_comes_to((&shown, stage));
+
+        fs::rename(&elsewhere, &app).unwrap();
+        click_the_button_in(&shown);
+        let its_app = ItsApp::of(stage);
+        assert!(wait_until(|| its_app.process().is_some()));
+        assert!(its_app.is_told_a_window(true));
+        assert_eq!(shown_quick_terminal(stage), Some(shown));
     });
 }
 

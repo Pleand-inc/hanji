@@ -87,6 +87,7 @@ private let refused: [(message: [UInt8], why: Malformed)] = [
   ([2, 0, 0, 0, 12, 6], .value(6)),
   ([2, 0, 0, 0, 25, 4], .value(4)),
   ([3, 0, 0, 0, 26, 1, 0], .endsEarly),
+  ([7, 0, 0, 0, 27, 5, 0, 0, 0x20, 0x42, 1], .value(5)),
   ([5, 0, 0, 0, 7, 1, 0, 0, 0], .endsEarly),
   ([5, 0, 0, 0, 3, 2, 0, 0, 0], .value(2)),
   ([0, 0, 0, 0], .length(0)),
@@ -128,8 +129,33 @@ private func keysFromEveryApp(in bytes: [UInt8]) throws(TestFailure) -> [KeyFrom
   return keys
 }
 
+private func options(_ edge: UInt8, hides: Bool) throws(TestFailure) -> QuickTerminalOptions {
+  let got = try order(27) { writer in
+    writer.put(edge)
+    writer.put(CGFloat(33.5))
+    writer.put(hides)
+  }
+  guard case .useTheQuickTerminalOptions(let options) = got else {
+    throw .missing("the options of the quick terminal")
+  }
+  return options
+}
+
 @MainActor
 let testsOfMessages = [
+  Test("The options of the quick terminal") { () throws(TestFailure) in
+    let edges: [(number: UInt8, edge: EdgeOfTheScreen)] = [
+      (1, .top), (2, .bottom), (3, .left), (4, .right),
+    ]
+    for (number, edge) in edges {
+      for hides in [true, false] {
+        let place = PlaceAtAnEdge(edge: edge, percent: 33.5)
+        try expect(
+          try options(number, hides: hides),
+          is: QuickTerminalOptions(place: place, hidesWithoutTheKeyboard: hides))
+      }
+    }
+  },
   Test("The keys that the configuration names") { () throws(TestFailure) in
     let bytes: [UInt8] =
       [2, 0] + hangulInUTF8 + [0, 0, 0xC, 0, 0, 0x24, 0]

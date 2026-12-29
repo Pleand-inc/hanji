@@ -37,7 +37,6 @@ use winsafe::{AttachConsole, CoInitializeEx, HWND, PidParent, co};
 use crate::both_windows::{OtherWindow, WindowOfHanji};
 use crate::happening::{Happening, Message};
 use crate::missing_app::{MissingApp, app_beside};
-use crate::quick_terminal::place::{Edge, PlaceAtAnEdge};
 use crate::scale::scale_of;
 use app_program::AppProgram;
 use canvas::Compositing;
@@ -54,13 +53,6 @@ const TIMER: usize = 1;
 const MILLISECONDS_BETWEEN_TWO_TICKS: u32 = 500;
 const OPENING_WITHOUT_AN_APP: OpeningOfTheWindow = OpeningOfTheWindow {
     fills_its_screen: false,
-};
-const OPTIONS_OF_THE_QUICK_TERMINAL: quick_terminal::Options = quick_terminal::Options {
-    place: PlaceAtAnEdge {
-        edge: Edge::Top,
-        percent: 40.0,
-    },
-    hides_without_the_keyboard: true,
 };
 
 #[derive(Debug)]
@@ -211,7 +203,7 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     let quick_terminal = QuickTerminalAtNeed {
         asked,
         to_the_main_app,
-        options: OPTIONS_OF_THE_QUICK_TERMINAL,
+        options: None,
         compositing: &compositing,
         not_opened_yet: Some((surroundings, seen_from_the_quick_terminal)),
         opened: None,

@@ -41,11 +41,6 @@ impl Tabs {
                 shell.number,
                 room,
             ))],
-            terminals_changed: shell
-                .ran_before()
-                .then_some(shell.number)
-                .into_iter()
-                .collect(),
             ..Reaction::default()
         }
     }

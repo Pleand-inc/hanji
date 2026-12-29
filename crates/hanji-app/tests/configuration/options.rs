@@ -6,6 +6,7 @@ use hanji_configuration::layers::Layers;
 use hanji_configuration::options::{OptionKey, StartAgents};
 use hanji_configuration::pipe::shape::Color;
 use hanji_configuration::pipe::told::Appearance;
+use hanji_configuration::quick_terminal::{Edge, PlaceAtAnEdge, QuickTerminalOptions};
 use hanji_configuration::request::{FolderSource, TabRequest};
 use hanji_configuration::terminal::colors::{Colors, Rgb};
 use hanji_lisp::Kind;
@@ -162,6 +163,10 @@ fn each_other_option_refuses_a_value_that_it_does_not_take() {
         (":cursor-blink 1", "#t or #f"),
         (":copy-on-select 1", "#t or #f"),
         (":option-key :meta", ":characters"),
+        (":quick-terminal-position :center", ":bottom"),
+        (":quick-terminal-size 9", "10 to 100"),
+        (":quick-terminal-size 101", "10 to 100"),
+        (":quick-terminal-autohide 1", "#t or #f"),
     ];
     for (option, expected) in cases {
         let failure = failure_of(&format!("(set-options! {option})"));
@@ -386,6 +391,67 @@ fn the_cursor_the_copy_and_the_option_key_take_their_other_values() {
         assert_eq!(options.copies_on_select, Some(true));
         assert_eq!(options.option_key, Some(OptionKey::Alt));
     }
+}
+
+fn of_the_quick_terminal_with(options: &str) -> QuickTerminalOptions {
+    layers_with(options).options.of_the_quick_terminal()
+}
+
+#[test]
+fn the_options_of_the_quick_terminal_are_set_together() {
+    assert_eq!(
+        of_the_quick_terminal_with(
+            ":quick-terminal-position :bottom :quick-terminal-size 25 :quick-terminal-autohide #f"
+        ),
+        QuickTerminalOptions {
+            place: PlaceAtAnEdge {
+                edge: Edge::Bottom,
+                percent: 25.0,
+            },
+            hides_without_the_keyboard: false,
+        }
+    );
+}
+
+#[test]
+fn each_other_value_of_the_quick_terminal_leaves_the_rest_of_its_options() {
+    let default = of_the_quick_terminal_with("");
+    for (word, edge) in [
+        (":top", Edge::Top),
+        (":left", Edge::Left),
+        (":right", Edge::Right),
+    ] {
+        let place = PlaceAtAnEdge {
+            edge,
+            ..default.place
+        };
+        assert_eq!(
+            of_the_quick_terminal_with(&format!(":quick-terminal-position {word}")),
+            QuickTerminalOptions { place, ..default }
+        );
+    }
+    for percent in [10.0, 33.5, 100.0] {
+        let place = PlaceAtAnEdge {
+            percent,
+            ..default.place
+        };
+        assert_eq!(
+            of_the_quick_terminal_with(&format!(":quick-terminal-size {percent}")),
+            QuickTerminalOptions { place, ..default }
+        );
+    }
+    assert_eq!(
+        of_the_quick_terminal_with(":quick-terminal-autohide #t"),
+        default
+    );
+}
+
+#[test]
+fn an_option_of_the_quick_terminal_stands_beside_another() {
+    let options = layers_with(":font-size 16 :quick-terminal-size 25").options;
+
+    assert_eq!(options.font_size, Some(16.0));
+    assert_eq!(options.quick_terminal_size, Some(25.0));
 }
 
 #[test]

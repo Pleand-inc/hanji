@@ -9,6 +9,7 @@ use hanji_configuration::pipe::order::{
 };
 use hanji_configuration::pipe::shape::{Area, Point, Size};
 use hanji_configuration::pipe::told::Modifiers;
+use hanji_configuration::quick_terminal::{Edge, PlaceAtAnEdge, QuickTerminalOptions};
 
 use crate::world::clusters;
 
@@ -186,6 +187,26 @@ fn an_element_outside_a_list_names_the_list_0() {
     };
     let bytes = kind_and_body(&Order::ShowElements(vec![element]));
     assert_eq!(bytes[7..11], [0, 0, 0, 0]);
+}
+
+#[test]
+fn the_options_of_the_quick_terminal_are_written_with_a_number_for_the_edge() {
+    for (edge, number) in [
+        (Edge::Top, 1),
+        (Edge::Bottom, 2),
+        (Edge::Left, 3),
+        (Edge::Right, 4),
+    ] {
+        for hides_without_the_keyboard in [true, false] {
+            let order = Order::UseTheQuickTerminalOptions(QuickTerminalOptions {
+                place: PlaceAtAnEdge { edge, percent: 2.0 },
+                hides_without_the_keyboard,
+            });
+            let hides = [u8::from(hides_without_the_keyboard)];
+            let expected = [&[27, number][..], &TWO, &hides];
+            assert_eq!(kind_and_body(&order), expected.concat());
+        }
+    }
 }
 
 #[test]

@@ -6,6 +6,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use hanji_configuration::description::POINTS_WITHOUT_A_SETTING;
 use hanji_configuration::pipe::order::{FontOrder, KeyFromEveryApp};
 use hanji_configuration::pipe::told::KeysNotTaken;
+use hanji_configuration::quick_terminal::{PlaceAtAnEdge, QuickTerminalOptions};
 use windows_core::Error;
 use windows_window::Window;
 use winsafe::{DwmAttr, EnumWindows, HWND, co};
@@ -29,7 +30,7 @@ use crate::missing_app::MissingApp;
 use crate::quick_terminal::asked::Asked;
 use crate::quick_terminal::happening::{Happening, TIMER_OF_A_PRESS_THAT_WAITS};
 use crate::quick_terminal::keys::KeysToHold;
-use crate::quick_terminal::place::PlaceAtAnEdge;
+use crate::quick_terminal::place::bounds_of;
 use crate::quick_terminal::presses::{Order, Presses, Stage};
 use crate::quick_terminal::waiting::PressesAfterTheKeysBefore;
 use crate::said::Said;
@@ -94,12 +95,6 @@ impl From<desk::Failure> for Failure {
     }
 }
 
-#[derive(Clone, Copy)]
-pub struct Options {
-    pub place: PlaceAtAnEdge,
-    pub hides_without_the_keyboard: bool,
-}
-
 pub struct Surroundings {
     pub program_of_the_app: PathBuf,
     pub arguments_of_hanji: Vec<String>,
@@ -123,7 +118,8 @@ struct QuickTerminal {
     surroundings: Surroundings,
     faces: Faces,
     cell: Option<Cell>,
-    options: Options,
+    options: QuickTerminalOptions,
+    place: PlaceAtAnEdge,
     presses: Presses,
     waiting_presses: PressesAfterTheKeysBefore,
     window_of_before: Option<HWND>,
@@ -131,7 +127,7 @@ struct QuickTerminal {
 }
 
 pub fn open_hidden(
-    options: Options,
+    options: QuickTerminalOptions,
     (surroundings, other): (Surroundings, OtherWindow),
     compositing: &Compositing,
 ) -> Result<Opened, Failure> {
@@ -187,6 +183,7 @@ pub fn open_hidden(
             faces: faces_without_a_setting().ok_or(Failure::NoFamily)?,
             cell: None,
             options,
+            place: options.place,
             presses: Presses::default(),
             waiting_presses: PressesAfterTheKeysBefore::default(),
             window_of_before: None,
@@ -247,9 +244,20 @@ fn window_behind(own: &HWND) -> Option<HWND> {
     behind
 }
 
+fn is_cloaked(window: &HWND) -> Option<bool> {
+    if let Ok(DwmAttr::Cloaked(by)) = window.DwmGetWindowAttribute(co::DWMWA::CLOAKED) {
+        Some(by.raw() != 0)
+    } else {
+        None
+    }
+}
+
+fn is_on_another_desktop(window: &HWND) -> bool {
+    window.IsWindowVisible() && is_cloaked(window) == Some(true)
+}
+
 fn takes_the_keyboard(window: &HWND) -> bool {
-    let cloaked = window.DwmGetWindowAttribute(co::DWMWA::CLOAKED);
-    let is_in_view = matches!(cloaked, Ok(DwmAttr::Cloaked(by)) if by.raw() == 0);
+    let is_in_view = is_cloaked(window) == Some(false);
     let is_of_the_system =
         [co::WS_EX::TOOLWINDOW, co::WS_EX::NOACTIVATE].map(|style| window.style_ex().has(style));
     window.IsWindowVisible()
@@ -347,6 +355,7 @@ impl QuickTerminal {
             .unwrap_or_else(drop);
         while let Ok(asked) = self.asked.try_recv() {
             match asked {
+                Asked::UseTheOptions(options) => self.options = options,
                 Asked::HoldTheKeys(keys) => self.hold(keys)?,
                 Asked::AskWindowsAgain => {
                     let not_taken = self.keys.ask(&mut HotKeysOf(&self.window));
@@ -386,7 +395,11 @@ impl QuickTerminal {
     }
 
     fn have_the_desk_take(&mut self, happening: happening::Happening) -> Result<(), Failure> {
+        let is_asked_to_try_again = self.desk.is_asked_to_try_again_by(happening);
         self.desk.take(happening)?;
+        if is_asked_to_try_again {
+            self.start_the_app_where_none_runs()?;
+        }
         self.stand_by_the_cell_of_the_app()?;
         match self.desk.take_the_leaving() {
             None => Ok(()),
@@ -453,6 +466,7 @@ impl QuickTerminal {
         match order {
             None => Ok(()),
             Some(Order::Show) => {
+                self.place = self.options.place;
                 self.come_to_the_front()?;
                 self.start_the_app_where_none_runs()
             }
@@ -467,6 +481,9 @@ impl QuickTerminal {
 
     fn come_to_the_front(&mut self) -> Result<(), Failure> {
         self.note_the_window_in_front();
+        if is_on_another_desktop(&self.window) {
+            self.window.ShowWindow(co::SW::HIDE);
+        }
         let display = display_in_use()?;
         self.stand_in(display.room)?;
         self.display = Some(display);
@@ -581,7 +598,7 @@ impl QuickTerminal {
     fn stand_at_the_scale(&mut self, room: Bounds, scale: f32) -> Result<(), Failure> {
         let cell = self.cell_at_the_scale(scale);
         self.cell = Some(cell);
-        let bounds = self.options.place.bounds_in(room, cell);
+        let bounds = bounds_of(self.place, (room, cell));
         stand_on_top(&self.window, bounds.map_err(placing::Failure::NoSize)?)?;
         Ok(())
     }
