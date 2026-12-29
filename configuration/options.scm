@@ -12,6 +12,9 @@
  :cursor-blink #f
  :copy-on-select #t
  :option-key :alt
+ :quick-terminal-position :top
+ :quick-terminal-size 40
+ :quick-terminal-autohide #t
  :relay #f)
 
 (define named-colors

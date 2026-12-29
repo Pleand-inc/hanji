@@ -176,7 +176,7 @@ impl Session {
         if self.the_settings_cover_the_terminals() {
             return Vec::new();
         }
-        if self.shown.is_none() {
+        if self.shown.is_none() && !self.is_the_quick_terminal() {
             let place = self.app.place_of_the_terminals;
             let shown = place.filter(|_| self.computer.has_told_its_tabs());
             let without_a_tab = Block {
@@ -195,11 +195,15 @@ impl Session {
                 .collect();
         }
         let block_of = |(which, terminal, area): (TerminalOfATab, _, Area)| {
-            let (text, area) = match self
-                .computer
-                .terminal(terminal)?
-                .in_place_of_the_program(which)
-            {
+            let known = self.computer.terminal(terminal)?;
+            let in_its_place = if !self.is_the_quick_terminal() {
+                known.in_place_of_the_program(which)
+            } else if self.quick_shell_failed_at_its_start() {
+                known.in_place_of_the_program(TerminalOfATab::Drawer)
+            } else {
+                InPlaceOfAProgram::Nothing
+            };
+            let (text, area) = match in_its_place {
                 InPlaceOfAProgram::Nothing => return None,
                 InPlaceOfAProgram::InsteadOfItsScreen(text) => (text, area),
                 InPlaceOfAProgram::BelowItsLastScreen(text) => {

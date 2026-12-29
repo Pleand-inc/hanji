@@ -4,7 +4,7 @@ use hanji_lisp::Kind;
 
 use crate::complaint::Complaint;
 use crate::pipe::order::{BoundKey, BoundTo};
-use crate::pipe::told::{Key, Modifier};
+use crate::pipe::told::{Key, Letters, Modifier, Modifiers};
 
 const NAMED_KEYS: [(&str, u16); 34] = [
     ("enter", 0x24),
@@ -43,6 +43,8 @@ const NAMED_KEYS: [(&str, u16); 34] = [
     ("f20", 0x5A),
 ];
 const JOINT: char = '+';
+const END_OF_A_PREFIX: char = ':';
+const EVERY_APP: &str = "global";
 pub const KEY_OF_THE_APP: Combination = Combination {
     held: HeldKeys(HeldKey::Command.bit()),
     key: PressedKey::Sign('q'),
@@ -101,6 +103,12 @@ impl HeldKeys {
         self.0 & held.bit() != 0
     }
 
+    #[must_use]
+    pub fn modifiers(self) -> Modifiers {
+        let held = HeldKey::ALL.into_iter().filter(|held| self.hold(*held));
+        Modifiers::of(&held.map(HeldKey::modifier).collect::<Vec<_>>())
+    }
+
     fn hold_one_besides_shift(self) -> bool {
         self.hold(HeldKey::Command) || self.hold(HeldKey::Control) || self.hold(HeldKey::Option)
     }
@@ -130,6 +138,15 @@ impl PressedKey {
             Self::Named(code) => NAMED_KEYS
                 .iter()
                 .any(|(name, named)| *named == code && name.starts_with('f')),
+        }
+    }
+}
+
+impl From<PressedKey> for BoundTo {
+    fn from(key: PressedKey) -> Self {
+        match key {
+            PressedKey::Sign(sign) => Self::Sign(sign.to_string()),
+            PressedKey::Named(code) => Self::Code(code),
         }
     }
 }
@@ -193,10 +210,67 @@ fn held_keys_written(text: &str) -> Result<HeldKeys, Complaint> {
     Ok(held_keys)
 }
 
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Reach {
+    ItsWindows,
+    EveryApp { written: String },
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct WrittenKey {
+    pub combination: Combination,
+    pub reach: Reach,
+}
+
+fn prefix_and_key(text: &str) -> Option<(&str, &str)> {
+    let (prefix, key) = text.split_once(END_OF_A_PREFIX)?;
+    let is_a_word = !prefix.is_empty() && !prefix.contains(JOINT);
+    is_a_word.then_some((prefix, key))
+}
+
+fn without_a_key(text: &str) -> Complaint {
+    Complaint::new(Kind::Value, format!("no key stands after `{text}`"))
+        .expecting("a key at the end")
+        .finding(format!("{text:?}"))
+}
+
+impl WrittenKey {
+    pub fn read(text: &str) -> Result<Self, Complaint> {
+        let Some((prefix, key)) = prefix_and_key(text) else {
+            return Ok(Self {
+                combination: Combination::written(text)?,
+                reach: Reach::ItsWindows,
+            });
+        };
+        if prefix != EVERY_APP {
+            let prefix = format!("`{prefix}{END_OF_A_PREFIX}`");
+            return Err(Complaint::new(
+                Kind::Value,
+                format!("{prefix} before the key is no prefix of a key"),
+            )
+            .expecting(format!("`{EVERY_APP}{END_OF_A_PREFIX}` or no prefix"))
+            .finding(prefix));
+        }
+        if key.is_empty() {
+            return Err(without_a_key(text));
+        }
+        Ok(Self {
+            combination: Combination::written(key)?,
+            reach: Reach::EveryApp {
+                written: text.to_owned(),
+            },
+        })
+    }
+}
+
 impl Combination {
     pub fn written(text: &str) -> Result<Self, Complaint> {
         let (held, key) = divided(text);
+        let is_without_a_key = key.is_empty() && !text.is_empty();
         let held = held_keys_written(held)?;
+        if is_without_a_key {
+            return Err(without_a_key(text));
+        }
         let Some(key) = PressedKey::written(key) else {
             return Err(Complaint::new(
                 Kind::Value,
@@ -240,7 +314,7 @@ impl Combination {
         let pressed = if is_named {
             PressedKey::Named(key.code)
         } else {
-            PressedKey::Sign(latin_sign_of(key, held)?)
+            PressedKey::Sign(latin_sign_in(&key.letters, key.modifiers)?)
         };
         Some(Self { held, key: pressed })
     }
@@ -253,22 +327,20 @@ impl Combination {
         Some(BoundKey {
             is_with_shift: self.held.hold(HeldKey::Shift),
             is_with_option: self.held.hold(HeldKey::Option),
-            key: match self.key {
-                PressedKey::Sign(sign) => BoundTo::Sign(sign.to_string()),
-                PressedKey::Named(code) => BoundTo::Code(code),
-            },
+            key: self.key.into(),
         })
     }
 }
 
-fn latin_sign_of(key: &Key, held: HeldKeys) -> Option<char> {
+#[must_use]
+pub fn latin_sign_in(letters: &Letters, modifiers: Modifiers) -> Option<char> {
     let letters = [
-        key.letters.with_command.as_str(),
-        key.letters.without_modifiers.as_str(),
+        letters.with_command.as_str(),
+        letters.without_modifiers.as_str(),
     ];
     let [with_command, plain] =
         letters.map(|text| text.chars().flat_map(char::to_lowercase).next());
-    if held.hold(HeldKey::Command) {
+    if modifiers.hold(Modifier::Command) {
         with_command.or(plain)
     } else {
         plain.filter(char::is_ascii).or(with_command).or(plain)

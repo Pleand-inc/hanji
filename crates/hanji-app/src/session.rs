@@ -3,12 +3,15 @@ mod arriving;
 mod asking;
 mod attention;
 mod finding;
+mod from_every_app;
 mod hearing;
 mod laying_out;
 mod opened;
 mod other_computers;
+mod other_window;
 mod picturing;
 mod pointing;
+mod quick;
 mod reporting;
 mod settings;
 mod showing;
@@ -20,6 +23,7 @@ use std::time::{Duration, Instant};
 
 use hanji_configuration::pipe::order::Order;
 use hanji_configuration::pipe::told::{Answer, MousePhase, Told};
+use hanji_configuration::quick_terminal::QuickTerminalOptions;
 use hanji_configuration::request::{QuestionNumber, TabRequest};
 use hanji_configuration::view::{Connection, TerminalOfATab, View};
 use hanji_protocol::numbers::{RequestNumber, TabNumber, TerminalNumber};
@@ -38,10 +42,12 @@ use crate::menus::MenuItem;
 use crate::name_field::NameField;
 use crate::selecting::Selected;
 use crate::session::finding::FindBar;
+use crate::session::from_every_app::KeysFromEveryApp;
 use crate::session::laying_out::LaidOut;
 use crate::session::opened::{Opened, WaitsForTheFonts};
 use crate::session::other_computers::OtherComputers;
 use crate::session::pointing::Pointing;
+use crate::session::quick::QuickTerminal;
 use crate::session::reporting::Reported;
 use crate::session::typing::Typing;
 use crate::used_folders::UsedFolders;
@@ -55,6 +61,7 @@ enum Asked {
     ToStart(TerminalNumber),
     ForAName,
     ForAPlace,
+    ForTheQuickShell,
     ToShow,
 }
 
@@ -99,6 +106,9 @@ pub struct Session {
     is_lost: bool,
     has_a_configuration: bool,
     left_to_begin: LeftToBegin,
+    quick: Option<QuickTerminal>,
+    options_of_the_quick_terminal: Option<QuickTerminalOptions>,
+    keys_from_every_app: KeysFromEveryApp,
 }
 
 impl Session {
@@ -147,6 +157,9 @@ impl Session {
                 opens_the_first_tab: true,
                 starts_every_agent: true,
             },
+            quick: None,
+            options_of_the_quick_terminal: None,
+            keys_from_every_app: KeysFromEveryApp::default(),
         }
     }
 
@@ -184,15 +197,18 @@ impl Session {
         for deed in deeds {
             match deed {
                 Deed::Tell(order) => self.orders.push(order),
-                Deed::TryTheHolder => self.link.try_to_attach(now),
+                Deed::TryTheHolder => self.try_the_holder_again(),
             }
         }
         match told {
-            Told::Window(_) => match (took_input, self.app.takes_input()) {
-                (true, false) => self.release_every_key(),
-                (false, true) => self.ask_what_macos_allows_for_the_settings(),
-                (true, true) | (false, false) => {}
-            },
+            Told::Window(_) => {
+                match (took_input, self.app.takes_input()) {
+                    (true, false) => self.release_every_key(),
+                    (false, true) => self.ask_what_macos_allows_for_the_settings(),
+                    (true, true) | (false, false) => {}
+                }
+                self.follow_the_hiding_of_the_quick_terminal();
+            }
             Told::Key(key) => self.take_a_key(&key),
             Told::ModifierKey(key) => self.take_a_modifier_key(key),
             Told::Text(text) => self.take_a_text(&text),
@@ -211,7 +227,9 @@ impl Session {
             Told::Clipboard { question, holds } => self.take_the_clipboard(question, holds),
             Told::StartedAgain {
                 with_the_default_configuration: true,
-            } => self.configuration.runtime.choose_the_default(true),
+            } => self.choose_the_default_in_both_windows(true),
+            Told::OfTheOtherWindow(configuration) => self.follow_the_other_window(configuration),
+            Told::TheKeysNotTaken(keys) => self.tell_of_the_keys_not_taken(keys),
             Told::Pressed(number) => self.press_an_element(number),
             Told::Opened(Answer { is_done: false, .. }) => {
                 eprintln!("hanji-app: macOS did not open the address");
@@ -317,6 +335,7 @@ impl Session {
             shows_another_computer: !self.shows_this_computer(),
             folder_of_the_configuration: before.folder_of_the_configuration.clone(),
             first_file: before.first_file.clone(),
+            is_the_quick_terminal: self.is_the_quick_terminal(),
         }
     }
 
@@ -359,6 +378,9 @@ impl Session {
 
     #[must_use]
     pub fn focused_terminal(&self) -> Option<TerminalNumber> {
+        if self.is_the_quick_terminal() {
+            return self.quick_terminal();
+        }
         self.computer.terminal_of(self.shown?, self.focus())
     }
 

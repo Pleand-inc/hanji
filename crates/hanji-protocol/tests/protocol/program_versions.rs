@@ -6,7 +6,7 @@ use hanji_protocol::versions::SPOKEN;
 
 const FIRST_LISTED: u16 = 2;
 
-const VERSIONS_THAT_BROUGHT_A_PROTOCOL: [Brought; 3] = [
+const VERSIONS_THAT_BROUGHT_A_PROTOCOL: [Brought; 4] = [
     Brought {
         protocol: 2,
         programs: Version([0, 2, 0]),
@@ -18,6 +18,10 @@ const VERSIONS_THAT_BROUGHT_A_PROTOCOL: [Brought; 3] = [
     Brought {
         protocol: 4,
         programs: Version([0, 4, 0]),
+    },
+    Brought {
+        protocol: 5,
+        programs: Version([0, 5, 0]),
     },
 ];
 
@@ -206,6 +210,16 @@ fn an_entry_that_names_no_newer_version_than_the_entry_before_is_named() {
     let fault = check(programs([0, 2, 0], 3), &list).unwrap_err();
     assert!(matches!(fault, Fault::NotNewerThanTheEntryBefore { .. }));
     names(&fault, "3", "0.2.0");
+}
+
+#[test]
+fn an_entry_before_the_last_that_names_no_newer_version_is_named() {
+    for (of_the_entry, named) in [([0, 2, 0], "0.2.0"), ([0, 1, 0], "0.1.0")] {
+        let list = listed(&[(2, [0, 2, 0]), (3, of_the_entry), (4, [0, 4, 0])]);
+        let fault = check(programs([0, 4, 0], 4), &list).unwrap_err();
+        assert!(matches!(fault, Fault::NotNewerThanTheEntryBefore { .. }));
+        names(&fault, "3", named);
+    }
 }
 
 #[test]

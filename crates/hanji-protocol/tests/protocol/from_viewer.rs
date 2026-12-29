@@ -28,7 +28,7 @@ fn each_change_of_the_tabs_carries_what_its_request_names() {
 }
 
 #[test]
-fn each_message_on_a_terminal_and_on_the_colours_carries_its_fields() {
+fn each_message_on_a_terminal_on_the_colours_and_on_the_quick_terminal_carries_its_fields() {
     has_its_bytes_and_is_read_from_them(
         what_an_attached_viewer_sends_of_terminals(),
         Purpose::Attach,
@@ -44,7 +44,7 @@ fn a_session_the_texts_of_a_tab_a_sent_text_and_each_result_of_a_start_are_repor
 fn a_message_that_waits_for_an_answer_gives_its_number() {
     let sent = [what_an_attached_viewer_sends(), reports()].concat();
     for (sent, kind, _) in sent {
-        let expected = [2, 3, 4, 9, 11, 12, 13, 14]
+        let expected = [2, 3, 4, 9, 11, 12, 13, 14, 15]
             .contains(&kind)
             .then_some(REQUEST);
         assert_eq!(sent.request(), expected, "{sent:?}");

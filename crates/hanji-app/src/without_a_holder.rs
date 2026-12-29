@@ -147,8 +147,13 @@ impl WithoutAHolder {
 
     #[must_use]
     pub fn because_of(reason: Reason) -> Self {
+        Self::that_says(reason.text())
+    }
+
+    #[must_use]
+    pub fn that_says(text: &'static str) -> Self {
         Self {
-            text: reason.text(),
+            text,
             state: State::Waits,
         }
     }

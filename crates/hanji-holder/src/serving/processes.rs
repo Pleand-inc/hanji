@@ -218,6 +218,10 @@ impl Processes {
         }
     }
 
+    pub fn stays_out_of_the_records(&mut self, process: i32) {
+        self.unasked.remove(&process);
+    }
+
     pub fn became_a_program(&mut self, process: i32) {
         self.known.entry(process).or_default().is_a_program = true;
     }

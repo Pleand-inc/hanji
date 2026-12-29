@@ -2,11 +2,13 @@ use hanji_lisp::{Call, Data, Function, Kind, Place, Span};
 
 use crate::complaint::Complaint;
 use crate::declared_example::DeclaredExample;
-use crate::keys::Combination;
+use crate::keys::{Combination, Reach, WrittenKey};
 use crate::names::PartName;
 use crate::options::Options;
+use crate::pipe::order::KeyFromEveryApp;
 
 const MOST_VALUES: usize = 256;
+const COMMAND_FOR_EVERY_APP: &str = "toggle-quick-terminal";
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Order {
@@ -44,8 +46,23 @@ pub enum Does {
 #[derive(Clone, PartialEq, Debug)]
 pub struct Binding {
     pub key: Combination,
+    pub reach: Reach,
     pub does: Does,
     pub span: Span,
+}
+
+impl Binding {
+    #[must_use]
+    pub fn from_every_app(&self) -> Option<KeyFromEveryApp> {
+        match (&self.reach, &self.does) {
+            (Reach::EveryApp { written }, Does::Runs { .. }) => Some(KeyFromEveryApp {
+                written: written.clone(),
+                modifiers: self.key.held.modifiers(),
+                key: self.key.key.into(),
+            }),
+            (Reach::EveryApp { .. }, Does::Nothing) | (Reach::ItsWindows, _) => None,
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Debug, Default)]
@@ -67,6 +84,18 @@ pub(super) fn duplicate(what: &str, [first, second]: [Place; 2]) -> Complaint {
     .expecting("one place that sets it")
     .finding("two places")
     .first_set_at(first)
+}
+
+pub(super) fn check_what_a_key_reaches(reach: &Reach, command: &str) -> Result<(), Complaint> {
+    match reach {
+        Reach::EveryApp { written } if command != COMMAND_FOR_EVERY_APP => Err(Complaint::new(
+            Kind::Value,
+            format!("`{written}` runs `{COMMAND_FOR_EVERY_APP}` alone"),
+        )
+        .expecting(format!("`{COMMAND_FOR_EVERY_APP}`"))
+        .finding(format!("`{command}`"))),
+        Reach::EveryApp { .. } | Reach::ItsWindows => Ok(()),
+    }
 }
 
 pub(super) fn lost(call: &Call) -> Complaint {
@@ -210,7 +239,10 @@ impl Definitions {
 
     fn bind(&mut self, call: &Call, both: impl Fn(Span) -> [Place; 2]) -> Result<(), Complaint> {
         let (text, at) = word_in(call)?;
-        let key = Combination::written(text).map_err(|complaint| complaint.at(at))?;
+        let WrittenKey {
+            combination: key,
+            reach,
+        } = WrittenKey::read(text).map_err(|complaint| complaint.at(at))?;
         if let Some(first) = self.binding(key) {
             return Err(duplicate(&format!("the key `{key}`"), both(first.span)).at(at));
         }
@@ -220,6 +252,8 @@ impl Definitions {
                 let Data::Symbol(command) = &named.data else {
                     return Err(lost(call));
                 };
+                check_what_a_key_reaches(&reach, command)
+                    .map_err(|complaint| complaint.at(named.span))?;
                 Does::Runs {
                     order: Order {
                         command: command.clone(),
@@ -232,6 +266,7 @@ impl Definitions {
         };
         self.bindings.push(Binding {
             key,
+            reach,
             does,
             span: call.span,
         });

@@ -116,6 +116,12 @@ pub struct Colours {
     pub background: Rgb,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct OpenQuickTerminal {
+    pub request: RequestNumber,
+    pub room: Room,
+}
+
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Secret(String);
 
@@ -192,6 +198,7 @@ pub enum FromViewer {
     Taken(Taken),
     ReadHistory(ReadHistory),
     Colours(Colours),
+    OpenQuickTerminal(OpenQuickTerminal),
     Session(Session),
     Tell(Tell),
     SendText(SendText),
@@ -224,6 +231,7 @@ impl FromViewer {
             KindFromViewer::Taken => read(body).map(Self::Taken),
             KindFromViewer::ReadHistory => read(body).map(Self::ReadHistory),
             KindFromViewer::Colours => read(body).map(Self::Colours),
+            KindFromViewer::OpenQuickTerminal => read(body).map(Self::OpenQuickTerminal),
             KindFromViewer::Session => read(body).map(Self::Session),
             KindFromViewer::Tell => read(body).map(Self::Tell),
             KindFromViewer::SendText => read(body).map(Self::SendText),
@@ -243,6 +251,7 @@ impl FromViewer {
             Self::Taken(_) => KindFromViewer::Taken,
             Self::ReadHistory(_) => KindFromViewer::ReadHistory,
             Self::Colours(_) => KindFromViewer::Colours,
+            Self::OpenQuickTerminal(_) => KindFromViewer::OpenQuickTerminal,
             Self::Session(_) => KindFromViewer::Session,
             Self::Tell(_) => KindFromViewer::Tell,
             Self::SendText(_) => KindFromViewer::SendText,
@@ -257,6 +266,7 @@ impl FromViewer {
             Self::Start(message) => Some(message.request),
             Self::Show(message) => Some(message.request),
             Self::ReadHistory(message) => Some(message.request),
+            Self::OpenQuickTerminal(message) => Some(message.request),
             Self::Session(message) => Some(message.request),
             Self::Tell(message) => Some(message.request),
             Self::SendText(message) => Some(message.request),
@@ -281,6 +291,7 @@ impl FromViewer {
             Self::Taken(body) => written(kind, body),
             Self::ReadHistory(body) => written(kind, body),
             Self::Colours(body) => written(kind, body),
+            Self::OpenQuickTerminal(body) => written(kind, body),
             Self::Session(body) => written(kind, body),
             Self::Tell(body) => written(kind, body),
             Self::SendText(body) => written(kind, body),

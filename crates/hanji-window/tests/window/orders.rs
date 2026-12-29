@@ -1,17 +1,19 @@
 #![cfg(test)]
 
+use hanji_configuration::pipe::configuration::ConfigurationOfAWindow;
 use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextOfATerminal};
 use hanji_configuration::pipe::fault::Fault;
 use hanji_configuration::pipe::frame::{Incoming, framed};
 use hanji_configuration::pipe::order::{
-    Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyRules, LineToChoose, Menu, MenuEntry,
-    MenuLine, Notification, OpeningOfTheWindow, Order,
+    Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyFromEveryApp, KeyRules, LineToChoose, Menu,
+    MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order,
 };
 use hanji_configuration::pipe::picture::{
     Clusters, CursorForm, Field, Item, LineKind, Picture, TextAlign, TextLook,
 };
 use hanji_configuration::pipe::shape::{Area, Color, Point, Size};
 use hanji_configuration::pipe::told::Modifiers;
+use hanji_configuration::quick_terminal::{Edge, PlaceAtAnEdge, QuickTerminalOptions};
 use hanji_window::orders::{Misread, order_in};
 
 const AREA: Area = Area {
@@ -39,6 +41,7 @@ const LOOK: TextLook = TextLook {
 const KIND_OF_A_PICTURE: u8 = 1;
 const KIND_OF_AN_ACT: u8 = 12;
 const KIND_OF_THE_END: u8 = 13;
+const KIND_OF_THE_QUICK_TERMINAL_OPTIONS: u8 = 27;
 const ITEMS_OF_AN_UNKNOWN_KIND: [u8; 2] = [0, 12];
 const KIND_OF_A_LABEL: u8 = 5;
 const BYTES_OF_AN_AREA: usize = 16;
@@ -266,6 +269,7 @@ fn every_other_order_is_read() {
         Order::Act(Act::CloseTheWindow),
         Order::Act(Act::MinimiseTheWindow),
         Order::Act(Act::ListTheEmoji),
+        Order::Act(Act::ShowOrHideTheQuickTerminal),
         Order::End,
         Order::AskWhatMacosAllows,
         Order::AskForThePermission,
@@ -285,8 +289,38 @@ fn every_other_order_is_read() {
         Order::OpenTheWindow(OpeningOfTheWindow {
             fills_its_screen: false,
         }),
+        Order::TellTheOtherWindow(ConfigurationOfAWindow::ReadsTheFilesAgain),
+        Order::TellTheOtherWindow(ConfigurationOfAWindow::IsTheDefault),
+        Order::TellTheOtherWindow(ConfigurationOfAWindow::IsThatOfTheFiles),
+        Order::TakeTheKeysFromEveryApp(vec![
+            KeyFromEveryApp {
+                written: text(),
+                modifiers: Modifiers(0x10_0000),
+                key: BoundTo::Code(258),
+            },
+            KeyFromEveryApp {
+                written: String::new(),
+                modifiers: Modifiers(0),
+                key: BoundTo::Sign(text()),
+            },
+        ]),
     ];
     orders.iter().for_each(comes_back_whole);
+}
+
+#[test]
+fn the_options_of_the_quick_terminal_are_read_for_each_edge() {
+    for edge in Edge::ALL {
+        for hides_without_the_keyboard in [true, false] {
+            comes_back_whole(&Order::UseTheQuickTerminalOptions(QuickTerminalOptions {
+                place: PlaceAtAnEdge {
+                    edge,
+                    percent: 33.5,
+                },
+                hides_without_the_keyboard,
+            }));
+        }
+    }
 }
 
 #[test]
@@ -305,7 +339,7 @@ fn a_message_that_is_not_whole_is_refused() {
 
 #[test]
 fn a_kind_without_a_meaning_is_refused() {
-    for kind in [0, 25] {
+    for kind in [0, 28] {
         assert_eq!(
             read(&framed(kind, &[]).unwrap()),
             Err(Misread::Field(Fault::UnknownKind(kind)))
@@ -318,9 +352,16 @@ fn a_kind_without_a_meaning_is_refused() {
         );
     }
     assert_eq!(
-        read(&framed(KIND_OF_AN_ACT, &[5]).unwrap()),
-        Err(Misread::Field(Fault::NotAValue(5)))
+        read(&framed(KIND_OF_AN_ACT, &[6]).unwrap()),
+        Err(Misread::Field(Fault::NotAValue(6)))
     );
+    for edge in [0, 5] {
+        let options = framed(KIND_OF_THE_QUICK_TERMINAL_OPTIONS, &[edge, 0, 0, 0, 0, 1]);
+        assert_eq!(
+            read(&options.unwrap()),
+            Err(Misread::Field(Fault::NotAValue(edge)))
+        );
+    }
 }
 
 #[test]

@@ -2,12 +2,12 @@ use hanji_lisp::{Configuration, Evaluation, Failure, Kind, Span, Turn};
 
 use crate::complaint::{Complaint, unknown};
 use crate::definitions::{Binding, Defined, Definitions, Does, Order};
-use crate::keys::Combination;
+use crate::keys::{Combination, Reach};
 use crate::lines::application::LinesTogether;
 use crate::lines::files::JudgedLines;
 use crate::names::{LayerName, PartName};
 use crate::options::Options;
-use crate::pipe::order::BoundKey;
+use crate::pipe::order::{BoundKey, KeyFromEveryApp};
 use crate::shipped::ClaudeCommands;
 use crate::values::Values;
 
@@ -173,6 +173,26 @@ impl Layers {
         keys
     }
 
+    #[must_use]
+    pub fn keys_from_every_app(&self) -> Vec<KeyFromEveryApp> {
+        let in_force = |binding: &&Binding| self.binding(binding.key) == Some(*binding);
+        self.bindings()
+            .filter(in_force)
+            .filter_map(Binding::from_every_app)
+            .collect()
+    }
+
+    pub(super) fn check_what_a_key_does(
+        &self,
+        (reach, order): (&Reach, &Order),
+    ) -> Result<(), Complaint> {
+        match reach {
+            Reach::ItsWindows => self.check_an_order(order),
+            Reach::EveryApp { .. } if order.arguments.is_empty() => Ok(()),
+            Reach::EveryApp { .. } => Err(wrong_count(order)),
+        }
+    }
+
     fn takes(&self, order: &Order) -> Option<bool> {
         let (layer, defined) = self.command(&order.command)?;
         let configuration = &self.layer(layer)?.configuration;
@@ -261,10 +281,11 @@ impl Layers {
                     }
                 }
                 let is_known = self.command(&order.command).is_some();
-                self.check_an_order(order).map_err(|complaint| {
-                    let span = if is_known { binding.span } else { *named_at };
-                    Box::new(layer.failure(complaint.at(span)))
-                })
+                self.check_what_a_key_does((&binding.reach, order))
+                    .map_err(|complaint| {
+                        let span = if is_known { binding.span } else { *named_at };
+                        Box::new(layer.failure(complaint.at(span)))
+                    })
             }
         }
     }

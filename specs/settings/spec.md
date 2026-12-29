@@ -53,7 +53,7 @@ Escape, a second `cmd+,`, `cmd+w`, the button `닫기` of the settings, and anyt
 
 ### Requirement: The settings offer the options that can be chosen
 
-The settings hold one row for each option whose value is one of a few, a size, a folder or a font, in the groups and in the order of the table. The commands of a new tab, the relay and the colours are written in a file. No group shows a title.
+The settings hold one row for each option whose value is one of a few, a size, a folder or a font, in the groups and in the order of the table. The commands of a new tab, the relay, the colours, and the key and the options of the quick terminal are written in a file. No group shows a title.
 
 The row `글자 크기` shows the size that the window draws, and a choice steps from that size. The size that `cmd+=` or `cmd+-` gave the window for now ends with the choice. While the window shows another computer, `고르기` in the row `새 탭의 폴더` opens no panel, and the notice of the spec `tabs` for the folders of another computer is shown.
 
@@ -120,9 +120,9 @@ A fourth group holds the rows `설정 파일` and `에이전트에게 맡기기`
 
 #### Scenario: The size is changed after a key changed it
 
-- **GIVEN** the size 14, and a window that draws the text at 20 after `cmd+=`
+- **GIVEN** the size 14, and a window that draws the text at 20 after `cmd+=`, or at 12 after `cmd+-`
 - **WHEN** the person opens the settings, clicks `크게`, and then presses `cmd+0`
-- **THEN** the row shows 20 before the click and 21 after it, `settings.scm` holds the size 21, and the terminals are drawn at 21 after the click and after the key
+- **THEN** the row shows 20 before the click and 21 after it, or 12 and 13, `settings.scm` holds the size 21, or 13, and the terminals are drawn at that size after the click and after the key
 
 #### Scenario: The size is at an end
 

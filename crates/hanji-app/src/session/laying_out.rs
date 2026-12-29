@@ -2,7 +2,7 @@ use hanji_configuration::layout::{Layout, LinesOfOnePoint, NodePlace, Placed, Pl
 use hanji_configuration::names::PartName;
 use hanji_configuration::pipe::picture::{Field, TextLook};
 use hanji_configuration::pipe::shape::{Area, Point, Size};
-use hanji_configuration::tree::{NodeKind, PlaceName};
+use hanji_configuration::tree::{NodeKind, PlaceName, Trees};
 use hanji_configuration::view::TerminalOfATab;
 use hanji_protocol::numbers::{Room, TabNumber, TerminalNumber};
 
@@ -130,8 +130,16 @@ impl LaidOut {
 impl Session {
     fn plan(&self, is_the_drawer_open: bool) -> Option<Plan> {
         let window = self.app.window()?;
+        let trees = self.configuration.runtime.trees();
         Some(Plan {
-            trees: self.configuration.runtime.trees().clone(),
+            trees: if self.is_the_quick_terminal() {
+                Trees {
+                    find_bar: trees.find_bar.clone(),
+                    ..Trees::default()
+                }
+            } else {
+                trees.clone()
+            },
             size: window.size,
             is_the_drawer_open,
             lines: LinesOfOnePoint {
@@ -225,6 +233,14 @@ impl Session {
     }
 
     pub(super) fn terminals_in_the_window(&self) -> Vec<(TerminalOfATab, TerminalNumber, Area)> {
+        if let Some(terminal) = self.quick_terminal() {
+            let which = TerminalOfATab::Agent;
+            let area = self.laid_out.area_of(which);
+            return area
+                .map(|area| (which, terminal, area))
+                .into_iter()
+                .collect();
+        }
         let Some(tab) = self.shown else {
             return Vec::new();
         };

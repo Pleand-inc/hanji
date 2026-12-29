@@ -92,6 +92,8 @@ fn a_holder_from_a_low_limit_of_open_files_serves_the_most_terminals_and_refuses
     serves_its_viewers_and_connections(&world, &mut viewer);
 
     is_refused_a_terminal(&mut viewer, Refusal::TooManyTabs);
+    let without_a_terminal = Outcome::Refused(Refusal::NoTerminal);
+    assert_eq!(viewer.asks_for_the_quick_terminal(), without_a_terminal);
     let programs = world.programs_that_ran();
     assert_eq!(programs.len(), MOST_TERMINALS);
     assert!(programs.iter().copied().all(is_there));
@@ -106,6 +108,7 @@ fn a_holder_from_a_low_limit_of_open_files_serves_the_most_terminals_and_refuses
     world.time_passes(UNTIL_A_KILL);
     closed.iter().copied().for_each(wait_until_it_is_gone);
     viewer.opens_lines("exec cat");
+    viewer.opens_the_quick_terminal();
     assert!(others.iter().copied().all(is_there));
 }
 

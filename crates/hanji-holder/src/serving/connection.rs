@@ -44,6 +44,7 @@ pub struct Connection {
     pub unanswered_requests: usize,
     pub pending: Pending,
     pub shown: Vec<Shown>,
+    pub asked_for_the_quick_terminal: bool,
     pub refusals_with_input_full: BTreeMap<TerminalNumber, u64>,
 }
 
@@ -77,6 +78,7 @@ impl Connection {
             unanswered_requests: 0,
             pending: Pending::default(),
             shown: Vec::new(),
+            asked_for_the_quick_terminal: false,
             refusals_with_input_full: BTreeMap::new(),
         }
     }

@@ -1,40 +1,45 @@
 use std::fmt;
 use std::io;
 use std::num::NonZeroU16;
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
 use hanji_configuration::pipe::fault::NotWritten;
-use hanji_configuration::pipe::order::{Act, Order};
+use hanji_configuration::pipe::order::{Act, FolderPanel, Order};
 use hanji_configuration::pipe::picture::Picture;
 use hanji_configuration::pipe::shape::Size;
-use hanji_configuration::pipe::told::{Answer, WindowState};
+use hanji_configuration::pipe::told::{Answer, Button, WindowState};
 use windows_canvas::Result as Drawn;
 use windows_core::Error;
 use winsafe::{HWND, co};
 
 use super::app_program::{AppProgram, Came};
 use super::canvas::Canvas;
-use super::chooser::{Asking, quit_also_under_a_menu};
+use super::chooser::{Asking, Chooser, chooser_over, quit_also_under_a_menu};
 use super::clipboard::ErrandsAtTheClipboard;
 use super::faces::{Faces, families_of_one_width};
 use super::keyboard::{held_now, strike_the_keys_of_the_emoji_panel, struck_now};
 use super::menu_of_the_window::MenuOfTheWindow;
 use super::notifier;
-use super::opener;
+use super::opener::{self, opener_for};
 use super::painter::Painter;
 use super::placing;
 use super::pointer::Pointer;
-use super::reason::{GROUND_WITHOUT_A_PICTURE, draw_the_reason_of_a_missing_app};
+use super::reason::{draw_the_ground, draw_the_reason_of};
+use super::refreshes::answers_after_a_refresh;
 use super::settings::{appearance, milliseconds_of_a_double_click};
 use super::state_now::state_now;
 use super::text_services::TextServices;
+use crate::both_windows::{OtherWindow, WindowOfHanji};
+use crate::cell::Cell;
 use crate::choosing::{Menu, ToOpen};
 use crate::errands::Errand;
 use crate::extent::Extent;
-use crate::happening::Happening;
+use crate::happening::{Happening, OfTheMouse};
+use crate::missing_app::{MissingApp, PlacesOfTheReason};
 use crate::orders::Misread;
 use crate::pixel::nearest_pixel_to;
+use crate::quick_terminal::asked::Asked;
 use crate::said::Said;
 use crate::scale::scale_of;
 use crate::state_in_windows::{FollowedState, Part};
@@ -83,9 +88,28 @@ impl From<Error> for Failure {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Leaving {
+    TheCloseWasAsked,
+    TheAppEnded,
+}
+
+pub struct WindowToServe {
+    pub window: HWND,
+    pub dots_of_an_inch: NonZeroU16,
+    pub canvas: Canvas,
+    pub own: WindowOfHanji,
+    pub other: OtherWindow,
+    pub to_the_quick_terminal: Sender<Asked>,
+}
+
 pub struct Desk {
     window: HWND,
-    app: Option<AppProgram>,
+    own: WindowOfHanji,
+    other: OtherWindow,
+    to_the_quick_terminal: Sender<Asked>,
+    leaving: Option<Leaving>,
+    app: Result<AppProgram, MissingApp>,
     came: Receiver<Came>,
     canvas: Canvas,
     painter: Option<Painter>,
@@ -125,16 +149,24 @@ fn extent_of(state: WindowState) -> Extent {
 
 impl Desk {
     #[must_use]
-    pub fn of(
-        (window, dots_of_an_inch): (HWND, NonZeroU16),
-        (app, came): (Option<AppProgram>, Receiver<Came>),
-        canvas: Canvas,
-    ) -> Self {
+    pub fn of(served: WindowToServe) -> Self {
+        let WindowToServe {
+            window,
+            dots_of_an_inch,
+            canvas,
+            own,
+            other,
+            to_the_quick_terminal,
+        } = served;
         Self {
             menu_of_the_window: MenuOfTheWindow::of(&window),
             window,
-            app,
-            came,
+            own,
+            other,
+            to_the_quick_terminal,
+            leaving: None,
+            app: Err(MissingApp::WasNotStartedYet),
+            came: mpsc::channel().1,
             canvas,
             painter: None,
             picture: None,
@@ -156,8 +188,62 @@ impl Desk {
     }
 
     #[must_use]
-    pub fn with_the_answers(self, answers: Option<Sender<u32>>) -> Self {
-        Self { answers, ..self }
+    pub fn begin_with(
+        &mut self,
+        (app, came): (Result<AppProgram, MissingApp>, Receiver<Came>),
+        of_the_chooser: Option<HWND>,
+    ) -> Option<Chooser> {
+        let line = app.as_ref().ok().map(AppProgram::line);
+        self.answers = line.clone().map(answers_after_a_refresh);
+        self.opener = line.clone().map(opener_for);
+        let (asking, chooser) = of_the_chooser
+            .zip(line)
+            .map(|(window, line)| chooser_over(window, line))
+            .unzip();
+        self.asking = asking;
+        self.app = app;
+        self.came = came;
+        self.painter = None;
+        self.picture = None;
+        self.waits_for_an_answer = None;
+        self.typing = Typing::default();
+        self.pointer = Pointer::of_a_new_window();
+        self.clipboard = ErrandsAtTheClipboard::default();
+        self.told = None;
+        chooser
+    }
+
+    pub fn take_the_leaving(&mut self) -> Option<Leaving> {
+        self.leaving.take()
+    }
+
+    #[must_use]
+    pub fn is_the_default_in_force(&self) -> bool {
+        self.other.is_the_default_in_force()
+    }
+
+    #[must_use]
+    pub fn missing_app(&self) -> Option<MissingApp> {
+        self.app.as_ref().err().copied()
+    }
+
+    #[must_use]
+    pub fn is_asked_to_try_again_by(&self, happening: Happening) -> bool {
+        let shows_a_reason = self.missing_app().and_then(MissingApp::reason).is_some();
+        let button = PlacesOfTheReason::in_the_window(self.own, self.state.size).button;
+        if let Happening::Mouse(OfTheMouse::Released(Button::Left, pixel)) = happening
+            && let Some(button) = button
+        {
+            shows_a_reason && button.holds(pixel.in_points(self.state.scale))
+        } else {
+            false
+        }
+    }
+
+    #[must_use]
+    pub fn cell_at_the_scale(&self, scale: f32) -> Option<Cell> {
+        let painter = self.painter.as_ref()?;
+        Some(painter.faces.cell_at_the_scale(scale))
     }
 
     #[must_use]
@@ -168,16 +254,6 @@ impl Desk {
     #[must_use]
     pub fn with_the_discs(self, discs: Option<Sender<u32>>) -> Self {
         Self { discs, ..self }
-    }
-
-    #[must_use]
-    pub fn with_the_opener(self, opener: Option<Sender<opener::Errand>>) -> Self {
-        Self { opener, ..self }
-    }
-
-    #[must_use]
-    pub fn with_the_asking(self, asking: Option<Asking>) -> Self {
-        Self { asking, ..self }
     }
 
     #[must_use]
@@ -259,7 +335,7 @@ impl Desk {
         }
     }
 
-    fn follow_the_state_in_windows(&mut self) -> Result<(), Failure> {
+    pub fn follow_the_state_in_windows(&mut self) -> Result<(), Failure> {
         while let Ok(now) = state_now(&self.window)
             && let Some(changed) = self.followed.take_the_first_change_in(now)
         {
@@ -342,6 +418,9 @@ impl Desk {
         if let Some(text_services) = &self.text_services {
             text_services.enter();
         }
+        if self.own == WindowOfHanji::Main {
+            self.ask_of_the_quick_terminal(Asked::AskWindowsAgain);
+        }
         self.tell_the_state(WindowState {
             is_active: true,
             ..self.state
@@ -399,7 +478,7 @@ impl Desk {
 
     fn tell(&self, said: &Said) -> Result<(), Failure> {
         let message = said.message()?;
-        if let Some(app) = &self.app {
+        if let Ok(app) = &self.app {
             app.tell(message);
         }
         Ok(())
@@ -419,7 +498,7 @@ impl Desk {
     }
 
     fn has_a_size_of_its_own(&self) -> bool {
-        self.state.is_visible && !self.window.IsZoomed()
+        self.own == WindowOfHanji::Main && self.state.is_visible && !self.window.IsZoomed()
     }
 
     fn size_after_the_move(&self) -> Result<Size, Failure> {
@@ -481,20 +560,30 @@ impl Desk {
     }
 
     fn end_with_the_app(&mut self) -> Result<(), Failure> {
-        if let Some(app) = &mut self.app
+        if let Ok(app) = &mut self.app
             && app.has_ended().map_err(Failure::NoStatusOfTheApp)?
         {
-            quit_also_under_a_menu();
+            self.leave(Leaving::TheAppEnded);
         }
         Ok(())
     }
 
+    fn leave(&mut self, leaving: Leaving) {
+        match self.own {
+            WindowOfHanji::Main => quit_also_under_a_menu(),
+            WindowOfHanji::QuickTerminal => self.leaving = Some(leaving),
+        }
+    }
+
     fn hear(&mut self) -> Result<(), Failure> {
+        while let Some(configuration) = self.other.told() {
+            self.tell(&Said::OfTheOtherWindow(configuration))?;
+        }
         while let Ok(came) = self.came.try_recv() {
             match came {
                 Came::Order(order) => self.carry_out(order)?,
                 Came::Misread(cause) => return Err(Failure::Misread(cause)),
-                Came::TheEnd => quit_also_under_a_menu(),
+                Came::TheEnd => self.leave(Leaving::TheAppEnded),
             }
         }
         Ok(())
@@ -508,19 +597,15 @@ impl Desk {
                 self.use_the_faces(faces)
             }
             Order::WriteTheClipboard { number, text } => {
-                self.clipboard.add(Errand::Write { number, text });
-                self.run_the_errands()
+                self.run_a_new_errand(Errand::Write { number, text })
             }
             Order::ReadTheClipboard {
                 question,
                 most_bytes,
-            } => {
-                self.clipboard.add(Errand::Read {
-                    question,
-                    most_bytes,
-                });
-                self.run_the_errands()
-            }
+            } => self.run_a_new_errand(Errand::Read {
+                question,
+                most_bytes,
+            }),
             Order::Act(act) => {
                 self.act(act);
                 Ok(())
@@ -559,7 +644,21 @@ impl Desk {
                 Ok(())
             }
             Order::ShowMenus(menus) => {
-                self.menu_of_the_window.hold(menus, &self.window);
+                if self.own == WindowOfHanji::Main {
+                    self.menu_of_the_window.hold(menus, &self.window);
+                }
+                Ok(())
+            }
+            Order::TellTheOtherWindow(configuration) => {
+                self.other.tell(configuration);
+                Ok(())
+            }
+            Order::UseTheQuickTerminalOptions(options) => {
+                self.ask_of_the_quick_terminal(Asked::UseTheOptions(options));
+                Ok(())
+            }
+            Order::TakeTheKeysFromEveryApp(keys) => {
+                self.ask_of_the_quick_terminal(Asked::HoldTheKeys(keys));
                 Ok(())
             }
             Order::OpenAMenu {
@@ -574,15 +673,9 @@ impl Desk {
                 }));
                 Ok(())
             }
-            Order::OpenTheFolderPanel(panel) => {
-                self.let_go_of_what_is_held()?;
-                self.ask_to_open(ToOpen::FolderPanel(panel));
-                Ok(())
-            }
+            Order::OpenTheFolderPanel(panel) => self.open_the_folder_panel(panel),
             Order::CloseWhatIsOpen { number } => {
-                if let Some(asking) = &mut self.asking {
-                    asking.close(number);
-                }
+                self.close_what_is_open(number);
                 Ok(())
             }
             Order::AskForTheFontsOfOneWidth => {
@@ -609,16 +702,32 @@ impl Desk {
         }
     }
 
-    fn act(&self, act: Act) {
-        match act {
-            Act::ShowTheWindow => self.show_the_window(),
-            Act::CloseTheWindow => quit_also_under_a_menu(),
-            Act::MinimiseTheWindow => self
+    fn act(&mut self, act: Act) {
+        match (act, self.own) {
+            (Act::ShowTheWindow, WindowOfHanji::Main) => self.show_the_window(),
+            (Act::MinimiseTheWindow, WindowOfHanji::Main) => self
                 .window
                 .ShowWindowAsync(co::SW::MINIMIZE)
                 .unwrap_or_else(drop),
-            Act::ListTheEmoji => strike_the_keys_of_the_emoji_panel().unwrap_or_else(drop),
+            (Act::ShowTheWindow | Act::MinimiseTheWindow, WindowOfHanji::QuickTerminal) => {}
+            (Act::CloseTheWindow, _) => self.leave(Leaving::TheCloseWasAsked),
+            (Act::ListTheEmoji, _) => {
+                strike_the_keys_of_the_emoji_panel().unwrap_or_else(drop);
+            }
+            (Act::ShowOrHideTheQuickTerminal, _) => {
+                self.ask_of_the_quick_terminal(Asked::ShowOrHide);
+            }
         }
+    }
+
+    fn ask_of_the_quick_terminal(&self, asked: Asked) {
+        self.to_the_quick_terminal.send(asked).unwrap_or_else(drop);
+    }
+
+    fn open_the_folder_panel(&mut self, panel: FolderPanel) -> Result<(), Failure> {
+        self.let_go_of_what_is_held()?;
+        self.ask_to_open(ToOpen::FolderPanel(panel));
+        Ok(())
     }
 
     fn ask_to_open(&self, what: ToOpen) {
@@ -627,8 +736,14 @@ impl Desk {
         }
     }
 
+    fn close_what_is_open(&mut self, number: u32) {
+        if let Some(asking) = &mut self.asking {
+            asking.close(number);
+        }
+    }
+
     fn have_the_fonts_told(&self) {
-        if let Some(app) = &self.app {
+        if let Ok(app) = &self.app {
             let to_the_app = app.line();
             thread::spawn(move || {
                 if let Ok(message) = Said::TheFontsOfOneWidth(families_of_one_width()).message() {
@@ -642,6 +757,11 @@ impl Desk {
         if let Some(opener) = &self.opener {
             opener.send(errand).unwrap_or_else(drop);
         }
+    }
+
+    fn run_a_new_errand(&mut self, errand: Errand) -> Result<(), Failure> {
+        self.clipboard.add(errand);
+        self.run_the_errands()
     }
 
     fn run_the_errands(&mut self) -> Result<(), Failure> {
@@ -687,7 +807,7 @@ impl Desk {
     }
 
     fn draw(&mut self) -> Result<(), Failure> {
-        let is_drawn = self.draw_on_the_canvas()?;
+        let is_drawn = self.draw_in(extent_of(self.state))?;
         if !is_drawn {
             self.ask_for_a_paint();
         } else if self.picture.is_some() && self.painter.is_some() {
@@ -709,17 +829,18 @@ impl Desk {
         }
     }
 
-    fn draw_on_the_canvas(&mut self) -> Drawn<bool> {
-        let WindowState { size, scale, .. } = self.state;
-        let has_no_app = self.app.is_none();
-        self.canvas.draw(extent_of(self.state), |session| {
-            match (&self.picture, &mut self.painter) {
-                (Some(picture), Some(painter)) => painter.draw(picture, session),
-                (Some(_) | None, None) | (None, Some(_)) if has_no_app => {
-                    draw_the_reason_of_a_missing_app(session, size, scale)
+    pub fn draw_in(&mut self, room: Extent) -> Drawn<bool> {
+        let scale = self.state.scale;
+        let missing = self.missing_app();
+        let places = PlacesOfTheReason::in_the_window(self.own, room.in_points(scale));
+        self.canvas.draw(room, |session| {
+            match (&self.picture, &mut self.painter, missing) {
+                (Some(picture), Some(painter), _) => painter.draw(picture, session),
+                (Some(_) | None, None, Some(missing)) | (None, Some(_), Some(missing)) => {
+                    draw_the_reason_of(missing, session, (places, scale))
                 }
-                (Some(_) | None, None) | (None, Some(_)) => {
-                    session.clear(GROUND_WITHOUT_A_PICTURE);
+                (Some(_) | None, None, None) | (None, Some(_), None) => {
+                    draw_the_ground(session);
                     Ok(())
                 }
             }

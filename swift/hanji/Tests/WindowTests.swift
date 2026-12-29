@@ -1,6 +1,6 @@
 import AppKit
 
-private let missing = "앱에 필요한 파일이 없어요.\nhanji를 다시 설치해 주세요"
+let missing = "앱에 필요한 파일이 없어요.\nhanji를 다시 설치해 주세요"
 
 @MainActor
 private func answerOfTheClipboard(
@@ -51,7 +51,7 @@ private func menuOfCopying(isEnabled: Bool) throws(TestFailure) -> FromApp {
 }
 
 @MainActor
-private func shownText(in view: NSView) -> [String] {
+func shownText(in view: NSView) -> [String] {
   view.subviews.flatMap { shownText(in: $0) }
     + [(view as? NSButton)?.title, (view as? NSTextField)?.stringValue].compactMap { $0 }
 }

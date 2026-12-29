@@ -51,6 +51,16 @@ pub fn wait_until(mut is_so: impl FnMut() -> bool) -> bool {
     false
 }
 
+pub fn told_to_the_app_in(folder: &Path) -> Vec<Told> {
+    let mut incoming = Incoming::default();
+    incoming.add(&fs::read(folder.join("told")).unwrap_or_default());
+    let mut told = Vec::new();
+    while let Some(message) = incoming.message().unwrap() {
+        told.push(Told::read(&message).unwrap());
+    }
+    told
+}
+
 impl Stage {
     pub fn open(name: &str) -> Self {
         Self::open_with_the_app_in(name, "programs")
@@ -100,13 +110,7 @@ impl Stage {
     }
 
     pub fn told(&self) -> Vec<Told> {
-        let mut incoming = Incoming::default();
-        incoming.add(&fs::read(self.folder.join("told")).unwrap_or_default());
-        let mut told = Vec::new();
-        while let Some(message) = incoming.message().unwrap() {
-            told.push(Told::read(&message).unwrap());
-        }
-        told
+        told_to_the_app_in(&self.folder)
     }
 
     pub fn last_told<Found>(&self, awaited: impl Fn(Told) -> Option<Found>) -> Found {

@@ -8,7 +8,8 @@ use std::path::Path;
 
 const FORM_WITHOUT_TEXTS: u32 = 1;
 const FORM_WITHOUT_REPORTED_SESSIONS: u32 = 2;
-const PRESENT_FORM: u32 = 3;
+const FORM_WITHOUT_THE_QUICK_SHELL: u32 = 3;
+const PRESENT_FORM: u32 = 4;
 const NAME: &str = "handover-state";
 const FOR_ITS_USER_ALONE: u32 = 0o600;
 const BYTES_OF_THE_CHECK: u64 = 8;
@@ -20,6 +21,7 @@ const FACTOR_OF_THE_CHECK: u64 = 0x0000_0100_0000_01b3;
 pub enum Form {
     WithoutTexts,
     WithoutReportedSessions,
+    WithoutTheQuickShell,
     Present,
 }
 
@@ -28,6 +30,7 @@ impl Form {
         match number {
             FORM_WITHOUT_TEXTS => Ok(Self::WithoutTexts),
             FORM_WITHOUT_REPORTED_SESSIONS => Ok(Self::WithoutReportedSessions),
+            FORM_WITHOUT_THE_QUICK_SHELL => Ok(Self::WithoutTheQuickShell),
             PRESENT_FORM => Ok(Self::Present),
             _ => Err(Unread::OfAnotherForm(number)),
         }
@@ -301,8 +304,8 @@ mod tests {
     use std::process;
 
     use super::{
-        FORM_WITHOUT_REPORTED_SESSIONS, FORM_WITHOUT_TEXTS, Form, StateToRead, StateToWrite,
-        TerminalInTheState, Unread, check_of, head_of,
+        FORM_WITHOUT_REPORTED_SESSIONS, FORM_WITHOUT_TEXTS, FORM_WITHOUT_THE_QUICK_SHELL, Form,
+        StateToRead, StateToWrite, TerminalInTheState, Unread, check_of, head_of,
     };
 
     struct Folder(PathBuf);
@@ -370,6 +373,7 @@ mod tests {
                 FORM_WITHOUT_REPORTED_SESSIONS,
                 Form::WithoutReportedSessions,
             ),
+            (FORM_WITHOUT_THE_QUICK_SHELL, Form::WithoutTheQuickShell),
         ] {
             let state = folder.state();
             state.end_with(b"shared").unwrap();

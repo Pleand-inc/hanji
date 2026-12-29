@@ -80,7 +80,9 @@ pub(super) fn tell_over(socket: &Path, messages: &[u8]) -> io::Result<()> {
                 let refusal = refusal.to_string();
                 return Err(io::Error::new(ErrorKind::PermissionDenied, refusal));
             }
-            Ok(OutcomeOfARequest::AcceptedWithTab(_)) => {
+            Ok(
+                OutcomeOfARequest::AcceptedWithTab(_) | OutcomeOfARequest::AcceptedWithTerminal(_),
+            ) => {
                 return Err(ErrorKind::InvalidData.into());
             }
             Err(cause) if may_be_tried_again(&cause) && Instant::now() < last => {

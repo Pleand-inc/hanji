@@ -213,7 +213,8 @@ impl<E: Engine> Holder<E> {
             programs,
             rooms: Rooms::default(),
             processes: Processes::handed_on(shared.processes, settings.ps),
-            tabs: Tabs::handed_on(shared.tabs, moments),
+            tabs: Tabs::handed_on(shared.tabs, moments)
+                .beside_the_quick_shell(shared.quick_shell, moments),
             terminals,
             sizes_tried: BTreeMap::new(),
             sizes_that_stay: BTreeSet::new(),
@@ -241,6 +242,7 @@ impl<E: Engine> Holder<E> {
         self.sizes_that_stay = self.terminals.in_place.keys().copied().collect();
         self.keeps_awake(Want::ItIsOpenToOtherDevices, is_open_to_other_devices);
         self.saves.something_changed();
+        self.keep_the_quick_shell_out_of_the_records();
         for terminal in lost {
             self.log_a_step(HandoverStep::ScreenLost);
             if let Some(room) = self.terminals.begin_anew_after_a_lost_screen(*terminal) {

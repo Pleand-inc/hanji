@@ -15,7 +15,7 @@ enum Command: Equatable {
     switch arguments.first {
     case nil, argumentForTheDefaultConfiguration:
       self = .window(arguments: arguments)
-    case "--version":
+    case argumentForTheVersion:
       self = .version
     case "--draw":
       guard arguments.count == 4, let scale = Double(arguments[3]), scale > 0 else {
@@ -28,14 +28,35 @@ enum Command: Equatable {
   }
 }
 
+struct Build {
+  let version: String
+  let commit: String
+
+  init(version: String, commit: String) {
+    self.version = version
+    self.commit = commit
+  }
+
+  init?(of bundle: Bundle) {
+    guard
+      let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+      let commit = bundle.object(forInfoDictionaryKey: "HanjiCommit") as? String
+    else {
+      return nil
+    }
+    self.init(version: version, commit: commit)
+  }
+
+  func versionLine(of program: String) -> String {
+    "\(program) \(version) \(commit)"
+  }
+}
+
 func versionLine(of bundle: Bundle) throws(CommandFailure) -> String {
-  guard
-    let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
-    let commit = bundle.object(forInfoDictionaryKey: "HanjiCommit") as? String
-  else {
+  guard let build = Build(of: bundle) else {
     throw .buildWithoutAVersion
   }
-  return "hanji \(version) \(commit)"
+  return build.versionLine(of: "hanji")
 }
 
 struct OnlyOneApp {

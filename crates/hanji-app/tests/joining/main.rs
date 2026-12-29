@@ -48,6 +48,7 @@ mod pressed_keys;
 mod presses_of_told_elements;
 mod programs_that_a_name_starts;
 mod questions_before_closing;
+mod quick_terminal;
 mod read_aloud;
 mod refusals;
 mod renaming;

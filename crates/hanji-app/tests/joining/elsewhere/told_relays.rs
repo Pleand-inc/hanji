@@ -164,15 +164,37 @@ fn a_holder_that_is_reached_again_is_told_the_last_relay_of_the_person() {
 }
 
 #[test]
-fn a_holder_of_the_version_before_is_told_no_relay_and_shows_its_tabs() {
-    let mut others = WorldWithOthers::beside(holder_of_the_version_before(), &[AT_WORK]);
+fn a_holder_of_each_version_before_is_told_no_relay_and_shows_its_tabs() {
+    for highest in [2, 3] {
+        let mut holder = holder_of_the_version_before();
+        holder.spoken = Versions { lowest: 2, highest };
+        let mut others = WorldWithOthers::beside(holder, &[AT_WORK]);
+        others.write_the_lines_of_the_user(NAMES_THE_RELAY);
+        others.start_the_app_again();
+        others.steps(50);
+        assert_eq!(others.world.holder.agreed_versions.last(), Some(&highest));
+        assert_eq!(others.told_relays_that_differ_from_the_one_before(), []);
+        assert!(others.trust.is_reached());
+        assert_eq!(others.world.rows_shown(0)[0], OF_THIS_COMPUTER);
+    }
+}
+
+#[test]
+fn a_holder_that_speaks_no_version_after_the_one_that_brings_the_relay_is_told_it() {
+    let mut holder = HolderOfATest::with(tabs(2));
+    holder.spoken = Versions {
+        lowest: 2,
+        highest: 4,
+    };
+    let mut others = WorldWithOthers::beside(holder, &[AT_WORK]);
     others.write_the_lines_of_the_user(NAMES_THE_RELAY);
     others.start_the_app_again();
     others.steps(50);
-    assert_eq!(others.world.holder.agreed_versions.last(), Some(&3));
-    assert_eq!(others.told_relays_that_differ_from_the_one_before(), []);
-    assert!(others.trust.is_reached());
-    assert_eq!(others.world.rows_shown(0)[0], OF_THIS_COMPUTER);
+    assert_eq!(others.world.holder.agreed_versions.last(), Some(&4));
+    assert_eq!(
+        others.told_relays_that_differ_from_the_one_before(),
+        [named(NAME_OF_THE_RELAY)]
+    );
 }
 
 #[test]
@@ -193,7 +215,7 @@ fn the_newer_holder_that_takes_over_is_told_the_relay() {
             .told_relays_that_differ_from_the_one_before()
             .is_empty()
     });
-    assert_eq!(others.world.holder.agreed_versions.last(), Some(&4));
+    assert_eq!(others.world.holder.agreed_versions.last(), Some(&5));
     assert_eq!(
         others.told_relays_that_differ_from_the_one_before(),
         [named(NAME_OF_THE_RELAY)]

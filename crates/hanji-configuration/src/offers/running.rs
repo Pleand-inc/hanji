@@ -250,6 +250,15 @@ fn on_the_window() -> Vec<Offer> {
             },
         ),
         offer(
+            ("toggle-quick-terminal", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: "#t",
+                sentence: "Shows the quick terminal, or hides it when it is shown.",
+                example: "(toggle-quick-terminal)",
+            },
+        ),
+        offer(
             ("reload-configuration", Group::Running),
             Shape::default(),
             &Texts {

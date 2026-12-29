@@ -6,14 +6,17 @@ use std::time::{Duration, Instant};
 
 use hanji_protocol::answer::{Outcome, Records, Refusal};
 use hanji_protocol::tabs::{Tab, TabChange};
-use rustix::process::Signal;
+use rustix::process::{Signal, getpgid};
 
 use crate::newer::a_new_version_takes_over;
 use crate::plan::RECORDS_FIND_NO_ROOM;
 use crate::viewer::Viewer;
-use crate::world::{World, is_there, send_signal, wait_until_it_is_gone};
+use crate::world::{
+    World, is_there, process_numbered, send_signal, wait_until, wait_until_it_is_gone,
+};
 
 const LONGEST_WAIT_FOR_A_PROGRAM: Duration = Duration::from_secs(2);
+const UNTIL_THE_RECORDS_ARE_TRIED_AGAIN: Duration = Duration::from_secs(10);
 
 fn has_an_ended_tab_whose_next_agent_ignores_the_hang_up(
     world: &World,
@@ -61,6 +64,54 @@ fn an_agent_that_no_records_name_runs_on_beside_the_next_holder() {
     world.viewer();
     assert!(is_there(agent));
     send_signal(agent, Signal::KILL);
+}
+
+#[test]
+fn an_agent_whose_start_the_records_named_later_is_ended_by_the_next_holder() {
+    let mut world = World::named("saved-after-the-start");
+    let mut viewer = world.viewer();
+    let tab = has_an_ended_tab_whose_next_agent_ignores_the_hang_up(&world, &mut viewer);
+    world.holds(RECORDS_FIND_NO_ROOM);
+    assert_eq!(viewer.starts(tab.agent), Outcome::Accepted);
+    viewer.until("not-saved", |viewer| viewer.records == [Records::NotSaved]);
+    world.wait_for_the_file("ignores", "so");
+    let agent = world.programs_that_ran()[1];
+    world.holds_no_more(RECORDS_FIND_NO_ROOM);
+    world.time_passes(UNTIL_THE_RECORDS_ARE_TRIED_AGAIN);
+    viewer.until("saved", |viewer| {
+        viewer.records == [Records::NotSaved, Records::Saved]
+    });
+    world.kill();
+    assert!(is_there(agent));
+    world.start();
+    world.viewer();
+    assert!(!is_there(agent));
+}
+
+#[test]
+fn a_program_in_a_group_of_its_own_runs_on_when_the_next_holder_ends_the_agent() {
+    let mut world = World::named("another-group");
+    let mut viewer = world.viewer();
+    let sleeper = world.path("sleeper");
+    viewer.opens_lines(&format!(
+        "trap '' HUP
+         /usr/bin/perl -e 'setpgrp; exec \"/bin/sleep\", \"1000\"' &
+         echo $! > {sleeper}
+         while :; do sleep 0.05; done"
+    ));
+    world.wait_for_the_file("sleeper", "\n");
+    let sleeper: i32 = world.file("sleeper").trim().parse().unwrap();
+    let agent = world.programs_that_ran()[0];
+    wait_until("a group of its own", || {
+        getpgid(Some(process_numbered(sleeper))) == Ok(process_numbered(sleeper))
+    });
+    world.kill();
+    assert!(is_there(agent) && is_there(sleeper));
+    world.start();
+    world.viewer();
+    assert!(!is_there(agent));
+    assert!(is_there(sleeper));
+    send_signal(sleeper, Signal::KILL);
 }
 
 #[test]
