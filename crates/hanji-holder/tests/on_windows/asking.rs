@@ -45,21 +45,6 @@ impl Viewer {
         terminal
     }
 
-    pub fn closes_the_tab_of(&mut self, terminal: TerminalNumber) {
-        let tabs = self.tabs.as_deref().unwrap();
-        let tab = tabs.iter().find(|tab| tab.agent == terminal).unwrap();
-        let change = TabChange::Close {
-            tab: tab.number,
-            is_confirmed: true,
-        };
-        let outcome = self.ask(|request| FromViewer::ChangeTabs(ChangeTabs { request, change }));
-        assert_eq!(outcome, Outcome::Accepted);
-        self.until("the end of the tab", |viewer| {
-            let tabs = viewer.tabs.as_deref().unwrap();
-            tabs.iter().all(|tab| tab.agent != terminal)
-        });
-    }
-
     pub fn until_it_reports(&mut self, terminal: TerminalNumber, status: Status) {
         self.until("a state of the program", |viewer| {
             viewer.told_of(terminal).is_some_and(|told| {
