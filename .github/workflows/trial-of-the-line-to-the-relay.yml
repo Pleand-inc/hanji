@@ -30,9 +30,9 @@ jobs:
       - run: |
           rustup toolchain install "$RUST_RELEASE" --profile minimal
           rustup default "$RUST_RELEASE"
-      - run: cargo test --locked -p hanji-holder --lib --test carrier --test enclave --test trust --test on_windows --no-fail-fast
+      - run: cargo test --locked -p hanji-system -p hanji-holder --lib --test system --test carrier --test enclave --test trust --test on_windows --no-fail-fast
       - if: always()
         run: |
           for round in 1 2 3; do
-            cargo test --quiet --locked -p hanji-holder --test trust --test enclave --test carrier --no-fail-fast 2>&1 | grep -E "test result|panicked at|FAILED" || true
+            cargo test --quiet --locked -p hanji-system -p hanji-holder --test system --test trust --test enclave --test carrier --test on_windows --no-fail-fast 2>&1 | grep -E "test result|panicked at|FAILED" || true
           done
