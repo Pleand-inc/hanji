@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use hanji_configuration::definitions::Order;
+use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::layout::{Placed, Plan, Scrolls};
 use hanji_configuration::pipe::shape::{Area, Color, Point};
 use hanji_configuration::pipe::told::Appearance;
@@ -289,19 +290,46 @@ fn a_line_stands_under_each_row_of_a_group_but_the_last() {
 }
 
 #[test]
-fn a_group_is_a_raised_surface_with_round_corners_in_each_appearance() {
+fn a_group_is_a_raised_surface_with_an_edge_and_round_corners_in_each_appearance() {
     let node = format!("(settings-of {VIEW} free-options)");
     let shipped = shipped_with_the_node(&node, PLACE);
 
-    for (appearance, background) in [
-        (Appearance::Light, 0xfb_fbfc),
-        (Appearance::Dark, 0x2a_2a2e),
+    for (appearance, background, edge) in [
+        (Appearance::Light, 0xfb_fbfc, 0xcf_cfd6),
+        (Appearance::Dark, 0x2a_2a2e, 0x3f_3f46),
     ] {
-        let drawn = drawn_in(&plan_in(&shipped, NAME_OF_THE_EXAMPLE, appearance));
+        let plan = plan_in(&shipped, NAME_OF_THE_EXAMPLE, appearance);
 
-        let raised = drawn.iter();
-        let raised = raised.filter(|drawn| drawn.node.style.background == Some(color(background)));
-        let radii: Vec<f32> = raised.map(|group| group.node.style.radius).collect();
+        let shapes = plan.shapes(&plan.layout(&Scrolls::default()), (None, color(edge)));
+        let surfaces = shapes.iter().filter_map(|shape| {
+            if let Shape::Fill {
+                area,
+                radius,
+                color: ink,
+            } = shape
+            {
+                (*ink == color(background)).then_some((*area, *radius))
+            } else {
+                None
+            }
+        });
+        let surfaces: Vec<(Area, f32)> = surfaces.collect();
+        let lines = shapes.iter().filter_map(|shape| {
+            if let Shape::Outline {
+                area,
+                radius,
+                color: ink,
+                ..
+            } = shape
+            {
+                (*ink == color(edge)).then_some((*area, *radius))
+            } else {
+                None
+            }
+        });
+        let around_a_surface = lines.filter(|line| surfaces.contains(line));
+        assert_eq!(around_a_surface.count(), 4, "{appearance:?}");
+        let radii: Vec<f32> = surfaces.iter().map(|(_, radius)| *radius).collect();
         assert_eq!(radii, [10.0; 4], "{appearance:?}");
     }
 }
