@@ -78,6 +78,10 @@ jobs:
       - name: Put the console host beside the holder
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node crates/hanji-system/console-host-for-windows.ts target/debug
+      - name: Minimise the windows that the computer of GitHub has open
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        shell: powershell
+        run: (New-Object -ComObject Shell.Application).MinimizeAll()
       - name: Test
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         env:
