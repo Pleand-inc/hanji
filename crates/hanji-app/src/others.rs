@@ -31,7 +31,7 @@ use std::time::{Duration, Instant};
 
 use hanji_channel::Code;
 use hanji_holder::carrier::{LONGEST_TIME_BETWEEN_TWO_LOOKS, NetworkWatch, Sleeps};
-use hanji_holder::enclave::Enclave;
+use hanji_holder::enclave::{self, Enclave};
 use hanji_holder::serving::{Clocks, NoWay, Reach, WayToARelay};
 use hanji_protocol::relay::RelayHost;
 use hanji_protocol::trust::{
@@ -423,6 +423,10 @@ impl Others {
             Err(NotDone::NotConfirmed) => {}
             Err(NotDone::Refused(refusal)) => self.tell(texts::why_an_act_was_refused(refusal)),
             Err(NotDone::NotAnswered) => self.tell(texts::NOT_ANSWERED),
+            Err(cause @ NotDone::NotSigned(enclave::Failure::NotRestored(_))) => {
+                eprintln!("hanji-app: {cause}");
+                self.tell(texts::KEYS_ARE_GONE);
+            }
             Err(
                 cause @ (NotDone::NotSigned(_) | NotDone::NotStarted(_) | NotDone::NotWritten(_)),
             ) => {

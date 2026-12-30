@@ -39,31 +39,36 @@ pub fn make_sure_of_the_key() -> Result<(), Failure> {
     }
 }
 
+fn not_signed(cause: &Error) -> Failure {
+    Failure::NotSigned(cause.to_string())
+}
+
 fn key() -> Result<KeyCredential, Failure> {
-    let not_restored = |cause: Error| Failure::NotRestored(cause.to_string());
     let found = KeyCredentialManager::OpenAsync(&HSTRING::from(NAME_OF_THE_KEY))
         .and_then(|asked| asked.join())
-        .map_err(not_restored)?;
-    match found.Status().map_err(not_restored)? {
-        KeyCredentialStatus::Success => found.Credential().map_err(not_restored),
-        status => Err(told_by(status, Failure::NotRestored)),
+        .map_err(|cause| not_signed(&cause))?;
+    match found.Status().map_err(|cause| not_signed(&cause))? {
+        KeyCredentialStatus::Success => found.Credential().map_err(|cause| not_signed(&cause)),
+        KeyCredentialStatus::NotFound => Err(Failure::NotRestored(
+            "Windows Hello holds no key of hanji".to_owned(),
+        )),
+        status => Err(told_by(status, Failure::NotSigned)),
     }
 }
 
 pub fn sign(challenge: &[u8]) -> Result<Vec<u8>, Failure> {
-    let not_signed = |cause: Error| Failure::NotSigned(cause.to_string());
     let key = key()?;
     let signed = CryptographicBuffer::CreateFromByteArray(challenge)
         .and_then(|challenge| key.RequestSignAsync(&challenge))
         .and_then(|asked| asked.join())
-        .map_err(not_signed)?;
-    match signed.Status().map_err(not_signed)? {
+        .map_err(|cause| not_signed(&cause))?;
+    match signed.Status().map_err(|cause| not_signed(&cause))? {
         KeyCredentialStatus::Success => {
             let mut signature = Array::new();
             signed
                 .Result()
                 .and_then(|bytes| CryptographicBuffer::CopyToByteArray(&bytes, &mut signature))
-                .map_err(not_signed)?;
+                .map_err(|cause| not_signed(&cause))?;
             Ok(signature.to_vec())
         }
         status => Err(told_by(status, Failure::NotSigned)),

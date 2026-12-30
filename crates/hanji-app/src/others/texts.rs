@@ -17,6 +17,11 @@ pub const RELAY_IS_NOT_NAMED: &str = if cfg!(windows) {
 } else {
     "중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. ~/.config/hanji/hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요"
 };
+pub const HOLDER_IS_OLDER: &str = if cfg!(windows) {
+    "터미널이 앱보다 이전 버전이라서 다른 컴퓨터와 연결할 수 없어요. Windows에서 로그아웃했다가 다시 로그인해 주세요. 열려 있는 탭은 그때 끝나요"
+} else {
+    "터미널이 앱보다 이전 버전이라서 다른 컴퓨터와 연결할 수 없어요. hanji를 종료하고 다시 열어 주세요"
+};
 pub const THE_SYSTEM_DOES_NOT_SAY_WHAT_IT_ASKS_FOR: bool = cfg!(windows);
 pub const ANSWER_THE_SYSTEM: &str = "Windows의 확인 창에 답해 주세요";
 pub const MAKES_ITS_KEYS: &str = "이 컴퓨터의 연결 설정 만들기";
@@ -25,6 +30,8 @@ pub const NOT_SAVED: &str = "적용했지만 저장하지 못했어요. 저장�
 pub const ANOTHER_ACT_IS_AT_WORK: &str =
     "앞의 요청을 마치지 않았어요. 확인 창에 답한 뒤 다시 시도해 주세요";
 pub const NOT_SIGNED: &str = "확인하지 못해서 적용하지 않았어요. 다시 시도해 주세요";
+pub const KEYS_ARE_GONE: &str =
+    "이 컴퓨터에서 만든 키를 더 쓸 수 없어서 적용하지 못했어요. 연결 설정을 새로 해 주세요";
 pub const GIVE_THE_CODE: &str =
     "추가할 기기에서 이 코드를 입력해 주세요. 이 코드를 다른 사람에게 보내지 마세요";
 pub const CODE_IS_WRONG: &str = "코드가 맞지 않아요. 다시 확인해 주세요";

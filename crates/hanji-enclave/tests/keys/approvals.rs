@@ -58,5 +58,5 @@ fn an_approval_key_does_not_sign_for_another_person() {
     let key = computer.answers(&MAKE);
     computer.secret_of_the_person = 2;
     let failure = computer.refuses(&signing_with(&key));
-    assert!(matches!(failure, Failure::NotSigned(_)), "{failure}");
+    assert!(matches!(failure, Failure::NotRestored(_)), "{failure}");
 }

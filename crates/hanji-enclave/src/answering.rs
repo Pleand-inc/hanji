@@ -61,7 +61,7 @@ fn sign(hardware: &mut impl Hardware, wrapped: &[u8], message: &[u8]) -> Result<
             if key.point()? == point {
                 Ok(key.sign(message).to_vec())
             } else {
-                Err(Failure::NotSigned(
+                Err(Failure::NotRestored(
                     "Windows Hello gave another key than the one that was made".to_owned(),
                 ))
             }

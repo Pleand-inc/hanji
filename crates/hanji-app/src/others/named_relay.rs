@@ -1,4 +1,6 @@
-use hanji_protocol::kind::FIRST_VERSION_WITH_A_NAMED_RELAY;
+use hanji_protocol::kind::{
+    FIRST_VERSION_WITH_A_NAMED_RELAY, FIRST_VERSION_WITH_OTHER_DEVICES_ON_WINDOWS,
+};
 use hanji_protocol::relay::RelayHost;
 use hanji_protocol::trust::FromApp;
 use hanji_trust::GroupId;
@@ -8,6 +10,12 @@ use crate::others::adding::Adding;
 use crate::others::joining::Entering;
 use crate::others::news::{FromHeld, News};
 use crate::others::why_not::WhyNot;
+
+const FIRST_VERSION_THAT_REACHES_OTHERS: u16 = if cfg!(windows) {
+    FIRST_VERSION_WITH_OTHER_DEVICES_ON_WINDOWS
+} else {
+    FIRST_VERSION_WITH_A_NAMED_RELAY
+};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Telling {
@@ -25,7 +33,11 @@ impl Others {
     #[must_use]
     pub fn holder_is_too_old_for_a_relay(&self) -> bool {
         self.version_of_the_holder
-            .is_some_and(|version| version < FIRST_VERSION_WITH_A_NAMED_RELAY)
+            .is_some_and(|version| version < FIRST_VERSION_THAT_REACHES_OTHERS)
+    }
+
+    pub(super) fn holder_is_too_old_for_keys(&self) -> bool {
+        cfg!(windows) && self.holder_is_too_old_for_a_relay()
     }
 
     pub fn begin_with_the_relay(&mut self, relay: Option<RelayHost>) {

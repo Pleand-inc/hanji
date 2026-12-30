@@ -22,6 +22,7 @@ mod libraries;
 #[path = "../../../hanji-window/tests/program_on_windows/message_of_a_scale.rs"]
 mod message_of_a_scale;
 mod old_names;
+mod older_holders;
 #[path = "../../../hanji-window/tests/program_on_windows/open_menus.rs"]
 mod open_menus;
 mod other_builds;

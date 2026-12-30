@@ -4,7 +4,9 @@ use hanji_channel::{AttemptEnd, EndReason, VERSION};
 use hanji_holder::carrier::Refusal;
 use hanji_protocol::closing::Reason;
 
-use crate::others::texts::{RELAY_IS_NOT_NAMED, as_the_object, joined_with_and, spoken_name};
+use crate::others::texts::{
+    HOLDER_IS_OLDER, RELAY_IS_NOT_NAMED, as_the_object, joined_with_and, spoken_name,
+};
 use crate::without_a_holder;
 
 pub use of_the_relay::of_a_standing;
@@ -162,9 +164,7 @@ impl WhyNot {
                 "중계 서버가 예상과 다르게 응답했어요. 잠시 뒤에 다시 시도해 주세요".to_owned()
             }
             Self::RelayRefused(refusal) => of_the_relay::text_of_a_refusal(refusal).to_owned(),
-            Self::OwnHolderIsOlder => {
-                "터미널이 앱보다 이전 버전이라서 다른 컴퓨터와 연결할 수 없어요. hanji를 종료하고 다시 열어 주세요".to_owned()
-            }
+            Self::OwnHolderIsOlder => HOLDER_IS_OLDER.to_owned(),
             Self::OpenedOnceMore => {
                 "이 컴퓨터에서 hanji가 한 번 더 열려서 여기의 연결이 끊겼어요. 여기서 다시 열려면 컴퓨터 선택에서 골라 주세요".to_owned()
             }

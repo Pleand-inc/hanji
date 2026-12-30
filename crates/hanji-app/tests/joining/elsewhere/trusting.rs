@@ -21,6 +21,9 @@ pub(super) const IS_OFF: &str = "다른 기기에서 열기가 꺼져 있어요"
 pub(super) const LET_IN: &str = "이 컴퓨터를 열 수 있는 조직의 기기";
 const NOT_ANSWERED: &str = "적용됐는지 확인하지 못했어요. 잠시 뒤에 다시 시도해 주세요";
 const IN_FORCE_AND_NOT_SAVED: &str = "적용했지만 저장하지 못했어요. 저장하기 전에 컴퓨터나 hanji가 다시 시작하면 적용이 풀려요. 디스크 공간을 확인해 주세요";
+const KEYS_ARE_GONE: &str =
+    "이 컴퓨터에서 만든 키를 더 쓸 수 없어서 적용하지 못했어요. 연결 설정을 새로 해 주세요";
+const SET_UP_ANEW: &str = "연결 설정 새로 하기";
 const LONGER_THAN_AN_ANSWER_TAKES: Duration = Duration::from_secs(11);
 const AN_HOUR: Duration = Duration::from_hours(1);
 
@@ -168,6 +171,18 @@ fn a_question_that_nobody_confirms_signs_nothing_and_does_not_come_back() {
     assert_eq!(others.trust.acts, []);
     assert_eq!(others.trust.numbers_given, 1);
     assert!(others.panel_shows(IS_OFF));
+}
+
+#[test]
+fn an_act_with_keys_that_are_gone_says_to_set_the_computer_up_anew() {
+    let mut others = WorldWithOthers::of(&[AT_WORK]);
+    others.enclave.holds_the_keys_no_more();
+    others.open_the_list();
+    others.press("켜기");
+    others.wait_for_the_notice(KEYS_ARE_GONE);
+    assert_eq!(others.trust.acts, []);
+    assert!(others.panel_shows(IS_OFF));
+    assert!(others.panel_shows(SET_UP_ANEW));
 }
 
 #[test]

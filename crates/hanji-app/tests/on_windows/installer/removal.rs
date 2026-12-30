@@ -31,10 +31,11 @@ fn a_removal_without_a_question_ends_the_tabs_and_leaves_the_records_and_the_set
     tab.until_it_shows_a_prompt();
     let running = holder_and_its_programs(&computer.holder());
     assert_eq!(count_of_cmd_in(&running), 1, "{running:?}");
+    another_start_at_the_sign_in(START);
     computer.installs(&Made::of_a_higher_version());
     assert!(folder_of_the_replaced().is_dir());
+    assert_eq!(start_of_hanji_at_the_sign_in(), START);
     write_the_key_of_the_notifications();
-    another_start_at_the_sign_in(START);
     let settings = fs::read(file_of_the_settings()).unwrap();
 
     let status = computer.is_uninstalled_without_a_question();

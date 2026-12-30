@@ -172,6 +172,9 @@ On Windows the notice names `%APPDATA%\hanji\hanjirc`. The connection settings o
 - The computer needs a TPM, a chip that holds keys, and a PIN of Windows Hello, which is made in the settings of Windows under the sign-in options. Without them hanji connects to no other computer.
 - The window of Windows Hello says neither what is confirmed nor for which device. The window of hanji says it while Windows asks: `Windows의 확인 창에 답해 주세요`, with the act and the device after it. Confirm nothing that hanji does not name.
 - While `다른 기기에서 열기` is on, hanji starts at the sign-in without a window, so that the computer can be opened after a restart. The startup apps in the settings of Windows list it, and you can turn it off there.
+- When the PIN of Windows Hello is made anew, hanji can lose the key with which it asks you. It then says that the keys can be used no more, and `연결 설정 새로 하기` makes new ones. The computer leaves its groups by that and is added again.
+- After an update from a version before 0.6.0, sign out of Windows once. Until then the older holder runs on, and it connects to no other computer.
+- Removing hanji does not take the computer out of its groups. Remove it from the devices first, when it is not to be opened any more.
 
 ## The drawings outside the app
 
