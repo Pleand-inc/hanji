@@ -15,7 +15,7 @@ const LONG_ENOUGH: Duration = Duration::from_secs(20);
 const SHORT_LOOK: Duration = Duration::from_millis(20);
 const MOST_CONNECTIONS: usize = 8;
 
-fn is_closed(stream: &mut UnixStream, within: Duration) -> bool {
+pub fn is_closed(stream: &mut UnixStream, within: Duration) -> bool {
     stream.set_read_timeout(Some(within)).unwrap();
     match stream.read_to_end(&mut Vec::new()) {
         Ok(_) => true,
