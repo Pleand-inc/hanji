@@ -28,9 +28,10 @@ fn text_in(name: &str) -> io::Result<Option<String>> {
 
 #[cfg(unix)]
 fn kills_itself() -> io::Result<()> {
-    use rustix::process::{Signal, getpid, kill_process};
-
-    Ok(kill_process(getpid(), Signal::KILL)?)
+    process::Command::new("/bin/kill")
+        .args(["-KILL", &process::id().to_string()])
+        .status()
+        .map(drop)
 }
 
 fn does_as_told(status: &str) -> io::Result<u8> {

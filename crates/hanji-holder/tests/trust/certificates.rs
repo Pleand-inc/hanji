@@ -9,8 +9,11 @@ use rustls::crypto::aws_lc_rs::default_provider;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 
-use crate::on_this_system::OPENSSL;
-
+const OPENSSL: &str = if cfg!(windows) {
+    "openssl"
+} else {
+    "/usr/bin/openssl"
+};
 const EXTENSIONS: &str =
     "subjectAltName=DNS:localhost\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n";
 const COMMANDS: [&str; 3] = [

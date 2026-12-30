@@ -14,11 +14,6 @@ pub const FOLDER_OF_THE_SYSTEM: &str = "/usr/share";
 pub const FOLDER_OF_THE_SYSTEM: &str = r"C:\Windows";
 
 #[cfg(unix)]
-pub const OPENSSL: &str = "/usr/bin/openssl";
-#[cfg(windows)]
-pub const OPENSSL: &str = "openssl";
-
-#[cfg(unix)]
 pub fn starts_alone(program: &Path) -> Command {
     let mut command = Command::new(program);
     command

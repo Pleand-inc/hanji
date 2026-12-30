@@ -1,9 +1,9 @@
 #![cfg(test)]
 
+use std::env::consts::EXE_SUFFIX;
 use std::fs;
 use std::io::{Read, Write};
-use std::os::unix::fs::symlink;
-use std::os::unix::net::{UnixListener, UnixStream};
+use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
@@ -15,10 +15,7 @@ use p256::ecdsa::signature::Signer;
 
 use super::device::{Person, public_part, signing_key};
 
-const PROGRAM: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../hanji-holder/tests/trust/enclave_of_a_test.sh"
-);
+const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-enclave-of-the-tests-of-the-app");
 const MAKE_A_KEY: u8 = 1;
 const PUBLIC_KEY: u8 = 2;
 const SIGN: u8 = 3;
@@ -35,13 +32,13 @@ pub struct EnclaveOfATest {
     questions: Receiver<String>,
 }
 
-fn read_exactly(stream: &mut UnixStream, count: usize) -> Vec<u8> {
+fn read_exactly(stream: &mut TcpStream, count: usize) -> Vec<u8> {
     let mut bytes = vec![0; count];
     stream.read_exact(&mut bytes).unwrap();
     bytes
 }
 
-fn field_in(stream: &mut UnixStream) -> Vec<u8> {
+fn field_in(stream: &mut TcpStream) -> Vec<u8> {
     let length = read_exactly(stream, 4).try_into().unwrap();
     read_exactly(stream, u32::from_be_bytes(length).try_into().unwrap())
 }
@@ -60,7 +57,7 @@ struct Asked {
     nobody_answers_yet: PathBuf,
 }
 
-fn answer(stream: &mut UnixStream, (keys_made, asked): (&mut u8, &Asked)) -> Vec<u8> {
+fn answer(stream: &mut TcpStream, (keys_made, asked): (&mut u8, &Asked)) -> Vec<u8> {
     match read_exactly(stream, 1)[0] {
         MAKE_A_KEY => {
             *keys_made += 1;
@@ -90,9 +87,11 @@ fn answer(stream: &mut UnixStream, (keys_made, asked): (&mut u8, &Asked)) -> Vec
 
 impl EnclaveOfATest {
     pub fn in_folder(folder: &Path) -> Self {
-        let program = folder.join("e");
-        symlink(PROGRAM, &program).unwrap();
-        let listener = UnixListener::bind(program.with_extension("socket")).unwrap();
+        let program = folder.join(format!("e{EXE_SUFFIX}"));
+        fs::copy(PROGRAM, &program).unwrap();
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        fs::write(program.with_extension("port"), port.to_string()).unwrap();
         let (asked, questions) = channel();
         let asked = Asked {
             questions: asked,

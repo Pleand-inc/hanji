@@ -39,7 +39,7 @@ use hanji_protocol::trust::{
     AnswerToSettingUp, ChangeOfTheComputer, FromApp, LogOfAccess, OpenRemoval, OwnKeys, ToApp,
     TrustOnDisk,
 };
-use hanji_system::Interests;
+use hanji_system::{Interests, time_awake};
 use hanji_trust::{DeviceId, GroupId, GroupKind, NewerVersion, Record, Statement};
 
 use crate::notices::LastingState;
@@ -117,6 +117,10 @@ pub struct Others {
     news: Vec<News>,
 }
 
+fn awake_at(now: Instant) -> Duration {
+    time_awake() + now.saturating_duration_since(Instant::now())
+}
+
 impl std::fmt::Debug for Others {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter
@@ -177,7 +181,7 @@ impl Others {
             removed_everywhere: Vec::new(),
             entering: None,
             network,
-            sleeps: Sleeps::seen_at(now, Duration::from_millis(milliseconds)),
+            sleeps: Sleeps::seen_at(awake_at(now), Duration::from_millis(milliseconds)),
             page: None,
             scrolled: 0.0,
             news: Vec::new(),
@@ -216,8 +220,7 @@ impl Others {
 
     pub fn advance(&mut self, now: Instant) -> Vec<News> {
         self.now = now;
-        let awake = now.max(Instant::now());
-        let look = Sleeps::seen_at(awake, Duration::from_millis(self.milliseconds()));
+        let look = Sleeps::seen_at(awake_at(now), Duration::from_millis(self.milliseconds()));
         let the_computer_woke = self.sleeps.are_followed_by(look);
         for heard in self.line.advance(now) {
             self.hear(heard);
