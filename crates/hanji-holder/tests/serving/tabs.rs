@@ -4,9 +4,10 @@ use std::fs;
 use std::path::PathBuf;
 
 use hanji_protocol::answer::Outcome;
+use hanji_protocol::holder::FromHolder;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::tabs::{Opening, Tab, TabChange};
-use hanji_protocol::terminal::{State, Status};
+use hanji_protocol::terminal::{End, State, Status};
 
 use crate::viewer::{Viewer, opening};
 use crate::world::{World, wait_until, write_program};
@@ -72,6 +73,24 @@ fn a_device_gets_its_command_in_a_folder_of_the_home_of_this_computer() {
         world.file("ran"),
         format!("{of_this_computer}{of_the_device}")
     );
+}
+
+#[test]
+fn a_program_with_the_name_of_wsl_has_no_distribution_on_this_system() {
+    let world = World::named("name-of-wsl");
+    let program = world.path("wsl.exe");
+    write_program(program.as_ref(), "#!/bin/sh\nread line\nexit 3\n");
+    let mut viewer = world.viewer();
+    let agent = viewer.opens(&[&program, "-d", "dev"]).agent;
+    viewer.until("the program", |viewer| {
+        let told = viewer.terminals.get(&agent);
+        told.is_some_and(|told| told.state == State::Running)
+    });
+    viewer.types(agent, "\n");
+    assert_eq!(viewer.until_it_ended(agent), End::Status(3));
+    let names_a_distribution =
+        |message: &FromHolder| matches!(message, FromHolder::TerminalInADistribution(_));
+    assert!(!viewer.got.iter().any(names_a_distribution));
 }
 
 #[test]

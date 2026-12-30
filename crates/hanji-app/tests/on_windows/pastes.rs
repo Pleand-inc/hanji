@@ -43,15 +43,42 @@ fn several_lines_run_after_the_question_is_answered() {
     window.until_it_shows_the_line("two");
 }
 
+fn the_prompt_holds_after_a_paste(stage: &Stage, (files, held): ([&str; 2], &str)) {
+    let mut window = that_asked_for_the_clipboard(stage);
+    let files = files.map(str::to_owned).to_vec();
+    window.answers_that_the_clipboard_holds(&Clipboard::Files(files));
+    window.until_the_prompt_holds(held);
+}
+
 #[test]
 fn files_are_pasted_as_windows_writes_their_paths() {
-    let stage = Stage::named("pasted-files");
-    let mut window = that_asked_for_the_clipboard(&stage);
+    let cases = [
+        (
+            [r"C:\work\a file.txt", r"C:\work\b.txt"],
+            r#""C:\work\a file.txt" C:\work\b.txt"#,
+        ),
+        (
+            [r"C:\work\a&b.txt", r"C:\work\한글.txt"],
+            r#""C:\work\a&b.txt" C:\work\한글.txt"#,
+        ),
+        (
+            [r"C:\work-1\a_2.txt", "C:/work/b.txt"],
+            r"C:\work-1\a_2.txt C:/work/b.txt",
+        ),
+    ];
+    for (number, case) in cases.into_iter().enumerate() {
+        let stage = Stage::named(&format!("pasted-files-{number}"));
+        the_prompt_holds_after_a_paste(&stage, case);
+    }
+}
 
-    let files = [r"C:\work\a file.txt", r"C:\work\b.txt"].map(str::to_owned);
-    window.answers_that_the_clipboard_holds(&Clipboard::Files(files.to_vec()));
-
-    window.until_the_prompt_holds(r#""C:\work\a file.txt" C:\work\b.txt"#);
+#[test]
+fn files_are_pasted_into_a_program_in_a_distribution_as_it_opens_them() {
+    let mut stage = Stage::named("pasted-in-wsl");
+    stage.runs_cmd_in_place_of_wsl("-d dev");
+    let files = [r"C:\work\a file.txt", r"\\wsl.localhost\dev\etc\hosts"];
+    let held = "'/mnt/c/work/a file.txt' '/etc/hosts'";
+    the_prompt_holds_after_a_paste(&stage, (files, held));
 }
 
 #[test]

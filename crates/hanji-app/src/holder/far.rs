@@ -230,6 +230,7 @@ impl Far {
             FromHolder::FirstAnswer(_)
             | FromHolder::Tabs(_)
             | FromHolder::Terminal(_)
+            | FromHolder::TerminalInADistribution(_)
             | FromHolder::Bell(_)
             | FromHolder::Clipboard(_)
             | FromHolder::Screen(_)

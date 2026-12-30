@@ -24,7 +24,7 @@ Not asked: a path of the share of another distribution, and a distribution with 
 
 How `wsl.exe` reads its words was read in the source of WSL, `src/windows/common/WslClient.cpp` and `src/windows/inc/wsl.h` at the commit `0629695b0169b6148a5c7213688db8305aadbc83`. No run checked it.
 
-- An identifier of a distribution and then a `~` may stand first.
+- An identifier of a distribution and then a `~` may stand first. The identifier is 32 digits of base 16 in the groups 8, 4, 4, 4 and 12 with `-` between them, in curly brackets or without them (`ToGuid` of `src/shared/inc/stringshared.h`).
 - Options follow until `--`, `-e`, `--exec`, or the first word that does not begin with `-`. What follows is the command for the distribution.
 - `-d` and `--distribution`, `--distribution-id`, `-u` and `--user`, `--cd`, `--shell-type` and `--parent-console` take the next word as their value. `--system` takes none.
 - The words of the options are compared letter by letter, and a second distribution is refused.
@@ -47,7 +47,7 @@ Reason: `wsl -- tool -d dev` gives `-d` to `tool`, and `wsl -u -d …` gives it 
 
 An option that the list does not hold takes no value. The name is kept as the person wrote it: names of distributions are compared without regard to capitals wherever they are used here.
 
-A first word in curly brackets, `--distribution-id` and `--system` choose the distribution by another thing than its name. Such a terminal gets no name, and a file is pasted there as Windows writes it.
+An identifier as the first word, in curly brackets or without them, `--distribution-id` and `--system` choose the distribution by another thing than its name. Such a terminal gets no name, and a file is pasted there as Windows writes it.
 
 Rejected: the name of the default distribution, as without `-d`. A file of its share would get the path of a file that the distribution which runs does not hold. Rejected too: to look up the name of an identifier in the registry, which adds a reading for a form that WSL writes for itself.
 
@@ -140,18 +140,18 @@ A test runs on each system where it can. The computer of GitHub that runs `windo
 | --- | --- | --- |
 | `holder`: "The other messages keep their bytes", and the bytes of the new message | `crates/hanji-protocol/tests/protocol/from_holder.rs`, beside the bytes that are held there now, which do not change | Each system |
 | `holder`: "The versions as committed" and the others of that requirement | `crates/hanji-protocol/tests/protocol/program_versions.rs`, with the entry of the version 6 | Each system |
-| `holder`: "A terminal on macOS" | `crates/hanji-holder/tests/serving/`, with a program that is named `wsl.exe` | macOS |
-| `holder`: "Both speak the version 6", the viewer, the program and the holder of the version before, and what the modified requirements say of a version | `crates/hanji-holder/tests/serving/versions_of_the_protocol.rs`, whose present version becomes 6 and whose versions before get 5 | macOS |
+| `holder`: "A terminal on macOS" | `crates/hanji-holder/tests/serving/tabs.rs`, with a program that is named `wsl.exe` | macOS |
+| `holder`: "Both speak the version 6", the viewer, the program and the holder of the version before, and what the modified requirements say of a version | `crates/hanji-holder/tests/serving/versions_of_the_protocol.rs`, whose present version becomes 6 and whose versions before get 5. The versions 2, 3 and 4 keep the tests of a viewer without a quick terminal, and the version 5 has one of a viewer that gets it. The tab over an encrypted channel is in `crates/hanji-holder/tests/trust/terminals_over_a_channel.rs` | macOS |
 | `holder`: "The app attaches to a holder of the version before", "Both speak the version 5" | `crates/hanji-app/tests/joining/newer_holders.rs` | macOS |
 | `holder`: "A holder from before the raised version runs" | `newer_holders.rs` too, whose test of a holder of 0.4.0 gets one of 0.5.0 | macOS |
 | `windows`: "A named distribution", "No distribution is named", "A word of the command for the distribution", "A user without a default distribution", "A distribution that is chosen by another thing than its name" | Tests in `crates/hanji-system/src/windows/command.rs`, which give the default distribution as a value, as the tests there do now | Windows, step "Test" |
-| `holder`: "The program of a distribution runs and ends", "A program in a distribution does what a viewer is told", "A viewer attaches while the program runs", "A viewer of the version before is told of a terminal in a distribution"; `windows`: "A program that Windows holds", "The drawer of a tab in a distribution" | `crates/hanji-holder/tests/on_windows/`, with a copy of `cmd.exe` that is named `wsl.exe` in the one folder of the `PATH`, and the words `-d` and `dev` | Windows, step "Test" |
-| `windows`: "Files on drives", "Files of the distribution", "The folder that holds the whole distribution", "Files of other shares" | Tests of the function on text, and `crates/hanji-app/tests/joining/pastes.rs`, where a played holder names the distribution and reads what the app sends as input | The function on each system, the paste on macOS |
-| `windows`: "A text that reads as a path", "Two lines that read as paths", "A holder that names no distribution", "A field over a terminal with a distribution" | `crates/hanji-app/tests/joining/pastes.rs`. On macOS the field holds the path in the quotes of macOS, so the test compares it with the paste into the same field over a terminal without a distribution | macOS |
-| `windows`: "Two files", "A sign that a shell reads", "Signs that stand without quotes", and one paste of a file on a drive from the clipboard to the program | `crates/hanji-app/tests/on_windows/pastes.rs`, the last one with the copy of `cmd.exe` | Windows, step "Test" |
+| `holder`: "The program of a distribution runs and ends", "A program in a distribution does what a viewer is told", "A viewer attaches while the program runs", "A viewer of the version before is told of a terminal in a distribution"; `windows`: "A program that Windows holds", "The drawer of a tab in a distribution" | `crates/hanji-holder/tests/on_windows/told_distributions.rs`, with a copy of `cmd.exe` that is named `wsl.exe` in the one folder of the `PATH`, and the words `-d` and `dev`. The user there has no default distribution: that a program of Windows has none beside a default one is in the tests of `command.rs` | Windows, step "Test" |
+| `windows`: "Files on drives", "Files of the distribution", "The folder that holds the whole distribution", "Files of other shares" | Tests of the function on text in `crates/hanji-system/tests/system/distributions.rs` and `crates/hanji-app/tests/app/pasting.rs`, and `crates/hanji-app/tests/joining/pastes.rs`, where a played holder names the distribution and reads what the app sends as input | The function on each system, the paste on macOS |
+| `windows`: "A text that reads as a path", "Two lines that read as paths", "A holder that names no distribution", "A field over a terminal with a distribution" | `crates/hanji-app/tests/joining/pastes.rs`. On macOS a file is pasted without a distribution as its path in the quotes of macOS, so the last two expect `'C:\work\b.txt'` there | macOS |
+| `windows`: "Two files", "A sign that a shell reads", "Signs that stand without quotes", and one paste of a file on a drive and one of the share, from the answer of the window to the program | `crates/hanji-app/tests/on_windows/pastes.rs`, the last one with the copy of `cmd.exe` | Windows, step "Test" |
 | `windows`: "Two distributions", "The default distribution changes", "The person enters a distribution from a shell of Windows", "A program of the distribution opens the files" | `in_a_distribution.rs`. The last one makes the two paths with the function that the app uses, and types them after `cat` | Windows, after the import |
 
-`crates/hanji-holder/tests/on_windows/viewer.rs` speaks every version. It gets a way to speak one alone, as the viewer of `tests/serving` has.
+`crates/hanji-holder/tests/on_windows/viewer.rs` speaks every version, or one alone where a test names it, as the viewer of `tests/serving` does.
 
 On a PC with Windows 11, a copy of `cmd.exe` with the name `wsl.exe` and the words `-d` and `dev` showed its prompt, ran the `echo` that a pipe gave it, and ended with the status of an `exit`. It did not find the texts of its own messages, so a test reads what the commands print that it types, and no message of `cmd.exe`. In a pseudo console, and on the computer of GitHub, it was not tried.
 

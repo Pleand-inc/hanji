@@ -20,6 +20,7 @@ pub const FILES_OF_THE_CONSOLE_HOST: [&str; 2] = ["conpty.dll", "OpenConsole.exe
 pub const PATIENCE: Duration = Duration::from_secs(60);
 const PAUSE: Duration = Duration::from_millis(20);
 const RUNS_CMD: &str = "set new-tab-command cmd.exe";
+const COMMAND_INTERPRETER: &str = r"C:\Windows\System32\cmd.exe";
 const STOPS_AT_AN_ERROR: &str = "$ErrorActionPreference = 'Stop';";
 
 pub struct Stage {
@@ -114,6 +115,18 @@ impl Stage {
         let folder = self.room.at("of-the-path");
         fs::create_dir(&folder).unwrap();
         fs::copy(self.programs.join(HOLDER), folder.join(HOLDER)).unwrap();
+        self.begins_its_path_with(folder);
+    }
+
+    pub fn runs_cmd_in_place_of_wsl(&mut self, words: &str) {
+        let folder = self.room.at("in-place-of-wsl");
+        fs::create_dir(&folder).unwrap();
+        fs::copy(COMMAND_INTERPRETER, folder.join("wsl.exe")).unwrap();
+        self.begins_its_path_with(folder);
+        self.configures("hanjirc", &format!("set new-tab-command wsl.exe {words}"));
+    }
+
+    fn begins_its_path_with(&mut self, folder: PathBuf) {
         let before = env::var_os("PATH").unwrap();
         let folders = [folder].into_iter().chain(env::split_paths(&before));
         let path = env::join_paths(folders).unwrap();

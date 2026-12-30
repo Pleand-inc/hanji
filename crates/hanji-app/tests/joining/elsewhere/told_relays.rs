@@ -215,7 +215,7 @@ fn the_newer_holder_that_takes_over_is_told_the_relay() {
             .told_relays_that_differ_from_the_one_before()
             .is_empty()
     });
-    assert_eq!(others.world.holder.agreed_versions.last(), Some(&5));
+    assert_eq!(others.world.holder.agreed_versions.last(), Some(&6));
     assert_eq!(
         others.told_relays_that_differ_from_the_one_before(),
         [named(NAME_OF_THE_RELAY)]

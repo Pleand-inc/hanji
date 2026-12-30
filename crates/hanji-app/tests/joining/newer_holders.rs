@@ -14,6 +14,7 @@ use crate::attaching::{
 };
 use crate::holder_of_a_test::{HolderOfATest, NEWER_THAN_THE_APP, VERSION_OF_THE_APP};
 use crate::pressed_keys::command;
+use crate::quick_terminal::opened::{holder_that_starts_the_shell, not_attached, requests, show};
 use crate::world::{World, tabs};
 
 const OLDER: &str = "0.0.9";
@@ -28,6 +29,10 @@ const FROM_2_TO_3: Versions = Versions {
 const FROM_2_TO_4: Versions = Versions {
     lowest: 2,
     highest: 4,
+};
+const FROM_2_TO_5: Versions = Versions {
+    lowest: 2,
+    highest: 5,
 };
 
 fn holder_of_the_version(version: &str) -> HolderOfATest {
@@ -130,9 +135,9 @@ fn an_app_with_a_newer_version_is_attached_to_that_version_and_asks_no_more() {
 }
 
 #[test]
-fn the_holder_of_the_version_0_4_0_gives_its_place_to_that_of_this_app() {
-    let mut holder = holder_of_the_version("0.4.0");
-    holder.spoken = FROM_2_TO_4;
+fn the_holder_of_the_version_0_5_0_gives_its_place_to_that_of_this_app() {
+    let mut holder = holder_of_the_version("0.5.0");
+    holder.spoken = FROM_2_TO_5;
     holder.answers_a_handover_with = Reason::HandedOver;
     let world = opened_beside(holder);
     assert_eq!(world.holder.version, VERSION_OF_THE_APP);
@@ -143,7 +148,12 @@ fn the_holder_of_the_version_0_4_0_gives_its_place_to_that_of_this_app() {
 
 #[test]
 fn an_app_goes_on_with_a_holder_of_a_version_before_whose_new_version_fails_in_its_trial() {
-    for (spoken, agreed) in [(FROM_2_TO_2, 2), (FROM_2_TO_3, 3), (FROM_2_TO_4, 4)] {
+    for (spoken, agreed) in [
+        (FROM_2_TO_2, 2),
+        (FROM_2_TO_3, 3),
+        (FROM_2_TO_4, 4),
+        (FROM_2_TO_5, 5),
+    ] {
         let mut holder = holder_of_the_version(OLDER);
         holder.spoken = spoken;
         holder.answers_a_handover_with = Reason::TrialFailed;
@@ -159,9 +169,27 @@ fn an_app_goes_on_with_a_holder_of_a_version_before_whose_new_version_fails_in_i
 }
 
 #[test]
-fn an_app_and_a_holder_of_one_build_agree_on_the_version_5() {
+fn an_app_and_a_holder_of_one_build_agree_on_the_version_6() {
     let world = World::of(tabs(1));
+    assert_eq!(world.holder.agreed_versions, [6]);
+}
+
+#[test]
+fn a_holder_of_the_version_5_that_goes_on_is_asked_for_the_quick_terminal() {
+    let mut holder = holder_that_starts_the_shell();
+    OLDER.clone_into(&mut holder.version);
+    holder.spoken = FROM_2_TO_5;
+    holder.answers_a_handover_with = Reason::TrialFailed;
+    let mut world = not_attached(holder, "");
+    world.put_the_program("hanji-holder");
+    world.begin_the_holder();
+    world.show_the_window();
+
+    show(&mut world);
+
+    assert_eq!(world.holder.count_of_the_handovers, 1);
     assert_eq!(world.holder.agreed_versions, [5]);
+    assert_eq!(requests(&world).len(), 1);
 }
 
 #[test]

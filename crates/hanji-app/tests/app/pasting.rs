@@ -1,6 +1,8 @@
 #![cfg(test)]
 
-use hanji_app::pasting::{paths_for_windows, paths_in_quotes_of_a_posix_shell};
+use hanji_app::pasting::{
+    paths_for_the_distribution, paths_for_windows, paths_in_quotes_of_a_posix_shell,
+};
 
 fn files(paths: &[&str]) -> Vec<String> {
     paths.iter().map(|path| (*path).to_owned()).collect()
@@ -33,6 +35,20 @@ fn files_on_windows_stand_one_after_another_with_a_space_between_them() {
     assert_eq!(
         paths_for_windows(&files(&[r"C:\work\a file.txt", r"C:\work\b.txt"])),
         r#""C:\work\a file.txt" C:\work\b.txt"#
+    );
+}
+
+#[test]
+fn a_path_that_a_distribution_does_not_reach_stands_in_its_quotes_as_windows_writes_it() {
+    let paths = [
+        r"\\server\share\it's.txt",
+        r"\\wsl$\play\etc\hosts",
+        r"\\wsl$\dev\etc\hosts",
+        r"C:\work\b.txt",
+    ];
+    assert_eq!(
+        paths_for_the_distribution("dev", &files(&paths)),
+        r"'\\server\share\it'\''s.txt' '\\wsl$\play\etc\hosts' '/etc/hosts' '/mnt/c/work/b.txt'"
     );
 }
 

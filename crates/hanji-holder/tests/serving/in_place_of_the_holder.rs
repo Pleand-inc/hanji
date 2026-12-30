@@ -78,9 +78,9 @@ impl Line {
     pub fn answers_the_first_message(&mut self) {
         self.next_message_with_its_length().unwrap();
         self.says(&FromHolder::FirstAnswer(FirstAnswer {
-            agreed_version: 5,
+            agreed_version: 6,
             number_of_the_holder: HolderNumber([7; BYTES_OF_THE_NUMBER_OF_A_HOLDER]),
-            version_of_the_holder: "0.5.0".to_owned(),
+            version_of_the_holder: "0.6.0".to_owned(),
         }));
     }
 

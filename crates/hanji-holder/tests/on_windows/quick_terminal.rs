@@ -16,7 +16,7 @@ const SAYS_THAT_IT_IS_AT_HOME: &str =
 const SAYS_ITS_VARIABLES: &str =
     "echo variables=[%HANJI_AGENT_SECRET%][%HANJI_HOLDER%] & echo said-%OS%\r";
 const VARIABLES_THAT_ARE_NOT_SET: &str = "variables=[%HANJI_AGENT_SECRET%][%HANJI_HOLDER%]";
-const TITLE: &str = "title-of-the-quick-shell";
+pub const TITLE: &str = "a-title-that-was-typed";
 
 impl Viewer {
     fn asks_for_the_quick_terminal(&mut self) -> Outcome {
@@ -44,7 +44,7 @@ impl Viewer {
         quick
     }
 
-    fn gives_the_title(&mut self, terminal: TerminalNumber) {
+    pub fn gives_the_title(&mut self, terminal: TerminalNumber) {
         self.types(terminal, &format!("title {TITLE}\r"));
         self.until("the title", |viewer| {
             let told = viewer.told_of(terminal);

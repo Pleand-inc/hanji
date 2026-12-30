@@ -53,3 +53,9 @@ pub struct Terminal {
     pub title: Option<String>,
     pub records: Vec<StatusRecord>,
 }
+
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct TerminalInADistribution {
+    pub terminal: Terminal,
+    pub distribution: String,
+}

@@ -25,7 +25,7 @@ fn start(terminal: &mut PseudoTerminal, line: &str) -> Program {
         folder: Some("/usr".into()),
     };
     let (_, waker) = Wakes::pair().unwrap();
-    terminal.start(&shell, &waker).unwrap()
+    terminal.start(&shell, &waker).unwrap().program
 }
 
 fn printed_until(terminal: &mut PseudoTerminal, last: &str) -> String {

@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use hanji_system::{End, Group, Program, PseudoTerminal, Stop, WayToEnd};
+use hanji_system::{End, Group, Program, PseudoTerminal, Started, Stop, WayToEnd};
 
 use super::waiting_input::WaitingInput;
 use super::wanted::TerminalNumber;
@@ -40,6 +40,7 @@ pub struct Run {
     pub terminal: Option<TerminalNumber>,
     pub stage: Stage,
     pub program: Program,
+    pub distribution: Option<String>,
     pub pair: PseudoTerminal,
     pub input: WaitingInput,
     pub is_a_command: bool,
@@ -48,7 +49,7 @@ pub struct Run {
 
 impl Run {
     pub fn that_starts(
-        (program, pair): (Program, PseudoTerminal),
+        (started, pair): (Started, PseudoTerminal),
         secret: Option<String>,
         now: Instant,
     ) -> Self {
@@ -58,7 +59,8 @@ impl Run {
                 secret,
                 until: now + LONGEST_START,
             },
-            program,
+            program: started.program,
+            distribution: started.distribution,
             pair,
             input: WaitingInput::default(),
             is_a_command: false,

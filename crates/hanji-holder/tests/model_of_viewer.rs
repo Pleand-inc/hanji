@@ -526,6 +526,7 @@ impl World {
                     return Ok(Some(said));
                 }
                 FromHolder::FirstAnswer(_)
+                | FromHolder::TerminalInADistribution(_)
                 | FromHolder::Bell(_)
                 | FromHolder::Clipboard(_)
                 | FromHolder::History(_)

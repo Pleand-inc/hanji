@@ -2,10 +2,16 @@
 
 use hanji_configuration::pipe::told::Clipboard;
 use hanji_protocol::screen::Mode;
+use hanji_protocol::versions::Versions;
 
-use crate::pressed_keys::command;
+use crate::elsewhere::world_with_others::{AT_WORK, WorldWithOthers};
+use crate::finding::searched::{find, word};
+use crate::holder_of_a_test::HolderOfATest;
+use crate::pressed_keys::{ESCAPE, command, named};
 use crate::world::{World, modes, tab, tabs, with_a_drawer};
 
+const A_FILE_ON_A_DRIVE: &str = r"C:\work\b.txt";
+const A_FILE_AS_THIS_SYSTEM_WRITES_IT: &str = r"'C:\work\b.txt'";
 const MOST_BYTES: usize = 1_000_000;
 const TOO_LARGE: &str =
     "1MB보다 큰 글은 붙여넣을 수 없어요. 파일로 저장해서 경로를 붙여넣어 주세요";
@@ -119,10 +125,122 @@ fn a_larger_paste_is_refused_whole() {
     }
 }
 
+fn files(paths: &[&str]) -> Clipboard {
+    Clipboard::Files(paths.iter().map(|path| (*path).to_owned()).collect())
+}
+
+fn holder_with_a_tab_in_dev() -> HolderOfATest {
+    let mut holder = HolderOfATest::with(tabs(1));
+    holder.runs_in_the_distribution(10, "dev");
+    holder
+}
+
+fn with_a_tab_in_dev() -> World {
+    let mut world = World::with(holder_with_a_tab_in_dev(), "");
+    world.forget();
+    world
+}
+
+#[test]
+fn files_reach_a_program_in_a_distribution_as_it_opens_them() {
+    let cases: [(&[&str], &str); 4] = [
+        (
+            &[r"C:\work\a file.txt", r"D:\it's\한글.txt", r"C:\work\b.txt"],
+            r"'/mnt/c/work/a file.txt' '/mnt/d/it'\''s/한글.txt' '/mnt/c/work/b.txt'",
+        ),
+        (
+            &[
+                r"\\wsl.localhost\dev\home\person\a.png",
+                r"\\wsl$\dev\etc\hosts",
+                r"\\WSL.LOCALHOST\Dev\home\person\B.png",
+                r"\\WSL$\DEV\etc\fstab",
+            ],
+            "'/home/person/a.png' '/etc/hosts' '/home/person/B.png' '/etc/fstab'",
+        ),
+        (&[r"\\wsl.localhost\dev\"], "'/'"),
+        (
+            &[
+                r"\\server\share\it's.txt",
+                r"\\wsl.localhost\play\etc\hosts",
+                r"C:\work\b.txt",
+            ],
+            r"'\\server\share\it'\''s.txt' '\\wsl.localhost\play\etc\hosts' '/mnt/c/work/b.txt'",
+        ),
+    ];
+    for (paths, sent) in cases {
+        let mut world = with_a_tab_in_dev();
+        paste(&mut world, files(paths));
+        assert_eq!(world.typed(10), sent);
+        assert_eq!(world.notice(), None);
+    }
+}
+
+#[test]
+fn a_text_that_reads_as_a_path_reaches_a_program_in_a_distribution_as_it_is() {
+    let mut world = with_a_tab_in_dev();
+    paste(&mut world, text(r"C:\work\a.png"));
+    assert_eq!(world.typed(10), r"C:\work\a.png");
+}
+
+#[test]
+fn two_lines_that_read_as_paths_keep_their_letters_between_the_marks() {
+    let mut world = with_a_tab_in_dev();
+    world.use_modes(10, modes(&[Mode::PasteIsMarked]));
+    world.forget();
+    let lines = "C:\\work\\a.png\nC:\\work\\b.png";
+    paste(&mut world, text(lines));
+    assert_eq!(world.typed(10), format!("\u{1B}[200~{lines}\u{1B}[201~"));
+}
+
+#[test]
+fn a_file_is_pasted_as_this_system_writes_it_when_the_holder_names_no_distribution() {
+    let mut holder = holder_with_a_tab_in_dev();
+    holder.spoken = Versions {
+        lowest: 2,
+        highest: 5,
+    };
+    let mut world = World::with(holder, "");
+    world.forget();
+    paste(&mut world, files(&[A_FILE_ON_A_DRIVE]));
+    assert_eq!(world.typed(10), A_FILE_AS_THIS_SYSTEM_WRITES_IT);
+}
+
+#[test]
+fn a_file_is_pasted_as_this_system_writes_it_once_the_terminal_has_no_distribution() {
+    let mut world = with_a_tab_in_dev();
+    world.holder.runs_in_no_distribution(10);
+    world.settle();
+    paste(&mut world, files(&[A_FILE_ON_A_DRIVE]));
+    assert_eq!(world.typed(10), A_FILE_AS_THIS_SYSTEM_WRITES_IT);
+}
+
+fn text_of_the_field_after_a_paste(world: &mut World) -> String {
+    paste(world, files(&[A_FILE_ON_A_DRIVE]));
+    word(world)
+}
+
+#[test]
+fn a_field_over_a_terminal_in_a_distribution_gets_a_file_as_this_system_writes_it() {
+    let mut world = with_a_tab_in_dev();
+    world.press_and_let_go(command("r"));
+    let in_the_name = text_of_the_field_after_a_paste(&mut world);
+    world.press_and_let_go(named(ESCAPE));
+    find(&mut world, "");
+    let in_the_find_bar = text_of_the_field_after_a_paste(&mut world);
+
+    let mut others = WorldWithOthers::beside(holder_with_a_tab_in_dev(), &[AT_WORK]);
+    others.open_the_list();
+    others.press("조직 만들기");
+    let in_the_panel = text_of_the_field_after_a_paste(&mut others.world);
+
+    assert_eq!(
+        [in_the_name, in_the_find_bar, in_the_panel],
+        [A_FILE_AS_THIS_SYSTEM_WRITES_IT; 3]
+    );
+}
+
 #[test]
 fn files_are_pasted_as_paths_that_a_shell_reads_as_words() {
-    let files =
-        |paths: &[&str]| Clipboard::Files(paths.iter().map(|path| (*path).to_owned()).collect());
     let cases = [
         (
             files(&["/Users/ada/my notes.md", "/Users/ada/to do.md"]),

@@ -14,7 +14,7 @@ use hanji_protocol::row::{Cell, Row};
 use hanji_protocol::screen::Screen;
 use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{End, State, Terminal};
-use hanji_protocol::versions::SPOKEN;
+use hanji_protocol::versions::{SPOKEN, Versions};
 use hanji_protocol::viewer::{FromViewer, Show, Shown, Taken};
 use hanji_system::{Endpoint, Interests, Received, Waiting};
 
@@ -34,7 +34,7 @@ pub struct Viewer {
     waiting: Waiting,
     came: Vec<u8>,
     pub tabs: Option<Vec<Tab>>,
-    terminals: BTreeMap<TerminalNumber, Terminal>,
+    pub terminals_and_distributions: Vec<(Terminal, Option<String>)>,
     screens: BTreeMap<TerminalNumber, Screen>,
     outcomes: BTreeMap<RequestNumber, Outcome>,
     requests: u64,
@@ -58,22 +58,30 @@ fn line_of(row: &Row) -> String {
 
 impl Viewer {
     pub fn attached_at(place: &Path) -> Self {
+        Self::that_speaks(place, SPOKEN)
+    }
+
+    pub fn that_speaks(place: &Path, versions: Versions) -> Self {
         let mut viewer = Self {
             endpoint: Endpoint::connect(place).unwrap(),
             waiting: Waiting::new().unwrap(),
             came: Vec::new(),
             tabs: None,
-            terminals: BTreeMap::new(),
+            terminals_and_distributions: Vec::new(),
             screens: BTreeMap::new(),
             outcomes: BTreeMap::new(),
             requests: 0,
         };
         let first = FirstMessage {
-            versions: SPOKEN,
+            versions,
             purpose: Purpose::Attach,
             version_of_the_program: "0.0.1".to_owned(),
         };
         viewer.send_bytes(&first.to_bytes().unwrap());
+        let Some(FromHolder::FirstAnswer(answer)) = viewer.next_message(LONGEST_WAIT) else {
+            panic!("the holder sent another message before its first answer");
+        };
+        assert_eq!(answer.agreed_version, versions.highest);
         viewer.until("the tabs", |viewer| viewer.tabs.is_some());
         viewer
     }
@@ -145,7 +153,12 @@ impl Viewer {
         match message {
             FromHolder::Tabs(tabs) => self.tabs = Some(tabs),
             FromHolder::Terminal(terminal) => {
-                self.terminals.insert(terminal.number, terminal);
+                self.terminals_and_distributions.push((terminal, None));
+            }
+            FromHolder::TerminalInADistribution(told) => {
+                let distribution = Some(told.distribution);
+                self.terminals_and_distributions
+                    .push((told.terminal, distribution));
             }
             FromHolder::Screen(screen) => self.takes_a_screen(screen),
             FromHolder::Answer(answer) => {
@@ -230,7 +243,9 @@ impl Viewer {
     }
 
     pub fn told_of(&self, terminal: TerminalNumber) -> Option<&Terminal> {
-        self.terminals.get(&terminal)
+        let mut latest_first = self.terminals_and_distributions.iter().rev();
+        let (told, _) = latest_first.find(|(told, _)| told.number == terminal)?;
+        Some(told)
     }
 
     pub fn end(&self, terminal: TerminalNumber) -> Option<End> {

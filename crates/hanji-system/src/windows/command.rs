@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use conpty_oxide::blocking::Command;
 
 use super::distribution::default_distribution;
+use super::words_of_wsl::distribution_chosen_by;
 use crate::{Failure, Invocation};
 
 const PROGRAM_OF_WSL: &str = "wsl.exe";
@@ -22,6 +23,12 @@ const ENDINGS_OF_THE_COMMAND_INTERPRETER: [&str; 2] = ["bat", "cmd"];
 const FOLDER_OF_WINDOWS: &str = "SystemRoot";
 const USUAL_FOLDER_OF_WINDOWS: &str = r"C:\Windows";
 const KEEPS_A_PERCENT_SIGN: &str = "%%cd:~,";
+
+#[derive(PartialEq, Eq, Debug)]
+struct Found {
+    start: Invocation,
+    distribution: Option<String>,
+}
 
 pub fn command_interpreter() -> PathBuf {
     env::var_os(FOLDER_OF_WINDOWS)
@@ -134,8 +141,8 @@ fn quoted(argument: &str) -> String {
     quoted
 }
 
-fn line_for_the_command_interpreter(file: &Path, start: &Invocation) -> io::Result<String> {
-    let mut words = vec![format!("\"{}\"", text_of(file.as_os_str())?)];
+fn line_for_the_command_interpreter(start: &Invocation) -> io::Result<String> {
+    let mut words = vec![format!("\"{}\"", text_of(start.program.as_os_str())?)];
     for argument in &start.arguments {
         words.push(quoted(text_of(argument)?));
     }
@@ -183,31 +190,60 @@ fn through(wsl: PathBuf, start: &Invocation) -> Invocation {
     }
 }
 
-fn start_in_wsl(
-    start: &Invocation,
-    distribution: impl FnOnce() -> Option<String>,
-) -> Option<Invocation> {
+fn start_in_wsl(start: &Invocation, default_one: impl FnOnce() -> Option<String>) -> Option<Found> {
     let wsl = first_wsl_of(start)?;
-    distribution().map(|_| through(wsl, start))
+    default_one().map(|name| Found {
+        start: through(wsl, start),
+        distribution: Some(name),
+    })
 }
 
-pub fn command_of(start: &Invocation) -> Result<Command, Failure> {
+fn distribution_of(
+    start: &Invocation,
+    default_one: impl FnOnce() -> Option<String>,
+) -> Option<String> {
+    let name = start.program.file_name()?;
+    if !name.eq_ignore_ascii_case(PROGRAM_OF_WSL) {
+        return None;
+    }
+    let words = start.arguments.iter().map(|word| word.to_str());
+    distribution_chosen_by(&words.collect::<Option<Vec<_>>>()?, default_one)
+}
+
+fn found_for(
+    start: &Invocation,
+    default_one: impl FnOnce() -> Option<String>,
+) -> io::Result<Found> {
     match program_of(start) {
-        Ok(program) => command_for(&program, start),
-        Err(not_found) => {
-            let in_wsl = start_in_wsl(start, default_distribution).ok_or(not_found)?;
-            command_for(&in_wsl.program, &in_wsl)
+        Ok(program) => {
+            let start = Invocation {
+                program,
+                ..start.clone()
+            };
+            Ok(Found {
+                distribution: distribution_of(&start, default_one),
+                start,
+            })
         }
+        Err(not_found) => start_in_wsl(start, default_one).ok_or(not_found),
     }
 }
 
-fn command_for(program: &Path, start: &Invocation) -> Result<Command, Failure> {
-    let mut command = if runs_in_the_command_interpreter(program) {
+pub fn command_of(start: &Invocation) -> Result<(Command, Option<String>), Failure> {
+    let Found {
+        start,
+        distribution,
+    } = found_for(start, default_distribution)?;
+    Ok((command_for(&start)?, distribution))
+}
+
+fn command_for(start: &Invocation) -> Result<Command, Failure> {
+    let mut command = if runs_in_the_command_interpreter(&start.program) {
         let mut command = Command::new(command_interpreter());
-        command.raw_arg(line_for_the_command_interpreter(program, start)?);
+        command.raw_arg(line_for_the_command_interpreter(start)?);
         command
     } else {
-        let mut command = Command::new(program);
+        let mut command = Command::new(&start.program);
         command.args(&start.arguments);
         command
     };
@@ -229,6 +265,7 @@ mod tests {
     use super::*;
 
     const COMMAND: [&str; 3] = ["--resume", "two words", ""];
+    const DEFAULT_ONE: &str = "play";
 
     struct Folders(PathBuf);
 
@@ -268,7 +305,7 @@ mod tests {
         let folders = Folders::for_the_test("first-wsl");
         let (first, second) = (folders.with_wsl("first"), folders.with_wsl("second"));
         let start = start_of("claude", &[first.clone(), second]);
-        let in_wsl = start_in_wsl(&start, || Some("Ubuntu".to_owned())).unwrap();
+        let in_wsl = found_for(&start, || Some("Ubuntu".to_owned())).unwrap();
         let words = [
             "--exec",
             "/bin/sh",
@@ -279,10 +316,13 @@ mod tests {
             "two words",
             "",
         ];
-        let expected = Invocation {
-            program: first.join("wsl.exe"),
-            arguments: words.map(OsString::from).into(),
-            ..start.clone()
+        let expected = Found {
+            start: Invocation {
+                program: first.join("wsl.exe"),
+                arguments: words.map(OsString::from).into(),
+                ..start.clone()
+            },
+            distribution: Some("Ubuntu".to_owned()),
         };
         assert_eq!(in_wsl, expected);
     }
@@ -306,5 +346,112 @@ mod tests {
         let folders = Folders::for_the_test("with-a-folder");
         let start = start_of(r"tools\nowhere-at-all", &[folders.with_wsl("only")]);
         assert_eq!(start_in_wsl(&start, || Some("Ubuntu".to_owned())), None);
+    }
+
+    fn found_beside_a_default_distribution(start: &Invocation) -> Found {
+        found_for(start, || Some(DEFAULT_ONE.to_owned())).unwrap()
+    }
+
+    fn distribution_of_wsl_with(folders: &Folders, words: &[&str]) -> Option<String> {
+        let start = Invocation {
+            arguments: words.iter().map(OsString::from).collect(),
+            ..start_of("wsl", &[folders.with_wsl("only")])
+        };
+        found_beside_a_default_distribution(&start).distribution
+    }
+
+    #[test]
+    fn wsl_has_the_distribution_that_its_words_name_however_the_command_names_wsl() {
+        let folders = Folders::for_the_test("names-of-wsl");
+        let folder = folders.with_wsl("only");
+        let with_its_folder = folder.join("WSL.EXE");
+        for program in ["wsl", "wsl.exe", with_its_folder.to_str().unwrap()] {
+            let start = Invocation {
+                arguments: vec!["-d".into(), "dev".into()],
+                ..start_of(program, slice::from_ref(&folder))
+            };
+            let found = found_beside_a_default_distribution(&start);
+            assert_eq!(found.distribution.as_deref(), Some("dev"), "{program}");
+            assert_eq!(found.start.arguments, start.arguments);
+        }
+    }
+
+    #[test]
+    fn a_distribution_is_named_after_each_option_that_takes_a_value() {
+        let folders = Folders::for_the_test("values-of-options");
+        for words in [
+            ["--distribution", "dev"].as_slice(),
+            &["~", "-u", "person", "--cd", "/tmp", "-d", "dev"],
+            &["--user", "-d", "-d", "dev"],
+            &["--shell-type", "login", "-d", "dev"],
+            &["--parent-console", "7", "-d", "dev"],
+            &["--not-known", "-d", "dev"],
+            &["-d", "dev", "--", "tool", "-d", "other"],
+        ] {
+            let told = distribution_of_wsl_with(&folders, words);
+            assert_eq!(told.as_deref(), Some("dev"), "{words:?}");
+        }
+    }
+
+    #[test]
+    fn a_word_of_the_command_for_the_distribution_names_none_and_the_default_one_stays() {
+        let folders = Folders::for_the_test("words-of-the-command");
+        for words in [
+            [].as_slice(),
+            &["--", "tool", "-d", "dev"],
+            &["-e", "tool", "-d", "dev"],
+            &["--exec", "tool", "-d", "dev"],
+            &["tool", "-d", "dev"],
+            &["--", "tool", "--system"],
+            &["--", "0c1f8a52-6f0e-4a39-9a55-3d1f3f0f7a11"],
+            &["0c1f8a52-6f0e-4a39-9a55"],
+            &["0c1f8a52-6f0e-4a39-9a55-3d1f3f0f7a1g"],
+        ] {
+            let told = distribution_of_wsl_with(&folders, words);
+            assert_eq!(told.as_deref(), Some(DEFAULT_ONE), "{words:?}");
+        }
+    }
+
+    #[test]
+    fn a_distribution_that_is_chosen_by_another_thing_than_its_name_gives_no_name() {
+        let folders = Folders::for_the_test("chosen-without-a-name");
+        for words in [
+            ["{0c1f8a52-6f0e-4a39-9a55-3d1f3f0f7a11}", "tool"].as_slice(),
+            &["0c1f8a52-6f0e-4a39-9a55-3d1f3f0f7a11", "tool"],
+            &["0C1F8A52-6F0E-4A39-9A55-3D1F3F0F7A11", "-d", "dev"],
+            &[
+                "--distribution-id",
+                "{0c1f8a52-6f0e-4a39-9a55-3d1f3f0f7a11}",
+            ],
+            &["--system"],
+            &["-d", "dev", "--system"],
+        ] {
+            let told = distribution_of_wsl_with(&folders, words);
+            assert_eq!(told, None, "{words:?}");
+        }
+    }
+
+    #[test]
+    fn wsl_of_a_user_without_a_default_distribution_has_none() {
+        let folders = Folders::for_the_test("wsl-without-a-default");
+        let start = Invocation {
+            arguments: Vec::new(),
+            ..start_of("wsl.exe", &[folders.with_wsl("only")])
+        };
+        let found = found_for(&start, || None).unwrap();
+        assert_eq!(found.distribution, None);
+    }
+
+    #[test]
+    fn another_program_of_windows_has_no_distribution() {
+        let folders = Folders::for_the_test("other-programs");
+        let folder = folders.with_wsl("only");
+        fs::write(folder.join("tool.exe"), "").unwrap();
+        fs::write(folder.join("into-wsl.cmd"), "@wsl.exe\r\n").unwrap();
+        for program in ["tool", "into-wsl"] {
+            let start = start_of(program, slice::from_ref(&folder));
+            let found = found_beside_a_default_distribution(&start);
+            assert_eq!(found.distribution, None, "{program}");
+        }
     }
 }

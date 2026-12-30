@@ -18,6 +18,7 @@ mod rights;
 mod user;
 mod waiting;
 mod wakes;
+mod words_of_wsl;
 
 use std::io;
 

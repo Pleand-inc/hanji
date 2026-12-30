@@ -7,6 +7,7 @@ use hanji_protocol::holder::{Clipboard, FromHolder};
 use hanji_protocol::numbers::{RequestNumber, TerminalNumber};
 use hanji_protocol::screen::{History, Screen};
 use hanji_protocol::tabs::Tab;
+use hanji_protocol::terminal::Terminal;
 
 use crate::announcing::Announcing;
 use crate::contents::copying;
@@ -122,10 +123,9 @@ impl Session {
     fn hear(&mut self, told: FromHolder) {
         match told {
             FromHolder::Tabs(tabs) => self.hear_the_tabs(tabs),
-            FromHolder::Terminal(terminal) => {
-                self.computer.take_the_terminal(terminal);
-                self.follow_the_quick_shell();
-                self.show_the_view_to_the_configuration();
+            FromHolder::Terminal(terminal) => self.hear_of_a_terminal(terminal, None),
+            FromHolder::TerminalInADistribution(told) => {
+                self.hear_of_a_terminal(told.terminal, Some(told.distribution));
             }
             FromHolder::Clipboard(Clipboard { terminal, text }) => {
                 if self.app.takes_input() && self.focused_terminal() == Some(terminal) {
@@ -142,6 +142,12 @@ impl Session {
             | FromHolder::FirstAnswer(_)
             | FromHolder::Closing(_) => {}
         }
+    }
+
+    fn hear_of_a_terminal(&mut self, terminal: Terminal, distribution: Option<String>) {
+        self.computer.take_the_terminal(terminal, distribution);
+        self.follow_the_quick_shell();
+        self.show_the_view_to_the_configuration();
     }
 
     pub(super) fn write_the_clipboard(&mut self, text: String) {

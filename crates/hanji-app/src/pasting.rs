@@ -1,4 +1,5 @@
 use hanji_protocol::paste::Paste;
+use hanji_system::distributions::as_this_distribution_names;
 
 #[cfg(windows)]
 pub use self::paths_for_windows as paths_for_this_system;
@@ -15,6 +16,15 @@ pub fn paths_in_quotes_of_a_posix_shell(files: &[String]) -> String {
         .map(|file| format!("'{}'", file.replace('\'', r"'\''")))
         .collect();
     quoted.join(" ")
+}
+
+#[must_use]
+pub fn paths_for_the_distribution(distribution: &str, files: &[String]) -> String {
+    let named: Vec<String> = files
+        .iter()
+        .map(|file| as_this_distribution_names(distribution, file).unwrap_or_else(|| file.clone()))
+        .collect();
+    paths_in_quotes_of_a_posix_shell(&named)
 }
 
 fn stands_without_quotes_on_windows(letter: char) -> bool {

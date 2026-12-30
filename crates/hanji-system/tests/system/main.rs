@@ -2,6 +2,7 @@
 
 mod asides;
 mod changes;
+mod distributions;
 mod ends;
 #[cfg(unix)]
 mod files;

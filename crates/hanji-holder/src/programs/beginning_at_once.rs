@@ -54,13 +54,13 @@ impl Programs {
             environment: self.environment_of_a_terminal(agent_secret.as_ref()),
             folder: Some(folder),
         };
-        let program = pair
+        let started = pair
             .start(&start, &self.settings.at_the_end_of_a_program)
             .map_err(Failure::NotStarted)?;
         let run = self.takes_in(Run {
             terminal: Some(request.terminal),
             is_a_command: agent_secret.is_some(),
-            ..Run::that_starts((program, pair), None, now)
+            ..Run::that_starts((started, pair), None, now)
         });
         Ok(Begun {
             run,

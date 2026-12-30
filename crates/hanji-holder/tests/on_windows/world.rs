@@ -10,6 +10,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use hanji_holder::serving::socket_for_viewers_in;
+use hanji_protocol::versions::Versions;
 
 use crate::room::Room;
 use crate::viewer::Viewer;
@@ -193,6 +194,14 @@ impl World {
 
     pub fn viewer(&self) -> Viewer {
         Viewer::attached_at(&self.file_of_the_pipe())
+    }
+
+    pub fn viewer_that_speaks_alone(&self, version: u16) -> Viewer {
+        let alone = Versions {
+            lowest: version,
+            highest: version,
+        };
+        Viewer::that_speaks(&self.file_of_the_pipe(), alone)
     }
 
     pub fn end(&mut self) -> ExitStatus {

@@ -17,6 +17,7 @@ pub struct KnownTerminal {
     pub contents: Contents,
     pub refusals_with_input_full: u64,
     told: Option<Terminal>,
+    distribution: Option<String>,
     a_start_was_told: bool,
     condition: Option<Condition>,
     why_it_did_not_start: Option<String>,
@@ -85,6 +86,11 @@ impl KnownTerminal {
     #[must_use]
     pub fn state(&self) -> Option<State> {
         self.told.as_ref().map(|told| told.state)
+    }
+
+    #[must_use]
+    pub fn distribution(&self) -> Option<&str> {
+        self.distribution.as_deref()
     }
 
     #[must_use]
@@ -197,8 +203,10 @@ impl Computer {
             .flat_map(|tab| [tab.agent].into_iter().chain(tab.drawer))
     }
 
-    pub fn take_the_terminal(&mut self, told: Terminal) {
-        self.terminals.entry(told.number).or_default().take(told);
+    pub fn take_the_terminal(&mut self, told: Terminal, distribution: Option<String>) {
+        let known = self.terminals.entry(told.number).or_default();
+        known.distribution = distribution;
+        known.take(told);
     }
 
     pub fn forget_the_terminal(&mut self, number: TerminalNumber) {

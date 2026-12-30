@@ -8,12 +8,12 @@ use crate::first::FirstAnswer;
 use crate::frame::kind_and_body;
 use crate::kind::{
     ANSWER, BELL, CLIPBOARD, CLOSING, FIRST_ANSWER, HISTORY, INPUT_REFUSED, RECORDS, SCREEN,
-    SIZE_REFUSED, TABS, TERMINAL,
+    SIZE_REFUSED, TABS, TERMINAL, TERMINAL_IN_A_DISTRIBUTION,
 };
 use crate::numbers::TerminalNumber;
 use crate::screen::{History, Screen};
 use crate::tabs::Tab;
-use crate::terminal::Terminal;
+use crate::terminal::{Terminal, TerminalInADistribution};
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct Clipboard {
@@ -26,6 +26,7 @@ pub enum FromHolder {
     FirstAnswer(FirstAnswer),
     Tabs(Vec<Tab>),
     Terminal(Terminal),
+    TerminalInADistribution(TerminalInADistribution),
     Bell(TerminalNumber),
     Clipboard(Clipboard),
     Screen(Screen),
@@ -44,6 +45,7 @@ impl FromHolder {
             FIRST_ANSWER => FirstAnswer::read(body).map(Self::FirstAnswer),
             TABS => read(body).map(Self::Tabs),
             TERMINAL => read(body).map(Self::Terminal),
+            TERMINAL_IN_A_DISTRIBUTION => read(body).map(Self::TerminalInADistribution),
             BELL => read(body).map(Self::Bell),
             CLIPBOARD => read(body).map(Self::Clipboard),
             SCREEN => read(body).map(Self::Screen),
@@ -62,6 +64,7 @@ impl FromHolder {
             Self::FirstAnswer(answer) => answer.to_bytes(),
             Self::Tabs(body) => written(TABS, body),
             Self::Terminal(body) => written(TERMINAL, body),
+            Self::TerminalInADistribution(body) => written(TERMINAL_IN_A_DISTRIBUTION, body),
             Self::Bell(body) => written(BELL, body),
             Self::Clipboard(body) => written(CLIPBOARD, body),
             Self::Screen(body) => written(SCREEN, body),

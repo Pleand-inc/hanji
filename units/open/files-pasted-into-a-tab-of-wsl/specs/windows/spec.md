@@ -20,7 +20,7 @@ On Windows the terminal of a command that the holder starts in the default distr
 
 ### Requirement: The terminal of wsl.exe has the distribution that its words name
 
-On Windows the terminal of a command whose program is a `wsl.exe` has a distribution, whether the command names the program with a folder and an ending or without them, and in whatever letter case. Its name is the word after `-d` or `--distribution`, and without either the name of the default distribution of the user. hanji reads the words of `wsl.exe` up to its command for the distribution, which begins after `--`, `-e` or `--exec`, or at the first word that is neither `~`, an option nor the value of one. The terminal has none when no distribution is named and the user has no default one, and when those words choose the distribution by another thing than its name: by an identifier in curly brackets as the first word, by `--distribution-id` or by `--system`.
+On Windows the terminal of a command whose program is a `wsl.exe` has a distribution, whether the command names the program with a folder and an ending or without them, and in whatever letter case. Its name is the word after `-d` or `--distribution`, and without either the name of the default distribution of the user. hanji reads the words of `wsl.exe` up to its command for the distribution, which begins after `--`, `-e` or `--exec`, or at the first word that is neither `~`, an option nor the value of one. The terminal has none when no distribution is named and the user has no default one, and when those words choose the distribution by another thing than its name: by an identifier as the first word, in curly brackets or without them, by `--distribution-id` or by `--system`.
 
 #### Scenario: A named distribution
 
@@ -49,7 +49,7 @@ On Windows the terminal of a command whose program is a `wsl.exe` has a distribu
 #### Scenario: A distribution that is chosen by another thing than its name
 
 - **GIVEN** a user whose default distribution is `play`
-- **WHEN** the command of a tab is `wsl` with `{0c1f8a52-6f0e-4a39-9a55-3d1f3f0f7a11}` and `tool`, with `--distribution-id` and that identifier, with `--system`, and with `-d`, `dev` and `--system`, each in turn
+- **WHEN** the command of a tab is `wsl` with `{0c1f8a52-6f0e-4a39-9a55-3d1f3f0f7a11}` and `tool`, with that identifier without its curly brackets and `tool`, with `--distribution-id` and that identifier, with `--system`, and with `-d`, `dev` and `--system`, each in turn
 - **THEN** each time the terminal has no distribution
 
 ### Requirement: The terminal of a program of Windows has no distribution

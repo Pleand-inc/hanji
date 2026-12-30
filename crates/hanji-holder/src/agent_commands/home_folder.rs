@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
-use hanji_system::places::as_a_distribution_names;
+use hanji_system::distributions::as_a_distribution_names;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct HomeFolder {
@@ -13,7 +13,12 @@ pub struct HomeFolder {
 fn other_names_of(of_the_user: &Path, of_the_shell: Option<PathBuf>) -> Vec<PathBuf> {
     of_the_shell
         .into_iter()
-        .chain(as_a_distribution_names(of_the_user))
+        .chain(
+            of_the_user
+                .to_str()
+                .and_then(as_a_distribution_names)
+                .map(PathBuf::from),
+        )
         .collect()
 }
 

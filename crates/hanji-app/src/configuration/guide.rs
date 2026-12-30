@@ -1,7 +1,7 @@
 use std::path::Path;
 
 #[cfg(windows)]
-use hanji_system::places::as_a_distribution_names;
+use hanji_system::distributions::as_a_distribution_names;
 
 #[cfg(windows)]
 use crate::holder::installation::as_one_word_of_a_posix_shell;
@@ -43,9 +43,13 @@ const LINE_FOR_WSL: &str =
 
 #[cfg(windows)]
 fn line_for_wsl_naming(program: &Path) -> String {
-    as_a_distribution_names(program).map_or_default(|named| {
-        LINE_FOR_WSL.replace(PLACE_OF_THE_PROGRAM, &as_one_word_of_a_posix_shell(&named))
-    })
+    program
+        .to_str()
+        .and_then(as_a_distribution_names)
+        .map_or_default(|named| {
+            let word = as_one_word_of_a_posix_shell(Path::new(&named));
+            LINE_FOR_WSL.replace(PLACE_OF_THE_PROGRAM, &word)
+        })
 }
 
 #[cfg(unix)]

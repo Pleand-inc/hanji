@@ -15,7 +15,9 @@ use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE
 use crate::keys::{Forms, bytes_of, bytes_of_a_modifier, bytes_of_a_text};
 use crate::menus::MenuItem;
 use crate::name_field::FieldStep;
-use crate::pasting::{SENTENCE_ABOUT_A_LARGE_PASTE, paths_for_this_system};
+use crate::pasting::{
+    SENTENCE_ABOUT_A_LARGE_PASTE, paths_for_the_distribution, paths_for_this_system,
+};
 use crate::session::{Asked, Session};
 
 const CODES_OF_SHIFT: [u16; 2] = [56, 60];
@@ -591,6 +593,17 @@ impl Session {
         });
     }
 
+    fn paths_for(&self, taker: Taker, files: &[String]) -> String {
+        let terminal = match taker {
+            Taker::Terminal(terminal) => self.computer.terminal(terminal),
+            Taker::Field | Taker::FindBar | Taker::Panel | Taker::Nobody => None,
+        };
+        terminal.and_then(KnownTerminal::distribution).map_or_else(
+            || paths_for_this_system(files),
+            |distribution| paths_for_the_distribution(distribution, files),
+        )
+    }
+
     pub(super) fn take_the_clipboard(&mut self, question: u32, holds: Clipboard) {
         let mut pastes = self.typing.pastes.iter();
         let Some(place) = pastes.position(|paste| paste.question == question) else {
@@ -599,7 +612,7 @@ impl Session {
         let paste = self.typing.pastes.remove(place);
         let text = match holds {
             Clipboard::Text(text) => Some(text),
-            Clipboard::Files(files) => Some(paths_for_this_system(&files)),
+            Clipboard::Files(files) => Some(self.paths_for(paste.taker, &files)),
             Clipboard::NeitherTextNorFiles => None,
             Clipboard::MoreThanAskedFor => {
                 self.tell_of_a_large_paste();

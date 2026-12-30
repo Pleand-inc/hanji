@@ -1,5 +1,6 @@
 mod aside;
 mod awaited;
+pub mod distributions;
 mod failure;
 mod invocation;
 mod open_files;
@@ -7,6 +8,7 @@ mod person;
 mod program;
 mod received;
 mod screen;
+mod started;
 #[cfg(unix)]
 mod unix;
 #[cfg(windows)]
@@ -26,6 +28,7 @@ pub use person::Person;
 pub use program::{Change, End, Stop, WayToEnd};
 pub use received::{Caller, Received};
 pub use screen::{Output, Size};
+pub use started::Started;
 pub use system::{
     Endpoint, Group, Interests, Listener, Lock, Program, PseudoTerminal, ReadingEnd, Ready, Source,
     StandardInput, User, Waiting, Waker, Wakes, WritingEnd, files, name_of_this_computer, places,

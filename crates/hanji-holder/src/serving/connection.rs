@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
+use hanji_protocol::kind::FIRST_VERSION_WITH_A_NAMED_DISTRIBUTION;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_system::Endpoint;
 
@@ -86,6 +87,13 @@ impl Connection {
     pub fn is_attached(&self) -> bool {
         match self.stand {
             Stand::Attached { .. } => true,
+            Stand::BeforeItsFirstMessage { .. } | Stand::Reporting { .. } => false,
+        }
+    }
+
+    pub fn is_told_of_distributions(&self) -> bool {
+        match self.stand {
+            Stand::Attached { version } => version >= FIRST_VERSION_WITH_A_NAMED_DISTRIBUTION,
             Stand::BeforeItsFirstMessage { .. } | Stand::Reporting { .. } => false,
         }
     }

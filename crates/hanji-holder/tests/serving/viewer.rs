@@ -16,7 +16,7 @@ use hanji_protocol::purpose::Purpose;
 use hanji_protocol::row::{Cell, Row};
 use hanji_protocol::screen::{Cursor, History, Modes, Screen, ScreenInUse};
 use hanji_protocol::tabs::{ChangeTabs, Command, Opening, Tab, TabChange};
-use hanji_protocol::terminal::{End, State, Status, Terminal};
+use hanji_protocol::terminal::{End, State, Status, Terminal, TerminalInADistribution};
 use hanji_protocol::versions::{SPOKEN, Versions};
 use hanji_protocol::viewer::{
     FromViewer, Input, InputSource, Looking, NewRoom, OpenQuickTerminal, ReadHistory, Show, Shown,
@@ -206,7 +206,8 @@ impl Viewer {
         match message {
             FromHolder::FirstAnswer(answer) => self.greeting = Some(answer),
             FromHolder::Tabs(tabs) => self.tabs = tabs,
-            FromHolder::Terminal(terminal) => {
+            FromHolder::Terminal(terminal)
+            | FromHolder::TerminalInADistribution(TerminalInADistribution { terminal, .. }) => {
                 self.terminals.insert(terminal.number, terminal);
             }
             FromHolder::Screen(screen) => self.takes_a_screen(&screen),
