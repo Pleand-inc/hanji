@@ -1,6 +1,8 @@
 #![cfg(test)]
 
 use std::fs;
+use std::io::Write;
+use std::os::unix::net::UnixStream;
 use std::thread;
 use std::time::Duration;
 
@@ -10,11 +12,14 @@ use hanji_protocol::purpose::Purpose;
 use hanji_protocol::tabs::{Opening, TabChange};
 use hanji_protocol::terminal::{End, State};
 
+use crate::acts::is_closed;
 use crate::newer::rows_of_all;
 use crate::viewer::{Viewer, first_message, opening};
-use crate::world::{World, is_there, wait_until, wait_until_it_is_gone, write_program};
+use crate::world::{PATIENCE, World, is_there, wait_until, wait_until_it_is_gone, write_program};
 
 const GO: &str = "go";
+const LONGER_THAN_A_FIRST_MESSAGE_MAY_TAKE: Duration = Duration::from_secs(11);
+const FAULTY_ACT: [u8; 4] = [0xFF; 4];
 
 fn world_whose_shell_waits(name: &str) -> World {
     let world = World::planned(name);
@@ -287,6 +292,44 @@ fn a_start_without_a_descriptor_is_refused_and_the_programs_go_on() {
     drop(silent);
 }
 
+fn is_answered_within_a_second(viewer: &mut Viewer) -> bool {
+    let a_second = Some(Duration::from_secs(1));
+    viewer.stream.set_read_timeout(a_second).unwrap();
+    let is_answered = viewer.takes_a_message();
+    viewer.stream.set_read_timeout(Some(PATIENCE)).unwrap();
+    is_answered
+}
+
+#[test]
+fn each_descriptor_that_comes_free_is_for_the_next_connection_however_long_it_waited() {
+    let mut world = World::planned("one-for-one");
+    world.limit_of_open_files = Some("-n 64");
+    world.plan.viewers = 128;
+    world.start();
+    let mut attached = Vec::new();
+    let mut waiting = loop {
+        let mut viewer = Viewer::over(world.connection(), Purpose::Attach);
+        if !is_answered_within_a_second(&mut viewer) {
+            break viewer;
+        }
+        attached.push(viewer);
+    };
+    thread::sleep(LONGER_THAN_A_FIRST_MESSAGE_MAY_TAKE);
+    attached.truncate(attached.len() - 1);
+    waiting.ping();
+
+    let mut reporter = Viewer::over(world.connection(), Purpose::Report);
+    assert!(!is_answered_within_a_second(&mut reporter));
+    attached.truncate(attached.len() - 1);
+    assert!(reporter.takes_a_message());
+
+    let mut app = UnixStream::connect(world.socket_for_acts()).unwrap();
+    app.write_all(&FAULTY_ACT).unwrap();
+    assert!(!is_closed(&mut app, Duration::from_secs(1)));
+    attached.truncate(attached.len() - 1);
+    assert!(is_closed(&mut app, PATIENCE));
+}
+
 #[test]
 fn a_viewer_that_finds_no_descriptor_waits_and_costs_nothing() {
     let mut world = World::planned("waits");
@@ -306,8 +349,10 @@ fn a_viewer_that_finds_no_descriptor_waits_and_costs_nothing() {
     };
     let computed = seconds(&world.time_that_it_computed()) - seconds(&before);
     assert!(computed < 0.05, "{computed} seconds");
-    let mut waiting = viewers.pop().unwrap();
-    viewers.truncate(20);
-    waiting.ping();
+    let stayed = viewers.split_off(40);
+    drop(viewers);
+    for mut viewer in stayed {
+        viewer.ping();
+    }
     world.viewer().ping();
 }

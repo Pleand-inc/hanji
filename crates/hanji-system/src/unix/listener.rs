@@ -1,10 +1,13 @@
 use std::fs::{self, Permissions};
-use std::io::ErrorKind;
+use std::io::{self, ErrorKind};
+use std::os::fd::AsFd;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
-use std::os::unix::net::{UnixListener, UnixStream};
+use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 
+use nix::errno::Errno;
+use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
 use nix::sys::socket::{getsockopt, sockopt::LocalPeerCred};
 
 use super::endpoint::Endpoint;
@@ -23,6 +26,21 @@ pub struct Listener {
 
 fn is_a_connection_of(user: &User, stream: &UnixStream) -> bool {
     getsockopt(stream, LocalPeerCred).is_ok_and(|other| user.is_numbered(other.uid()))
+}
+
+fn somebody_waits_at(socket: &UnixListener) -> io::Result<bool> {
+    let mut asked = [PollFd::new(socket.as_fd(), PollFlags::POLLIN)];
+    loop {
+        match poll(&mut asked, PollTimeout::ZERO) {
+            Ok(count) => return Ok(count > 0),
+            Err(Errno::EINTR) => {}
+            Err(cause) => return Err(cause.into()),
+        }
+    }
+}
+
+fn the_system_has_room_for_one_more() -> io::Result<()> {
+    UnixDatagram::unbound().map(drop)
 }
 
 impl Listener {
@@ -50,6 +68,10 @@ impl Listener {
     }
 
     pub fn next_caller(&self) -> Result<Caller, Failure> {
+        if !somebody_waits_at(&self.socket)? {
+            return Ok(Caller::Nobody);
+        }
+        the_system_has_room_for_one_more()?;
         match self.socket.accept() {
             Ok((stream, _)) if is_a_connection_of(&self.user, &stream) => {
                 Ok(Endpoint::over(stream).map_or(Caller::TurnedAway, Caller::LetIn))
