@@ -10,7 +10,9 @@ use hanji_configuration::pipe::shape::Color;
 use hanji_configuration::pipe::told::Appearance;
 use hanji_configuration::runtime::Notifications;
 use hanji_configuration::terminal::colors::Rgb;
-use hanji_configuration::tree::{Length, Node, NodeKind, PlaceName, TextOfANode, Tree, Trees};
+use hanji_configuration::tree::{
+    Length, Node, NodeKind, PlaceName, Style, TextOfANode, Tree, Trees,
+};
 use hanji_lisp::Kind;
 use hanji_protocol::numbers::TabNumber;
 
@@ -84,13 +86,17 @@ fn with_the_settings(mut world: World) -> World {
     world
 }
 
-fn backgrounds_of_the_groups(world: World) -> [Vec<Option<Color>>; 2] {
+fn styles_of_the_groups(world: World) -> [Vec<Style>; 2] {
     in_each_appearance(with_the_settings(world), |world| {
         let nodes = nodes_of(world, PartName::Settings);
         let mut regions = nodes.iter().filter(|node| node.kind == NodeKind::Scroll);
         let groups = regions.next().unwrap().children.iter();
-        groups.map(|group| nodes[*group].style.background).collect()
+        groups.map(|group| nodes[*group].style.clone()).collect()
     })
+}
+
+fn backgrounds_of_the_groups(world: World) -> [Vec<Option<Color>>; 2] {
+    styles_of_the_groups(world).map(|styles| styles.iter().map(|style| style.background).collect())
 }
 
 fn four_of(written: &str) -> Vec<Option<Color>> {
@@ -324,6 +330,21 @@ fn a_line_for_the_raised_surface_holds_beside_one_for_the_panel_in_the_other_fil
             [four_of("#ffffff"), four_of("#ffffff")],
             "{of_the_look}"
         );
+    }
+}
+
+#[test]
+fn a_group_keeps_its_edge_on_a_panel_that_has_its_colour() {
+    let lines = "set color-background-panel #1e1e2e\nset color-border-edge #45475a";
+
+    let groups = styles_of_the_groups(applied(&[("hanjirc", lines)]));
+
+    for styles in groups {
+        assert_eq!(styles.len(), 4);
+        for style in styles {
+            assert_eq!(style.background, Some(color("#1e1e2e")));
+            assert_eq!(style.borders.around, Some(color("#45475a")));
+        }
     }
 }
 

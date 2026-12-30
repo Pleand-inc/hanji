@@ -61,6 +61,7 @@
    :padding (get sizes :spacing-row)
    :radius (get sizes :radius-group)
    :background (get look :color-background-raised)
+   :border (get look :color-border-edge)
    (with-lines-between rows look)))
 
 (define (head-of-settings look)
