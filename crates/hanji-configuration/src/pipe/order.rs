@@ -143,6 +143,8 @@ pub enum Act {
     MinimiseTheWindow,
     ListTheEmoji,
     ShowOrHideTheQuickTerminal,
+    BringQuestionsToTheFront,
+    LeaveQuestionsWhereTheyAre,
 }
 
 impl Act {
@@ -153,6 +155,8 @@ impl Act {
             Self::MinimiseTheWindow => 3,
             Self::ListTheEmoji => 4,
             Self::ShowOrHideTheQuickTerminal => 5,
+            Self::BringQuestionsToTheFront => 6,
+            Self::LeaveQuestionsWhereTheyAre => 7,
         }
     }
 }

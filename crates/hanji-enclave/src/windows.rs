@@ -1,5 +1,4 @@
 mod hello;
-mod question;
 mod tpm;
 
 use crate::hardware::{BYTES_OF_A_DIGEST, BYTES_OF_A_SIGNATURE, DeviceKey, Failure, Hardware};
@@ -29,10 +28,10 @@ impl Hardware for HardwareOfWindows {
     }
 
     fn make_sure_of_the_key_of_a_person(&mut self) -> Result<(), Failure> {
-        question::in_front(hello::make_sure_of_the_key)
+        hello::make_sure_of_the_key()
     }
 
     fn sign_as_a_person(&mut self, challenge: &[u8]) -> Result<Vec<u8>, Failure> {
-        question::in_front(|| hello::sign(challenge))
+        hello::sign(challenge)
     }
 }

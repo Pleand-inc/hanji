@@ -5,6 +5,8 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+use hanji_configuration::pipe::order::Act;
+
 use crate::keys_of_a_test::KeysOfATest;
 use crate::stage::{ENCLAVE, HANJI, HOLDER, Stage, program_that_was_built, wait_until};
 use crate::starts_of_the_user::{
@@ -22,6 +24,10 @@ const IS_OPEN: &str = "다른 기기에서 열기가 켜져 있어요";
 const OPEN_IT: &str = "켜기";
 const CLOSE_IT: &str = "끄기";
 const NO_CHIP: &str = "보안 칩(TPM)";
+const ACTS_AROUND_A_QUESTION: [Act; 2] = [
+    Act::BringQuestionsToTheFront,
+    Act::LeaveQuestionsWhereTheyAre,
+];
 
 struct StartOfHanji;
 
@@ -98,9 +104,11 @@ fn a_computer_that_is_open_to_other_devices_starts_its_holder_at_the_sign_in() {
     window.until_it_shows_the_label(IS_CLOSED);
     assert_eq!(start_of_hanji_at_the_sign_in(), "");
     let asked = keys.count_of_the_questions();
+    window.acts.clear();
     window.presses_the_label(OPEN_IT);
     window.until_it_shows_the_label(IS_OPEN);
     assert_eq!(keys.count_of_the_questions(), asked + 1);
+    assert_eq!(window.acts, ACTS_AROUND_A_QUESTION);
     let program = stage.programs.join(HANJI);
     let command = format!("\"{}\" \"--start-the-holder\"", program.display());
     wait_until("the start at the sign-in", || {
@@ -108,6 +116,7 @@ fn a_computer_that_is_open_to_other_devices_starts_its_holder_at_the_sign_in() {
     });
     window.presses_the_label(CLOSE_IT);
     window.until_it_shows_the_label(IS_CLOSED);
+    assert_eq!(window.acts, ACTS_AROUND_A_QUESTION);
     wait_until("the end of the start at the sign-in", || {
         start_of_hanji_at_the_sign_in().is_empty()
     });

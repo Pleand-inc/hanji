@@ -106,6 +106,11 @@ impl Entering {
     }
 
     #[must_use]
+    pub const fn asks_the_person(&self) -> bool {
+        matches!(self.stage, Stage::Runs(_, Proof::BeingSigned(_)))
+    }
+
+    #[must_use]
     pub fn shown(&self) -> ShownJoining {
         match (&self.stage, &self.invitation) {
             (Stage::IsOver(end), _) => ShownJoining::IsOver(*end),

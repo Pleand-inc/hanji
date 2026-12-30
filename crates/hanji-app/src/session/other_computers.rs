@@ -1,5 +1,6 @@
 use std::time::{Duration, Instant};
 
+use hanji_configuration::pipe::order::{Act, Order};
 use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_configuration::pipe::told::{Key, Modifier};
 use hanji_configuration::view::TerminalOfATab;
@@ -23,6 +24,7 @@ use crate::session::arriving::{Arriving, NotArrived};
 use crate::session::reporting::colours_of;
 use crate::without_a_holder::Reason;
 
+const QUESTIONS_MAY_OPEN_BEHIND_THE_WINDOW: bool = cfg!(windows);
 const TIME_BETWEEN_TWO_TEXTS_OF_A_CUT: Duration = Duration::from_secs(60);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -46,6 +48,7 @@ pub(super) struct OtherComputers {
     cut: Option<CutOff>,
     pub(super) input: InputOfTheCut,
     is_closed: bool,
+    asks_the_person: bool,
     pub(super) waits_for_the_trees: bool,
 }
 
@@ -58,6 +61,7 @@ impl OtherComputers {
             cut: None,
             input: InputOfTheCut::default(),
             is_closed: false,
+            asks_the_person: false,
             waits_for_the_trees: false,
         }
     }
@@ -357,6 +361,19 @@ impl Session {
         self.open_the_channel_of_the_window_again();
         self.advance_the_arriving();
         self.tell_what_lasts_of_the_others();
+        self.tell_the_window_of_a_question();
+    }
+
+    fn tell_the_window_of_a_question(&mut self) {
+        let asks = self.elsewhere.others().is_some_and(Others::asks_the_person);
+        let before = std::mem::replace(&mut self.elsewhere.asks_the_person, asks);
+        if QUESTIONS_MAY_OPEN_BEHIND_THE_WINDOW && asks != before {
+            self.orders.push(Order::Act(if asks {
+                Act::BringQuestionsToTheFront
+            } else {
+                Act::LeaveQuestionsWhereTheyAre
+            }));
+        }
     }
 
     fn take_from_a_channel(&mut self, number: HeldNumber, told: FromHeld) {

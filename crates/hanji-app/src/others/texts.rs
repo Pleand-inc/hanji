@@ -8,7 +8,7 @@ const LETTERS_READ_WITH_A_FINAL_CONSONANT: [char; 11] =
     ['l', 'm', 'n', 'r', '0', '1', '3', '6', '7', '8', 'ㄹ'];
 
 pub const NO_SECURE_ENCLAVE: &str = if cfg!(windows) {
-    "이 컴퓨터에서는 보안 칩(TPM)을 쓸 수 없어서 다른 기기와 연결할 수 없어요"
+    "이 컴퓨터에서 Windows Hello나 보안 칩(TPM)을 쓸 수 없어서 다른 기기와 연결할 수 없어요. Windows 설정의 로그인 옵션에서 PIN을 만든 뒤 다시 시도해 주세요"
 } else {
     "이 컴퓨터에는 Secure Enclave가 없어서 다른 기기와 연결할 수 없어요"
 };

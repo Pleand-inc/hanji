@@ -111,6 +111,11 @@ impl Acting {
         !matches!(self.stage, Stage::Rests)
     }
 
+    #[must_use]
+    pub const fn asks_the_person(&self) -> bool {
+        matches!(self.stage, Stage::AsksThePerson(..))
+    }
+
     pub fn begin(&mut self, act: ActToDo, now: Instant) -> FromApp {
         self.gives_up_at = Some(now + LONGEST_WAIT_FOR_AN_ANSWER);
         match act {

@@ -184,6 +184,8 @@ fn act(rest: &mut &[u8]) -> Result<Act, Fault> {
         3 => Ok(Act::MinimiseTheWindow),
         4 => Ok(Act::ListTheEmoji),
         5 => Ok(Act::ShowOrHideTheQuickTerminal),
+        6 => Ok(Act::BringQuestionsToTheFront),
+        7 => Ok(Act::LeaveQuestionsWhereTheyAre),
         other => Err(Fault::NotAValue(other)),
     }
 }

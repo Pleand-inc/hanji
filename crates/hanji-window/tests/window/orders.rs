@@ -270,6 +270,8 @@ fn every_other_order_is_read() {
         Order::Act(Act::MinimiseTheWindow),
         Order::Act(Act::ListTheEmoji),
         Order::Act(Act::ShowOrHideTheQuickTerminal),
+        Order::Act(Act::BringQuestionsToTheFront),
+        Order::Act(Act::LeaveQuestionsWhereTheyAre),
         Order::End,
         Order::AskWhatMacosAllows,
         Order::AskForThePermission,
@@ -352,8 +354,8 @@ fn a_kind_without_a_meaning_is_refused() {
         );
     }
     assert_eq!(
-        read(&framed(KIND_OF_AN_ACT, &[6]).unwrap()),
-        Err(Misread::Field(Fault::NotAValue(6)))
+        read(&framed(KIND_OF_AN_ACT, &[8]).unwrap()),
+        Err(Misread::Field(Fault::NotAValue(8)))
     );
     for edge in [0, 5] {
         let options = framed(KIND_OF_THE_QUICK_TERMINAL_OPTIONS, &[edge, 0, 0, 0, 0, 1]);

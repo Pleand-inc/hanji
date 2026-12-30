@@ -524,6 +524,16 @@ impl Others {
     }
 
     #[must_use]
+    pub fn asks_the_person(&self) -> bool {
+        self.after_the_set_up.is_some()
+            || self.acting.asks_the_person()
+            || self
+                .entering
+                .as_ref()
+                .is_some_and(Entering::asks_the_person)
+    }
+
+    #[must_use]
     pub fn next_change(&self, now: Instant) -> Option<Instant> {
         let milliseconds = self.milliseconds();
         let woken_at = self

@@ -9,7 +9,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use hanji_configuration::pipe::frame::Incoming;
-use hanji_configuration::pipe::order::{Menu, MenuLine, Order};
+use hanji_configuration::pipe::order::{Act, Menu, MenuLine, Order};
 use hanji_configuration::pipe::picture::{Item, Picture};
 use hanji_configuration::pipe::shape::{Area, Point, Size};
 use hanji_configuration::pipe::told::{
@@ -35,6 +35,7 @@ pub struct Window {
     labels: Vec<String>,
     places_of_the_labels: Vec<Area>,
     menus: Vec<Menu>,
+    pub acts: Vec<Act>,
     milliseconds: u64,
     question_about_the_clipboard: Option<u32>,
 }
@@ -142,6 +143,7 @@ impl Window {
             labels: Vec::new(),
             places_of_the_labels: Vec::new(),
             menus: Vec::new(),
+            acts: Vec::new(),
             milliseconds: 0,
             question_about_the_clipboard: None,
         };
@@ -160,6 +162,9 @@ impl Window {
         }
         if let Order::ReadTheClipboard { question, .. } = &order {
             self.question_about_the_clipboard = Some(*question);
+        }
+        if let Order::Act(act) = order {
+            self.acts.push(act);
         }
         if let Order::ShowMenus(menus) = &order {
             self.menus.clone_from(menus);

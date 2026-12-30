@@ -13,6 +13,7 @@ mod opener;
 pub mod painter;
 mod placing;
 mod pointer;
+mod questions;
 mod quick_terminal;
 mod quick_terminal_at_need;
 pub mod reason;
