@@ -41,6 +41,7 @@ Name: "{userprograms}\{#Name}"; Filename: "{app}\hanji.exe"
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\AppUserModelId\kr.co.salesmaker.hanji"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#Name}"; Flags: dontcreatekey uninsdeletevalue
 
 [Code]
 const

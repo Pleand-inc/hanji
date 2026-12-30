@@ -5,13 +5,13 @@ use std::path::{Path, PathBuf};
 
 use crate::file_of_a_program::{FileOfAProgram, LOADED_AT_THE_FIRST_USE, LOADED_AT_THE_START};
 use crate::stage::{
-    APP, FILES_OF_THE_CONSOLE_HOST, HANJI, HOLDER, file_of_the_console_host_beside_the_programs,
-    program_that_was_built,
+    APP, ENCLAVE, FILES_OF_THE_CONSOLE_HOST, HANJI, HOLDER,
+    file_of_the_console_host_beside_the_programs, program_that_was_built,
 };
 
 const FOLDER_OF_THE_PROGRAMS: &str = "HANJI_PROGRAMS_OF_THE_TEST";
 
-const LIBRARIES_OF_WINDOWS: [&str; 28] = [
+const LIBRARIES_OF_WINDOWS: [&str; 29] = [
     "advapi32.dll",
     "api-ms-win-core-synch-l1-2-0.dll",
     "api-ms-win-core-winrt-error-l1-1-0.dll",
@@ -29,6 +29,7 @@ const LIBRARIES_OF_WINDOWS: [&str; 28] = [
     "dxgi.dll",
     "gdi32.dll",
     "kernel32.dll",
+    "ncrypt.dll",
     "ntdll.dll",
     "ole32.dll",
     "oleaut32.dll",
@@ -63,7 +64,7 @@ fn libraries_that_are_loaded_by(program: &Path) -> Vec<String> {
 #[test]
 fn each_program_loads_libraries_that_windows_has_without_anything_installed_and_no_other() {
     let folder = env::var_os(FOLDER_OF_THE_PROGRAMS).map(PathBuf::from);
-    for name in [HANJI, APP, HOLDER] {
+    for name in [HANJI, APP, HOLDER, ENCLAVE] {
         let program = folder
             .as_ref()
             .map_or_else(|| program_that_was_built(name), |folder| folder.join(name));

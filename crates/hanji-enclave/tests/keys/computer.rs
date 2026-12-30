@@ -1,11 +1,8 @@
 #![cfg(test)]
 
-use hanji_enclave::answering::answer;
 use hanji_enclave::hardware::{DeviceKey, Failure, Hardware};
-use hanji_enclave::request::Request;
-use p256::ecdsa::signature::Verifier;
 use p256::ecdsa::signature::hazmat::PrehashSigner;
-use p256::ecdsa::{Signature, SigningKey, VerifyingKey};
+use p256::ecdsa::{Signature, SigningKey};
 use sha2::{Digest, Sha256};
 
 pub struct Computer {
@@ -39,14 +36,6 @@ impl Computer {
             questions: 0,
             made: 0,
         }
-    }
-
-    pub fn answers(&mut self, request: &Request) -> Vec<u8> {
-        answer(self, request).unwrap()
-    }
-
-    pub fn refuses(&mut self, request: &Request) -> Failure {
-        answer(self, request).unwrap_err()
     }
 
     fn asks(&mut self) -> Result<(), Failure> {
@@ -94,12 +83,4 @@ impl Hardware for Computer {
         let secret = [self.secret_of_the_person];
         Ok(Sha256::digest([secret.as_slice(), challenge].concat()).to_vec())
     }
-}
-
-pub fn has_signed(public_key: &[u8], message: &[u8], signature: &[u8]) -> bool {
-    let signature = Signature::from_slice(signature).unwrap();
-    VerifyingKey::from_sec1_bytes(public_key)
-        .unwrap()
-        .verify(message, &signature)
-        .is_ok()
 }

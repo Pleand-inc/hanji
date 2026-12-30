@@ -16,6 +16,7 @@ use crate::window::Window;
 pub const APP: &str = "hanji-app.exe";
 pub const HANJI: &str = "hanji.exe";
 pub const HOLDER: &str = "hanji-holder.exe";
+pub const ENCLAVE: &str = "hanji-enclave.exe";
 pub const FILES_OF_THE_CONSOLE_HOST: [&str; 2] = ["conpty.dll", "OpenConsole.exe"];
 pub const PATIENCE: Duration = Duration::from_secs(60);
 const PAUSE: Duration = Duration::from_millis(20);
@@ -65,7 +66,7 @@ pub fn file_of_the_console_host_beside_the_programs(name: &str) -> PathBuf {
 
 pub fn put_the_programs_into(folder: &Path) {
     fs::create_dir_all(folder).unwrap();
-    for name in [APP, HOLDER] {
+    for name in [APP, HOLDER, ENCLAVE] {
         fs::copy(program_that_was_built(name), folder.join(name)).unwrap();
     }
     for name in FILES_OF_THE_CONSOLE_HOST {

@@ -1,0 +1,140 @@
+#![cfg(test)]
+
+use std::env;
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+use crate::keys_of_a_test::KeysOfATest;
+use crate::stage::{ENCLAVE, HANJI, HOLDER, Stage, program_that_was_built, wait_until};
+use crate::starts_of_the_user::{
+    another_start_at_the_sign_in, start_of_hanji_at_the_sign_in, take_the_start_of_hanji_away,
+};
+use crate::window::Window;
+
+const COMPUTER_OF_GITHUB: &str = "GITHUB_ACTIONS";
+const LINES: &str = "set relay relay.example.org";
+const LIST: &str = "컴퓨터 선택";
+const SETTINGS: &str = "이 컴퓨터의 연결 설정";
+const MAKE_MY_DEVICES: &str = "내 기기 만들기";
+const IS_CLOSED: &str = "다른 기기에서 열기가 꺼져 있어요";
+const IS_OPEN: &str = "다른 기기에서 열기가 켜져 있어요";
+const OPEN_IT: &str = "켜기";
+const CLOSE_IT: &str = "끄기";
+const NO_CHIP: &str = "보안 칩(TPM)";
+
+struct StartOfHanji;
+
+impl StartOfHanji {
+    fn that_is_not_there() -> Self {
+        assert!(
+            env::var_os(COMPUTER_OF_GITHUB).is_some(),
+            "this test changes what starts at the sign-in, so it runs on a computer of GitHub alone"
+        );
+        take_the_start_of_hanji_away();
+        Self
+    }
+}
+
+impl Drop for StartOfHanji {
+    fn drop(&mut self) {
+        take_the_start_of_hanji_away();
+    }
+}
+
+fn stage_of_the_person(name: &str) -> Stage {
+    let mut stage = Stage::named(name);
+    stage.folder = stage.room.at("local").join("hanji");
+    stage.runs_cmd_with_the_lines(LINES);
+    fs::copy(program_that_was_built(HANJI), stage.programs.join(HANJI)).unwrap();
+    stage
+}
+
+fn window_with_the_list(stage: &Stage) -> Window {
+    let mut window = stage.opens_a_window();
+    window.until_it_shows_a_prompt();
+    window.chooses_in_the_menus(LIST);
+    window.until_it_shows_the_label(SETTINGS);
+    window
+}
+
+fn starts_the_holder(stage: &Stage) {
+    let status = Command::new(stage.programs.join(HANJI))
+        .arg("--start-the-holder")
+        .envs(stage.environment.iter().cloned())
+        .status()
+        .unwrap();
+    assert!(status.success(), "{status}");
+    wait_until("the pipe of the holder", || {
+        stage.file_of_the_pipe().exists()
+    });
+}
+
+fn has_the_program(stage: &Stage, name: &str) -> bool {
+    stage.program_of_the_holder() == fs::canonicalize(stage.programs.join(name)).unwrap()
+}
+
+#[test]
+fn the_start_at_the_sign_in_starts_the_holder_of_the_person_once_and_opens_no_window() {
+    let stage = stage_of_the_person("at-the-sign-in");
+    starts_the_holder(&stage);
+    assert!(has_the_program(&stage, HOLDER));
+    let holder = stage.holder();
+    starts_the_holder(&stage);
+    assert_eq!(stage.holder(), holder);
+    let mut window = stage.opens_a_window();
+    window.until_it_shows_a_prompt();
+    assert_eq!(stage.holder(), holder);
+}
+
+#[test]
+#[ignore = "it changes what starts at the sign-in of the user"]
+fn a_computer_that_is_open_to_other_devices_starts_its_holder_at_the_sign_in() {
+    let _start = StartOfHanji::that_is_not_there();
+    let stage = stage_of_the_person("open-to-others");
+    let keys = KeysOfATest::in_place_of(&stage.programs.join(ENCLAVE));
+    let mut window = window_with_the_list(&stage);
+    window.presses_the_label(MAKE_MY_DEVICES);
+    window.until_it_shows_the_label(IS_CLOSED);
+    assert_eq!(start_of_hanji_at_the_sign_in(), "");
+    let asked = keys.count_of_the_questions();
+    window.presses_the_label(OPEN_IT);
+    window.until_it_shows_the_label(IS_OPEN);
+    assert_eq!(keys.count_of_the_questions(), asked + 1);
+    let program = stage.programs.join(HANJI);
+    let command = format!("\"{}\" \"--start-the-holder\"", program.display());
+    wait_until("the start at the sign-in", || {
+        start_of_hanji_at_the_sign_in() == command
+    });
+    window.presses_the_label(CLOSE_IT);
+    window.until_it_shows_the_label(IS_CLOSED);
+    wait_until("the end of the start at the sign-in", || {
+        start_of_hanji_at_the_sign_in().is_empty()
+    });
+}
+
+#[test]
+#[ignore = "it changes what starts at the sign-in of the user"]
+fn a_holder_of_a_named_folder_leaves_the_start_at_the_sign_in_as_it_is() {
+    let _start = StartOfHanji::that_is_not_there();
+    another_start_at_the_sign_in("another");
+    let mut stage = stage_of_the_person("of-a-named-folder");
+    stage.folder = stage.room.at("held");
+    let _keys = KeysOfATest::in_place_of(&stage.programs.join(ENCLAVE));
+    let mut window = window_with_the_list(&stage);
+    window.presses_the_label(MAKE_MY_DEVICES);
+    window.until_it_shows_the_label(IS_CLOSED);
+    window.presses_the_label(OPEN_IT);
+    window.until_it_shows_the_label(IS_OPEN);
+    assert_eq!(start_of_hanji_at_the_sign_in(), "another");
+}
+
+#[test]
+#[ignore = "the program of the keys asks the person at a computer with Windows Hello"]
+fn a_computer_without_windows_hello_says_that_it_has_no_chip_for_the_keys() {
+    let stage = stage_of_the_person("without-a-chip");
+    assert!(Path::new(&stage.programs.join(ENCLAVE)).is_file());
+    let mut window = window_with_the_list(&stage);
+    window.presses_the_label(MAKE_MY_DEVICES);
+    window.until_it_shows_a_label_with(NO_CHIP);
+}

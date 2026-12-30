@@ -8,10 +8,11 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command, Output};
 
 pub const NOTICES: &str = "THIRD-PARTY-NOTICES.txt";
-pub const GIVEN_FILES: [&str; 6] = [
+pub const GIVEN_FILES: [&str; 7] = [
     "hanji.exe",
     "hanji-app.exe",
     "hanji-holder.exe",
+    "hanji-enclave.exe",
     "conpty.dll",
     "OpenConsole.exe",
     "LICENSE-of-the-console-host.txt",

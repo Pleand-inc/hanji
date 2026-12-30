@@ -9,7 +9,7 @@ use winsafe::{CoInitializeEx, SHGetFileInfo, co};
 use crate::file_of_a_program::{FileOfAProgram, Resource};
 use crate::resource_file::{Entry, entries_of};
 use crate::room::Room;
-use crate::stage::{APP, HANJI, HOLDER, answer_of_powershell, program_that_was_built};
+use crate::stage::{APP, ENCLAVE, HANJI, HOLDER, answer_of_powershell, program_that_was_built};
 use crate::three_programs::picture::Picture;
 use crate::three_programs::sheet::side_of_the_icon_in;
 
@@ -41,7 +41,7 @@ fn side_of(picture: &Resource) -> u32 {
 #[test]
 fn each_program_that_was_built_holds_the_icon_of_the_repository_and_no_other() {
     let entries = entries_of(&fs::read(RESOURCE_FILE).unwrap());
-    for name in [HANJI, APP, HOLDER] {
+    for name in [HANJI, APP, HOLDER, ENCLAVE] {
         let program = FileOfAProgram::at(&program_that_was_built(name));
         let icons = program.resources_of_the_kind(KIND_OF_AN_ICON);
         let pictures = program.resources_of_the_kind(KIND_OF_A_PICTURE);
@@ -91,7 +91,7 @@ fn windows_gives_the_sheet_with_the_sign_for_the_file_of_each_program() {
     for (size, side) in [(co::SHGFI::SMALLICON, 16), (co::SHGFI::LARGEICON, 32)] {
         let (_, of_no_icon) = icon_that_windows_gives_for(&without_an_icon, size, &file);
         assert_eq!(side_of_the_icon_in(&of_no_icon), None);
-        for name in [HANJI, APP, HOLDER] {
+        for name in [HANJI, APP, HOLDER, ENCLAVE] {
             let program = program_that_was_built(name);
             let (own_size, icon) = icon_that_windows_gives_for(&program, size, &file);
             assert_eq!(own_size, format!("{side} by {side}"), "{name}");

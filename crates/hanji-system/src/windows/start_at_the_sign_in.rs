@@ -61,12 +61,11 @@ impl StartAtTheSignIn {
     }
 
     pub fn is_wanted(&self, wanted: bool) -> Result<(), Failure> {
-        let there = self.command_there()?;
-        match (there, wanted) {
-            (Some(command), true) if command == self.command => Ok(()),
-            (_, true) => self.write(),
-            (Some(_), false) => self.take_away(),
-            (None, false) => Ok(()),
+        let is_there = self.command_there()?.as_ref() == Some(&self.command);
+        match (is_there, wanted) {
+            (true, true) | (false, false) => Ok(()),
+            (false, true) => self.write(),
+            (true, false) => self.take_away(),
         }
     }
 }
@@ -105,14 +104,19 @@ mod tests {
         assert_eq!(start.command_there().unwrap().as_deref(), Some(command));
     }
 
-    #[test]
-    fn a_start_of_another_program_is_replaced() {
-        let KeyOfATest { start } = &KeyOfATest::named("replaced");
-        let before = StartAtTheSignIn {
+    fn start_of_another_program_beside(start: &StartAtTheSignIn) -> StartAtTheSignIn {
+        let another = StartAtTheSignIn {
             command: "another".to_owned(),
             ..start.clone()
         };
-        before.is_wanted(true).unwrap();
+        another.is_wanted(true).unwrap();
+        another
+    }
+
+    #[test]
+    fn a_start_of_another_program_is_replaced() {
+        let KeyOfATest { start } = &KeyOfATest::named("replaced");
+        start_of_another_program_beside(start);
         start.is_wanted(true).unwrap();
         assert_eq!(
             start.command_there().unwrap().as_ref(),
@@ -126,6 +130,14 @@ mod tests {
         start.is_wanted(true).unwrap();
         start.is_wanted(false).unwrap();
         assert_eq!(start.command_there().unwrap(), None);
+    }
+
+    #[test]
+    fn a_start_of_another_program_is_not_taken_away() {
+        let KeyOfATest { start } = &KeyOfATest::named("of-another");
+        let another = start_of_another_program_beside(start);
+        start.is_wanted(false).unwrap();
+        assert_eq!(start.command_there().unwrap(), Some(another.command));
     }
 
     #[test]

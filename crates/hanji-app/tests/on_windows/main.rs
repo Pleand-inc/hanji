@@ -6,6 +6,8 @@ mod addresses;
 mod buttons;
 #[path = "../../../hanji-window/tests/program_on_windows/clipboard_of_windows.rs"]
 mod clipboard_of_windows;
+#[path = "../../../hanji-enclave/tests/keys/computer.rs"]
+mod computer_of_a_person;
 #[path = "../../../hanji-window/tests/program_on_windows/copied_files.rs"]
 mod copied_files;
 mod ending;
@@ -15,6 +17,7 @@ mod icons;
 mod installer;
 #[path = "../../../hanji-window/tests/program_on_windows/keyboard.rs"]
 mod keyboard;
+mod keys_of_a_test;
 mod libraries;
 #[path = "../../../hanji-window/tests/program_on_windows/message_of_a_scale.rs"]
 mod message_of_a_scale;
@@ -22,17 +25,18 @@ mod old_names;
 #[path = "../../../hanji-window/tests/program_on_windows/open_menus.rs"]
 mod open_menus;
 mod other_builds;
+mod others;
 mod pastes;
 mod places;
 #[path = "../../../hanji-window/tests/program_on_windows/powershell.rs"]
 mod powershell;
-mod relay;
 #[path = "../../../hanji-window/tests/window/resource_file.rs"]
 mod resource_file;
 #[path = "../../../hanji-system/tests/system/room.rs"]
 mod room;
 mod stage;
 mod starting;
+mod starts_of_the_user;
 #[path = "../../../hanji-window/tests/program_on_windows/strokes.rs"]
 mod strokes;
 mod three_programs;

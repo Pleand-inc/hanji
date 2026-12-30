@@ -15,10 +15,12 @@ use super::processes::{
 use super::question::BoxOnTheScreen;
 use crate::room::Room;
 use crate::stage::{Stage, wait_until};
+use crate::starts_of_the_user::{another_start_at_the_sign_in, start_of_hanji_at_the_sign_in};
 
 const QUESTION: &str =
     "hanji를 제거할까요? 열린 탭의 프로그램이 모두 끝나요. 탭 기록과 설정은 남아요";
 const NO: &str = "&No";
+const START: &str = "hanji.exe --start-the-holder";
 const EACH_START_THAT_ASKS: [&[&str]; 2] = [&[], &["/SILENT"]];
 
 #[test]
@@ -32,6 +34,7 @@ fn a_removal_without_a_question_ends_the_tabs_and_leaves_the_records_and_the_set
     computer.installs(&Made::of_a_higher_version());
     assert!(folder_of_the_replaced().is_dir());
     write_the_key_of_the_notifications();
+    another_start_at_the_sign_in(START);
     let settings = fs::read(file_of_the_settings()).unwrap();
 
     let status = computer.is_uninstalled_without_a_question();
@@ -45,6 +48,7 @@ fn a_removal_without_a_question_ends_the_tabs_and_leaves_the_records_and_the_set
     assert_eq!(entries_of_the_user(), Vec::<PathBuf>::new());
     assert_eq!(apps_of_the_user(), Vec::<String>::new());
     assert_eq!(name_in_the_key_of_the_notifications(), "");
+    assert_eq!(start_of_hanji_at_the_sign_in(), "");
     assert_eq!(fs::read(file_of_the_settings()).unwrap(), settings);
     let records = fs::read_to_string(folder_of_the_tabs().join("records.json")).unwrap();
     assert!(records.contains("cmd.exe"), "{records}");
@@ -76,6 +80,7 @@ fn a_no_to_the_question_leaves_the_programs_and_the_installed_hanji_as_they_are(
     let mut computer = Computer::with_the_installed("asked", &Made::of_this_run());
     computer.opens_hanji_at_a_prompt();
     write_the_key_of_the_notifications();
+    another_start_at_the_sign_in(START);
     let running = holder_and_its_programs(&computer.holder());
     assert_eq!(count_of_cmd_in(&running), 1, "{running:?}");
     let before = (programs_of_hanji(), running, what_is_installed());

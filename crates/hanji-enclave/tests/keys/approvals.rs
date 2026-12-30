@@ -3,7 +3,8 @@
 use hanji_enclave::hardware::Failure;
 use hanji_enclave::request::{KindOfKey, Request};
 
-use crate::computer::{Computer, has_signed};
+use crate::answers::has_signed;
+use crate::computer::Computer;
 
 const MAKE: Request = Request::MakeAKey(KindOfKey::AsksForAPerson);
 

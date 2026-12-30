@@ -28,7 +28,7 @@ fn what_an_installation_leaves_alone() -> [Vec<String>; 3] {
 
 #[test]
 #[ignore = "it changes the hanji of the user"]
-fn a_first_installation_puts_the_seven_files_into_the_folder_of_the_user_and_nothing_elsewhere() {
+fn a_first_installation_puts_the_eight_files_into_the_folder_of_the_user_and_nothing_elsewhere() {
     let computer = Computer::without_hanji("first");
     let made = Made::of_this_run();
     let before = what_an_installation_leaves_alone();
@@ -40,7 +40,7 @@ fn a_first_installation_puts_the_seven_files_into_the_folder_of_the_user_and_not
 
     assert_eq!(programs_of_hanji(), Vec::<String>::new());
     let files = marks_of_the_installed_files();
-    assert_eq!(files.len(), 7);
+    assert_eq!(files.len(), 8);
     assert_eq!(files, made.marks());
     let folders = fs::read_dir(installed_folder()).unwrap();
     assert!(

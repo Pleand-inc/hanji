@@ -35,12 +35,13 @@ const GIVEN_FILES = [
   "hanji.exe",
   "hanji-app.exe",
   "hanji-holder.exe",
+  "hanji-enclave.exe",
   "conpty.dll",
   "OpenConsole.exe",
   "LICENSE-of-the-console-host.txt",
 ];
 const PROGRAMS_FOR_WINDOWS = {
-  packages: ["hanji-window", "hanji-app", "hanji-holder"],
+  packages: ["hanji-window", "hanji-app", "hanji-holder", "hanji-enclave"],
   targets: ["x86_64-pc-windows-msvc"],
 } satisfies LinkedPrograms;
 const LINE_OF_THE_VERSION = /^version = "(?<version>.+)"$/m;
