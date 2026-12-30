@@ -132,9 +132,19 @@ set quick-terminal-size 30%
 set quick-terminal-autohide off
 ```
 
-`global:` before a key makes hanji take the key from every app while hanji runs. It works with the command `toggle-quick-terminal` alone. Without it, as in `bind ctrl+opt+enter toggle-quick-terminal`, the key works while a window of hanji has the keyboard, and other apps keep it. hanji ships no key for the quick terminal.
+hanji ships no key for the quick terminal. How a key gets it from every app is another thing on each system.
 
-On a Mac hanji takes no key from other apps yet. A key with `global:` works there only while a window of hanji has the keyboard, and the main window tells that the key cannot open the quick terminal. Write the key without `global:` on a Mac, and the notice does not come. On Windows the key works in every app. When another program holds it, the main window says so.
+On Windows a line with `global:` before the key makes hanji take the key from every app while hanji runs. It works with the command `toggle-quick-terminal` alone. When another program holds the key, the main window says so.
+
+On a Mac hanji offers the service `hanji 빠른 터미널 열기`, and macOS holds its key. Open hanji once. Then, in `시스템 설정` → `키보드` → `키보드 단축키…` → `서비스` → `일반`, double-click `없음` beside the name of the service and press the key:
+
+- Take a key with `⌘` or `⌃`, or a function key. A key whose only other key is `⌥` types a character in many apps.
+- The key works in each app that has the menu `서비스`. An app without it keeps the key.
+- hanji cannot tell when another app uses the same key.
+
+A line with `global:` works on a Mac while a window of hanji has the keyboard, and the main window tells where the key is set until the service has one.
+
+Without `global:`, as in `bind ctrl+opt+enter toggle-quick-terminal`, the key works on both systems while a window of hanji has the keyboard, and other apps keep it.
 
 | Option | Values | What it does |
 | --- | --- | --- |

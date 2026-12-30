@@ -20,6 +20,7 @@ import {
   NAME_OF_THE_BUNDLE,
   placeOfAProgram,
   placeOfTheInformation,
+  placeOfTheService,
 } from "hanji-bundle/layout";
 import { IDENTIFIER_OF_THE_PACKAGE, PROGRAMS } from "hanji-bundle/programs";
 
@@ -31,12 +32,19 @@ export const PKGUTIL = "/usr/sbin/pkgutil";
 
 const NAME_OF_THE_COMPONENT = "hanji.pkg";
 
-const HOW_THE_BUNDLE_IS_INSTALLED = {
-  RootRelativeBundlePath: NAME_OF_THE_BUNDLE,
-  BundleIsRelocatable: false,
-  BundleIsVersionChecked: false,
-  BundleOverwriteAction: "upgrade",
-} satisfies Information;
+const BUNDLES_OF_THE_PACKAGE = [
+  NAME_OF_THE_BUNDLE,
+  placeOfTheService(NAME_OF_THE_BUNDLE),
+];
+
+function howABundleIsInstalled(place: string) {
+  return {
+    RootRelativeBundlePath: place,
+    BundleIsRelocatable: false,
+    BundleIsVersionChecked: false,
+    BundleOverwriteAction: "upgrade",
+  } satisfies Information;
+}
 
 export function nameOfThePackage(version: string) {
   return `hanji-setup-${version}.pkg` as const;
@@ -67,7 +75,10 @@ function refuseAnAppThatIsNotWhole(app: string, start: Start) {
 function commandsThatPack(scratch: string, version: string) {
   const properties = join(scratch, "properties.plist");
   const distribution = join(scratch, "distribution.xml");
-  writeFileSync(properties, propertyListOfEach([HOW_THE_BUNDLE_IS_INSTALLED]));
+  writeFileSync(
+    properties,
+    propertyListOfEach(BUNDLES_OF_THE_PACKAGE.map(howABundleIsInstalled)),
+  );
   writeFileSync(distribution, distributionOf(version, NAME_OF_THE_COMPONENT));
   return [
     {

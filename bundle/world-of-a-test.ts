@@ -75,6 +75,9 @@ export function repositoryIn(folder: string) {
   for (const file of ["Build.swift", "Enclave.swift", "main.swift", "a.txt"]) {
     write(join(repository, "swift", "hanji-enclave", "Sources", file), "");
   }
+  for (const file of ["Build.swift", "main.swift"]) {
+    write(join(repository, "swift", "hanji-service", "Sources", file), "");
+  }
   write(
     join(repository, "bundle", "icon.png"),
     readFileSync(join(import.meta.dirname, "icon.png")),

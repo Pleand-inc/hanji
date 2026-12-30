@@ -24,7 +24,13 @@ const STEPS_OF_A_RELEASE_ALONE: [&str; 3] = [
     "Hand the package to the publishing",
 ];
 #[cfg(unix)]
-const PROGRAMS: [&str; 4] = ["hanji", "hanji-app", "hanji-holder", "hanji-enclave"];
+const PLACES_OF_THE_PROGRAMS: [&str; 5] = [
+    "MacOS/hanji",
+    "MacOS/hanji-app",
+    "MacOS/hanji-holder",
+    "MacOS/hanji-enclave",
+    "Helpers/hanji-service.app/Contents/MacOS/hanji-service",
+];
 
 fn steps_but(workflow: &'static str, left_out: &[&str]) -> Vec<String> {
     let places: Vec<usize> = left_out
@@ -152,16 +158,17 @@ fn one_step_of_one_job_of_all_workflows_reads_the_secrets_of_the_one_environment
 
 #[cfg(unix)]
 fn compares_an_app_whose_holder_says(room: &Room, words: &str) -> bool {
-    let programs = room.at("target/bundle/Hanji.app/Contents/MacOS");
-    fs::create_dir_all(&programs).unwrap();
+    let contents = room.at("target/bundle/Hanji.app/Contents");
     fs::write(room.at("Cargo.toml"), "version = \"1.2.3\"\n").unwrap();
-    for program in PROGRAMS {
+    for in_the_app in PLACES_OF_THE_PROGRAMS {
+        let place = contents.join(in_the_app);
+        fs::create_dir_all(place.parent().unwrap()).unwrap();
+        let program = place.file_name().unwrap().to_string_lossy();
         let said = if program == "hanji-holder" {
             words.to_owned()
         } else {
             format!("{program} 1.2.3 0123456789ab")
         };
-        let place = programs.join(program);
         fs::write(&place, format!("#!/bin/sh\necho '{said}'\n")).unwrap();
         set_mode(&place, mode_of(&place) | 0o100);
     }

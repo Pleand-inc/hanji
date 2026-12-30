@@ -84,12 +84,16 @@ pub fn of_keys_of_other_programs(keys: &[String]) -> String {
     )
 }
 
+#[cfg(not(windows))]
+const WHAT_TO_DO_WITH_KEYS_WITHOUT_USE: &str =
+    "맥에서는 이 키를 시스템 설정의 키보드 단축키 → 서비스에서 정해 주세요";
+#[cfg(windows)]
+const WHAT_TO_DO_WITH_KEYS_WITHOUT_USE: &str =
+    "이 키로는 빠른 터미널을 열 수 없어요. 다른 키로 바꿔 주세요";
+
 #[must_use]
 pub fn of_keys_without_use(keys: &[String]) -> String {
-    format!(
-        "이 키로는 빠른 터미널을 열 수 없어요. 다른 키로 바꿔 주세요: {}",
-        keys.join(", ")
-    )
+    format!("{WHAT_TO_DO_WITH_KEYS_WITHOUT_USE}: {}", keys.join(", "))
 }
 
 #[must_use]

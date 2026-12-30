@@ -6,11 +6,17 @@ import type { Start } from "hanji-bundle/command";
 import { NAME_OF_THE_ICON } from "hanji-bundle/icon";
 import {
   IDENTIFIER,
+  identifierOf,
   OLDEST_MACOS,
+  PROGRAM_OF_THE_SERVICE,
   PROGRAM_OF_THE_WINDOW,
 } from "hanji-bundle/programs";
 
-export type Information = Record<string, string | boolean>;
+type PlainInformation = Record<string, string | boolean>;
+
+type Service = Record<string, string | PlainInformation>;
+
+export type Information = Record<string, string | boolean | Service[]>;
 
 export const PLUTIL = "/usr/bin/plutil";
 
@@ -51,7 +57,7 @@ const REASONS_FOR_PERMISSIONS = {
     "터미널에서 실행한 프로그램이 음성 인식을 사용하려고 해요",
 } as const;
 
-export function informationOf({
+function informationOfTheBuild({
   version,
   commit,
 }: Pick<BuildFacts, "version" | "commit">) {
@@ -59,15 +65,41 @@ export function informationOf({
     CFBundleInfoDictionaryVersion: "6.0",
     CFBundlePackageType: "APPL",
     CFBundleDevelopmentRegion: "ko",
-    CFBundleIdentifier: IDENTIFIER,
-    CFBundleName: "hanji",
-    CFBundleExecutable: PROGRAM_OF_THE_WINDOW,
-    CFBundleIconFile: NAME_OF_THE_ICON,
     [KEY_OF_THE_VERSION]: version,
     [KEY_OF_THE_BUILD]: version,
     HanjiCommit: commit,
     LSMinimumSystemVersion: OLDEST_MACOS,
     NSPrincipalClass: "NSApplication",
+  } satisfies Information;
+}
+
+export function informationOfTheService(
+  facts: Pick<BuildFacts, "version" | "commit">,
+) {
+  return {
+    ...informationOfTheBuild(facts),
+    CFBundleIdentifier: identifierOf(PROGRAM_OF_THE_SERVICE),
+    CFBundleName: PROGRAM_OF_THE_SERVICE,
+    CFBundleExecutable: PROGRAM_OF_THE_SERVICE,
+    LSBackgroundOnly: true,
+    NSServices: [
+      {
+        NSMenuItem: { default: "hanji 빠른 터미널 열기" },
+        NSMessage: "quickTerminal",
+        NSPortName: PROGRAM_OF_THE_SERVICE,
+        NSRequiredContext: {},
+      },
+    ],
+  } satisfies Information;
+}
+
+export function informationOf(facts: Pick<BuildFacts, "version" | "commit">) {
+  return {
+    ...informationOfTheBuild(facts),
+    CFBundleIdentifier: IDENTIFIER,
+    CFBundleName: "hanji",
+    CFBundleExecutable: PROGRAM_OF_THE_WINDOW,
+    CFBundleIconFile: NAME_OF_THE_ICON,
     NSHighResolutionCapable: true,
     ...REASONS_FOR_PERMISSIONS,
   } satisfies Information;
@@ -80,19 +112,38 @@ function escaped(text: string) {
     .replaceAll(">", "&gt;");
 }
 
-function elementOf(value: string | boolean) {
+function dictionaryOf<Value>(
+  information: Record<string, Value>,
+  write: (value: Value) => string,
+) {
+  const entries = Object.entries(information).map(
+    ([key, value]) =>
+      `  <key>${escaped(key)}</key>\n  ${write(value)}` as const,
+  );
+  return `<dict>\n${entries.join("\n")}\n</dict>` as const;
+}
+
+function arrayOf(elements: string[]) {
+  return `<array>\n${elements.join("\n")}\n</array>` as const;
+}
+
+function plainElementOf(value: PlainInformation[string]) {
   if (typeof value === "string") {
     return `<string>${escaped(value)}</string>` as const;
   }
   return value ? "<true/>" : "<false/>";
 }
 
-function dictionaryOf(information: Information) {
-  const entries = Object.entries(information).map(
-    ([key, value]) =>
-      `  <key>${escaped(key)}</key>\n  ${elementOf(value)}` as const,
-  );
-  return `<dict>\n${entries.join("\n")}\n</dict>` as const;
+function elementOfAService(value: Service[string]) {
+  return typeof value === "string"
+    ? plainElementOf(value)
+    : dictionaryOf(value, plainElementOf);
+}
+
+function elementOf(value: Information[string]) {
+  return Array.isArray(value)
+    ? arrayOf(value.map((service) => dictionaryOf(service, elementOfAService)))
+    : plainElementOf(value);
 }
 
 function propertyListAround(content: string) {
@@ -105,12 +156,12 @@ ${content}
 }
 
 export function propertyListOf(information: Information) {
-  return propertyListAround(dictionaryOf(information));
+  return propertyListAround(dictionaryOf(information, elementOf));
 }
 
 export function propertyListOfEach(all: Information[]) {
   return propertyListAround(
-    `<array>\n${all.map(dictionaryOf).join("\n")}\n</array>`,
+    arrayOf(all.map((information) => dictionaryOf(information, elementOf))),
   );
 }
 

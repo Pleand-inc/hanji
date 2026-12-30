@@ -22,11 +22,12 @@ final class QuickTerminal: NSObject {
   private var place: PlaceAtAnEdge?
   private var presses = Presses()
   private var screen: NSNumber?
-  private var keys = KeysToHold()
-  private let system: any HoldsKeys
+  private var keysPressedHere: Set<UInt16> = []
+  private var keyThatHides: UInt16?
+  private let key: () -> KeyOfTheService?
 
-  init(keysOf system: any HoldsKeys) {
-    self.system = system
+  init(key: @escaping () -> KeyOfTheService?) {
+    self.key = key
     panel = PanelForTheKeyboard(
       contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
       defer: false)
@@ -41,6 +42,8 @@ final class QuickTerminal: NSObject {
     panel.isReleasedWhenClosed = false
   }
 
+  var hasAKeyOfMacOS: Bool { key() != nil }
+
   var hasTheKeyboard: Bool { presses.stage == .withTheKeyboard }
 
   func start(beside main: Desk) {
@@ -48,8 +51,6 @@ final class QuickTerminal: NSObject {
     self.desk = desk
     desk.watch()
     let center = NotificationCenter.default
-    center.addObserver(
-      self, selector: #selector(press), name: .quickTerminalKeyPressed, object: nil)
     center.addObserver(
       self, selector: #selector(screensChanged),
       name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -65,16 +66,41 @@ final class QuickTerminal: NSObject {
     self.options = options
   }
 
-  func hold(_ asked: [KeyFromEveryApp]) -> KeysNotTaken {
-    keys.hold(asked, in: KeyOfALayout.now(), by: system)
+  func takes(_ event: NSEvent) -> Bool {
+    if event.type == .keyUp {
+      return takesTheRelease(of: event.keyCode)
+    }
+    guard event.type == .keyDown else {
+      return false
+    }
+    return event.isARepeat ? !keysPressedHere.contains(event.keyCode) : takesThePress(event)
   }
 
-  func askForTheKeysAgain() -> KeysNotTaken? {
-    keys.isEmpty ? nil : keys.ask(system)
+  private func takesThePress(_ event: NSEvent) -> Bool {
+    guard isTheKey(event) else {
+      keysPressedHere.insert(event.keyCode)
+      return false
+    }
+    keysPressedHere.remove(event.keyCode)
+    if hasTheKeyboard {
+      keyThatHides = event.keyCode
+    } else {
+      press()
+    }
+    return true
   }
 
-  func followTheLayout() -> KeysNotTaken? {
-    keys.isEmpty ? nil : keys.follow(KeyOfALayout.now(), by: system)
+  private func takesTheRelease(of code: UInt16) -> Bool {
+    if code == keyThatHides {
+      keyThatHides = nil
+      press()
+    }
+    return keysPressedHere.remove(code) == nil
+  }
+
+  private func isTheKey(_ event: NSEvent) -> Bool {
+    let mayBeIt = !event.modifierFlags.isDisjoint(with: [.command, .option, .control, .function])
+    return mayBeIt && key()?.isPressed(by: event) == true
   }
 
   @objc func press() {
@@ -104,11 +130,13 @@ final class QuickTerminal: NSObject {
   }
 
   @objc private func theKeyboardCame() {
+    keysPressedHere = []
     presses.theKeyboardCame()
     desk?.hangTheMenuBar()
   }
 
   @objc private func theKeyboardWent() {
+    keyThatHides = nil
     if let options {
       carryOut(presses.theKeyboardWent(hidesWithoutIt: options.hidesWithoutTheKeyboard))
     }

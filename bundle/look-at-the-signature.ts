@@ -13,5 +13,5 @@ await runAsAScript(() => {
     temporary: tmpdir(),
   };
   const fingerprint = lookAtTheSignatureOf(resolve(app), folders, outputOf);
-  console.log(`the four programs are signed with ${fingerprint}`);
+  console.log(`the five programs are signed with ${fingerprint}`);
 });

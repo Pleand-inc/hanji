@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Entry } from "hanji-bundle/entries";
 import { NAME_OF_THE_BUNDLE, placeOfAProgram } from "hanji-bundle/layout";
 import type { Mac } from "hanji-bundle/mac";
-import { PROGRAMS } from "hanji-bundle/programs";
+import { PROGRAMS, PROGRAMS_IN_SWIFT } from "hanji-bundle/programs";
 
 const ROOT = "0";
 
@@ -94,7 +94,7 @@ function refuseAMarkOfADownload(app: string, mac: Mac) {
 }
 
 function refuseALibraryOfOthers(app: string, mac: Mac) {
-  for (const program of ["hanji", "hanji-enclave"] as const) {
+  for (const program of PROGRAMS_IN_SWIFT) {
     const libraries = mac.librariesOf(placeOfAProgram(app, program));
     const ofOthers = libraries.filter(
       (library) =>

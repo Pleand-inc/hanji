@@ -8,6 +8,7 @@ import {
   placeOfAProgram,
   placeOfTheIcon,
   placeOfTheInformation,
+  placeOfTheService,
   putInPlace,
 } from "hanji-bundle/layout";
 import { PROGRAMS } from "hanji-bundle/programs";
@@ -18,11 +19,12 @@ function partsIn(folder: string) {
     builtFileOf: (program: string) => join(folder, "built", program),
     icon: join(folder, "made", "icon"),
     information: { CFBundleName: "hanji" },
+    informationOfTheService: { CFBundleName: "hanji-service" },
     notices: "the licenses",
   };
 }
 
-test("the bundle holds the four programs, the icon, the licenses and the property list", (context) => {
+test("the bundle holds the five programs, the icon, the licenses and the two property lists", (context) => {
   const folder = folderOf(context);
   const bundle = join(folder, "Hanji.app");
   const parts = partsIn(folder);
@@ -45,9 +47,27 @@ test("the bundle holds the four programs, the icon, the licenses and the propert
     ),
     "the licenses",
   );
-  assert.match(
-    readFileSync(placeOfTheInformation(bundle), "utf8"),
-    /<key>CFBundleName<\/key>/,
+  for (const [app, name] of [
+    [bundle, "hanji"],
+    [placeOfTheService(bundle), "hanji-service"],
+  ] as const) {
+    assert.match(
+      readFileSync(placeOfTheInformation(app), "utf8"),
+      new RegExp(`<key>CFBundleName</key>\\s*<string>${name}</string>`),
+    );
+  }
+});
+
+test("the program of the service stands in an app of its own inside the bundle, and the others beside each other", () => {
+  assert.deepEqual(
+    PROGRAMS.map((program) => placeOfAProgram("/Hanji.app", program)),
+    [
+      "/Hanji.app/Contents/MacOS/hanji",
+      "/Hanji.app/Contents/MacOS/hanji-app",
+      "/Hanji.app/Contents/MacOS/hanji-holder",
+      "/Hanji.app/Contents/MacOS/hanji-enclave",
+      "/Hanji.app/Contents/Helpers/hanji-service.app/Contents/MacOS/hanji-service",
+    ],
   );
 });
 

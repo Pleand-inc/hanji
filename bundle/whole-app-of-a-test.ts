@@ -3,13 +3,18 @@ import { join } from "node:path";
 
 import { commandsThatVerify } from "hanji-bundle/checks";
 import { outputOf } from "hanji-bundle/command";
-import { informationOf, propertyListOf } from "hanji-bundle/information";
+import {
+  informationOf,
+  informationOfTheService,
+  propertyListOf,
+} from "hanji-bundle/information";
 import {
   NAME_OF_THE_BUNDLE,
   placeOfAProgram,
   placeOfTheIcon,
   placeOfTheInformation,
   placeOfTheNotices,
+  placeOfTheService,
 } from "hanji-bundle/layout";
 import { PROGRAMS } from "hanji-bundle/programs";
 import { commandsThatSign } from "hanji-bundle/signing";
@@ -24,6 +29,10 @@ export function wholeAppIn(folder: string, version: string) {
   write(
     placeOfTheInformation(app),
     propertyListOf(informationOf({ version, commit: COMMIT })),
+  );
+  write(
+    placeOfTheInformation(placeOfTheService(app)),
+    propertyListOf(informationOfTheService({ version, commit: COMMIT })),
   );
   write(placeOfTheIcon(app), "the icon");
   write(placeOfTheNotices(app), "the licenses");

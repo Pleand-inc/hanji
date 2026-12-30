@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Command, Start } from "hanji-bundle/command";
-import { placeOfAProgram } from "hanji-bundle/layout";
+import { placeOfAProgram, placeOfTheService } from "hanji-bundle/layout";
 import {
   identifierOf,
   PROGRAM_OF_THE_ENCLAVE,
+  PROGRAM_OF_THE_SERVICE,
   PROGRAM_OF_THE_WINDOW,
   PROGRAMS,
   type Program,
@@ -68,11 +69,17 @@ function commandThatSigns(program: Program, place: string, identity: string) {
   } satisfies Command;
 }
 
+function placeThatIsSigned(bundle: string, program: Program) {
+  return program === PROGRAM_OF_THE_SERVICE
+    ? placeOfTheService(bundle)
+    : placeOfAProgram(bundle, program);
+}
+
 export function commandsThatSign(bundle: string, identity: string) {
   const inner = PROGRAMS.filter((program) => program !== PROGRAM_OF_THE_WINDOW);
   return [
     ...inner.map((program) =>
-      commandThatSigns(program, placeOfAProgram(bundle, program), identity),
+      commandThatSigns(program, placeThatIsSigned(bundle, program), identity),
     ),
     commandThatSigns(PROGRAM_OF_THE_WINDOW, bundle, identity),
   ];

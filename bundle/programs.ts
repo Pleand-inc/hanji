@@ -2,11 +2,20 @@ export const PROGRAM_OF_THE_WINDOW = "hanji";
 
 export const PROGRAM_OF_THE_ENCLAVE = "hanji-enclave";
 
+export const PROGRAM_OF_THE_SERVICE = "hanji-service";
+
 export const PROGRAMS = [
   PROGRAM_OF_THE_WINDOW,
   "hanji-app",
   "hanji-holder",
   PROGRAM_OF_THE_ENCLAVE,
+  PROGRAM_OF_THE_SERVICE,
+] as const;
+
+export const PROGRAMS_IN_SWIFT = [
+  PROGRAM_OF_THE_WINDOW,
+  PROGRAM_OF_THE_ENCLAVE,
+  PROGRAM_OF_THE_SERVICE,
 ] as const;
 
 export type Program = (typeof PROGRAMS)[number];

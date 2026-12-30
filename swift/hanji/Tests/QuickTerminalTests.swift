@@ -7,14 +7,13 @@ private let edgeOfTheOptions = PlaceAtAnEdge(edge: .top, percent: 40)
 private struct Scene {
   let other: OtherSide
   let quickTerminal: QuickTerminal
-  let system = MadeUpSystem()
 
   var panel: NSPanel { quickTerminal.panel }
   var desk: Desk { other.desk }
 
   init(hidesWithoutTheKeyboard: Bool = true) throws(TestFailure) {
     other = try OtherSide()
-    quickTerminal = QuickTerminal(keysOf: system)
+    quickTerminal = QuickTerminal { KeyOfTheService(written: "^~k") }
     other.desk.stand(beside: quickTerminal)
     try use(edgeOfTheOptions, hidesWithoutTheKeyboard: hidesWithoutTheKeyboard)
   }
@@ -37,7 +36,7 @@ private struct Scene {
   }
 
   func press() {
-    NotificationCenter.default.post(name: .quickTerminalKeyPressed, object: nil)
+    quickTerminal.press()
     pass(secondsForTheKeyboard)
   }
 
@@ -45,6 +44,10 @@ private struct Scene {
     quickTerminal.hide()
     NotificationCenter.default.removeObserver(quickTerminal)
     desk.window.close()
+  }
+
+  func expectTaken(_ event: NSEvent) throws(TestFailure) {
+    try expect(quickTerminal.takes(event), "hanji takes the key")
   }
 
   func expectShown(withTheKeyboard hasIt: Bool) throws(TestFailure) {
@@ -73,52 +76,101 @@ private func inAScene(
   try look(scene)
 }
 
-private let writtenKey = "ctrl+opt+return"
-private let codeOfTheKey = UInt16(0x24)
-private let flagsOfTheKey: NSEvent.ModifierFlags = [.control, .option]
+private let key = KeyToPress(code: 40, letters: "k", flags: [.control, .option])
+private let keyWithoutModifiers = KeyToPress(code: 40, letters: "k", flags: [])
 
-private func orderToTakeTheKey() throws(TestFailure) -> FromApp {
+private func withoutUse(_ keys: [String]) -> ToApp {
+  .theKeysNotTaken(KeysNotTaken(ofOtherPrograms: [], withoutUse: keys))
+}
+
+private func orderToTakeTheKey(written: String) throws(TestFailure) -> FromApp {
   try order(26) { writer in
     writer.put(UInt16(1))
-    writer.put(writtenKey)
-    writer.put(flagsOfTheKey.told)
+    writer.put(written)
+    writer.put(key.flags.told)
     writer.put(false)
-    writer.put(codeOfTheKey)
+    writer.put(key.code)
   }
 }
 
 @MainActor
 let testsOfTheQuickTerminal = [
-  Test("The key of the configuration is taken and given back") { () throws(TestFailure) in
+  Test("The person gives the service a key and takes it away") { () throws(TestFailure) in
+    var key: KeyOfTheService?
+    let other = try OtherSide()
+    defer { other.desk.window.close() }
+    other.desk.stand(beside: QuickTerminal { key })
+    other.desk.carryOut(try orderToTakeTheKey(written: "global:ctrl+opt+k"))
+    try other.expectTold([withoutUse(["global:ctrl+opt+k"])])
+    key = KeyOfTheService(written: "^~k")
+    other.desk.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification))
+    try other.expectTold([withoutUse([])])
+    key = nil
+    other.desk.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification))
+    try other.expectTold([withoutUse(["global:ctrl+opt+k"])])
+  },
+  Test("The service has a key at the start") { () throws(TestFailure) in
     try inAScene { scene throws(TestFailure) in
-      let nothingRefused = ToApp.theKeysNotTaken(
-        KeysNotTaken(ofOtherPrograms: [], withoutUse: []))
-      scene.desk.carryOut(try orderToTakeTheKey())
-      try scene.other.expectTold([nothingRefused])
-      let key = HotKey(code: codeOfTheKey, flags: flagsOfTheKey)
-      try expect(Array(scene.system.held.values), is: [key])
-      scene.desk.carryOut(try order(26) { $0.put(UInt16(0)) })
-      try scene.other.expectTold([nothingRefused])
-      try expect(scene.system.held.isEmpty, "the key is given back")
+      scene.desk.carryOut(try orderToTakeTheKey(written: "global:f5"))
+      try scene.other.expectTold([withoutUse([])])
     }
   },
-  Test("The other program ends") { () throws(TestFailure) in
+  Test("The configuration binds the same key") { () throws(TestFailure) in
     try inAScene { scene throws(TestFailure) in
-      let key = HotKey(code: codeOfTheKey, flags: flagsOfTheKey)
-      scene.system.ofAnotherProgram = [key]
-      scene.desk.carryOut(try orderToTakeTheKey())
-      try scene.other.expectTold([
-        .theKeysNotTaken(KeysNotTaken(ofOtherPrograms: [writtenKey], withoutUse: []))
-      ])
-      scene.system.ofAnotherProgram = []
-      scene.desk.windowDidBecomeKey(
-        Notification(name: NSWindow.didBecomeKeyNotification, object: scene.desk.window))
-      try expect(Array(scene.system.held.values), is: [key])
-      let nothingRefused = ToApp.theKeysNotTaken(
-        KeysNotTaken(ofOtherPrograms: [], withoutUse: []))
-      try expect(
-        scene.other.told().range(of: nothingRefused.message.bytes) != nil,
-        "the app is told that no key is refused")
+      try scene.expectTaken(try key.event())
+      pass(secondsForTheKeyboard)
+      try scene.expectShown(withTheKeyboard: true)
+      try scene.expectTaken(try key.event(as: .keyUp))
+      try scene.expectShown(withTheKeyboard: true)
+    }
+  },
+  Test("The key is held while it hides on macOS") { () throws(TestFailure) in
+    try inAScene { scene throws(TestFailure) in
+      scene.press()
+      try scene.expectTaken(try key.event())
+      try scene.expectTaken(try key.event(isARepeat: true))
+      try scene.expectShown(withTheKeyboard: true)
+      try scene.expectTaken(try key.event(as: .keyUp))
+      try expect(!scene.panel.isVisible, "the quick terminal is hidden")
+    }
+  },
+  Test("A modifier is let go before the key") { () throws(TestFailure) in
+    try inAScene { scene throws(TestFailure) in
+      scene.press()
+      try scene.expectTaken(try key.event())
+      try scene.expectTaken(try keyWithoutModifiers.event(isARepeat: true))
+      try scene.expectShown(withTheKeyboard: true)
+      try scene.expectTaken(try keyWithoutModifiers.event(as: .keyUp))
+      try expect(!scene.panel.isVisible, "the quick terminal is hidden")
+    }
+  },
+  Test("The key is still held when the quick terminal comes from another app") {
+    () throws(TestFailure) in
+    try inAScene { scene throws(TestFailure) in
+      scene.press()
+      try scene.expectTaken(try keyWithoutModifiers.event(isARepeat: true))
+      try scene.expectTaken(try keyWithoutModifiers.event(as: .keyUp))
+      try scene.expectShown(withTheKeyboard: true)
+    }
+  },
+  Test("Another key is held in the quick terminal") { () throws(TestFailure) in
+    try inAScene { scene throws(TestFailure) in
+      scene.press()
+      let events = [
+        try keyWithoutModifiers.event(), try keyWithoutModifiers.event(isARepeat: true),
+        try keyWithoutModifiers.event(as: .keyUp),
+      ]
+      try expect(events.map(scene.quickTerminal.takes), is: [false, false, false])
+    }
+  },
+  Test("The keyboard goes while the key is held") { () throws(TestFailure) in
+    try inAScene(hidesWithoutTheKeyboard: false) { scene throws(TestFailure) in
+      scene.press()
+      try scene.expectTaken(try key.event())
+      let window = windowThatTakesTheKeyboard()
+      defer { window.close() }
+      try scene.expectTaken(try key.event(as: .keyUp))
+      try scene.expectShown(withTheKeyboard: false)
     }
   },
   Test("The second press") { () throws(TestFailure) in

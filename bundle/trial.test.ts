@@ -44,7 +44,7 @@ for (const [name, spoil, refusal] of [
         renameSync(mac.installed, join(mac.home, "Hanji.app"));
       };
     },
-    /it lacks Contents\/Info\.plist/,
+    /, lacks Contents\/Info\.plist/,
   ],
   [
     "leaves a program out",

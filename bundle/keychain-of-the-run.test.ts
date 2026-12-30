@@ -269,7 +269,7 @@ function signedAppOf(context: TestContext) {
   return { folderOfTheRun, temporary, signing, look };
 }
 
-test("the look at the signature gives the certificate that is in the keychain and signed the four programs, and leaves nothing", (context) => {
+test("the look at the signature gives the certificate that is in the keychain and signed the five programs, and leaves nothing", (context) => {
   const { folderOfTheRun, signing, look } = signedAppOf(context);
   assert.equal(look(), signing.fingerprint256);
   assert.deepEqual(readdirSync(folderOfTheRun), []);

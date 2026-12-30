@@ -7,9 +7,9 @@ import {
   OLDEST_MACOS,
   type Processor,
   PROCESSORS,
-  PROGRAM_OF_THE_ENCLAVE,
   PROGRAM_OF_THE_WINDOW,
   PROGRAMS,
+  PROGRAMS_IN_SWIFT,
   type Program,
 } from "hanji-bundle/programs";
 
@@ -25,9 +25,7 @@ export const TARGETS_OF_RUST = {
 export type Slice = { program: Program; processor: Processor };
 
 function isWrittenInSwift(program: Program) {
-  return (
-    program === PROGRAM_OF_THE_WINDOW || program === PROGRAM_OF_THE_ENCLAVE
-  );
+  return PROGRAMS_IN_SWIFT.some((inSwift) => inSwift === program);
 }
 
 export function fileOfTheSlice({ program, processor }: Slice, target: string) {
@@ -79,9 +77,9 @@ function commandOfCargo(
 function commandOfSwift(slice: Slice, repository: string, target: string) {
   const { program, processor } = slice;
   const written =
-    program === PROGRAM_OF_THE_ENCLAVE
-      ? [join(target, "swift", FILE_OF_THE_BUILD)]
-      : [];
+    program === PROGRAM_OF_THE_WINDOW
+      ? []
+      : [join(target, "swift", FILE_OF_THE_BUILD)];
   return {
     program: "swiftc",
     words: [

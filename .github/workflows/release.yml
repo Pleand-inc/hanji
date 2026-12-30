@@ -125,10 +125,12 @@ jobs:
         timeout-minutes: 5
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
-          for program in hanji hanji-app hanji-holder hanji-enclave; do
-            said=$("target/bundle/Hanji.app/Contents/MacOS/$program" --version)
+          contents=target/bundle/Hanji.app/Contents
+          for place in MacOS/hanji MacOS/hanji-app MacOS/hanji-holder MacOS/hanji-enclave \
+            Helpers/hanji-service.app/Contents/MacOS/hanji-service; do
+            said=$("$contents/$place" --version)
             echo "$said"
-            [ "$said" = "$program $version ${GITHUB_SHA:0:12}" ]
+            [ "$said" = "${place##*/} $version ${GITHUB_SHA:0:12}" ]
           done
       - name: Compare the certificate with that of the release before
         timeout-minutes: 10
