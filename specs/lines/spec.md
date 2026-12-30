@@ -779,12 +779,12 @@ While a line of the person that is applied, in the file of lines or in its look,
 
 ### Requirement: A line binds a key of the quick terminal
 
-`bind global:<key> toggle-quick-terminal` makes the key show and hide the quick terminal in every app, as `bind-key` of the spec `lisp` does with such a key. For what that spec refuses of such a key the line is left out with a fault of the same kind.
+`bind global:<key> toggle-quick-terminal` makes the key show and hide the quick terminal where `bind-key` of the spec `lisp` does so with such a key. For what that spec refuses of such a key the line is left out with a fault of the same kind.
 
 #### Scenario: The key is bound
 
 - **WHEN** the file of lines holds `bind global:ctrl+opt+enter toggle-quick-terminal`
-- **THEN** no line is left out, `ctrl+opt+enter` is a key of the quick terminal, and each default key does what it did
+- **THEN** no line is left out, a press of `ctrl+opt+enter` in the main window shows the quick terminal, and each default key does what it did
 
 #### Scenario: Another command
 
@@ -804,7 +804,7 @@ While a line of the person that is applied, in the file of lines or in its look,
 #### Scenario: A default key becomes a key of the quick terminal
 
 - **WHEN** the file of lines holds `bind global:cmd+j toggle-quick-terminal`
-- **THEN** `cmd+j` is a key of the quick terminal and opens no drawer, and no line is left out
+- **THEN** a press of `cmd+j` in the main window shows the quick terminal and opens no drawer, and no line is left out
 
 ### Requirement: `set` gives an option of the quick terminal its value
 
