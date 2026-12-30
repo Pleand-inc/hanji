@@ -4,7 +4,7 @@ use hanji_channel::{AttemptEnd, EndReason, VERSION};
 use hanji_holder::carrier::Refusal;
 use hanji_protocol::closing::Reason;
 
-use crate::others::texts::{as_the_object, joined_with_and, spoken_name};
+use crate::others::texts::{RELAY_IS_NOT_NAMED, as_the_object, joined_with_and, spoken_name};
 use crate::without_a_holder;
 
 pub use of_the_relay::of_a_standing;
@@ -109,8 +109,8 @@ impl WhyNot {
             | Self::RelayNotAsExpected
             | Self::OwnHolderIsOlder
             | Self::OpenedOnceMore
-            | Self::NoOwnKeys => true,
-            Self::RelayRefused(_) => true,
+            | Self::NoOwnKeys
+            | Self::RelayRefused(_) => true,
         }
     }
 
@@ -151,9 +151,7 @@ impl WhyNot {
                 "hanji의 새 버전이 필요해요. hanji를 업데이트해 주세요".to_owned()
             }
             Self::TooManyViewers => without_a_holder::Reason::TooManyViewers.text().to_owned(),
-            Self::RelayNotNamed => {
-                "중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. ~/.config/hanji/hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요".to_owned()
-            }
+            Self::RelayNotNamed => RELAY_IS_NOT_NAMED.to_owned(),
             Self::RelayNotReached => {
                 "중계 서버가 응답하지 않아요. 인터넷 연결을 확인하고 다시 시도해 주세요".to_owned()
             }

@@ -7,8 +7,16 @@ const SYLLABLES_WITH_ONE_BEGINNING_AND_VOWEL: u32 = 28;
 const LETTERS_READ_WITH_A_FINAL_CONSONANT: [char; 11] =
     ['l', 'm', 'n', 'r', '0', '1', '3', '6', '7', '8', 'ㄹ'];
 
-pub const NO_SECURE_ENCLAVE: &str =
-    "이 컴퓨터에는 Secure Enclave가 없어서 다른 기기와 연결할 수 없어요";
+pub const NO_SECURE_ENCLAVE: &str = if cfg!(windows) {
+    "이 컴퓨터에서는 보안 칩(TPM)을 쓸 수 없어서 다른 기기와 연결할 수 없어요"
+} else {
+    "이 컴퓨터에는 Secure Enclave가 없어서 다른 기기와 연결할 수 없어요"
+};
+pub const RELAY_IS_NOT_NAMED: &str = if cfg!(windows) {
+    r"중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. %APPDATA%\hanji\hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요"
+} else {
+    "중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. ~/.config/hanji/hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요"
+};
 pub const NOT_ANSWERED: &str = "적용됐는지 확인하지 못했어요. 잠시 뒤에 다시 시도해 주세요";
 pub const NOT_SAVED: &str = "적용했지만 저장하지 못했어요. 저장하기 전에 컴퓨터나 hanji가 다시 시작하면 적용이 풀려요. 디스크 공간을 확인해 주세요";
 pub const ANOTHER_ACT_IS_AT_WORK: &str =
