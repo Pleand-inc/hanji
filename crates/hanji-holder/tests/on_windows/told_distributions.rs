@@ -13,7 +13,6 @@ use crate::viewer::{Viewer, room};
 use crate::world::World;
 
 const IN_DEV: [&str; 3] = ["wsl.exe", "-d", "dev"];
-const SAYS_THAT_IT_WORKS: &str = "@echo \x1b]7501;state=working\x1b\\\r\n";
 const VERSIONS_BEFORE: [u16; 4] = [5, 4, 3, 2];
 
 impl Viewer {
@@ -60,16 +59,29 @@ impl Viewer {
         });
     }
 
-    fn says_that_it_works(&mut self, terminal: TerminalNumber) {
-        self.types(terminal, "works\r");
-        self.until_it_reports(terminal, Status::Working);
+    fn has_a_title_and_works(&mut self, terminal: TerminalNumber) {
+        self.until("the title and the state", |viewer| {
+            viewer
+                .told_of(terminal)
+                .is_some_and(|told| has_the_title(told) && works(told))
+        });
     }
+
+    fn runs_what_tells_a_title_and_waits(&mut self, terminal: TerminalNumber) {
+        self.types(terminal, "tells\r");
+        self.has_a_title_and_works(terminal);
+    }
+}
+
+fn tells_a_title_and_a_state_and_waits_for_a_line() -> String {
+    format!("@echo \x1b]2;{TITLE}\x1b\\\x1b]7501;state=working\x1b\\\r\n@set /p line=\r\n")
 }
 
 fn world_whose_wsl_is_the_command_interpreter(name: &str) -> World {
     let mut world = World::whose_path_is_one_folder(name, |folder| {
         fs::copy(command_interpreter(), folder.join("wsl.exe")).unwrap();
-        fs::write(folder.join("works.cmd"), SAYS_THAT_IT_WORKS).unwrap();
+        let tells = tells_a_title_and_a_state_and_waits_for_a_line();
+        fs::write(folder.join("tells.cmd"), tells).unwrap();
         fs::write(folder.join("enters.cmd"), "@wsl.exe -d dev\r\n").unwrap();
     });
     world.start();
@@ -102,9 +114,8 @@ fn a_terminal_is_told_with_its_distribution_while_its_program_runs_and_at_no_oth
     assert_eq!(viewer.starts_again(terminal), Outcome::Accepted);
     viewer.until_the_state_is(terminal, State::Running);
     viewer.shows_in_a_room_of(terminal, size);
-    viewer.gives_the_title(terminal);
-    viewer.says_that_it_works(terminal);
-    viewer.types(terminal, "exit 3\r");
+    viewer.runs_what_tells_a_title_and_waits(terminal);
+    viewer.types(terminal, "\rexit 3\r");
     assert_eq!(viewer.until_it_ended(terminal), End::Status(3));
 
     let told = viewer.told_with_the_distributions_of(terminal);
@@ -127,8 +138,7 @@ fn a_terminal_in_a_distribution_carries_what_a_terminal_carries_and_the_name() {
     let mut viewer = world.viewer();
     let terminal = viewer.opens(&IN_DEV);
 
-    viewer.gives_the_title(terminal);
-    viewer.says_that_it_works(terminal);
+    viewer.runs_what_tells_a_title_and_waits(terminal);
 
     let told = viewer.told_with_the_distributions_of(terminal);
     let (told, distribution) = *told.last().unwrap();
@@ -167,13 +177,11 @@ fn a_viewer_of_each_version_before_is_told_of_a_plain_terminal() {
         viewer.until_the_state_is(terminal, State::Running);
     }
 
-    viewer.gives_the_title(terminal);
+    viewer.runs_what_tells_a_title_and_waits(terminal);
     for viewer in &mut before {
-        viewer.until("the title", |viewer| {
-            viewer.told_of(terminal).is_some_and(has_the_title)
-        });
+        viewer.has_a_title_and_works(terminal);
     }
-    viewer.types(terminal, "exit\r");
+    viewer.types(terminal, "\rexit\r");
 
     for viewer in &mut before {
         viewer.until_it_ended(terminal);
@@ -190,7 +198,7 @@ fn a_program_of_windows_has_no_distribution_also_when_it_starts_wsl() {
         let terminal = viewer.opens(&[program]);
         viewer.types(terminal, "echo inside-%OS%\r");
         viewer.until_it_has_the_line(terminal, "inside-Windows_NT");
-        viewer.gives_the_title(terminal);
+        viewer.runs_what_tells_a_title_and_waits(terminal);
         assert!(viewer.was_told_no_distribution_of(terminal), "{program}");
     }
 }
