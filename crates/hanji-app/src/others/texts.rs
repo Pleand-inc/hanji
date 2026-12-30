@@ -17,6 +17,9 @@ pub const RELAY_IS_NOT_NAMED: &str = if cfg!(windows) {
 } else {
     "중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. ~/.config/hanji/hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요"
 };
+pub const THE_SYSTEM_DOES_NOT_SAY_WHAT_IT_ASKS_FOR: bool = cfg!(windows);
+pub const ANSWER_THE_SYSTEM: &str = "Windows의 확인 창에 답해 주세요";
+pub const MAKES_ITS_KEYS: &str = "이 컴퓨터의 연결 설정 만들기";
 pub const NOT_ANSWERED: &str = "적용됐는지 확인하지 못했어요. 잠시 뒤에 다시 시도해 주세요";
 pub const NOT_SAVED: &str = "적용했지만 저장하지 못했어요. 저장하기 전에 컴퓨터나 hanji가 다시 시작하면 적용이 풀려요. 디스크 공간을 확인해 주세요";
 pub const ANOTHER_ACT_IS_AT_WORK: &str =

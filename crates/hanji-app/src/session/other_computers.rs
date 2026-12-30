@@ -365,7 +365,10 @@ impl Session {
     }
 
     fn tell_the_window_of_a_question(&mut self) {
-        let asks = self.elsewhere.others().is_some_and(Others::asks_the_person);
+        let asks = self
+            .elsewhere
+            .others()
+            .is_some_and(|others| others.question_to_the_person().is_some());
         let before = std::mem::replace(&mut self.elsewhere.asks_the_person, asks);
         if QUESTIONS_MAY_OPEN_BEHIND_THE_WINDOW && asks != before {
             self.orders.push(Order::Act(if asks {

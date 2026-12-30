@@ -228,9 +228,9 @@ impl Window {
         });
     }
 
-    pub fn until_it_shows_no_label(&mut self, label: &str) {
-        self.until(&format!("the end of {label}"), |window| {
-            window.labels.iter().all(|held| held != label)
+    pub fn until_no_label_has(&mut self, part: &str) {
+        self.until(&format!("the end of {part}"), |window| {
+            window.labels.iter().all(|held| !held.contains(part))
         });
     }
 

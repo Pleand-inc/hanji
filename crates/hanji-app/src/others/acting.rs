@@ -85,8 +85,15 @@ impl Unsigned {
 #[derive(Debug)]
 enum Stage {
     Rests,
-    WaitsForANumber { what: Signing, question: String },
-    AsksThePerson(Unsigned, Aside<Signed>),
+    WaitsForANumber {
+        what: Signing,
+        question: String,
+    },
+    AsksThePerson {
+        unsigned: Unsigned,
+        question: String,
+        signature_to_come: Aside<Signed>,
+    },
     WaitsForTheAnswer,
 }
 
@@ -112,8 +119,11 @@ impl Acting {
     }
 
     #[must_use]
-    pub const fn asks_the_person(&self) -> bool {
-        matches!(self.stage, Stage::AsksThePerson(..))
+    pub fn question_to_the_person(&self) -> Option<&str> {
+        match &self.stage {
+            Stage::AsksThePerson { question, .. } => Some(question),
+            Stage::Rests | Stage::WaitsForANumber { .. } | Stage::WaitsForTheAnswer => None,
+        }
     }
 
     pub fn begin(&mut self, act: ActToDo, now: Instant) -> FromApp {
@@ -160,13 +170,17 @@ impl Acting {
             Ok(message) => message,
             Err(cause) => return Some(Err(NotDone::NotWritten(cause))),
         };
-        let question = Question {
-            reason: question,
+        let asked = Question {
+            reason: question.clone(),
             message,
         };
-        match signer.sign_after_asking(question) {
+        match signer.sign_after_asking(asked) {
             Ok(signature_to_come) => {
-                self.stage = Stage::AsksThePerson(unsigned, signature_to_come);
+                self.stage = Stage::AsksThePerson {
+                    unsigned,
+                    question,
+                    signature_to_come,
+                };
                 None
             }
             Err(cause) => Some(Err(NotDone::NotStarted(cause))),
@@ -187,7 +201,7 @@ impl Acting {
 
     pub fn the_holder_is_lost(&mut self) -> Option<Result> {
         match self.stage {
-            Stage::Rests | Stage::AsksThePerson(..) => None,
+            Stage::Rests | Stage::AsksThePerson { .. } => None,
             Stage::WaitsForANumber { .. } | Stage::WaitsForTheAnswer => {
                 self.rest();
                 Some(Err(NotDone::NotAnswered))
@@ -200,7 +214,10 @@ impl Acting {
             self.rest();
             return Some(Err(NotDone::NotAnswered));
         }
-        let Stage::AsksThePerson(_, signature_to_come) = &self.stage else {
+        let Stage::AsksThePerson {
+            signature_to_come, ..
+        } = &self.stage
+        else {
             return None;
         };
         let signature = match signature_to_come.standing() {
@@ -215,7 +232,8 @@ impl Acting {
                 return Some(Err(NotDone::NotSigned(cause)));
             }
         };
-        let Stage::AsksThePerson(unsigned, _) = std::mem::replace(&mut self.stage, Stage::Rests)
+        let Stage::AsksThePerson { unsigned, .. } =
+            std::mem::replace(&mut self.stage, Stage::Rests)
         else {
             return None;
         };
@@ -231,7 +249,10 @@ impl Acting {
 
     pub fn interests(&self) -> Interests {
         let mut interests = Interests::default();
-        if let Stage::AsksThePerson(_, signature_to_come) = &self.stage {
+        if let Stage::AsksThePerson {
+            signature_to_come, ..
+        } = &self.stage
+        {
             interests.wait_to_read(signature_to_come);
         }
         interests

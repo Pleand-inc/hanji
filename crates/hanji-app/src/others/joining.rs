@@ -106,8 +106,8 @@ impl Entering {
     }
 
     #[must_use]
-    pub const fn asks_the_person(&self) -> bool {
-        matches!(self.stage, Stage::Runs(_, Proof::BeingSigned(_)))
+    pub fn question_to_the_person(&self) -> Option<&str> {
+        matches!(self.stage, Stage::Runs(_, Proof::BeingSigned(_))).then_some(&*self.question)
     }
 
     #[must_use]

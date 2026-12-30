@@ -6,6 +6,7 @@ use std::net::{Ipv4Addr, TcpListener};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, channel};
 use std::thread;
+use std::time::Duration;
 
 use hanji_enclave::answering::answer;
 use hanji_enclave::request::Request;
@@ -13,6 +14,8 @@ use hanji_enclave::request::Request;
 use crate::computer_of_a_person::Computer;
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-enclave-of-the-tests-of-the-app");
+
+const TIME_THAT_A_PERSON_TAKES: Duration = Duration::from_millis(500);
 
 pub struct KeysOfATest {
     questions: Receiver<u32>,
@@ -32,7 +35,11 @@ impl KeysOfATest {
                 let mut stream = stream.unwrap();
                 let mut request = Vec::new();
                 stream.read_to_end(&mut request).unwrap();
+                let asked = computer.questions;
                 let answer = answer(&mut computer, &Request::read(&request).unwrap()).unwrap();
+                if computer.questions > asked {
+                    thread::sleep(TIME_THAT_A_PERSON_TAKES);
+                }
                 tell.send(computer.questions).unwrap_or_default();
                 stream.write_all(&answer).unwrap();
             }

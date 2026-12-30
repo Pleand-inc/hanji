@@ -3,7 +3,8 @@
 use std::env;
 
 use super::{
-    ADD_A_DEVICE, IS_OPEN, OPEN_IT, SETTINGS, makes_the_devices_of_the_person, opens_the_list,
+    ADD_A_DEVICE, IS_OPEN, OPEN_IT, SETTINGS, TYPE_A_CODE, makes_the_devices_of_the_person,
+    opens_the_list,
 };
 use crate::keys_of_a_test::KeysOfATest;
 use crate::relay_of_this_repository::{HOST, RelayOfThisRepository};
@@ -12,7 +13,6 @@ use crate::window::Window;
 
 const NAME_OF_THE_COMPUTER: &str = "HANJI_COMPUTER_OF_THE_TEST";
 const COPY: &str = "복사";
-const TYPE_A_CODE: &str = "코드 입력";
 const JOIN: &str = "참여";
 const ADD: &str = "추가";
 const ASKS_WHETHER_TO_JOIN: &str = "참여할까요?";
@@ -58,7 +58,7 @@ fn a_code_connects_two_computers_and_a_terminal_of_the_one_is_used_at_the_other(
     home.window.presses_the_label(COPY);
     let group = home.window.until_it_writes_the_clipboard();
     relay.starts_again_and_lists(&group);
-    home.window.until_it_shows_no_label(COPY);
+    home.window.until_no_label_has(COPY);
     home.window.presses_the_label(OPEN_IT);
     home.window.until_it_shows_the_label(IS_OPEN);
 
@@ -67,7 +67,7 @@ fn a_code_connects_two_computers_and_a_terminal_of_the_one_is_used_at_the_other(
     let mut work = Computer::of_the_person("work", 2);
     opens_the_list(&mut work.window);
     work.window.presses_the_label(TYPE_A_CODE);
-    work.window.until_it_shows_no_label(SETTINGS);
+    work.window.until_no_label_has(SETTINGS);
     work.window.types(&code);
     work.window.presses_the_label(JOIN);
     home.window.presses_the_label(ADD);

@@ -452,7 +452,12 @@ impl Others {
             .as_ref()
             .is_some_and(|removals| removals.iter().any(|removal| !removal.is_at_the_relay));
         let when = |is_so: bool, text: &str| is_so.then(|| text.to_owned());
+        let asked = self
+            .question_to_the_person()
+            .filter(|_| texts::THE_SYSTEM_DOES_NOT_SAY_WHAT_IT_ASKS_FOR)
+            .map(|question| format!("{}. {question}", texts::ANSWER_THE_SYSTEM));
         vec![
+            (LastingState::PersonIsAsked, asked),
             (LastingState::DeviceAttached, attached),
             (
                 LastingState::RemovalNotAtTheRelay,
@@ -524,13 +529,12 @@ impl Others {
     }
 
     #[must_use]
-    pub fn asks_the_person(&self) -> bool {
-        self.after_the_set_up.is_some()
-            || self.acting.asks_the_person()
-            || self
-                .entering
-                .as_ref()
-                .is_some_and(Entering::asks_the_person)
+    pub fn question_to_the_person(&self) -> Option<&str> {
+        self.after_the_set_up
+            .as_ref()
+            .map(|_| texts::MAKES_ITS_KEYS)
+            .or_else(|| self.acting.question_to_the_person())
+            .or_else(|| self.entering.as_ref()?.question_to_the_person())
     }
 
     #[must_use]
