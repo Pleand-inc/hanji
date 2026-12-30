@@ -55,12 +55,12 @@ fn a_code_connects_two_computers_and_a_terminal_of_the_one_is_used_at_the_other(
     home.window.until_it_shows_the_line("typed at home");
     opens_the_list(&mut home.window);
     makes_the_devices_of_the_person(&mut home.window);
+    home.window.presses_the_label(OPEN_IT);
+    home.window.until_it_shows_the_label(IS_OPEN);
     home.window.presses_the_label(COPY);
     let group = home.window.until_it_writes_the_clipboard();
     relay.starts_again_and_lists(&group);
     home.window.until_no_label_has(COPY);
-    home.window.presses_the_label(OPEN_IT);
-    home.window.until_it_shows_the_label(IS_OPEN);
 
     home.window.presses_the_label(ADD_A_DEVICE);
     let code = home.window.until_it_shows_a_code();
