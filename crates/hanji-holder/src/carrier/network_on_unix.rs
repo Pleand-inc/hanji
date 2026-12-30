@@ -28,7 +28,7 @@ impl NetworkWatch {
         Ok(Self { messages })
     }
 
-    pub fn has_changed(&self) -> io::Result<bool> {
+    pub fn has_changed(&mut self) -> io::Result<bool> {
         let mut buffer = [0; BYTES_READ_AT_ONCE];
         let mut has_changed = false;
         loop {
@@ -63,7 +63,7 @@ mod tests {
     #[test]
     fn a_message_of_an_address_that_came_or_left_is_a_change_of_the_network() {
         let (system, messages) = UnixDatagram::pair().unwrap();
-        let watch = NetworkWatch::over(messages.into()).unwrap();
+        let mut watch = NetworkWatch::over(messages.into()).unwrap();
         assert!(!watch.has_changed().unwrap());
         for (kinds, is_a_change) in [
             (&[0x0c][..], true),

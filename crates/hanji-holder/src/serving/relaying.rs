@@ -248,6 +248,7 @@ impl Relayed {
         !self.unsent.is_empty()
     }
 
+    #[cfg(unix)]
     pub fn has_sent_everything(&self) -> bool {
         self.unsent.is_empty() && !self.carrier.waits_for_room()
     }

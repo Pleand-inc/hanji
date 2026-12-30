@@ -9,11 +9,29 @@ pub struct Kilobytes {
     reserved: u64,
 }
 
+#[cfg(unix)]
+fn question_about(process: i32) -> Command {
+    let mut command = Command::new("/bin/ps");
+    command.args(["-o", "rss=", "-o", "vsz=", "-p", &process.to_string()]);
+    command
+}
+
+#[cfg(windows)]
+fn question_about(process: i32) -> Command {
+    let mut command = Command::new("powershell");
+    command.args([
+        "-NoProfile",
+        "-Command",
+        &format!(
+            "Get-Process -Id {process} | ForEach-Object {{ \
+             [long]($_.WorkingSet64 / 1KB); [long]($_.PagedMemorySize64 / 1KB) }}"
+        ),
+    ]);
+    command
+}
+
 pub fn kilobytes_of(process: i32) -> Kilobytes {
-    let told = Command::new("/bin/ps")
-        .args(["-o", "rss=", "-o", "vsz=", "-p", &process.to_string()])
-        .output()
-        .unwrap();
+    let told = question_about(process).output().unwrap();
     let text = String::from_utf8(told.stdout).unwrap();
     let mut numbers = text
         .split_whitespace()

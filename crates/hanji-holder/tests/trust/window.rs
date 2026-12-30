@@ -1,7 +1,6 @@
 #![cfg(test)]
 
 use std::io::{Read, Write};
-use std::os::unix::net::UnixStream;
 
 use hanji_protocol::answer::Outcome;
 use hanji_protocol::first::FirstMessage;
@@ -15,6 +14,8 @@ use hanji_protocol::tabs::{ChangeTabs, Command, Opening, TabChange};
 use hanji_protocol::versions::SPOKEN;
 use hanji_protocol::viewer::{FromViewer, Input, InputSource, ReadHistory, Show, Shown, Taken};
 
+use crate::on_this_system::{FOLDER_OF_THE_SYSTEM, SHELL};
+use crate::way::Way;
 use crate::world::{PATIENCE, World};
 
 pub const ROOM: Room = Room {
@@ -27,7 +28,7 @@ pub const ROOM: Room = Room {
 };
 
 pub struct Window {
-    stream: UnixStream,
+    stream: Way,
     came: Vec<u8>,
     got: Vec<FromHolder>,
     requests: u64,
@@ -56,8 +57,7 @@ pub fn shows(screen: &Screen, (terminal, text): (TerminalNumber, &str)) -> bool 
 
 impl Window {
     pub fn that_begins_with(world: &World, purpose: Purpose) -> Self {
-        let stream = UnixStream::connect(world.socket("holder.sock")).unwrap();
-        stream.set_read_timeout(Some(PATIENCE)).unwrap();
+        let stream = Way::to(&world.door_for_viewers(), PATIENCE);
         let first = FirstMessage {
             versions: SPOKEN,
             purpose,
@@ -114,6 +114,7 @@ impl Window {
         }
     }
 
+    #[cfg(unix)]
     pub fn until_it_is_closed(&mut self) {
         while !self.is_closed {
             self.hear();
@@ -138,9 +139,9 @@ impl Window {
             FromViewer::ChangeTabs(ChangeTabs {
                 request,
                 change: TabChange::Open(Opening {
-                    folder: "/usr/share".to_owned(),
+                    folder: FOLDER_OF_THE_SYSTEM.to_owned(),
                     start: Command {
-                        program: "/bin/sh".to_owned(),
+                        program: SHELL.to_owned(),
                         arguments: vec!["-c".to_owned(), lines.to_owned()],
                     },
                     resume: None,

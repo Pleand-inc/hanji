@@ -18,7 +18,7 @@ fn a_relay_that_does_not_answer_holds_up_no_terminal_and_no_viewer() {
     let mut window = Window::attached_to(&world);
     let read = world.base.join("read");
     let agent = window.opens_lines(&format!(
-        "(n=0; while :; do echo \"second $n.\"; n=$((n+1)); sleep 1; done) & exec cat > {}",
+        "(n=0; while :; do echo \"second $n.\"; n=$((n+1)); sleep 1; done) & exec cat > '{}'",
         read.display()
     ));
     window.shows(agent);

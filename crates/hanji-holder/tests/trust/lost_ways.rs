@@ -1,6 +1,5 @@
 #![cfg(test)]
 
-use std::process::Command;
 use std::time::{Duration, Instant};
 
 use hanji_channel::{AttemptEnd, EndReason};
@@ -13,6 +12,7 @@ use crate::device::{Device, approve, remove};
 use crate::kept_channel::{
     acknowledges_everything, are_attached_now, is_answered, waits_for_the_attached,
 };
+use crate::on_this_system;
 use crate::relay_of_a_test::{Guest, RelayOfATest};
 use crate::shared_terminal::SharedTerminal;
 use crate::visit::{Visit, asks};
@@ -105,9 +105,9 @@ fn refusal_of(
 }
 
 fn date_in_days(days: u32) -> HeaderValue {
-    let told = Command::new("/bin/date")
+    let told = on_this_system::date_in_days(days)
         .env("LC_ALL", "C")
-        .args(["-u", &format!("-v+{days}d"), "+%a, %d %b %Y %H:%M:%S GMT"])
+        .arg("+%a, %d %b %Y %H:%M:%S GMT")
         .output()
         .unwrap();
     String::from_utf8(told.stdout)

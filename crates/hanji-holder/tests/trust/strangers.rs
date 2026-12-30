@@ -1,7 +1,6 @@
 #![cfg(test)]
 
 use std::io::{ErrorKind, Read, Write};
-use std::os::unix::net::UnixStream;
 
 use hanji_channel::EndReason;
 use hanji_protocol::frame::message_at_the_start;
@@ -11,8 +10,10 @@ use hanji_trust::{Act, ActNumber, Narrowing, Widening};
 use crate::device::Device;
 use crate::memory_of_a_process::{grew_by_less_than_a_gibibyte, kilobytes_of};
 use crate::trusted::trusted_by_the_holder_of;
+#[cfg(unix)]
 use crate::visit::first_message;
 use crate::visited::Visited;
+use crate::way::Way;
 use crate::window::Window;
 use crate::world::{PATIENCE, World};
 
@@ -29,10 +30,7 @@ fn with_its_length(body: &[u8]) -> Vec<u8> {
     [&length, body].concat()
 }
 
-fn bytes_until_it_is_closed(mut stream: UnixStream, sent: &[u8]) -> Vec<u8> {
-    if let Err(cause) = stream.set_read_timeout(Some(PATIENCE)) {
-        assert_eq!(cause.kind(), ErrorKind::InvalidInput, "{cause}");
-    }
+fn bytes_until_it_is_closed(mut stream: Way, sent: &[u8]) -> Vec<u8> {
     stream.write_all(sent).unwrap_or_default();
     let mut came = Vec::new();
     if let Err(cause) = stream.read_to_end(&mut came) {
@@ -53,6 +51,7 @@ fn answers_an_act_or_gives_a_number(came: &[u8]) -> bool {
     false
 }
 
+#[cfg(unix)]
 #[test]
 fn a_process_of_another_user_gets_no_byte_from_either_socket_and_changes_nothing() {
     let mut world = World::named("another-user");
@@ -62,12 +61,15 @@ fn a_process_of_another_user_gets_no_byte_from_either_socket_and_changes_nothing
     let before = trusted_by_the_holder_of(&world);
     world.plan.user += 1;
     world.start_again();
-    for (socket, sent) in [
-        ("holder.sock", first_message()),
-        ("trust.sock", turns_off()),
-        ("trust.sock", FromApp::RequestForANumber.to_bytes().unwrap()),
+    for (door, sent) in [
+        (world.door_for_viewers(), first_message()),
+        (world.door_for_acts(), turns_off()),
+        (
+            world.door_for_acts(),
+            FromApp::RequestForANumber.to_bytes().unwrap(),
+        ),
     ] {
-        let stream = UnixStream::connect(world.socket(socket)).unwrap();
+        let stream = Way::to(&door, PATIENCE);
         assert_eq!(bytes_until_it_is_closed(stream, &sent), b"");
     }
     assert!(!world.text_of_the_log().contains("viewer-attached"));
@@ -105,7 +107,7 @@ fn an_act_that_is_too_long_or_cut_and_a_request_with_a_byte_after_it_close_their
         with_its_length(&whole[BYTES_OF_THE_LENGTH..whole.len() - 3]),
         with_its_length(&[&request[BYTES_OF_THE_LENGTH..], &[0]].concat()),
     ] {
-        let stream = UnixStream::connect(world.socket("trust.sock")).unwrap();
+        let stream = Way::to(&world.door_for_acts(), PATIENCE);
         let came = bytes_until_it_is_closed(stream, &sent);
         assert!(!answers_an_act_or_gives_a_number(&came), "{sent:?}");
     }
@@ -118,8 +120,8 @@ fn the_next_holder_after_a_kill_attaches_a_viewer_and_answers_an_act() {
     let mut world = World::named("after-a-kill");
     world.app().sets_up();
     world.kill();
-    for socket in ["holder.sock", "trust.sock"] {
-        assert!(world.socket(socket).exists());
+    for door in [world.door_for_viewers(), world.door_for_acts()] {
+        assert!(door.exists());
     }
     world.start();
     Window::attached_to(&world);

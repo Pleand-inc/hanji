@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 use std::io::{ErrorKind, Read, Write};
-use std::os::unix::net::UnixStream;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -17,8 +16,10 @@ use hanji_protocol::tabs::{ChangeTabs, Command, Opening, Tab, TabChange};
 use hanji_protocol::versions::{SPOKEN, Versions};
 use hanji_protocol::viewer::{FromViewer, Input, InputSource, ReadHistory, Show, Shown, Taken};
 
+use crate::on_this_system::{FOLDER_OF_THE_SYSTEM, SHELL};
 use crate::relay_of_a_test::Guest;
 use crate::visit::{Visit, first_message_that_names};
+use crate::way::Way;
 use crate::world::{PATIENCE, World};
 
 pub const ROOM: Room = Room {
@@ -45,7 +46,7 @@ pub struct OverAChannel {
 }
 
 pub struct OverTheSocket {
-    stream: UnixStream,
+    stream: Way,
     came: Vec<u8>,
 }
 
@@ -85,9 +86,9 @@ fn text_of(row: &Row) -> String {
 
 pub fn opening(lines: &str) -> Opening {
     Opening {
-        folder: "/usr/share".to_owned(),
+        folder: FOLDER_OF_THE_SYSTEM.to_owned(),
         start: Command {
-            program: "/bin/sh".to_owned(),
+            program: SHELL.to_owned(),
             arguments: vec!["-c".to_owned(), lines.to_owned()],
         },
         resume: None,
@@ -172,8 +173,7 @@ impl Desk<OverAChannel> {
 
 impl Desk<OverTheSocket> {
     pub fn at_the_computer(world: &World) -> Self {
-        let stream = UnixStream::connect(world.socket("holder.sock")).unwrap();
-        stream.set_read_timeout(Some(PAUSE)).unwrap();
+        let stream = Way::to(&world.door_for_viewers(), PAUSE);
         let line = OverTheSocket {
             stream,
             came: Vec::new(),

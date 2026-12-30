@@ -1,11 +1,28 @@
+use std::env::consts::EXE_SUFFIX;
 use std::fs;
-use std::os::unix::fs::symlink;
 use std::path::PathBuf;
 
 use hanji_holder::enclave::Enclave;
-use rustix::process::{Pid, test_kill_process};
 
-const PROGRAM: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/enclave/program.sh");
+const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-enclave-of-a-test");
+
+#[cfg(unix)]
+fn runs(number: &str) -> bool {
+    use rustix::process::{Pid, test_kill_process};
+
+    let process = Pid::from_raw(number.parse().unwrap()).unwrap();
+    test_kill_process(process).is_ok()
+}
+
+#[cfg(windows)]
+fn runs(number: &str) -> bool {
+    let told = std::process::Command::new("tasklist")
+        .args(["/NH", "/FI", &format!("PID eq {number}")])
+        .output()
+        .unwrap();
+    assert!(told.status.success(), "{told:?}");
+    String::from_utf8_lossy(&told.stdout).contains("program.exe")
+}
 
 pub struct Told {
     pub seconds: u32,
@@ -24,7 +41,7 @@ impl Pretended {
         let folder = std::env::temp_dir().join(format!("hanji-enclave-{number:016x}"));
         fs::create_dir(&folder).unwrap();
         let pretended = Self { folder };
-        symlink(PROGRAM, pretended.program()).unwrap();
+        fs::copy(PROGRAM, pretended.program()).unwrap();
         fs::write(pretended.beside("seconds"), told.seconds.to_string()).unwrap();
         fs::write(pretended.beside("status"), told.status).unwrap();
         fs::write(pretended.beside("words"), told.words).unwrap();
@@ -46,7 +63,7 @@ impl Pretended {
     }
 
     fn program(&self) -> PathBuf {
-        self.folder.join("program")
+        self.folder.join(format!("program{EXE_SUFFIX}"))
     }
 
     fn beside(&self, name: &str) -> PathBuf {
@@ -67,8 +84,7 @@ impl Pretended {
 
     pub fn is_running(&self) -> bool {
         let number = fs::read_to_string(self.beside("process")).unwrap();
-        let process = Pid::from_raw(number.trim().parse().unwrap()).unwrap();
-        test_kill_process(process).is_ok()
+        runs(&number)
     }
 }
 

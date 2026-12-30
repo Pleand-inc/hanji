@@ -2,7 +2,6 @@
 
 use std::fs;
 use std::io::{Read, Write};
-use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
 use hanji_channel::{AttemptEnd, Code, EndReason};
@@ -18,6 +17,7 @@ use crate::lines_of_access::{
 };
 use crate::visit::{asks, first_message};
 use crate::visited::Visited;
+use crate::way::Way;
 use crate::world::{PATIENCE, World, seconds};
 
 const NAME: &str = "집 맥북";
@@ -183,8 +183,7 @@ fn a_stranger_with_the_name_of_a_member_has_one_line_with_its_identity_and_no_na
 }
 
 fn attaches_and_leaves(world: &World) {
-    let mut stream = UnixStream::connect(world.socket("holder.sock")).unwrap();
-    stream.set_read_timeout(Some(PATIENCE)).unwrap();
+    let mut stream = Way::to(&world.door_for_viewers(), PATIENCE);
     stream.write_all(&first_message()).unwrap();
     stream.read_exact(&mut [0]).unwrap();
 }

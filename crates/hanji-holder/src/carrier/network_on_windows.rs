@@ -6,7 +6,7 @@ use windows::Networking::Connectivity::{NetworkInformation, NetworkStatusChanged
 #[derive(Debug)]
 pub struct NetworkWatch {
     changes: Wakes,
-    handler: i64,
+    handler: Option<i64>,
 }
 
 impl NetworkWatch {
@@ -21,8 +21,16 @@ impl NetworkWatch {
         });
         Ok(Self {
             changes,
-            handler: NetworkInformation::NetworkStatusChanged(&handler)?,
+            handler: Some(NetworkInformation::NetworkStatusChanged(&handler)?),
         })
+    }
+
+    #[must_use]
+    pub fn over(changes: Wakes) -> Self {
+        Self {
+            changes,
+            handler: None,
+        }
     }
 
     pub fn has_changed(&mut self) -> io::Result<bool> {
@@ -32,7 +40,9 @@ impl NetworkWatch {
 
 impl Drop for NetworkWatch {
     fn drop(&mut self) {
-        NetworkInformation::RemoveNetworkStatusChanged(self.handler).unwrap_or_else(drop);
+        if let Some(handler) = self.handler {
+            NetworkInformation::RemoveNetworkStatusChanged(handler).unwrap_or_else(drop);
+        }
     }
 }
 

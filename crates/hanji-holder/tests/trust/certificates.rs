@@ -9,6 +9,8 @@ use rustls::crypto::aws_lc_rs::default_provider;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 
+use crate::on_this_system::OPENSSL;
+
 const EXTENSIONS: &str =
     "subjectAltName=DNS:localhost\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n";
 const COMMANDS: [&str; 3] = [
@@ -27,7 +29,7 @@ pub fn certificates_in(folder: &Path) -> Certificates {
     fs::create_dir(folder).unwrap();
     fs::write(folder.join("extensions"), EXTENSIONS).unwrap();
     for line in COMMANDS {
-        let output = Command::new("/usr/bin/openssl")
+        let output = Command::new(OPENSSL)
             .args(line.split(' '))
             .current_dir(folder)
             .output()

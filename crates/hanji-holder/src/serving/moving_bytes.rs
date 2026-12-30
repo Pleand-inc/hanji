@@ -96,6 +96,7 @@ impl<E: Engine> Holder<E> {
         }
     }
 
+    #[cfg(unix)]
     pub(super) fn take_the_output_of_every_viewer(&mut self, reason_of_an_end: EndReason) {
         for channel in self.channels.open.values_mut() {
             channel.take_the_output();

@@ -25,7 +25,7 @@ impl<E: Engine> Holder<E> {
     }
 
     pub(super) fn hear_the_network(&mut self, ready: &Ready) {
-        let Some(network) = self
+        let Some(mut network) = self
             .channels
             .network
             .take_if(|network| ready.reads(network))

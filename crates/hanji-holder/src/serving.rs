@@ -1,20 +1,13 @@
 #[cfg(windows)]
 mod absent_on_windows;
-#[cfg(unix)]
 mod access_lines;
-#[cfg(unix)]
 mod acts_on_trust;
-#[cfg(unix)]
 mod apps;
-#[cfg(unix)]
 mod awake;
 mod beginning;
-#[cfg(unix)]
 mod channels;
-#[cfg(unix)]
 mod connecting_again;
 mod connection;
-#[cfg(unix)]
 mod deciding;
 mod doors;
 mod ending;
@@ -25,9 +18,11 @@ mod handing_the_reach_on;
 #[cfg(unix)]
 mod handover;
 mod hearing;
-#[cfg(unix)]
 mod hearing_a_relay;
 mod holder;
+#[cfg_attr(unix, path = "serving/keeping_awake_on_unix.rs")]
+#[cfg_attr(windows, path = "serving/keeping_awake_on_windows.rs")]
+mod keeping_awake;
 mod kept_engine;
 mod leaving;
 mod limits;
@@ -35,23 +30,17 @@ mod line;
 #[cfg_attr(unix, path = "serving/line_until_on_unix.rs")]
 #[cfg_attr(windows, path = "serving/line_until_on_windows.rs")]
 mod line_until;
-#[cfg(unix)]
 mod moving_bytes;
-#[cfg(unix)]
 mod naming_the_relay;
-#[cfg(unix)]
 mod open_channel;
-#[cfg(unix)]
 mod opening;
 mod output;
 mod pending;
 mod processes;
 mod quick_terminal;
-#[cfg(unix)]
 mod reach;
 mod reacting;
 mod reading;
-#[cfg(unix)]
 mod relaying;
 mod reporting;
 #[cfg(unix)]
@@ -61,20 +50,16 @@ mod rest_of_a_screen;
 mod saving;
 mod sending;
 mod sending_a_text;
-#[cfg(unix)]
 mod setting_up;
 mod settings;
 mod showing;
 mod shown;
-#[cfg(unix)]
 mod telling;
 mod terminals;
 mod texts_from_outside;
 mod translating;
-#[cfg(unix)]
 mod trust_in_force;
 
-#[cfg(unix)]
 pub use doors::socket_for_acts_in;
 pub use doors::socket_for_viewers_in;
 pub use engine::Engine;
@@ -85,7 +70,6 @@ pub use handing_the_reach_on::WrittenReach;
 pub use handover::{Answer, TAKE_OVER, TRIAL, try_the_state};
 pub use holder::{Going, Holder};
 pub use limits::Limits;
-#[cfg(unix)]
 pub use reach::{Clocks, NoWay, Reach, WayToARelay};
 pub(crate) use reporting::tell_for_an_agent;
 #[cfg(unix)]

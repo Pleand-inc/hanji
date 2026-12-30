@@ -3,7 +3,7 @@ name: trial-of-the-line-to-the-relay
 on:
   push:
     branches:
-      - trial/the-line-to-the-relay-on-windows
+      - trial/other-devices-on-windows
 
 permissions:
   contents: read
@@ -30,10 +30,9 @@ jobs:
       - run: |
           rustup toolchain install "$RUST_RELEASE" --profile minimal
           rustup default "$RUST_RELEASE"
-      - run: which openssl; openssl version; which nasm || true; which cmake || true
-      - run: cargo test --locked -p hanji-system --test system -- --test-threads=1 || true
-      - run: cargo test --locked -p hanji-holder --test carrier
-      - run: |
-          for round in 1 2 3 4 5; do
-            cargo test --quiet --locked -p hanji-holder --test carrier 2>&1 | grep -E "test result|panicked at" || true
+      - run: cargo test --locked -p hanji-holder --lib --test carrier --test enclave --test trust --test on_windows --no-fail-fast
+      - if: always()
+        run: |
+          for round in 1 2 3; do
+            cargo test --quiet --locked -p hanji-holder --test trust --test enclave --test carrier --no-fail-fast 2>&1 | grep -E "test result|panicked at|FAILED" || true
           done
