@@ -10,6 +10,7 @@ use crate::waiting::{becomes_readable, is_readable_within, is_writable_within};
 
 const LONGEST_WAIT: Duration = Duration::from_secs(20);
 const LONG_ENOUGH_FOR_A_BYTE: Duration = Duration::from_millis(200);
+const LONG_ENOUGH_FOR_A_SYSTEM_THAT_MAKES_ROOM_BIT_BY_BIT: Duration = Duration::from_secs(3);
 
 fn wire_and_its_other_end() -> (Wire, TcpStream) {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
@@ -27,7 +28,7 @@ fn wire_that_waits_no_more() -> (Wire, TcpStream) {
 
 fn fill(wire: &mut Wire) -> usize {
     let mut sent = 0;
-    while is_writable_within(wire, LONG_ENOUGH_FOR_A_BYTE) {
+    while is_writable_within(wire, LONG_ENOUGH_FOR_A_SYSTEM_THAT_MAKES_ROOM_BIT_BY_BIT) {
         match wire.write(&[7; 16_384]) {
             Ok(count) => sent += count,
             Err(cause) => assert_eq!(cause.kind(), ErrorKind::WouldBlock),
