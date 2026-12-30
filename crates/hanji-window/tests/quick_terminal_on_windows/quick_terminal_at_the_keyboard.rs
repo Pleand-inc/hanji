@@ -344,6 +344,7 @@ fn a_click_into_another_program_hides_it_and_leaves_the_keyboard_there() {
         let beside = (POINT { x: 620, y: 420 }, SIZE { cx: 300, cy: 200 });
         let before = OtherProgram::in_front("before", beside);
         show_by_the_key(stage);
+        strike_a_letter_that_its_app_gets(stage);
 
         let (x, y) = PLACE_IN_THE_WINDOW;
         let place = clicked.window.ClientToScreen(POINT { x, y }).unwrap();
@@ -366,6 +367,7 @@ fn a_click_into_the_main_window_hides_it_and_leaves_the_keyboard_there() {
             SIZE_OF_A_WINDOW,
         );
         show_by_the_key(stage);
+        strike_a_letter_that_its_app_gets(stage);
 
         picture.point_at(PLACE_IN_THE_WINDOW);
         click(Button::Left);
