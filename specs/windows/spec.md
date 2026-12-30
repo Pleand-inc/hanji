@@ -2,7 +2,7 @@
 
 ## Purpose
 
-hanji on Windows is the same four programs as on macOS: the window program, `hanji-app`, the holder and the program of the keys. This spec says what holds on Windows 11 for a processor of the kind x86_64, where the form differs from the other specs: the programs and how they are built, how the holder holds the program of a tab, how an app reaches the holder, where the files are, how the keys of the computer are made and used, and what the window program draws and sends.
+hanji on Windows is four of its five programs on macOS: the window program, `hanji-app`, the holder and the program of the keys. The fifth, `hanji-service`, offers a service of macOS. This spec says what holds on Windows 11 for a processor of the kind x86_64, where the form differs from the other specs: the programs and how they are built, how the holder holds the program of a tab, how an app reaches the holder, where the files are, how the keys of the computer are made and used, and what the window program draws and sends.
 
 What a tab is, what the bytes of a program do to a screen and what `hanji-app` draws are in the specs `tabs`, `engine`, `holder` and `window`. A requirement of those specs that this spec does not name is not promised for Windows yet.
 

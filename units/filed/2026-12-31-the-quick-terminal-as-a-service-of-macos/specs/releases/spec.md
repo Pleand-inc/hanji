@@ -9,7 +9,7 @@ The workflow of the release builds `Hanji.app` at the pushed commit with `pnpm r
 - **WHEN** the job for macOS of `.github/workflows/release.yml` is read
 - **THEN** it checks out the pushed commit and builds the app with `pnpm run bundle`, and with no other command
 
-#### Scenario: The four programs of a release
+#### Scenario: The programs of a release
 
 - **WHEN** the package of a release is installed and each of the five programs of `/Applications/Hanji.app` is started with `--version`
 - **THEN** each prints `<its name> <the version of the release> <the first 12 digits of the commit of its tag>`
