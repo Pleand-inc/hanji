@@ -2388,7 +2388,7 @@ When it starts, the holder raises its limit of open files, so that 128 terminals
 
 ### Requirement: A want of descriptors refuses one thing and ends nothing
 
-When no descriptor is left, a start fails with `no-terminal`, a connection waits, and the holder goes on accepting connections when one is free again.
+When no descriptor is left, a start fails with `no-terminal`, each connection that comes waits, whatever it is for and however long, and the holder takes the next one when one descriptor is free again. The holder closes no connection for want of a descriptor, neither one that waits nor one that it has taken. The 10 seconds that a connection has for its first message begin when the holder takes it.
 
 #### Scenario: A terminal is started without a descriptor left
 
@@ -2399,8 +2399,14 @@ When no descriptor is left, a start fails with `no-terminal`, a connection waits
 #### Scenario: The limit cannot be raised
 
 - **GIVEN** a holder that is started with a limit of 64 open files that it may not raise
-- **WHEN** viewers connect until no descriptor is left, one more connects and waits, and then half of the others leave
-- **THEN** the holder did not end, used less than 5 percent of one processor while it waited, and attaches the viewer that waited and the next one
+- **WHEN** 80 viewers connect, so that no descriptor is left and some of them wait, and one second later 40 that were attached leave
+- **THEN** the holder did not end, used less than 5 percent of one processor in that second, attaches each viewer that waited and the next one, and serves the attached ones that stayed
+
+#### Scenario: One descriptor comes free at a time
+
+- **GIVEN** a holder that is started with a limit of 64 open files that it may not raise, with so many attached viewers that no descriptor is left
+- **WHEN** one more viewer connects and one attached viewer leaves 11 seconds later, then a connection to report comes and one attached viewer leaves, and then a connection to the socket for acts comes and one attached viewer leaves
+- **THEN** each of the three connections is open and gets nothing until that viewer leaves, and is served after it
 
 ### Requirement: A new version takes over while the programs run
 
