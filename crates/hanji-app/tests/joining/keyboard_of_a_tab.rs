@@ -8,11 +8,12 @@ use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{End, State};
 use hanji_protocol::viewer::FromViewer;
 
-use crate::drawn::has_a_text_in_a_box_over_the_lowest_four_rows;
+use crate::drawn::has_a_text_in_a_box_at_the_end_of_the_terminal;
 use crate::pressed_keys::{ENTER, command, named};
 use crate::typing::{NO_CHANGE, changes};
 use crate::world::{World, row_of, tab, tabs, with_a_drawer};
 
+const AGENT_ENDED: &str = "에이전트가 끝났어요. Enter를 누르면 다시 시작해요";
 const ENDED_AT_THE_START: &str = "셸이 시작하자마자 끝났어요. Enter를 누르면 다시 시작해요";
 
 fn with_the_drawer_closed(tab: Tab) -> Tab {
@@ -127,8 +128,32 @@ fn the_box_of_a_shell_that_failed_leaves_the_rest_of_a_full_drawer_in_view() {
         let drawer = world.area_of_the_terminal(1);
         assert_eq!((drawer.width, drawer.height), (width, height));
         assert!(world.labels().contains(&ENDED_AT_THE_START));
-        assert!(has_a_text_in_a_box_over_the_lowest_four_rows(&world, 1));
+        assert!(has_a_text_in_a_box_at_the_end_of_the_terminal(&world, 1));
         assert_eq!(world.rows_shown(1), rows);
+    }
+}
+
+#[test]
+fn both_boxes_of_a_low_tab_stay_in_their_terminals() {
+    let mut world = World::of(vec![with_a_drawer(tab(1))]);
+    world.cell_of_the_font.height = 12.0;
+    world.change_the_window(|window| {
+        window.size = Size {
+            width: 200.0 + 400.0,
+            height: 30.0 + 10.0 * 12.0,
+        };
+    });
+    for (terminal, end) in [(10, End::Status(0)), (11, End::Status(1))] {
+        world.holder.set_the_state_of(terminal, State::Ended(end));
+    }
+    world.settle();
+    for (place, text) in [(0, AGENT_ENDED), (1, ENDED_AT_THE_START)] {
+        let terminal = world.area_of_the_terminal(place);
+        assert_eq!((terminal.width, terminal.height), (400.0, 60.0));
+        assert!(world.labels().contains(&text));
+        assert!(has_a_text_in_a_box_at_the_end_of_the_terminal(
+            &world, place
+        ));
     }
 }
 

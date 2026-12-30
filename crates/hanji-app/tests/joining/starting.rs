@@ -7,7 +7,7 @@ use hanji_protocol::tabs::{Tab, TabChange};
 use hanji_protocol::terminal::{End, State};
 use hanji_protocol::viewer::FromViewer;
 
-use crate::drawn::has_a_text_in_a_box_over_the_lowest_four_rows;
+use crate::drawn::has_a_text_in_a_box_at_the_end_of_the_terminal;
 use crate::holder_of_a_test::HolderOfATest;
 use crate::pressed_keys::{ENTER, command, named};
 use crate::world::{World, tab, tabs, with_a_drawer};
@@ -235,7 +235,7 @@ fn a_tab_whose_agent_ended_stays_with_its_name_its_drawer_and_its_last_screen() 
     assert_eq!(names(&world), names_before);
     assert_eq!(world.rows_shown(0)[0], "left by the agent");
     assert!(world.labels().contains(&AGENT_ENDED));
-    assert!(has_a_text_in_a_box_over_the_lowest_four_rows(&world, 0));
+    assert!(has_a_text_in_a_box_at_the_end_of_the_terminal(&world, 0));
     let in_the_drawer = world.in_the_drawer(1, 1);
     world.click(1, (in_the_drawer, &[]));
     world.type_text("a");
@@ -256,6 +256,20 @@ fn an_agent_that_ends_leaves_the_keyboard_in_the_drawer_that_had_it() {
     assert!(world.labels().contains(&AGENT_ENDED));
     assert_eq!(world.session.app.scene.terminals.len(), 2);
     assert_eq!(world.typed(11), "l");
+}
+
+#[test]
+fn an_agent_that_ends_while_it_has_the_keyboard_sends_no_key_to_the_drawer() {
+    let mut world = World::of(vec![with_a_drawer(tab(1))]);
+    world.type_text("a");
+    assert_eq!(world.typed(10), "a");
+    world
+        .holder
+        .set_the_state_of(10, State::Ended(End::Status(0)));
+    world.settle();
+    world.forget();
+    world.type_text("l");
+    assert_eq!(world.typed(11), "");
 }
 
 #[test]
