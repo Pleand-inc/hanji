@@ -310,6 +310,10 @@ impl World {
 
     pub fn unattached_as_shipped(holder: HolderOfATest) -> Self {
         let shipped = Shipped::with_the_default(ClaudeCommands::default());
+        Self::unattached_with_the_files(holder, shipped)
+    }
+
+    pub fn unattached_with_the_files(holder: HolderOfATest, shipped: Shipped) -> Self {
         let texts: Vec<String> = shipped
             .files
             .into_iter()

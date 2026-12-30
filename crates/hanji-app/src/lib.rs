@@ -19,6 +19,7 @@ pub mod mouse;
 pub mod name_field;
 pub mod notices;
 pub mod others;
+pub mod own_look;
 pub mod pasting;
 pub mod pipe;
 pub mod rooms;

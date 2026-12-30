@@ -36,7 +36,7 @@ impl Others {
 
     pub(super) fn part_of_the_named_relay(&self, panel: &mut Panel) {
         match (self.relay(), self.why_no_relay_is_used()) {
-            (Some(relay), None) => panel.text(format!("중계 서버 {}", relay.as_written())),
+            (Some(relay), None) => panel.quiet_text(format!("중계 서버 {}", relay.as_written())),
             (Some(_), Some(why)) => panel.text(why.text("")),
             (None, Some(why)) if self.wants_a_relay() => panel.text(why.text("")),
             (None, _) => {}

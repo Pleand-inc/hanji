@@ -8,7 +8,7 @@ use winsafe::co;
 
 use super::colors::ColorsOfTheWindow;
 use super::person::{CMD, Person};
-use super::picture::Picture;
+use super::picture::{Picture, Rgb};
 use super::tab::Tab;
 use crate::clipboard_of_windows::{alone_at_the_clipboard, held_open, holds_files, put, text_now};
 use crate::copied_files::files_as_the_explorer_copies_them;
@@ -20,7 +20,7 @@ const COPIED: &str = "copied-by-a-drag";
 const TEXT_BEFORE: &str = "copied-before";
 const A_MOMENT: Duration = Duration::from_millis(50);
 const LONGER_THAN_THE_TRIES: Duration = Duration::from_secs(2);
-const PIXELS_OF_THE_FIRST_BUTTON: usize = 2_000;
+const WIDER_THAN_ANY_LETTER: usize = 60;
 
 fn put_a_text(text: &str) {
     put(&[(co::CF::UNICODETEXT, &bytes_of(text))]);
@@ -47,11 +47,16 @@ fn while_the_clipboard_is_held_for(time: Duration, act: impl FnOnce()) {
     drop(held);
 }
 
+fn has_a_run_of(color: Rgb, row: &[Rgb]) -> bool {
+    row.chunk_by(|left, right| left == right)
+        .any(|run| run.len() > WIDER_THAN_ANY_LETTER && run.first() == Some(&color))
+}
+
 fn asks_before_it_pastes(picture: &Picture) -> bool {
     ColorsOfTheWindow::of(picture).is_some_and(|colors| {
-        let middle = picture.part(260..900, 150..500);
-        let pixels = middle.iter().flatten();
-        pixels.filter(|color| **color == colors.text).count() > PIXELS_OF_THE_FIRST_BUTTON
+        let across_the_window = picture.part(0..picture.width(), 150..500);
+        let mut rows = across_the_window.iter();
+        rows.any(|row| has_a_run_of(colors.text, row))
     })
 }
 

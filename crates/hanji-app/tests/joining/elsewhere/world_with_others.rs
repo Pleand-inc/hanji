@@ -14,6 +14,7 @@ use hanji_app::others::press::Chosen;
 use hanji_channel::Envelope;
 use hanji_configuration::pipe::shape::Point;
 use hanji_configuration::pipe::told::Told;
+use hanji_configuration::shipped::Shipped;
 use hanji_holder::carrier::NetworkWatch;
 use hanji_holder::enclave::Enclave;
 use hanji_holder::serving::Reach;
@@ -113,6 +114,11 @@ impl WorldWithOthers {
 
     pub fn as_shipped(names: &[&str]) -> Self {
         let world = World::unattached_as_shipped(HolderOfATest::with(tabs(2)));
+        Self::around(world, (names, Some(NAME_OF_THE_RELAY)))
+    }
+
+    pub fn with_the_files(shipped: Shipped, names: &[&str]) -> Self {
+        let world = World::unattached_with_the_files(HolderOfATest::with(tabs(2)), shipped);
         Self::around(world, (names, Some(NAME_OF_THE_RELAY)))
     }
 

@@ -3,7 +3,7 @@ use hanji_protocol::trust::StandingOfARelay;
 use hanji_trust::{GroupId, GroupKind, Record};
 
 use crate::others::Others;
-use crate::others::panel::{Panel, PanelButton};
+use crate::others::panel::{Panel, PanelButton, Row};
 use crate::others::press::Press;
 use crate::others::why_not::{self, WhyNot};
 
@@ -63,7 +63,9 @@ impl Others {
 }
 
 pub(super) fn part_of_a_refused_group(panel: &mut Panel, group: GroupId) {
-    panel.text(NOT_ADMITTED.text(""));
-    panel.text(in_parts(group));
-    panel.buttons(vec![PanelButton::other("복사", Press::CopyTheGroup(group))]);
+    panel.row(Row {
+        texts: vec![in_parts(group)],
+        buttons: vec![PanelButton::other("복사", Press::CopyTheGroup(group))],
+        ..Row::of(NOT_ADMITTED.text(""))
+    });
 }

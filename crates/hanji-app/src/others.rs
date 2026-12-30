@@ -14,6 +14,8 @@ mod pages_of_a_device;
 mod pages_of_a_pairing;
 mod pairing;
 pub mod panel;
+pub mod placed_panel;
+mod placing;
 pub mod press;
 mod pressing;
 pub mod refused_groups;

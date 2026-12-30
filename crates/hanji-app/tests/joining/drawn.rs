@@ -24,7 +24,7 @@ pub const LIST_THAT_MARKS_THE_SHOWN_TAB: &str = r##"
            (text :grow 1 :name-of (get tab :id) (get tab :name))))
        (get view :tabs)))"##;
 const WIDEST_BOX: f32 = 608.0;
-const HEIGHT_OF_A_BOX: f32 = 87.0;
+const HEIGHT_OF_A_BOX: f32 = 84.5;
 pub const MARKED: Color = opaque(0xaa, 0xcc, 0xff);
 pub const UNMARKED: Color = opaque(0xee, 0xee, 0xee);
 

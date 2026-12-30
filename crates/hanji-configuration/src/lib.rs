@@ -6,6 +6,7 @@ pub mod clicks;
 pub mod color;
 pub mod command;
 pub mod complaint;
+pub mod contrast;
 pub mod declared_example;
 pub mod definitions;
 pub mod description;

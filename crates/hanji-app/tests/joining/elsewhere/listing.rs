@@ -43,6 +43,7 @@ fn the_list_holds_this_computer_first_and_each_member_under_its_group() {
     let labels = others.panel();
     let places = [
         TITLE_OF_THE_LIST,
+        "닫기",
         "이 컴퓨터",
         "내 기기",
         AT_WORK,
@@ -52,7 +53,7 @@ fn the_list_holds_this_computer_first_and_each_member_under_its_group() {
     ]
     .map(|wanted| place_of(&labels, wanted));
     assert!(places.is_sorted(), "{labels:?}");
-    assert_eq!(places[..2], [0, 1]);
+    assert_eq!(places[..3], [0, 1, 2]);
 }
 
 #[test]
@@ -72,8 +73,8 @@ fn a_device_in_no_group_lists_this_computer_alone() {
     let mut others = WorldWithOthers::of(&[]);
     others.open_the_list();
     let labels = others.panel();
-    assert_eq!(place_of(&labels, "이 컴퓨터. "), 1);
-    assert_eq!(place_of(&labels, SETTINGS_OF_THIS_COMPUTER), 2);
+    assert_eq!(place_of(&labels, "이 컴퓨터. "), 2);
+    assert_eq!(place_of(&labels, SETTINGS_OF_THIS_COMPUTER), 3);
 }
 
 #[test]

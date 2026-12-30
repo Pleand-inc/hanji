@@ -9,7 +9,7 @@ use crate::others::texts::{self, LET_IT_OPEN, as_the_object, as_the_topic};
 impl Others {
     fn part_of_the_name(&self, panel: &mut Panel, device: DeviceId) {
         panel.title(self.name_of(device));
-        panel.text(self.digits_of(device));
+        panel.quiet_text(self.digits_of(device));
     }
 
     pub(super) fn page_of_a_device(

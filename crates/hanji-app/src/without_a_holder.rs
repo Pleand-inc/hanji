@@ -3,25 +3,24 @@ use std::path::Path;
 
 use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::pipe::elements::{Element, ElementKind};
-use hanji_configuration::pipe::picture::{TextAlign, TextLook};
-use hanji_configuration::pipe::shape::{Area, Color, Point};
+use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_configuration::pipe::told::{Button, Mouse, MousePhase};
 use hanji_configuration::terminal::colors::Colors;
+
+use crate::own_look::{
+    Emphasis, HEIGHT_OF_A_BUTTON, OwnLook, POINTS_OF_A_TEXT, line_of_text, plain_text,
+};
 
 const NAME_OF_THE_HOLDER: &str = "hanji-holder";
 const END_OF_THE_FIRST_SENTENCE: &str = ". ";
 const TRY_AGAIN: &str = "다시 시도";
 const CONNECTS: &str = "터미널과 연결하고 있어요";
 
-const POINTS_OF_THE_TEXT: f32 = 14.0;
 const WIDEST_BLOCK: f32 = 360.0;
 const BLANK_AROUND_THE_BLOCK: f32 = 24.0;
 const BLANK_BETWEEN_THE_LINES: f32 = 4.0;
 const BLANK_ABOVE_THE_BUTTON: f32 = 16.0;
 const WIDTH_OF_THE_BUTTON: f32 = 88.0;
-const HEIGHT_OF_THE_BUTTON: f32 = 32.0;
-const BLANK_IN_THE_BUTTON: f32 = 15.0;
-const RADIUS_OF_THE_BUTTON: f32 = 6.0;
 
 pub const NUMBER_OF_THE_REASON: u32 = 1;
 pub const NUMBER_OF_THE_BUTTON: u32 = 2;
@@ -73,9 +72,9 @@ pub struct Places {
 impl Places {
     #[must_use]
     pub fn within(area: Area, height_of_a_line_of_one_point: f32) -> Self {
-        let line = height_of_a_line_of_one_point * POINTS_OF_THE_TEXT;
+        let line = height_of_a_line_of_one_point * POINTS_OF_A_TEXT;
         let height =
-            2.0 * line + BLANK_BETWEEN_THE_LINES + BLANK_ABOVE_THE_BUTTON + HEIGHT_OF_THE_BUTTON;
+            2.0 * line + BLANK_BETWEEN_THE_LINES + BLANK_ABOVE_THE_BUTTON + HEIGHT_OF_A_BUTTON;
         let width = (area.width - 2.0 * BLANK_AROUND_THE_BLOCK).clamp(0.0, WIDEST_BLOCK);
         let first = Area {
             x: area.x + (area.width - width) / 2.0,
@@ -93,7 +92,7 @@ impl Places {
                 x: first.x,
                 y: second.y + line + BLANK_ABOVE_THE_BUTTON,
                 width: WIDTH_OF_THE_BUTTON,
-                height: HEIGHT_OF_THE_BUTTON,
+                height: HEIGHT_OF_A_BUTTON,
             },
         }
     }
@@ -111,14 +110,6 @@ impl Places {
         Area {
             height: second.y + second.height - first.y,
             ..first
-        }
-    }
-
-    fn of_the_letters_in_the_button(&self) -> Area {
-        Area {
-            x: self.button.x + BLANK_IN_THE_BUTTON,
-            width: self.button.width - BLANK_IN_THE_BUTTON,
-            ..self.button
         }
     }
 }
@@ -192,27 +183,19 @@ impl WithoutAHolder {
 
     #[must_use]
     pub fn shapes(&self, places: &Places, colors: &Colors) -> Vec<Shape> {
-        let text = colors.text.opaque();
+        let look = OwnLook::of(colors);
         let (first, second) = sentences_of(self.text);
-        let [place_of_the_first, place_of_the_second] = places.lines;
-        let button = match self.state {
-            State::Waits | State::IsPressed => text,
-            State::Tries => colors.text.halfway_to(colors.background).opaque(),
+        let emphasis = match self.state {
+            State::Waits | State::IsPressed => Emphasis::FirstChoice,
+            State::Tries => Emphasis::FirstChoiceAtRest,
         };
-        vec![
-            line_of_text(place_of_the_first, text, first),
-            line_of_text(place_of_the_second, text, second),
-            Shape::Fill {
-                area: places.button,
-                radius: RADIUS_OF_THE_BUTTON,
-                color: button,
-            },
-            line_of_text(
-                places.of_the_letters_in_the_button(),
-                colors.background.opaque(),
-                TRY_AGAIN.to_owned(),
-            ),
-        ]
+        let lines = places.lines.into_iter().zip([first, second]);
+        lines
+            .map(|(place, line)| {
+                line_of_text((place, &line), (plain_text(POINTS_OF_A_TEXT), look.text))
+            })
+            .chain(look.button((places.button, TRY_AGAIN), emphasis))
+            .collect()
     }
 
     #[must_use]
@@ -245,19 +228,5 @@ fn sentences_of(text: &str) -> (String, String) {
     match text.split_once(END_OF_THE_FIRST_SENTENCE) {
         Some((first, second)) => (format!("{first}."), second.to_owned()),
         None => (text.to_owned(), String::new()),
-    }
-}
-
-fn line_of_text(area: Area, color: Color, text: String) -> Shape {
-    Shape::Text {
-        area,
-        look: TextLook {
-            is_in_the_font_of_the_terminal: false,
-            is_bold: false,
-            size: POINTS_OF_THE_TEXT,
-        },
-        align: TextAlign::Start,
-        color,
-        text,
     }
 }

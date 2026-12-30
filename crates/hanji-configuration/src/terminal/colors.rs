@@ -39,6 +39,21 @@ impl Rgb {
     }
 
     #[must_use]
+    pub fn mixed_with(self, other: Self, part_of_the_other: f32) -> Self {
+        let mixed = |own: u8, of_the_other: u8| {
+            let own = f32::from(own);
+            let whole =
+                nearest_whole((f32::from(of_the_other) - own).mul_add(part_of_the_other, own));
+            u8::try_from(whole).unwrap_or(u8::MAX)
+        };
+        Self {
+            red: mixed(self.red, other.red),
+            green: mixed(self.green, other.green),
+            blue: mixed(self.blue, other.blue),
+        }
+    }
+
+    #[must_use]
     pub fn halfway_to(self, other: Self) -> Self {
         Self {
             red: self.red.midpoint(other.red),

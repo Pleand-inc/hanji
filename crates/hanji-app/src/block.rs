@@ -1,21 +1,19 @@
 use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::pipe::elements::{Element, ElementKind};
-use hanji_configuration::pipe::picture::{TextAlign, TextLook};
-use hanji_configuration::pipe::shape::{Area, Color, Point};
+use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_configuration::terminal::colors::Colors;
 
+use crate::own_look::{
+    BLANK_BETWEEN_THE_BUTTONS, Emphasis, HEIGHT_OF_A_BUTTON, OwnLook, POINTS_OF_A_TEXT,
+    line_of_text, plain_text,
+};
+
 const ENDS_OF_A_SENTENCE: [&str; 2] = [". ", "? "];
-const POINTS_OF_THE_TEXT: f32 = 14.0;
 const WIDEST_TEXT: f32 = 560.0;
 const BLANK_AROUND_THE_TEXT: f32 = 24.0;
 const BLANK_BETWEEN_THE_LINES: f32 = 4.0;
 const BLANK_ABOVE_THE_BUTTONS: f32 = 16.0;
-const BLANK_BETWEEN_THE_BUTTONS: f32 = 8.0;
 const WIDTH_OF_A_BUTTON: f32 = 88.0;
-const HEIGHT_OF_A_BUTTON: f32 = 32.0;
-const BLANK_IN_A_BUTTON: f32 = 15.0;
-const RADIUS: f32 = 6.0;
-const THICKNESS_OF_THE_EDGE: f32 = 1.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct BlockButton {
@@ -51,25 +49,11 @@ fn lines_of(text: &str) -> Vec<String> {
     vec![first.to_owned(), second.trim_start().to_owned()]
 }
 
-fn line_of_text(area: Area, color: Color, text: &str) -> Shape {
-    Shape::Text {
-        area,
-        look: TextLook {
-            is_in_the_font_of_the_terminal: false,
-            is_bold: false,
-            size: POINTS_OF_THE_TEXT,
-        },
-        align: TextAlign::Start,
-        color,
-        text: text.to_owned(),
-    }
-}
-
 impl Block {
     #[must_use]
     pub fn within(self, area: Area, height_of_a_line_of_one_point: f32) -> PlacedBlock {
         let texts = lines_of(&self.text);
-        let line = height_of_a_line_of_one_point * POINTS_OF_THE_TEXT;
+        let line = height_of_a_line_of_one_point * POINTS_OF_A_TEXT;
         let step = line + BLANK_BETWEEN_THE_LINES;
         let height_of_the_texts = texts.iter().map(|_| step).sum::<f32>() - BLANK_BETWEEN_THE_LINES;
         let height_of_the_buttons = if self.buttons.is_empty() {
@@ -135,52 +119,24 @@ impl PlacedBlock {
 
     #[must_use]
     pub fn shapes(&self, colors: &Colors) -> Vec<Shape> {
-        let text = colors.text.opaque();
-        let background = colors.background.opaque();
+        let look = OwnLook::of(colors);
         let mut shapes = Vec::new();
         if self.block.covers_what_is_below {
-            shapes.push(Shape::Fill {
-                area: self.whole,
-                radius: RADIUS,
-                color: background,
-            });
-            shapes.push(Shape::Outline {
-                area: self.whole,
-                radius: RADIUS,
-                color: text,
-                thickness: THICKNESS_OF_THE_EDGE,
-            });
+            shapes.extend(look.sheet(self.whole));
         }
         for (area, line) in &self.lines {
-            shapes.push(line_of_text(*area, text, line));
+            shapes.push(line_of_text(
+                (*area, line),
+                (plain_text(POINTS_OF_A_TEXT), look.text),
+            ));
         }
         for (area, button) in &self.buttons {
-            let color_of_the_title = if button.is_the_first_choice {
-                shapes.push(Shape::Fill {
-                    area: *area,
-                    radius: RADIUS,
-                    color: text,
-                });
-                background
+            let emphasis = if button.is_the_first_choice {
+                Emphasis::FirstChoice
             } else {
-                shapes.push(Shape::Outline {
-                    area: *area,
-                    radius: RADIUS,
-                    color: text,
-                    thickness: THICKNESS_OF_THE_EDGE,
-                });
-                text
+                Emphasis::OtherChoice
             };
-            let place_of_the_title = Area {
-                x: area.x + BLANK_IN_A_BUTTON,
-                width: area.width - BLANK_IN_A_BUTTON,
-                ..*area
-            };
-            shapes.push(line_of_text(
-                place_of_the_title,
-                color_of_the_title,
-                button.title,
-            ));
+            shapes.extend(look.button((*area, button.title), emphasis));
         }
         shapes
     }
