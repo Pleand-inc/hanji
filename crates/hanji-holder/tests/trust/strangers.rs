@@ -3,6 +3,7 @@
 use std::io::{ErrorKind, Read, Write};
 
 use hanji_channel::EndReason;
+use hanji_protocol::closing::Reason;
 use hanji_protocol::frame::message_at_the_start;
 use hanji_protocol::trust::{AnswerToAnAct, FromApp, ToApp};
 use hanji_trust::{Act, ActNumber, Narrowing, Widening};
@@ -91,6 +92,17 @@ fn a_channel_that_begins_with_what_the_socket_for_acts_takes_changes_no_trust() 
         assert_eq!(visit.messages(), []);
     }
     assert_eq!(trusted_by_the_holder_of(&visited.world), before);
+}
+
+#[test]
+fn an_act_over_the_door_of_the_viewers_is_malformed_and_changes_no_trust() {
+    let world = World::named("act-of-a-viewer");
+    world.app().sets_up();
+    let before = trusted_by_the_holder_of(&world);
+    let mut window = Window::attached_to(&world);
+    window.sends(&turns_off());
+    assert!(window.is_closed_for(&Reason::MessageMalformed));
+    assert_eq!(trusted_by_the_holder_of(&world), before);
 }
 
 #[test]

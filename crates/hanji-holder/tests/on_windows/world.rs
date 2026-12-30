@@ -78,6 +78,11 @@ impl Drop for RunningHolder {
     }
 }
 
+fn name_in(file: &Path) -> String {
+    let text = fs::read_to_string(file).unwrap();
+    text.lines().next().unwrap().to_owned()
+}
+
 impl World {
     pub fn planned(name: &str) -> Self {
         let room = Room::for_the_test(name);
@@ -188,8 +193,11 @@ impl World {
     }
 
     pub fn name_of_the_pipe(&self) -> String {
-        let text = fs::read_to_string(self.file_of_the_pipe()).unwrap();
-        text.lines().next().unwrap().to_owned()
+        name_in(&self.file_of_the_pipe())
+    }
+
+    pub fn name_of_the_pipe_for_acts(&self) -> String {
+        name_in(&self.folder.join("trust.pipe"))
     }
 
     pub fn viewer(&self) -> Viewer {

@@ -3,6 +3,7 @@
 use std::io::{Read, Write};
 
 use hanji_protocol::answer::Outcome;
+use hanji_protocol::closing::Reason;
 use hanji_protocol::first::FirstMessage;
 use hanji_protocol::frame::message_at_the_start;
 use hanji_protocol::holder::FromHolder;
@@ -82,7 +83,7 @@ impl Window {
         window
     }
 
-    fn sends(&mut self, bytes: &[u8]) {
+    pub fn sends(&mut self, bytes: &[u8]) {
         self.stream.write_all(bytes).unwrap();
     }
 
@@ -114,11 +115,17 @@ impl Window {
         }
     }
 
-    #[cfg(unix)]
     pub fn until_it_is_closed(&mut self) {
         while !self.is_closed {
             self.hear();
         }
+    }
+
+    pub fn is_closed_for(&mut self, reason: &Reason) -> bool {
+        self.until_it_is_closed();
+        self.got.iter().any(
+            |message| matches!(message, FromHolder::Closing(closing) if closing.reason == *reason),
+        )
     }
 
     pub fn was_told_of_the_records(&self) -> bool {

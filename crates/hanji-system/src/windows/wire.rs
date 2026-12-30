@@ -10,6 +10,8 @@ use super::waiting::Source;
 use crate::{Awaited, Received};
 
 const TIME_BETWEEN_TWO_LOOKS_AT_WHETHER_IT_IS_HELD: Duration = Duration::from_secs(1);
+const LONGEST_TIME_FOR_A_PIECE: Duration = Duration::from_mins(1);
+const LONGEST_TIME_TO_SEND_THE_REST: Duration = Duration::from_secs(5);
 
 #[derive(Debug)]
 struct InThreads {
@@ -51,10 +53,19 @@ impl Read for WhileItIsHeld {
     }
 }
 
+impl WhileItIsHeld {
+    fn read_until_it_is_let_go(mut self, takes: impl FnMut(Vec<u8>) -> bool) {
+        read_to_the_end(&mut self, takes);
+        self.held.recv().unwrap_or_else(drop);
+        thread::sleep(LONGEST_TIME_TO_SEND_THE_REST);
+        self.stream.shutdown(Shutdown::Both).unwrap_or_else(drop);
+    }
+}
+
 impl InThreads {
     fn over(stream: &TcpStream) -> io::Result<Self> {
         stream.set_read_timeout(Some(TIME_BETWEEN_TWO_LOOKS_AT_WHETHER_IT_IS_HELD))?;
-        stream.set_write_timeout(None)?;
+        stream.set_write_timeout(Some(LONGEST_TIME_FOR_A_PIECE))?;
         let (came, pieces) = queue();
         let (room, goes) = queue();
         let (held, whether_it_is_held) = bounded(0);
@@ -65,7 +76,7 @@ impl InThreads {
         let to = stream.try_clone()?;
         thread::Builder::new()
             .name("wire-reader".to_owned())
-            .spawn(move || read_to_the_end(from, |piece| came.send(piece).is_ok()))?;
+            .spawn(move || from.read_until_it_is_let_go(|piece| came.send(piece).is_ok()))?;
         thread::Builder::new()
             .name("wire-writer".to_owned())
             .spawn(move || {

@@ -81,6 +81,20 @@ impl EnclaveOfATest {
     pub fn ends_with(&self, status: &str) {
         fs::write(self.program.with_extension("status"), status).unwrap();
     }
+
+    pub fn answers_no_more(&self) {
+        fs::remove_file(self.program.with_extension("process")).unwrap();
+        fs::write(self.program.with_extension("seconds"), "60").unwrap();
+        self.ends_with("0");
+    }
+
+    pub fn was_asked(&self) -> bool {
+        self.program.with_extension("process").exists()
+    }
+
+    pub fn answers_again(&self) {
+        fs::remove_file(self.program.with_extension("status")).unwrap();
+    }
 }
 
 pub fn approval_key_of(keys: &Keys) -> SigningKey {

@@ -197,8 +197,12 @@ impl Guest {
         self.frames.recv_timeout(PATIENCE).unwrap()
     }
 
-    pub fn proves_itself(&self, group: GroupId, device: DeviceId) {
+    pub fn is_asked_for_a_proof(&self) {
         self.tell([KIND_OF_A_CHALLENGE.as_slice(), &CHALLENGE].concat());
+    }
+
+    pub fn proves_itself(&self, group: GroupId, device: DeviceId) {
+        self.is_asked_for_a_proof();
         let answer = self.next_frame();
         let content = answer.strip_prefix(&KIND_OF_AN_ANSWER).unwrap();
         let (keys, signature) = Keys::at_the_start(content).unwrap();

@@ -6,7 +6,7 @@ use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
 #[cfg(unix)]
 use std::os::unix::net::UnixDatagram;
 use std::path::{Path, PathBuf};
-use std::process::{self, Child, Stdio};
+use std::process::{self, Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -172,15 +172,18 @@ impl World {
         Way::is_there(&self.door_for_viewers())
     }
 
-    pub fn begins_to_start(&mut self) {
-        let holder = starts_alone(&self.program)
+    pub fn holder_of_its_plan(&self) -> Command {
+        let mut holder = starts_alone(&self.program);
+        holder
             .env(PLAN, serde_json::to_string(&self.plan).unwrap())
             .env(FOLDER_OF_THE_TEST, &self.base)
             .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .spawn()
-            .unwrap();
-        self.holder = Some(holder);
+            .stdout(Stdio::null());
+        holder
+    }
+
+    pub fn begins_to_start(&mut self) {
+        self.holder = Some(self.holder_of_its_plan().spawn().unwrap());
     }
 
     pub fn kill(&mut self) {

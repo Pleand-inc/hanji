@@ -63,12 +63,15 @@ fn has_to_stay_awake(
 }
 
 impl Awake {
-    fn hold_as_wanted(&self) -> io::Result<Option<Hold>> {
+    fn hold_as_wanted(
+        &self,
+        runs_on_its_power_adapter: impl FnOnce() -> io::Result<bool>,
+    ) -> io::Result<Option<Hold>> {
         let has_to = has_to_stay_awake(&self.wants, runs_on_its_power_adapter)?;
         match (&self.hold, has_to) {
-            (Hold::Nothing, false) | (Hold::Awake { .. } | Hold::WasRefused, true) => Ok(None),
+            (Hold::Nothing, false) | (Hold::Awake { .. }, true) => Ok(None),
             (Hold::Awake { .. } | Hold::WasRefused, false) => Ok(Some(Hold::Nothing)),
-            (Hold::Nothing, true) => Builder::default()
+            (Hold::Nothing | Hold::WasRefused, true) => Builder::default()
                 .idle(true)
                 .create()
                 .map(|awake| {
@@ -80,16 +83,24 @@ impl Awake {
         }
     }
 
-    fn follow_the_wants(&mut self) -> io::Result<()> {
-        match self.hold_as_wanted() {
+    fn follow_the_wants(
+        &mut self,
+        runs_on_its_power_adapter: impl FnOnce() -> io::Result<bool>,
+    ) -> io::Result<()> {
+        match self.hold_as_wanted(runs_on_its_power_adapter) {
             Ok(None) => Ok(()),
             Ok(Some(hold)) => {
                 self.hold = hold;
                 Ok(())
             }
             Err(cause) => {
+                let was_refused_before = matches!(self.hold, Hold::WasRefused);
                 self.hold = Hold::WasRefused;
-                Err(cause)
+                if was_refused_before {
+                    Ok(())
+                } else {
+                    Err(cause)
+                }
             }
         }
     }
@@ -101,7 +112,7 @@ impl Awake {
             self.wants.remove(&want)
         };
         if is_new {
-            self.follow_the_wants()
+            self.follow_the_wants(runs_on_its_power_adapter)
         } else {
             Ok(())
         }
@@ -111,7 +122,11 @@ impl Awake {
         self.looks_at_the_power_at
     }
 
-    fn look_at_the_power(&mut self, now: Instant) -> io::Result<()> {
+    fn look_at_the_power(
+        &mut self,
+        now: Instant,
+        runs_on_its_power_adapter: impl FnOnce() -> io::Result<bool>,
+    ) -> io::Result<()> {
         if !self.wants.contains(&Want::ItIsOpenToOtherDevices) {
             self.looks_at_the_power_at = None;
             return Ok(());
@@ -120,7 +135,7 @@ impl Awake {
             return Ok(());
         }
         self.looks_at_the_power_at = Some(now + PAUSE_BETWEEN_TWO_LOOKS_AT_THE_POWER);
-        self.follow_the_wants()
+        self.follow_the_wants(runs_on_its_power_adapter)
     }
 
     pub fn let_everything_go(&mut self) {
@@ -130,7 +145,10 @@ impl Awake {
 
 impl<E: Engine> Holder<E> {
     pub(super) fn look_at_the_power(&mut self) {
-        if let Err(cause) = self.awake.look_at_the_power(self.now) {
+        if let Err(cause) = self
+            .awake
+            .look_at_the_power(self.now, runs_on_its_power_adapter)
+        {
             self.log.write(not_kept_awake_for(&cause));
         }
     }
@@ -139,8 +157,10 @@ impl<E: Engine> Holder<E> {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
+    use std::io;
+    use std::time::{Duration, Instant};
 
-    use super::{Want, has_to_stay_awake};
+    use super::{Awake, Hold, Want, has_to_stay_awake};
 
     fn stays_awake(wants: &[Want], runs_on_its_power_adapter: bool) -> bool {
         let wants = wants.iter().copied().collect::<BTreeSet<_>>();
@@ -161,5 +181,48 @@ mod tests {
     #[test]
     fn nothing_keeps_it_awake_when_nobody_wants_it() {
         assert!(!stays_awake(&[], true));
+    }
+
+    #[test]
+    fn a_refusal_is_told_once_and_the_next_look_tries_again() {
+        let began = Instant::now();
+        let mut awake = Awake::default();
+        awake.wants.insert(Want::ItIsOpenToOtherDevices);
+        let refuses = || Err(io::ErrorKind::PermissionDenied.into());
+        awake.look_at_the_power(began, refuses).unwrap_err();
+        let second_look = began + Duration::from_secs(10);
+        awake.look_at_the_power(second_look, refuses).unwrap();
+        assert!(matches!(awake.hold, Hold::WasRefused));
+        let third_look = began + Duration::from_secs(20);
+        awake.look_at_the_power(third_look, || Ok(true)).unwrap();
+        assert!(matches!(awake.hold, Hold::Awake { .. }));
+    }
+
+    #[test]
+    fn an_open_computer_follows_its_power_adapter_within_ten_seconds() {
+        let began = Instant::now();
+        let mut awake = Awake::default();
+        awake.wants.insert(Want::ItIsOpenToOtherDevices);
+        for (seconds, is_on_its_adapter, stays_awake) in [
+            (0, true, true),
+            (9, false, true),
+            (10, false, false),
+            (20, true, true),
+        ] {
+            let now = began + Duration::from_secs(seconds);
+            awake
+                .look_at_the_power(now, || Ok(is_on_its_adapter))
+                .unwrap();
+            assert_eq!(
+                matches!(awake.hold, Hold::Awake { .. }),
+                stays_awake,
+                "{seconds} s"
+            );
+            assert!(
+                awake
+                    .looks_at_the_power_at()
+                    .is_some_and(|look| look <= now + Duration::from_secs(10))
+            );
+        }
     }
 }

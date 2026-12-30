@@ -19,6 +19,7 @@ mod quick_terminal;
 mod rights;
 #[path = "../records/room.rs"]
 mod room;
+mod setting_up;
 mod states;
 #[path = "../serving/the_program.rs"]
 mod the_program;

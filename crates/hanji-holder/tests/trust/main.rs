@@ -45,6 +45,8 @@ mod relay_of_a_test;
 mod relays;
 mod removals;
 mod removals_on_the_way;
+#[cfg(windows)]
+mod second_holder_on_windows;
 mod setting_up;
 mod shared_terminal;
 mod silent_relay;
