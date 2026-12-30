@@ -6,6 +6,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 
+use nix::errno::Errno;
 use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
 use nix::sys::socket::{getsockopt, sockopt::LocalPeerCred};
 
@@ -29,7 +30,13 @@ fn is_a_connection_of(user: &User, stream: &UnixStream) -> bool {
 
 fn somebody_waits_at(socket: &UnixListener) -> io::Result<bool> {
     let mut asked = [PollFd::new(socket.as_fd(), PollFlags::POLLIN)];
-    Ok(poll(&mut asked, PollTimeout::ZERO)? > 0)
+    loop {
+        match poll(&mut asked, PollTimeout::ZERO) {
+            Ok(count) => return Ok(count > 0),
+            Err(Errno::EINTR) => {}
+            Err(cause) => return Err(cause.into()),
+        }
+    }
 }
 
 fn the_system_has_room_for_one_more() -> io::Result<()> {
