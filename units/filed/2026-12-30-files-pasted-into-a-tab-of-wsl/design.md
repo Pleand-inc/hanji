@@ -153,7 +153,9 @@ A test runs on each system where it can. The computer of GitHub that runs `windo
 
 `crates/hanji-holder/tests/on_windows/viewer.rs` speaks every version, or one alone where a test names it, as the viewer of `tests/serving` does.
 
-On a PC with Windows 11, a copy of `cmd.exe` with the name `wsl.exe` and the words `-d` and `dev` showed its prompt, ran the `echo` that a pipe gave it, and ended with the status of an `exit`. It did not find the texts of its own messages, so a test reads what the commands print that it types, and no message of `cmd.exe`. In a pseudo console, and on the computer of GitHub, it was not tried.
+On a PC with Windows 11, a copy of `cmd.exe` with the name `wsl.exe` and the words `-d` and `dev` showed its prompt, ran the `echo` that a pipe gave it, and ended with the status of an `exit`. It did not find the texts of its own messages, so a test reads what the commands print that it types, and no message of `cmd.exe`.
+
+In a pseudo console, on a computer of GitHub, the copy refused the command `title` with "Not enough memory resources are available to process this command". So the tests run a file that tells the title and the state with an `echo` and then waits for a line. On the PC with Windows 11 the copy did both in a pseudo console, and ended with the status of the `exit` that followed the line.
 
 ## The order of the build
 
