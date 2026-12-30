@@ -12,10 +12,6 @@ pub struct Way {
 }
 
 impl Way {
-    pub fn is_there(place: &Path) -> bool {
-        Endpoint::connect(place).is_ok()
-    }
-
     pub fn to(place: &Path, longest_wait: Duration) -> Self {
         Self {
             endpoint: Endpoint::connect(place).unwrap(),

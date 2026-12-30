@@ -11,6 +11,7 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use hanji_holder::serving::{socket_for_acts_in, socket_for_viewers_in};
+use hanji_system::Endpoint;
 #[cfg(unix)]
 use rustix::process::getuid;
 use serde::Deserialize;
@@ -169,7 +170,7 @@ impl World {
     }
 
     pub fn listens(&self) -> bool {
-        Way::is_there(&self.door_for_viewers())
+        Endpoint::connect(&self.door_for_viewers()).is_ok()
     }
 
     pub fn holder_of_its_plan(&self) -> Command {
@@ -209,7 +210,7 @@ impl World {
     }
 
     fn wake(&self) {
-        Way::is_there(&self.door_for_viewers());
+        self.listens();
     }
 
     pub fn holds(&self, name: &str) {

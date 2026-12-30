@@ -76,7 +76,7 @@ impl InThreads {
         let to = stream.try_clone()?;
         thread::Builder::new()
             .name("wire-reader".to_owned())
-            .spawn(move || from.read_until_it_is_let_go(|piece| came.send(piece).is_ok()))?;
+            .spawn(move || from.read_until_it_is_let_go(move |piece| came.send(piece).is_ok()))?;
         thread::Builder::new()
             .name("wire-writer".to_owned())
             .spawn(move || {

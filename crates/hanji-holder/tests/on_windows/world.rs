@@ -9,7 +9,7 @@ use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hanji_holder::serving::socket_for_viewers_in;
+use hanji_holder::serving::{socket_for_acts_in, socket_for_viewers_in};
 use hanji_protocol::versions::Versions;
 
 use crate::room::Room;
@@ -196,8 +196,12 @@ impl World {
         name_in(&self.file_of_the_pipe())
     }
 
+    pub fn file_of_the_pipe_for_acts(&self) -> PathBuf {
+        socket_for_acts_in(&self.folder)
+    }
+
     pub fn name_of_the_pipe_for_acts(&self) -> String {
-        name_in(&self.folder.join("trust.pipe"))
+        name_in(&self.file_of_the_pipe_for_acts())
     }
 
     pub fn viewer(&self) -> Viewer {

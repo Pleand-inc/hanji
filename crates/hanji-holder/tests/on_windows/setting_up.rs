@@ -1,17 +1,19 @@
 #![cfg(test)]
 
-use std::fs::File;
 use std::io::{Read, Write};
+use std::time::Duration;
 
 use hanji_holder::trusting::keys_in;
 use hanji_protocol::frame::message_at_the_start;
 use hanji_protocol::trust::{AnswerToSettingUp, FromApp, SetUp, ToApp};
 
+use crate::way::Way;
 use crate::world::World;
 
+const LONGEST_WAIT: Duration = Duration::from_secs(60);
 const BYTES_READ_AT_ONCE: usize = 4_096;
 
-fn answer_to_setting_up_over(mut pipe: File) -> AnswerToSettingUp {
+fn answer_to_setting_up_over(mut pipe: Way) -> AnswerToSettingUp {
     let asks = FromApp::SetUp(SetUp {
         gives_up_its_groups: false,
     });
@@ -35,11 +37,7 @@ fn answer_to_setting_up_over(mut pipe: File) -> AnswerToSettingUp {
 fn the_holder_that_a_person_starts_makes_no_keys_and_serves_its_window() {
     let world = World::named("no-keys");
     let mut viewer = world.viewer();
-    let pipe = File::options()
-        .read(true)
-        .write(true)
-        .open(world.name_of_the_pipe_for_acts())
-        .unwrap();
+    let pipe = Way::to(&world.file_of_the_pipe_for_acts(), LONGEST_WAIT);
     assert_eq!(answer_to_setting_up_over(pipe), AnswerToSettingUp::NotMade);
     assert!(!keys_in(&world.folder).exists());
     let terminal = viewer.opens(&["cmd.exe"]);

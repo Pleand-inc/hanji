@@ -26,4 +26,6 @@ mod the_program;
 mod told_distributions;
 mod variables_of_an_agent;
 mod viewer;
+#[path = "../trust/way.rs"]
+mod way;
 mod world;
