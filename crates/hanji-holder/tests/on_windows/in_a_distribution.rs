@@ -265,6 +265,7 @@ fn a_program_that_windows_lacks_is_told_with_the_name_of_the_default_distributio
     let terminal = viewer.opens(&["cat"]);
     let told = viewer.is_told_after_a_new_size(terminal);
     assert_eq!(told.as_deref(), Some(DEFAULT));
+    viewer.closes_the_tab_of(terminal);
 }
 
 #[test]
@@ -288,6 +289,7 @@ fn another_default_distribution_is_told_from_the_next_start_on() {
     viewer.until_it_has_the_line(terminal, FIRST);
     let told = viewer.is_told_after_a_new_size(terminal);
     assert_eq!(told.as_deref(), Some(FIRST));
+    viewer.closes_the_tab_of(terminal);
 }
 
 #[test]
@@ -302,6 +304,7 @@ fn a_shell_of_windows_in_which_the_person_enters_a_distribution_is_told_without_
     viewer.until_it_has_the_line(terminal, DEFAULT);
     assert_eq!(viewer.is_told_after_a_new_size(terminal), None);
     assert!(viewer.was_told_no_distribution_of(terminal));
+    viewer.closes_the_tab_of(terminal);
 }
 
 #[test]
