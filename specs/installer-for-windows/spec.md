@@ -8,12 +8,12 @@ States what the installer of hanji for Windows puts on a computer, what an updat
 
 ### Requirement: The installer puts hanji into a folder of the user
 
-The installer puts `hanji.exe`, `hanji-app.exe`, `hanji-holder.exe`, `conpty.dll`, `OpenConsole.exe`, `LICENSE-of-the-console-host.txt` and `THIRD-PARTY-NOTICES.txt` into `%LOCALAPPDATA%\Programs\hanji`, beside the files of its uninstaller. It asks for no rights of an administrator, offers no other folder, and installs nothing for the other users of the computer. Windows then lists hanji with its version among the installed apps of the user. Beside that folder, that entry and the one in the start menu, the installer makes nothing: it puts no icon on the desktop, does not change `PATH`, and has nothing start at the sign-in.
+The installer puts `hanji.exe`, `hanji-app.exe`, `hanji-holder.exe`, `hanji-enclave.exe`, `conpty.dll`, `OpenConsole.exe`, `LICENSE-of-the-console-host.txt` and `THIRD-PARTY-NOTICES.txt` into `%LOCALAPPDATA%\Programs\hanji`, beside the files of its uninstaller. It asks for no rights of an administrator, offers no other folder, and installs nothing for the other users of the computer. Windows then lists hanji with its version among the installed apps of the user. Beside that folder, that entry and the one in the start menu, the installer makes nothing: it puts no icon on the desktop, does not change `PATH`, and has nothing start at the sign-in. The holder adds a start of its own when the person opens the computer to other devices, as the spec `windows` says.
 
 #### Scenario: A first installation
 
 - **WHEN** the installer is run for a user without hanji
-- **THEN** the folder holds those seven files with the bytes that the installer was made from, the files of the uninstaller and no other file
+- **THEN** the folder holds those eight files with the bytes that the installer was made from, the files of the uninstaller and no other file
 - **AND** the installed apps of the user hold `hanji` once, with the version of the installer
 
 #### Scenario: The other users
@@ -48,11 +48,11 @@ The installer starts none of the programs that it installed and offers to start 
 
 ### Requirement: The notices name each library that the installed programs link
 
-`THIRD-PARTY-NOTICES.txt` names each library that one of the three programs of the installer links on Windows, the standard library of Rust among them, with its version and the texts of its license. It names no library that only a test, a build or another system uses.
+`THIRD-PARTY-NOTICES.txt` names each library that one of the four programs of the installer links on Windows, the standard library of Rust among them, with its version and the texts of its license. It names no library that only a test, a build or another system uses.
 
 #### Scenario: A library that a program links
 
-- **WHEN** the `THIRD-PARTY-NOTICES.txt` of an installer is compared with the libraries that each of the three programs links on Windows
+- **WHEN** the `THIRD-PARTY-NOTICES.txt` of an installer is compared with the libraries that each of the four programs links on Windows
 - **THEN** it names each of them once, the standard library of Rust among them, with its version and the texts of its license
 
 #### Scenario: A library that no program links on Windows
@@ -67,21 +67,27 @@ After an installation the start menu of the user holds one entry `hanji`, which 
 #### Scenario: The entry is opened
 
 - **WHEN** hanji was installed twice, and the entry is opened while no holder runs for the user
-- **THEN** the start menu of the user holds one entry `hanji`, the window of hanji is shown, and the three programs that run are those of the installed folder
+- **THEN** the start menu of the user holds one entry `hanji`, the window of hanji is shown, and the `hanji.exe`, the `hanji-app.exe` and the `hanji-holder.exe` that run are those of the installed folder
 
 ### Requirement: An installer replaces the installed version in its folder
 
-Run for a user who has hanji, the installer puts its files in the places of the installed ones, whichever of the two versions is higher. One hanji is installed afterwards.
+Run for a user who has hanji, the installer puts its files in the places of the installed ones, whichever of the two versions is higher. One hanji is installed afterwards. A start at the sign-in that the holder wrote stays.
 
 #### Scenario: A higher version
 
 - **WHEN** the version 0.3.0 is installed and the installer of 0.4.0 is run
-- **THEN** the seven files in the folder are those of 0.4.0, and the installed apps hold `hanji` once, with 0.4.0
+- **THEN** the eight files in the folder are those of 0.4.0, and the installed apps hold `hanji` once, with 0.4.0
 
 #### Scenario: A lower version
 
 - **WHEN** the version 0.4.0 is installed and the installer of 0.3.0 is run
-- **THEN** the seven files in the folder are those of 0.3.0, and the installed apps hold `hanji` once, with 0.3.0
+- **THEN** the eight files in the folder are those of 0.3.0, and the installed apps hold `hanji` once, with 0.3.0
+
+#### Scenario: A computer that is open to other devices is updated
+
+- **GIVEN** an installed hanji with a start at the sign-in
+- **WHEN** the installer of another version has run
+- **THEN** that start has the command that it had
 
 ### Requirement: An installation ends no program of hanji
 
@@ -98,7 +104,7 @@ The window, the app, the holder and the programs of the tabs that run while the 
 
 - **GIVEN** an installed hanji that was updated while its holder ran with a tab, so that the holder runs from a folder inside `replaced`
 - **WHEN** the installer of a third version is run
-- **THEN** it ends with 0, the holder and the program of the tab are the same processes as before both updates, and the seven files of the installed folder are those of the third version
+- **THEN** it ends with 0, the holder and the program of the tab are the same processes as before both updates, and the eight files of the installed folder are those of the third version
 
 #### Scenario: Nobody is asked to close a program
 
@@ -154,7 +160,7 @@ When one of the installed files cannot be moved, the installer puts back those t
 
 - **GIVEN** an installed hanji, and a program that holds its `OpenConsole.exe` open and shares it with nobody
 - **WHEN** the installer of another version is run
-- **THEN** it says that text and ends with a status other than 0, the seven files are at their places with the bytes that they had, and the installed apps hold the version of before
+- **THEN** it says that text and ends with a status other than 0, the eight files are at their places with the bytes that they had, and the installed apps hold the version of before
 
 ### Requirement: An installer completes an installation that was broken off
 
@@ -164,7 +170,7 @@ An installer that is run after an earlier one ended before all its files were in
 
 - **GIVEN** an installed folder that holds the files of the version before in a folder inside `replaced`, and that lacks `hanji-app.exe` and `conpty.dll`
 - **WHEN** the installer is run
-- **THEN** it ends with 0, and the folder holds its seven files
+- **THEN** it ends with 0, and the folder holds its eight files
 
 ### Requirement: The installer runs on Windows 11 on x86_64 alone
 
@@ -191,14 +197,19 @@ The installer and the uninstaller speak Korean, as the window of hanji does, in 
 
 ### Requirement: The uninstaller takes hanji away and leaves the tabs and the settings
 
-The uninstaller ends each program that runs from the installed folder, and the programs of the tabs end with the holder. It then takes away the installed files, the folder `replaced`, the entry in the start menu, hanji among the installed apps, and the key `Software\Classes\AppUserModelId\kr.co.salesmaker.hanji` that the window program writes in the registry of the user. The folders `%LOCALAPPDATA%\hanji`, with the tabs and the logs, and `%APPDATA%\hanji`, with the configuration, stay. A program of hanji that runs from another folder goes on.
+The uninstaller ends each program that runs from the installed folder, and the programs of the tabs end with the holder. It then takes away the installed files, the folder `replaced`, the entry in the start menu, hanji among the installed apps, the start at the sign-in that the holder wrote, and the key `Software\Classes\AppUserModelId\kr.co.salesmaker.hanji` that the window program writes in the registry of the user. The folders `%LOCALAPPDATA%\hanji`, with the tabs and the logs, and `%APPDATA%\hanji`, with the configuration, stay. A program of hanji that runs from another folder goes on. The start at the sign-in goes also when it names a hanji of another folder, whose holder writes it again when it starts. What lies outside the files stays: the keys in the TPM and in Windows Hello, and the place of the computer in its groups. So a hanji that is installed later is the same device, open to others as it was.
 
 #### Scenario: hanji is removed while a tab runs
 
-- **GIVEN** an installed hanji with an open window and a tab that runs `cmd.exe`, whose holder is one from before an update, and a file `hanjirc` of the user
+- **GIVEN** an installed hanji with an open window and a tab that runs `cmd.exe`, whose holder is one from before an update, a start of hanji at the sign-in, and a file `hanjirc` of the user
 - **WHEN** the uninstaller has ended
-- **THEN** no program of the installed hanji and not that `cmd.exe` runs, and the installed folder, the entry in the start menu, the entry among the installed apps and that key are not there
+- **THEN** no program of the installed hanji and not that `cmd.exe` runs, and the installed folder, the entry in the start menu, the entry among the installed apps, that start and that key are not there
 - **AND** `%APPDATA%\hanji\hanjirc` has the bytes that it had, and `%LOCALAPPDATA%\hanji` holds the records of the tab and the logs
+
+#### Scenario: hanji is installed again on a computer of a group
+
+- **WHEN** hanji is removed from a computer that is open to the devices of a group, and installed and opened again
+- **THEN** the computer is in that group with the keys that it had, and is open to its devices
 
 #### Scenario: A holder of another folder
 
@@ -213,7 +224,7 @@ Before it ends a program or takes anything away, the uninstaller asks `hanji를 
 
 - **WHEN** the uninstaller is started while the window of hanji shows a tab that runs, and the person answers no to its question
 - **THEN** the question was `hanji를 제거할까요? 열린 탭의 프로그램이 모두 끝나요. 탭 기록과 설정은 남아요`
-- **AND** the window, the app, the holder and the program of the tab are the same processes as before, and the installed files, the entry in the start menu, hanji among the installed apps and the key that the window program wrote in the registry are as they were
+- **AND** the window, the app, the holder and the program of the tab are the same processes as before, and the installed files, the entry in the start menu, hanji among the installed apps, the start at the sign-in and the key that the window program wrote in the registry are as they were
 
 #### Scenario: No program of hanji runs
 
@@ -227,16 +238,16 @@ Before it ends a program or takes anything away, the uninstaller asks `hanji를 
 
 ### Requirement: One script makes the installer from the programs that it is given
 
-One script of the repository makes `hanji-setup-<version>.exe`, with the version of the workspace in `Cargo.toml`, from a folder that holds the three programs, the two files of the console host and its license. It writes the seventh file, `THIRD-PARTY-NOTICES.txt`, itself. When one of the six files of the folder is missing it fails and makes no installer. The workflow of the spec `windows` and the workflow of the release both run it.
+One script of the repository makes `hanji-setup-<version>.exe`, with the version of the workspace in `Cargo.toml`, from a folder that holds the four programs, the two files of the console host and its license. It writes the eighth file, `THIRD-PARTY-NOTICES.txt`, itself. When one of the seven files of the folder is missing it fails and makes no installer. The workflow of the spec `windows` and the workflow of the release both run it.
 
 #### Scenario: The installer of a folder
 
-- **WHEN** the script is run with a folder that holds the six files and others beside them, such as the files that a build leaves and a `THIRD-PARTY-NOTICES.txt` with another text
-- **THEN** it writes one installer whose name holds the version of `Cargo.toml`, and that installer puts the six files of that folder and the `THIRD-PARTY-NOTICES.txt` that the script wrote on a computer, and none of the others
+- **WHEN** the script is run with a folder that holds the seven files and others beside them, such as the files that a build leaves and a `THIRD-PARTY-NOTICES.txt` with another text
+- **THEN** it writes one installer whose name holds the version of `Cargo.toml`, and that installer puts the seven files of that folder and the `THIRD-PARTY-NOTICES.txt` that the script wrote on a computer, and none of the others
 
 #### Scenario: A file of hanji is missing
 
-- **WHEN** the folder lacks one of the six files, each in turn
+- **WHEN** the folder lacks one of the seven files, each in turn
 - **THEN** the script fails, names that file, and makes no installer
 
 #### Scenario: What the workflows run
@@ -279,12 +290,13 @@ Each run of the workflow of the spec `windows` makes an installer from the progr
 
 #### Scenario: A run for a change of the installer
 
-- **WHEN** a pull request, and a push to `develop`, each in turn, changes the script of the installer
+- **WHEN** a pull request, and a push to `develop`, each in turn, changes the script of the installer, or a program alone
 - **THEN** the workflow of the spec `windows` runs, makes the installer from the programs that this run built, and shows the tests of the installer with their results
+- **AND** each file that the script puts into the installer, or is made from, lies under `crates/` or comes from the build
 
 #### Scenario: An installer that fails its tests, or is not made
 
-- **WHEN** a pull request, a push to `develop` and a push to `main`, each in turn, holds an installer that leaves out one of the seven files, or a script that makes no installer
+- **WHEN** a pull request, a push to `develop` and a push to `main`, each in turn, holds an installer that leaves out one of the eight files, or a script that makes no installer
 - **THEN** the runs of the pull request and of the push to `develop` fail, and the run of the push to `main` publishes no release and makes no tag
 
 #### Scenario: The installer of a release

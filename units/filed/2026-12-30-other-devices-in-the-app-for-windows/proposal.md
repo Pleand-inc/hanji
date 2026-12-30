@@ -33,6 +33,7 @@ The holder on Windows can serve other devices, but nobody can use that yet: no p
 - `windows`
 - `installer-for-windows`
 - `releases`
+- `remote`
 
 ## Impact
 
