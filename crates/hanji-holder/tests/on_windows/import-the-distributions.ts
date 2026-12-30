@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,6 +11,7 @@ const ADDRESS =
 const SHA_256 =
   "b1382140c8e6c1b83d2aa7a1e2f1ea96d049110e9e75f79ea64af63ec0fa5a53";
 const NAME_OF_THE_CLIENT = "import-the-distributions";
+const SECONDS_THAT_OUTLAST_THE_TESTS = "3600";
 
 const FIRST = "hanji-first";
 const DEFAULT = "hanji-second";
@@ -58,6 +59,16 @@ function runIn(name: string, script: string) {
   wsl(["--distribution", name, "--exec", "/bin/sh", "-c", script, name]);
 }
 
+function keepRunning(name: string) {
+  const words = ["--exec", "sleep", SECONDS_THAT_OUTLAST_THE_TESTS];
+  const program = spawn("wsl.exe", ["--distribution", name, ...words], {
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true,
+  });
+  program.unref();
+}
+
 function importAs(name: string, file: string) {
   wsl(["--import", name, join(FOLDER, name), file, "--version", "1"]);
   runIn(name, WRITES_ITS_NAME);
@@ -72,6 +83,8 @@ async function importTheDistributions() {
   importAs(DEFAULT, file);
   wsl(["--set-default", DEFAULT]);
   runIn(DEFAULT, WRITES_THE_FILES_OF_THE_STARTUP);
+  keepRunning(FIRST);
+  keepRunning(DEFAULT);
   wsl(["--list", "--verbose"]);
 }
 
