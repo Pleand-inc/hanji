@@ -122,9 +122,24 @@ jobs:
           cargo test --locked -p hanji-app --test on_windows
           -- --ignored --exact
           three_programs::drawing::a_typed_command_and_its_output_are_in_a_kept_picture_of_the_screen
-      - name: Test the start at the sign-in and a computer without Windows Hello
+      - name: Install the packages of the relay
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter hanji-relay
+      - name: Have Windows trust a certificate for the relay of the tests
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: |
+          folder="$RUNNER_TEMP/certificate"
+          mkdir "$folder"
+          cd "$folder"
+          MSYS2_ARG_CONV_EXCL="*" openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 2 -subj /CN=localhost \
+            -addext subjectAltName=DNS:localhost -addext extendedKeyUsage=serverAuth \
+            -keyout key.pem -out certificate.pem
+          certutil -addstore Root certificate.pem
+      - name: Test the connection of two computers and the start at the sign-in
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          HANJI_CERTIFICATE_OF_THE_TEST: ${{ runner.temp }}\certificate
         run: >-
           cargo test --locked -p hanji-app --test on_windows
           -- --ignored --test-threads=1 others::

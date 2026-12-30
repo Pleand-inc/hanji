@@ -55,7 +55,8 @@ impl Hardware for Computer {
 
     fn make_a_device_key(&mut self) -> Result<DeviceKey, Failure> {
         self.made += 1;
-        self.device_key(&[b"key ".as_slice(), &[self.made]].concat())
+        let number = [self.secret_of_the_person, self.made];
+        self.device_key(&[b"key ".as_slice(), &number].concat())
     }
 
     fn device_key(&mut self, reference: &[u8]) -> Result<DeviceKey, Failure> {

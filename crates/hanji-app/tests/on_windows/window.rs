@@ -24,6 +24,8 @@ use crate::stage::PATIENCE;
 const LONGEST_TIME_TO_END: Duration = Duration::from_secs(1);
 const PAUSE: Duration = Duration::from_millis(5);
 const BYTES_READ_AT_ONCE: usize = 65_536;
+const PARTS_OF_A_CODE: usize = 3;
+const DIGITS_IN_A_PART: usize = 4;
 
 pub const ENTER: (u16, &str) = (0x24, "\r");
 
@@ -38,6 +40,7 @@ pub struct Window {
     pub acts: Vec<Act>,
     milliseconds: u64,
     question_about_the_clipboard: Option<u32>,
+    written_to_the_clipboard: Option<String>,
 }
 
 fn hear(mut app: impl Read, orders: &Sender<Order>) {
@@ -125,6 +128,14 @@ fn labels_of(picture: &Picture) -> (Vec<String>, Vec<Area>) {
         .unzip()
 }
 
+fn is_a_code(label: &str) -> bool {
+    let parts: Vec<&str> = label.split(' ').collect();
+    parts.len() == PARTS_OF_A_CODE
+        && parts
+            .iter()
+            .all(|part| part.len() == DIGITS_IN_A_PART && part.parse::<u16>().is_ok())
+}
+
 impl Window {
     pub fn opened_by(mut app: Command) -> Self {
         let mut app = app
@@ -146,6 +157,7 @@ impl Window {
             acts: Vec::new(),
             milliseconds: 0,
             question_about_the_clipboard: None,
+            written_to_the_clipboard: None,
         };
         window.say(&Said::Window(state()));
         window
@@ -162,6 +174,13 @@ impl Window {
         }
         if let Order::ReadTheClipboard { question, .. } = &order {
             self.question_about_the_clipboard = Some(*question);
+        }
+        if let Order::WriteTheClipboard { number, text } = &order {
+            self.written_to_the_clipboard = Some(text.clone());
+            self.say(&Said::ClipboardWritten(Answer {
+                number: *number,
+                is_done: true,
+            }));
         }
         if let Order::Act(act) = order {
             self.acts.push(act);
@@ -207,6 +226,27 @@ impl Window {
         self.until(part, |window| {
             window.labels.iter().any(|held| held.contains(part))
         });
+    }
+
+    pub fn until_it_shows_no_label(&mut self, label: &str) {
+        self.until(&format!("the end of {label}"), |window| {
+            window.labels.iter().all(|held| held != label)
+        });
+    }
+
+    pub fn until_it_shows_a_code(&mut self) -> String {
+        self.until("a code", |window| {
+            window.labels.iter().any(|label| is_a_code(label))
+        });
+        let mut labels = self.labels.iter();
+        labels.find(|label| is_a_code(label)).unwrap().clone()
+    }
+
+    pub fn until_it_writes_the_clipboard(&mut self) -> String {
+        self.until("a text for the clipboard", |window| {
+            window.written_to_the_clipboard.is_some()
+        });
+        self.written_to_the_clipboard.take().unwrap()
     }
 
     pub fn chooses_in_the_menus(&mut self, title: &str) {

@@ -19,7 +19,7 @@ pub struct KeysOfATest {
 }
 
 impl KeysOfATest {
-    pub fn in_place_of(program: &Path) -> Self {
+    pub fn in_place_of((program, number): (&Path, u8)) -> Self {
         fs::copy(PROGRAM, program).unwrap();
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = listener.local_addr().unwrap().port();
@@ -27,6 +27,7 @@ impl KeysOfATest {
         let (tell, questions) = channel();
         thread::spawn(move || {
             let mut computer = Computer::of_a_person_who_confirms();
+            computer.secret_of_the_person = number;
             for stream in listener.incoming() {
                 let mut stream = stream.unwrap();
                 let mut request = Vec::new();

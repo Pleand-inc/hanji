@@ -1,5 +1,7 @@
 #![cfg(test)]
 
+mod two_computers;
+
 use std::env;
 use std::fs;
 use std::path::Path;
@@ -57,11 +59,15 @@ fn stage_of_the_person(name: &str) -> Stage {
     stage
 }
 
+fn opens_the_list(window: &mut Window) {
+    window.chooses_in_the_menus(LIST);
+    window.until_it_shows_the_label(SETTINGS);
+}
+
 fn window_with_the_list(stage: &Stage) -> Window {
     let mut window = stage.opens_a_window();
     window.until_it_shows_a_prompt();
-    window.chooses_in_the_menus(LIST);
-    window.until_it_shows_the_label(SETTINGS);
+    opens_the_list(&mut window);
     window
 }
 
@@ -105,7 +111,7 @@ fn the_start_at_the_sign_in_starts_the_holder_of_the_person_once_and_opens_no_wi
 fn a_computer_that_is_open_to_other_devices_starts_its_holder_at_the_sign_in() {
     let _start = StartOfHanji::that_is_not_there();
     let stage = stage_of_the_person("open-to-others");
-    let keys = KeysOfATest::in_place_of(&stage.programs.join(ENCLAVE));
+    let keys = KeysOfATest::in_place_of((&stage.programs.join(ENCLAVE), 1));
     let mut window = window_with_the_list(&stage);
     makes_the_devices_of_the_person(&mut window);
     assert_eq!(start_of_hanji_at_the_sign_in(), "");
@@ -135,7 +141,7 @@ fn a_holder_of_a_named_folder_leaves_the_start_at_the_sign_in_as_it_is() {
     another_start_at_the_sign_in("another");
     let mut stage = stage_of_the_person("of-a-named-folder");
     stage.folder = stage.room.at("held");
-    let _keys = KeysOfATest::in_place_of(&stage.programs.join(ENCLAVE));
+    let _keys = KeysOfATest::in_place_of((&stage.programs.join(ENCLAVE), 1));
     let mut window = window_with_the_list(&stage);
     makes_the_devices_of_the_person(&mut window);
     window.presses_the_label(OPEN_IT);
