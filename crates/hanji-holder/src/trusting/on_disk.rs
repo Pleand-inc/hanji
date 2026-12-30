@@ -45,14 +45,14 @@ impl OnDisk {
             other => return Err(Unreadable::NotAValue(other)),
         };
         let (personal, rest) = part_at_the_start(rest)?;
-        let (organisation, rest) = part_at_the_start(rest)?;
+        let (organization, rest) = part_at_the_start(rest)?;
         let (list, rest) = part_at_the_start(rest)?;
         let (removals, rest) = part_at_the_start(rest)?;
         nothing_is_left(rest)?;
         Ok(Self {
             files: Files {
                 personal: unless_it_is_empty(personal),
-                organisation: unless_it_is_empty(organisation),
+                organization: unless_it_is_empty(organization),
                 list: list.to_vec(),
             },
             removals: removals_in(removals)?,
@@ -63,7 +63,7 @@ impl OnDisk {
         Ok([
             vec![FORM],
             part(self.files.personal.as_deref().unwrap_or_default())?,
-            part(self.files.organisation.as_deref().unwrap_or_default())?,
+            part(self.files.organization.as_deref().unwrap_or_default())?,
             part(&self.files.list)?,
             part(&self.removals.to_bytes()?)?,
         ]
@@ -76,8 +76,8 @@ impl OnDisk {
             .personal
             .take_if(|record| !names_the_device(record, (GroupKind::Personal, &own)));
         self.files
-            .organisation
-            .take_if(|record| !names_the_device(record, (GroupKind::Organisation, &own)));
+            .organization
+            .take_if(|record| !names_the_device(record, (GroupKind::Organization, &own)));
         let trust =
             Trust::restored(own, &self.files).unwrap_or_else(|_| Trust::of_a_new_device(own));
         self.removals.follow(&trust);

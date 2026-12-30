@@ -11,7 +11,7 @@ use super::world_with_others::{AT_WORK, LAPTOP, WorldWithOthers, record_founded_
 
 const LOST: &str = "잃은 맥";
 const OF_AN_ADMINISTRATOR: &str = "관리자 맥";
-const ORGANISATION: &str = "플랜드";
+const ORGANIZATION: &str = "플랜드";
 const ADD_A_DEVICE: &str = "기기 추가";
 const A_DAY: u64 = 86_400;
 
@@ -102,7 +102,7 @@ fn the_screen_of_a_removal_lists_the_renewals_and_the_administrators_of_an_admin
         approve(at_work.card()),
         approve(laptop.card()),
     ];
-    let founded = (GroupKind::Organisation, yesterday - A_DAY);
+    let founded = (GroupKind::Organization, yesterday - A_DAY);
     let mut record = founded_by_this_computer(&others, founded, approvals);
     let group = record.group();
     record.take(vec![
@@ -177,20 +177,20 @@ fn the_screen_of_a_removal_marks_each_of_two_devices_by_itself() {
 }
 
 #[test]
-fn the_app_of_a_member_offers_no_new_device_for_an_organisation_that_it_does_not_administer() {
+fn the_app_of_a_member_offers_no_new_device_for_an_organization_that_it_does_not_administer() {
     let mut others = WorldWithOthers::of(&[]);
     let colleague = Device::named(OF_A_COLLEAGUE, 90);
     let own = others.trust.own.clone();
-    let record = record_founded_by(&colleague, (GroupKind::Organisation, &[&own]));
+    let record = record_founded_by(&colleague, (GroupKind::Organization, &[&own]));
     is_told_of(&mut others, record);
     others.open_the_list();
-    assert!(others.panel_shows(ORGANISATION));
+    assert!(others.panel_shows(ORGANIZATION));
     assert!(!others.panel_shows(ADD_A_DEVICE));
 
-    let founded = (GroupKind::Organisation, seconds() - 60);
+    let founded = (GroupKind::Organization, seconds() - 60);
     let administered = founded_by_this_computer(&others, founded, Vec::new());
     is_told_of(&mut others, administered);
-    assert!(others.panel_shows(ORGANISATION));
+    assert!(others.panel_shows(ORGANIZATION));
     assert!(others.panel_shows(ADD_A_DEVICE));
 }
 
@@ -200,7 +200,7 @@ fn the_screen_of_letting_a_device_in_says_what_it_can_do_before_the_person_confi
     let colleague = Device::named(OF_A_COLLEAGUE, 90);
     let another = Device::named("하나의 맥", 91);
     let approvals = vec![approve(colleague.card()), approve(another.card())];
-    let founded = (GroupKind::Organisation, seconds() - 60);
+    let founded = (GroupKind::Organization, seconds() - 60);
     let record = founded_by_this_computer(&others, founded, approvals);
     is_told_of(&mut others, record);
     others.open_the_list();

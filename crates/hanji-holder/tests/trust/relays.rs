@@ -9,7 +9,7 @@ use crate::app::App;
 use crate::certificates::certificates_in;
 use crate::device::{Device, approve, remove};
 use crate::relay_of_a_test::Guest;
-use crate::visited::{InAnOrganisation, Visited};
+use crate::visited::{InAnOrganization, Visited};
 use crate::world::{World, seconds};
 
 pub const LONG_ENOUGH_FOR_AN_ATTEMPT: Duration = Duration::from_secs(3);
@@ -128,7 +128,7 @@ fn a_relay_whose_certificate_is_not_trusted_gets_no_proof() {
 
 #[test]
 fn a_computer_that_was_removed_makes_no_further_attempt_for_that_group() {
-    let mut joined = InAnOrganisation::with("removed-itself", &[]);
+    let mut joined = InAnOrganization::with("removed-itself", &[]);
     joined.app.turns_it_on(&joined.person);
     let group = joined.record.group();
     let mut relay = joined.world.relay.takes(group, joined.person.id());
@@ -140,14 +140,14 @@ fn a_computer_that_was_removed_makes_no_further_attempt_for_that_group() {
     assert!(relay.has_no_guest_within(LONG_ENOUGH_FOR_AN_ATTEMPT));
     joined
         .app
-        .waits_for_the_record(GroupKind::Organisation, |record| {
+        .waits_for_the_record(GroupKind::Organization, |record| {
             record.removal_of(joined.person.id()).is_some()
         });
 }
 
 #[test]
 fn a_computer_that_removed_itself_tries_until_the_relay_has_the_removal() {
-    let mut joined = InAnOrganisation::with("leaves", &[]);
+    let mut joined = InAnOrganization::with("leaves", &[]);
     joined.app.turns_it_on(&joined.person);
     let (group, own) = (joined.record.group(), joined.person.id());
     refuses(&mut joined.world.relay.takes(group, own));

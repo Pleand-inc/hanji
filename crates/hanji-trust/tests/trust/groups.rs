@@ -19,18 +19,18 @@ fn joining(own: &Device, record: &[u8]) -> Act {
 #[test]
 fn a_device_founds_one_group_of_each_kind() {
     let own = Device::new(1, "집 맥북");
-    let (personal, organisation) = (
+    let (personal, organization) = (
         own.founds(GroupKind::Personal, ""),
-        own.founds(GroupKind::Organisation, "플랜드"),
+        own.founds(GroupKind::Organization, "플랜드"),
     );
     let trust = trust_of(&own)
         .after(&states(&personal), at(START))
         .unwrap()
-        .after(&states(&organisation), at(START))
+        .after(&states(&organization), at(START))
         .unwrap();
     for (kind, founded) in [
         (GroupKind::Personal, personal),
-        (GroupKind::Organisation, organisation),
+        (GroupKind::Organization, organization),
     ] {
         assert_eq!(trust.record(kind).unwrap().group(), founded.group());
         assert!(trust.record_of(founded.group()).is_some());
@@ -42,8 +42,8 @@ fn a_device_founds_one_group_of_each_kind() {
 }
 
 #[test]
-fn no_record_begins_with_an_organisation_that_has_no_name() {
-    let nameless = Device::new(1, "집 맥북").founds(GroupKind::Organisation, "");
+fn no_record_begins_with_an_organization_that_has_no_name() {
+    let nameless = Device::new(1, "집 맥북").founds(GroupKind::Organization, "");
     assert!(matches!(
         Record::of(vec![nameless]),
         Err(NotARecord::NothingFoundsIt)
@@ -56,8 +56,8 @@ fn a_member_of_a_group_joins_one_of_the_other_kind_and_none_of_the_same() {
     let first = Group::personal(&own);
     let mut second = Group::personal(&other);
     second.takes(&other)(START + 1, approve(&own));
-    let mut organisation = Group::organisation(&other);
-    organisation.takes(&other)(START + 1, approve(&own));
+    let mut organization = Group::organization(&other);
+    organization.takes(&other)(START + 1, approve(&own));
 
     let trust = holds_a_group(&own, &first);
     assert_eq!(
@@ -70,14 +70,14 @@ fn a_member_of_a_group_joins_one_of_the_other_kind_and_none_of_the_same() {
         trust.record(GroupKind::Personal).map(Record::group),
         Some(first.id)
     );
-    let in_both = joins(&trust, &own, &organisation);
+    let in_both = joins(&trust, &own, &organization);
     assert_eq!(
         in_both.record(GroupKind::Personal).map(Record::group),
         Some(first.id)
     );
     assert_eq!(
-        in_both.record(GroupKind::Organisation).map(Record::group),
-        Some(organisation.id)
+        in_both.record(GroupKind::Organization).map(Record::group),
+        Some(organization.id)
     );
 }
 
@@ -114,10 +114,10 @@ fn a_device_keeps_its_group_when_statements_of_another_one_come() {
 fn statements_reach_the_record_of_their_group() {
     let own = Device::new(1, "집 맥북");
     let (of_the_person, of_the_company) = (Device::new(2, "맥 미니"), Device::new(3, "회사 맥"));
-    let (personal, organisation) = (Group::personal(&own), Group::organisation(&own));
-    let mut trust = joins(&holds_a_group(&own, &personal), &own, &organisation);
+    let (personal, organization) = (Group::personal(&own), Group::organization(&own));
+    let mut trust = joins(&holds_a_group(&own, &personal), &own, &organization);
     let arriving = [
-        own.states(organisation.id)(START + 1, approve(&of_the_company)),
+        own.states(organization.id)(START + 1, approve(&of_the_company)),
         own.states(personal.id)(START + 1, approve(&of_the_person)),
     ];
     let taken = trust.take(arriving.to_vec(), START + DAY);
@@ -134,30 +134,30 @@ fn statements_reach_the_record_of_their_group() {
         Some(of_the_person.card.clone())
     );
     assert_eq!(
-        card_of(organisation.id, &of_the_company),
+        card_of(organization.id, &of_the_company),
         Some(of_the_company.card.clone())
     );
     assert_eq!(card_of(personal.id, &of_the_company), None);
 }
 
 #[test]
-fn joining_a_personal_group_turns_the_opening_off_and_joining_an_organisation_does_not() {
+fn joining_a_personal_group_turns_the_opening_off_and_joining_an_organization_does_not() {
     let (own, other) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
-    let (mut personal, mut organisation) = (Group::personal(&other), Group::organisation(&other));
+    let (mut personal, mut organization) = (Group::personal(&other), Group::organization(&other));
     personal.takes(&other)(START + 1, approve(&own));
-    organisation.takes(&other)(START + 1, approve(&own));
+    organization.takes(&other)(START + 1, approve(&own));
     let way = Way {
         group: personal.id,
         device: other.id(),
     };
 
-    let open = turns_it_on(&holds_a_group(&own, &organisation), &own);
+    let open = turns_it_on(&holds_a_group(&own, &organization), &own);
     let joined = joins(&open, &own, &personal);
     assert!(!joined.list().is_open_to_others());
     assert_eq!(joined.answer_to(way, START + DAY), Answer::Nothing);
 
     let open = turns_it_on(&holds_a_group(&own, &personal), &own);
-    let joined = joins(&open, &own, &organisation);
+    let joined = joins(&open, &own, &organization);
     assert!(joined.list().is_open_to_others());
     assert_eq!(joined.answer_to(way, START + DAY), Answer::Open);
 }
@@ -166,9 +166,9 @@ fn joining_a_personal_group_turns_the_opening_off_and_joining_an_organisation_do
 fn trust_is_restored_from_its_files() {
     let (own, other) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
     let personal = Group::personal(&own);
-    let mut organisation = Group::organisation(&own);
-    organisation.takes(&own)(START + 1, approve(&other));
-    let trust = joins(&holds_a_group(&own, &personal), &own, &organisation);
+    let mut organization = Group::organization(&own);
+    organization.takes(&own)(START + 1, approve(&other));
+    let trust = joins(&holds_a_group(&own, &personal), &own, &organization);
     let trust = lets_in(&turns_it_on(&trust, &own), &own, &other);
 
     let restored = Trust::restored(*own.card.keys(), &trust.files()).unwrap();
@@ -178,7 +178,7 @@ fn trust_is_restored_from_its_files() {
     assert_eq!(restored.list().devices(), ids(&[&other]));
 
     let exchanged = Files {
-        personal: trust.files().organisation,
+        personal: trust.files().organization,
         ..trust.files()
     };
     assert_eq!(

@@ -33,8 +33,8 @@ fn bodies(card: &Card) -> Vec<(&'static str, Body)> {
             founding(GroupKind::Personal, "", card),
         ),
         (
-            "found-an-organisation",
-            founding(GroupKind::Organisation, "플랜드", card),
+            "found-an-organization",
+            founding(GroupKind::Organization, "플랜드", card),
         ),
         (
             "approve",

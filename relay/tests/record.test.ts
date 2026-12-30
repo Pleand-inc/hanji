@@ -108,8 +108,8 @@ describe("a statement that does not verify changes nothing", () => {
     expect(record.statements).toHaveLength(2);
   });
 
-  it("when a member that is no administrator of an organisation signed it", async () => {
-    const { founder, group, record, take } = await groupBy("organisation");
+  it("when a member that is no administrator of an organization signed it", async () => {
+    const { founder, group, record, take } = await groupBy("organization");
     const member = await newDevice("회사 맥");
     const other = await newDevice("맥 미니");
     await take(
@@ -162,8 +162,8 @@ describe("a founding", () => {
   });
 });
 
-it("a place in an organisation ends ninety days after its signing, and a removed device stays removed", async () => {
-  const { founder, group, record, take } = await groupBy("organisation");
+it("a place in an organization ends ninety days after its signing, and a removed device stays removed", async () => {
+  const { founder, group, record, take } = await groupBy("organization");
   const member = await newDevice("회사 맥");
   await take(
     await approvalBy(founder, member, { group, at: momentInSeconds.of(START) }),

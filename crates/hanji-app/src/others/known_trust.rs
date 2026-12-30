@@ -13,7 +13,7 @@ pub fn device_of(identity: DeviceIdentity) -> DeviceId {
 pub const fn kind_of(told: ToldKind) -> GroupKind {
     match told {
         ToldKind::Personal => GroupKind::Personal,
-        ToldKind::Organisation => GroupKind::Organisation,
+        ToldKind::Organization => GroupKind::Organization,
     }
 }
 
@@ -46,7 +46,7 @@ impl KnownRecord {
 #[derive(Debug, Default)]
 pub struct KnownTrust {
     personal: KnownRecord,
-    organisation: KnownRecord,
+    organization: KnownRecord,
     parts_of_the_removals: Vec<OpenRemoval>,
     pub own_keys: Option<OwnKeys>,
     pub let_in: Option<Vec<DeviceId>>,
@@ -61,14 +61,14 @@ impl KnownTrust {
     fn of(&self, kind: GroupKind) -> &KnownRecord {
         match kind {
             GroupKind::Personal => &self.personal,
-            GroupKind::Organisation => &self.organisation,
+            GroupKind::Organization => &self.organization,
         }
     }
 
     fn of_mut(&mut self, kind: GroupKind) -> &mut KnownRecord {
         match kind {
             GroupKind::Personal => &mut self.personal,
-            GroupKind::Organisation => &mut self.organisation,
+            GroupKind::Organization => &mut self.organization,
         }
     }
 
@@ -84,7 +84,7 @@ impl KnownTrust {
 
     #[must_use]
     pub fn is_told(&self) -> bool {
-        self.personal.is_told && self.organisation.is_told && self.own_keys.is_some()
+        self.personal.is_told && self.organization.is_told && self.own_keys.is_some()
     }
 
     #[must_use]

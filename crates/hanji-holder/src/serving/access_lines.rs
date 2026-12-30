@@ -40,7 +40,7 @@ fn events_of(statement: &Statement) -> Vec<(AccessEvent, DeviceId)> {
 impl<E: Engine> Holder<E> {
     pub(super) fn card_of(&self, device: DeviceId) -> Option<&Card> {
         let trust = self.acts.trust.as_ref()?;
-        [GroupKind::Personal, GroupKind::Organisation]
+        [GroupKind::Personal, GroupKind::Organization]
             .into_iter()
             .filter_map(|kind| trust.record(kind))
             .find_map(|record| record.card_of(device))

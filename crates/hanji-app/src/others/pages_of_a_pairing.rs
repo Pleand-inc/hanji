@@ -150,10 +150,10 @@ impl Others {
         }
         let mut buttons = vec![PanelButton::first("추가", Press::Approve)];
         match (adding.kind, self.trust.record(adding.kind)) {
-            (GroupKind::Organisation, Some(record)) => {
-                let organisation = name_of_the_group(record);
+            (GroupKind::Organization, Some(record)) => {
+                let organization = name_of_the_group(record);
                 panel.text(format!(
-                    "{organisation}에 추가해요. {name}에서는 쓰는 사람이 이 기기를 추가한 컴퓨터만 열 수 있어요"
+                    "{organization}에 추가해요. {name}에서는 쓰는 사람이 이 기기를 추가한 컴퓨터만 열 수 있어요"
                 ));
                 if adding.approves_an_administrator {
                     panel.text("관리자로 추가해요. 관리자는 다른 기기를 추가하고 제거할 수 있어요");
@@ -167,7 +167,7 @@ impl Others {
                     Press::MarkAsAnAdministrator(!adding.approves_an_administrator),
                 ));
             }
-            (GroupKind::Personal, _) | (GroupKind::Organisation, None) => panel.text(format!(
+            (GroupKind::Personal, _) | (GroupKind::Organization, None) => panel.text(format!(
                 "{name}에서 내 기기 중 다른 기기에서 열기가 켜져 있는 모든 컴퓨터를 열 수 있어요"
             )),
         }

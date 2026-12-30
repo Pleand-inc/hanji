@@ -10,7 +10,7 @@ use super::clocks_of_a_test::seconds;
 use super::device::Device;
 use super::pairing::{NewDevice, asks_whether_to_add, is_shown_as_not_joined, results, shown_code};
 use super::relay_of_a_test::DIGITS_OF_THE_ROOM;
-use super::trusting::founds_an_organisation_with_a_colleague;
+use super::trusting::founds_an_organization_with_a_colleague;
 use super::world_with_others::{AT_WORK, LAPTOP, WorldWithOthers};
 
 const MAKES_A_CODE: &str = "코드를 만들고 있어요";
@@ -148,10 +148,10 @@ fn a_question_of_an_approval_that_is_cancelled_leaves_the_choice_until_the_code_
 }
 
 #[test]
-fn a_device_of_an_organisation_is_told_to_open_only_the_computers_that_let_it_in() {
+fn a_device_of_an_organization_is_told_to_open_only_the_computers_that_let_it_in() {
     let mut others = WorldWithOthers::of(&[]);
-    founds_an_organisation_with_a_colleague(&mut others);
-    let group = others.trust.organisation.as_ref().unwrap().group();
+    founds_an_organization_with_a_colleague(&mut others);
+    let group = others.trust.organization.as_ref().unwrap().group();
     others.relay.serves_the_group(group);
     enters_under_the_name(&mut others, (LAPTOP, LAPTOP));
     assert!(others.panel_shows(
@@ -165,8 +165,8 @@ fn a_device_of_an_organisation_is_told_to_open_only_the_computers_that_let_it_in
 #[test]
 fn two_presses_within_a_second_make_the_new_device_an_administrator() {
     let mut others = WorldWithOthers::of(&[]);
-    founds_an_organisation_with_a_colleague(&mut others);
-    let group = others.trust.organisation.as_ref().unwrap().group();
+    founds_an_organization_with_a_colleague(&mut others);
+    let group = others.trust.organization.as_ref().unwrap().group();
     others.relay.serves_the_group(group);
     let _new = enters_under_the_name(&mut others, (LAPTOP, LAPTOP));
     others.lets_the_elements_be_told();

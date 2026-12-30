@@ -64,7 +64,7 @@ impl Person {
             kind,
             name: match kind {
                 GroupKind::Personal => String::new(),
-                GroupKind::Organisation => "플랜드".to_owned(),
+                GroupKind::Organization => "플랜드".to_owned(),
             },
             founder: self.card.clone(),
         })

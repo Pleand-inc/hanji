@@ -7,9 +7,9 @@ use crate::world::{
 use hanji_trust::{Answer, Standing, Way};
 
 #[test]
-fn a_place_in_an_organisation_ends_ninety_days_after_its_approval() {
+fn a_place_in_an_organization_ends_ninety_days_after_its_approval() {
     let (founder, member) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START + DAY, approve(&member));
     let record = &group.record;
     assert_eq!(
@@ -29,7 +29,7 @@ fn a_place_in_an_organisation_ends_ninety_days_after_its_approval() {
 fn one_renewal_of_an_administrator_holds_three_places_for_ninety_days_more() {
     let founder = Device::new(1, "집 맥북");
     let members = [2, 3, 4].map(|number| Device::new(number, "회사 맥"));
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     for member in &members {
         group.takes(&founder)(START, approve(member));
     }
@@ -42,7 +42,7 @@ fn one_renewal_of_an_administrator_holds_three_places_for_ninety_days_more() {
 #[test]
 fn a_renewal_after_the_end_of_a_place_brings_it_back() {
     let (founder, member) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START, approve(&member));
     assert!(!group.record.admits(member.id(), START + 100 * DAY));
     group.takes(&founder)(START + 100 * DAY, renew(&[&member]));
@@ -52,7 +52,7 @@ fn a_renewal_after_the_end_of_a_place_brings_it_back() {
 #[test]
 fn a_member_does_not_renew_its_own_place() {
     let (founder, member) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START, approve(&member));
     let before = group.record.to_bytes();
     group.takes(&member)(START + 80 * DAY, renew(&[&member]));
@@ -65,9 +65,9 @@ fn a_place_in_a_personal_group_and_the_place_of_an_administrator_do_not_end() {
     let (founder, second) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
     let mut personal = Group::personal(&founder);
     personal.takes(&founder)(START, approve(&second));
-    let mut organisation = Group::organisation(&founder);
-    organisation.takes(&founder)(START, approve_as_administrator(&second));
-    for group in [personal, organisation] {
+    let mut organization = Group::organization(&founder);
+    organization.takes(&founder)(START, approve_as_administrator(&second));
+    for group in [personal, organization] {
         let members = group.record.members_at(START + 400 * DAY);
         assert_eq!(members.len(), 2);
         assert!(
@@ -82,7 +82,7 @@ fn a_place_in_a_personal_group_and_the_place_of_an_administrator_do_not_end() {
 fn a_clock_that_was_set_back_counts_as_no_earlier_than_what_an_administrator_signed() {
     let own = Device::new(1, "집 맥북");
     let (late, renewed) = (Device::new(2, "회사 맥"), Device::new(3, "맥 미니"));
-    let mut group = Group::organisation(&own);
+    let mut group = Group::organization(&own);
     group.takes(&own)(START + 5 * DAY, approve(&late));
     group.takes(&own)(START + 6 * DAY, approve(&renewed));
     let way = Way {
@@ -103,7 +103,7 @@ fn a_clock_that_is_behind_is_moved_by_no_statement_that_is_not_of_an_administrat
     let (own, removed) = (Device::new(1, "집 맥북"), Device::new(2, "관리자 맥"));
     let (member, jisu) = (Device::new(3, "회사 맥"), Device::new(4, "지수의 맥"));
     let (clock, today) = (START, START + 100 * DAY);
-    let mut group = Group::organisation(&own);
+    let mut group = Group::organization(&own);
     group.takes(&own)(START, approve_as_administrator(&removed));
     group.takes(&own)(START, approve(&member));
     group.takes(&own)(today - 96 * DAY, remove(&removed));

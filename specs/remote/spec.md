@@ -2,17 +2,17 @@
 
 ## Purpose
 
-A person opens the terminals of one computer from another computer, without a VPN, through a relay that can neither read nor change what passes. What opens a shell is the key of a device and the approval of a person. This spec says how a device gets its keys, joins the devices of a person or of an organisation, is let in by a computer and is removed, how the channel between two devices behaves, what the relay does and learns, and what happens after a cut or a loss.
+A person opens the terminals of one computer from another computer, without a VPN, through a relay that can neither read nor change what passes. What opens a shell is the key of a device and the approval of a person. This spec says how a device gets its keys, joins the devices of a person or of an organization, is let in by a computer and is removed, how the channel between two devices behaves, what the relay does and learns, and what happens after a cut or a loss.
 
 The words of this spec:
 
 - A device is a computer that holds the keys of hanji. The holder is the process of a computer that owns its terminals, and a viewer is a process that attaches to a holder; both are in the spec `holder`, with the viewer protocol that they speak.
-- A group is a set of devices that may reach each other. A personal group holds the devices of one person, and an organisation group holds the devices of the members of one organisation.
+- A group is a set of devices that may reach each other. A personal group holds the devices of one person, and an organization group holds the devices of the members of one organization.
 - The record of a group is the set of its statements. A statement is signed by a device of the group and founds the group, approves a device, makes an administrator, renews devices or removes a device.
 - A member is a device that the record of a group admits at this moment.
 - The approving device is the member at which a person lets a new device in.
 - A channel is the encrypted connection between a viewer on one device and the holder of another, through the relay.
-- A computer is open to other devices when its person turned that on. Its list is the set of devices of the organisation that its person let in.
+- A computer is open to other devices when its person turned that on. Its list is the set of devices of the organization that its person let in.
 - An act on trust is a change of who may open a computer, or the end of a channel, that a person makes at that computer. The requirement on handing acts over lists them. The second socket, over which the holder takes them, is in the spec `holder`.
 
 The tabs that a viewer shows are in the spec `tabs`, and what a notice is and how it leaves is in the spec `window`.
@@ -67,7 +67,7 @@ While a computer is a member of a group, hanji makes new keys only after the app
 
 #### Scenario: The person cancels the setting up anew
 
-- **GIVEN** a computer that is a member of a personal group and of the organisation group 플랜드
+- **GIVEN** a computer that is a member of a personal group and of the organization group 플랜드
 - **WHEN** its person sets up remote access again and cancels
 - **THEN** the app named both groups, and the keys and the places are as they were
 
@@ -95,7 +95,7 @@ The app gives each act on trust to the holder of the computer that it runs on, o
 | --- | --- | --- |
 | A statement | The statement: a group founded, a device approved or removed, an administrator made, places renewed | yes |
 | Joining a group | The record that a pairing brought | yes |
-| Letting a device of the organisation in | The identity of the device | yes |
+| Letting a device of the organization in | The identity of the device | yes |
 | Turning 다른 기기에서 열기 on | Nothing more | yes |
 | Turning 다른 기기에서 열기 off | Nothing more | no |
 | Taking a device off the list | The identity of the device | no |
@@ -172,7 +172,7 @@ An act that fails one of these checks gets `act-refused`, as the spec `holder` s
 | `not signed` | A signed act has a signature of the approval key of this computer over this act and its number |
 | `number not valid` | The holder takes the number of a signed act, as the spec `holder` says |
 | `not allowed to sign` | This device may sign the statement in its group |
-| `not a member` | The device to let in is a member of the organisation group of this computer, and the device that a statement makes an administrator, renews or removes was approved in its group |
+| `not a member` | The device to let in is a member of the organization group of this computer, and the device that a statement makes an administrator, renews or removes was approved in its group |
 | `record not valid` | The record of the group to join founds that group and admits this device |
 | `already in a group` | This device founds or joins its first group of that kind |
 | `device was removed` | The device that a statement approves, makes an administrator, renews or removes was not removed from the group |
@@ -193,12 +193,12 @@ An act that fails one of these checks gets `act-refused`, as the spec `holder` s
 
 #### Scenario: The device may not sign the statement
 
-- **WHEN** a member of an organisation group that is no administrator hands its holder an approval that it signed
+- **WHEN** a member of an organization group that is no administrator hands its holder an approval that it signed
 - **THEN** it gets `act-refused` with `not allowed to sign`, and the record is as it was
 
 #### Scenario: The device to let in is a stranger
 
-- **WHEN** the person lets in a device whose removal from the organisation group arrived just before
+- **WHEN** the person lets in a device whose removal from the organization group arrived just before
 - **THEN** the app gets `act-refused` with `not a member`, and the list is as it was
 
 #### Scenario: The record does not admit this computer
@@ -208,7 +208,7 @@ An act that fails one of these checks gets `act-refused`, as the spec `holder` s
 
 #### Scenario: Two checks fail
 
-- **WHEN** a member of an organisation group that is no administrator hands its holder an approval that it signed for a number that the holder already took
+- **WHEN** a member of an organization group that is no administrator hands its holder an approval that it signed for a number that the holder already took
 - **THEN** it gets `act-refused` with `number not valid`
 
 #### Scenario: Two other checks fail
@@ -649,14 +649,14 @@ After the proofs the approving device shows the name of the new device and what 
 - **WHEN** the group of the pairing is a personal group, and 집 맥북 passed the proofs
 - **THEN** before the person presses 추가 the screen shows the name 집 맥북 and says that the device can open every computer of the group on which 다른 기기에서 열기 is on
 
-#### Scenario: The device joins an organisation group
+#### Scenario: The device joins an organization group
 
-- **WHEN** the group of the pairing is the organisation group of 플랜드
+- **WHEN** the group of the pairing is the organization group of 플랜드
 - **THEN** the screen names 플랜드, and says that the device can open only the computers whose person lets it in
 
 ### Requirement: A name has 1 to 64 characters
 
-The name of a device is the host name of its Mac without `.local` at the end. A group knows a device by the name in the signed statement that founded the group or approved the device, and a host name that is changed after that changes nothing in the group. The approving device refuses a new device whose name is longer than 64 characters or empty, with `name not allowed`. Characters are counted as a reader counts them (grapheme clusters). A name also takes at most 1,024 bytes of UTF-8 and has at least one character that can be seen. The name of an organisation group keeps the same bounds. The bounds are checked where a device is approved and where a group is founded. The field in which a person types the name of a group takes no character with which the name would pass 1,024 bytes. In a statement that another device signed, the bytes of a name alone are checked.
+The name of a device is the host name of its Mac without `.local` at the end. A group knows a device by the name in the signed statement that founded the group or approved the device, and a host name that is changed after that changes nothing in the group. The approving device refuses a new device whose name is longer than 64 characters or empty, with `name not allowed`. Characters are counted as a reader counts them (grapheme clusters). A name also takes at most 1,024 bytes of UTF-8 and has at least one character that can be seen. The name of an organization group keeps the same bounds. The bounds are checked where a device is approved and where a group is founded. The field in which a person types the name of a group takes no character with which the name would pass 1,024 bytes. In a statement that another device signed, the bytes of a name alone are checked.
 
 #### Scenario: The name is too long or empty
 
@@ -689,19 +689,19 @@ The name of a device is the host name of its Mac without `.local` at the end. A 
 - **WHEN** a member receives two approvals that another member signed, one with a name of 65 characters that takes 195 bytes and one with a name that takes 1,025 bytes
 - **THEN** it takes the first into its record and not the second
 
-#### Scenario: An organisation gets a name outside the bounds
+#### Scenario: An organization gets a name outside the bounds
 
-- **WHEN** a person founds an organisation group with an empty name, one of 65 characters, or one of spaces, line breaks and marks of direction alone
+- **WHEN** a person founds an organization group with an empty name, one of 65 characters, or one of spaces, line breaks and marks of direction alone
 - **THEN** the app gets `act-refused` with `name not allowed`, and no group is founded
 
 #### Scenario: The holder is asked to found a group whose name takes many bytes
 
-- **WHEN** an app asks its holder to found an organisation group with a name of 64 characters that takes 1,025 bytes
+- **WHEN** an app asks its holder to found an organization group with a name of 64 characters that takes 1,025 bytes
 - **THEN** no group is founded
 
-#### Scenario: A person types the name of an organisation that takes many bytes
+#### Scenario: A person types the name of an organization that takes many bytes
 
-- **WHEN** a person types a name of 64 characters that takes 1,025 bytes into the field for the name of the new organisation, and presses 만들기
+- **WHEN** a person types a name of 64 characters that takes 1,025 bytes into the field for the name of the new organization, and presses 만들기
 - **THEN** the field took no character with which the name would pass 1,024 bytes, and the group has the name that the field shows
 
 ### Requirement: A name is shown without characters that disguise it
@@ -715,7 +715,7 @@ The approving device shows no control character of a name and no character that 
 
 #### Scenario: Another device shows the name
 
-- **GIVEN** a member and an organisation group whose names hold a line break and a mark that turns the direction of the text
+- **GIVEN** a member and an organization group whose names hold a line break and a mark that turns the direction of the text
 - **WHEN** a device that approved neither shows them in the list of computers, in a question of the system, in the text for an attached device and in the log of access
 - **THEN** each place holds the name on one line without either
 
@@ -754,7 +754,7 @@ A name is what a device or the sign-in says, and no trust follows from it. A scr
 
 #### Scenario: The sign-in gives a name
 
-- **GIVEN** the sign-in says that a device of the organisation belongs to 지수
+- **GIVEN** the sign-in says that a device of the organization belongs to 지수
 - **WHEN** the person of a computer is about to let that device in
 - **THEN** the screen and the question of the system show its digits and the name that its approval holds, and 지수 as the name that the sign-in gave
 
@@ -843,31 +843,31 @@ Until the new device told that it joined, or a channel opened between the two de
 
 ### Requirement: A device founds a group
 
-A device founds a personal group or an organisation group by one statement, whose digest is the identity of the group, and is its first member. In an organisation group it is an administrator.
+A device founds a personal group or an organization group by one statement, whose digest is the identity of the group, and is its first member. In an organization group it is an administrator.
 
 #### Scenario: A personal group is founded
 
 - **WHEN** a person founds a personal group on a device
 - **THEN** the group has one member, that device, and the identity of the group is the digest of the founding statement
 
-#### Scenario: An organisation group is founded
+#### Scenario: An organization group is founded
 
-- **WHEN** a person founds an organisation group with the name 플랜드
+- **WHEN** a person founds an organization group with the name 플랜드
 - **THEN** the group has one member, that device, and it is an administrator
 - **AND** the identity of the group is the digest of the founding statement
 
 ### Requirement: A device is in at most one group of a kind
 
-A device is a member of at most one personal group and one organisation group.
+A device is a member of at most one personal group and one organization group.
 
 #### Scenario: The device joins a group of the other kind
 
-- **WHEN** a member of a personal group joins an organisation group
+- **WHEN** a member of a personal group joins an organization group
 - **THEN** it is a member of both
 
 #### Scenario: The device already has a group of that kind
 
-- **WHEN** a member of a personal group founds or joins a second personal group, or a member of an organisation group a second organisation group
+- **WHEN** a member of a personal group founds or joins a second personal group, or a member of an organization group a second organization group
 - **THEN** it is refused with `already in a group`, and the first group is as it was
 
 ### Requirement: The same statements give the same members
@@ -896,7 +896,7 @@ A device takes a statement into a record only when it names that group, is signe
 
 #### Scenario: The statement fails a check
 
-- **WHEN** a device receives a statement of which one byte was changed, a statement that is valid in another group, an approval that a device outside the group signed, an approval signed by the device key of a member in the place of its approval key, an approval by a member of an organisation group that is no administrator, or a statement of more than 4 KiB
+- **WHEN** a device receives a statement of which one byte was changed, a statement that is valid in another group, an approval that a device outside the group signed, an approval signed by the device key of a member in the place of its approval key, an approval by a member of an organization group that is no administrator, or a statement of more than 4 KiB
 - **THEN** its record, its open channels and its screen are as they were
 
 #### Scenario: A statement that fails its check is dropped
@@ -906,7 +906,7 @@ A device takes a statement into a record only when it names that group, is signe
 
 ### Requirement: A statement whose signer is not approved yet waits
 
-A statement whose signer the record does not know as approved counts for nothing and is not dropped for good. It waits outside the record, and is judged again when the record grows. In an organisation group a statement of an approved device that may not sign it waits in the same way. The record and what waits take no more statements together than a record may have. When they are full, the statement that waits longest gives way to one that is taken into the record, and to a new one that has to wait.
+A statement whose signer the record does not know as approved counts for nothing and is not dropped for good. It waits outside the record, and is judged again when the record grows. In an organization group a statement of an approved device that may not sign it waits in the same way. The record and what waits take no more statements together than a record may have. When they are full, the statement that waits longest gives way to one that is taken into the record, and to a new one that has to wait.
 
 #### Scenario: An approval arrives before the approval of its signer
 
@@ -915,7 +915,7 @@ A statement whose signer the record does not know as approved counts for nothing
 
 #### Scenario: An approval arrives before its signer is an administrator
 
-- **GIVEN** an organisation group in which 회사 맥 is a member and no administrator
+- **GIVEN** an organization group in which 회사 맥 is a member and no administrator
 - **WHEN** a device receives the approval of 집 맥북 that 회사 맥 signed, and after it the statement that makes 회사 맥 an administrator
 - **THEN** 집 맥북 is no member until the second statement is there, and is a member from then on
 
@@ -959,36 +959,36 @@ A device takes no statement of a kind that it does not know into a record, also 
 
 ### Requirement: Who may approve a device
 
-In a personal group every member may approve a device. In an organisation group an administrator alone may. A personal group has no administrators and no renewals, and takes no statement of either.
+In a personal group every member may approve a device. In an organization group an administrator alone may. A personal group has no administrators and no renewals, and takes no statement of either.
 
 #### Scenario: A member of a personal group approves
 
 - **WHEN** a member of a personal group that did not found it approves a device
 - **THEN** the device is a member
 
-#### Scenario: An administrator of an organisation group approves
+#### Scenario: An administrator of an organization group approves
 
-- **WHEN** an administrator of an organisation group approves a device
+- **WHEN** an administrator of an organization group approves a device
 - **THEN** the device is a member
 
-#### Scenario: A member of an organisation group who is no administrator approves
+#### Scenario: A member of an organization group who is no administrator approves
 
-- **WHEN** a member of an organisation group that is no administrator signs an approval
+- **WHEN** a member of an organization group that is no administrator signs an approval
 - **THEN** no other device takes the approval into its record
 - **AND** its own app offers no 기기 추가 for that group
 
-#### Scenario: A member of a personal group signs what only an organisation has
+#### Scenario: A member of a personal group signs what only an organization has
 
 - **WHEN** the founder of a personal group signs a statement that makes another member an administrator, and a renewal of that member
 - **THEN** no device takes either into its record
 
 ### Requirement: An administrator makes another administrator
 
-An administrator of an organisation group may make a member an administrator, at its approval or later. Only a statement that an administrator signed does so.
+An administrator of an organization group may make a member an administrator, at its approval or later. Only a statement that an administrator signed does so.
 
 #### Scenario: A member makes itself an administrator
 
-- **WHEN** a member of an organisation group that is no administrator signs a statement that makes itself or another member an administrator
+- **WHEN** a member of an organization group that is no administrator signs a statement that makes itself or another member an administrator
 - **THEN** no device takes the statement into its record, and approvals of that member count no more than before
 
 #### Scenario: A member becomes an administrator
@@ -998,21 +998,21 @@ An administrator of an organisation group may make a member an administrator, at
 
 ### Requirement: The only administrator is told so
 
-An organisation group with one administrator says so to that administrator, and once more before that administrator removes itself.
+An organization group with one administrator says so to that administrator, and once more before that administrator removes itself.
 
 #### Scenario: The only administrator removes itself
 
-- **WHEN** the person at the only administrator starts to remove that device from the organisation group
+- **WHEN** the person at the only administrator starts to remove that device from the organization group
 - **THEN** before the question of the system the app says that nobody can add or renew a device after it and that every place ends within 90 days, and offers to name another administrator
 
 #### Scenario: One administrator is left
 
-- **WHEN** an organisation group has one administrator
+- **WHEN** an organization group has one administrator
 - **THEN** the app of that device says that nobody can add a device to the group when this device is lost, and offers to name another administrator
 
 ### Requirement: Who may remove a device
 
-In a personal group every member may remove every device. In an organisation group an administrator may remove every device, and each member may remove itself.
+In a personal group every member may remove every device. In an organization group an administrator may remove every device, and each member may remove itself.
 
 #### Scenario: A lost device is removed
 
@@ -1021,17 +1021,17 @@ In a personal group every member may remove every device. In an organisation gro
 
 #### Scenario: An administrator removes a device
 
-- **WHEN** an administrator of an organisation group removes another device
+- **WHEN** an administrator of an organization group removes another device
 - **THEN** that device is no member
 
-#### Scenario: A member of an organisation removes another one
+#### Scenario: A member of an organization removes another one
 
-- **WHEN** a member of an organisation group that is no administrator signs the removal of another device
+- **WHEN** a member of an organization group that is no administrator signs the removal of another device
 - **THEN** no device takes the removal into its record
 
-#### Scenario: A member leaves an organisation
+#### Scenario: A member leaves an organization
 
-- **WHEN** a member of an organisation group removes itself
+- **WHEN** a member of an organization group removes itself
 - **THEN** it is no member
 
 ### Requirement: A removed device does not come back by its old keys
@@ -1160,7 +1160,7 @@ A removal counts also when its signer was removed, and when the approval of its 
 - **WHEN** a member removes the lost laptop and the removal keeps nothing, and the two removals arrive in either order
 - **THEN** neither the device of the thief nor 회사 맥 is a member
 
-### Requirement: A place in an organisation group ends after ninety days
+### Requirement: A place in an organization group ends after ninety days
 
 The approval of a member that is no administrator holds for 90 days from its signing, and an administrator renews it for 90 days from the renewal. A place in a personal group and the place of an administrator do not end by time. A computer whose own place ended takes no channel of that group until the place is renewed. The days are counted by the clock of the computer that judges, which counts as no earlier than the newest statement of an administrator that counts in the record.
 
@@ -1184,7 +1184,7 @@ The approval of a member that is no administrator holds for 90 days from its sig
 
 #### Scenario: A member renews its own place
 
-- **WHEN** a member of an organisation group that is no administrator signs a renewal of its own place
+- **WHEN** a member of an organization group that is no administrator signs a renewal of its own place
 - **THEN** no device takes the renewal into its record, and the place ends when it would have ended without it
 
 #### Scenario: Ninety days pass
@@ -1200,12 +1200,12 @@ The approval of a member that is no administrator holds for 90 days from its sig
 
 #### Scenario: Four hundred days pass for a personal group and for an administrator
 
-- **WHEN** 400 days passed since the last statement of a personal group, and since the approval of an administrator of an organisation group
+- **WHEN** 400 days passed since the last statement of a personal group, and since the approval of an administrator of an organization group
 - **THEN** the members of the personal group are the same, and the administrator is a member
 
 #### Scenario: The place of the computer itself ended
 
-- **GIVEN** a computer that is open to other devices, with 지수의 맥 on its list, whose own place in the organisation group ended while that of 지수의 맥 holds
+- **GIVEN** a computer that is open to other devices, with 지수의 맥 on its list, whose own place in the organization group ended while that of 지수의 맥 holds
 - **WHEN** 지수의 맥 asks it for a channel, and asks again after the computer got a renewal of its place
 - **THEN** no channel opens the first time, and one opens the second time
 
@@ -1356,11 +1356,11 @@ Being a member lets a device open others and does not open it. The holder of a c
 
 ### Requirement: Joining a personal group turns 다른 기기에서 열기 off
 
-When a computer joins a personal group while 다른 기기에서 열기 is on, its holder turns that off, and the app says so. Joining an organisation group changes nothing of it, since that lets no device in by itself.
+When a computer joins a personal group while 다른 기기에서 열기 is on, its holder turns that off, and the app says so. Joining an organization group changes nothing of it, since that lets no device in by itself.
 
 #### Scenario: A computer that is open joins a personal group
 
-- **GIVEN** a computer in an organisation group on which 다른 기기에서 열기 is on
+- **GIVEN** a computer in an organization group on which 다른 기기에서 열기 is on
 - **WHEN** it joins a personal group
 - **THEN** 다른 기기에서 열기 is off, and the app says "내 기기에 참여해서 다른 기기에서 열기를 껐어요. 이 컴퓨터를 열 수 있게 하려면 다시 켜 주세요"
 - **AND** no member of the personal group can open the computer before its person turned it on again
@@ -1406,34 +1406,34 @@ The holder lets a device in by the records and the list that it keeps itself, wh
 - **WHEN** a program adds a device to the file of the list without a signature of the approval key of the computer, or an approval to the file of a record without a signature of a member that holds
 - **THEN** the holder does not count that device, and the other entries of the list and the other statements of the record count as before
 
-### Requirement: A device of the organisation opens a computer only when its person let that device in
+### Requirement: A device of the organization opens a computer only when its person let that device in
 
-A person lets a device of the organisation group in by name at the computer and confirms the question of the system. Being in the organisation group, being an administrator of it, or being let in at another computer opens nothing. An entry of the list ends when its device is no longer a member of the organisation group, and a later renewal does not bring it back.
+A person lets a device of the organization group in by name at the computer and confirms the question of the system. Being in the organization group, being an administrator of it, or being let in at another computer opens nothing. An entry of the list ends when its device is no longer a member of the organization group, and a later renewal does not bring it back.
 
 #### Scenario: The place of a device on the list ends and is renewed
 
-- **GIVEN** a device on the list whose place in the organisation group ended after 90 days
+- **GIVEN** a device on the list whose place in the organization group ended after 90 days
 - **WHEN** an administrator renews it, and the device asks for a channel
 - **THEN** it gets `not let in` until the person of the computer lets it in again
 
 #### Scenario: The device was not let in
 
-- **WHEN** a member of the organisation group that is not on the list of the computer proves itself, also one that is an administrator, that was let in at another computer, or that joined after the person let another device in
+- **WHEN** a member of the organization group that is not on the list of the computer proves itself, also one that is an administrator, that was let in at another computer, or that joined after the person let another device in
 - **THEN** it gets `not let in`, and the app says that the person of that computer can let it in
 
 #### Scenario: The person lets a device in
 
-- **WHEN** the person of the computer chooses the device 지수의 맥 of the organisation
+- **WHEN** the person of the computer chooses the device 지수의 맥 of the organization
 - **THEN** the screen says "지수의 맥에서 이 컴퓨터의 모든 탭을 보고 명령을 실행할 수 있어요" before the person confirms
-- **AND** after that 지수의 맥 can open the computer, and no other device of the organisation can
+- **AND** after that 지수의 맥 can open the computer, and no other device of the organization can
 
 ### Requirement: A device removed from the personal group opens nothing by another way
 
-A holder that has the removal of a device from its personal group refuses that device also when it is on the list of the computer. A removal from the organisation group takes away the way through the organisation alone. When the device that a person removes from the personal group is in the organisation group too, the app says that it can still open the computers there that let it in, and that an administrator has to remove it from the organisation. At an administrator it offers that removal.
+A holder that has the removal of a device from its personal group refuses that device also when it is on the list of the computer. A removal from the organization group takes away the way through the organization alone. When the device that a person removes from the personal group is in the organization group too, the app says that it can still open the computers there that let it in, and that an administrator has to remove it from the organization. At an administrator it offers that removal.
 
 #### Scenario: The lost device is on the list of a colleague
 
-- **GIVEN** a lost laptop is in the personal group and in the organisation group 플랜드
+- **GIVEN** a lost laptop is in the personal group and in the organization group 플랜드
 - **WHEN** the person removes it from the personal group
 - **THEN** the app says that it is still a member of 플랜드 and that an administrator has to remove it there
 - **AND** when this device is an administrator of 플랜드, the app offers the removal from 플랜드 too
@@ -1444,10 +1444,10 @@ A holder that has the removal of a device from its personal group refuses that d
 - **WHEN** it is removed from the personal group
 - **THEN** the computer refuses it
 
-#### Scenario: A person leaves the organisation
+#### Scenario: A person leaves the organization
 
-- **GIVEN** the laptop and the home computer of a person are in one personal group and in the organisation group
-- **WHEN** an administrator removes the laptop from the organisation group
+- **GIVEN** the laptop and the home computer of a person are in one personal group and in the organization group
+- **WHEN** an administrator removes the laptop from the organization group
 - **THEN** the laptop still opens the home computer through the personal group
 
 ### Requirement: A device that is no longer let in loses its open channels
@@ -1457,7 +1457,7 @@ When a removal, the end of a place or a change of the list takes away the last w
 #### Scenario: The last way of an attached device ends
 
 - **GIVEN** a device is attached and writes input, and another viewer is attached
-- **WHEN** the holder receives its removal, the ninety days of its place in the organisation pass, or the person of the computer takes it off the list
+- **WHEN** the holder receives its removal, the ninety days of its place in the organization pass, or the person of the computer takes it off the list
 - **THEN** no input that arrives after that reaches a terminal, and the channel has ended within 1 second
 - **AND** the programs of the terminals run on, and the other viewer goes on getting their output
 - **AND** when the device asks for a new channel it gets `not let in` after it was taken off the list, and `not a member` in the other two cases
@@ -1832,11 +1832,11 @@ An end that sent nothing in an open channel for 15 seconds sends an empty frame.
 
 ### Requirement: The app lists the computers it can open
 
-A person opens the list of computers with the item 컴퓨터 선택, which the spec `window` puts into the menu of the app. The list holds 이 컴퓨터 first, and then the other members of the groups of this device in two parts, 내 기기 and the name of the organisation. A computer that is in both groups stands under 내 기기 alone and is opened as a member of the personal group. The list does not say which computers can be opened now: the app learns that when the person chooses one. Under the list stand the settings of 이 컴퓨터 for other devices, also when it is in no group. While the list is open it takes the keys and the clicks, and a key of an item of the menu still runs that item.
+A person opens the list of computers with the item 컴퓨터 선택, which the spec `window` puts into the menu of the app. The list holds 이 컴퓨터 first, and then the other members of the groups of this device in two parts, 내 기기 and the name of the organization. A computer that is in both groups stands under 내 기기 alone and is opened as a member of the personal group. The list does not say which computers can be opened now: the app learns that when the person chooses one. Under the list stand the settings of 이 컴퓨터 for other devices, also when it is in no group. While the list is open it takes the keys and the clicks, and a key of an item of the menu still runs that item.
 
 #### Scenario: A computer is in both groups
 
-- **GIVEN** 회사 맥 is in the personal group and in the organisation group of this device, and did not let this device in as one of the organisation
+- **GIVEN** 회사 맥 is in the personal group and in the organization group of this device, and did not let this device in as one of the organization
 - **WHEN** the person opens the list and chooses 회사 맥
 - **THEN** it stood once, under 내 기기, and a channel to it opens
 
@@ -1848,7 +1848,7 @@ A person opens the list of computers with the item 컴퓨터 선택, which the s
 
 #### Scenario: A person looks for a computer
 
-- **GIVEN** a device in a personal group with 회사 맥 and in the organisation group 플랜드 with 지수의 맥
+- **GIVEN** a device in a personal group with 회사 맥 and in the organization group 플랜드 with 지수의 맥
 - **WHEN** the person chooses 컴퓨터 선택 in the menu
 - **THEN** the list is open, 이 컴퓨터 is first, 회사 맥 is under 내 기기 and 지수의 맥 under 플랜드
 - **AND** the settings of 이 컴퓨터 for other devices stand under them
@@ -2018,7 +2018,7 @@ The relay takes a connection only after the device signed, with its device key, 
 
 #### Scenario: The device brings a renewal that the relay does not have
 
-- **GIVEN** a member of an organisation group whose place ended in the record of the relay, and that has a renewal of its place that an administrator signed
+- **GIVEN** a member of an organization group whose place ended in the record of the relay, and that has a renewal of its place that an administrator signed
 - **WHEN** it answers the challenge rightly and brings the renewal
 - **THEN** the relay has the renewal and takes the connection
 
@@ -2346,7 +2346,7 @@ After a cut a device connects again without an act of a person, and without a ne
 #### Scenario: A device removes itself while the relay does not answer
 
 - **GIVEN** the relay does not answer
-- **WHEN** a member of an organisation group removes itself, and the relay answers again 10 minutes later
+- **WHEN** a member of an organization group removes itself, and the relay answers again 10 minutes later
 - **THEN** the device goes on with its attempts until the relay has the removal, and makes none for that group after that
 
 #### Scenario: The relay is replaced by a new version
@@ -2523,29 +2523,29 @@ A person who lost every other device sits at a computer that is a member, remove
 - **WHEN** every device of a group is lost
 - **THEN** a new device can found a new group, and gets nothing of the old one
 
-#### Scenario: The only administrator of an organisation is lost
+#### Scenario: The only administrator of an organization is lost
 
-- **WHEN** the only administrator device of an organisation group is lost
-- **THEN** the members keep their places until these end, no device can be added, and the organisation founds a new group
+- **WHEN** the only administrator device of an organization group is lost
+- **THEN** the members keep their places until these end, no device can be added, and the organization founds a new group
 
 ### Requirement: The sign-in narrows and never widens
 
-hanji asks the sign-in two things: which person and which organisation a device key belongs to, and which groups the relay takes. The answers change what the relay takes and the names that the app shows. They add no device to a record and none to the list of a computer. When the sign-in stops naming a group, the relay treats it as a group that left the list of the operator. While the sign-in does not answer, the relay goes on with the groups that it named last, which are those whose record the relay holds, and the app with the names that the devices gave.
+hanji asks the sign-in two things: which person and which organization a device key belongs to, and which groups the relay takes. The answers change what the relay takes and the names that the app shows. They add no device to a record and none to the list of a computer. When the sign-in stops naming a group, the relay treats it as a group that left the list of the operator. While the sign-in does not answer, the relay goes on with the groups that it named last, which are those whose record the relay holds, and the app with the names that the devices gave.
 
 #### Scenario: What hanji asks is read
 
 - **GIVEN** a sign-in service that writes down what hanji asks and tells it
 - **WHEN** a device is paired, opens a computer, works there and is removed
-- **THEN** each request asks for the person and the organisation of a device key, or for the groups that the relay takes, and holds nothing more than that question needs
+- **THEN** each request asks for the person and the organization of a device key, or for the groups that the relay takes, and holds nothing more than that question needs
 
 #### Scenario: The sign-in names the person of a device
 
-- **WHEN** the sign-in says that the device 집 맥북 of the organisation belongs to 지수
+- **WHEN** the sign-in says that the device 집 맥북 of the organization belongs to 지수
 - **THEN** the app shows 지수 beside 집 맥북, and the record is as it was
 
 #### Scenario: The sign-in says that a device was let in
 
-- **WHEN** an answer of the sign-in names a device of the organisation as let in at a computer
+- **WHEN** an answer of the sign-in names a device of the organization as let in at a computer
 - **THEN** the list of the computer is as it was, and the device gets `not let in`
 
 #### Scenario: The sign-in service is down
@@ -2792,7 +2792,7 @@ A holder that does not speak the version 4 of the protocol cannot be told the re
 
 ### Requirement: What needs no relay works without one
 
-An act that this computer does by itself, also one with a signature of its own, needs no relay. An act that another computer has to answer needs one, and so does 켜기 of 다른 기기에서 열기, which is there for other computers alone. So while no relay is named, a person can make 내 기기 and an organisation, set the computer up anew, make a member an administrator, renew a place, let a device of the organisation in, turn 다른 기기에서 열기 off, take a device off the list, remove a device, this computer too, and choose 이 컴퓨터 while the window shows another one. The holder makes and keeps the keys and the records as it does with a relay. Of a new administrator and of a renewed place the app says while no relay is named, as it does of a removal, that the others do not know of it: "다른 컴퓨터는 아직 이 변경을 몰라요. 연결되면 바로 알릴게요".
+An act that this computer does by itself, also one with a signature of its own, needs no relay. An act that another computer has to answer needs one, and so does 켜기 of 다른 기기에서 열기, which is there for other computers alone. So while no relay is named, a person can make 내 기기 and an organization, set the computer up anew, make a member an administrator, renew a place, let a device of the organization in, turn 다른 기기에서 열기 off, take a device off the list, remove a device, this computer too, and choose 이 컴퓨터 while the window shows another one. The holder makes and keeps the keys and the records as it does with a relay. Of a new administrator and of a renewed place the app says while no relay is named, as it does of a removal, that the others do not know of it: "다른 컴퓨터는 아직 이 변경을 몰라요. 연결되면 바로 알릴게요".
 
 #### Scenario: A group is made
 
@@ -2812,15 +2812,15 @@ An act that this computer does by itself, also one with a signature of its own, 
 - **WHEN** the person takes 지수의 맥 off the list, removes 집 맥북, and turns 다른 기기에서 열기 off
 - **THEN** each of the three is in force
 
-#### Scenario: This computer leaves an organisation
+#### Scenario: This computer leaves an organization
 
-- **GIVEN** a computer that is a member of an organisation group and no administrator of it, and no relay is named
-- **WHEN** the person removes this computer from the organisation and confirms the question of the system
+- **GIVEN** a computer that is a member of an organization group and no administrator of it, and no relay is named
+- **WHEN** the person removes this computer from the organization and confirms the question of the system
 - **THEN** the computer is no member of it, and the app says "다른 컴퓨터는 아직 이 제거를 몰라요. 연결되면 바로 알릴게요"
 
-#### Scenario: The person signs for a member of the organisation
+#### Scenario: The person signs for a member of the organization
 
-- **GIVEN** a computer that is an administrator of an organisation group with 회사 맥 and with 지수의 맥, whose place ends within 30 days, and no relay is named
+- **GIVEN** a computer that is an administrator of an organization group with 회사 맥 and with 지수의 맥, whose place ends within 30 days, and no relay is named
 - **WHEN** the person makes 회사 맥 an administrator, presses 연장 for the place of 지수의 맥, and lets 지수의 맥 in, and confirms each question of the system
 - **THEN** each of the three is in force at this computer, and no notice shows the text for a missing relay
 - **AND** the app says "다른 컴퓨터는 아직 이 변경을 몰라요. 연결되면 바로 알릴게요" of the new administrator and of the renewed place

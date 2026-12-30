@@ -3,7 +3,7 @@
 use hanji_protocol::answer::{Refusal, WouldStop};
 
 use super::device::remove;
-use super::trusting::{OF_A_COLLEAGUE, founds_an_organisation_with_a_colleague};
+use super::trusting::{OF_A_COLLEAGUE, founds_an_organization_with_a_colleague};
 use super::world_with_others::{AT_WORK, LAPTOP, WorldWithOthers};
 use crate::pressed_keys::command;
 
@@ -59,7 +59,7 @@ fn the_told_row_of_a_computer_that_left_the_list_does_nothing() {
 #[test]
 fn a_second_press_of_the_button_that_leads_to_a_question_does_not_answer_it() {
     let mut others = WorldWithOthers::of(&[]);
-    founds_an_organisation_with_a_colleague(&mut others);
+    founds_an_organization_with_a_colleague(&mut others);
     others.open_the_list();
     others.press_beside(OF_A_COLLEAGUE, "관리");
     others.lets_the_elements_be_told();

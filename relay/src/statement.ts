@@ -25,7 +25,7 @@ const GROUP_OF_A_FOUNDING = "00".repeat(32);
 
 export type Founding = {
   kind: "founding";
-  groupKind: "personal" | "organisation";
+  groupKind: "personal" | "organization";
   founder: Keys;
 };
 export type Approval = {
@@ -85,7 +85,7 @@ function groupKindIn(reader: Reader) {
     case 1:
       return "personal";
     case 2:
-      return "organisation";
+      return "organization";
     default:
       throw new Unreadable("no kind of group");
   }
@@ -94,8 +94,8 @@ function groupKindIn(reader: Reader) {
 async function foundingIn(reader: Reader) {
   const groupKind = groupKindIn(reader);
   const isNamed = bytesOfANameIn(reader) > 0;
-  if (isNamed !== (groupKind === "organisation"))
-    throw new Unreadable("an organisation alone has a name");
+  if (isNamed !== (groupKind === "organization"))
+    throw new Unreadable("an organization alone has a name");
   return {
     kind: "founding",
     groupKind,

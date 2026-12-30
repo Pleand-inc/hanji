@@ -16,13 +16,13 @@ const TITLE_OF_THE_LIST: &str = "컴퓨터 선택";
 const SETTINGS_OF_THIS_COMPUTER: &str = "이 컴퓨터의 연결 설정";
 const TOO_MANY_VIEWERS: &str = "한 번에 16곳에서 볼 수 있어요. 다른 창을 닫고 다시 시도해 주세요";
 
-fn is_in_the_organisation_of_a_colleague(others: &mut WorldWithOthers, more: &[Person]) {
+fn is_in_the_organization_of_a_colleague(others: &mut WorldWithOthers, more: &[Person]) {
     let colleague = Device::named(OF_A_COLLEAGUE, 90);
     let own = others.trust.own.clone();
     let people: Vec<&Person> = [&own].into_iter().chain(more).collect();
-    others.trust.organisation = Some(record_founded_by(
+    others.trust.organization = Some(record_founded_by(
         &colleague,
-        (GroupKind::Organisation, &people),
+        (GroupKind::Organization, &people),
     ));
     others.trust.tell_everything();
     others.steps(2);
@@ -38,7 +38,7 @@ fn place_of(labels: &[String], wanted: &str) -> usize {
 #[test]
 fn the_list_holds_this_computer_first_and_each_member_under_its_group() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
-    is_in_the_organisation_of_a_colleague(&mut others, &[]);
+    is_in_the_organization_of_a_colleague(&mut others, &[]);
     others.open_the_list();
     let labels = others.panel();
     let places = [
@@ -59,7 +59,7 @@ fn the_list_holds_this_computer_first_and_each_member_under_its_group() {
 fn a_computer_in_both_groups_stands_once_and_is_opened_as_an_own_device() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
     let at_work = others.computer(AT_WORK).device.person.clone();
-    is_in_the_organisation_of_a_colleague(&mut others, &[at_work]);
+    is_in_the_organization_of_a_colleague(&mut others, &[at_work]);
     others.open_the_list();
     let labels = others.panel();
     assert_eq!(labels.iter().filter(|label| *label == AT_WORK).count(), 1);

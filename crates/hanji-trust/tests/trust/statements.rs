@@ -26,7 +26,7 @@ fn signed_of_a_length(signer: &Device, group: GroupId, length: usize) -> Vec<u8>
 #[test]
 fn a_statement_of_each_kind_is_read_as_it_was_written() {
     let (founder, other) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
-    let group = Group::organisation(&founder);
+    let group = Group::organization(&founder);
     let bodies = [
         approve(&other),
         approve_as_administrator(&other),
@@ -53,10 +53,10 @@ fn a_statement_of_each_kind_is_read_as_it_was_written() {
 #[test]
 fn the_identity_of_a_group_is_the_digest_of_its_founding() {
     let founder = Device::new(1, "집 맥북");
-    for kind in [GroupKind::Personal, GroupKind::Organisation] {
+    for kind in [GroupKind::Personal, GroupKind::Organization] {
         let name = match kind {
             GroupKind::Personal => "",
-            GroupKind::Organisation => "플랜드",
+            GroupKind::Organization => "플랜드",
         };
         let statement = founder.founds(kind, name);
         let bytes = statement.to_bytes();
@@ -96,7 +96,7 @@ fn a_statement_that_fails_a_check_changes_no_record() {
         Device::new(3, "낯선 맥"),
         Device::new(4, "새 맥"),
     );
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     let elsewhere = Group::personal(&founder);
     group.takes(&founder)(START + 1, approve(&member));
     let before = group.record.to_bytes();
@@ -254,7 +254,7 @@ fn a_known_kind_with_the_mark_of_another_kind_is_no_statement() {
 #[test]
 fn a_renewal_names_one_to_sixty_four_devices() {
     let founder = Device::new(1, "집 맥북");
-    let group = Group::organisation(&founder);
+    let group = Group::organization(&founder);
     let of_a_count = |count| {
         let draft = founder.draft(group.id)(START, Body::Renew(vec![founder.id(); count]));
         draft.signed_with(&sign(

@@ -16,7 +16,7 @@ use crate::on_this_system;
 use crate::relay_of_a_test::{Guest, RelayOfATest};
 use crate::shared_terminal::SharedTerminal;
 use crate::visit::{Visit, asks};
-use crate::visited::{InAnOrganisation, Visited};
+use crate::visited::{InAnOrganization, Visited};
 use crate::world::{World, seconds};
 
 const LONGEST_END: Duration = Duration::from_secs(1);
@@ -52,9 +52,9 @@ impl Typing {
     }
 }
 
-fn organisation_of(cards: &[(&Card, u64)]) -> (Device, Record) {
+fn organization_of(cards: &[(&Card, u64)]) -> (Device, Record) {
     let administrator = Device::named("관리자 맥", 100);
-    let mut record = administrator.founds(GroupKind::Organisation, cards[0].1);
+    let mut record = administrator.founds(GroupKind::Organization, cards[0].1);
     for (card, approved_at) in cards {
         let approval = (approve(card), *approved_at);
         record.take(vec![
@@ -67,14 +67,14 @@ fn organisation_of(cards: &[(&Card, u64)]) -> (Device, Record) {
 fn joined_with_a_place_since(
     approved_at: u64,
     (world, jisu): (World, &Device),
-) -> InAnOrganisation {
+) -> InAnOrganization {
     let mut app = world.app();
     let person = app.sets_up();
     let (administrator, record) =
-        organisation_of(&[(jisu.card(), approved_at), (&person.card, seconds())]);
+        organization_of(&[(jisu.card(), approved_at), (&person.card, seconds())]);
     let joining = Widening::Join(record.to_bytes());
     assert_eq!(app.widens(&person, joining), AnswerToAnAct::Accepted);
-    InAnOrganisation {
+    InAnOrganization {
         world,
         app,
         person,
@@ -83,7 +83,7 @@ fn joined_with_a_place_since(
     }
 }
 
-fn is_let_in_and_types(joined: &mut InAnOrganisation, jisu: &Device) -> Typing {
+fn is_let_in_and_types(joined: &mut InAnOrganization, jisu: &Device) -> Typing {
     let lets_in = Widening::LetIn(jisu.id());
     assert_eq!(
         joined.app.widens(&joined.person, lets_in),
@@ -97,7 +97,7 @@ fn is_let_in_and_types(joined: &mut InAnOrganisation, jisu: &Device) -> Typing {
 }
 
 fn refusal_of(
-    (joined, jisu): (&InAnOrganisation, &Device),
+    (joined, jisu): (&InAnOrganization, &Device),
     relay: &mut Guest,
 ) -> Option<AttemptEnd> {
     let way = (joined.record.group(), &joined.person.card);
@@ -149,7 +149,7 @@ fn turning_it_off_ends_the_channel_within_a_second_and_the_terminal_goes_on() {
 #[test]
 fn a_removal_ends_the_channel_within_a_second_and_the_terminal_goes_on() {
     let jisu = Device::named("지수의 맥", 171);
-    let mut joined = InAnOrganisation::with("removed-while-typing", &[&jisu]);
+    let mut joined = InAnOrganization::with("removed-while-typing", &[&jisu]);
     let mut typing = is_let_in_and_types(&mut joined, &jisu);
     let removal = joined
         .administrator
@@ -184,7 +184,7 @@ fn the_end_of_the_ninety_days_ends_the_channel_within_a_second_and_the_terminal_
 #[test]
 fn taking_it_off_the_list_ends_the_channel_within_a_second_and_the_terminal_goes_on() {
     let jisu = Device::named("지수의 맥", 173);
-    let mut joined = InAnOrganisation::with("off-the-list-while-typing", &[&jisu]);
+    let mut joined = InAnOrganization::with("off-the-list-while-typing", &[&jisu]);
     let mut typing = is_let_in_and_types(&mut joined, &jisu);
     let began = Instant::now();
     let takes_off = Act::Narrow(Narrowing::TakeOff(jisu.id()));
@@ -204,7 +204,7 @@ fn a_device_that_is_taken_off_the_list_keeps_its_channel_through_the_personal_gr
         (laptop.card(), seconds()),
         (&visited.person.card, seconds()),
     ];
-    let (_, record) = organisation_of(&approvals);
+    let (_, record) = organization_of(&approvals);
     let group = record.group();
     for widening in [
         Widening::Join(record.to_bytes()),
@@ -215,7 +215,7 @@ fn a_device_that_is_taken_off_the_list_keeps_its_channel_through_the_personal_gr
             AnswerToAnAct::Accepted
         );
     }
-    let _of_the_organisation = visited.world.relay.takes(group, visited.person.id());
+    let _of_the_organization = visited.world.relay.takes(group, visited.person.id());
     let mut visit = visited.is_asked_by(&laptop).opened();
     visit.is_greeted(&mut visited.relay);
     waits_for_the_attached(&mut visited.app, &[&laptop]);
@@ -252,7 +252,7 @@ fn a_device_that_is_cut_off_while_it_types_ends_within_a_second_and_the_other_on
 #[test]
 fn a_second_channel_of_an_attached_device_is_judged_by_the_list_of_its_own_moment() {
     let jisu = Device::named("지수의 맥", 177);
-    let mut joined = InAnOrganisation::with("second-channel", &[&jisu]);
+    let mut joined = InAnOrganization::with("second-channel", &[&jisu]);
     let mut typing = is_let_in_and_types(&mut joined, &jisu);
     let way = (joined.record.group(), &joined.person.card);
     let mut second = asks(&jisu, way, &mut typing.relay).opened();

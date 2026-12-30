@@ -8,7 +8,7 @@ use crate::record::{
     MOST_STATEMENTS, MOST_STATEMENTS_THAT_REMOVE_NOTHING, NewerVersion, NotARecord, Record,
     removes_a_device,
 };
-use crate::rules::{Asked, InTheOrganisation, InThePersonalGroup, may_open};
+use crate::rules::{Asked, InTheOrganization, InThePersonalGroup, may_open};
 use crate::statement::{Body, Founding, GroupId, GroupKind, Statement, StatementId};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -34,7 +34,7 @@ pub enum Answer {
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Files {
     pub personal: Option<Vec<u8>>,
-    pub organisation: Option<Vec<u8>>,
+    pub organization: Option<Vec<u8>>,
     pub list: Vec<u8>,
 }
 
@@ -42,7 +42,7 @@ pub struct Files {
 pub struct Trust {
     own: Keys,
     personal: Option<Record>,
-    organisation: Option<Record>,
+    organization: Option<Record>,
     list: List,
 }
 
@@ -52,7 +52,7 @@ impl Trust {
         Self {
             own,
             personal: None,
-            organisation: None,
+            organization: None,
             list: List::default(),
         }
     }
@@ -60,7 +60,7 @@ impl Trust {
     pub fn restored(own: Keys, files: &Files) -> Result<Self, NotARecord> {
         Ok(Self {
             personal: record_in(files.personal.as_deref(), GroupKind::Personal)?,
-            organisation: record_in(files.organisation.as_deref(), GroupKind::Organisation)?,
+            organization: record_in(files.organization.as_deref(), GroupKind::Organization)?,
             list: List::read(&files.list, own.approval()),
             own,
         })
@@ -70,7 +70,7 @@ impl Trust {
     pub fn files(&self) -> Files {
         Files {
             personal: self.personal.as_ref().map(Record::to_bytes),
-            organisation: self.organisation.as_ref().map(Record::to_bytes),
+            organization: self.organization.as_ref().map(Record::to_bytes),
             list: self.list.to_bytes(),
         }
     }
@@ -89,20 +89,20 @@ impl Trust {
     pub const fn record(&self, kind: GroupKind) -> Option<&Record> {
         match kind {
             GroupKind::Personal => self.personal.as_ref(),
-            GroupKind::Organisation => self.organisation.as_ref(),
+            GroupKind::Organization => self.organization.as_ref(),
         }
     }
 
     const fn place_of(&mut self, kind: GroupKind) -> &mut Option<Record> {
         match kind {
             GroupKind::Personal => &mut self.personal,
-            GroupKind::Organisation => &mut self.organisation,
+            GroupKind::Organization => &mut self.organization,
         }
     }
 
     #[must_use]
     pub fn record_of(&self, group: GroupId) -> Option<&Record> {
-        [&self.personal, &self.organisation]
+        [&self.personal, &self.organization]
             .into_iter()
             .flatten()
             .find(|record| record.group() == group)
@@ -125,7 +125,7 @@ impl Trust {
         if let Some(record) = &mut self.personal {
             taken.extend(record.take(of_the_personal_group));
         }
-        if let Some(record) = &mut self.organisation {
+        if let Some(record) = &mut self.organization {
             taken.extend(record.take(others));
         }
         self.end_entries_without_a_place(now);
@@ -139,7 +139,7 @@ impl Trust {
             .into_iter()
             .filter(|device| {
                 !self
-                    .organisation
+                    .organization
                     .as_ref()
                     .is_some_and(|record| record.admits(*device, now))
             })
@@ -169,7 +169,7 @@ impl Trust {
             Widening::TurnOn => self.list.add(act.clone()),
             Widening::LetIn(device) => {
                 let is_a_member = self
-                    .organisation
+                    .organization
                     .as_ref()
                     .is_some_and(|record| record.admits(*device, moment.now));
                 if !is_a_member {
@@ -193,7 +193,7 @@ impl Trust {
         self.enter(record)?;
         match kind {
             GroupKind::Personal => self.list.turn_off(),
-            GroupKind::Organisation => {}
+            GroupKind::Organization => {}
         }
         Ok(())
     }
@@ -214,7 +214,7 @@ impl Trust {
         if let Body::Found(founding) = statement.body() {
             return self.found(founding, statement);
         }
-        let record = [&mut self.personal, &mut self.organisation]
+        let record = [&mut self.personal, &mut self.organization]
             .into_iter()
             .flatten()
             .find(|record| record.group() == statement.group())
@@ -233,7 +233,7 @@ impl Trust {
         let names_are_allowed = is_allowed(founding.founder.name())
             && match founding.kind {
                 GroupKind::Personal => true,
-                GroupKind::Organisation => is_allowed(&founding.name),
+                GroupKind::Organization => is_allowed(&founding.name),
             };
         if names_are_allowed {
             Ok(())
@@ -252,11 +252,11 @@ impl Trust {
             return Answer::Nothing;
         }
         let personal = self.place_in_the_personal_group(way.device, now);
-        let organisation = self.place_in_the_organisation(way.device, now);
-        if may_open(Asked::WithProof, personal, organisation) {
+        let organization = self.place_in_the_organization(way.device, now);
+        if may_open(Asked::WithProof, personal, organization) {
             Answer::Open
         } else if personal != InThePersonalGroup::Removed
-            && organisation == InTheOrganisation::NotLetIn
+            && organization == InTheOrganization::NotLetIn
         {
             Answer::NotLetIn
         } else {
@@ -285,24 +285,24 @@ impl Trust {
         }
     }
 
-    fn place_in_the_organisation(&self, device: DeviceId, now: u64) -> InTheOrganisation {
-        let Some(record) = &self.organisation else {
-            return InTheOrganisation::Stranger;
+    fn place_in_the_organization(&self, device: DeviceId, now: u64) -> InTheOrganization {
+        let Some(record) = &self.organization else {
+            return InTheOrganization::Stranger;
         };
         match record.standing_at(device, now) {
             Standing::Member if self.takes_channels_of(record, now) => {
                 if self.list.holds(device) {
-                    InTheOrganisation::LetIn
+                    InTheOrganization::LetIn
                 } else {
-                    InTheOrganisation::NotLetIn
+                    InTheOrganization::NotLetIn
                 }
             }
-            Standing::PlaceEnded => InTheOrganisation::PlaceEnded,
+            Standing::PlaceEnded => InTheOrganization::PlaceEnded,
             Standing::Member
             | Standing::Stranger
             | Standing::Removed
             | Standing::NoLongerApproved
-            | Standing::BeyondTheBound => InTheOrganisation::Stranger,
+            | Standing::BeyondTheBound => InTheOrganization::Stranger,
         }
     }
 }

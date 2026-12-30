@@ -25,8 +25,8 @@ export async function listOf(founders: readonly WrittenFounder[]) {
   const listed = founders.map(async (written) => {
     const founder = await founderFrom(written);
     const personal = await foundingBy(founder, "personal");
-    const organisation = await foundingBy(founder, "organisation");
-    return [personal.identity, organisation.identity];
+    const organization = await foundingBy(founder, "organization");
+    return [personal.identity, organization.identity];
   });
   return (await Promise.all(listed)).flat();
 }

@@ -20,7 +20,7 @@ const FOUNDER: Number = Number(1);
 const COMPUTERS: [Number; 3] = [Number(1), Number(2), Number(3)];
 const DEVICES: [Number; 4] = [Number(1), Number(2), Number(3), Number(4)];
 const STRANGER: Number = Number(4);
-const KINDS: [GroupKind; 2] = [GroupKind::Personal, GroupKind::Organisation];
+const KINDS: [GroupKind; 2] = [GroupKind::Personal, GroupKind::Organization];
 
 const GROUPS: Model = Model {
     file: "group.qnt",
@@ -124,7 +124,7 @@ fn public_part(key: &p256::ecdsa::SigningKey) -> SigningKey {
 fn group_in(groups: [GroupId; 2], name: &str) -> GroupId {
     match name {
         "personal" => groups[0],
-        "organisation" => groups[1],
+        "organization" => groups[1],
         name => panic!("the model has the group {name}"),
     }
 }
@@ -156,7 +156,7 @@ impl Device {
     fn founds(&self, kind: GroupKind) -> Record {
         let name = match kind {
             GroupKind::Personal => "",
-            GroupKind::Organisation => "플랜드",
+            GroupKind::Organization => "플랜드",
         };
         let draft = Draft {
             group: GroupId::from_bytes([0; 32]),
@@ -180,10 +180,10 @@ impl Replayed {
             .into_iter()
             .map(|number| (number, Device::new(number)))
             .collect();
-        let [personal, organisation] = KINDS.map(|kind| devices[&FOUNDER].founds(kind));
+        let [personal, organization] = KINDS.map(|kind| devices[&FOUNDER].founds(kind));
         let files = Files {
             personal: Some(personal.to_bytes()),
-            organisation: Some(organisation.to_bytes()),
+            organization: Some(organization.to_bytes()),
             list: Vec::new(),
         };
         let computers = COMPUTERS
@@ -194,7 +194,7 @@ impl Replayed {
             })
             .collect();
         Self {
-            groups: [personal.group(), organisation.group()],
+            groups: [personal.group(), organization.group()],
             devices,
             computers,
             stated: BTreeMap::new(),
@@ -385,7 +385,7 @@ impl Replayed {
     }
 
     fn members_on(&self, trust: &Trust) -> BTreeMap<String, BTreeSet<Number>> {
-        ["personal", "organisation"]
+        ["personal", "organization"]
             .into_iter()
             .map(|name| {
                 let members = trust
@@ -492,8 +492,8 @@ fn a_record_and_a_list_do_not_do_what_a_model_without_a_safeguard_does() {
         "approvalThatOutlivesItsSigner",
         "placeThatNeverEnds",
         "channelThatOutlivesItsGround",
-        "organisationThatOpensEveryComputer",
-        "personalRemovalThatTheOrganisationPassesOver",
+        "organizationThatOpensEveryComputer",
+        "personalRemovalThatTheOrganizationPassesOver",
         "relayThatIsBelieved",
     ]);
 }

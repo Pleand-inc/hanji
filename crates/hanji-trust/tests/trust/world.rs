@@ -165,8 +165,8 @@ impl Group {
         Self::of(founder.founds(GroupKind::Personal, ""))
     }
 
-    pub fn organisation(founder: &Device) -> Self {
-        Self::of(founder.founds(GroupKind::Organisation, "플랜드"))
+    pub fn organization(founder: &Device) -> Self {
+        Self::of(founder.founds(GroupKind::Organization, "플랜드"))
     }
 
     fn of(founded: Statement) -> Self {

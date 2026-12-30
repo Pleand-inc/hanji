@@ -166,7 +166,7 @@ pub enum AnswerToAnAct {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum GroupKind {
     Personal,
-    Organisation,
+    Organization,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]

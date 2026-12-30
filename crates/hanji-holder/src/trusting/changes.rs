@@ -61,7 +61,7 @@ fn changes_of_the_list(before: &List, after: &List) -> Vec<Change> {
 #[must_use]
 pub fn changes_between(before: &Trust, after: &Trust) -> Vec<Change> {
     let own = after.own_identity();
-    [GroupKind::Personal, GroupKind::Organisation]
+    [GroupKind::Personal, GroupKind::Organization]
         .into_iter()
         .filter_map(|kind| {
             let after = after.record(kind)?;

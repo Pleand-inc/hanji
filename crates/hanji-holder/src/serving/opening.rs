@@ -38,7 +38,7 @@ impl Proving {
 }
 
 fn statements_for(trust: &Trust, device: DeviceId) -> Vec<Statement> {
-    [GroupKind::Personal, GroupKind::Organisation]
+    [GroupKind::Personal, GroupKind::Organization]
         .into_iter()
         .filter_map(|kind| trust.record(kind))
         .filter(|record| record.card_of(device).is_some())

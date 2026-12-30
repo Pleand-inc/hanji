@@ -54,7 +54,7 @@ impl FormOfAMark {
 }
 
 fn records_of(trust: &Trust) -> impl Iterator<Item = &Record> {
-    [GroupKind::Personal, GroupKind::Organisation]
+    [GroupKind::Personal, GroupKind::Organization]
         .into_iter()
         .filter_map(|kind| trust.record(kind))
 }

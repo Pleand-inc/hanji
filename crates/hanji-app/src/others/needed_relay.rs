@@ -18,7 +18,7 @@ impl Others {
 
     fn was_signed_here(&self, removal: &OpenRemoval) -> bool {
         let own = self.trust.own_device();
-        [GroupKind::Personal, GroupKind::Organisation]
+        [GroupKind::Personal, GroupKind::Organization]
             .into_iter()
             .filter_map(|kind| self.trust.record(kind))
             .flat_map(Record::statements)
@@ -43,11 +43,11 @@ impl Others {
         }
     }
 
-    pub(super) fn the_organisation_was_changed(&mut self) {
+    pub(super) fn the_organization_was_changed(&mut self) {
         if self.relay().is_none() {
             self.group_with_an_untold_change = self
                 .trust
-                .record(GroupKind::Organisation)
+                .record(GroupKind::Organization)
                 .map(Record::group);
         }
     }
@@ -55,7 +55,7 @@ impl Others {
     pub(super) fn has_an_untold_change(&self) -> bool {
         self.group_with_an_untold_change.is_some_and(|group| {
             self.trust
-                .record(GroupKind::Organisation)
+                .record(GroupKind::Organization)
                 .is_some_and(|record| record.group() == group)
         })
     }

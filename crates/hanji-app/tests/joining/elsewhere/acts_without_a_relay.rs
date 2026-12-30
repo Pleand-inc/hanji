@@ -12,7 +12,7 @@ use super::named_relays::NAME_OF_THE_RELAY;
 use super::presses_without_a_relay::NO_RELAY;
 use super::renewing::administers_places_approved;
 use super::trusting::{
-    IS_OFF, LET_IN, OF_A_COLLEAGUE, founds_an_organisation_with_a_colleague, is_open_to_others,
+    IS_OFF, LET_IN, OF_A_COLLEAGUE, founds_an_organization_with_a_colleague, is_open_to_others,
     last_body, number, open_removal,
 };
 use super::world_with_others::{AT_WORK, LAPTOP, WorldWithOthers, record_founded_by};
@@ -38,7 +38,7 @@ pub(super) fn the_last_act_waits_as_the_removal_of(
 
 #[test]
 fn a_computer_without_keys_makes_each_group_without_a_relay() {
-    let names_the_organisation: fn(&mut WorldWithOthers) = |others| {
+    let names_the_organization: fn(&mut WorldWithOthers) = |others| {
         others.press("조직 만들기");
         others.world.confirm("플랜드");
         others.press("만들기");
@@ -46,7 +46,7 @@ fn a_computer_without_keys_makes_each_group_without_a_relay() {
     let makes_the_own_devices: fn(&mut WorldWithOthers) = |others| others.press("내 기기 만들기");
     for (kind, makes) in [
         (GroupKind::Personal, makes_the_own_devices),
-        (GroupKind::Organisation, names_the_organisation),
+        (GroupKind::Organization, names_the_organization),
     ] {
         let mut others = WorldWithOthers::without_a_relay(&[]);
         let made = std::mem::take(&mut others.trust.keys);
@@ -86,7 +86,7 @@ fn the_connection_is_set_up_anew_without_a_relay() {
 #[test]
 fn what_is_taken_away_without_a_relay_is_in_force() {
     let mut others = WorldWithOthers::without_a_relay(&[AT_WORK, LAPTOP]);
-    let colleague = founds_an_organisation_with_a_colleague(&mut others);
+    let colleague = founds_an_organization_with_a_colleague(&mut others);
     others.trust.let_in = vec![colleague.id()];
     is_open_to_others(&mut others);
     others.open_the_list();
@@ -112,12 +112,12 @@ fn what_is_taken_away_without_a_relay_is_in_force() {
 }
 
 #[test]
-fn a_member_leaves_the_organisation_without_a_relay_and_is_told_that_nobody_knows() {
+fn a_member_leaves_the_organization_without_a_relay_and_is_told_that_nobody_knows() {
     let mut others = WorldWithOthers::without_a_relay(&[]);
     let colleague = Device::named(OF_A_COLLEAGUE, 90);
     let own = others.trust.own.clone();
-    let founded = record_founded_by(&colleague, (GroupKind::Organisation, &[&own]));
-    others.trust.organisation = Some(founded);
+    let founded = record_founded_by(&colleague, (GroupKind::Organization, &[&own]));
+    others.trust.organization = Some(founded);
     others.trust.tell_everything();
     others.steps(2);
     others.open_the_list();
@@ -126,7 +126,7 @@ fn a_member_leaves_the_organisation_without_a_relay_and_is_told_that_nobody_know
     others.act_until_done();
     assert_eq!(*last_body(&others), remove(own.id()));
     assert_eq!(others.enclave.questions().len(), 1);
-    let record = others.trust.organisation.as_ref().unwrap();
+    let record = others.trust.organization.as_ref().unwrap();
     assert!(!record.admits(own.id(), seconds()));
 
     the_last_act_waits_as_the_removal_of(own.id(), &mut others);
@@ -138,7 +138,7 @@ fn a_member_leaves_the_organisation_without_a_relay_and_is_told_that_nobody_know
 #[test]
 fn a_removal_without_a_relay_waits_and_is_told_so() {
     let mut others = WorldWithOthers::without_a_relay(&[AT_WORK]);
-    let colleague = founds_an_organisation_with_a_colleague(&mut others);
+    let colleague = founds_an_organization_with_a_colleague(&mut others);
     others.open_the_list();
     others.press_beside(OF_A_COLLEAGUE, "관리");
     others.press("조직에서 제거");
@@ -155,7 +155,7 @@ fn what_is_signed_for_a_member_without_a_relay_is_in_force_and_told_as_not_known
     let at_work = others.computer(AT_WORK).device.person.card.clone();
     let members = administers_places_approved(&mut others, &[70]);
     let colleague = members[0].id();
-    let record = others.trust.organisation.as_mut().unwrap();
+    let record = others.trust.organization.as_mut().unwrap();
     let approval = (record.group(), approve(&at_work));
     let approved = others.trust.own.states(approval, (seconds(), number(202)));
     record.take(vec![approved]);
@@ -201,7 +201,7 @@ fn a_new_administrator_alone_is_told_as_not_known_without_a_relay_and_with_one_n
     let without_one: fn() -> WorldWithOthers = || WorldWithOthers::without_a_relay(&[]);
     for (begins, notice) in [(with_one, None), (without_one, Some(CHANGE_IS_NOT_TOLD))] {
         let mut others = begins();
-        let colleague = founds_an_organisation_with_a_colleague(&mut others);
+        let colleague = founds_an_organization_with_a_colleague(&mut others);
         others.open_the_list();
         others.press_beside(OF_A_COLLEAGUE, "관리");
         others.press("관리자로 지정");

@@ -15,7 +15,7 @@ pub enum InThePersonalGroup {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum InTheOrganisation {
+pub enum InTheOrganization {
     Stranger,
     PlaceEnded,
     NotLetIn,
@@ -26,18 +26,18 @@ pub enum InTheOrganisation {
 pub fn may_open(
     asked: Asked,
     personal: InThePersonalGroup,
-    organisation: InTheOrganisation,
+    organization: InTheOrganization,
 ) -> bool {
     match asked {
         Asked::WhileClosed | Asked::WithoutProof => false,
         Asked::WithProof => match personal {
             InThePersonalGroup::Member => true,
             InThePersonalGroup::Removed => false,
-            InThePersonalGroup::Stranger => match organisation {
-                InTheOrganisation::LetIn => true,
-                InTheOrganisation::Stranger
-                | InTheOrganisation::PlaceEnded
-                | InTheOrganisation::NotLetIn => false,
+            InThePersonalGroup::Stranger => match organization {
+                InTheOrganization::LetIn => true,
+                InTheOrganization::Stranger
+                | InTheOrganization::PlaceEnded
+                | InTheOrganization::NotLetIn => false,
             },
         },
     }

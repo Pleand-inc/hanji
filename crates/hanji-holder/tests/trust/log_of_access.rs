@@ -86,7 +86,7 @@ fn each_event_of_a_device_that_was_paired_used_and_removed_has_a_line_with_who_a
     let mut world = World::named("every-event");
     let mut app = world.app();
     let person = app.sets_up();
-    let group = app.founds(&person, GroupKind::Organisation);
+    let group = app.founds(&person, GroupKind::Organization);
     let own = person.id();
     let card = person.card.clone();
     let mut administrator = Administrator {

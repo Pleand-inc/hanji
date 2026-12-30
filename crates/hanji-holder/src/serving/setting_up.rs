@@ -155,7 +155,7 @@ impl<E: Engine> Holder<E> {
 
     fn is_in_a_group(&self) -> bool {
         self.acts.trust.as_ref().is_some_and(|trust| {
-            [GroupKind::Personal, GroupKind::Organisation]
+            [GroupKind::Personal, GroupKind::Organization]
                 .into_iter()
                 .filter_map(|kind| trust.record(kind))
                 .any(|record| record.removal_of(trust.own_identity()).is_none())

@@ -9,7 +9,7 @@ use hanji_trust::{Act, Body, GroupKind, Narrowing, Widening};
 use crate::app::App;
 use crate::device::{Device, Person, approve, remove};
 use crate::relays::LONG_ENOUGH_FOR_AN_ATTEMPT;
-use crate::visited::InAnOrganisation;
+use crate::visited::InAnOrganization;
 use crate::window::Window;
 use crate::world::World;
 
@@ -50,7 +50,7 @@ fn a_holder_that_was_never_told_a_relay_makes_no_attempt_and_its_terminals_work(
 
 #[test]
 fn groups_and_keys_are_made_kept_and_given_up_without_a_relay() {
-    for kind in [GroupKind::Personal, GroupKind::Organisation] {
+    for kind in [GroupKind::Personal, GroupKind::Organization] {
         let mut world = World::without_a_relay(&format!("made-without-{kind:?}"));
         let mut app = world.app();
         let person = app.sets_up();
@@ -73,8 +73,8 @@ fn what_is_taken_away_without_a_relay_is_in_force_and_waits_for_one() {
         Device::named("지수의 맥", 220),
         Device::named("집 맥북", 221),
     );
-    let mut joined = InAnOrganisation::with("taken-away", &[&jisu]);
-    let InAnOrganisation { app, person, .. } = &mut joined;
+    let mut joined = InAnOrganization::with("taken-away", &[&jisu]);
+    let InAnOrganization { app, person, .. } = &mut joined;
     app.names_no_relay();
     let group = app.founds(person, GroupKind::Personal);
     let approval = (group, approve(laptop.card()));
@@ -98,8 +98,8 @@ fn what_is_taken_away_without_a_relay_is_in_force_and_waits_for_one() {
 }
 
 #[test]
-fn a_computer_leaves_an_organisation_without_a_relay_and_its_removal_waits() {
-    let mut joined = InAnOrganisation::with("leaves-without-a-relay", &[]);
+fn a_computer_leaves_an_organization_without_a_relay_and_its_removal_waits() {
+    let mut joined = InAnOrganization::with("leaves-without-a-relay", &[]);
     joined.app.names_no_relay();
     let own = joined.person.id();
     let removal = (joined.record.group(), remove(own));
@@ -110,7 +110,7 @@ fn a_computer_leaves_an_organisation_without_a_relay_and_its_removal_waits() {
     waits_for_a_removal_that_the_relay_lacks(&mut joined.app, &joined.person);
     joined
         .app
-        .waits_for_the_record(GroupKind::Organisation, |record| {
+        .waits_for_the_record(GroupKind::Organization, |record| {
             record.removal_of(own).is_some()
         });
     makes_no_attempt(&joined.world);
@@ -125,7 +125,7 @@ fn an_administrator_signs_for_a_member_without_a_relay() {
     let world = World::without_a_relay("signs-without-a-relay");
     let mut app = world.app();
     let person = app.sets_up();
-    let group = app.founds(&person, GroupKind::Organisation);
+    let group = app.founds(&person, GroupKind::Organization);
     for body in [
         approve(company.card()),
         approve(jisu.card()),
