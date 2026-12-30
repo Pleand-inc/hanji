@@ -16,7 +16,22 @@ defaults:
     shell: bash
 
 jobs:
-  carrier:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: system
+            tests: -p hanji-system -p hanji-holder --lib --test system
+          - name: carrier
+            tests: -p hanji-holder --test carrier
+          - name: enclave
+            tests: -p hanji-holder --test enclave
+          - name: trust
+            tests: -p hanji-holder --test trust
+          - name: on_windows
+            tests: -p hanji-holder --test on_windows
+    name: ${{ matrix.name }}
     runs-on: windows-latest
     timeout-minutes: 40
     env:
@@ -30,9 +45,16 @@ jobs:
       - run: |
           rustup toolchain install "$RUST_RELEASE" --profile minimal
           rustup default "$RUST_RELEASE"
-      - run: cargo test --locked -p hanji-system -p hanji-holder --lib --test system --test carrier --test enclave --test trust --test on_windows --no-fail-fast
+      - run: |
+          set -o pipefail
+          cargo test --locked ${{ matrix.tests }} --no-fail-fast 2>&1 | tee first-round.txt
       - if: always()
-        run: |
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: first-round-of-${{ matrix.name }}
+          path: first-round.txt
+      - run: |
+          set -o pipefail
           for round in 1 2 3; do
-            cargo test --quiet --locked -p hanji-system -p hanji-holder --test system --test trust --test enclave --test carrier --test on_windows --no-fail-fast 2>&1 | grep -E "test result|panicked at|FAILED" || true
+            cargo test --quiet --locked ${{ matrix.tests }} 2>&1 | grep -E "test result|panicked at|FAILED"
           done
