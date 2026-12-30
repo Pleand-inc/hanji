@@ -62,6 +62,10 @@ fn size_of(bounds: RECT) -> (i32, i32) {
     (bounds.right - bounds.left, bounds.bottom - bounds.top)
 }
 
+fn is_minimised_or_has_no_inside_yet(window: &HWND) -> bool {
+    window.IsIconic() || size_of(window.GetClientRect().unwrap()) == (0, 0)
+}
+
 fn sizes_told_while_visible(stage: &Stage) -> Vec<Size> {
     let told = stage.told().into_iter();
     told.filter_map(|told| {
@@ -126,9 +130,12 @@ fn a_restored_window_has_the_size_of_a_start_without_the_option() {
     let stage = started_with("restored", &[opening(true)]);
     let window = first_seen(&stage);
     stage.last_state(|state| state.is_visible);
+    let maximised = size_of(window.GetWindowRect().unwrap());
     window.ShowWindowAsync(co::SW::RESTORE).unwrap();
 
-    assert!(wait_until(|| !window.IsZoomed()), "{}", look_of(&window));
+    let has_left_its_place = || size_of(window.GetWindowRect().unwrap()) != maximised;
+    let is_restored = wait_until(|| !window.IsZoomed() && has_left_its_place());
+    assert!(is_restored, "{}", look_of(&window));
     let restored = window.GetWindowRect().unwrap();
     assert_eq!(size_of(restored), size_of(bounds), "{}", look_of(&window));
     let display = window.MonitorFromWindow(co::MONITOR::DEFAULTTONEAREST);
@@ -153,7 +160,7 @@ fn a_window_that_is_asked_to_start_minimised_is_maximised_once_it_is_shown() {
         window.ShowWindowAsync(co::SW::RESTORE).unwrap();
 
         assert!(
-            wait_until(|| !window.IsIconic()),
+            wait_until(|| !is_minimised_or_has_no_inside_yet(&window)),
             "{name}: {}",
             look_of(&window)
         );
