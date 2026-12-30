@@ -54,8 +54,9 @@ fn has_a_run_of(color: Rgb, row: &[Rgb]) -> bool {
 
 fn asks_before_it_pastes(picture: &Picture) -> bool {
     ColorsOfTheWindow::of(picture).is_some_and(|colors| {
-        let middle = picture.part(260..900, 150..500);
-        middle.iter().any(|row| has_a_run_of(colors.text, row))
+        let across_the_window = picture.part(0..picture.width(), 150..500);
+        let mut rows = across_the_window.iter();
+        rows.any(|row| has_a_run_of(colors.text, row))
     })
 }
 
