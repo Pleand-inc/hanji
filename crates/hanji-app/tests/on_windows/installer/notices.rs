@@ -10,6 +10,7 @@ const PROGRAMS: [&str; 3] = ["hanji-window", "hanji-app", "hanji-holder"];
 const TARGET: &str = "x86_64-pc-windows-msvc";
 const RULE: &str =
     "\n================================================================================\n";
+const LINES_OF_A_HEADING: usize = 2;
 const START_OF_AN_OWN_PACKAGE: &str = "hanji-";
 const STANDARD_LIBRARY: &str = "standard library of Rust";
 const LIBRARIES_THAT_NO_PROGRAM_LINKS: [&str; 3] = ["cap", "syn", "nix"];
@@ -40,18 +41,24 @@ fn libraries_that_are_linked_by(program: &str) -> BTreeSet<String> {
         .collect()
 }
 
+fn is_the_heading_of_a_library(part: &str) -> bool {
+    part.lines().count() == LINES_OF_A_HEADING
+}
+
 fn texts_of_the_libraries_in(notices: &str) -> BTreeMap<String, String> {
     let begun = format!("\n{notices}");
     let mut parts = begun.split(RULE);
     assert_eq!(parts.next(), Some(""));
-    let mut texts = BTreeMap::new();
-    while let Some(heading) = parts.next() {
-        let name = heading.lines().next().unwrap().to_owned();
-        let text = parts.next().unwrap().to_owned();
-        assert!(
-            texts.insert(name.clone(), text).is_none(),
-            "{name} is there twice"
-        );
+    let mut texts: BTreeMap<String, String> = BTreeMap::new();
+    let mut name = String::new();
+    for part in parts {
+        if is_the_heading_of_a_library(part) {
+            part.lines().next().unwrap().clone_into(&mut name);
+            assert!(!texts.contains_key(&name), "{name} is there twice");
+            texts.insert(name.clone(), String::new());
+        } else {
+            texts.get_mut(&name).unwrap().push_str(part);
+        }
     }
     texts
 }

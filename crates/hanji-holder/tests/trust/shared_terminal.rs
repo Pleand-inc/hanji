@@ -35,7 +35,7 @@ impl SharedTerminal {
         let read = world.base.join("read");
         let mut window = Window::attached_to(world);
         let number = window.opens_lines(&format!(
-            "while read line; do echo \"$line\" >> {}; echo \"got $line.\"; done",
+            "while read line; do echo \"$line\" >> '{}'; echo \"got $line.\"; done",
             read.display()
         ));
         window.shows(number);

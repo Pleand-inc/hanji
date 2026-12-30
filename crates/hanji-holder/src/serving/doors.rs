@@ -10,6 +10,11 @@ const WAY_FOR_VIEWERS: &str = if cfg!(windows) {
 } else {
     "holder.sock"
 };
+const WAY_FOR_ACTS: &str = if cfg!(windows) {
+    "trust.pipe"
+} else {
+    "trust.sock"
+};
 const LOCK: &str = "holder.lock";
 const MOST_TAKEN_A_ROUND: usize = 64;
 const REST_WITHOUT_A_DESCRIPTOR: Duration = Duration::from_millis(100);
@@ -21,7 +26,7 @@ pub fn socket_for_viewers_in(folder: &Path) -> PathBuf {
 
 #[must_use]
 pub fn socket_for_acts_in(folder: &Path) -> PathBuf {
-    folder.join("trust.sock")
+    folder.join(WAY_FOR_ACTS)
 }
 
 fn no_socket(failure: hanji_system::Failure) -> Failure {

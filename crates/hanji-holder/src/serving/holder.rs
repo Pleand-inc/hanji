@@ -8,11 +8,8 @@ use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::versions::Versions;
 use hanji_system::{Interests, Lock, Ready, StandardInput, Waiting, Wakes};
 
-#[cfg(unix)]
 use super::acts_on_trust::Acts;
-#[cfg(unix)]
 use super::awake::Awake;
-#[cfg(unix)]
 use super::channels::Channels;
 use super::connection::Connection;
 use super::doors::Door;
@@ -54,7 +51,6 @@ pub struct Holder<E = Terminal> {
     pub(super) limits: Limits,
     pub(super) lock: Lock,
     pub(super) door_for_viewers: Door,
-    #[cfg(unix)]
     pub(super) door_for_acts: Door,
     pub(super) waiting: Waiting,
     pub(super) signals: Signals,
@@ -71,15 +67,12 @@ pub struct Holder<E = Terminal> {
     pub(super) keeping: Keeping,
     pub(super) saves: Saves,
     pub(super) log: Log,
-    #[cfg(unix)]
     pub(super) awake: Awake,
     pub(super) connections: BTreeMap<ConnectionNumber, Connection>,
     pub(super) connections_made: u64,
     pub(super) moments: u64,
     pub(super) leaving: Vec<LeavingLine>,
-    #[cfg(unix)]
     pub(super) acts: Acts,
-    #[cfg(unix)]
     pub(super) channels: Channels,
     pub(super) ends_by: Option<Instant>,
 }
@@ -216,6 +209,8 @@ impl<E: Engine> Holder<E> {
             self.keeping.wakes_at(),
             self.door_for_viewers.rests_until(),
             self.wakes_for_the_door_for_apps_at(),
+            #[cfg(windows)]
+            self.awake.looks_at_the_power_at(),
             self.ends_by,
         ]
         .into_iter()
@@ -260,5 +255,7 @@ impl<E: Engine> Holder<E> {
             self.saves.something_changed();
         }
         self.close_those_whose_time_is_over();
+        #[cfg(windows)]
+        self.look_at_the_power();
     }
 }

@@ -9,7 +9,7 @@ use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hanji_holder::serving::socket_for_viewers_in;
+use hanji_holder::serving::{socket_for_acts_in, socket_for_viewers_in};
 use hanji_protocol::versions::Versions;
 
 use crate::room::Room;
@@ -76,6 +76,11 @@ impl Drop for RunningHolder {
         self.process.kill().unwrap_or_default();
         self.process.wait().unwrap();
     }
+}
+
+fn name_in(file: &Path) -> String {
+    let text = fs::read_to_string(file).unwrap();
+    text.lines().next().unwrap().to_owned()
 }
 
 impl World {
@@ -188,8 +193,15 @@ impl World {
     }
 
     pub fn name_of_the_pipe(&self) -> String {
-        let text = fs::read_to_string(self.file_of_the_pipe()).unwrap();
-        text.lines().next().unwrap().to_owned()
+        name_in(&self.file_of_the_pipe())
+    }
+
+    pub fn file_of_the_pipe_for_acts(&self) -> PathBuf {
+        socket_for_acts_in(&self.folder)
+    }
+
+    pub fn name_of_the_pipe_for_acts(&self) -> String {
+        name_in(&self.file_of_the_pipe_for_acts())
     }
 
     pub fn viewer(&self) -> Viewer {

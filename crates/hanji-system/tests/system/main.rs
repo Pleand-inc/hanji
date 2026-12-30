@@ -18,3 +18,4 @@ mod programs;
 mod room;
 mod waiting;
 mod wakes;
+mod wire;

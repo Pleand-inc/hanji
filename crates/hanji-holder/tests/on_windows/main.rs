@@ -19,10 +19,13 @@ mod quick_terminal;
 mod rights;
 #[path = "../records/room.rs"]
 mod room;
+mod setting_up;
 mod states;
 #[path = "../serving/the_program.rs"]
 mod the_program;
 mod told_distributions;
 mod variables_of_an_agent;
 mod viewer;
+#[path = "../trust/way.rs"]
+mod way;
 mod world;

@@ -36,7 +36,7 @@ pub fn relay_with(
     certificates: &Certificates,
     mut serve: impl FnMut(Guest) + Send + 'static,
 ) -> u16 {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = TcpListener::bind("localhost:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let server = certificates.server.clone();
     thread::spawn(move || {
@@ -67,7 +67,7 @@ pub fn carrier_to_a_relay_that(serve: impl FnMut(Guest) + Send + 'static) -> Dri
 }
 
 pub fn carrier_to_nobody() -> Driven {
-    let port = TcpListener::bind("127.0.0.1:0")
+    let port = TcpListener::bind("localhost:0")
         .unwrap()
         .local_addr()
         .unwrap()

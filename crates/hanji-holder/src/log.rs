@@ -71,6 +71,9 @@ pub enum Event {
     CaffeinateNotStarted {
         error: SystemError,
     },
+    NotKeptAwake {
+        error: SystemError,
+    },
     Panicked {
         file: String,
         line: u32,

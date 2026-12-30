@@ -75,6 +75,15 @@ fn the_distributions_are_imported_after_each_test_that_needs_none_and_by_the_has
 }
 
 #[test]
+fn a_program_keeps_each_distribution_running_so_that_no_test_starts_one_that_stopped() {
+    assert!(IMPORT.contains("const SECONDS_THAT_OUTLAST_THE_TESTS = \"3600\";"));
+    assert!(IMPORT.contains("\n  keepRunning(FIRST);\n  keepRunning(DEFAULT);\n"));
+    let steps = steps();
+    let tests = &steps[place_of("Test a program that runs in a distribution")];
+    assert!(tests.contains("        timeout-minutes: 15\n"));
+}
+
+#[test]
 fn the_tests_of_a_program_in_a_distribution_are_those_of_the_holder_and_run_after_the_import() {
     let steps = steps();
     let tests = &steps[place_of("Test a program that runs in a distribution")];

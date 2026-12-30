@@ -3,7 +3,7 @@ use std::net::{TcpStream, ToSocketAddrs};
 use std::time::{Duration, Instant};
 
 use hanji_channel::MOST_BYTES_OF_AN_ENVELOPE;
-use hanji_system::{Aside, Awaited, Source, Standing};
+use hanji_system::{Aside, Awaited, Source, Standing, Wire};
 use rustls::{ClientConfig, ClientConnection};
 use tungstenite::client::client_with_config;
 use tungstenite::protocol::WebSocketConfig;
@@ -63,7 +63,7 @@ impl Way {
         stream.set_nodelay(true).map_err(Cut::NotReached)?;
         let tls = ClientConnection::new(self.trust.clone().into(), self.relay.name())
             .map_err(Cut::NotVerified)?;
-        let mut line = Line::over(stream, tls, last);
+        let mut line = Line::over(Wire::over(stream), tls, last);
         line.shake_hands()?;
         Ok(line)
     }

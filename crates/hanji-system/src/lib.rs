@@ -31,8 +31,8 @@ pub use screen::{Output, Size};
 pub use started::Started;
 pub use system::{
     Endpoint, Group, Interests, Listener, Lock, Program, PseudoTerminal, ReadingEnd, Ready, Source,
-    StandardInput, User, Waiting, Waker, Wakes, WritingEnd, files, name_of_this_computer, places,
-    take_the_standard_ends, time_with_the_sleep,
+    StandardInput, User, Waiting, Waker, Wakes, Wire, WritingEnd, files, name_of_this_computer,
+    places, take_the_standard_ends, time_awake, time_with_the_sleep,
 };
 #[cfg(unix)]
 pub use unix::helper;

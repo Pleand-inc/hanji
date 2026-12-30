@@ -1,30 +1,36 @@
 #![cfg(test)]
 
-use std::env;
 use std::fs;
 use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
-use std::os::unix::net::{UnixDatagram, UnixStream};
+#[cfg(unix)]
+use std::os::unix::net::UnixDatagram;
 use std::path::{Path, PathBuf};
 use std::process::{self, Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use hanji_holder::serving::{socket_for_acts_in, socket_for_viewers_in};
+use hanji_system::Endpoint;
+#[cfg(unix)]
 use rustix::process::getuid;
 use serde::Deserialize;
 
 use crate::app::App;
 use crate::certificates::certificates_in;
 use crate::enclave_of_a_test::EnclaveOfATest;
+use crate::on_this_system::{starts_alone, temporary_folder};
 use crate::plan::{
     FOLDER_OF_THE_TEST, LEAD_OF_THE_CLOCKS, NAME_OF_THE_RELAY, NETWORK, PLAN, Plan,
     RECORDS_ARE_NOT_READ, TRUST_DOES_NOT_RETURN,
 };
 use crate::relay_of_a_test::RelayOfATest;
+use crate::way::Way;
 
 pub const PATIENCE: Duration = Duration::from_mins(1);
 
 const HOLDER: &str = env!("CARGO_BIN_EXE_hanji-holder-that-others-reach");
 const PAUSE: Duration = Duration::from_millis(5);
+#[cfg(unix)]
 const MESSAGE_OF_AN_ADDRESS_THAT_CAME: &[u8] = &[4, 0, 5, 0x0c];
 
 #[derive(Clone, PartialEq, Eq, Debug, Deserialize)]
@@ -43,6 +49,7 @@ pub struct World {
     pub relay: RelayOfATest,
     pub other_relay: RelayOfATest,
     pub enclave: EnclaveOfATest,
+    pub program: PathBuf,
     holder: Option<Child>,
     lead: Duration,
 }
@@ -69,7 +76,7 @@ fn short_enough_for_a_socket(name: &str) -> String {
 
 impl World {
     pub fn planned(name: &str) -> Self {
-        let temporary = fs::canonicalize(env::temp_dir()).unwrap();
+        let temporary = temporary_folder();
         let name = short_enough_for_a_socket(name);
         let base = temporary.join(format!("ht-{}-{name}", process::id()));
         fs::create_dir_all(&base).unwrap();
@@ -78,9 +85,11 @@ impl World {
         let relay = RelayOfATest::with(certificates);
         let enclave = EnclaveOfATest::in_folder(&base);
         let plan = Plan {
+            #[cfg(unix)]
             user: getuid().as_raw(),
             folder: base.join("held"),
             log: base.join("logs/holder.log"),
+            #[cfg(unix)]
             caffeinate: base.join("caffeinate"),
             port_of_the_relay: relay.port,
             port_of_the_other_relay: other_relay.port,
@@ -93,6 +102,7 @@ impl World {
             relay,
             other_relay,
             enclave,
+            program: HOLDER.into(),
             holder: None,
             lead: Duration::ZERO,
         };
@@ -132,16 +142,21 @@ impl World {
         self.relay = relay;
     }
 
-    pub fn socket(&self, name: &str) -> PathBuf {
-        self.plan.folder.join(name)
+    pub fn door_for_viewers(&self) -> PathBuf {
+        socket_for_viewers_in(&self.plan.folder)
+    }
+
+    pub fn door_for_acts(&self) -> PathBuf {
+        socket_for_acts_in(&self.plan.folder)
     }
 
     pub fn process_of_the_holder(&self) -> i32 {
         self.holder.as_ref().unwrap().id().try_into().unwrap()
     }
 
+    #[cfg(unix)]
     pub fn a_new_version_lies_ready(&self) {
-        fs::copy(HOLDER, self.plan.folder.join("hanji-holder.next")).unwrap();
+        fs::copy(&self.program, self.plan.folder.join("hanji-holder.next")).unwrap();
     }
 
     pub fn start(&mut self) {
@@ -154,20 +169,21 @@ impl World {
     }
 
     pub fn listens(&self) -> bool {
-        UnixStream::connect(self.socket("holder.sock")).is_ok()
+        Endpoint::connect(&self.door_for_viewers()).is_ok()
     }
 
-    pub fn begins_to_start(&mut self) {
-        let holder = Command::new(HOLDER)
-            .env_clear()
-            .env("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
+    pub fn holder_of_its_plan(&self) -> Command {
+        let mut holder = starts_alone(&self.program);
+        holder
             .env(PLAN, serde_json::to_string(&self.plan).unwrap())
             .env(FOLDER_OF_THE_TEST, &self.base)
             .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .spawn()
-            .unwrap();
-        self.holder = Some(holder);
+            .stdout(Stdio::null());
+        holder
+    }
+
+    pub fn begins_to_start(&mut self) {
+        self.holder = Some(self.holder_of_its_plan().spawn().unwrap());
     }
 
     pub fn kill(&mut self) {
@@ -189,11 +205,11 @@ impl World {
     }
 
     pub fn app(&self) -> App {
-        App::over(UnixStream::connect(self.socket("trust.sock")).unwrap())
+        App::over(Way::to(&self.door_for_acts(), PATIENCE))
     }
 
     fn wake(&self) {
-        drop(UnixStream::connect(self.socket("holder.sock")));
+        self.listens();
     }
 
     pub fn holds(&self, name: &str) {
@@ -205,6 +221,12 @@ impl World {
         fs::remove_file(self.base.join(name)).unwrap();
     }
 
+    #[cfg(windows)]
+    pub fn the_network_changes(&self) {
+        fs::write(self.base.join(NETWORK), "").unwrap();
+    }
+
+    #[cfg(unix)]
     pub fn the_network_changes(&self) {
         UnixDatagram::unbound()
             .unwrap()

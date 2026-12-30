@@ -1,4 +1,6 @@
 mod failure;
+#[cfg_attr(unix, path = "enclave/program_on_unix.rs")]
+#[cfg_attr(windows, path = "enclave/program_on_windows.rs")]
 mod program;
 mod request;
 

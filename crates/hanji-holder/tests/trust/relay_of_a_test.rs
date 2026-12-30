@@ -146,7 +146,7 @@ impl RelayOfATest {
 
     pub fn that_names_the_time(certificates: Certificates, time: Option<HeaderValue>) -> Self {
         let Certificates { server, authority } = certificates;
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let listener = TcpListener::bind("localhost:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let (comes, guests) = channel();
         let served = Served { server, time };
@@ -197,8 +197,12 @@ impl Guest {
         self.frames.recv_timeout(PATIENCE).unwrap()
     }
 
-    pub fn proves_itself(&self, group: GroupId, device: DeviceId) {
+    pub fn is_asked_for_a_proof(&self) {
         self.tell([KIND_OF_A_CHALLENGE.as_slice(), &CHALLENGE].concat());
+    }
+
+    pub fn proves_itself(&self, group: GroupId, device: DeviceId) {
+        self.is_asked_for_a_proof();
         let answer = self.next_frame();
         let content = answer.strip_prefix(&KIND_OF_AN_ANSWER).unwrap();
         let (keys, signature) = Keys::at_the_start(content).unwrap();

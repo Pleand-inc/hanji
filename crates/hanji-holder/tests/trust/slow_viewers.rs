@@ -150,7 +150,7 @@ fn control_c_on_a_slow_line_passes_the_output_and_the_present_screen_comes_withi
     let interrupted = visited.world.base.join("interrupted");
     let mut window = Window::attached_to(&visited.world);
     let agent = window.opens_lines(&format!(
-        "trap 'echo yes > {}; echo the last line; exec cat' INT
+        "trap 'echo yes > \"{}\"; echo the last line; exec cat' INT
          n=0; line=\"prints without a pause $(printf %0270d 0)\"
          while :; do echo \"$n $line\"; n=$((n+1)); done",
         interrupted.display()

@@ -11,15 +11,17 @@ use crate::stage::{
 
 const FOLDER_OF_THE_PROGRAMS: &str = "HANJI_PROGRAMS_OF_THE_TEST";
 
-const LIBRARIES_OF_WINDOWS: [&str; 26] = [
+const LIBRARIES_OF_WINDOWS: [&str; 28] = [
     "advapi32.dll",
     "api-ms-win-core-synch-l1-2-0.dll",
     "api-ms-win-core-winrt-error-l1-1-0.dll",
     "api-ms-win-core-winrt-l1-1-0.dll",
     "bcrypt.dll",
     "bcryptprimitives.dll",
+    "combase.dll",
     "comctl32.dll",
     "coremessaging.dll",
+    "crypt32.dll",
     "d2d1.dll",
     "d3d11.dll",
     "dwmapi.dll",

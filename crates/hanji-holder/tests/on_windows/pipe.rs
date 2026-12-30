@@ -15,11 +15,17 @@ fn opened(pipe: &str) -> io::Result<File> {
     File::options().read(true).write(true).open(pipe)
 }
 
+fn both_names(world: &World) -> [String; 2] {
+    [world.name_of_the_pipe(), world.name_of_the_pipe_for_acts()]
+}
+
 #[test]
-fn the_pipe_is_for_the_user_and_the_system_and_no_socket_file_is_made() {
+fn both_pipes_are_for_the_user_and_the_system_and_no_socket_file_is_made() {
     let world = World::named("rights-of-the-pipe");
-    let pipe = opened(&world.name_of_the_pipe()).unwrap();
-    assert_eq!(who_may_use_the_pipe(&pipe), the_user_and_the_system());
+    for name in both_names(&world) {
+        let pipe = opened(&name).unwrap();
+        assert_eq!(who_may_use_the_pipe(&pipe), the_user_and_the_system());
+    }
     for entry in fs::read_dir(&world.folder).unwrap() {
         let entry = entry.unwrap();
         let attributes = entry.metadata().unwrap().file_attributes();
@@ -30,24 +36,26 @@ fn the_pipe_is_for_the_user_and_the_system_and_no_socket_file_is_made() {
 #[test]
 fn a_client_of_another_computer_is_refused() {
     let world = World::named("other-computer");
-    let pipe = world.name_of_the_pipe();
-    let over_the_network = pipe.replacen(r"\\.\", &format!(r"\\{}\", name_of_this_computer()), 1);
-    assert_ne!(pipe, over_the_network);
-    opened(&over_the_network).unwrap_err();
-    opened(&pipe).unwrap();
+    for pipe in both_names(&world) {
+        let over_the_network =
+            pipe.replacen(r"\\.\", &format!(r"\\{}\", name_of_this_computer()), 1);
+        assert_ne!(pipe, over_the_network);
+        opened(&over_the_network).unwrap_err();
+        opened(&pipe).unwrap();
+    }
 }
 
 #[test]
 fn each_start_has_a_new_name_after_an_end_and_after_a_kill() {
     let mut world = World::named("names-of-the-pipe");
-    let mut names = BTreeSet::from([world.name_of_the_pipe()]);
+    let mut names = BTreeSet::from(both_names(&world));
     world.end();
     world.start();
-    names.insert(world.name_of_the_pipe());
+    names.extend(both_names(&world));
     world.kill();
     world.start();
-    names.insert(world.name_of_the_pipe());
-    assert_eq!(names.len(), 3);
+    names.extend(both_names(&world));
+    assert_eq!(names.len(), 6);
     world.viewer();
 }
 

@@ -29,7 +29,12 @@ fn each_status_is_a_failure_of_its_own_with_what_the_program_said() {
 
 #[test]
 fn a_program_that_ends_in_another_way_gave_no_answer() {
-    for status in ["1", "17", "killed"] {
+    for status in [
+        "1",
+        "17",
+        #[cfg(unix)]
+        "killed",
+    ] {
         let failure = failure_with(status);
         assert!(
             matches!(failure, Failure::EndedWithoutAnAnswer(_)),

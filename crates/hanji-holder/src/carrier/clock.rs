@@ -1,6 +1,6 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use hanji_system::time_with_the_sleep;
+use hanji_system::{time_awake, time_with_the_sleep};
 
 pub const LONGEST_TIME_BETWEEN_TWO_LOOKS: Duration = Duration::from_millis(500);
 
@@ -13,18 +13,18 @@ pub fn now() -> u64 {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Sleeps {
-    awake: Instant,
+    awake: Duration,
     with_the_sleep: Duration,
 }
 
 impl Sleeps {
     #[must_use]
     pub fn from_now_on() -> Self {
-        Self::seen_at(Instant::now(), time_with_the_sleep())
+        Self::seen_at(time_awake(), time_with_the_sleep())
     }
 
     #[must_use]
-    pub const fn seen_at(awake: Instant, with_the_sleep: Duration) -> Self {
+    pub const fn seen_at(awake: Duration, with_the_sleep: Duration) -> Self {
         Self {
             awake,
             with_the_sleep,
@@ -36,7 +36,7 @@ impl Sleeps {
     }
 
     pub fn are_followed_by(&mut self, look: Self) -> bool {
-        let awake = look.awake.saturating_duration_since(self.awake);
+        let awake = look.awake.saturating_sub(self.awake);
         let passed = look.with_the_sleep.saturating_sub(self.with_the_sleep);
         *self = look;
         passed.saturating_sub(awake) >= SHORTEST_SLEEP

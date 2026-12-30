@@ -117,7 +117,8 @@ impl<E: Engine> Holder<E> {
     }
 
     pub(super) fn children_changed(&mut self) {
-        self.what_keeps_awake_changed();
+        #[cfg(unix)]
+        self.awake.children_changed();
         for happened in self.programs.children_changed(self.now) {
             self.take_what_happened(&happened);
         }

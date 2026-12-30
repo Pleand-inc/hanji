@@ -10,6 +10,7 @@ use hanji_protocol::viewer::{FromViewer, ReadHistory, Show, Shown};
 
 use crate::desk::{Desk, Line, OverAChannel, ROOM, opening};
 use crate::device::Device;
+use crate::on_this_system::line_that_prints_ran_42_and_writes_it_into;
 use crate::visited::Visited;
 use crate::world::{World, wait_until};
 
@@ -72,10 +73,9 @@ fn a_tab_and_its_drawer_that_are_opened_from_elsewhere_run_here_and_are_shown_at
     elsewhere.looks_at(&[tab.agent, drawer]);
     here.looks_at(&[tab.agent, drawer]);
     let ran = world.base.join("ran");
-    let command = format!("echo ran $((40 + 2)) | tee '{}'\r", ran.display());
-    elsewhere.types(drawer, &command);
+    elsewhere.types(drawer, &line_that_prints_ran_42_and_writes_it_into(&ran));
     wait_until("the command that ran at the computer", || {
-        fs::read_to_string(&ran).is_ok_and(|text| text == "ran 42\n")
+        fs::read_to_string(&ran).is_ok_and(|text| text.trim_end() == "ran 42")
     });
     for text in [(tab.agent, "the agent is here"), (drawer, "ran 42")] {
         elsewhere.until_it_shows(text.0, text.1);

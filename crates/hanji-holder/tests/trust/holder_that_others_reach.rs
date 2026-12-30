@@ -1,3 +1,6 @@
+#[cfg_attr(unix, path = "holder_on_unix.rs")]
+#[cfg_attr(windows, path = "holder_on_windows.rs")]
+mod on_this_system;
 #[path = "plan.rs"]
 mod plan;
 
@@ -5,22 +8,20 @@ use std::env;
 use std::fmt;
 use std::fs;
 use std::io::{self, ErrorKind, Write};
-use std::os::fd::AsFd;
-use std::os::unix::net::UnixDatagram;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use hanji_engine::terminal::Terminal;
-use hanji_holder::carrier::{self, NetworkWatch, Relay};
+use hanji_holder::carrier::{self, Relay};
 use hanji_holder::enclave::Enclave;
 use hanji_holder::programs::Person;
-use hanji_holder::programs::helper::{self, Step};
+#[cfg(unix)]
+use hanji_holder::programs::helper;
 use hanji_holder::records::{Disk, SystemDisk};
 use hanji_holder::serving::{
-    self, Clocks, Going, Holder, Limits, NoWay, Reach, Settings, TAKE_OVER, TRIAL, WayToARelay,
-    tell_the_holder, try_the_state,
+    self, Clocks, Going, Holder, Limits, NoWay, Reach, Settings, WayToARelay,
 };
 use hanji_protocol::relay::RelayHost;
 use hanji_protocol::versions::SPOKEN;
@@ -31,9 +32,9 @@ use rustls::pki_types::pem::PemObject;
 use rustls::{ClientConfig, RootCertStore};
 
 use plan::{
-    FOLDER_OF_THE_TEST, IS_HANDED_OVER, LEAD_OF_THE_CLOCKS, NAME_OF_THE_OTHER_RELAY,
-    NAME_OF_THE_RELAY, NETWORK, PLAN, Plan, RECORDS_ARE_NOT_READ, RELAY_FINDS_NO_ROOM,
-    TRUST_DOES_NOT_RETURN, TRUST_FINDS_NO_ROOM,
+    FOLDER_OF_THE_TEST, LEAD_OF_THE_CLOCKS, NAME_OF_THE_OTHER_RELAY, NAME_OF_THE_RELAY, NETWORK,
+    PLAN, Plan, RECORDS_ARE_NOT_READ, RELAY_FINDS_NO_ROOM, TRUST_DOES_NOT_RETURN,
+    TRUST_FINDS_NO_ROOM,
 };
 
 const PAUSE: Duration = Duration::from_millis(5);
@@ -45,7 +46,9 @@ enum Failure {
     NoPlan(env::VarError),
     PlanNotRead(serde_json::Error),
     NoProgram(io::Error),
+    #[cfg(unix)]
     NotStarted(helper::Failure),
+    #[cfg(unix)]
     NotTried(io::Error),
     NotServed(serving::Failure),
 }
@@ -56,7 +59,9 @@ impl fmt::Display for Failure {
             Self::NoPlan(cause) => write!(formatter, "no plan: {cause}"),
             Self::PlanNotRead(cause) => write!(formatter, "the plan was not read: {cause}"),
             Self::NoProgram(cause) => write!(formatter, "no program: {cause}"),
+            #[cfg(unix)]
             Self::NotStarted(cause) => write!(formatter, "not started: {cause}"),
+            #[cfg(unix)]
             Self::NotTried(cause) => write!(formatter, "not tried: {cause}"),
             Self::NotServed(cause) => write!(formatter, "not served: {cause}"),
         }
@@ -197,20 +202,32 @@ fn reach_of(plan: Plan) -> Reach {
     }
 }
 
+#[cfg(unix)]
+fn user_of(plan: &Plan) -> User {
+    User::numbered(plan.user)
+}
+
+#[cfg(windows)]
+fn user_of(_plan: &Plan) -> User {
+    User::of_this_program()
+}
+
 fn settings_of(plan: Plan) -> Result<Settings, Failure> {
     Ok(Settings {
-        user: User::numbered(plan.user),
+        user: user_of(&plan),
         home: person().home,
         folder: plan.folder,
         log: plan.log,
         helper: env::current_exe().map_err(Failure::NoProgram)?,
         environment: env::vars_os().collect(),
+        #[cfg(unix)]
         caffeinate: plan.caffeinate,
-        ps: Some("/bin/ps".into()),
+        ps: cfg!(unix).then(|| "/bin/ps".into()),
         spoken: SPOKEN,
         limits: Limits::default(),
         clock: now,
         ends_with_its_input: true,
+        #[cfg(unix)]
         words: Vec::new(),
     })
 }
@@ -223,44 +240,22 @@ fn person() -> Person {
     }
 }
 
-fn try_the_state_at_the_standard_input() -> io::Result<()> {
-    let state = io::stdin().as_fd().try_clone_to_owned()?;
-    let answer = try_the_state::<Terminal>(state.into());
-    writeln!(io::stdout(), "{}", answer.word())
-}
-
 fn act() -> Result<(), Failure> {
-    let word = env::args().nth(1);
-    if let Some(step) = word.as_deref().and_then(Step::named) {
-        let failure = helper::take(
-            step,
-            || Ok(person()),
-            |report| tell_the_holder(report, SPOKEN),
-        );
-        return Err(Failure::NotStarted(failure));
-    }
-    match word.as_deref() {
-        Some(TRIAL) => try_the_state_at_the_standard_input().map_err(Failure::NotTried),
-        Some(TAKE_OVER) => serve(Holder::take_over(settings_of(plan()?)?, DiskOfATest)),
-        Some(_) | None => serve(Holder::begin(settings_of(plan()?)?, DiskOfATest)),
-    }
-}
-
-fn network_of_the_test() -> io::Result<NetworkWatch> {
-    let path = in_the_folder(NETWORK);
-    if path.exists() {
-        fs::remove_file(&path)?;
-    }
-    NetworkWatch::over(UnixDatagram::bind(path)?.into())
+    on_this_system::done_for_a_word()
+        .unwrap_or_else(|| serve(Holder::begin(settings_of(plan()?)?, DiskOfATest)))
 }
 
 fn serve(begun: Result<Holder<Terminal>, serving::Failure>) -> Result<(), Failure> {
     let mut holder = begun.map_err(Failure::NotServed)?;
     holder.reaches_others_by(reach_of(plan()?));
-    holder.watches_the_network(network_of_the_test());
+    holder.watches_the_network(on_this_system::network_that_changes_at(&in_the_folder(
+        NETWORK,
+    )));
+    #[cfg(unix)]
     let mut was_handed_over = false;
     while holder.turn().map_err(Failure::NotServed)? == Going::On {
-        if is_told(IS_HANDED_OVER) && !was_handed_over {
+        #[cfg(unix)]
+        if is_told(plan::IS_HANDED_OVER) && !was_handed_over {
             was_handed_over = true;
             holder.say_farewell_to_the_other_devices();
         }

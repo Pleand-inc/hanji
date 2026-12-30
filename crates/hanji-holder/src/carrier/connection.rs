@@ -1,6 +1,6 @@
 use std::io::ErrorKind;
-use std::os::fd::{AsFd, BorrowedFd};
 
+use hanji_system::{Awaited, Source};
 use tungstenite::{Bytes, Error, Message};
 
 use super::attempt::Socket;
@@ -174,8 +174,8 @@ impl Connection {
     }
 }
 
-impl AsFd for Connection {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.socket.get_ref().as_fd()
+impl Awaited for Connection {
+    fn source(&self) -> Source {
+        self.socket.get_ref().source()
     }
 }

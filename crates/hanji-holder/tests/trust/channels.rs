@@ -8,6 +8,7 @@ use hanji_trust::{Act, ActNumber, Narrowing, Widening};
 
 use crate::app::App;
 use crate::device::{Device, remove};
+#[cfg(unix)]
 use crate::plan::IS_HANDED_OVER;
 use crate::visit::{Visit, asks};
 use crate::visited::{InAnOrganisation, Visited};
@@ -187,6 +188,7 @@ fn a_cut_connection_comes_back_and_the_device_opens_again() {
     is_attached(&mut visited, &laptop);
 }
 
+#[cfg(unix)]
 #[test]
 fn a_handover_ends_the_channels_so_that_they_open_again() {
     let laptop = Device::named("집 맥북", 150);

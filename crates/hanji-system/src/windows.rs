@@ -18,12 +18,13 @@ mod rights;
 mod user;
 mod waiting;
 mod wakes;
+mod wire;
 mod words_of_wsl;
 
 use std::io;
 
 pub use apart::start_apart;
-pub use clock::time_with_the_sleep;
+pub use clock::{time_awake, time_with_the_sleep};
 pub use endpoint::Endpoint;
 pub use ends::{ReadingEnd, StandardInput, WritingEnd, take_the_standard_ends};
 pub use listener::Listener;
@@ -33,6 +34,7 @@ pub use pseudo_terminal::PseudoTerminal;
 pub use user::{User, name_of_this_computer};
 pub use waiting::{Interests, Ready, Source, Waiting};
 pub use wakes::{Waker, Wakes};
+pub use wire::Wire;
 
 const TOO_MANY_OPEN_FILES: i32 = 4;
 const NOT_ENOUGH_MEMORY: i32 = 8;

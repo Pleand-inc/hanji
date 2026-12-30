@@ -2,7 +2,6 @@
 
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
-use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -14,6 +13,7 @@ use hanji_trust::{Keys, SigningKey};
 use crate::device::{Device, public_part, signing_key};
 use crate::visit::first_message;
 use crate::visited::Visited;
+use crate::way::Way;
 use crate::world::World;
 
 const KIND_OF_THE_DEVICE_KEY: u8 = 1;
@@ -66,15 +66,7 @@ pub fn content_of_the_files_in(folder: &Path) -> Vec<Vec<u8>> {
         .collect()
 }
 
-fn connected_to(world: &World, name: &str) -> UnixStream {
-    let stream = UnixStream::connect(world.socket(name)).unwrap();
-    if let Err(cause) = stream.set_read_timeout(Some(LONG_ENOUGH_TO_TELL_EVERYTHING)) {
-        assert_eq!(cause.kind(), ErrorKind::InvalidInput, "{cause}");
-    }
-    stream
-}
-
-fn everything_told_over(mut stream: UnixStream) -> Vec<u8> {
+fn everything_told_over(mut stream: Way) -> Vec<u8> {
     let mut told = Vec::new();
     let mut bytes = vec![0; 65_536];
     loop {
@@ -151,8 +143,14 @@ fn the_channel_key_differs_from_the_two_signing_keys() {
 fn nothing_that_hanji_gives_out_during_a_pairing_and_a_session_holds_a_private_part() {
     let laptop = Device::named("집 맥북", 171);
     let mut visited = Visited::by_the_personal_group_of("given-out", &[&laptop]);
-    let told_to_an_app = connected_to(&visited.world, "trust.sock");
-    let mut told_to_a_viewer = connected_to(&visited.world, "holder.sock");
+    let told_to_an_app = Way::to(
+        &visited.world.door_for_acts(),
+        LONG_ENOUGH_TO_TELL_EVERYTHING,
+    );
+    let mut told_to_a_viewer = Way::to(
+        &visited.world.door_for_viewers(),
+        LONG_ENOUGH_TO_TELL_EVERYTHING,
+    );
     told_to_a_viewer.write_all(&first_message()).unwrap();
     visited.app.sends(&FromApp::Pairing(Pairing::Started));
     let mut visit = visited.is_asked_by(&laptop).opened();

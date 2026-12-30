@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
-use std::os::unix::net::UnixStream;
 use std::time::Instant;
 
 use hanji_protocol::frame::message_at_the_start;
@@ -15,6 +14,7 @@ use hanji_trust::{Act, ActNumber, Body, Card, GroupId, GroupKind, Keys, Record, 
 
 use crate::device::{GROUP_OF_A_FOUNDING, Person};
 use crate::enclave_of_a_test::approval_key_of;
+use crate::way::Way;
 use crate::world::{PATIENCE, seconds};
 
 pub const NAME_OF_THE_COMPUTER: &str = "회사 맥";
@@ -36,7 +36,7 @@ pub struct Told {
 }
 
 pub struct App {
-    stream: UnixStream,
+    stream: Way,
     came: Vec<u8>,
     is_closed: bool,
     parts: Vec<u8>,
@@ -49,8 +49,7 @@ fn is_personal(kind: Kind) -> bool {
 }
 
 impl App {
-    pub fn over(stream: UnixStream) -> Self {
-        stream.set_read_timeout(Some(PATIENCE)).unwrap();
+    pub fn over(stream: Way) -> Self {
         Self {
             stream,
             came: Vec::new(),

@@ -1,7 +1,8 @@
 #![cfg(test)]
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
+#[cfg(unix)]
+use std::path::Path;
 use std::time::Duration;
 
 use hanji_protocol::trust::{AnswerToAnAct, AnswerToSettingUp, OwnKeys};
@@ -16,6 +17,12 @@ use crate::world::World;
 const NO_SECURE_ENCLAVE: &str = "11";
 const NOT_RESTORED: &str = "13";
 const LONG_ENOUGH_FOR_AN_ATTEMPT: Duration = Duration::from_secs(3);
+
+#[cfg(unix)]
+fn mode_of(path: &Path) -> u32 {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path).unwrap().permissions().mode() & 0o777
+}
 
 fn a_terminal_works_in(world: &World) {
     fs::write(world.base.join(".zshrc"), "").unwrap();
@@ -34,8 +41,8 @@ fn a_computer_has_no_keys_until_its_person_sets_up_remote_access_and_keeps_them_
     app.waits_for("the own keys", |told| told.keys.is_some());
     assert_eq!(app.told.keys, Some(OwnKeys::NotMade));
     let person = app.sets_up();
-    let file = fs::metadata(world.file_of_the_trust("keys")).unwrap();
-    assert_eq!(file.permissions().mode() & 0o777, 0o600);
+    #[cfg(unix)]
+    assert_eq!(mode_of(&world.file_of_the_trust("keys")), 0o600);
     world.start_again();
     assert_eq!(world.app().person_of_the_computer().id(), person.id());
 }

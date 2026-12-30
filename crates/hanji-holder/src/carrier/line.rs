@@ -1,8 +1,7 @@
 use std::io::{self, ErrorKind, Read, Write};
-use std::net::TcpStream;
-use std::os::fd::{AsFd, BorrowedFd};
 use std::time::Instant;
 
+use hanji_system::{Awaited, Source, Wire};
 use rustls::ClientConnection;
 
 use super::cut::Cut;
@@ -10,7 +9,7 @@ use crate::closed_ends::unless_the_other_end_has_closed;
 
 #[derive(Debug)]
 pub(super) struct Line {
-    stream: TcpStream,
+    wire: Wire,
     tls: ClientConnection,
     last: Option<Instant>,
 }
@@ -24,9 +23,9 @@ fn unless_it_waits(result: io::Result<()>) -> io::Result<()> {
 }
 
 impl Line {
-    pub(super) const fn over(stream: TcpStream, tls: ClientConnection, last: Instant) -> Self {
+    pub(super) const fn over(wire: Wire, tls: ClientConnection, last: Instant) -> Self {
         Self {
-            stream,
+            wire,
             tls,
             last: Some(last),
         }
@@ -40,14 +39,13 @@ impl Line {
         if left.is_zero() {
             return Err(ErrorKind::TimedOut.into());
         }
-        unless_the_other_end_has_closed(self.stream.set_read_timeout(Some(left)))?;
-        unless_the_other_end_has_closed(self.stream.set_write_timeout(Some(left)))
+        unless_the_other_end_has_closed(self.wire.limit_each_wait(left))
     }
 
     fn receive(&mut self) -> io::Result<usize> {
         loop {
             self.limit_the_next_wait()?;
-            match self.tls.read_tls(&mut self.stream) {
+            match self.tls.read_tls(&mut self.wire) {
                 Err(cause) if cause.kind() == ErrorKind::Interrupted => {}
                 received => return received,
             }
@@ -57,7 +55,7 @@ impl Line {
     fn send_what_is_sealed(&mut self) -> io::Result<()> {
         while self.tls.wants_write() {
             self.limit_the_next_wait()?;
-            match self.tls.write_tls(&mut self.stream) {
+            match self.tls.write_tls(&mut self.wire) {
                 Ok(0) => return Err(ErrorKind::WriteZero.into()),
                 Ok(_) => {}
                 Err(cause) if cause.kind() == ErrorKind::Interrupted => {}
@@ -83,7 +81,7 @@ impl Line {
 
     pub(super) fn waits_no_more(&mut self) -> io::Result<()> {
         self.last = None;
-        self.stream.set_nonblocking(true)
+        self.wire.waits_no_more()
     }
 
     fn receive_more(&mut self) -> io::Result<()> {
@@ -123,8 +121,8 @@ impl Write for Line {
     }
 }
 
-impl AsFd for Line {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.stream.as_fd()
+impl Awaited for Line {
+    fn source(&self) -> Source {
+        self.wire.source()
     }
 }

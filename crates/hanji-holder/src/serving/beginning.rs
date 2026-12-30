@@ -7,13 +7,9 @@ use hanji_protocol::first::{BYTES_OF_THE_NUMBER_OF_A_HOLDER, HolderNumber};
 use hanji_system::files::keep_folder_for;
 use hanji_system::{Lock, StandardInput, User, Waiting, Waker, Wakes};
 
-#[cfg(unix)]
 use super::acts_on_trust::Acts;
-#[cfg(unix)]
 use super::awake::Awake;
-#[cfg(unix)]
 use super::channels::Channels;
-#[cfg(unix)]
 use super::doors::socket_for_acts_in;
 use super::doors::{Door, lock_in, no_path_is_too_long_in, socket_for_viewers_in};
 use super::engine::Engine;
@@ -42,7 +38,6 @@ struct Ears {
     at_the_end_of_a_program: Waker,
     input_of_its_life: Option<StandardInput>,
     door_for_viewers: Door,
-    #[cfg(unix)]
     door_for_acts: Door,
 }
 
@@ -82,7 +77,6 @@ impl Ears {
                 .then(StandardInput::of_this_program)
                 .transpose()
                 .map_err(Failure::NoInput)?,
-            #[cfg(unix)]
             door_for_acts: door_at(socket_for_acts_in(&settings.folder))?,
             door_for_viewers: door_at(socket_for_viewers_in(&settings.folder))?,
         })
@@ -136,7 +130,6 @@ impl<E: Engine> Holder<E> {
                 log.write(event);
             }
         })?;
-        #[cfg(unix)]
         let acts = Acts::of_this_computer(
             (&settings.folder, &settings.log),
             keeping.as_an_opening().trust,
@@ -151,7 +144,6 @@ impl<E: Engine> Holder<E> {
             limits: settings.limits,
             lock,
             door_for_viewers: ears.door_for_viewers,
-            #[cfg(unix)]
             door_for_acts: ears.door_for_acts,
             waiting: ears.waiting,
             signals: ears.signals,
@@ -180,13 +172,13 @@ impl<E: Engine> Holder<E> {
             log,
             #[cfg(unix)]
             awake: Awake::kept_by(settings.caffeinate),
+            #[cfg(windows)]
+            awake: Awake::default(),
             connections: BTreeMap::new(),
             connections_made: 0,
             moments: 0,
             leaving: Vec::new(),
-            #[cfg(unix)]
             acts,
-            #[cfg(unix)]
             channels: Channels::default(),
             ends_by: None,
         })

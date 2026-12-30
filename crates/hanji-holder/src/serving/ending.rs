@@ -39,7 +39,7 @@ impl<E: Engine> Holder<E> {
         self.react(reaction);
         self.saves.something_changed();
         self.programs.close_all(self.now);
-        self.let_the_computer_sleep();
+        self.awake.let_everything_go();
     }
 
     pub(super) fn has_ended(&self) -> bool {
