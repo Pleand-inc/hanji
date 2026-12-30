@@ -1,6 +1,5 @@
 #![cfg(test)]
 
-use std::env;
 use std::fs;
 use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
 #[cfg(unix)]
@@ -19,7 +18,7 @@ use serde::Deserialize;
 use crate::app::App;
 use crate::certificates::certificates_in;
 use crate::enclave_of_a_test::EnclaveOfATest;
-use crate::on_this_system::starts_alone;
+use crate::on_this_system::{starts_alone, temporary_folder};
 use crate::plan::{
     FOLDER_OF_THE_TEST, LEAD_OF_THE_CLOCKS, NAME_OF_THE_RELAY, NETWORK, PLAN, Plan,
     RECORDS_ARE_NOT_READ, TRUST_DOES_NOT_RETURN,
@@ -77,7 +76,7 @@ fn short_enough_for_a_socket(name: &str) -> String {
 
 impl World {
     pub fn planned(name: &str) -> Self {
-        let temporary = fs::canonicalize(env::temp_dir()).unwrap();
+        let temporary = temporary_folder();
         let name = short_enough_for_a_socket(name);
         let base = temporary.join(format!("ht-{}-{name}", process::id()));
         fs::create_dir_all(&base).unwrap();

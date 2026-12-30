@@ -146,7 +146,7 @@ impl RelayOfATest {
 
     pub fn that_names_the_time(certificates: Certificates, time: Option<HeaderValue>) -> Self {
         let Certificates { server, authority } = certificates;
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let listener = TcpListener::bind("localhost:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let (comes, guests) = channel();
         let served = Served { server, time };

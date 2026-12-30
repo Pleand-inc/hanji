@@ -1,6 +1,7 @@
 #![cfg(test)]
 
-use std::path::Path;
+use std::env;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[cfg(unix)]
@@ -46,4 +47,24 @@ pub fn date_in_days(days: u32) -> Command {
     let mut command = Command::new(r"C:\Program Files\Git\usr\bin\date.exe");
     command.args(["-u", "-d", &format!("+{days} days")]);
     command
+}
+
+#[cfg(unix)]
+pub fn temporary_folder() -> PathBuf {
+    std::fs::canonicalize(env::temp_dir()).unwrap()
+}
+
+#[cfg(windows)]
+pub fn temporary_folder() -> PathBuf {
+    env::temp_dir()
+}
+
+#[cfg(unix)]
+pub fn line_that_prints_ran_42_and_writes_it_into(file: &Path) -> String {
+    format!("echo ran $((40 + 2)) | tee '{}'\r", file.display())
+}
+
+#[cfg(windows)]
+pub fn line_that_prints_ran_42_and_writes_it_into(file: &Path) -> String {
+    format!(">\"{0}\" echo ran 4^2& type \"{0}\"\r", file.display())
 }

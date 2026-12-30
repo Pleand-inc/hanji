@@ -48,7 +48,7 @@ impl TerminalInUse {
 
 #[test]
 fn a_relay_that_does_not_answer_holds_up_no_terminal_and_no_viewer() {
-    let relay = TcpListener::bind("127.0.0.1:0").unwrap();
+    let relay = TcpListener::bind("localhost:0").unwrap();
     let mut world = World::planned("silent-relay");
     world.plan.port_of_the_relay = relay.local_addr().unwrap().port();
     fs::write(world.base.join(".zshrc"), "").unwrap();
