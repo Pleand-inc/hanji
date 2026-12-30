@@ -93,7 +93,7 @@ impl Others {
     }
 
     fn page_of_the_list(&self, panel: &mut Panel, window: OfTheWindow) {
-        panel.title(TITLE_OF_THE_LIST);
+        panel.title_beside(PanelButton::other("닫기", Press::Close), TITLE_OF_THE_LIST);
         let own = self.trust.own();
         panel.row(Row {
             notes: own.iter().map(hanji_trust::Keys::digits).collect(),
@@ -108,7 +108,7 @@ impl Others {
             };
             let members = self.members_to_list(record, &listed);
             if !members.is_empty() {
-                panel.title(name_of_the_group(record));
+                panel.section(name_of_the_group(record));
             }
             for member in members {
                 listed.insert(member.device);
@@ -116,7 +116,6 @@ impl Others {
             }
         }
         self.part_of_the_settings(panel);
-        panel.buttons(vec![PanelButton::other("닫기", Press::Close)]);
     }
 
     fn members_to_list(&self, record: &Record, listed: &BTreeSet<DeviceId>) -> Vec<Member> {
@@ -138,7 +137,6 @@ impl Others {
                 .to_owned()
         });
         Row {
-            text: self.name_of(device),
             notes: not_joined.into_iter().collect(),
             press: Some(Press::Choose(Chosen::Another(device))),
             is_selected: is_shown,
@@ -146,11 +144,12 @@ impl Others {
                 .into_iter()
                 .chain([PanelButton::other("관리", Press::Show(kind, device))])
                 .collect(),
+            ..Row::of(self.name_of(device))
         }
     }
 
     fn part_of_the_settings(&self, panel: &mut Panel) {
-        panel.title("이 컴퓨터의 연결 설정");
+        panel.section("이 컴퓨터의 연결 설정");
         self.part_of_the_named_relay(panel);
         if self.has_no_secure_enclave {
             panel.text(texts::NO_SECURE_ENCLAVE);
@@ -181,9 +180,9 @@ impl Others {
             self.part_of_a_group(panel, kind);
         }
         self.part_of_the_removals(panel);
-        panel.buttons(vec![PanelButton::other("코드 입력", Press::TypeACode)]);
+        panel.buttons(self.buttons_that_begin_a_connection());
         if self.trust.own_device().is_some() {
-            panel.buttons(vec![PanelButton::other(
+            panel.buttons_apart(vec![PanelButton::other(
                 "연결 설정 새로 하기",
                 Press::StartTheSetUp,
             )]);
@@ -229,24 +228,36 @@ impl Others {
         }
     }
 
+    fn buttons_that_begin_a_connection(&self) -> Vec<PanelButton> {
+        let has_personal = self.trust.record(GroupKind::Personal).is_some();
+        let has_organization = self.trust.record(GroupKind::Organization).is_some();
+        let own_devices = (!has_personal).then(|| PanelButton {
+            is_the_first_choice: !has_organization,
+            ..PanelButton::other("내 기기 만들기", Press::FoundThePersonalGroup)
+        });
+        let organization = (!has_organization)
+            .then(|| PanelButton::other("조직 만들기", Press::NameAnOrganization));
+        own_devices
+            .into_iter()
+            .chain(organization)
+            .chain([PanelButton::other("코드 입력", Press::TypeACode)])
+            .collect()
+    }
+
     fn part_of_a_group(&self, panel: &mut Panel, kind: GroupKind) {
-        let now = self.seconds();
-        let Some(record) = self.trust.record(kind) else {
-            panel.buttons(vec![match kind {
-                GroupKind::Personal => {
-                    PanelButton::other("내 기기 만들기", Press::FoundThePersonalGroup)
-                }
-                GroupKind::Organization => {
-                    PanelButton::other("조직 만들기", Press::NameAnOrganization)
-                }
-            }]);
+        let (Some(record), Some(own)) = (self.trust.record(kind), self.trust.own_device()) else {
             return;
         };
-        let Some(own) = self.trust.own_device() else {
-            return;
-        };
+        self.part_of_the_place((panel, kind), (record, own));
         self.part_of_the_relay(panel, kind);
-        match record.standing_at(own, now) {
+    }
+
+    fn part_of_the_place(
+        &self,
+        (panel, kind): (&mut Panel, GroupKind),
+        (record, own): (&Record, DeviceId),
+    ) {
+        match record.standing_at(own, self.seconds()) {
             Standing::PlaceEnded => {
                 panel.text(format!(
                     "{}에서 이 컴퓨터의 자리가 끝났어요. 관리자가 연장할 수 있어요",
@@ -260,32 +271,36 @@ impl Others {
             | Standing::BeyondTheBound => return,
             Standing::Member => {}
         }
-        panel.text(name_of_the_group(record));
-        if record.newer_version() == NewerVersion::NeededToGoOn {
-            return;
-        }
-        if self.trust.administers(record) {
-            let mut buttons = vec![PanelButton::other("기기 추가", Press::Add(kind))];
-            if !self.places_to_renew().is_empty() && kind == GroupKind::Organization {
-                panel.text(format!(
-                    "30일 안에 자리가 끝나는 기기가 {}대 있어요",
-                    self.places_to_renew().len()
-                ));
-                buttons.push(PanelButton::other("연장", Press::Renew));
+        let mut row = Row::of(name_of_the_group(record));
+        if record.newer_version() != NewerVersion::NeededToGoOn {
+            if self.trust.administers(record) {
+                row.buttons
+                    .push(PanelButton::other("기기 추가", Press::Add(kind)));
             }
-            panel.buttons(buttons);
+            if kind == GroupKind::Organization {
+                self.what_an_organization_adds_to((record, own), &mut row);
+            }
         }
-        if kind == GroupKind::Organization && record.administrators_at(now) == [own] {
-            panel.text(
-                "이 컴퓨터가 하나뿐인 관리자예요. 이 컴퓨터를 잃어버리면 아무도 기기를 추가할 수 없어요. 다른 기기의 관리에서 관리자로 지정해 주세요",
+        panel.row(row);
+    }
+
+    fn what_an_organization_adds_to(&self, (record, own): (&Record, DeviceId), row: &mut Row) {
+        let places = self.places_to_renew().len();
+        if self.trust.administers(record) && places > 0 {
+            row.texts
+                .push(format!("30일 안에 자리가 끝나는 기기가 {places}대 있어요"));
+            row.buttons.push(PanelButton::other("연장", Press::Renew));
+        }
+        if record.administrators_at(self.seconds()) == [own] {
+            row.texts.push(
+                "이 컴퓨터가 하나뿐인 관리자예요. 이 컴퓨터를 잃어버리면 아무도 기기를 추가할 수 없어요. 다른 기기의 관리에서 관리자로 지정해 주세요"
+                    .to_owned(),
             );
         }
-        if kind == GroupKind::Organization {
-            panel.buttons(vec![PanelButton::other(
-                "조직에서 나가기",
-                Press::StartTheRemoval(kind, own),
-            )]);
-        }
+        row.buttons.push(PanelButton::other(
+            "조직에서 나가기",
+            Press::StartTheRemoval(GroupKind::Organization, own),
+        ));
     }
 
     pub(super) fn places_to_renew(&self) -> Vec<DeviceId> {

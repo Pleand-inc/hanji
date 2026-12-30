@@ -22,6 +22,7 @@ mod invited;
 mod late_confirmations;
 mod late_frames;
 mod listing;
+mod look_of_the_panel;
 mod named_relays;
 mod newer_statements;
 mod opened_app;

@@ -345,7 +345,7 @@ fn a_code_that_a_device_proved_breaks_the_row_when_the_app_ends_before_the_joini
     makes_a_code(&mut others);
 }
 
-fn is_approved_and_does_not_join() -> (WorldWithOthers, NewDevice) {
+pub(super) fn is_approved_and_does_not_join() -> (WorldWithOthers, NewDevice) {
     let mut others = member();
     let code = makes_a_code(&mut others);
     let mut new = NewDevice::enters_the_room(&others, &code);

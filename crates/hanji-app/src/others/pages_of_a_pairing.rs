@@ -142,7 +142,7 @@ impl Others {
         (adding, introduction): (&Adding, &Introduction),
     ) {
         let name = spoken_name(&introduction.shown_name);
-        panel.title(name.clone());
+        panel.section(name.clone());
         panel.parts.push(Part::Code(introduction.digits.clone()));
         panel.text(texts::COMPARE_THE_DIGITS);
         if introduction.is_name_taken {

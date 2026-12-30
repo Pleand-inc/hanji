@@ -15,7 +15,7 @@ use crate::drawing::composition::Composition;
 use crate::drawing::scene::Scene;
 use crate::drawing::screen::Screen;
 use crate::drawing::terminal::ShownTerminal;
-use crate::others::panel::PlacedPanel;
+use crate::others::placed_panel::PlacedPanel;
 use crate::selecting::in_view;
 use crate::session::Session;
 
