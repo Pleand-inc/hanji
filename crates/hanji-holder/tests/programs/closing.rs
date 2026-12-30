@@ -54,6 +54,7 @@ fn a_shell_and_its_program_end_at_the_hang_up() {
     holder.until_it_is_gone(program);
     assert!(closed.elapsed() < LONGEST_END_AT_THE_HANG_UP);
     assert!(!is_there(shell));
+    holder.set_the_clock_ahead(TO_THE_KILL);
     assert!(holder.programs.is_settled());
 }
 

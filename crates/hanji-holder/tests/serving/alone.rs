@@ -78,6 +78,7 @@ fn a_folder_that_others_may_enter_is_closed_to_them_before_a_socket_is_there() {
     assert_eq!(mode_of(&world.plan.folder), 0o700);
     world.is_served_by(holder);
     world.wait_until_it_listens();
+    world.viewer().ping();
     assert_eq!(mode_of(&world.socket()), 0o600);
     assert_eq!(mode_of(&world.socket_for_acts()), 0o600);
 }
