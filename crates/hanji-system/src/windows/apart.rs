@@ -35,13 +35,17 @@ fn quoted(word: &str) -> String {
     quoted
 }
 
-pub fn start_apart(program: &Path, words: &[&OsStr]) -> Result<(), Failure> {
-    let own = text_of(program.as_os_str())?;
-    let mut line = vec![quoted(own)];
+pub fn line_of(program: &Path, words: &[&OsStr]) -> io::Result<String> {
+    let mut line = vec![quoted(text_of(program.as_os_str())?)];
     for word in words {
         line.push(quoted(text_of(word)?));
     }
-    let line = line.join(" ");
+    Ok(line.join(" "))
+}
+
+pub fn start_apart(program: &Path, words: &[&OsStr]) -> Result<(), Failure> {
+    let own = text_of(program.as_os_str())?;
+    let line = line_of(program, words)?;
     let folder = program.parent().and_then(Path::to_str);
     let start = |flags| {
         let mut startup = STARTUPINFO::default();

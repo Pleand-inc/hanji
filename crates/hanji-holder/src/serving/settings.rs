@@ -4,6 +4,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use hanji_protocol::versions::Versions;
+#[cfg(windows)]
+use hanji_system::StartAtTheSignIn;
 use hanji_system::User;
 
 use super::limits::Limits;
@@ -24,6 +26,8 @@ pub struct Settings {
     pub limits: Limits,
     pub clock: fn() -> Instant,
     pub ends_with_its_input: bool,
+    #[cfg(windows)]
+    pub start_at_the_sign_in: Option<StartAtTheSignIn>,
     #[cfg(unix)]
     pub words: Vec<OsString>,
 }

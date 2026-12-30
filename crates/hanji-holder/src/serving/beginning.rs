@@ -174,6 +174,8 @@ impl<E: Engine> Holder<E> {
             awake: Awake::kept_by(settings.caffeinate),
             #[cfg(windows)]
             awake: Awake::default(),
+            #[cfg(windows)]
+            start_at_the_sign_in: settings.start_at_the_sign_in,
             connections: BTreeMap::new(),
             connections_made: 0,
             moments: 0,

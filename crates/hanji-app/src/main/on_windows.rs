@@ -4,6 +4,8 @@ use hanji_app::configuration::on_disk::Places;
 use hanji_app::holder::installation::Installation;
 use hanji_configuration::shipped::ClaudeCommands;
 
+pub const START_THE_HOLDER: &str = "--start-the-holder";
+
 pub fn installation_in(home: &Path, programs: PathBuf) -> Installation {
     Installation::in_the_home(home, programs)
 }

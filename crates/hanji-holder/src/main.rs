@@ -36,6 +36,8 @@ enum Failure {
     NoProgram(io::Error),
     Holder(serving::Failure),
     OfAnAgent(for_an_agent::NotDone),
+    #[cfg(windows)]
+    NoStartAtTheSignIn(hanji_system::Failure),
     #[cfg(unix)]
     OfThisSystem(on_this_system::OwnFailure),
 }
@@ -49,6 +51,13 @@ impl fmt::Display for Failure {
             Self::NoProgram(cause) => write!(formatter, "the program was not found: {cause}"),
             Self::Holder(cause) => write!(formatter, "{cause}"),
             Self::OfAnAgent(cause) => write!(formatter, "{cause}"),
+            #[cfg(windows)]
+            Self::NoStartAtTheSignIn(cause) => {
+                write!(
+                    formatter,
+                    "the start at the sign-in has no command: {cause}"
+                )
+            }
             #[cfg(unix)]
             Self::OfThisSystem(cause) => write!(formatter, "{cause}"),
         }
@@ -135,11 +144,14 @@ fn settings_in(words: &[OsString]) -> Result<Settings, Failure> {
         || log_in(&person.home),
         |folder| folder.join(on_this_system::LOG_IN_A_FOLDER_THAT_WAS_NAMED),
     );
+    let folder = wishes
+        .folder
+        .unwrap_or_else(|| folder_of_hanji_in(&person.home));
     Ok(Settings {
         user: User::of_this_program(),
-        folder: wishes
-            .folder
-            .unwrap_or_else(|| folder_of_hanji_in(&person.home)),
+        #[cfg(windows)]
+        start_at_the_sign_in: on_this_system::start_at_the_sign_in(&folder, &person.home)?,
+        folder,
         home: person.home,
         log,
         helper: path_of_this_program()?,

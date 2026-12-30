@@ -43,6 +43,8 @@ enum Failure {
     NoFolder(io::Error),
     #[cfg(windows)]
     NoWholePath(hanji_app::holder::installation::Failure),
+    #[cfg(windows)]
+    NoHolder(hanji_app::holder::installation::Failure),
     NoHome,
     NoLanguage(NotALanguage),
     NoWait(hanji_system::Failure),
@@ -59,7 +61,7 @@ impl fmt::Display for Failure {
                 write!(formatter, "the folder of hanji-app was not found: {cause}")
             }
             #[cfg(windows)]
-            Self::NoWholePath(cause) => write!(formatter, "{cause}"),
+            Self::NoWholePath(cause) | Self::NoHolder(cause) => write!(formatter, "{cause}"),
             Self::NoHome => formatter.write_str("the home folder of the user was not found"),
             Self::NoLanguage(cause) => {
                 write!(
@@ -108,6 +110,8 @@ fn main() -> ExitCode {
             Ok(ExitCode::SUCCESS)
         }
         Some((word, rest)) if let Some(tool) = Tool::of(word) => run_the_tool(tool, rest),
+        #[cfg(windows)]
+        Some((word, _)) if word == on_this_system::START_THE_HOLDER => start_the_holder(),
         Some(_) | None => Asked::of(&arguments).and_then(serve_the_window),
     };
     match done {
@@ -132,6 +136,15 @@ fn folder_of_the_programs() -> Result<PathBuf, Failure> {
 
 fn installation_in(home: &Path) -> Result<Installation, Failure> {
     folder_of_the_programs().map(|programs| on_this_system::installation_in(home, programs))
+}
+
+#[cfg(windows)]
+fn start_the_holder() -> Result<ExitCode, Failure> {
+    let home = env::home_dir().ok_or(Failure::NoHome)?;
+    installation_in(&home)?
+        .start_the_holder()
+        .map(|()| ExitCode::SUCCESS)
+        .map_err(Failure::NoHolder)
 }
 
 fn shipped_with(installation: &Installation) -> Shipped {

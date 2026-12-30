@@ -1,7 +1,7 @@
 use std::io::{self, Read, Write};
 use std::os::windows::process::CommandExt;
 use std::path::Path;
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
@@ -39,6 +39,13 @@ pub fn look_for_the_app_of_this_build(program: &Path) -> Result<(), MissingApp> 
     } else {
         Err(MissingApp::IsOfAnotherBuild)
     }
+}
+
+pub fn run_without_a_window(program: &Path, word: &str) -> io::Result<ExitStatus> {
+    Command::new(program)
+        .arg(word)
+        .creation_flags(CREATE_NO_WINDOW)
+        .status()
 }
 
 impl AppProgram {
