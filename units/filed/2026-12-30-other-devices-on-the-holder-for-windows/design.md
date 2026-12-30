@@ -61,6 +61,7 @@ Reason: without a program of the keys nobody can set the computer up, and the re
 - The handover of a running holder to a newer one is not on Windows, and so neither is its farewell to other devices.
 - A laptop with Modern Standby on its battery can go to sleep while a device is attached, as the decision on `keepawake` says. No run showed it.
 - Nothing told the holder of a change of the network on a real computer with Windows. The tests give the change themselves.
+- A holder that is killed right after a tab with a program of a distribution of WSL 1 took a new size leaves that distribution with a fault: a start in it less than a second later can end with `Wsl/Service/0xd0000225`. On a computer of GitHub it came in 4 of 6 such starts, and in none of 24 that came a second later or more. After a tab that was closed it came in none of 30. The tests that change a size in a distribution close their tab for that reason. WSL 2 was not tried.
 - The library for TLS needs a C compiler. A check of the code for Windows on a Mac needs the headers of that library and links nothing.
 
 ## The questions of the design levels
