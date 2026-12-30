@@ -19,6 +19,7 @@ const LINES: &str = "set relay relay.example.org";
 const LIST: &str = "컴퓨터 선택";
 const SETTINGS: &str = "이 컴퓨터의 연결 설정";
 const MAKE_MY_DEVICES: &str = "내 기기 만들기";
+const ADD_A_DEVICE: &str = "기기 추가";
 const IS_CLOSED: &str = "다른 기기에서 열기가 꺼져 있어요";
 const IS_OPEN: &str = "다른 기기에서 열기가 켜져 있어요";
 const OPEN_IT: &str = "켜기";
@@ -64,6 +65,12 @@ fn window_with_the_list(stage: &Stage) -> Window {
     window
 }
 
+fn makes_the_devices_of_the_person(window: &mut Window) {
+    window.presses_the_label(MAKE_MY_DEVICES);
+    window.until_it_shows_the_label(ADD_A_DEVICE);
+    window.until_it_shows_the_label(IS_CLOSED);
+}
+
 fn starts_the_holder(stage: &Stage) {
     let status = Command::new(stage.programs.join(HANJI))
         .arg("--start-the-holder")
@@ -100,8 +107,7 @@ fn a_computer_that_is_open_to_other_devices_starts_its_holder_at_the_sign_in() {
     let stage = stage_of_the_person("open-to-others");
     let keys = KeysOfATest::in_place_of(&stage.programs.join(ENCLAVE));
     let mut window = window_with_the_list(&stage);
-    window.presses_the_label(MAKE_MY_DEVICES);
-    window.until_it_shows_the_label(IS_CLOSED);
+    makes_the_devices_of_the_person(&mut window);
     assert_eq!(start_of_hanji_at_the_sign_in(), "");
     let asked = keys.count_of_the_questions();
     window.acts.clear();
@@ -131,8 +137,7 @@ fn a_holder_of_a_named_folder_leaves_the_start_at_the_sign_in_as_it_is() {
     stage.folder = stage.room.at("held");
     let _keys = KeysOfATest::in_place_of(&stage.programs.join(ENCLAVE));
     let mut window = window_with_the_list(&stage);
-    window.presses_the_label(MAKE_MY_DEVICES);
-    window.until_it_shows_the_label(IS_CLOSED);
+    makes_the_devices_of_the_person(&mut window);
     window.presses_the_label(OPEN_IT);
     window.until_it_shows_the_label(IS_OPEN);
     assert_eq!(start_of_hanji_at_the_sign_in(), "another");

@@ -6,7 +6,12 @@ use std::process::Command;
 
 use super::made::{FOLDER_OF_THE_KEPT_LICENSES, LIBRARY_WITHOUT_A_LICENSE, Made, repository};
 
-const PROGRAMS: [&str; 3] = ["hanji-window", "hanji-app", "hanji-holder"];
+const PROGRAMS: [&str; 4] = [
+    "hanji-window",
+    "hanji-app",
+    "hanji-holder",
+    "hanji-enclave",
+];
 const TARGET: &str = "x86_64-pc-windows-msvc";
 const RULE: &str =
     "\n================================================================================\n";
