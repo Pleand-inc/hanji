@@ -14,6 +14,8 @@ const BLANK_AROUND_THE_TEXT: f32 = 24.0;
 const BLANK_BETWEEN_THE_LINES: f32 = 4.0;
 const BLANK_ABOVE_THE_BUTTONS: f32 = 16.0;
 const WIDTH_OF_A_BUTTON: f32 = 88.0;
+const BLANK_UNDER_A_BLOCK_AT_THE_END: f32 = 8.0;
+const BLANK_OVER_AND_UNDER_THE_TEXT_AT_THE_END: f32 = 12.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct BlockButton {
@@ -49,19 +51,52 @@ fn lines_of(text: &str) -> Vec<String> {
     vec![first.to_owned(), second.trim_start().to_owned()]
 }
 
+fn height_of_the_texts(texts: &[String], line: f32) -> f32 {
+    let steps = texts.iter().map(|_| line + BLANK_BETWEEN_THE_LINES);
+    steps.sum::<f32>() - BLANK_BETWEEN_THE_LINES
+}
+
 impl Block {
-    #[must_use]
-    pub fn within(self, area: Area, height_of_a_line_of_one_point: f32) -> PlacedBlock {
-        let texts = lines_of(&self.text);
-        let line = height_of_a_line_of_one_point * POINTS_OF_A_TEXT;
-        let step = line + BLANK_BETWEEN_THE_LINES;
-        let height_of_the_texts = texts.iter().map(|_| step).sum::<f32>() - BLANK_BETWEEN_THE_LINES;
+    fn height_in_lines_of(&self, line: f32) -> f32 {
         let height_of_the_buttons = if self.buttons.is_empty() {
             0.0
         } else {
             BLANK_ABOVE_THE_BUTTONS + HEIGHT_OF_A_BUTTON
         };
-        let height = height_of_the_texts + height_of_the_buttons;
+        height_of_the_texts(&lines_of(&self.text), line) + height_of_the_buttons
+    }
+
+    #[must_use]
+    pub fn at_the_end_of(self, area: Area, height_of_a_line_of_one_point: f32) -> PlacedBlock {
+        let line = height_of_a_line_of_one_point * POINTS_OF_A_TEXT;
+        let height_of_the_text = self.height_in_lines_of(line);
+        let room_for_the_blanks = area.height - BLANK_UNDER_A_BLOCK_AT_THE_END - height_of_the_text;
+        let blank =
+            (room_for_the_blanks / 2.0).clamp(0.0, BLANK_OVER_AND_UNDER_THE_TEXT_AT_THE_END);
+        let height = height_of_the_text + 2.0 * blank;
+        let place = Area {
+            y: area.y + area.height - BLANK_UNDER_A_BLOCK_AT_THE_END - height,
+            height,
+            ..area
+        };
+        self.centred_in(place, (line, blank))
+    }
+
+    #[must_use]
+    pub fn within(self, area: Area, height_of_a_line_of_one_point: f32) -> PlacedBlock {
+        let line = height_of_a_line_of_one_point * POINTS_OF_A_TEXT;
+        self.centred_in(area, (line, BLANK_AROUND_THE_TEXT))
+    }
+
+    fn centred_in(
+        self,
+        area: Area,
+        (line, blank_over_and_under_the_text): (f32, f32),
+    ) -> PlacedBlock {
+        let texts = lines_of(&self.text);
+        let step = line + BLANK_BETWEEN_THE_LINES;
+        let below_the_texts = height_of_the_texts(&texts, line) + BLANK_ABOVE_THE_BUTTONS;
+        let height = self.height_in_lines_of(line);
         let width = (area.width - 2.0 * BLANK_AROUND_THE_TEXT).clamp(0.0, WIDEST_TEXT);
         let first = Area {
             x: area.x + (area.width - width) / 2.0,
@@ -77,7 +112,7 @@ impl Block {
         }
         let mut button = Area {
             x: first.x,
-            y: first.y + height_of_the_texts + BLANK_ABOVE_THE_BUTTONS,
+            y: first.y + below_the_texts,
             width: WIDTH_OF_A_BUTTON,
             height: HEIGHT_OF_A_BUTTON,
         };
@@ -89,9 +124,9 @@ impl Block {
         PlacedBlock {
             whole: Area {
                 x: first.x - BLANK_AROUND_THE_TEXT,
-                y: first.y - BLANK_AROUND_THE_TEXT,
+                y: first.y - blank_over_and_under_the_text,
                 width: width + 2.0 * BLANK_AROUND_THE_TEXT,
-                height: height + 2.0 * BLANK_AROUND_THE_TEXT,
+                height: height + 2.0 * blank_over_and_under_the_text,
             },
             lines,
             buttons,

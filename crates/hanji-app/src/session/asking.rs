@@ -25,7 +25,6 @@ const CANCEL: &str = "취소";
 const GO_ON_TYPING: &str = "계속 입력";
 const NO_TAB: &str = "열린 탭이 없어요";
 const NEW_TAB: &str = "새 탭";
-const ROWS_BELOW_THE_LAST_SCREEN: f32 = 4.0;
 
 fn question(text: String, confirmation: &'static str) -> Block {
     Block {
@@ -169,8 +168,7 @@ impl Session {
     }
 
     pub(super) fn placed_blocks_of_the_terminals(&self) -> Vec<PlacedBlock> {
-        let (Some(line), Some(cell)) = (self.app.fonts.height_of_a_line_of_macos(1.0), self.cell())
-        else {
+        let Some(line) = self.app.fonts.height_of_a_line_of_macos(1.0) else {
             return Vec::new();
         };
         if self.the_settings_cover_the_terminals() {
@@ -203,26 +201,21 @@ impl Session {
             } else {
                 InPlaceOfAProgram::Nothing
             };
-            let (text, area) = match in_its_place {
-                InPlaceOfAProgram::Nothing => return None,
-                InPlaceOfAProgram::InsteadOfItsScreen(text) => (text, area),
-                InPlaceOfAProgram::BelowItsLastScreen(text) => {
-                    let height = (ROWS_BELOW_THE_LAST_SCREEN * cell.height).min(area.height);
-                    let below = Area {
-                        y: area.y + area.height - height,
-                        height,
-                        ..area
-                    };
-                    (text.to_owned(), below)
-                }
-            };
-            let block = Block {
+            let block_with = |text: String| Block {
                 number_of_the_text: number_of_the_text_of(which),
                 text,
                 buttons: Vec::new(),
                 covers_what_is_below: true,
             };
-            Some(block.within(area, line))
+            match in_its_place {
+                InPlaceOfAProgram::Nothing => None,
+                InPlaceOfAProgram::InsteadOfItsScreen(text) => {
+                    Some(block_with(text).within(area, line))
+                }
+                InPlaceOfAProgram::BelowItsLastScreen(text) => {
+                    Some(block_with(text.to_owned()).at_the_end_of(area, line))
+                }
+            }
         };
         self.terminals_in_the_window()
             .into_iter()

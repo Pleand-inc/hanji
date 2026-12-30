@@ -598,13 +598,25 @@ When the program of an agent terminal ends without a request to close, the tab b
 
 - **GIVEN** three tabs, of which the second is named `로그인`, has a drawer shell and has an agent terminal that is 1,000 points wide
 - **WHEN** the agent of the second ends with the exit status 0
-- **THEN** the tab is `ended`, it is still the second and named `로그인`, its drawer shell runs on, and the tab shows what the agent left on the screen, with `에이전트가 끝났어요. Enter를 누르면 다시 시작해요` in a box that is centred over its lowest four rows, 608 points wide, and as high as its two lines of text with a blank of 24 points above and below them
+- **THEN** the tab is `ended`, it is still the second and named `로그인`, its drawer shell runs on, and the tab shows what the agent left on the screen, with `에이전트가 끝났어요. Enter를 누르면 다시 시작해요` in a box whose lower edge is 8 points above the end of the agent terminal, 608 points wide, and as high as its two lines of text with a blank of 12 points above and below them
 
 #### Scenario: The agent ends while the drawer has the keyboard
 
 - **GIVEN** a tab with an open drawer that has the keyboard
 - **WHEN** the agent of the tab ends with the exit status 0, and the person presses `l`
 - **THEN** the tab is `ended`, its drawer is still open, and the drawer shell receives `l`
+
+#### Scenario: The agent ends while its terminal has the keyboard
+
+- **GIVEN** a tab with an open drawer, whose agent terminal has the keyboard
+- **WHEN** the agent of the tab ends with the exit status 0, and the person presses `l`
+- **THEN** the drawer shell receives nothing
+
+#### Scenario: The agent terminal is narrow and low
+
+- **GIVEN** a tab that is 400 points wide, with an agent terminal of 5 rows of 12 points above an open drawer
+- **WHEN** the agent of the tab ends with the exit status 0
+- **THEN** the box is 400 points wide, its lower edge is 8 points above the end of the agent terminal, and no part of it is over the drawer
 
 #### Scenario: The agent is killed
 
@@ -834,7 +846,7 @@ When the drawer shell ends, the drawer closes and the tab has no drawer shell. T
 
 ### Requirement: The drawer stays open when its shell fails at the start
 
-When the drawer shell ends within 2 seconds of its start with an exit status other than 0 or by a signal, the drawer stays open with the last output of the shell and shows `셸이 시작하자마자 끝났어요. Enter를 누르면 다시 시작해요` in a box over it. The box is centred on the lowest four rows of the drawer. It is as wide as the drawer and 608 points at most, and as high as its two lines of text with a blank of 24 points above and below them. What it does not cover stays in view, as the ends of the four rows do in a drawer wider than the box. Where the box is higher than the four rows, it also covers a part of what is above them. Enter starts a new shell, every other key that is no key of hanji does nothing there, and closing the drawer drops the output.
+When the drawer shell ends within 2 seconds of its start with an exit status other than 0 or by a signal, the drawer stays open with the last output of the shell and shows `셸이 시작하자마자 끝났어요. Enter를 누르면 다시 시작해요` in a box over it. The box stands at the end of the drawer, with 8 points between its lower edge and that end. It is as wide as the drawer and 608 points at most, and as high as its two lines of text with a blank of 12 points above and below them. In a drawer that is too low for that, the two blanks are smaller, down to none, so that the box stays in the drawer. What it does not cover stays in view, as the ends of the rows beside it do in a drawer wider than the box, and the 8 points under it. Enter starts a new shell, every other key that is no key of hanji does nothing there, and closing the drawer drops the output.
 
 #### Scenario: A startup file of the shell is broken
 
@@ -846,13 +858,25 @@ When the drawer shell ends within 2 seconds of its start with an exit status oth
 
 - **GIVEN** a drawer of 20 rows that is 1,000 points wide, and a shell whose startup file fills them with `row 1` to `row 20` and then exits with 1
 - **WHEN** the person opens the drawer
-- **THEN** `셸이 시작하자마자 끝났어요. Enter를 누르면 다시 시작해요` stands in a box that is 608 points wide and centred on the lowest four rows, and `row 1` to `row 20` are in view, the last four at its left
+- **THEN** `셸이 시작하자마자 끝났어요. Enter를 누르면 다시 시작해요` stands in a box that is 608 points wide, as high as its two lines of text with a blank of 12 points above and below them, and whose lower edge is 8 points above the end of the drawer, and `row 1` to `row 20` are in view, those beside the box at its left
 
 #### Scenario: The output of the shell fills a narrow drawer
 
 - **GIVEN** a drawer that is 500 points wide and that 20 rows of 16 points fill, and the same shell
 - **WHEN** the person opens the drawer
-- **THEN** the box with the text is 500 points wide and covers `row 17` to `row 20` and the lower part of `row 16`, and `row 1` to `row 15` are in view
+- **THEN** the box with the text is 500 points wide and covers `row 17` to `row 19`, the lower part of `row 16` and the upper half of `row 20`, and `row 1` to `row 15` and the lower half of `row 20` are in view
+
+#### Scenario: The drawer is lower than the box with its blanks
+
+- **GIVEN** a drawer of 5 rows of 12 points under the agent terminal, and the same shell
+- **WHEN** the person opens the drawer
+- **THEN** the box is lower than in a high drawer and holds both lines of its text, its lower edge is 8 points above the end of the drawer, and no part of it is over the agent terminal
+
+#### Scenario: The shell fails later
+
+- **GIVEN** an open drawer whose shell started more than 2 seconds ago
+- **WHEN** the shell ends with the exit status 1
+- **THEN** the drawer closes
 
 #### Scenario: Enter is pressed
 

@@ -24,7 +24,9 @@ pub const LIST_THAT_MARKS_THE_SHOWN_TAB: &str = r##"
            (text :grow 1 :name-of (get tab :id) (get tab :name))))
        (get view :tabs)))"##;
 const WIDEST_BOX: f32 = 608.0;
-const HEIGHT_OF_A_BOX: f32 = 84.5;
+const HEIGHT_OF_THE_TEXT_IN_A_BOX: f32 = 36.5;
+const BLANK_OVER_AND_UNDER_THE_TEXT: f32 = 12.0;
+const BLANK_UNDER_A_BOX: f32 = 8.0;
 pub const MARKED: Color = opaque(0xaa, 0xcc, 0xff);
 pub const UNMARKED: Color = opaque(0xee, 0xee, 0xee);
 
@@ -110,16 +112,17 @@ pub fn fills_of(picture: &Picture, wanted: Area) -> Vec<Color> {
         .collect()
 }
 
-pub fn has_a_text_in_a_box_over_the_lowest_four_rows(world: &World, place: usize) -> bool {
+pub fn has_a_text_in_a_box_at_the_end_of_the_terminal(world: &World, place: usize) -> bool {
     let terminal = world.area_of_the_terminal(place);
     let width = terminal.width.min(WIDEST_BOX);
-    let middle = terminal.y + terminal.height - 2.0 * world.cell_of_the_font.height;
+    let room = terminal.height - BLANK_UNDER_A_BOX;
+    let height = room.min(HEIGHT_OF_THE_TEXT_IN_A_BOX + 2.0 * BLANK_OVER_AND_UNDER_THE_TEXT);
     let whole = area(
         (
             terminal.x + (terminal.width - width) / 2.0,
-            middle - HEIGHT_OF_A_BOX / 2.0,
+            terminal.y + room - height,
         ),
-        (width, HEIGHT_OF_A_BOX),
+        (width, height),
     );
     let picture = last_picture(world);
     let lines_in_the_box = labels(picture).into_iter().filter(|(line, _)| {
