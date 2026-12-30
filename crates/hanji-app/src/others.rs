@@ -8,7 +8,6 @@ pub mod kept_pairings;
 pub mod known_trust;
 mod named_relay;
 mod needed_relay;
-pub mod network;
 pub mod news;
 pub mod pages;
 mod pages_of_a_device;
@@ -31,7 +30,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use hanji_channel::Code;
-use hanji_holder::carrier::{LONGEST_TIME_BETWEEN_TWO_LOOKS, Sleeps};
+use hanji_holder::carrier::{LONGEST_TIME_BETWEEN_TWO_LOOKS, NetworkWatch, Sleeps};
 use hanji_holder::enclave::Enclave;
 use hanji_holder::serving::{Clocks, NoWay, Reach, WayToARelay};
 use hanji_protocol::relay::RelayHost;
@@ -50,7 +49,6 @@ use crate::others::joining::Entering;
 use crate::others::kept_pairings::KeptPairings;
 use crate::others::known_trust::{KnownTrust, device_of};
 use crate::others::named_relay::Telling;
-use crate::others::network::NetworkWatch;
 use crate::others::news::{HeldNumber, News};
 use crate::others::pages::Page;
 use crate::others::signer::{NoSigner, Signer};
@@ -381,7 +379,13 @@ impl Others {
                 .send(&FromApp::ChangeOfTheComputer(ChangeOfTheComputer::ItWoke));
             self.the_computer_woke();
         }
-        if self.network.as_ref().is_some_and(NetworkWatch::has_changed) {
+        let network_changed = self.network.as_mut().is_some_and(|network| {
+            network.has_changed().unwrap_or_else(|cause| {
+                eprintln!("hanji-app: a change of the network was not read: {cause}");
+                false
+            })
+        });
+        if network_changed {
             self.line.send(&FromApp::ChangeOfTheComputer(
                 ChangeOfTheComputer::TheNetworkChanged,
             ));

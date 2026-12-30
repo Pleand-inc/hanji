@@ -1,15 +1,12 @@
-#[cfg(unix)]
 mod of_the_relay;
 
 use hanji_channel::{AttemptEnd, EndReason, VERSION};
-#[cfg(unix)]
 use hanji_holder::carrier::Refusal;
 use hanji_protocol::closing::Reason;
 
 use crate::others::texts::{as_the_object, joined_with_and, spoken_name};
 use crate::without_a_holder;
 
-#[cfg(unix)]
 pub use of_the_relay::of_a_standing;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -29,7 +26,6 @@ pub enum WhyNot {
     RelayNotReached,
     RelayNotVerified,
     RelayNotAsExpected,
-    #[cfg(unix)]
     RelayRefused(Refusal),
     OwnHolderIsOlder,
     OpenedOnceMore,
@@ -114,7 +110,6 @@ impl WhyNot {
             | Self::OwnHolderIsOlder
             | Self::OpenedOnceMore
             | Self::NoOwnKeys => true,
-            #[cfg(unix)]
             Self::RelayRefused(_) => true,
         }
     }
@@ -168,7 +163,6 @@ impl WhyNot {
             Self::RelayNotAsExpected => {
                 "중계 서버가 예상과 다르게 응답했어요. 잠시 뒤에 다시 시도해 주세요".to_owned()
             }
-            #[cfg(unix)]
             Self::RelayRefused(refusal) => of_the_relay::text_of_a_refusal(refusal).to_owned(),
             Self::OwnHolderIsOlder => {
                 "터미널이 앱보다 이전 버전이라서 다른 컴퓨터와 연결할 수 없어요. hanji를 종료하고 다시 열어 주세요".to_owned()

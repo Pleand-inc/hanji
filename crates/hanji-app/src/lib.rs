@@ -18,10 +18,6 @@ pub mod motion;
 pub mod mouse;
 pub mod name_field;
 pub mod notices;
-#[cfg(unix)]
-pub mod others;
-#[cfg(windows)]
-#[path = "others/absent_on_windows.rs"]
 pub mod others;
 pub mod pasting;
 pub mod pipe;
