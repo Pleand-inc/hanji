@@ -11,7 +11,7 @@ use crate::device::{Device, Person, approve, sign};
 use crate::kept_channel::{are_attached_now, is_answered};
 use crate::trusted::trusted_by_the_holder_of;
 use crate::visit::asks;
-use crate::visited::InAnOrganisation;
+use crate::visited::InAnOrganization;
 use crate::world::seconds;
 
 const NUMBER_OF_ANOTHER_HOLDER: ActNumber = ActNumber::from_bytes([9; 16]);
@@ -74,7 +74,7 @@ fn a_statement_that_fails_a_check_changes_no_record_and_no_open_channel() {
         Device::named("낯선 맥", 177),
         Device::named("새 맥", 178),
     );
-    let mut joined = InAnOrganisation::with("faulty", &[&member]);
+    let mut joined = InAnOrganization::with("faulty", &[&member]);
     let lets_in = Widening::LetIn(member.id());
     assert_eq!(
         joined.app.widens(&joined.person, lets_in),
@@ -90,7 +90,7 @@ fn a_statement_that_fails_a_check_changes_no_record_and_no_open_channel() {
     let administrator = &joined.administrator;
     let approval = || (approve(new.card()), seconds());
     let of_another_group = administrator
-        .founds(GroupKind::Organisation, seconds() - SECONDS_OF_AN_HOUR)
+        .founds(GroupKind::Organization, seconds() - SECONDS_OF_AN_HOUR)
         .group();
     assert_ne!(of_another_group, group);
     let faulty = [
@@ -113,7 +113,7 @@ fn a_statement_that_fails_a_check_changes_no_record_and_no_open_channel() {
     relay.gives(&[administrator.states_elsewhere(group, approval())]);
     joined
         .app
-        .waits_for_the_record(GroupKind::Organisation, |record| {
+        .waits_for_the_record(GroupKind::Organization, |record| {
             record.card_of(new.id()).is_some()
         });
 }

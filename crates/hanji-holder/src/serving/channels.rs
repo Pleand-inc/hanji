@@ -259,7 +259,7 @@ impl<E: Engine> Holder<E> {
         };
         let own = trust.own_identity();
         let seen = (own, self.keeping.relay());
-        let wanted = [GroupKind::Personal, GroupKind::Organisation]
+        let wanted = [GroupKind::Personal, GroupKind::Organization]
             .into_iter()
             .filter_map(|kind| trust.record(kind))
             .filter(|record| {

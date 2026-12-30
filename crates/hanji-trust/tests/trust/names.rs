@@ -81,13 +81,13 @@ fn the_bytes_of_a_name_alone_are_checked_in_an_approval_of_another_member() {
 }
 
 #[test]
-fn an_organisation_is_founded_under_a_name_of_1024_bytes_and_not_of_one_more() {
+fn an_organization_is_founded_under_a_name_of_1024_bytes_and_not_of_one_more() {
     let own = Device::new(1, "집 맥북");
     let founding_under = |name: String| {
         let draft = own.draft(GroupId::from_bytes([0; 32]))(
             START,
             Body::Found(Founding {
-                kind: GroupKind::Organisation,
+                kind: GroupKind::Organization,
                 name,
                 founder: own.card.clone(),
             }),
@@ -100,7 +100,7 @@ fn an_organisation_is_founded_under_a_name_of_1024_bytes_and_not_of_one_more() {
     let founded = Trust::of_a_new_device(*own.card.keys())
         .after(&states(&of_1024_bytes), at(START))
         .unwrap();
-    assert!(founded.record(GroupKind::Organisation).is_some());
+    assert!(founded.record(GroupKind::Organization).is_some());
 
     let of_1025_bytes = format!("{characters_of_1022_bytes}a\u{E9}");
     assert_eq!(of_1025_bytes.len(), 1_025);

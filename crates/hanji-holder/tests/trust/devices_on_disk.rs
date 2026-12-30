@@ -11,30 +11,30 @@ use crate::kept_channel::identities_of;
 use crate::plan::TRUST_FINDS_NO_ROOM;
 use crate::relay_of_a_test::Guest;
 use crate::visit::{Asked, asks};
-use crate::visited::InAnOrganisation;
+use crate::visited::InAnOrganization;
 
-fn open_with(name: &str, colleague: &Device) -> (InAnOrganisation, Guest) {
-    let mut joined = InAnOrganisation::with(name, &[colleague]);
+fn open_with(name: &str, colleague: &Device) -> (InAnOrganization, Guest) {
+    let mut joined = InAnOrganization::with(name, &[colleague]);
     joined.app.turns_it_on(&joined.person);
     let relay = relay_of(&joined);
     (joined, relay)
 }
 
-fn relay_of(joined: &InAnOrganisation) -> Guest {
+fn relay_of(joined: &InAnOrganization) -> Guest {
     let group = joined.record.group();
     joined.world.relay.takes(group, joined.person.id())
 }
 
-fn asked_by(device: &Device, joined: &InAnOrganisation, relay: &mut Guest) -> Asked {
+fn asked_by(device: &Device, joined: &InAnOrganization, relay: &mut Guest) -> Asked {
     asks(device, (joined.record.group(), &joined.person.card), relay)
 }
 
-fn lets_in(joined: &mut InAnOrganisation, device: &Device) -> AnswerToAnAct {
+fn lets_in(joined: &mut InAnOrganization, device: &Device) -> AnswerToAnAct {
     let widening = Widening::LetIn(device.id());
     joined.app.widens(&joined.person, widening)
 }
 
-fn takes_off(joined: &mut InAnOrganisation, device: &Device) -> AnswerToAnAct {
+fn takes_off(joined: &mut InAnOrganization, device: &Device) -> AnswerToAnAct {
     let act = Act::Narrow(Narrowing::TakeOff(device.id()));
     joined.app.does(&act)
 }

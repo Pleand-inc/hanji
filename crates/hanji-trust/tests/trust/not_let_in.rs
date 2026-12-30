@@ -16,23 +16,23 @@ fn no_rank_no_entry_of_another_computer_and_no_entry_of_another_device_lets_a_me
     let let_in_elsewhere = Device::new(4, "하나의 맥");
     let let_in_here = Device::new(5, "민수의 맥");
     let joined_later = Device::new(6, "새 맥");
-    let mut organisation = Group::organisation(&own);
-    organisation.takes(&own)(START + 1, approve(&elsewhere));
-    organisation.takes(&own)(START + 2, approve_as_administrator(&administrator));
-    organisation.takes(&own)(START + 3, approve(&let_in_elsewhere));
-    organisation.takes(&own)(START + 4, approve(&let_in_here));
+    let mut organization = Group::organization(&own);
+    organization.takes(&own)(START + 1, approve(&elsewhere));
+    organization.takes(&own)(START + 2, approve_as_administrator(&administrator));
+    organization.takes(&own)(START + 3, approve(&let_in_elsewhere));
+    organization.takes(&own)(START + 4, approve(&let_in_here));
     let [mut trust, of_the_other] =
         [(&own, &let_in_here), (&elsewhere, &let_in_elsewhere)].map(|(computer, device)| {
-            let open = turns_it_on(&holds_a_group(computer, &organisation), computer);
+            let open = turns_it_on(&holds_a_group(computer, &organization), computer);
             lets_in(&open, computer, device)
         });
     trust.take(
-        vec![organisation.takes(&own)(NOW, approve(&joined_later))],
+        vec![organization.takes(&own)(NOW, approve(&joined_later))],
         NOW,
     );
 
     let way = |device: &Device| Way {
-        group: organisation.id,
+        group: organization.id,
         device: device.id(),
     };
     assert_eq!(

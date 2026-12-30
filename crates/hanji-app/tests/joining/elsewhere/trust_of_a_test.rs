@@ -21,7 +21,7 @@ const BYTES_READ_AT_ONCE: usize = 65_536;
 pub struct TrustOfATest {
     pub own: Person,
     pub personal: Option<Record>,
-    pub organisation: Option<Record>,
+    pub organization: Option<Record>,
     pub keys: OwnKeys,
     pub is_open: bool,
     pub let_in: Vec<DeviceId>,
@@ -52,7 +52,7 @@ fn identities(devices: &[DeviceId]) -> Vec<DeviceIdentity> {
 const fn told_kind(kind: GroupKind) -> ToldKind {
     match kind {
         GroupKind::Personal => ToldKind::Personal,
-        GroupKind::Organisation => ToldKind::Organisation,
+        GroupKind::Organization => ToldKind::Organization,
     }
 }
 
@@ -62,7 +62,7 @@ impl TrustOfATest {
         Self {
             own,
             personal: None,
-            organisation: None,
+            organization: None,
             keys,
             is_open: false,
             let_in: Vec::new(),
@@ -108,7 +108,7 @@ impl TrustOfATest {
     pub const fn record(&mut self, kind: GroupKind) -> &mut Option<Record> {
         match kind {
             GroupKind::Personal => &mut self.personal,
-            GroupKind::Organisation => &mut self.organisation,
+            GroupKind::Organization => &mut self.organization,
         }
     }
 
@@ -119,7 +119,7 @@ impl TrustOfATest {
     }
 
     pub fn tell_everything(&mut self) {
-        let records = [GroupKind::Personal, GroupKind::Organisation].map(|kind| {
+        let records = [GroupKind::Personal, GroupKind::Organization].map(|kind| {
             let record = self.record(kind).as_ref().map(Record::to_bytes);
             RecordOfAGroup::in_parts(told_kind(kind), &record.unwrap_or_default())
         });
@@ -214,7 +214,7 @@ impl TrustOfATest {
                 Widening::LetIn(device) => self.let_in.push(device),
                 Widening::Join(record) => {
                     let record = Record::read(&record).unwrap();
-                    self.is_open &= record.kind() == GroupKind::Organisation;
+                    self.is_open &= record.kind() == GroupKind::Organization;
                     self.keep(record);
                 }
             },
@@ -227,7 +227,7 @@ impl TrustOfATest {
     }
 
     fn take_the_statement(&mut self, statement: Statement) {
-        for kind in [GroupKind::Personal, GroupKind::Organisation] {
+        for kind in [GroupKind::Personal, GroupKind::Organization] {
             if let Some(record) = self.record(kind)
                 && record.group() == statement.group()
             {

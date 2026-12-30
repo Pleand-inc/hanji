@@ -18,7 +18,7 @@ const RENEW: u8 = 4;
 const REMOVE: u8 = 5;
 
 const PERSONAL: u8 = 1;
-const ORGANISATION: u8 = 2;
+const ORGANIZATION: u8 = 2;
 
 const GROUP_OF_A_FOUNDING: [u8; BYTES_OF_AN_IDENTITY] = [0; BYTES_OF_AN_IDENTITY];
 
@@ -70,7 +70,7 @@ impl ActNumber {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum GroupKind {
     Personal,
-    Organisation,
+    Organization,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -84,7 +84,7 @@ impl Founding {
     pub(crate) const fn has_the_name_it_needs(&self) -> bool {
         match self.kind {
             GroupKind::Personal => true,
-            GroupKind::Organisation => !self.name.is_empty(),
+            GroupKind::Organization => !self.name.is_empty(),
         }
     }
 }
@@ -172,7 +172,7 @@ impl Body {
 fn content_of_a_founding(founding: &Founding) -> Result<Vec<u8>, Unreadable> {
     let kind = match founding.kind {
         GroupKind::Personal => PERSONAL,
-        GroupKind::Organisation => ORGANISATION,
+        GroupKind::Organization => ORGANIZATION,
     };
     Ok([
         vec![kind],
@@ -347,13 +347,13 @@ fn founding_in(content: &[u8]) -> Result<Founding, Unreadable> {
     let (kind, rest) = byte_at_the_start(content)?;
     let kind = match kind {
         PERSONAL => GroupKind::Personal,
-        ORGANISATION => GroupKind::Organisation,
+        ORGANIZATION => GroupKind::Organization,
         other => return Err(Unreadable::NotAValue(other)),
     };
     let (name, rest) = text_at_the_start(rest)?;
     let bounds = match kind {
         GroupKind::Personal => 0..=0,
-        GroupKind::Organisation => 0..=MOST_BYTES_OF_A_NAME,
+        GroupKind::Organization => 0..=MOST_BYTES_OF_A_NAME,
     };
     if !bounds.contains(&name.len()) {
         return Err(Unreadable::NameOutOfBounds);

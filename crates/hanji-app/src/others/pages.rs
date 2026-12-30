@@ -37,20 +37,20 @@ pub struct RemovalInMind {
 pub enum Page {
     List,
     SettingUp,
-    NamingAnOrganisation(NameField),
+    NamingAnOrganization(NameField),
     Adding,
     TypingACode { field: NameField, is_wrong: bool },
     Joining,
     Device(GroupKind, DeviceId),
     LettingIn(DeviceId),
     Removing(RemovalInMind),
-    StillInTheOrganisation(DeviceId),
+    StillInTheOrganization(DeviceId),
 }
 
 pub(super) fn name_of_the_group(record: &Record) -> String {
     match record.kind() {
         GroupKind::Personal => OWN_DEVICES.to_owned(),
-        GroupKind::Organisation => spoken_name(&record.founding().name),
+        GroupKind::Organization => spoken_name(&record.founding().name),
     }
 }
 
@@ -68,12 +68,12 @@ impl Others {
         match self.page.as_ref()? {
             Page::List => self.page_of_the_list(&mut panel, window),
             Page::SettingUp => self.page_of_setting_up(&mut panel),
-            Page::NamingAnOrganisation(field) => {
+            Page::NamingAnOrganization(field) => {
                 panel.title("조직 만들기");
                 panel.text("조직의 이름을 입력해 주세요");
                 panel.field(field.parts());
                 panel.buttons(vec![
-                    PanelButton::first("만들기", Press::FoundTheOrganisation),
+                    PanelButton::first("만들기", Press::FoundTheOrganization),
                     PanelButton::other("취소", Press::GoBack),
                 ]);
             }
@@ -85,8 +85,8 @@ impl Others {
             Page::Device(kind, device) => self.page_of_a_device(&mut panel, (*kind, *device)),
             Page::LettingIn(device) => self.page_of_letting_in(&mut panel, *device),
             Page::Removing(removal) => self.page_of_a_removal(&mut panel, removal),
-            Page::StillInTheOrganisation(device) => {
-                self.page_of_the_organisation_that_is_left(&mut panel, *device);
+            Page::StillInTheOrganization(device) => {
+                self.page_of_the_organization_that_is_left(&mut panel, *device);
             }
         }
         Some(panel)
@@ -102,7 +102,7 @@ impl Others {
             ..Row::of(THIS_COMPUTER.to_owned())
         });
         let mut listed = BTreeSet::new();
-        for kind in [GroupKind::Personal, GroupKind::Organisation] {
+        for kind in [GroupKind::Personal, GroupKind::Organization] {
             let Some(record) = self.trust.record_with_a_place((kind, self.seconds())) else {
                 continue;
             };
@@ -177,7 +177,7 @@ impl Others {
             }
         }
         self.part_of_who_opens(panel);
-        for kind in [GroupKind::Personal, GroupKind::Organisation] {
+        for kind in [GroupKind::Personal, GroupKind::Organization] {
             self.part_of_a_group(panel, kind);
         }
         self.part_of_the_removals(panel);
@@ -236,8 +236,8 @@ impl Others {
                 GroupKind::Personal => {
                     PanelButton::other("내 기기 만들기", Press::FoundThePersonalGroup)
                 }
-                GroupKind::Organisation => {
-                    PanelButton::other("조직 만들기", Press::NameAnOrganisation)
+                GroupKind::Organization => {
+                    PanelButton::other("조직 만들기", Press::NameAnOrganization)
                 }
             }]);
             return;
@@ -266,7 +266,7 @@ impl Others {
         }
         if self.trust.administers(record) {
             let mut buttons = vec![PanelButton::other("기기 추가", Press::Add(kind))];
-            if !self.places_to_renew().is_empty() && kind == GroupKind::Organisation {
+            if !self.places_to_renew().is_empty() && kind == GroupKind::Organization {
                 panel.text(format!(
                     "30일 안에 자리가 끝나는 기기가 {}대 있어요",
                     self.places_to_renew().len()
@@ -275,12 +275,12 @@ impl Others {
             }
             panel.buttons(buttons);
         }
-        if kind == GroupKind::Organisation && record.administrators_at(now) == [own] {
+        if kind == GroupKind::Organization && record.administrators_at(now) == [own] {
             panel.text(
                 "이 컴퓨터가 하나뿐인 관리자예요. 이 컴퓨터를 잃어버리면 아무도 기기를 추가할 수 없어요. 다른 기기의 관리에서 관리자로 지정해 주세요",
             );
         }
-        if kind == GroupKind::Organisation {
+        if kind == GroupKind::Organization {
             panel.buttons(vec![PanelButton::other(
                 "조직에서 나가기",
                 Press::StartTheRemoval(kind, own),
@@ -290,7 +290,7 @@ impl Others {
 
     pub(super) fn places_to_renew(&self) -> Vec<DeviceId> {
         let now = self.seconds();
-        let Some(record) = self.trust.record(GroupKind::Organisation) else {
+        let Some(record) = self.trust.record(GroupKind::Organization) else {
             return Vec::new();
         };
         let mut places = Vec::new();

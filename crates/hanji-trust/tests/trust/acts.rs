@@ -26,7 +26,7 @@ struct Office {
 
 fn office() -> Office {
     let (own, member) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
-    let mut group = Group::organisation(&own);
+    let mut group = Group::organization(&own);
     group.takes(&own)(START + 1, approve(&member));
     let trust = holds_a_group(&own, &group);
     Office {
@@ -134,12 +134,12 @@ fn a_statement_reaches_another_member_with_the_number_of_the_first_holder() {
     draft.number = number(77);
     let statement = own.signs(&draft);
     let after = trust.after(&states(&statement), at(START + 2)).unwrap();
-    let given = after.record(GroupKind::Organisation).unwrap().to_give();
+    let given = after.record(GroupKind::Organization).unwrap().to_give();
 
     let mut at_the_member = holds_a_group(&member, &group);
     let taken = at_the_member.take(given, START + 2 * DAY);
     assert_eq!(taken, [statement.identity()]);
-    let record = at_the_member.record(GroupKind::Organisation).unwrap();
+    let record = at_the_member.record(GroupKind::Organization).unwrap();
     let held = record.statements().last().unwrap();
     assert_eq!(held.number(), number(77));
     assert!(held.is_signed_by(own.card.keys().approval()));
@@ -249,7 +249,7 @@ fn a_name_outside_the_bounds_is_neither_approved_nor_founded() {
     }
     for name in ["", too_long.as_str(), " \n", "\u{202E}"] {
         let new = Trust::of_a_new_device(*own.card.keys());
-        let founding = own.founds(GroupKind::Organisation, name);
+        let founding = own.founds(GroupKind::Organization, name);
         assert_eq!(
             refusal(&new, &states(&founding)),
             Some(Refusal::NameNotAllowed)
@@ -296,7 +296,7 @@ fn a_statement_of_this_computer_changes_the_record_that_it_holds() {
     let trust = joins(&trust, &own, &personal);
     let removal: Statement = own.states(group.id)(START + 2, remove(&member));
     let after = trust.after(&states(&removal), at(START + DAY)).unwrap();
-    let record = after.record(GroupKind::Organisation).unwrap();
+    let record = after.record(GroupKind::Organization).unwrap();
     assert!(!record.admits(member.id(), START + DAY));
     assert!(matches!(removal.body(), Body::Remove(_)));
     let unchanged = after.record(GroupKind::Personal).unwrap();

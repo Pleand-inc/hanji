@@ -13,7 +13,7 @@ use crate::carrier::{Cut, FromTheRelay, Happened, answer_to_a_challenge};
 impl<E: Engine> Holder<E> {
     pub(super) fn tell_of_the_relays(&mut self) {
         self.acts.tell(Topic::RelayOfThePersonalGroup);
-        self.acts.tell(Topic::RelayOfTheOrganisation);
+        self.acts.tell(Topic::RelayOfTheOrganization);
     }
 
     pub(super) fn take_from_a_relay(&mut self, group: GroupId, happened: Vec<Happened>) {

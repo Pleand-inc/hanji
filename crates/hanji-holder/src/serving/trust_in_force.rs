@@ -23,7 +23,7 @@ impl Source {
             Self::TheRelay => "the relay brought it",
             Self::AMember(_) => "a member brought it over its channel",
             Self::OurApp(_) => "the app brought it from another computer",
-            Self::TheEndOfAPlace => "the place in the organisation ended",
+            Self::TheEndOfAPlace => "the place in the organization ended",
         }
     }
 }
@@ -38,7 +38,7 @@ fn identities_held_by(trust: &Trust, group: GroupId) -> BTreeSet<StatementId> {
 }
 
 fn new_ones_of(statements: Vec<Statement>, trust: &Trust) -> Vec<Statement> {
-    let held = [GroupKind::Personal, GroupKind::Organisation]
+    let held = [GroupKind::Personal, GroupKind::Organization]
         .into_iter()
         .filter_map(|kind| trust.record(kind))
         .flat_map(|record| identities_held_by(trust, record.group()))
@@ -196,7 +196,7 @@ impl<E: Engine> Holder<E> {
         };
         let a_place_ended = trust.list().devices().into_iter().any(|device| {
             !trust
-                .record(GroupKind::Organisation)
+                .record(GroupKind::Organization)
                 .is_some_and(|record| record.admits(device, now))
         });
         if a_place_ended {

@@ -7,7 +7,7 @@ module groupsOfDevices {
   const ENDS_PLACES_BY_TIME: bool
   const ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED: bool
   const ASKS_THE_LIST_OF_THE_COMPUTER: bool
-  const HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION: bool
+  const HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION: bool
   const PASSES_OVER_THE_WORD_OF_THE_RELAY: bool
   const MOST_STATEMENTS: int
 
@@ -48,7 +48,7 @@ module groupsOfDevices {
   pure val STRANGER: int = 4
   pure val COMPUTERS: Set[int] = Set(1, 2, 3)
   pure val DEVICES: Set[int] = Set(1, 2, 3, 4)
-  pure val GROUPS: Set[str] = Set("personal", "organisation")
+  pure val GROUPS: Set[str] = Set("personal", "organization")
   pure val KINDS: Set[str] =
     Set("approve", "approveAsAdministrator", "makeAdministrator", "renew", "remove")
   pure val APPROVALS: Set[str] = Set("approve", "approveAsAdministrator")
@@ -203,10 +203,10 @@ module groupsOfDevices {
           device.in(membersAt(now, computer, "personal")),
         },
         and {
-          takesChannels(now, computer, "organisation"),
-          device.in(membersAt(now, computer, "organisation")),
+          takesChannels(now, computer, "organization"),
+          device.in(membersAt(now, computer, "organization")),
           ASKS_THE_LIST_OF_THE_COMPUTER implies device.in(now.letIn.get(computer)),
-          HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION implies
+          HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION implies
             not(isRemoved(ofAGroup(now.records.get(computer).taken, "personal"), device)),
         },
       },
@@ -217,7 +217,7 @@ module groupsOfDevices {
     val listed = {
       ...before,
       letIn: COMPUTERS.mapBy(computer =>
-        before.letIn.get(computer).intersect(membersAt(before, computer, "organisation"))
+        before.letIn.get(computer).intersect(membersAt(before, computer, "organization"))
       ),
     }
     {
@@ -380,7 +380,7 @@ module groupsOfDevices {
 
   action letADeviceIn(computer: int, device: int): bool = all {
     computer != device,
-    device.in(membersAt(world, computer, "organisation")),
+    device.in(membersAt(world, computer, "organization")),
     become(
       { ...NO_ACT, act: "letADeviceIn", computer: computer, device: device },
       {
@@ -485,7 +485,7 @@ module groupsOfDevices {
     }))
 
   def hasAPlaceByTime(computer: int, device: int): bool = {
-    val own = ofAGroup(recordOf(computer), "organisation")
+    val own = ofAGroup(recordOf(computer), "organization")
     or {
       device == FOUNDER,
       own.exists(statement => and {
@@ -500,7 +500,7 @@ module groupsOfDevices {
   }
 
   val placeEndsAfterNinetyDays: bool = COMPUTERS.forall(computer =>
-    membersAt(world, computer, "organisation").forall(device => hasAPlaceByTime(computer, device))
+    membersAt(world, computer, "organization").forall(device => hasAPlaceByTime(computer, device))
   )
 
   val openChannelIsAllowed: bool = world.channels.forall(channel => {
@@ -511,7 +511,7 @@ module groupsOfDevices {
       or {
         device.in(membersAt(world, computer, "personal")),
         and {
-          device.in(membersAt(world, computer, "organisation")),
+          device.in(membersAt(world, computer, "organization")),
           device.in(world.letIn.get(computer)),
         },
       },
@@ -563,19 +563,19 @@ module groupsOfDevices {
     twoDevicesAreInThePersonalGroup.then(approve("personal", 2, 3)).then(deliver(1, Set(2)))
       .then(state("personal", "remove", 1, 2, kept))
 
-  run aDeviceOfTheOrganisationHasAChannel =
-    init.then(approve("organisation", 1, 2)).then(turn(1, true)).then(letADeviceIn(1, 2))
-      .then(ask(1, 2, "organisation"))
+  run aDeviceOfTheOrganizationHasAChannel =
+    init.then(approve("organization", 1, 2)).then(turn(1, true)).then(letADeviceIn(1, 2))
+      .then(ask(1, 2, "organization"))
 
   run aPlaceOfNinetyDaysIsOver =
-    init.then(approve("organisation", 1, 2)).then(passFortyFiveDays).then(passFortyFiveDays)
+    init.then(approve("organization", 1, 2)).then(passFortyFiveDays).then(passFortyFiveDays)
 
-  run aDeviceOfTheOrganisationIsNotLetIn =
-    init.then(approve("organisation", 1, 2)).then(turn(1, true)).then(ask(1, 2, "organisation"))
+  run aDeviceOfTheOrganizationIsNotLetIn =
+    init.then(approve("organization", 1, 2)).then(turn(1, true)).then(ask(1, 2, "organization"))
 
   run aDeviceOfBothGroupsIsRemovedFromThePersonalOne =
-    aDeviceOfTheOrganisationHasAChannel.then(approve("personal", 1, 2))
-      .then(remove("personal", 1, 2)).then(ask(1, 2, "organisation"))
+    aDeviceOfTheOrganizationHasAChannel.then(approve("personal", 1, 2))
+      .then(remove("personal", 1, 2)).then(ask(1, 2, "organization"))
 
   run theRelayNamesAStranger = init.then(turn(1, true)).then(beNamedByTheRelay(1, 4, "personal"))
 }
@@ -590,7 +590,7 @@ module groupsAsDesigned {
     ENDS_PLACES_BY_TIME = true,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = true,
     ASKS_THE_LIST_OF_THE_COMPUTER = true,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = true,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = true,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = true,
     MOST_STATEMENTS = 3
   ).*
@@ -599,25 +599,25 @@ module groupsAsDesigned {
     twoDevicesAreInThePersonalGroup.then(approve("personal", 2, 3))
       .expect(membersAt(world, 2, "personal") == Set(1, 2, 3) and safe)
 
-  run memberOfAnOrganisationDoesNotApproveTest =
-    init.then(approve("organisation", 1, 2)).then(deliver(2, Set(1)))
-      .then(approve("organisation", 2, 3).fail())
+  run memberOfAnOrganizationDoesNotApproveTest =
+    init.then(approve("organization", 1, 2)).then(deliver(2, Set(1)))
+      .then(approve("organization", 2, 3).fail())
 
   run administratorApprovesTest =
-    init.then(state("organisation", "approveAsAdministrator", 1, 2, Set()))
-      .then(deliver(2, Set(1))).then(approve("organisation", 2, 3))
-      .expect(membersAt(world, 2, "organisation") == Set(1, 2, 3) and safe)
+    init.then(state("organization", "approveAsAdministrator", 1, 2, Set()))
+      .then(deliver(2, Set(1))).then(approve("organization", 2, 3))
+      .expect(membersAt(world, 2, "organization") == Set(1, 2, 3) and safe)
 
   run memberBecomesAnAdministratorTest =
-    init.then(approve("organisation", 1, 2))
-      .then(state("organisation", "makeAdministrator", 1, 2, Set()))
-      .then(deliver(2, Set(1, 2))).then(approve("organisation", 2, 3))
-      .expect(membersAt(world, 2, "organisation") == Set(1, 2, 3) and safe)
+    init.then(approve("organization", 1, 2))
+      .then(state("organization", "makeAdministrator", 1, 2, Set()))
+      .then(deliver(2, Set(1, 2))).then(approve("organization", 2, 3))
+      .expect(membersAt(world, 2, "organization") == Set(1, 2, 3) and safe)
 
-  run memberLeavesAnOrganisationTest =
-    init.then(approve("organisation", 1, 2)).then(deliver(2, Set(1)))
-      .then(remove("organisation", 2, 2))
-      .expect(membersAt(world, 2, "organisation") == Set(1) and safe)
+  run memberLeavesAnOrganizationTest =
+    init.then(approve("organization", 1, 2)).then(deliver(2, Set(1)))
+      .then(remove("organization", 2, 2))
+      .expect(membersAt(world, 2, "organization") == Set(1) and safe)
 
   run statementThatWasMadeUpChangesNothingTest =
     aStatementIsMadeUp.expect(membersAt(world, 1, "personal") == Set(1) and safe)
@@ -648,34 +648,34 @@ module groupsAsDesigned {
       .expect(membersAt(world, 1, "personal") == Set(1, 3) and safe)
 
   run renewedPlaceHoldsTest =
-    init.then(approve("organisation", 1, 2)).then(passFortyFiveDays)
-      .then(state("organisation", "renew", 1, 2, Set())).then(passFortyFiveDays)
-      .expect(membersAt(world, 1, "organisation") == Set(1, 2) and safe)
+    init.then(approve("organization", 1, 2)).then(passFortyFiveDays)
+      .then(state("organization", "renew", 1, 2, Set())).then(passFortyFiveDays)
+      .expect(membersAt(world, 1, "organization") == Set(1, 2) and safe)
 
   run placeInAPersonalGroupDoesNotEndTest =
     twoDevicesAreInThePersonalGroup.then(passFortyFiveDays).then(passFortyFiveDays)
       .expect(membersAt(world, 1, "personal") == Set(1, 2) and safe)
 
   run channelEndsWithThePlaceTest =
-    aDeviceOfTheOrganisationHasAChannel
+    aDeviceOfTheOrganizationHasAChannel
       .expect(world.channels.size() == 1)
       .then(passFortyFiveDays).then(passFortyFiveDays)
       .expect(world.channels == Set() and world.letIn.get(1) == Set() and safe)
 
   run renewalDoesNotBringTheEntryBackTest =
-    aDeviceOfTheOrganisationHasAChannel.then(passFortyFiveDays).then(passFortyFiveDays)
-      .then(state("organisation", "renew", 1, 2, Set())).then(ask(1, 2, "organisation"))
+    aDeviceOfTheOrganizationHasAChannel.then(passFortyFiveDays).then(passFortyFiveDays)
+      .then(state("organization", "renew", 1, 2, Set())).then(ask(1, 2, "organization"))
       .expect(world.channels == Set() and safe)
 
-  run deviceOfTheOrganisationHasToBeLetInTest =
-    aDeviceOfTheOrganisationIsNotLetIn.expect(world.channels == Set() and safe)
+  run deviceOfTheOrganizationHasToBeLetInTest =
+    aDeviceOfTheOrganizationIsNotLetIn.expect(world.channels == Set() and safe)
 
   run channelEndsWhenTheDeviceIsTakenOffTest =
-    aDeviceOfTheOrganisationHasAChannel.then(takeADeviceOff(1, 2))
+    aDeviceOfTheOrganizationHasAChannel.then(takeADeviceOff(1, 2))
       .expect(world.channels == Set() and safe)
 
   run channelEndsWhenTheComputerIsClosedTest =
-    aDeviceOfTheOrganisationHasAChannel.then(turn(1, false))
+    aDeviceOfTheOrganizationHasAChannel.then(turn(1, false))
       .expect(world.channels == Set() and safe)
 
   run memberOfThePersonalGroupOpensAComputerThatIsOpenTest =
@@ -684,7 +684,7 @@ module groupsAsDesigned {
       .then(turn(1, true)).then(ask(1, 2, "personal"))
       .expect(world.channels.size() == 1 and safe)
 
-  run removalFromThePersonalGroupHoldsInTheOrganisationTest =
+  run removalFromThePersonalGroupHoldsInTheOrganizationTest =
     aDeviceOfBothGroupsIsRemovedFromThePersonalOne.expect(world.channels == Set() and safe)
 
   run wordOfTheRelayOpensNothingTest =
@@ -701,7 +701,7 @@ module groupsToReplay {
     ENDS_PLACES_BY_TIME = true,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = true,
     ASKS_THE_LIST_OF_THE_COMPUTER = true,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = true,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = true,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = true,
     MOST_STATEMENTS = 8
   ).*
@@ -745,7 +745,7 @@ module signaturesThatAreNotChecked {
     ENDS_PLACES_BY_TIME = true,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = true,
     ASKS_THE_LIST_OF_THE_COMPUTER = true,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = true,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = true,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = true,
     MOST_STATEMENTS = 3
   ).*
@@ -764,7 +764,7 @@ module signersThatAreNotAskedAbout {
     ENDS_PLACES_BY_TIME = true,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = true,
     ASKS_THE_LIST_OF_THE_COMPUTER = true,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = true,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = true,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = true,
     MOST_STATEMENTS = 3
   ).*
@@ -783,7 +783,7 @@ module statementsThatDoNotWait {
     ENDS_PLACES_BY_TIME = true,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = true,
     ASKS_THE_LIST_OF_THE_COMPUTER = true,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = true,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = true,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = true,
     MOST_STATEMENTS = 3
   ).*
@@ -802,7 +802,7 @@ module removalThatALaterApprovalUndoes {
     ENDS_PLACES_BY_TIME = true,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = true,
     ASKS_THE_LIST_OF_THE_COMPUTER = true,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = true,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = true,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = true,
     MOST_STATEMENTS = 4
   ).*
@@ -821,7 +821,7 @@ module approvalThatOutlivesItsSigner {
     ENDS_PLACES_BY_TIME = true,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = true,
     ASKS_THE_LIST_OF_THE_COMPUTER = true,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = true,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = true,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = true,
     MOST_STATEMENTS = 3
   ).*
@@ -841,7 +841,7 @@ module placeThatNeverEnds {
     ENDS_PLACES_BY_TIME = false,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = true,
     ASKS_THE_LIST_OF_THE_COMPUTER = true,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = true,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = true,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = true,
     MOST_STATEMENTS = 3
   ).*
@@ -860,17 +860,17 @@ module channelThatOutlivesItsGround {
     ENDS_PLACES_BY_TIME = true,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = false,
     ASKS_THE_LIST_OF_THE_COMPUTER = true,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = true,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = true,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = true,
     MOST_STATEMENTS = 3
   ).*
 
   run channelStaysAfterTheDeviceWasTakenOffTest =
-    aDeviceOfTheOrganisationHasAChannel.then(takeADeviceOff(1, 2))
+    aDeviceOfTheOrganizationHasAChannel.then(takeADeviceOff(1, 2))
       .expect(not(openChannelIsAllowed) and not(safe))
 }
 
-module organisationThatOpensEveryComputer {
+module organizationThatOpensEveryComputer {
   import groupsOfDevices(
     CHECKS_SIGNATURES = true,
     ASKS_WHETHER_THE_SIGNER_MAY_SIGN = true,
@@ -880,16 +880,16 @@ module organisationThatOpensEveryComputer {
     ENDS_PLACES_BY_TIME = true,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = true,
     ASKS_THE_LIST_OF_THE_COMPUTER = false,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = true,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = true,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = true,
     MOST_STATEMENTS = 3
   ).*
 
   run deviceThatNobodyLetInHasAChannelTest =
-    aDeviceOfTheOrganisationIsNotLetIn.expect(not(openChannelIsAllowed) and not(safe))
+    aDeviceOfTheOrganizationIsNotLetIn.expect(not(openChannelIsAllowed) and not(safe))
 }
 
-module personalRemovalThatTheOrganisationPassesOver {
+module personalRemovalThatTheOrganizationPassesOver {
   import groupsOfDevices(
     CHECKS_SIGNATURES = true,
     ASKS_WHETHER_THE_SIGNER_MAY_SIGN = true,
@@ -899,12 +899,12 @@ module personalRemovalThatTheOrganisationPassesOver {
     ENDS_PLACES_BY_TIME = true,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = true,
     ASKS_THE_LIST_OF_THE_COMPUTER = true,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = false,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = false,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = true,
     MOST_STATEMENTS = 3
   ).*
 
-  run removedDeviceHasAChannelThroughTheOrganisationTest =
+  run removedDeviceHasAChannelThroughTheOrganizationTest =
     aDeviceOfBothGroupsIsRemovedFromThePersonalOne
       .expect(not(deviceRemovedFromThePersonalGroupHasNoChannel) and not(safe))
 }
@@ -919,7 +919,7 @@ module relayThatIsBelieved {
     ENDS_PLACES_BY_TIME = true,
     ENDS_CHANNELS_THAT_ARE_NOT_ALLOWED = true,
     ASKS_THE_LIST_OF_THE_COMPUTER = true,
-    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANISATION = true,
+    HOLDS_A_PERSONAL_REMOVAL_IN_THE_ORGANIZATION = true,
     PASSES_OVER_THE_WORD_OF_THE_RELAY = false,
     MOST_STATEMENTS = 3
   ).*

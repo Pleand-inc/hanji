@@ -6,7 +6,7 @@ use hanji_protocol::trust::{ActRefusal, AnswerToAnAct};
 use hanji_trust::{Act, ActNumber, GroupKind, Narrowing, Widening};
 
 use crate::device::{Device, GROUP_OF_A_FOUNDING, Person, approve};
-use crate::visited::InAnOrganisation;
+use crate::visited::InAnOrganization;
 use crate::world::World;
 
 const NUMBER_NOT_VALID: AnswerToAnAct = AnswerToAnAct::Refused(ActRefusal::NumberNotValid);
@@ -65,7 +65,7 @@ fn a_number_holds_on_its_connection_until_the_next_one_or_for_a_minute() {
 }
 
 #[test]
-fn a_device_of_no_organisation_is_not_let_in() {
+fn a_device_of_no_organization_is_not_let_in() {
     let world = World::named("stranger-to-let-in");
     let mut app = world.app();
     let person = app.sets_up();
@@ -91,7 +91,7 @@ fn a_computer_founds_one_personal_group() {
 
 #[test]
 fn a_member_that_is_no_administrator_does_not_approve() {
-    let mut joined = InAnOrganisation::with("no-administrator", &[]);
+    let mut joined = InAnOrganization::with("no-administrator", &[]);
     let colleague = Device::named("지수의 맥", 102);
     let approval = (joined.record.group(), approve(colleague.card()));
     assert_eq!(
@@ -102,7 +102,7 @@ fn a_member_that_is_no_administrator_does_not_approve() {
 
 #[test]
 fn joining_a_personal_group_closes_an_open_computer() {
-    let mut joined = InAnOrganisation::with("joins-personal", &[]);
+    let mut joined = InAnOrganization::with("joins-personal", &[]);
     joined.app.turns_it_on(&joined.person);
     let laptop = Device::named("집 맥북", 103);
     let mut record = laptop.founds(GroupKind::Personal, crate::world::seconds());

@@ -25,7 +25,7 @@ impl Reached {
             devices: BTreeSet::from([founder]),
             administrators: match founding.kind {
                 GroupKind::Personal => BTreeSet::new(),
-                GroupKind::Organisation => BTreeSet::from([founder]),
+                GroupKind::Organization => BTreeSet::from([founder]),
             },
         }
     }
@@ -44,12 +44,12 @@ impl Reached {
             Body::Found(_) => false,
             Body::Approve(_) => match self.kind {
                 GroupKind::Personal => self.holds(signer),
-                GroupKind::Organisation => self.is_administrator(signer),
+                GroupKind::Organization => self.is_administrator(signer),
             },
             Body::MakeAdministrator(_) | Body::Renew(_) => self.is_administrator(signer),
             Body::Remove(removal) => match self.kind {
                 GroupKind::Personal => self.holds(signer),
-                GroupKind::Organisation => {
+                GroupKind::Organization => {
                     self.is_administrator(signer)
                         || (removal.device == signer && self.holds(signer))
                 }
@@ -61,7 +61,7 @@ impl Reached {
     pub fn may_sign_later(&self, statement: &Statement) -> bool {
         match self.kind {
             GroupKind::Personal => !self.holds(statement.signer()),
-            GroupKind::Organisation => true,
+            GroupKind::Organization => true,
         }
     }
 
@@ -80,7 +80,7 @@ impl Reached {
                 let device = approval.card.identity();
                 let is_new = self.devices.insert(device);
                 let is_a_new_administrator = approval.administrator
-                    && self.kind == GroupKind::Organisation
+                    && self.kind == GroupKind::Organization
                     && self.administrators.insert(device);
                 is_new || is_a_new_administrator
             }
@@ -223,7 +223,7 @@ impl Judgement {
     pub fn place_signed_at(&self, device: DeviceId) -> Option<u64> {
         let ends = match self.approved.kind {
             GroupKind::Personal => false,
-            GroupKind::Organisation => !self.approved.is_administrator(device),
+            GroupKind::Organization => !self.approved.is_administrator(device),
         };
         self.places
             .get(&device)
@@ -234,7 +234,7 @@ impl Judgement {
     fn moment(&self, now: u64) -> u64 {
         match self.approved.kind {
             GroupKind::Personal => now,
-            GroupKind::Organisation => now.max(self.newest_of_an_administrator),
+            GroupKind::Organization => now.max(self.newest_of_an_administrator),
         }
     }
 

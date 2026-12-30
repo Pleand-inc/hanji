@@ -11,7 +11,7 @@ use crate::device::{Device, remove};
 #[cfg(unix)]
 use crate::plan::IS_HANDED_OVER;
 use crate::visit::{Visit, asks};
-use crate::visited::{InAnOrganisation, Visited};
+use crate::visited::{InAnOrganization, Visited};
 use crate::world::{seconds, wait_until};
 
 fn waits_for_the_attached(app: &mut App, devices: &[&Device]) {
@@ -81,7 +81,7 @@ fn a_removal_ends_the_channel_of_the_device_and_refuses_the_next_one() {
 #[test]
 fn taking_a_device_off_the_list_ends_its_channel() {
     let jisu = Device::named("지수의 맥", 145);
-    let mut joined = InAnOrganisation::with("taken-off", &[&jisu]);
+    let mut joined = InAnOrganization::with("taken-off", &[&jisu]);
     let lets_in = Widening::LetIn(jisu.id());
     assert_eq!(
         joined.app.widens(&joined.person, lets_in),

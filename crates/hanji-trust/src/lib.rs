@@ -32,7 +32,7 @@ pub use record::{
 pub use relay::{BYTES_OF_A_CHALLENGE, Connection, ConnectionKind, text_of_a_challenge};
 pub use removal::{EntryOfARemoval, Trusted};
 pub use rules::{
-    Asked, InTheOrganisation, InThePersonalGroup, SECONDS_OF_A_PLACE, approval_counts, may_open,
+    Asked, InTheOrganization, InThePersonalGroup, SECONDS_OF_A_PLACE, approval_counts, may_open,
     place_holds,
 };
 pub use statement::{

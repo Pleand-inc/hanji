@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_trust::{
-    Asked, InTheOrganisation, InThePersonalGroup, SECONDS_OF_A_PLACE, approval_counts, may_open,
+    Asked, InTheOrganization, InThePersonalGroup, SECONDS_OF_A_PLACE, approval_counts, may_open,
     place_holds,
 };
 
@@ -11,27 +11,27 @@ const PERSONAL: [InThePersonalGroup; 3] = [
     InThePersonalGroup::Member,
     InThePersonalGroup::Removed,
 ];
-const ORGANISATION: [InTheOrganisation; 4] = [
-    InTheOrganisation::Stranger,
-    InTheOrganisation::PlaceEnded,
-    InTheOrganisation::NotLetIn,
-    InTheOrganisation::LetIn,
+const ORGANIZATION: [InTheOrganization; 4] = [
+    InTheOrganization::Stranger,
+    InTheOrganization::PlaceEnded,
+    InTheOrganization::NotLetIn,
+    InTheOrganization::LetIn,
 ];
 
 #[test]
-fn a_computer_opens_to_a_proven_member_of_the_personal_group_or_one_of_the_organisation_on_its_list()
+fn a_computer_opens_to_a_proven_member_of_the_personal_group_or_one_of_the_organization_on_its_list()
  {
     for asked in ASKED {
         for personal in PERSONAL {
-            for organisation in ORGANISATION {
+            for organization in ORGANIZATION {
                 let expected = asked == Asked::WithProof
                     && personal != InThePersonalGroup::Removed
                     && (personal == InThePersonalGroup::Member
-                        || organisation == InTheOrganisation::LetIn);
+                        || organization == InTheOrganization::LetIn);
                 assert_eq!(
-                    may_open(asked, personal, organisation),
+                    may_open(asked, personal, organization),
                     expected,
-                    "{asked:?} {personal:?} {organisation:?}"
+                    "{asked:?} {personal:?} {organization:?}"
                 );
             }
         }

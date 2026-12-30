@@ -7,7 +7,7 @@ use super::clocks_of_a_test::seconds;
 use super::device::{Device, GROUP_OF_A_FOUNDING, Person, approve, remove};
 use super::pairing::enters_a_code_from;
 use super::trusting::{
-    IS_OFF, OF_A_COLLEAGUE, founds_an_organisation_with_a_colleague, is_open_to_others, last_body,
+    IS_OFF, OF_A_COLLEAGUE, founds_an_organization_with_a_colleague, is_open_to_others, last_body,
     number,
 };
 use super::world_with_others::{AT_WORK, WorldWithOthers, record_founded_by};
@@ -79,11 +79,11 @@ fn administers_a_place_of_eighty_days(others: &mut WorldWithOthers) -> Device {
     let colleague = Device::named(OF_A_COLLEAGUE, 90);
     let own = &others.trust.own;
     let at = seconds() - SECONDS_OF_EIGHTY_DAYS;
-    let founding = (GROUP_OF_A_FOUNDING, own.founding(GroupKind::Organisation));
+    let founding = (GROUP_OF_A_FOUNDING, own.founding(GroupKind::Organization));
     let mut record = Record::founded_by(own.states(founding, (at, number(200)))).unwrap();
     let approval = (record.group(), approve(colleague.card()));
     record.take(vec![own.states(approval, (at + 1, number(201)))]);
-    others.trust.organisation = Some(record);
+    others.trust.organization = Some(record);
     others.trust.tell_everything();
     others.steps(2);
     colleague
@@ -119,7 +119,7 @@ fn turning_it_off_closes_this_computer_and_passes_nothing_to_the_shown_one() {
 #[test]
 fn each_unsigned_act_goes_to_the_own_holder_and_not_to_the_shown_one() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
-    let colleague = founds_an_organisation_with_a_colleague(&mut others);
+    let colleague = founds_an_organization_with_a_colleague(&mut others);
     others.trust.let_in = vec![colleague.id()];
     others.trust.attached = vec![colleague.id()];
     is_open_to_others(&mut others);
@@ -142,7 +142,7 @@ fn each_unsigned_act_goes_to_the_own_holder_and_not_to_the_shown_one() {
 #[test]
 fn each_signed_act_that_widens_goes_to_the_own_holder_and_not_to_the_shown_one() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
-    let colleague = founds_an_organisation_with_a_colleague(&mut others);
+    let colleague = founds_an_organization_with_a_colleague(&mut others);
     let before = shows_another_that_has_the_record(&mut others);
     let own = others.trust.own.clone();
     others.open_the_list();
@@ -161,7 +161,7 @@ fn a_joining_goes_to_the_own_holder_and_not_to_the_shown_one() {
     let before = shows_another_that_has_the_record(&mut others);
     let own = others.trust.own.clone();
     let colleague = Device::named(OF_A_COLLEAGUE, 90);
-    let record = record_founded_by(&colleague, (GroupKind::Organisation, &[]));
+    let record = record_founded_by(&colleague, (GroupKind::Organization, &[]));
     let mut other = enters_a_code_from(&mut others, (colleague, record));
     other.goes_on_until(&mut others, |_, others| others.panel_shows("참여"));
     others.press("참여");

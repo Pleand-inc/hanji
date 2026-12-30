@@ -7,7 +7,7 @@ use hanji_trust::Widening;
 use crate::device::Device;
 use crate::trusted::trusted_by_the_holder_of;
 use crate::visit::asks;
-use crate::visited::{InAnOrganisation, Visited};
+use crate::visited::{InAnOrganization, Visited};
 
 #[test]
 fn a_member_whose_channel_the_relay_lets_through_is_not_let_in_and_the_list_is_as_it_was() {
@@ -15,7 +15,7 @@ fn a_member_whose_channel_the_relay_lets_through_is_not_let_in_and_the_list_is_a
         Device::named("지수의 맥", 185),
         Device::named("민호의 맥", 186),
     );
-    let mut joined = InAnOrganisation::with("vouched-for", &[&jisu, &minho]);
+    let mut joined = InAnOrganization::with("vouched-for", &[&jisu, &minho]);
     let lets_in = Widening::LetIn(jisu.id());
     assert_eq!(
         joined.app.widens(&joined.person, lets_in),

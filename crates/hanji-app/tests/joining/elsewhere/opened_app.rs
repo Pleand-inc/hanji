@@ -7,18 +7,18 @@ use super::clocks_of_a_test::seconds;
 use super::device::{Device, GROUP_OF_A_FOUNDING, approve, remove};
 use super::pairing::enters_a_code_from;
 use super::trusting::{
-    IS_ON, LET_IN, OF_A_COLLEAGUE, founds_an_organisation_with_a_colleague, open_removal,
+    IS_ON, LET_IN, OF_A_COLLEAGUE, founds_an_organization_with_a_colleague, open_removal,
 };
 use super::world_with_others::{AT_WORK, LAPTOP, WorldWithOthers};
 
 const REMOVED: &str = "옛 맥";
 const SECONDS_SINCE_THE_FOUNDING: u64 = 60;
 const NAME_THAT_DISGUISES_ITSELF: &str = "집\n 맥\u{202E}북";
-const ORGANISATION_THAT_DISGUISES_ITSELF: &str = "플\n랜\u{202E}드";
+const ORGANIZATION_THAT_DISGUISES_ITSELF: &str = "플\n랜\u{202E}드";
 
-fn organisation_of(founder: &Device, name: &str) -> Record {
+fn organization_of(founder: &Device, name: &str) -> Record {
     let founding = Body::Found(Founding {
-        kind: GroupKind::Organisation,
+        kind: GroupKind::Organization,
         name: name.to_owned(),
         founder: founder.card().clone(),
     });
@@ -35,7 +35,7 @@ fn holds_no_disguise(texts: &[String]) {
 #[test]
 fn an_app_that_is_opened_shows_the_whole_trust_that_the_own_holder_tells() {
     let mut others = WorldWithOthers::of(&[AT_WORK, LAPTOP, REMOVED]);
-    let colleague = founds_an_organisation_with_a_colleague(&mut others);
+    let colleague = founds_an_organization_with_a_colleague(&mut others);
     let [at_work, laptop, removed] = [AT_WORK, LAPTOP, REMOVED].map(|name| others.device(name));
     others.trust.is_open = true;
     others.trust.attached = vec![laptop];
@@ -86,12 +86,12 @@ fn names_that_disguise_themselves_are_shown_on_one_line_by_a_device_that_approve
     let mut others = WorldWithOthers::of(&[NAME_THAT_DISGUISES_ITSELF]);
     let member = others.computers[0].id();
     let colleague = Device::named("지수의\n 맥\u{202E}", 90);
-    let mut organisation = organisation_of(&colleague, ORGANISATION_THAT_DISGUISES_ITSELF);
+    let mut organization = organization_of(&colleague, ORGANIZATION_THAT_DISGUISES_ITSELF);
     let approval = (approve(&others.trust.own.card), seconds());
-    organisation.take(vec![
-        colleague.states_elsewhere(organisation.group(), approval),
+    organization.take(vec![
+        colleague.states_elsewhere(organization.group(), approval),
     ]);
-    others.trust.organisation = Some(organisation);
+    others.trust.organization = Some(organization);
     others.trust.attached = vec![member];
     others.trust.tell_everything();
     others.wait_for_the_notice("집 맥북에서 보고 있어요");
@@ -112,12 +112,12 @@ fn names_that_disguise_themselves_are_shown_on_one_line_by_a_device_that_approve
 }
 
 #[test]
-fn the_question_before_a_joining_names_the_organisation_on_one_line() {
+fn the_question_before_a_joining_names_the_organization_on_one_line() {
     let mut others = WorldWithOthers::of(&[]);
     let colleague = Device::named(NAME_THAT_DISGUISES_ITSELF, 90);
     let digits = colleague.card().keys().digits();
-    let organisation = organisation_of(&colleague, ORGANISATION_THAT_DISGUISES_ITSELF);
-    let mut other = enters_a_code_from(&mut others, (colleague, organisation));
+    let organization = organization_of(&colleague, ORGANIZATION_THAT_DISGUISES_ITSELF);
+    let mut other = enters_a_code_from(&mut others, (colleague, organization));
     let invitation = format!("집 맥북 ({digits})에서 보낸 플랜드에 참여할까요?");
     other.goes_on_until(&mut others, |_, others| others.panel_shows(&invitation));
     others.press("참여");

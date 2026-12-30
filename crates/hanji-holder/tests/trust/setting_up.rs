@@ -10,7 +10,7 @@ use hanji_trust::{GroupKind, Widening};
 
 use crate::device::Device;
 use crate::trusted::trusted_by_the_holder_of;
-use crate::visited::InAnOrganisation;
+use crate::visited::InAnOrganization;
 use crate::window::Window;
 use crate::world::World;
 
@@ -84,7 +84,7 @@ fn keys_that_the_enclave_does_not_restore_are_of_another_computer_and_open_nothi
 
 #[test]
 fn a_member_of_both_groups_keeps_its_keys_and_places_until_its_person_gives_them_up() {
-    let mut joined = InAnOrganisation::with("both-groups", &[]);
+    let mut joined = InAnOrganization::with("both-groups", &[]);
     joined.app.founds(&joined.person, GroupKind::Personal);
     let before = trusted_by_the_holder_of(&joined.world);
     assert!(before.records.values().all(|record| !record.is_empty()));
@@ -100,7 +100,7 @@ fn a_member_of_both_groups_keeps_its_keys_and_places_until_its_person_gives_them
 #[test]
 fn a_computer_with_new_keys_is_in_no_group_and_closed_and_its_list_is_empty() {
     let jisu = Device::named("지수의 맥", 170);
-    let mut joined = InAnOrganisation::with("emptied", &[&jisu]);
+    let mut joined = InAnOrganization::with("emptied", &[&jisu]);
     let lets_in = Widening::LetIn(jisu.id());
     assert_eq!(
         joined.app.widens(&joined.person, lets_in),

@@ -67,7 +67,7 @@ enum Doing {
         approving: String,
     },
     Removes(GroupKind, DeviceId),
-    ChangesTheOrganisation,
+    ChangesTheOrganization,
     Changes,
 }
 
@@ -200,7 +200,7 @@ impl Others {
 
     #[must_use]
     pub fn name_of(&self, device: DeviceId) -> String {
-        [GroupKind::Personal, GroupKind::Organisation]
+        [GroupKind::Personal, GroupKind::Organization]
             .into_iter()
             .filter_map(|kind| self.trust.record(kind))
             .chain(self.records.values())
@@ -209,7 +209,7 @@ impl Others {
     }
 
     fn digits_of(&self, device: DeviceId) -> String {
-        [GroupKind::Personal, GroupKind::Organisation]
+        [GroupKind::Personal, GroupKind::Organization]
             .into_iter()
             .filter_map(|kind| self.trust.record(kind))
             .find_map(|record| record.card_of(device))
@@ -313,7 +313,7 @@ impl Others {
                 .any(|open| open.statement == removal.statement)
         };
         let still_holds = |device: DeviceId| {
-            [GroupKind::Personal, GroupKind::Organisation]
+            [GroupKind::Personal, GroupKind::Organization]
                 .into_iter()
                 .filter(|kind| !self.trust.was_removed_from(*kind))
                 .filter_map(|kind| self.trust.record(kind))
@@ -350,7 +350,7 @@ impl Others {
     }
 
     fn records_changed(&mut self) {
-        for kind in [GroupKind::Personal, GroupKind::Organisation] {
+        for kind in [GroupKind::Personal, GroupKind::Organization] {
             let Some(record) = self.trust.record(kind).cloned() else {
                 continue;
             };
@@ -491,7 +491,7 @@ impl Others {
     }
 
     fn needs_a_newer_version(&self) -> bool {
-        [GroupKind::Personal, GroupKind::Organisation]
+        [GroupKind::Personal, GroupKind::Organization]
             .into_iter()
             .filter_map(|kind| self.trust.record(kind))
             .any(|record| record.newer_version() != NewerVersion::NotNeeded)
@@ -501,13 +501,13 @@ impl Others {
         if self.trust.was_removed_from(GroupKind::Personal) {
             return Some(texts::REMOVED_FROM_THE_PERSONAL_GROUP.to_owned());
         }
-        let organisation = self
+        let organization = self
             .trust
-            .record(GroupKind::Organisation)
-            .filter(|_| self.trust.was_removed_from(GroupKind::Organisation))?;
+            .record(GroupKind::Organization)
+            .filter(|_| self.trust.was_removed_from(GroupKind::Organization))?;
         Some(format!(
             "이 컴퓨터는 {}에서 제거됐어요. 다시 연결하려면 연결 설정을 새로 해 주세요",
-            spoken_name(&organisation.founding().name)
+            spoken_name(&organization.founding().name)
         ))
     }
 

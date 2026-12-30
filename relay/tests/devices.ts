@@ -27,7 +27,7 @@ const writtenKeySchema = z.object({
 
 type WrittenKey = z.infer<typeof writtenKeySchema>;
 
-export type GroupKind = "personal" | "organisation";
+export type GroupKind = "personal" | "organization";
 export type KeysOfADevice = Record<"device" | "approval", WrittenKey>;
 
 async function oneDrawnKey() {

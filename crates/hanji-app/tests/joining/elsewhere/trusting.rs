@@ -31,15 +31,15 @@ pub(super) fn number(given: u8) -> ActNumber {
     ActNumber::from_bytes([given; 16])
 }
 
-pub(super) fn founds_an_organisation_with_a_colleague(others: &mut WorldWithOthers) -> Device {
+pub(super) fn founds_an_organization_with_a_colleague(others: &mut WorldWithOthers) -> Device {
     let colleague = Device::named(OF_A_COLLEAGUE, 90);
     let own = &others.trust.own;
-    let founding = (GROUP_OF_A_FOUNDING, own.founding(GroupKind::Organisation));
+    let founding = (GROUP_OF_A_FOUNDING, own.founding(GroupKind::Organization));
     let at = seconds() - 60;
     let mut record = Record::founded_by(own.states(founding, (at, number(200)))).unwrap();
     let approval = (record.group(), approve(colleague.card()));
     record.take(vec![own.states(approval, (at + 1, number(201)))]);
-    others.trust.organisation = Some(record);
+    others.trust.organization = Some(record);
     others.trust.tell_everything();
     others.steps(2);
     colleague
@@ -67,7 +67,7 @@ fn named(others: &WorldWithOthers, act: &str, device: &Device) -> Vec<String> {
 #[test]
 fn each_act_that_widens_goes_signed_to_the_own_holder_after_a_question() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
-    let colleague = founds_an_organisation_with_a_colleague(&mut others);
+    let colleague = founds_an_organization_with_a_colleague(&mut others);
     others.attach_to(AT_WORK);
     others.open_the_list();
 
@@ -112,7 +112,7 @@ fn each_act_that_widens_goes_signed_to_the_own_holder_after_a_question() {
 #[test]
 fn each_statement_goes_signed_to_the_own_holder_after_a_question() {
     let mut others = WorldWithOthers::of(&[]);
-    let colleague = founds_an_organisation_with_a_colleague(&mut others);
+    let colleague = founds_an_organization_with_a_colleague(&mut others);
     others.open_the_list();
 
     others.press_beside(OF_A_COLLEAGUE, "관리");
@@ -136,7 +136,7 @@ fn each_statement_goes_signed_to_the_own_holder_after_a_question() {
 #[test]
 fn each_act_that_narrows_goes_unsigned_and_without_a_question() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
-    let colleague = founds_an_organisation_with_a_colleague(&mut others);
+    let colleague = founds_an_organization_with_a_colleague(&mut others);
     let at_work = others.device(AT_WORK);
     others.trust.let_in = vec![colleague.id()];
     others.trust.attached = vec![at_work];
@@ -319,7 +319,7 @@ fn an_act_that_is_not_saved_is_told_until_it_is() {
 #[test]
 fn a_device_that_is_taken_off_the_list_and_not_saved_is_gone_from_it_and_told_so() {
     let mut others = WorldWithOthers::of(&[]);
-    let colleague = founds_an_organisation_with_a_colleague(&mut others);
+    let colleague = founds_an_organization_with_a_colleague(&mut others);
     others.trust.let_in = vec![colleague.id()];
     others.trust.tell_everything();
     others.steps(2);
@@ -353,7 +353,7 @@ fn an_attached_device_is_named_while_it_is_attached_and_whatever_the_window_show
 #[test]
 fn a_colleague_that_opens_this_computer_is_named_within_a_second_while_another_is_shown() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
-    let colleague = founds_an_organisation_with_a_colleague(&mut others);
+    let colleague = founds_an_organization_with_a_colleague(&mut others);
     others.attach_to(AT_WORK);
     let opened = Instant::now();
     others
@@ -427,7 +427,7 @@ fn the_screen_of_a_removal_lists_what_the_device_let_in() {
 #[test]
 fn the_only_administrator_is_told_so_in_the_list_and_before_it_leaves() {
     let mut others = WorldWithOthers::of(&[]);
-    founds_an_organisation_with_a_colleague(&mut others);
+    founds_an_organization_with_a_colleague(&mut others);
     others.open_the_list();
     assert!(others.panel_shows(
         "이 컴퓨터가 하나뿐인 관리자예요. 이 컴퓨터를 잃어버리면 아무도 기기를 추가할 수 없어요. 다른 기기의 관리에서 관리자로 지정해 주세요"
@@ -443,11 +443,11 @@ fn the_only_administrator_is_told_so_in_the_list_and_before_it_leaves() {
 }
 
 #[test]
-fn a_device_removed_from_the_own_devices_alone_is_offered_for_the_organisation() {
+fn a_device_removed_from_the_own_devices_alone_is_offered_for_the_organization() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
     let at_work = others.computer(AT_WORK).device.person.clone();
-    founds_an_organisation_with_a_colleague(&mut others);
-    let record = others.trust.organisation.as_mut().unwrap();
+    founds_an_organization_with_a_colleague(&mut others);
+    let record = others.trust.organization.as_mut().unwrap();
     let approval = (record.group(), approve(&at_work.card));
     let approved = others.trust.own.states(approval, (seconds(), number(202)));
     record.take(vec![approved]);
@@ -511,13 +511,13 @@ fn a_device_founds_a_group_of_each_kind() {
     );
     let own = others.trust.own.id();
     let personal = others.trust.personal.as_ref().unwrap();
-    let organisation = others.trust.organisation.as_ref().unwrap();
-    for record in [personal, organisation] {
+    let organization = others.trust.organization.as_ref().unwrap();
+    for record in [personal, organization] {
         assert_eq!(record.members_at(seconds()).len(), 1);
         assert!(record.admits(own, seconds()));
     }
-    assert_eq!(organisation.administrators_at(seconds()), [own]);
-    assert_eq!(organisation.founding().name, "플랜드");
+    assert_eq!(organization.administrators_at(seconds()), [own]);
+    assert_eq!(organization.founding().name, "플랜드");
 }
 
 #[test]
@@ -618,7 +618,7 @@ fn a_set_up_without_an_answer_of_the_enclave_is_told_and_can_be_started_again() 
 #[test]
 fn keys_are_made_anew_only_after_the_person_read_what_is_lost() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
-    let colleague = founds_an_organisation_with_a_colleague(&mut others);
+    let colleague = founds_an_organization_with_a_colleague(&mut others);
     others.trust.let_in = vec![colleague.id()];
     is_open_to_others(&mut others);
     others.open_the_list();
@@ -644,7 +644,7 @@ fn keys_are_made_anew_only_after_the_person_read_what_is_lost() {
         .trust
         .tell(&ToApp::AnswerToSettingUp(AnswerToSettingUp::Done));
     others.trust.personal = None;
-    others.trust.organisation = None;
+    others.trust.organization = None;
     others.trust.let_in.clear();
     others.trust.is_open = false;
     others.trust.tell_everything();

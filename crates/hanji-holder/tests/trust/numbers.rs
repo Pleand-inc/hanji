@@ -8,7 +8,7 @@ use hanji_trust::{Act, ActNumber, Narrowing, Widening};
 
 use crate::device::Device;
 use crate::trusted::trusted_by_the_holder_of;
-use crate::visited::InAnOrganisation;
+use crate::visited::InAnOrganization;
 use crate::world::World;
 
 const NUMBER_NOT_VALID: AnswerToAnAct = AnswerToAnAct::Refused(ActRefusal::NumberNotValid);
@@ -43,7 +43,7 @@ fn of_two_numbers_of_a_connection_the_second_alone_holds() {
 #[test]
 fn an_act_that_let_a_device_in_does_not_let_it_in_again_after_it_was_taken_off() {
     let jisu = Device::named("지수의 맥", 160);
-    let mut joined = InAnOrganisation::with("let-in-again", &[&jisu]);
+    let mut joined = InAnOrganization::with("let-in-again", &[&jisu]);
     let number = joined.app.number();
     let lets_in = joined.person.widens(Widening::LetIn(jisu.id()), number);
     let takes_off = Act::Narrow(Narrowing::TakeOff(jisu.id()));

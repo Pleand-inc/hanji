@@ -119,7 +119,7 @@ impl Others {
                 .as_ref()
                 .is_some_and(|entering| entering.invitation().is_some()),
             Some(
-                Doing::Founds | Doing::Removes(..) | Doing::ChangesTheOrganisation | Doing::Changes,
+                Doing::Founds | Doing::Removes(..) | Doing::ChangesTheOrganization | Doing::Changes,
             )
             | None => true,
         }
@@ -155,15 +155,15 @@ impl Others {
                 let stays = kind == GroupKind::Personal
                     && self
                         .trust
-                        .record(GroupKind::Organisation)
+                        .record(GroupKind::Organization)
                         .is_some_and(|record| record.admits(device, self.seconds()));
                 self.show(if stays {
-                    Page::StillInTheOrganisation(device)
+                    Page::StillInTheOrganization(device)
                 } else {
                     Page::List
                 });
             }
-            Some(Doing::ChangesTheOrganisation) => self.the_organisation_was_changed(),
+            Some(Doing::ChangesTheOrganization) => self.the_organization_was_changed(),
             Some(Doing::Changes) | None => {
                 if matches!(self.page, Some(Page::LettingIn(_))) {
                     self.show(Page::List);
@@ -229,7 +229,7 @@ impl Others {
         let own = spoken_name(&self.name_of_this_computer);
         let question = match kind {
             GroupKind::Personal => format!("내 기기 만들기: {own} ({digits})"),
-            GroupKind::Organisation => {
+            GroupKind::Organization => {
                 format!("조직 만들기: {}, {own} ({digits})", spoken_name(&name))
             }
         };

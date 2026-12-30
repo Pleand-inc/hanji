@@ -18,11 +18,11 @@ def removed : Nat := 2
 
 end InThePersonalGroup
 
-namespace InTheOrganisation
+namespace InTheOrganization
 
 def letIn : Nat := 3
 
-end InTheOrganisation
+end InTheOrganization
 
 namespace Spec
 
@@ -31,11 +31,11 @@ open Trusted.MirAst Trusted.MirSemantics Rules
 def agree (first second : Bool) : Bool := first == second
 
 def openingIsRight : List Nat → Nat → Bool
-  | [asked, personal, organisation], answer =>
+  | [asked, personal, organization], answer =>
     agree (answer == 1)
       (asked == Asked.withProof &&
         !(personal == InThePersonalGroup.removed) &&
-        (personal == InThePersonalGroup.member || organisation == InTheOrganisation.letIn))
+        (personal == InThePersonalGroup.member || organization == InTheOrganization.letIn))
   | _, _ => false
 
 def countingIsRight : List Nat → Nat → Bool

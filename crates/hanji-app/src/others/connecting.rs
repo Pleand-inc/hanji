@@ -14,7 +14,7 @@ use crate::others::why_not::WhyNot;
 impl Others {
     fn called(&self, device: DeviceId) -> Result<Called, WhyNot> {
         let now = self.seconds();
-        [GroupKind::Personal, GroupKind::Organisation]
+        [GroupKind::Personal, GroupKind::Organization]
             .into_iter()
             .filter_map(|kind| self.trust.record_with_a_place((kind, now)))
             .find(|record| record.admits(device, now))

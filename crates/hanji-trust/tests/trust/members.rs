@@ -34,10 +34,10 @@ fn a_founded_group_has_its_founder_as_the_one_member() {
     assert_eq!(personal.kind(), GroupKind::Personal);
     assert_eq!(personal.administrators_at(START + DAY), []);
 
-    let organisation = Group::organisation(&founder).record;
-    assert_eq!(members_of(&organisation, START + DAY), [founder.id()]);
-    assert_eq!(organisation.administrators_at(START + DAY), [founder.id()]);
-    assert_eq!(organisation.founding().name, "플랜드");
+    let organization = Group::organization(&founder).record;
+    assert_eq!(members_of(&organization, START + DAY), [founder.id()]);
+    assert_eq!(organization.administrators_at(START + DAY), [founder.id()]);
+    assert_eq!(organization.founding().name, "플랜드");
 }
 
 #[test]
@@ -54,13 +54,13 @@ fn every_member_of_a_personal_group_approves() {
 }
 
 #[test]
-fn an_administrator_alone_approves_in_an_organisation() {
+fn an_administrator_alone_approves_in_an_organization() {
     let (founder, member, new) = (
         Device::new(1, "집 맥북"),
         Device::new(2, "회사 맥"),
         Device::new(3, "맥 미니"),
     );
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START + 1, approve(&member));
     group.takes(&member)(START + 2, approve(&new));
     assert_eq!(group.members(), ids(&[&founder, &member]));
@@ -80,7 +80,7 @@ fn a_member_makes_no_administrator_of_itself_or_of_another_one() {
         Device::new(2, "회사 맥"),
         Device::new(3, "맥 미니"),
     );
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START + 1, approve(&member));
     group.takes(&founder)(START + 2, approve(&other));
     let before = group.record.to_bytes();
@@ -95,7 +95,7 @@ fn an_administrator_makes_another_one_at_its_approval_or_later() {
     let founder = Device::new(1, "집 맥북");
     for made_later in [false, true] {
         let (member, new) = (Device::new(2, "회사 맥"), Device::new(3, "맥 미니"));
-        let mut group = Group::organisation(&founder);
+        let mut group = Group::organization(&founder);
         if made_later {
             group.takes(&founder)(START + 1, approve(&member));
             group.takes(&founder)(START + 2, make_administrator(&member));
@@ -151,12 +151,12 @@ fn a_statement_that_is_held_changes_nothing() {
     assert_eq!(group.record.to_bytes(), before);
 }
 
-fn of_a_busy_organisation() -> (Group, Vec<Statement>) {
+fn of_a_busy_organization() -> (Group, Vec<Statement>) {
     let founder = Device::new(1, "집 맥북");
     let others = (2..9)
         .map(|number| Device::new(number, "회사 맥"))
         .collect::<Vec<_>>();
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     let first = group.takes(&founder)(START + 1, approve_as_administrator(&others[0]));
     group.takes(&others[0])(START + 2, approve(&others[1]));
     let kept = group.takes(&others[0])(START + 3, approve(&others[2]));
@@ -178,7 +178,7 @@ fn of_a_busy_organisation() -> (Group, Vec<Statement>) {
 
 #[test]
 fn the_same_statements_give_the_same_members_in_whatever_order_and_however_often() {
-    let (group, statements) = of_a_busy_organisation();
+    let (group, statements) = of_a_busy_organization();
     let expected = group.members();
     let founder = Device::new(1, "집 맥북").id();
     let approved = [4, 3, 7].map(|number| Device::new(number, "회사 맥").id());
@@ -221,7 +221,7 @@ fn a_device_that_got_the_statements_months_later_has_the_same_members_and_none_t
         Device::new(4, "지수의 맥"),
         Device::new(5, "낯선 맥"),
     );
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START + 1, approve(&early));
     group.takes(&founder)(START + 2, approve(&late));
     let mut at_the_early_one = holds_a_group(&early, &group);
@@ -234,7 +234,7 @@ fn a_device_that_got_the_statements_months_later_has_the_same_members_and_none_t
 
     for (now, has_the_new_one) in [(START + 89 * DAY, true), (START + 92 * DAY, false)] {
         let [members, of_the_late_one] = [&at_the_early_one, &at_the_late_one]
-            .map(|trust| members_of(trust.record(GroupKind::Organisation).unwrap(), now));
+            .map(|trust| members_of(trust.record(GroupKind::Organization).unwrap(), now));
         assert_eq!(members, of_the_late_one);
         assert_eq!(members.contains(&new.id()), has_the_new_one);
         assert!(!members.contains(&named.id()));
@@ -242,10 +242,10 @@ fn a_device_that_got_the_statements_months_later_has_the_same_members_and_none_t
 }
 
 #[test]
-fn an_administrator_or_the_member_itself_removes_in_an_organisation() {
+fn an_administrator_or_the_member_itself_removes_in_an_organization() {
     let founder = Device::new(1, "집 맥북");
     let (member, other) = (Device::new(2, "회사 맥"), Device::new(3, "맥 미니"));
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START + 1, approve(&member));
     group.takes(&founder)(START + 2, approve(&other));
 

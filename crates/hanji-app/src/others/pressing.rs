@@ -58,7 +58,7 @@ impl Others {
 
     const fn field(&mut self) -> Option<&mut NameField> {
         match &mut self.page {
-            Some(Page::NamingAnOrganisation(field) | Page::TypingACode { field, .. }) => {
+            Some(Page::NamingAnOrganization(field) | Page::TypingACode { field, .. }) => {
                 Some(field)
             }
             Some(
@@ -69,7 +69,7 @@ impl Others {
                 | Page::Device(..)
                 | Page::LettingIn(_)
                 | Page::Removing(_)
-                | Page::StillInTheOrganisation(_),
+                | Page::StillInTheOrganization(_),
             )
             | None => None,
         }
@@ -79,7 +79,7 @@ impl Others {
     pub const fn has_a_field(&self) -> bool {
         matches!(
             self.page,
-            Some(Page::NamingAnOrganisation(_) | Page::TypingACode { .. })
+            Some(Page::NamingAnOrganization(_) | Page::TypingACode { .. })
         )
     }
 
@@ -102,7 +102,7 @@ impl Others {
             Some(FieldStep::Saves(_)) => self.press(if is_of_a_code {
                 Press::EnterTheCode
             } else {
-                Press::FoundTheOrganisation
+                Press::FoundTheOrganization
             }),
             Some(FieldStep::Closes) => self.press(Press::GoBack),
             None if key.code == crate::keys::table::CODE_OF_ESCAPE => self.press(Press::GoBack),
@@ -141,12 +141,12 @@ impl Others {
             Press::FoundThePersonalGroup => {
                 self.found(GroupKind::Personal, String::new());
             }
-            Press::NameAnOrganisation => {
-                self.show(Page::NamingAnOrganisation(NameField::of(NO_TAB, "")));
+            Press::NameAnOrganization => {
+                self.show(Page::NamingAnOrganization(NameField::of(NO_TAB, "")));
             }
-            Press::FoundTheOrganisation => {
+            Press::FoundTheOrganization => {
                 if let Some(name) = self.field().map(|field| field.text().to_owned()) {
-                    self.found(GroupKind::Organisation, name);
+                    self.found(GroupKind::Organization, name);
                 }
             }
             Press::Add(kind) => self.add_to(kind),
@@ -190,9 +190,9 @@ impl Others {
         }
     }
 
-    fn change_the_organisation(&mut self, body: Body, question: String) {
-        let stated = (GroupKind::Organisation, body, question);
-        self.state(Doing::ChangesTheOrganisation, stated);
+    fn change_the_organization(&mut self, body: Body, question: String) {
+        let stated = (GroupKind::Organization, body, question);
+        self.state(Doing::ChangesTheOrganization, stated);
     }
 
     fn press_for_an_act(&mut self, press: Press) {
@@ -214,7 +214,7 @@ impl Others {
             }
             Press::MakeAnAdministrator(device) => {
                 let question = self.question("관리자로 지정", device);
-                self.change_the_organisation(Body::MakeAdministrator(device), question);
+                self.change_the_organization(Body::MakeAdministrator(device), question);
             }
             Press::Renew => {
                 let places = self.places_to_renew();
@@ -225,15 +225,15 @@ impl Others {
                     })
                     .collect();
                 let question = format!("연장: {}", named.join(", "));
-                self.change_the_organisation(Body::Renew(places), question);
+                self.change_the_organization(Body::Renew(places), question);
             }
             Press::Close
             | Press::GoBack
             | Press::Choose(_)
             | Press::ConnectAgain
             | Press::FoundThePersonalGroup
-            | Press::NameAnOrganisation
-            | Press::FoundTheOrganisation
+            | Press::NameAnOrganization
+            | Press::FoundTheOrganization
             | Press::Add(_)
             | Press::MarkAsAnAdministrator(_)
             | Press::Approve

@@ -15,7 +15,7 @@ pub struct AppNumber(pub u64);
 pub enum Topic {
     OwnKeys,
     PersonalRecord,
-    OrganisationRecord,
+    OrganizationRecord,
     LetIn,
     IsOpen,
     Attached,
@@ -23,14 +23,14 @@ pub enum Topic {
     TrustOnDisk,
     LogOfAccess,
     RelayOfThePersonalGroup,
-    RelayOfTheOrganisation,
+    RelayOfTheOrganization,
 }
 
 impl Topic {
     pub const ALL: [Self; 11] = [
         Self::OwnKeys,
         Self::PersonalRecord,
-        Self::OrganisationRecord,
+        Self::OrganizationRecord,
         Self::LetIn,
         Self::IsOpen,
         Self::Attached,
@@ -38,13 +38,13 @@ impl Topic {
         Self::TrustOnDisk,
         Self::LogOfAccess,
         Self::RelayOfThePersonalGroup,
-        Self::RelayOfTheOrganisation,
+        Self::RelayOfTheOrganization,
     ];
 
     pub const fn record_of(kind: GroupKind) -> Self {
         match kind {
             GroupKind::Personal => Self::PersonalRecord,
-            GroupKind::Organisation => Self::OrganisationRecord,
+            GroupKind::Organization => Self::OrganizationRecord,
         }
     }
 }

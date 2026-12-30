@@ -23,7 +23,7 @@ export class Reached {
     this.groupKind = groupKind;
     this.#devices = new Set([founder.identity]);
     this.#administrators = new Set(
-      groupKind === "organisation" ? [founder.identity] : [],
+      groupKind === "organization" ? [founder.identity] : [],
     );
   }
 
@@ -59,7 +59,7 @@ export class Reached {
   }
 
   maySignLater({ signer }: Statement) {
-    return this.groupKind === "organisation" || !this.holds(signer);
+    return this.groupKind === "organization" || !this.holds(signer);
   }
 
   counts(statement: Statement, removals: Removals) {
@@ -74,7 +74,7 @@ export class Reached {
     const before = this.#devices.size + this.#administrators.size;
     if (body.kind === "approval") {
       this.#devices.add(body.approved.identity);
-      if (body.administrator && this.groupKind === "organisation")
+      if (body.administrator && this.groupKind === "organization")
         this.#administrators.add(body.approved.identity);
     }
     if (body.kind === "administrator") this.#administrators.add(body.device);

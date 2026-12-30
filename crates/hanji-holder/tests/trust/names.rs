@@ -9,14 +9,14 @@ use crate::visited::Visited;
 use crate::world::World;
 
 #[test]
-fn an_organisation_with_a_name_outside_the_bounds_is_refused_and_not_founded() {
+fn an_organization_with_a_name_outside_the_bounds_is_refused_and_not_founded() {
     let world = World::named("nameless");
     let mut app = world.app();
     let person = app.sets_up();
     let before = trusted_by_the_holder_of(&world);
     for name in [String::new(), "가".repeat(65)] {
         let founding = Body::Found(Founding {
-            kind: GroupKind::Organisation,
+            kind: GroupKind::Organization,
             name,
             founder: person.card.clone(),
         });

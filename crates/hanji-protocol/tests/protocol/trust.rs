@@ -250,7 +250,7 @@ fn what_the_app_is_told_of_the_keys_and_of_the_relay_has_its_bytes() {
 
 #[test]
 fn a_record_of_a_group_has_its_bytes() {
-    for (group, byte) in [(GroupKind::Personal, 0), (GroupKind::Organisation, 1)] {
+    for (group, byte) in [(GroupKind::Personal, 0), (GroupKind::Organization, 1)] {
         let record = ToApp::RecordOfAGroup(RecordOfAGroup {
             group,
             part: b"abc".to_vec(),

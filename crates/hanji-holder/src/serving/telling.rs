@@ -13,7 +13,7 @@ use crate::trusting::Access;
 const fn told(kind: GroupKind) -> GroupKindOfTheApp {
     match kind {
         GroupKind::Personal => GroupKindOfTheApp::Personal,
-        GroupKind::Organisation => GroupKindOfTheApp::Organisation,
+        GroupKind::Organization => GroupKindOfTheApp::Organization,
     }
 }
 
@@ -51,7 +51,7 @@ impl<E: Engine> Holder<E> {
         match topic {
             Topic::OwnKeys => vec![ToApp::OwnKeys(self.acts.told_of_the_keys.clone())],
             Topic::PersonalRecord => self.record_in_parts(GroupKind::Personal),
-            Topic::OrganisationRecord => self.record_in_parts(GroupKind::Organisation),
+            Topic::OrganizationRecord => self.record_in_parts(GroupKind::Organization),
             Topic::LetIn => vec![ToApp::LetIn(self.devices_that_are_let_in())],
             Topic::IsOpen => vec![ToApp::IsOpenToOthers(self.is_open_by_its_list())],
             Topic::Attached => vec![ToApp::Attached(self.acts.attached.clone())],
@@ -71,7 +71,7 @@ impl<E: Engine> Holder<E> {
                     .map_or(LogOfAccess::LinesAreDropped, Access::stands),
             )],
             Topic::RelayOfThePersonalGroup => vec![self.relay_of(GroupKind::Personal)],
-            Topic::RelayOfTheOrganisation => vec![self.relay_of(GroupKind::Organisation)],
+            Topic::RelayOfTheOrganization => vec![self.relay_of(GroupKind::Organization)],
         }
     }
 

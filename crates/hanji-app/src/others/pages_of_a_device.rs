@@ -19,10 +19,10 @@ impl Others {
     ) {
         self.part_of_the_name(panel, device);
         let now = self.seconds();
-        let organisation = self
+        let organization = self
             .trust
-            .record_with_a_place((GroupKind::Organisation, now));
-        let place = organisation.and_then(|record| {
+            .record_with_a_place((GroupKind::Organization, now));
+        let place = organization.and_then(|record| {
             record
                 .members_at(now)
                 .into_iter()
@@ -34,7 +34,7 @@ impl Others {
             );
         }
         let mut buttons = Vec::new();
-        if let (Some(place), Some(record)) = (place, organisation) {
+        if let (Some(place), Some(record)) = (place, organization) {
             if place.administrator {
                 panel.text(format!("{}의 관리자예요", name_of_the_group(record)));
             } else if let Some(days) = self.days_left_of(place) {
@@ -56,16 +56,16 @@ impl Others {
                 ));
             }
         }
-        for of in [GroupKind::Personal, GroupKind::Organisation] {
+        for of in [GroupKind::Personal, GroupKind::Organization] {
             let may_remove = self
                 .trust
                 .record_with_a_place((of, now))
                 .is_some_and(|record| record.admits(device, now) && self.trust.administers(record));
-            if may_remove && (of == kind || of == GroupKind::Organisation) {
+            if may_remove && (of == kind || of == GroupKind::Organization) {
                 buttons.push(PanelButton::other(
                     match of {
                         GroupKind::Personal => "내 기기에서 제거",
-                        GroupKind::Organisation => "조직에서 제거",
+                        GroupKind::Organization => "조직에서 제거",
                     },
                     Press::StartTheRemoval(of, device),
                 ));
@@ -147,7 +147,7 @@ impl Others {
         let device = removal.device;
         self.part_of_the_name(panel, device);
         let own = self.trust.own_device();
-        let is_the_only_administrator = removal.kind == GroupKind::Organisation
+        let is_the_only_administrator = removal.kind == GroupKind::Organization
             && own == Some(device)
             && self
                 .trust
@@ -157,8 +157,8 @@ impl Others {
             "{} {}에서 제거해요. 제거하면 되돌릴 수 없고, 다시 추가하려면 그 기기에서 연결 설정을 새로 해야 해요",
             as_the_object(&self.name_of(device)),
             match (removal.kind, self.trust.record(removal.kind)) {
-                (GroupKind::Organisation, Some(record)) => name_of_the_group(record),
-                (GroupKind::Personal, _) | (GroupKind::Organisation, None) => "내 기기".to_owned(),
+                (GroupKind::Organization, Some(record)) => name_of_the_group(record),
+                (GroupKind::Personal, _) | (GroupKind::Organization, None) => "내 기기".to_owned(),
             }
         ));
         if is_the_only_administrator {
@@ -194,25 +194,25 @@ impl Others {
         ]);
     }
 
-    pub(super) fn page_of_the_organisation_that_is_left(
+    pub(super) fn page_of_the_organization_that_is_left(
         &self,
         panel: &mut Panel,
         device: DeviceId,
     ) {
         self.part_of_the_name(panel, device);
-        let Some(record) = self.trust.record(GroupKind::Organisation) else {
+        let Some(record) = self.trust.record(GroupKind::Organization) else {
             return;
         };
-        let organisation = name_of_the_group(record);
+        let organization = name_of_the_group(record);
         panel.text(format!(
-            "{} 아직 {organisation}의 기기라서, 거기에서 이 기기를 추가한 컴퓨터를 열 수 있어요. {organisation}의 관리자가 제거해야 해요",
+            "{} 아직 {organization}의 기기라서, 거기에서 이 기기를 추가한 컴퓨터를 열 수 있어요. {organization}의 관리자가 제거해야 해요",
             as_the_topic(&self.name_of(device))
         ));
         let mut buttons = Vec::new();
         if self.trust.administers(record) {
             buttons.push(PanelButton::first(
                 "조직에서 제거",
-                Press::StartTheRemoval(GroupKind::Organisation, device),
+                Press::StartTheRemoval(GroupKind::Organization, device),
             ));
         }
         buttons.push(PanelButton::other("뒤로", Press::GoBack));
@@ -221,7 +221,7 @@ impl Others {
 
     pub(super) fn page_of_setting_up(&self, panel: &mut Panel) {
         panel.title("연결 설정 새로 하기");
-        let groups: Vec<String> = [GroupKind::Personal, GroupKind::Organisation]
+        let groups: Vec<String> = [GroupKind::Personal, GroupKind::Organization]
             .into_iter()
             .filter_map(|kind| self.trust.record(kind))
             .map(name_of_the_group)

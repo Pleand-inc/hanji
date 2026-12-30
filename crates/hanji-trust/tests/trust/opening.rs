@@ -16,25 +16,25 @@ struct Computer {
     colleague: Device,
     both: Device,
     personal: Group,
-    organisation: Group,
+    organization: Group,
     trust: Trust,
 }
 
 fn open_computer() -> Computer {
     let own = Device::new(1, "집 맥북");
     let (colleague, both) = (Device::new(2, "지수의 맥"), Device::new(3, "내 노트북"));
-    let (mut personal, mut organisation) = (Group::personal(&own), Group::organisation(&own));
+    let (mut personal, mut organization) = (Group::personal(&own), Group::organization(&own));
     personal.takes(&own)(START + 1, approve(&both));
-    organisation.takes(&own)(START + 2, approve(&colleague));
-    organisation.takes(&own)(START + 3, approve(&both));
-    let trust = joins(&holds_a_group(&own, &personal), &own, &organisation);
+    organization.takes(&own)(START + 2, approve(&colleague));
+    organization.takes(&own)(START + 3, approve(&both));
+    let trust = joins(&holds_a_group(&own, &personal), &own, &organization);
     Computer {
         trust: turns_it_on(&trust, &own),
         own,
         colleague,
         both,
         personal,
-        organisation,
+        organization,
     }
 }
 
@@ -56,7 +56,7 @@ fn a_computer_that_is_not_open_answers_nothing_and_a_member_opens_it_once_it_is(
         .unwrap();
     for (group, device) in [
         (&computer.personal, &computer.both),
-        (&computer.organisation, &computer.colleague),
+        (&computer.organization, &computer.colleague),
     ] {
         assert_eq!(off.answer_to(way(group, device), NOW), Answer::Nothing);
     }
@@ -67,7 +67,7 @@ fn a_device_of_no_group_gets_no_answer_whatever_group_it_names() {
     let computer = open_computer();
     let stranger = Device::new(9, "낯선 맥");
     let elsewhere = Group::personal(&stranger);
-    for group in [&computer.personal, &computer.organisation, &elsewhere] {
+    for group in [&computer.personal, &computer.organization, &elsewhere] {
         assert_eq!(
             computer.trust.answer_to(way(group, &stranger), NOW),
             Answer::Nothing
@@ -81,15 +81,15 @@ fn a_device_of_no_group_gets_no_answer_whatever_group_it_names() {
 }
 
 #[test]
-fn a_device_of_the_organisation_opens_the_computer_after_its_person_let_that_one_in() {
+fn a_device_of_the_organization_opens_the_computer_after_its_person_let_that_one_in() {
     let mut computer = open_computer();
     let administrator = Device::new(4, "관리자 맥");
-    let approval = computer.own.states(computer.organisation.id)(
+    let approval = computer.own.states(computer.organization.id)(
         START + 4,
         approve_as_administrator(&administrator),
     );
     computer.trust.take(vec![approval], NOW);
-    let to_the_colleague = way(&computer.organisation, &computer.colleague);
+    let to_the_colleague = way(&computer.organization, &computer.colleague);
     assert_eq!(
         computer.trust.answer_to(to_the_colleague, NOW),
         Answer::NotLetIn
@@ -97,7 +97,7 @@ fn a_device_of_the_organisation_opens_the_computer_after_its_person_let_that_one
 
     let after = lets_in(&computer.trust, &computer.own, &computer.colleague);
     assert_eq!(after.answer_to(to_the_colleague, NOW), Answer::Open);
-    let to_the_administrator = way(&computer.organisation, &administrator);
+    let to_the_administrator = way(&computer.organization, &administrator);
     assert_eq!(after.answer_to(to_the_administrator, NOW), Answer::NotLetIn);
 }
 
@@ -105,11 +105,11 @@ fn a_device_of_the_organisation_opens_the_computer_after_its_person_let_that_one
 fn an_entry_ends_with_the_place_of_its_device_and_a_renewal_does_not_bring_it_back() {
     let computer = open_computer();
     let mut trust = lets_in(&computer.trust, &computer.own, &computer.colleague);
-    let to = way(&computer.organisation, &computer.colleague);
+    let to = way(&computer.organization, &computer.colleague);
     let after_the_place = START + 100 * DAY;
     assert_eq!(trust.answer_to(to, after_the_place), Answer::NotAMember);
 
-    let renewal = computer.own.states(computer.organisation.id)(
+    let renewal = computer.own.states(computer.organization.id)(
         after_the_place,
         renew(&[&computer.colleague]),
     );
@@ -140,11 +140,11 @@ fn the_entries_whose_place_ended_are_told() {
 fn a_device_removed_from_the_personal_group_is_refused_on_every_way() {
     let computer = open_computer();
     let mut trust = lets_in(&computer.trust, &computer.own, &computer.both);
-    let by_the_organisation = way(&computer.organisation, &computer.both);
-    assert_eq!(trust.answer_to(by_the_organisation, NOW), Answer::Open);
+    let by_the_organization = way(&computer.organization, &computer.both);
+    assert_eq!(trust.answer_to(by_the_organization, NOW), Answer::Open);
     let removal = computer.own.states(computer.personal.id)(NOW, remove(&computer.both));
     trust.take(vec![removal], NOW);
-    for group in [&computer.personal, &computer.organisation] {
+    for group in [&computer.personal, &computer.organization] {
         assert_eq!(
             trust.answer_to(way(group, &computer.both), NOW),
             Answer::NotAMember
@@ -153,11 +153,11 @@ fn a_device_removed_from_the_personal_group_is_refused_on_every_way() {
 }
 
 #[test]
-fn a_device_removed_from_the_organisation_keeps_the_way_of_the_personal_group() {
+fn a_device_removed_from_the_organization_keeps_the_way_of_the_personal_group() {
     let computer = open_computer();
     let mut trust = lets_in(&computer.trust, &computer.own, &computer.colleague);
     for device in [&computer.both, &computer.colleague] {
-        let removal = computer.own.states(computer.organisation.id)(NOW, remove(device));
+        let removal = computer.own.states(computer.organization.id)(NOW, remove(device));
         trust.take(vec![removal], NOW);
     }
     assert_eq!(
@@ -165,7 +165,7 @@ fn a_device_removed_from_the_organisation_keeps_the_way_of_the_personal_group() 
         Answer::Open
     );
     assert_eq!(
-        trust.answer_to(way(&computer.organisation, &computer.colleague), NOW),
+        trust.answer_to(way(&computer.organization, &computer.colleague), NOW),
         Answer::NotAMember
     );
 }
@@ -187,7 +187,7 @@ fn a_device_taken_off_the_list_opens_the_computer_when_another_way_is_left() {
         Answer::Open
     );
     assert_eq!(
-        taken_off.answer_to(way(&computer.organisation, &computer.colleague), NOW),
+        taken_off.answer_to(way(&computer.organization, &computer.colleague), NOW),
         Answer::NotLetIn
     );
 }
@@ -206,10 +206,10 @@ fn a_computer_that_was_removed_takes_no_channel_of_that_group() {
 }
 
 #[test]
-fn a_computer_whose_own_place_ended_takes_no_channel_of_the_organisation_until_its_renewal() {
+fn a_computer_whose_own_place_ended_takes_no_channel_of_the_organization_until_its_renewal() {
     let administrator = Device::new(4, "관리자 맥");
     let (own, colleague) = (Device::new(1, "집 맥북"), Device::new(2, "지수의 맥"));
-    let mut group = Group::organisation(&administrator);
+    let mut group = Group::organization(&administrator);
     group.takes(&administrator)(START + 1, approve(&own));
     group.takes(&administrator)(START + 50 * DAY, approve(&colleague));
     let turned_on = turns_it_on(&holds_a_group(&own, &group), &own);
@@ -239,7 +239,7 @@ fn a_statement_that_a_device_may_not_go_on_without_closes_its_group_alone() {
     assert_eq!(
         computer
             .trust
-            .answer_to(way(&computer.organisation, &computer.colleague), NOW),
+            .answer_to(way(&computer.organization, &computer.colleague), NOW),
         Answer::NotLetIn
     );
 }

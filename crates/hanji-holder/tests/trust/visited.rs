@@ -17,7 +17,7 @@ pub struct Visited {
     pub relay: Guest,
 }
 
-pub struct InAnOrganisation {
+pub struct InAnOrganization {
     pub world: World,
     pub app: App,
     pub person: Person,
@@ -55,13 +55,13 @@ impl Visited {
     }
 }
 
-impl InAnOrganisation {
+impl InAnOrganization {
     pub fn with(name: &str, colleagues: &[&Device]) -> Self {
         let world = World::named(name);
         let mut app = world.app();
         let person = app.sets_up();
         let administrator = Device::named("관리자 맥", 100);
-        let mut record = administrator.founds(GroupKind::Organisation, seconds());
+        let mut record = administrator.founds(GroupKind::Organization, seconds());
         for card in colleagues
             .iter()
             .map(|colleague| colleague.card())

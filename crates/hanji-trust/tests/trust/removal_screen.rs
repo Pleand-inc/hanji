@@ -79,7 +79,7 @@ fn the_screen_shows_each_device_that_was_let_in() {
 fn the_screen_shows_the_renewals_and_the_administrators_of_a_removed_administrator() {
     let (founder, removed) = (Device::new(1, "맥 미니"), Device::new(2, "관리자 맥"));
     let (renewed, made) = (Device::new(3, "회사 맥"), Device::new(4, "집 맥북"));
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START + 1, approve_as_administrator(&removed));
     group.takes(&founder)(START + 2, approve(&renewed));
     group.takes(&founder)(START + 3, approve(&made));

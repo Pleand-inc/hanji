@@ -15,8 +15,8 @@ pub enum Press {
     TurnOn,
     TurnOff,
     FoundThePersonalGroup,
-    NameAnOrganisation,
-    FoundTheOrganisation,
+    NameAnOrganization,
+    FoundTheOrganization,
     Add(GroupKind),
     MarkAsAnAdministrator(bool),
     Approve,
@@ -55,8 +55,8 @@ impl Press {
             | Self::GoBack
             | Self::TurnOff
             | Self::FoundThePersonalGroup
-            | Self::NameAnOrganisation
-            | Self::FoundTheOrganisation
+            | Self::NameAnOrganization
+            | Self::FoundTheOrganization
             | Self::MarkAsAnAdministrator(_)
             | Self::Approve
             | Self::DoNotAdd

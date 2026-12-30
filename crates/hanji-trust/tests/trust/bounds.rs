@@ -75,7 +75,7 @@ fn a_group_has_at_most_sixty_four_members() {
 #[test]
 fn a_record_of_768_statements_takes_a_removal_of_a_person_and_nothing_else() {
     let (founder, member) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START + 1, approve(&member));
     group.record.take(renewals(&founder, &group, 765));
     let new = Device::new(3, "맥 미니");
@@ -114,7 +114,7 @@ fn a_record_of_768_statements_takes_a_removal_of_a_person_and_nothing_else() {
 #[test]
 fn a_full_record_takes_a_removal_that_arrives_in_the_place_of_what_was_signed_last() {
     let (founder, other) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     let approved = group.takes(&founder)(START + 1, approve_as_administrator(&other));
     let renewals = renewals(&founder, &group, 767);
     let removals = removals_of_strangers(&founder, &group, 255);
@@ -258,7 +258,7 @@ fn what_waits_longest_gives_way_to_a_removal() {
 #[test]
 fn statements_of_unknown_signers_wait_within_the_bound_and_keep_no_removal_out() {
     let (founder, member) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START + 1, approve(&member));
     group.record.take(renewals(&founder, &group, 98));
     assert_eq!(group.record.count_of_statements(), 100);

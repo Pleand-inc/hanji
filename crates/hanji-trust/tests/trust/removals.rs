@@ -49,7 +49,7 @@ fn a_removed_device_does_not_come_back_by_its_old_keys_and_does_by_new_ones() {
 #[test]
 fn a_removed_device_stays_out_whatever_arrives_before_or_after_the_removal() {
     let (founder, removed) = (Device::new(1, "집 맥북"), Device::new(2, "회사 맥"));
-    let id = Group::organisation(&founder).id;
+    let id = Group::organization(&founder).id;
     let widening = [
         founder.states(id)(START + 1, approve(&removed)),
         founder.states(id)(START + 3, renew(&[&removed])),
@@ -59,7 +59,7 @@ fn a_removed_device_stays_out_whatever_arrives_before_or_after_the_removal() {
     for place_of_the_removal in 0..=widening.len() {
         let mut arriving = widening.to_vec();
         arriving.insert(place_of_the_removal, removal.clone());
-        let mut group = Group::organisation(&founder);
+        let mut group = Group::organization(&founder);
         for statement in arriving {
             group.record.take(vec![statement]);
         }
@@ -151,7 +151,7 @@ fn removal_of_an_administrator(keeps_two: bool) -> AfterAnAdministrator {
     let (founder, removed) = (Device::new(1, "집 맥북"), Device::new(2, "관리자 맥"));
     let (renewed, made) = (Device::new(3, "회사 맥"), Device::new(4, "거실 맥"));
     let let_in = Device::new(5, "지수의 맥");
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START, approve_as_administrator(&removed));
     group.takes(&founder)(START, approve(&renewed));
     group.takes(&founder)(START, approve(&made));
@@ -204,7 +204,7 @@ fn a_removal_takes_back_what_an_administrator_gave_that_the_removed_one_approved
     let (founder, removed) = (Device::new(1, "맥 미니"), Device::new(2, "관리자 맥"));
     let further = Device::new(3, "회사 맥");
     let (renewed, made) = (Device::new(4, "지수의 맥"), Device::new(5, "집 맥북"));
-    let mut group = Group::organisation(&founder);
+    let mut group = Group::organization(&founder);
     group.takes(&founder)(START, approve_as_administrator(&removed));
     group.takes(&founder)(START, approve(&renewed));
     group.takes(&founder)(START, approve(&made));

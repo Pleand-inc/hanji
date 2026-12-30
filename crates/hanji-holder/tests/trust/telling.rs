@@ -6,7 +6,7 @@ use hanji_protocol::trust::{
 use hanji_trust::{Act, GroupKind, Narrowing, Widening};
 
 use crate::device::Device;
-use crate::visited::InAnOrganisation;
+use crate::visited::InAnOrganization;
 use crate::world::World;
 
 #[test]
@@ -35,7 +35,7 @@ fn an_app_gets_everything_when_it_connects() {
 #[test]
 fn every_app_gets_each_change() {
     let colleague = Device::named("지수의 맥", 110);
-    let mut joined = InAnOrganisation::with("changes", &[&colleague]);
+    let mut joined = InAnOrganization::with("changes", &[&colleague]);
     let mut another = joined.world.app();
     let let_in = vec![DeviceIdentity(*colleague.id().bytes())];
     assert_eq!(
@@ -55,7 +55,7 @@ fn every_app_gets_each_change() {
     another.waits_for("an empty list", |told| {
         told.let_in.as_ref().is_some_and(Vec::is_empty)
     });
-    another.waits_for_the_record(GroupKind::Organisation, |record| {
+    another.waits_for_the_record(GroupKind::Organization, |record| {
         record.group() == joined.record.group()
     });
 }

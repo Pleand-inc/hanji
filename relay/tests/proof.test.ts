@@ -285,7 +285,7 @@ describe("the relay ends the connections of a device that is no member any longe
   });
 
   it("when its ninety days pass, by an alarm at that second", async () => {
-    const world = await listedGroup("organisation");
+    const world = await listedGroup("organization");
     const member = await approvedIn(world, "회사 맥");
     const end = START + 1 + 90 * DAY;
     setTheClock(momentInSeconds.of(end - 60));
@@ -306,7 +306,7 @@ describe("the relay ends the connections of a device that is no member any longe
   });
 
   it("and a renewal that a device brings itself takes it in again", async () => {
-    const world = await listedGroup("organisation");
+    const world = await listedGroup("organization");
     const member = await approvedIn(world, "회사 맥");
     const { group } = world;
     setTheClock(momentInSeconds.of(START + 95 * DAY));

@@ -13,7 +13,7 @@ const SECONDS_IN_A_DAY: u64 = 86_400;
 const DAYS_OF_A_PLACE: u64 = 90;
 const PLACE_HAS_ENDED: &str = "플랜드에서 이 컴퓨터의 자리가 끝났어요. 관리자가 연장할 수 있어요";
 const THREE_PLACES_END_SOON: &str = "30일 안에 자리가 끝나는 기기가 3대 있어요";
-const NAME_OF_THE_ORGANISATION: &str = "플랜드";
+const NAME_OF_THE_ORGANIZATION: &str = "플랜드";
 
 const fn days(count: u64) -> u64 {
     count * SECONDS_IN_A_DAY
@@ -21,10 +21,10 @@ const fn days(count: u64) -> u64 {
 
 fn has_a_place_of_a_colleague(others: &mut WorldWithOthers, approved_at: u64) {
     let colleague = Device::named(OF_A_COLLEAGUE, 90);
-    let mut record = colleague.founds(GroupKind::Organisation, approved_at - 1);
+    let mut record = colleague.founds(GroupKind::Organization, approved_at - 1);
     let approval = (approve(&others.trust.own.card), approved_at);
     record.take(vec![colleague.states_elsewhere(record.group(), approval)]);
-    others.trust.organisation = Some(record);
+    others.trust.organization = Some(record);
     others.trust.tell_everything();
     others.steps(2);
 }
@@ -36,7 +36,7 @@ fn a_place_that_nobody_renewed_for_ninety_days_has_ended_and_is_told_so() {
         has_a_place_of_a_colleague(&mut others, seconds() - days(days_ago));
         others.open_the_list();
         assert_eq!(others.panel_shows(PLACE_HAS_ENDED), has_ended);
-        assert_eq!(others.panel_shows(NAME_OF_THE_ORGANISATION), !has_ended);
+        assert_eq!(others.panel_shows(NAME_OF_THE_ORGANIZATION), !has_ended);
         assert_eq!(others.panel_shows(OF_A_COLLEAGUE), !has_ended);
     }
 }
@@ -46,7 +46,7 @@ pub(super) fn administers_places_approved(
     days_ago: &[u64],
 ) -> Vec<Device> {
     let own = others.trust.own.clone();
-    let founding = (GROUP_OF_A_FOUNDING, own.founding(GroupKind::Organisation));
+    let founding = (GROUP_OF_A_FOUNDING, own.founding(GroupKind::Organization));
     let founded_at = seconds() - days(DAYS_OF_A_PLACE - 1);
     let mut record = Record::founded_by(own.states(founding, (founded_at, number(200)))).unwrap();
     let members: Vec<Device> = (90..)
@@ -61,14 +61,14 @@ pub(super) fn administers_places_approved(
         })
         .collect();
     record.take(approvals);
-    others.trust.organisation = Some(record);
+    others.trust.organization = Some(record);
     others.trust.tell_everything();
     others.steps(2);
     members
 }
 
 fn holds_in_days(others: &WorldWithOthers, (device, count): (DeviceId, u64)) -> bool {
-    let record = others.trust.organisation.as_ref().unwrap();
+    let record = others.trust.organization.as_ref().unwrap();
     record.admits(device, seconds() + days(count))
 }
 

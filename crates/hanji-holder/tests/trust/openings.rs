@@ -8,7 +8,7 @@ use hanji_trust::{DeviceId, GroupKind, Widening};
 
 use crate::device::{Device, approve};
 use crate::visit::asks;
-use crate::visited::{InAnOrganisation, Visited};
+use crate::visited::{InAnOrganization, Visited};
 use crate::world::PATIENCE;
 
 const SOME_NUMBER: ChannelNumber = ChannelNumber::from_bytes([3; 16]);
@@ -45,12 +45,12 @@ fn a_device_with_the_keys_of_another_one_opens_nothing() {
 }
 
 #[test]
-fn a_device_of_the_organisation_opens_the_computer_after_its_person_let_it_in() {
+fn a_device_of_the_organization_opens_the_computer_after_its_person_let_it_in() {
     let (jisu, another) = (
         Device::named("지수의 맥", 134),
         Device::named("민호의 맥", 135),
     );
-    let mut joined = InAnOrganisation::with("let-in", &[&jisu, &another]);
+    let mut joined = InAnOrganization::with("let-in", &[&jisu, &another]);
     joined.app.turns_it_on(&joined.person);
     let group = joined.record.group();
     let mut relay = joined.world.relay.takes(group, joined.person.id());
