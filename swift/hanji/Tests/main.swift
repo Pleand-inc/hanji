@@ -22,7 +22,7 @@ let tests =
   + testsOfMessages + testsOfInput + testsOfCompositions + testsOfTheWindow
   + testsOfTheShownWindow + testsOfTheOpening + testsOfTheMemory + testsOfAccessibility
   + testsOfWhatOpens + testsOfNotifications + testsOfThePresses + testsOfThePlace
-  + testsOfTheKeysToHold + testsOfTheQuickTerminal + testsOfTheAppOfTheQuickTerminal
+  + testsOfTheKeyOfTheService + testsOfTheQuickTerminal + testsOfTheAppOfTheQuickTerminal
   + testsOfTheProgram(URL(filePath: hanji))
 var failures = 0
 for test in tests {

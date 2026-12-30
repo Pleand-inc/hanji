@@ -14,6 +14,9 @@ use crate::world::{World, tabs};
 const ENTER: &str = "global:ctrl+opt+enter";
 const F5: &str = "global:f5";
 const OF_ANOTHER_PROGRAM: &str = "다른 프로그램이 이 키를 쓰고 있어요. 다른 키로 바꿔 주세요: ";
+#[cfg(not(windows))]
+const WITHOUT_USE: &str = "맥에서는 이 키를 시스템 설정의 키보드 단축키 → 서비스에서 정해 주세요: ";
+#[cfg(windows)]
 const WITHOUT_USE: &str = "이 키로는 빠른 터미널을 열 수 없어요. 다른 키로 바꿔 주세요: ";
 const A_MINUTE: u64 = 60_000;
 const DEFINED_ANEW: &str = "

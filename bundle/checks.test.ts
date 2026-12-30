@@ -26,7 +26,7 @@ function lineOf({ program }: Command) {
   return `${basename(program)} ${VERSION} ${COMMIT}\n`;
 }
 
-test("four programs of one build pass", (context) => {
+test("five programs of one build pass", (context) => {
   const bundle = bundleWith(PROGRAMS, folderOf(context));
   refuseProgramsOfAnotherBuild(bundle, facts, lineOf);
 });
@@ -80,15 +80,16 @@ for (const program of PROGRAMS) {
   }
 }
 
-test("the property list, each program and the bundle are verified", () => {
+test("the two property lists, each program and the bundle are verified", () => {
   assert.deepEqual(
     commandsThatVerify("/Hanji.app").map(({ words }) => words.join(" ")),
     [
-      "-lint /Hanji.app/Contents/Info.plist",
+      "-lint /Hanji.app/Contents/Info.plist /Hanji.app/Contents/Helpers/hanji-service.app/Contents/Info.plist",
       "--verify --strict --verbose /Hanji.app/Contents/MacOS/hanji",
       "--verify --strict --verbose /Hanji.app/Contents/MacOS/hanji-app",
       "--verify --strict --verbose /Hanji.app/Contents/MacOS/hanji-holder",
       "--verify --strict --verbose /Hanji.app/Contents/MacOS/hanji-enclave",
+      "--verify --strict --verbose /Hanji.app/Contents/Helpers/hanji-service.app/Contents/MacOS/hanji-service",
       "--verify --strict --verbose /Hanji.app",
     ],
   );

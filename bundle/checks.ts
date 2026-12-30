@@ -4,7 +4,11 @@ import type { BuildFacts } from "hanji-bundle/build-facts";
 import type { Command, Start } from "hanji-bundle/command";
 import { LIPO } from "hanji-bundle/compiling";
 import { PLUTIL } from "hanji-bundle/information";
-import { placeOfAProgram, placeOfTheInformation } from "hanji-bundle/layout";
+import {
+  placeOfAProgram,
+  placeOfTheInformation,
+  placeOfTheService,
+} from "hanji-bundle/layout";
 import { PROCESSORS, PROGRAMS } from "hanji-bundle/programs";
 import { CODESIGN } from "hanji-bundle/signing";
 
@@ -16,7 +20,11 @@ export function commandsThatVerify(bundle: string) {
   return [
     {
       program: PLUTIL,
-      words: ["-lint", placeOfTheInformation(bundle)],
+      words: [
+        "-lint",
+        placeOfTheInformation(bundle),
+        placeOfTheInformation(placeOfTheService(bundle)),
+      ],
     },
     ...signed.map((place) => ({
       program: CODESIGN,

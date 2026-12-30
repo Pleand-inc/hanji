@@ -84,6 +84,7 @@ final class Desk: NSObject {
   private var quickTerminal: QuickTerminal?
   private var ownMenuBar: NSMenu?
   private var told: WindowState?
+  private var keysForEveryApp: [String] = []
   private var missingApp: NSView?
   private var isTheDefaultInForce: Bool
   private var isOpened = false
@@ -164,9 +165,6 @@ final class Desk: NSObject {
   func stand(beside quickTerminal: QuickTerminal) {
     self.quickTerminal = quickTerminal
     quickTerminal.start(beside: self)
-    NotificationCenter.default.addObserver(
-      self, selector: #selector(theLayoutChanged),
-      name: NSTextInputContext.keyboardSelectionDidChangeNotification, object: nil)
   }
 
   func hangTheMenuBar() {
@@ -439,19 +437,11 @@ extension Desk {
     case .tellTheOtherWindow(let configuration):
       main.keepInMind(configuration)
       other?.talk?.tell(.ofTheOtherWindow(configuration))
-    case .takeTheKeysFromEveryApp(let keys): tell(quickTerminal?.hold(keys))
+    case .takeTheKeysFromEveryApp(let keys):
+      keysForEveryApp = keys.map(\.written)
+      tellTheKeysWithoutUse()
     case .useTheQuickTerminalOptions(let options): quickTerminal?.use(options)
     }
-  }
-
-  private func tell(_ keys: KeysNotTaken?) {
-    if let keys {
-      talk?.tell(.theKeysNotTaken(keys))
-    }
-  }
-
-  @objc private func theLayoutChanged() {
-    tell(quickTerminal?.followTheLayout())
   }
 
   private func keepInMind(_ configuration: ConfigurationOfAWindow) {
@@ -536,9 +526,18 @@ extension Desk: NSWindowDelegate {
     tellTheState()
   }
 
+  private func tellTheKeysWithoutUse() {
+    let isServed = quickTerminal?.hasAKeyOfMacOS == true
+    talk?.tell(
+      .theKeysNotTaken(
+        KeysNotTaken(ofOtherPrograms: [], withoutUse: isServed ? [] : keysForEveryApp)))
+  }
+
   func windowDidBecomeKey(_ notification: Notification) {
     tellTheState()
-    tell(quickTerminal?.askForTheKeysAgain())
+    if !keysForEveryApp.isEmpty {
+      tellTheKeysWithoutUse()
+    }
   }
 
   func windowDidResignKey(_ notification: Notification) {

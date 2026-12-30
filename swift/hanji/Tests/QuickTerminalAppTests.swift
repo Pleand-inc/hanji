@@ -37,7 +37,7 @@ private struct Scene {
         program: folder.appending(path: nameOfThePlayedApp), of: buildOfThePlayedApp),
       arguments: arguments, clipboard: Clipboard(board: clipboard))
     main = try OtherSide(of: desk, clipboard)
-    quickTerminal = QuickTerminal(keysOf: MadeUpSystem())
+    quickTerminal = QuickTerminal { nil }
     quickTerminal.use(options)
     desk.stand(beside: quickTerminal)
     do {
@@ -67,7 +67,7 @@ private struct Scene {
   }
 
   func press() {
-    NotificationCenter.default.post(name: .quickTerminalKeyPressed, object: nil)
+    quickTerminal.press()
     pass(secondsForTheKeyboard)
   }
 

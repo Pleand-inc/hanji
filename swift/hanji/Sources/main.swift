@@ -4,6 +4,15 @@ func complain(_ sentence: String) {
   FileHandle.standardError.write(Data("hanji: \(sentence)\n".utf8))
 }
 
+func serviceOfMacOS(for app: OnlyOneApp) -> ServiceOfMacOS? {
+  do throws(ServiceFailure) {
+    return try ServiceOfMacOS(of: Bundle.main.bundleURL, named: app.identifier)
+  } catch {
+    complain("the service of the quick terminal is not offered: \(error)")
+    return nil
+  }
+}
+
 do throws(CommandFailure) {
   switch try Command(Array(CommandLine.arguments.dropFirst())) {
   case .version:
@@ -34,7 +43,7 @@ do throws(CommandFailure) {
       exit(1)
     }
   case .window(let arguments):
-    let application = NSApplication.shared
+    let application = ApplicationOfHanji.shared
     application.setActivationPolicy(.regular)
     let only = Bundle.main.bundleIdentifier.map(OnlyOneApp.init)
     if let only, let running = only.appThatRuns() {
@@ -54,7 +63,17 @@ do throws(CommandFailure) {
         only.tell(desk)
         desk.notify(through: NotifierOfMacOS())
       }
-      desk.stand(beside: QuickTerminal(keysOf: HotKeysOfMacOS()))
+      let service = only.flatMap { serviceOfMacOS(for: $0) }
+      let quickTerminal = QuickTerminal { service?.key() }
+      desk.stand(beside: quickTerminal)
+      (application as? ApplicationOfHanji)?.quickTerminal = quickTerminal
+      if let service {
+        service.tell(quickTerminal)
+        let status = service.offer()
+        if status != noErr {
+          complain("macOS did not take the service of the quick terminal: \(status)")
+        }
+      }
       application.delegate = desk
       desk.start()
       application.run()

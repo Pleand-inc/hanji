@@ -38,6 +38,11 @@ test("the inner programs are signed before the bundle, each under a name of its 
       identity: IDENTITY,
       place: "/Hanji.app/Contents/MacOS/hanji-enclave",
     },
+    {
+      name: "kr.co.salesmaker.hanji.service",
+      identity: IDENTITY,
+      place: "/Hanji.app/Contents/Helpers/hanji-service.app",
+    },
     { name: "kr.co.salesmaker.hanji", identity: IDENTITY, place: "/Hanji.app" },
   ]);
 });

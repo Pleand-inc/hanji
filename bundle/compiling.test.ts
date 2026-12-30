@@ -81,21 +81,26 @@ for (const processor of ["arm64", "x86_64"] as const) {
   });
 }
 
-test("swiftc builds the program of the enclave with the written file of the build in place of the tracked one", (context) => {
-  const repository = repositoryIn(folderOf(context));
-  const sources = join(repository, "swift", "hanji-enclave", "Sources");
-  const { words } = commandThatBuilds(
-    { program: "hanji-enclave", processor: "arm64" },
-    repository,
-    facts,
-  );
-  assert.deepEqual(words.slice(words.indexOf("-o") + 1), [
-    "/target/swift/arm64/hanji-enclave",
-    "/target/swift/Build.swift",
-    join(sources, "Enclave.swift"),
-    join(sources, "main.swift"),
-  ]);
-});
+for (const [program, sources] of [
+  ["hanji-enclave", ["Enclave.swift", "main.swift"]],
+  ["hanji-service", ["main.swift"]],
+] as const) {
+  test(`swiftc builds ${program} with the written file of the build in place of the tracked one`, (context) => {
+    const repository = repositoryIn(folderOf(context));
+    const { words } = commandThatBuilds(
+      { program, processor: "arm64" },
+      repository,
+      facts,
+    );
+    assert.deepEqual(words.slice(words.indexOf("-o") + 1), [
+      `/target/swift/arm64/${program}`,
+      "/target/swift/Build.swift",
+      ...sources.map((source) =>
+        join(repository, "swift", program, "Sources", source),
+      ),
+    ]);
+  });
+}
 
 for (const [program, files] of [
   [

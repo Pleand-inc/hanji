@@ -100,12 +100,12 @@ test("nobody is asked to close a program, to restart or to log out", () => {
   ]);
 });
 
-test("the package leaves the app where it is told to and replaces it whole, whichever version is there", () => {
+test("the package leaves the app and the app inside it where it is told to and replaces them whole, whichever version is there", () => {
   assert.match(description, /<relocate\/>/);
   assert.match(description, /<bundle-version\/>/);
   assert.match(
     description,
-    /<upgrade-bundle>\s*<bundle id="kr\.co\.salesmaker\.hanji"\/>\s*<\/upgrade-bundle>/,
+    /<upgrade-bundle>\s*<bundle id="kr\.co\.salesmaker\.hanji"\/>\s*<bundle id="kr\.co\.salesmaker\.hanji\.service"\/>\s*<\/upgrade-bundle>/,
   );
 });
 

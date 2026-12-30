@@ -15,8 +15,8 @@ The package puts `Hanji.app` into `/Applications`, for each user of the Mac, wit
 #### Scenario: A first installation
 
 - **WHEN** the package is installed on a Mac without hanji
-- **THEN** `/Applications/Hanji.app` holds the files of the app that the package was made from, with the same bytes, and no other file, and `codesign --verify --strict` passes for it and for each of its four programs
-- **AND** each file and folder of it belongs to root, can be read by each user, and can be written by root alone, and each folder of it can be entered and each of its four programs can be run by each user
+- **THEN** `/Applications/Hanji.app` holds the files of the app that the package was made from, with the same bytes, and no other file, and `codesign --verify --strict` passes for it and for each of its five programs
+- **AND** each file and folder of it belongs to root, can be read by each user, and can be written by root alone, and each folder of it can be entered and each of its five programs can be run by each user
 
 #### Scenario: What stands beside the app
 
@@ -149,7 +149,7 @@ The package names both processors as those that it is for, so that a Mac with an
 
 ### Requirement: One script makes the package from the app that it is given
 
-One script of `bundle/` makes `hanji-setup-<version>.pkg` from a finished `Hanji.app`, with the version that the property list of the app names. The identifier of the package is `kr.co.salesmaker.hanji.package`, the same for each version. The script changes no file of the app. It makes no package from an app that lacks one of the four programs or whose signature does not hold, and names what it found.
+One script of `bundle/` makes `hanji-setup-<version>.pkg` from a finished `Hanji.app`, with the version that the property list of the app names. The identifier of the package is `kr.co.salesmaker.hanji.package`, the same for each version. The script changes no file of the app. It makes no package from an app that lacks one of the five programs or whose signature does not hold, and names what it found.
 
 #### Scenario: The package of an app
 
@@ -158,7 +158,7 @@ One script of `bundle/` makes `hanji-setup-<version>.pkg` from a finished `Hanji
 
 #### Scenario: An app that is not whole
 
-- **WHEN** the app lacks one of the four programs, or a byte of a file was changed after the signing, each in turn
+- **WHEN** the app lacks one of the five programs, or a byte of a file was changed after the signing, each in turn
 - **THEN** the script ends with an error that names the program or the file, and writes no package
 
 #### Scenario: What the workflows run
@@ -198,7 +198,7 @@ One script of `bundle/` takes the certificate that the variables `HANJI_BUILD_CE
 #### Scenario: The certificate is taken in
 
 - **WHEN** the script was run on a computer of GitHub with the two values that the command for the certificate of the releases wrote, and the bundle is then built there
-- **THEN** the build ends with 0, and the four programs name that certificate
+- **THEN** the build ends with 0, and the five programs name that certificate
 - **AND** the list of the keychains holds the new one and each that it held before, no file with the certificate is left beside the keychain, in the folder of the run or in the folder for temporary files, the output of the script holds neither value, and `security dump-keychain` names the one key of the new keychain as one that cannot be exported
 
 #### Scenario: A value that cannot be used
@@ -238,7 +238,7 @@ The job of a release for macOS installs its package on its computer and tries wh
 
 #### Scenario: What macOS knows the app by
 
-- **WHEN** the trial reads what `codesign --display --requirements -` prints for each of the four programs, first of the lower version and then of the package
+- **WHEN** the trial reads what `codesign --display --requirements -` prints for each of the five programs, first of the lower version and then of the package
 - **THEN** both name the same identifier and the same certificate for each program, and each program of the package meets what the lower version printed
 
 #### Scenario: A package that fails its trial

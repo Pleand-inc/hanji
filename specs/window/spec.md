@@ -897,6 +897,8 @@ A pressed key goes to the first of these that takes it, and to no other:
 7. the input method, except for a key with Option that stands for Alt while no composition is open;
 8. the program.
 
+On macOS the key that the person gave to the service of hanji comes before all of these, as the spec `quick-terminal` says.
+
 A key with Command that nothing takes does nothing, and no program gets a key with Command.
 
 #### Scenario: A question is open
@@ -1042,7 +1044,7 @@ While a command of the configuration runs or waits for the holder, a key that go
 
 ### Requirement: hanji takes keys only while it is active
 
-While another app is active, no key does anything in hanji, except a key that the configuration binds with `global:` and each key that the person presses while the quick terminal has the keyboard, of which the spec `quick-terminal` tells. No key of the whole system shows the window of this spec. While the window is closed or minimised, no program in it gets a key.
+While another app is active, no key does anything in hanji, except a key of the quick terminal and each key that the person presses while the quick terminal has the keyboard, of which the spec `quick-terminal` tells. No key of the whole system shows the window of this spec. While the window is closed or minimised, no program in it gets a key.
 
 #### Scenario: A bound key in another app
 
@@ -2996,14 +2998,19 @@ When the row of a tab begins to ask for the person, as the spec `tabs` says, the
 - **WHEN** an agent reports `done` twice for one turn
 - **THEN** one announcement is given
 
-### Requirement: Hanji.app holds its four programs
+### Requirement: Hanji.app holds its five programs
 
-The bundle `Hanji.app` holds the programs `hanji`, `hanji-app`, `hanji-holder` and `hanji-enclave` of the same build, and `hanji-app` holds the configuration that hanji ships. macOS starts `hanji`, which has the window, and `hanji` starts `hanji-app`. The app of this spec is these two programs together. When one of the two ends, the other ends within 1 s. The quick terminal has a second `hanji-app`, whose start and end are in the spec `quick-terminal`. It is of the same build as the `hanji` that runs: where a new build was put in place meanwhile, no `hanji-app` of it serves the quick terminal, which shows the text that the spec `quick-terminal` has for this. `hanji-enclave` reaches the Secure Enclave for the keys of the spec `remote`, and runs only while it answers a request. When it cannot be started or ends without an answer while a person sets up remote access, the app says `이 컴퓨터의 연결 설정을 만들지 못했어요. 다시 시도해 주세요`, and the person can start the setting up again.
+The bundle `Hanji.app` holds the programs `hanji`, `hanji-app`, `hanji-holder`, `hanji-enclave` and `hanji-service` of the same build, and `hanji-app` holds the configuration that hanji ships. macOS starts `hanji`, which has the window, and `hanji` starts `hanji-app`. The app of this spec is these two programs together. When one of the two ends, the other ends within 1 s. The quick terminal has a second `hanji-app`, whose start and end are in the spec `quick-terminal`. It is of the same build as the `hanji` that runs: where a new build was put in place meanwhile, no `hanji-app` of it serves the quick terminal, which shows the text that the spec `quick-terminal` has for this. `hanji-enclave` reaches the Secure Enclave for the keys of the spec `remote`, and runs only while it answers a request. `hanji-service` offers macOS the service of the spec `quick-terminal`. It is the program of a bundle of its own, `Contents/Helpers/hanji-service.app`, and the other four stand in `Contents/MacOS`. When `hanji-enclave` cannot be started or ends without an answer while a person sets up remote access, the app says `이 컴퓨터의 연결 설정을 만들지 못했어요. 다시 시도해 주세요`, and the person can start the setting up again.
 
 #### Scenario: The programs are of one build
 
-- **WHEN** each of the four programs of one bundle runs with `--version`
-- **THEN** the four print the same version and the same commit
+- **WHEN** each of the five programs of one bundle runs with `--version`
+- **THEN** the five print the same version and the same commit
+
+#### Scenario: The places of the programs
+
+- **WHEN** the programs in `Hanji.app` are listed
+- **THEN** `Contents/MacOS` holds `hanji`, `hanji-app`, `hanji-holder` and `hanji-enclave`, and `Contents/Helpers/hanji-service.app/Contents/MacOS` holds `hanji-service`
 
 #### Scenario: The programs of an opened bundle
 
@@ -3401,12 +3408,12 @@ Putting a new build in place of an installed one changes no file that the runnin
 
 ### Requirement: Permissions outlive a build
 
-The four programs of the bundle are signed with a certificate of our own, which no authority issued, so that macOS does not ask again for a permission that the user gave. The certificate is the same for each build on one computer. The releases have one of their own, which is the same for each release. So a person who built hanji on their Mac and moves to a release is asked for each permission once more, and after that not again from release to release.
+The five programs of the bundle are signed with a certificate of our own, which no authority issued, so that macOS does not ask again for a permission that the user gave. The certificate is the same for each build on one computer. The releases have one of their own, which is the same for each release. So a person who built hanji on their Mac and moves to a release is asked for each permission once more, and after that not again from release to release.
 
 #### Scenario: The signatures of two builds
 
-- **WHEN** the signatures of the four programs are read in two builds of one computer
-- **THEN** the eight name the same certificate, whose issuer is its subject
+- **WHEN** the signatures of the five programs are read in two builds of one computer
+- **THEN** the ten name the same certificate, whose issuer is its subject
 
 #### Scenario: The second build
 
@@ -3415,8 +3422,8 @@ The four programs of the bundle are signed with a certificate of our own, which 
 
 #### Scenario: The signatures of two releases
 
-- **WHEN** the signatures of the four programs are read in the packages of two releases
-- **THEN** the eight name the same certificate, whose issuer is its subject
+- **WHEN** the signatures of the five programs are read in the packages of two releases
+- **THEN** the ten name the same certificate, whose issuer is its subject
 
 #### Scenario: From a build of the person to the releases
 
@@ -3755,7 +3762,7 @@ No program of the bundle holds the name of herdr. The names of its processes sta
 
 #### Scenario: The product does not know herdr
 
-- **WHEN** the files of the four programs of hanji are searched for the name `herdr`
+- **WHEN** the files of the five programs of hanji are searched for the name `herdr`
 - **THEN** none of them holds it
 
 #### Scenario: The code of the repository is searched
@@ -3765,11 +3772,11 @@ No program of the bundle holds the name of herdr. The names of its processes sta
 
 ### Requirement: One bundle runs on a Mac of either processor
 
-Each of the four programs of the bundle holds the code for a Mac with an Apple processor, `arm64`, and the code for a Mac with an Intel processor, `x86_64`. On a Mac of either processor the bundle opens its window, starts its holder and runs the program of a tab.
+Each of the five programs of the bundle holds the code for a Mac with an Apple processor, `arm64`, and the code for a Mac with an Intel processor, `x86_64`. On a Mac of either processor the bundle opens its window, starts its holder and runs the program of a tab.
 
 #### Scenario: The programs of a build
 
-- **WHEN** the processors that each of the four programs of a build is made for are read
+- **WHEN** the processors that each of the five programs of a build is made for are read
 - **THEN** each program names `arm64` and `x86_64`, and no other processor
 
 #### Scenario: A Mac with an Intel processor
@@ -3794,7 +3801,7 @@ The build of the bundle asks rustup, in the folder `bundle/`, for its `cargo`, a
 #### Scenario: A library is missing
 
 - **WHEN** the bundle is built on a Mac whose rustup has the version of Rust that the file names, without the libraries of `x86_64-apple-darwin`
-- **THEN** the build ends without an error, and each of the four programs names `arm64` and `x86_64`
+- **THEN** the build ends without an error, and each of the five programs names `arm64` and `x86_64`
 
 #### Scenario: rustup gives no `cargo`
 
@@ -3812,11 +3819,11 @@ The build of the bundle asks rustup, in the folder `bundle/`, for its `cargo`, a
 
 ### Requirement: A bundle that lacks a processor is not put in place
 
-Before the build puts the finished bundle in place, it reads the processors of each of the four programs. When a program does not name exactly `arm64` and `x86_64`, because it lacks one of them or names another one, the build ends with an error that names the program and the processors that it found, and leaves the bundle from before in place.
+Before the build puts the finished bundle in place, it reads the processors of each of the five programs. When a program does not name exactly `arm64` and `x86_64`, because it lacks one of them or names another one, the build ends with an error that names the program and the processors that it found, and leaves the bundle from before in place.
 
 #### Scenario: A program with other processors
 
-- **WHEN** one of the four programs of the finished bundle, each of the four in turn, names `arm64` alone, `x86_64` alone, or `arm64`, `x86_64` and `arm64e`, in a build into a folder that holds a bundle
+- **WHEN** one of the five programs of the finished bundle, each of the five in turn, names `arm64` alone, `x86_64` alone, or `arm64`, `x86_64` and `arm64e`, in a build into a folder that holds a bundle
 - **THEN** each such build ends with an error that names that program and the processors that it found, and the bundle from before is in place
 
 ### Requirement: `hanji-app` gets the words that `hanji` was given

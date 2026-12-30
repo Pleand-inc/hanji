@@ -11,7 +11,7 @@
     "lint": "PATH=\"$PWD/code-checks/node_modules/.bin:$PATH\" oxlint --deny-warnings --config code-checks/oxlintrc.json relay bundle crates swift web commitlint.config.ts",
     "format:check": "code-checks/node_modules/.bin/oxfmt --check --config code-checks/oxfmtrc.json \"relay/**/*.ts\" bundle \"crates/**/*.ts\" \"swift/**/*.ts\" \"web/*.ts\" commitlint.config.ts",
     "typecheck": "tsrs --noEmit",
-    "lint:swift": "node code-checks/scripts/lint-swift.ts --sources swift/hanji-enclave/Sources && node code-checks/scripts/lint-swift.ts --sources swift/hanji/Sources && node swift/hanji/lint-tests.ts",
+    "lint:swift": "node code-checks/scripts/lint-swift.ts --sources swift/hanji-enclave/Sources && node code-checks/scripts/lint-swift.ts --sources swift/hanji-service/Sources && node code-checks/scripts/lint-swift.ts --sources swift/hanji/Sources && node swift/hanji/lint-tests.ts",
     "comments:check": "node code-checks/scripts/find-comments.ts",
     "spec-units": "node code-checks/scripts/run-a-released-tool.ts spec-units",
     "specs:check": "pnpm run --silent spec-units check"

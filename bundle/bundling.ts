@@ -10,7 +10,10 @@ import {
 import type { Start } from "hanji-bundle/command";
 import { buildThePrograms, joinedFileOf } from "hanji-bundle/compiling";
 import { makeTheIcon, pictureOfTheRepository } from "hanji-bundle/icon";
-import { informationOf } from "hanji-bundle/information";
+import {
+  informationOf,
+  informationOfTheService,
+} from "hanji-bundle/information";
 import {
   assemble,
   NAME_OF_THE_BUNDLE,
@@ -44,6 +47,7 @@ function assembleFrom(
     ...made,
     builtFileOf: (program) => joinedFileOf(program, facts.target),
     information: informationOf(facts),
+    informationOfTheService: informationOfTheService(facts),
   });
 }
 

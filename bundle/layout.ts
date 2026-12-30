@@ -5,11 +5,15 @@ import {
   renameSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { NAME_OF_THE_ICON } from "hanji-bundle/icon";
 import { type Information, propertyListOf } from "hanji-bundle/information";
-import { PROGRAMS, type Program } from "hanji-bundle/programs";
+import {
+  PROGRAM_OF_THE_SERVICE,
+  PROGRAMS,
+  type Program,
+} from "hanji-bundle/programs";
 import { NAME_OF_THE_NOTICES } from "hanji-installer/notices";
 
 export const NAME_OF_THE_BUNDLE = "Hanji.app";
@@ -18,11 +22,18 @@ export type Parts = {
   builtFileOf: (program: Program) => string;
   icon: string;
   information: Information;
+  informationOfTheService: Information;
   notices: string;
 };
 
+export function placeOfTheService(bundle: string) {
+  return join(bundle, "Contents", "Helpers", `${PROGRAM_OF_THE_SERVICE}.app`);
+}
+
 export function placeOfAProgram(bundle: string, program: Program) {
-  return join(bundle, "Contents", "MacOS", program);
+  const app =
+    program === PROGRAM_OF_THE_SERVICE ? placeOfTheService(bundle) : bundle;
+  return join(app, "Contents", "MacOS", program);
 }
 
 export function placeOfTheInformation(bundle: string) {
@@ -41,11 +52,12 @@ function copyTheProgram(program: Program, builtFile: string, bundle: string) {
   if (!existsSync(builtFile)) {
     throw new Error(`the build made no ${program}: ${builtFile} was not found`);
   }
-  copyFileSync(builtFile, placeOfAProgram(bundle, program));
+  const place = placeOfAProgram(bundle, program);
+  mkdirSync(dirname(place), { recursive: true });
+  copyFileSync(builtFile, place);
 }
 
 export function assemble(bundle: string, parts: Parts) {
-  mkdirSync(join(bundle, "Contents", "MacOS"), { recursive: true });
   for (const program of PROGRAMS) {
     copyTheProgram(program, parts.builtFileOf(program), bundle);
   }
@@ -55,6 +67,10 @@ export function assemble(bundle: string, parts: Parts) {
   writeFileSync(
     placeOfTheInformation(bundle),
     propertyListOf(parts.information),
+  );
+  writeFileSync(
+    placeOfTheInformation(placeOfTheService(bundle)),
+    propertyListOf(parts.informationOfTheService),
   );
 }
 

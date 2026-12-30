@@ -124,10 +124,12 @@ struct KeyToPress {
   let letters: String
   let flags: NSEvent.ModifierFlags
 
-  func event(isARepeat: Bool = false) throws(TestFailure) -> NSEvent {
+  func event(
+    as type: NSEvent.EventType = .keyDown, isARepeat: Bool = false
+  ) throws(TestFailure) -> NSEvent {
     try present(
       NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 1, windowNumber: 0,
+        with: type, location: .zero, modifierFlags: flags, timestamp: 1, windowNumber: 0,
         context: nil, characters: letters, charactersIgnoringModifiers: letters,
         isARepeat: isARepeat, keyCode: code),
       "an event of a key")
