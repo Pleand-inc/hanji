@@ -15,8 +15,14 @@ pub struct Certificates {
     pub trust: ClientConfig,
 }
 
+const OPENSSL: &str = if cfg!(windows) {
+    "openssl"
+} else {
+    "/usr/bin/openssl"
+};
+
 fn openssl(folder: &Path, line: &str) {
-    let output = Command::new("/usr/bin/openssl")
+    let output = Command::new(OPENSSL)
         .args(line.split(' '))
         .current_dir(folder)
         .output()

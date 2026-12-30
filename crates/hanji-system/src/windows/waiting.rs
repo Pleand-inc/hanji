@@ -73,6 +73,14 @@ impl Source {
         }
     }
 
+    pub(super) fn of_nothing() -> Self {
+        Self {
+            to_read: None,
+            to_write: None,
+            holds_bytes: false,
+        }
+    }
+
     pub(super) fn of_what_arrives(arriving: &Arriving) -> Self {
         Self {
             holds_bytes: arriving.holds_bytes(),

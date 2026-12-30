@@ -4,6 +4,11 @@ mod clock;
 mod connection;
 mod cut;
 mod line;
+#[cfg(unix)]
+#[path = "carrier/network_on_unix.rs"]
+mod network;
+#[cfg(windows)]
+#[path = "carrier/network_on_windows.rs"]
 mod network;
 mod place;
 mod proof;

@@ -1,7 +1,5 @@
 pub mod agent_commands;
-#[cfg(unix)]
 pub mod carrier;
-#[cfg(unix)]
 mod closed_ends;
 #[cfg(unix)]
 pub mod enclave;

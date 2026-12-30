@@ -1,0 +1,39 @@
+name: trial-of-the-line-to-the-relay
+
+on:
+  push:
+    branches:
+      - trial/the-line-to-the-relay-on-windows
+
+permissions:
+  contents: read
+
+env:
+  RUST_RELEASE: 1.100.1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  carrier:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+      - run: |
+          rustup toolchain install "$RUST_RELEASE" --profile minimal
+          rustup default "$RUST_RELEASE"
+      - run: which openssl; openssl version; which nasm || true; which cmake || true
+      - run: cargo test --locked -p hanji-system --test system -- --test-threads=1 || true
+      - run: cargo test --locked -p hanji-holder --test carrier
+      - run: |
+          for round in 1 2 3 4 5; do
+            cargo test --quiet --locked -p hanji-holder --test carrier 2>&1 | grep -E "test result|panicked at" || true
+          done

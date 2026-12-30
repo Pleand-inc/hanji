@@ -14,12 +14,13 @@ mod pseudo_terminal;
 mod user;
 mod waiting;
 mod wakes;
+mod wire;
 
 use std::io;
 
 use rustix::io::Errno;
 
-pub use clock::time_with_the_sleep;
+pub use clock::{time_awake, time_with_the_sleep};
 pub use endpoint::Endpoint;
 pub use ends::{ReadingEnd, StandardInput, WritingEnd, take_the_standard_ends};
 pub use listener::Listener;
@@ -29,6 +30,7 @@ pub use pseudo_terminal::PseudoTerminal;
 pub use user::{User, name_of_this_computer};
 pub use waiting::{Interests, Ready, Source, Waiting};
 pub use wakes::{Waker, Wakes};
+pub use wire::Wire;
 
 const WANTS_OF_THE_SYSTEM: [Errno; 4] = [Errno::AGAIN, Errno::MFILE, Errno::NFILE, Errno::NOMEM];
 

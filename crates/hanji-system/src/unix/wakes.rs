@@ -42,11 +42,16 @@ impl Wakes {
     }
 
     pub fn drain(&mut self) -> Result<(), Failure> {
+        self.took_a_wake().map(drop)
+    }
+
+    pub fn took_a_wake(&mut self) -> Result<bool, Failure> {
         let mut bytes = [0; BYTES_READ_AT_ONCE];
+        let mut was_woken = false;
         loop {
             match received_from(&mut self.stream, &mut bytes)? {
-                Received::Bytes(_) => {}
-                Received::NothingYet | Received::TheEnd => return Ok(()),
+                Received::Bytes(_) => was_woken = true,
+                Received::NothingYet | Received::TheEnd => return Ok(was_woken),
             }
         }
     }

@@ -10,12 +10,13 @@ const MORE_THAN_A_PAIR_HOLDS: usize = 100_000;
 fn a_loop_is_woken_until_it_took_every_wake() {
     let (mut woken, waker) = Wakes::pair().unwrap();
     let mut another = waker.another().unwrap();
+    assert!(!woken.took_a_wake().unwrap());
     assert!(!is_readable_within(&woken, Duration::ZERO));
     for _ in 0..MORE_THAN_A_PAIR_HOLDS {
         another.wake().unwrap();
     }
     assert!(becomes_readable(&woken));
-    woken.drain().unwrap();
+    assert!(woken.took_a_wake().unwrap());
     assert!(!is_readable_within(&woken, Duration::ZERO));
 }
 

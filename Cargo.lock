@@ -851,6 +851,7 @@ dependencies = [
  "signal-hook",
  "tungstenite",
  "unicode-segmentation",
+ "windows",
  "windows-permissions",
 ]
 

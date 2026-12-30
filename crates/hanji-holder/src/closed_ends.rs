@@ -7,6 +7,7 @@ pub(crate) fn unless_the_other_end_has_closed(limited: io::Result<()>) -> io::Re
     }
 }
 
+#[cfg(unix)]
 pub(crate) fn unless_nobody_is_connected(shut: io::Result<()>) -> io::Result<()> {
     match shut {
         Err(cause) if cause.kind() == ErrorKind::NotConnected => Ok(()),
@@ -14,7 +15,7 @@ pub(crate) fn unless_nobody_is_connected(shut: io::Result<()>) -> io::Result<()>
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use std::io::{Read, Write};
     use std::net::Shutdown;

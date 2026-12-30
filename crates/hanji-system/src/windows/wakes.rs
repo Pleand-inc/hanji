@@ -41,8 +41,11 @@ impl Wakes {
     }
 
     pub fn drain(&mut self) -> Result<(), Failure> {
-        while self.woken.try_recv().is_ok() {}
-        Ok(())
+        self.took_a_wake().map(drop)
+    }
+
+    pub fn took_a_wake(&mut self) -> Result<bool, Failure> {
+        Ok(self.woken.try_iter().count() > 0)
     }
 }
 

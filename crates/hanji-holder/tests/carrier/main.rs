@@ -1,5 +1,4 @@
 #![cfg(test)]
-#![cfg(unix)]
 
 mod certificates;
 mod clocks;
