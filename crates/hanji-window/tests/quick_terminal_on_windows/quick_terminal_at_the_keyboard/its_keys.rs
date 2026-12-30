@@ -6,7 +6,7 @@ use hanji_configuration::pipe::order::{Act, Order};
 use hanji_configuration::pipe::told::KeysNotTaken;
 use hanji_configuration::quick_terminal::QuickTerminalOptions;
 use winsafe::prelude::Handle;
-use winsafe::{HWND, LockSetForegroundWindow, co};
+use winsafe::{HWND, LockSetForegroundWindow, SysResult, co};
 
 use super::held_keys::{alone_with_the_key, answers, have_held};
 use super::its_options::{alone_with_its_options, use_the_options};
@@ -54,14 +54,12 @@ fn assert_never_shown(stage: &Stage) {
     assert_eq!(shown_quick_terminal(stage), None);
 }
 
-struct KeyOfTheTest;
+pub struct KeyOfTheTest;
 
 impl KeyOfTheTest {
-    fn taken((modifiers, key): (co::MOD, co::VK)) -> Self {
-        HWND::NULL
-            .RegisterHotKey(NUMBER_OF_A_KEY_OF_THE_TEST, modifiers, key)
-            .unwrap();
-        Self
+    pub fn registered((modifiers, key): (co::MOD, co::VK)) -> SysResult<Self> {
+        HWND::NULL.RegisterHotKey(NUMBER_OF_A_KEY_OF_THE_TEST, modifiers, key)?;
+        Ok(Self)
     }
 }
 
@@ -189,7 +187,7 @@ fn it_stays_shown_when_its_key_is_taken_away() {
 #[test]
 fn a_key_that_another_program_holds_is_told_until_that_program_ended() {
     alone_with_its_options("quick-key-of-another", |stage| {
-        let key_of_the_test = KeyOfTheTest::taken((co::MOD::default(), co::VK::F5));
+        let key_of_the_test = KeyOfTheTest::registered((co::MOD::default(), co::VK::F5)).unwrap();
         let not_taken = have_held(stage, &["f5", "ctrl+opt+enter"]);
         assert_eq!(not_taken, of_another_program("global:f5"));
         press_the_key();

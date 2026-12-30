@@ -15,6 +15,7 @@ use winsafe::{
 };
 
 use self::held_keys::alone_with_the_key;
+use self::its_keys::KeyOfTheTest;
 use crate::buttons::{click, press, release};
 use crate::front::process_and_title_of_what_is_in_front;
 use crate::mouse::PictureOnTheScreen;
@@ -152,6 +153,10 @@ fn is_above(upper: &HWND, lower: &HWND) -> bool {
     met.first() == Some(upper)
 }
 
+fn assert_comes_above(upper: &HWND, lower: &HWND) {
+    assert!(wait_until(|| is_above(upper, lower)));
+}
+
 fn codes_of_the_pressed_keys(stage: &Stage) -> Vec<u16> {
     codes_of_the_presses_among(stage.told())
 }
@@ -197,7 +202,7 @@ fn a_press_shows_it_over_another_program_with_the_keyboard_and_the_next_press_gi
         let other = OtherProgram::in_front("before", BELOW_THE_QUICK_TERMINAL);
 
         show_by_the_key(stage);
-        assert!(is_above(&other.window, &main_window));
+        assert_comes_above(&other.window, &main_window);
         strike_a_letter_that_its_app_gets(stage);
 
         press_the_key();
@@ -307,7 +312,7 @@ fn when_the_window_of_before_was_closed_the_main_window_stays_behind_the_next_on
         press_the_key();
         assert_hidden(stage);
         assert_back_in(&next);
-        assert!(is_above(&next.window, &main_window));
+        assert_comes_above(&next.window, &main_window);
         strike(A);
         assert_eq!(next.got_until('a'), [Got::Letter('a')]);
         assert_eq!(codes_of_the_pressed_keys(stage), NO_KEY);
@@ -424,8 +429,8 @@ fn it_opens_over_a_window_as_large_as_the_screen_that_stays_as_it_is() {
         let other = OtherProgram::in_front_without_a_frame("full", (corner, size));
 
         let shown = show_by_the_key(stage);
-        assert!(is_above(&shown, &other.window));
-        assert!(is_above(&other.window, &main_window(stage)));
+        assert_comes_above(&shown, &other.window);
+        assert_comes_above(&other.window, &main_window(stage));
         assert_eq!(edges_of(&other.window), edges(screen));
         assert!(other.window.IsWindowVisible() && !other.window.IsIconic());
     });
@@ -451,6 +456,9 @@ fn it_goes_with_the_main_window_and_the_key_is_given_back() {
             let window = HWND::FindWindow(None, Some(TITLE_OF_THE_QUICK_TERMINAL));
             window.unwrap_or_default().is_none()
         }));
+
+        let the_key = (co::MOD::CONTROL | co::MOD::ALT, co::VK::RETURN);
+        assert!(wait_until(|| KeyOfTheTest::registered(the_key).is_ok()));
 
         other.come_to_the_front();
         press_the_key();
