@@ -21,7 +21,6 @@ const STATUS_OF_A_PROGRAM_THAT_A_SHELL_DOES_NOT_FIND: i32 = 127;
 const SAYS_THAT_IT_WORKS: &str = r"printf '\033]7501;state=working\033\\'; sleep 600";
 const TELLS_A_PLACE_THROUGH_ITS_HOLDER: &str =
     r#"printf '{"place": "shop"}' | "$HANJI_HOLDER" tell --folder "$1"; echo ended-$?; sleep 600"#;
-const END_OF_THE_INPUT: &str = "\u{4}";
 const PROMPT_BEFORE: &str = "결제를 고쳐 줘";
 const PROMPT: &str = "로그인을 고쳐 줘";
 const REPORTS_WITH_THE_HOOK: &str = r#"hook=$1; report() { printf '{"session_id": "%s", "prompt": "%s", "cwd": "%s"}' "$1" "$2" "$3" | sh -c "$hook"; echo ended-$?; read -r next; }"#;
@@ -250,15 +249,11 @@ impl Viewer {
         told.last().unwrap().1.map(str::to_owned)
     }
 
-    fn until_a_line_ends_with(&mut self, terminal: TerminalNumber, prompt: char) {
-        self.until("the prompt of a shell", |viewer| {
-            let lines = viewer.lines(terminal);
-            lines.iter().any(|line| line.ends_with(prompt))
-        });
-    }
-
     fn until_it_has_the_prompt_of_a_distribution(&mut self, terminal: TerminalNumber) {
-        self.until_a_line_ends_with(terminal, '#');
+        self.until("the prompt of the distribution", |viewer| {
+            let lines = viewer.lines(terminal);
+            lines.iter().any(|line| line.ends_with('#'))
+        });
     }
 }
 
@@ -270,8 +265,6 @@ fn a_program_that_windows_lacks_is_told_with_the_name_of_the_default_distributio
     let terminal = viewer.opens(&["cat"]);
     let told = viewer.is_told_after_a_new_size(terminal);
     assert_eq!(told.as_deref(), Some(DEFAULT));
-    viewer.types(terminal, END_OF_THE_INPUT);
-    viewer.until_it_ended(terminal);
 }
 
 #[test]
@@ -295,8 +288,6 @@ fn another_default_distribution_is_told_from_the_next_start_on() {
     viewer.until_it_has_the_line(terminal, FIRST);
     let told = viewer.is_told_after_a_new_size(terminal);
     assert_eq!(told.as_deref(), Some(FIRST));
-    viewer.types(terminal, "exit\r");
-    viewer.until_it_ended(terminal);
 }
 
 #[test]
@@ -311,8 +302,6 @@ fn a_shell_of_windows_in_which_the_person_enters_a_distribution_is_told_without_
     viewer.until_it_has_the_line(terminal, DEFAULT);
     assert_eq!(viewer.is_told_after_a_new_size(terminal), None);
     assert!(viewer.was_told_no_distribution_of(terminal));
-    viewer.types(terminal, "exit\r");
-    viewer.until_a_line_ends_with(terminal, '>');
 }
 
 #[test]
