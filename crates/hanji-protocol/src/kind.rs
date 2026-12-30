@@ -18,6 +18,7 @@ const OPEN_QUICK_TERMINAL: u8 = 15;
 pub const FIRST_VERSION_WITH_SENT_TEXTS: u16 = 3;
 pub const FIRST_VERSION_WITH_A_NAMED_RELAY: u16 = 4;
 pub const FIRST_VERSION_WITH_THE_QUICK_TERMINAL: u16 = 5;
+pub const FIRST_VERSION_WITH_A_NAMED_DISTRIBUTION: u16 = 6;
 
 pub const FIRST_ANSWER: u8 = 33;
 pub const TABS: u8 = 34;
@@ -31,6 +32,7 @@ pub const INPUT_REFUSED: u8 = 41;
 pub const SIZE_REFUSED: u8 = 42;
 pub const RECORDS: u8 = 43;
 pub const CLOSING: u8 = 44;
+pub const TERMINAL_IN_A_DISTRIBUTION: u8 = 45;
 
 pub const REQUEST_FOR_A_NUMBER: u8 = 65;
 pub const ACT: u8 = 66;

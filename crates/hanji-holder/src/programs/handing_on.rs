@@ -61,6 +61,7 @@ impl WrittenRun {
                 until: moments.read(ended.until),
             }),
             program: Program::numbered(self.process).ok_or(ErrorKind::InvalidData)?,
+            distribution: None,
             pair,
             input: WaitingInput::that_holds(self.waiting_input),
             is_a_command: self.is_a_command,

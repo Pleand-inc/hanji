@@ -391,6 +391,11 @@ impl Programs {
         self.run_of(terminal).map(|run| run.program.number())
     }
 
+    #[must_use]
+    pub fn distribution_of(&self, terminal: TerminalNumber) -> Option<&str> {
+        self.run_of(terminal)?.distribution.as_deref()
+    }
+
     pub fn close(&mut self, terminal: TerminalNumber, now: Instant) -> bool {
         let Some(run) = self.run_of_mut(terminal) else {
             return false;

@@ -2,12 +2,14 @@ use hanji_protocol::answer::{Records, Refusal};
 use hanji_protocol::fault::NotWritten;
 use hanji_protocol::holder::{Clipboard, FromHolder};
 use hanji_protocol::numbers::TerminalNumber;
-use hanji_protocol::terminal::{State, Terminal};
+use hanji_protocol::terminal::{State, Terminal, TerminalInADistribution};
 
+use super::connection::Connection;
 use super::engine::Engine;
 use super::holder::Holder;
 use super::pending::Next;
 use crate::log::Event;
+use crate::programs;
 use crate::tabs::ConnectionNumber;
 
 impl<E: Engine> Holder<E> {
@@ -79,7 +81,9 @@ impl<E: Engine> Holder<E> {
             Next::Start(terminal) => {
                 FromHolder::Terminal(self.terminal_in_the_state((terminal, State::Starting)))
             }
-            Next::Terminal(terminal) => FromHolder::Terminal(self.terminal_as_it_is(terminal)?),
+            Next::Terminal(terminal) => {
+                self.told_with_its_distribution(self.terminal_as_it_is(terminal)?, to)
+            }
             Next::Bell(terminal) => FromHolder::Bell(terminal),
             Next::CopiedText(terminal) => FromHolder::Clipboard(Clipboard {
                 terminal,
@@ -157,6 +161,26 @@ impl<E: Engine> Holder<E> {
     fn terminal_as_it_is(&self, number: TerminalNumber) -> Option<Terminal> {
         let state = self.tabs.state_of(number)?;
         Some(self.terminal_in_the_state((number, state)))
+    }
+
+    fn told_with_its_distribution(&self, terminal: Terminal, to: ConnectionNumber) -> FromHolder {
+        let is_told_the_name = terminal.state == State::Running
+            && self
+                .connections
+                .get(&to)
+                .is_some_and(Connection::is_told_of_distributions);
+        let distribution = self
+            .programs
+            .distribution_of(programs::TerminalNumber(terminal.number.0))
+            .filter(|_| is_told_the_name)
+            .map(str::to_owned);
+        match distribution {
+            Some(distribution) => FromHolder::TerminalInADistribution(TerminalInADistribution {
+                terminal,
+                distribution,
+            }),
+            None => FromHolder::Terminal(terminal),
+        }
     }
 
     fn terminal_in_the_state(&self, (number, state): (TerminalNumber, State)) -> Terminal {

@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
 use std::net::Shutdown;
@@ -11,6 +12,7 @@ use hanji_protocol::closing::{Closing, Reason};
 use hanji_protocol::first::{FirstAnswer, FirstMessage, HolderNumber};
 use hanji_protocol::frame::message_at_the_start;
 use hanji_protocol::holder::FromHolder;
+use hanji_protocol::kind::FIRST_VERSION_WITH_A_NAMED_DISTRIBUTION;
 use hanji_protocol::numbers::{
     Numbering, RequestNumber, SequenceNumber, TabNumber, TerminalNumber,
 };
@@ -20,7 +22,7 @@ use hanji_protocol::screen::{
     Cursor, CursorShape, History, Modes, MouseReports, Screen, ScreenInUse, SetModes,
 };
 use hanji_protocol::tabs::Tab;
-use hanji_protocol::terminal::{State, Terminal};
+use hanji_protocol::terminal::{State, Terminal, TerminalInADistribution};
 use hanji_protocol::versions::{SPOKEN, Versions};
 use hanji_protocol::viewer::{FromViewer, InputSource, ReadHistory, Show, Shown};
 
@@ -57,6 +59,7 @@ pub struct HolderOfATest {
     pub answers_a_handover_with: Reason,
     pub tabs: Vec<Tab>,
     pub terminals: Vec<Terminal>,
+    distributions: BTreeMap<TerminalNumber, String>,
     pub screens: Vec<Screen>,
     pub history: Vec<Row>,
     pub number_of_the_oldest_row: u64,
@@ -180,6 +183,7 @@ impl HolderOfATest {
             answers_a_handover_with: Reason::TrialFailed,
             tabs,
             terminals,
+            distributions: BTreeMap::new(),
             screens: Vec::new(),
             history: Vec::new(),
             number_of_the_oldest_row: 0,
@@ -287,10 +291,35 @@ impl HolderOfATest {
         self.tell(&FromHolder::Tabs(self.tabs.clone()));
     }
 
+    fn message_about(&self, terminal: Terminal) -> FromHolder {
+        if terminal.state == State::Running
+            && self.spoken.highest >= FIRST_VERSION_WITH_A_NAMED_DISTRIBUTION
+            && let Some(distribution) = self.distributions.get(&terminal.number).cloned()
+        {
+            FromHolder::TerminalInADistribution(TerminalInADistribution {
+                terminal,
+                distribution,
+            })
+        } else {
+            FromHolder::Terminal(terminal)
+        }
+    }
+
     pub fn set_the_terminal(&mut self, terminal: Terminal) {
         self.terminals.retain(|held| held.number != terminal.number);
-        self.tell(&FromHolder::Terminal(terminal.clone()));
+        self.tell(&self.message_about(terminal.clone()));
         self.terminals.push(terminal);
+    }
+
+    pub fn runs_in_the_distribution(&mut self, number: u64, name: &str) {
+        self.distributions
+            .insert(TerminalNumber(number), name.to_owned());
+        self.set_the_state_of(number, State::Running);
+    }
+
+    pub fn runs_in_no_distribution(&mut self, number: u64) {
+        self.distributions.remove(&TerminalNumber(number));
+        self.set_the_state_of(number, State::Running);
     }
 
     pub fn set_the_state_of(&mut self, number: u64, state: State) {
@@ -370,7 +399,11 @@ impl HolderOfATest {
     fn tabs_and_terminals(&self) -> Vec<FromHolder> {
         [FromHolder::Tabs(self.tabs.clone())]
             .into_iter()
-            .chain(self.terminals.iter().cloned().map(FromHolder::Terminal))
+            .chain(
+                self.terminals
+                    .iter()
+                    .map(|terminal| self.message_about(terminal.clone())),
+            )
             .collect()
     }
 

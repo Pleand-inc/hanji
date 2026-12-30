@@ -7,10 +7,10 @@ use winconsole::console::set_ctrl_handler;
 
 use super::command::command_of;
 use super::keeper::{Keeper, write_until_the_hang_up};
-use super::process::{Group, Order, Program};
+use super::process::{Group, Order};
 use super::queues::{Arriving, Leaving, queue, read_to_the_end};
 use super::waiting::Source;
-use crate::{Awaited, Failure, Invocation, Output, Received, Size, Waker};
+use crate::{Awaited, Failure, Invocation, Output, Received, Size, Started, Waker};
 
 const MOST_READ_A_ROUND: usize = 64 * 1_024;
 const PIECE: usize = 4 * 1_024;
@@ -75,13 +75,14 @@ impl PseudoTerminal {
         })
     }
 
-    pub fn start(&mut self, start: &Invocation, at_its_end: &Waker) -> Result<Program, Failure> {
+    pub fn start(&mut self, start: &Invocation, at_its_end: &Waker) -> Result<Started, Failure> {
         let EndsOfTheProgram { printed, typed } = self
             .for_the_program
             .take()
             .ok_or_else(|| io::Error::from(ErrorKind::AlreadyExists))?;
         let_programs_hear_control_and_c()?;
-        let session = command_of(start)?
+        let (mut command, distribution) = command_of(start)?;
+        let session = command
             .spawn_with(SessionOptions::new().size(console_of(self.size)?))
             .map_err(|cause| told_by(&cause))?
             .into_parts();
@@ -108,7 +109,10 @@ impl PseudoTerminal {
                     .unwrap_or_else(drop);
             })?;
         self.controller = Some(session.controller);
-        Ok(program)
+        Ok(Started {
+            program,
+            distribution,
+        })
     }
 
     #[must_use]

@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use hanji_system::{Invocation, Program, PseudoTerminal};
+use hanji_system::{Invocation, PseudoTerminal, Started};
 
 use super::failure::Failure;
 use super::helper::Step;
@@ -15,7 +15,7 @@ impl Programs {
         &self,
         order: &ShellOrder,
         pair: &mut PseudoTerminal,
-    ) -> Result<Program, Failure> {
+    ) -> Result<Started, Failure> {
         let text = serde_json::to_string(order).map_err(Failure::NoOrder)?;
         let mut environment = self.settings.environment.clone();
         environment.insert(ORDER.into(), text.into());
@@ -45,11 +45,11 @@ impl Programs {
             wanted: request.wanted,
             agent_secret: agent_secret.clone(),
         };
-        let program = self.start_the_helper(&order, &mut pair)?;
+        let started = self.start_the_helper(&order, &mut pair)?;
         let run = self.takes_in(Run {
             terminal: Some(request.terminal),
             is_a_command,
-            ..Run::that_starts((program, pair), Some(secret), now)
+            ..Run::that_starts((started, pair), Some(secret), now)
         });
         Ok(Begun {
             run,

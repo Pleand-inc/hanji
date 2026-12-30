@@ -14,7 +14,9 @@ use hanji_protocol::screen::{
     SetModes,
 };
 use hanji_protocol::tabs::Tab;
-use hanji_protocol::terminal::{BlockedBy, End, State, Status, StatusRecord, Terminal};
+use hanji_protocol::terminal::{
+    BlockedBy, End, State, Status, StatusRecord, Terminal, TerminalInADistribution,
+};
 use serde::Serialize;
 
 use crate::samples::{REQUEST, SEQUENCE, SIZE, TAB, TERMINAL, message, without_its_length};
@@ -190,6 +192,23 @@ fn a_terminal_carries_its_size_its_title_and_every_status_record() {
         b"\x03\x02\x01\x50\x18\x01\x01t\x02\
           \x00\x03\x01\x00\x00\x01\x0Bclaude-code\x00\x01\x03\xED\x95\x9C\x09\x08\
           \x01\x06task/1\x01\x00\x01\x28\x00\x01\x01x\x00\x0A\x0B",
+    );
+}
+
+#[test]
+fn a_terminal_in_a_distribution_carries_the_terminal_and_then_the_name() {
+    let told = FromHolder::TerminalInADistribution(TerminalInADistribution {
+        terminal: Terminal {
+            size: Some(SIZE),
+            title: Some("t".to_owned()),
+            ..terminal(State::Running)
+        },
+        distribution: "한 dev".to_owned(),
+    });
+    has_its_bytes_and_is_read_from_them(
+        &told,
+        45,
+        b"\x03\x02\x01\x50\x18\x01\x01t\x00\x07\xED\x95\x9C dev",
     );
 }
 

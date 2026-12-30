@@ -221,6 +221,7 @@ impl<L: Line> Desk<L> {
                 FromHolder::Closing(closing) => self.closing = Some(closing),
                 FromHolder::FirstAnswer(first) => self.agreed_version = Some(first.agreed_version),
                 FromHolder::Terminal(_)
+                | FromHolder::TerminalInADistribution(_)
                 | FromHolder::InputRefused(_)
                 | FromHolder::SizeRefused(_)
                 | FromHolder::Records(_)

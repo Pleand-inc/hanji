@@ -12,7 +12,7 @@ use rustix::termios::{
 
 use super::process::{Group, Program};
 use super::waiting::Source;
-use crate::{Awaited, Failure, Invocation, Output, Size, Waker};
+use crate::{Awaited, Failure, Invocation, Output, Size, Started, Waker};
 
 const MOST_READ_A_ROUND: usize = 64 * 1_024;
 const PIECE: usize = 4 * 1_024;
@@ -68,7 +68,7 @@ impl PseudoTerminal {
         self.replica.try_clone().map(Stdio::from)
     }
 
-    pub fn start(&mut self, start: &Invocation, _at_its_end: &Waker) -> Result<Program, Failure> {
+    pub fn start(&mut self, start: &Invocation, _at_its_end: &Waker) -> Result<Started, Failure> {
         let mut command = Command::new(&start.program);
         if let Some(folder) = &start.folder {
             command.current_dir(folder);
@@ -81,8 +81,11 @@ impl PseudoTerminal {
             .stdout(self.replica_for_a_program()?)
             .stderr(self.replica_for_a_program()?)
             .spawn()?;
-        Ok(Program {
-            process: Pid::from_child(&child),
+        Ok(Started {
+            program: Program {
+                process: Pid::from_child(&child),
+            },
+            distribution: None,
         })
     }
 

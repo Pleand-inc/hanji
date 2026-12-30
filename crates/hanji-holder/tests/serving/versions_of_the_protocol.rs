@@ -25,8 +25,9 @@ use crate::world::{World, sending};
 
 type WayToAttach = (&'static str, fn(&World) -> UnixStream);
 
-const PRESENT_VERSION: u16 = 5;
-const VERSIONS_BEFORE: [u16; 3] = [2, 3, 4];
+const PRESENT_VERSION: u16 = 6;
+const VERSIONS_BEFORE: [u16; 4] = [2, 3, 4, 5];
+const VERSIONS_WITHOUT_A_QUICK_TERMINAL: [u16; 3] = [2, 3, 4];
 const TWO_AND_THREE: Versions = Versions {
     lowest: 2,
     highest: 3,
@@ -53,6 +54,7 @@ const fn kind_of(message: &FromHolder) -> &'static str {
         FromHolder::FirstAnswer(_) => "first answer",
         FromHolder::Tabs(_) => "tabs",
         FromHolder::Terminal(_) => "terminal",
+        FromHolder::TerminalInADistribution(_) => "terminal in a distribution",
         FromHolder::Bell(_) => "bell",
         FromHolder::Clipboard(_) => "clipboard",
         FromHolder::Screen(_) => "screen",
@@ -182,8 +184,8 @@ fn names(viewer: &Viewer, terminal: TerminalNumber) -> bool {
 }
 
 #[test]
-fn a_viewer_of_each_version_before_is_served_and_told_nothing_of_the_quick_shell() {
-    for (version, way) in VERSIONS_BEFORE
+fn a_viewer_of_each_version_without_a_quick_terminal_is_served_and_told_nothing_of_it() {
+    for (version, way) in VERSIONS_WITHOUT_A_QUICK_TERMINAL
         .into_iter()
         .flat_map(|version| WAYS_TO_ATTACH.map(|way| (version, way)))
     {
@@ -198,6 +200,19 @@ fn a_viewer_of_each_version_before_is_served_and_told_nothing_of_the_quick_shell
         viewer.ping();
         assert!(names(&asker, quick));
         assert!(!names(&viewer, quick), "{:?}", viewer.got);
+    }
+}
+
+#[test]
+fn a_viewer_of_the_version_5_is_served_and_gets_the_quick_shell() {
+    for (name, connects) in WAYS_TO_ATTACH {
+        let world = World::named(&format!("viewer-of-5-{name}"));
+        let mut viewer = attached_under(5, connects(&world));
+        each_message_on_the_tabs_is_carried_out_for(&mut viewer);
+        let quick = viewer.opens_the_quick_terminal();
+        viewer.until("the terminal of the quick shell", |viewer| {
+            viewer.terminals.contains_key(&quick)
+        });
     }
 }
 
@@ -325,8 +340,8 @@ fn a_text_under_the_version_2_is_malformed_and_reaches_no_program() {
 }
 
 #[test]
-fn the_quick_terminal_under_each_version_before_is_malformed_and_starts_no_shell() {
-    for version in VERSIONS_BEFORE {
+fn the_quick_terminal_under_a_version_without_one_is_malformed_and_starts_no_shell() {
+    for version in VERSIONS_WITHOUT_A_QUICK_TERMINAL {
         let world = World::named(&format!("quick-under-{version}"));
         let mut viewer = attached_under(version, world.connection());
         viewer.begins_to_open_the_quick_terminal();

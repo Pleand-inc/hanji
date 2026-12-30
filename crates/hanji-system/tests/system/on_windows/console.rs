@@ -79,7 +79,7 @@ impl Console {
     pub fn start(start: &Invocation) -> Self {
         let (woken_at_the_end, waker) = Wakes::when_a_child_changes().unwrap();
         let mut terminal = PseudoTerminal::open(SIZE).unwrap();
-        let program = terminal.start(start, &waker).unwrap();
+        let program = terminal.start(start, &waker).unwrap().program;
         Self {
             terminal,
             program,

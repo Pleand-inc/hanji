@@ -74,7 +74,10 @@ impl Arriving {
                     .filter(|tab| self.computer.tab(*tab).is_some())
                     .or_else(|| self.computer.neighbour_of(0));
             }
-            FromHolder::Terminal(terminal) => self.computer.take_the_terminal(terminal),
+            FromHolder::Terminal(terminal) => self.computer.take_the_terminal(terminal, None),
+            FromHolder::TerminalInADistribution(told) => self
+                .computer
+                .take_the_terminal(told.terminal, Some(told.distribution)),
             FromHolder::Screen(screen) => self.hear_a_screen(screen),
             FromHolder::Answer(Answer {
                 outcome: Outcome::Refused(refusal),

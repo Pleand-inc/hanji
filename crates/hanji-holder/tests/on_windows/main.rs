@@ -22,6 +22,7 @@ mod room;
 mod states;
 #[path = "../serving/the_program.rs"]
 mod the_program;
+mod told_distributions;
 mod variables_of_an_agent;
 mod viewer;
 mod world;
