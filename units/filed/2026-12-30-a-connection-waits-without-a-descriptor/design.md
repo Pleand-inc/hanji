@@ -31,6 +31,10 @@ Rejected:
 - To keep one descriptor in reserve, and to give it back before each `accept`. The listener would have to hold it, get it anew after each connection, and know what to do when it gets none.
 - To raise the limit of open files. The holder does so where the system lets it. The scenario is about a limit that cannot be raised.
 
+### An interrupted question is asked again
+
+The holder hears of the end of a program by a signal, and a signal that arrives during a `poll` breaks it off, also one that does not wait. The question got no answer then, so it is asked again. Taken as a failure of the listener, it lets the door of the holder rest for a tenth of a second and writes a log entry on a connection that was not taken. The holder of the tests ended on it: 12 of its 408 tests failed on a Mac of GitHub, each at the end of a program or at a handover.
+
 ### The time for a first message begins when the connection is taken
 
 The holder counts it so already, and no sentence said it. Counted from the moment at which the other side connected, a connection that waited longer than 10 seconds would be closed as soon as it is taken, and the viewer would find it closed without a reason once more.
