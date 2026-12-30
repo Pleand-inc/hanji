@@ -34,8 +34,8 @@ fn answer_to_setting_up_over(mut pipe: Way) -> AnswerToSettingUp {
 }
 
 #[test]
-fn the_holder_that_a_person_starts_makes_no_keys_and_serves_its_window() {
-    let world = World::named("no-keys");
+fn a_holder_without_the_program_of_the_keys_makes_no_keys_and_serves_its_window() {
+    let world = World::whose_holder_stands_with(("no-keys", &[]));
     let mut viewer = world.viewer();
     let pipe = Way::to(&world.file_of_the_pipe_for_acts(), LONGEST_WAIT);
     assert_eq!(answer_to_setting_up_over(pipe), AnswerToSettingUp::NotMade);

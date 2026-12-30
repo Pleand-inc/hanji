@@ -186,6 +186,10 @@ impl Others {
     }
 
     fn sets_up_first(&mut self, after: AfterTheSetUp) {
+        if self.holder_is_too_old_for_keys() {
+            self.tell(texts::HOLDER_IS_OLDER);
+            return;
+        }
         match self.trust.own_keys {
             Some(OwnKeys::OfAnotherComputer) => self.show(Page::SettingUp),
             Some(OwnKeys::NotMade) => {

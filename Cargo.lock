@@ -725,6 +725,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6a996a108feb8b427a6e12fcf6af4aa83409b79d72c15337d7741368131ee004"
 dependencies = [
  "const-oid",
+ "pem-rfc7468",
  "zeroize",
 ]
 
@@ -835,6 +836,7 @@ dependencies = [
  "group",
  "hkdf 0.13.0",
  "hybrid-array",
+ "pem-rfc7468",
  "pkcs8",
  "rand_core 0.10.1",
  "sec1",
@@ -1081,6 +1083,7 @@ dependencies = [
  "cap",
  "hanji-channel",
  "hanji-configuration",
+ "hanji-enclave",
  "hanji-engine",
  "hanji-holder",
  "hanji-lisp",
@@ -1096,6 +1099,7 @@ dependencies = [
  "rustls-platform-verifier",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "tungstenite",
  "unicode-segmentation",
  "winsafe",
@@ -1136,6 +1140,18 @@ dependencies = [
  "hanji-protocol",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "hanji-enclave"
+version = "0.6.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "keygu",
+ "p256",
+ "sha2 0.11.3",
+ "windows 0.101.0",
+ "windows-core 0.101.0",
 ]
 
 [[package]]
@@ -1516,6 +1532,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "keygu"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "45bf32b68365a012f9117e7d6b8305a2a6fc7ca4e329618b787746f574a20446"
+dependencies = [
+ "core-foundation",
+ "core-foundation-sys",
+ "p256",
+ "security-framework-sys",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "kqueue"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1797,6 +1826,15 @@ name = "parking"
 version = "2.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
+
+[[package]]
+name = "pem-rfc7468"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a6305423e0e7738146434843d1694d621cce767262b2a86910beab705e4493d9"
+dependencies = [
+ "base64ct",
+]
 
 [[package]]
 name = "pin-project-lite"

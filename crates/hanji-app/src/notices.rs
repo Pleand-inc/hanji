@@ -17,6 +17,7 @@ pub enum LastingState {
     KeyOfAnotherProgram,
     KeyWithoutUse,
     AnotherComputerCut,
+    PersonIsAsked,
     DeviceAttached,
     RemovalNotAtTheRelay,
     ChangeNotTold,

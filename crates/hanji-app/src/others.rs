@@ -8,7 +8,6 @@ pub mod kept_pairings;
 pub mod known_trust;
 mod named_relay;
 mod needed_relay;
-pub mod network;
 pub mod news;
 pub mod pages;
 mod pages_of_a_device;
@@ -31,8 +30,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use hanji_channel::Code;
-use hanji_holder::carrier::{LONGEST_TIME_BETWEEN_TWO_LOOKS, Sleeps};
-use hanji_holder::enclave::Enclave;
+use hanji_holder::carrier::{LONGEST_TIME_BETWEEN_TWO_LOOKS, NetworkWatch, Sleeps};
+use hanji_holder::enclave::{self, Enclave};
 use hanji_holder::serving::{Clocks, NoWay, Reach, WayToARelay};
 use hanji_protocol::relay::RelayHost;
 use hanji_protocol::trust::{
@@ -50,7 +49,6 @@ use crate::others::joining::Entering;
 use crate::others::kept_pairings::KeptPairings;
 use crate::others::known_trust::{KnownTrust, device_of};
 use crate::others::named_relay::Telling;
-use crate::others::network::NetworkWatch;
 use crate::others::news::{HeldNumber, News};
 use crate::others::pages::Page;
 use crate::others::signer::{NoSigner, Signer};
@@ -381,7 +379,13 @@ impl Others {
                 .send(&FromApp::ChangeOfTheComputer(ChangeOfTheComputer::ItWoke));
             self.the_computer_woke();
         }
-        if self.network.as_ref().is_some_and(NetworkWatch::has_changed) {
+        let network_changed = self.network.as_mut().is_some_and(|network| {
+            network.has_changed().unwrap_or_else(|cause| {
+                eprintln!("hanji-app: a change of the network was not read: {cause}");
+                false
+            })
+        });
+        if network_changed {
             self.line.send(&FromApp::ChangeOfTheComputer(
                 ChangeOfTheComputer::TheNetworkChanged,
             ));
@@ -419,6 +423,10 @@ impl Others {
             Err(NotDone::NotConfirmed) => {}
             Err(NotDone::Refused(refusal)) => self.tell(texts::why_an_act_was_refused(refusal)),
             Err(NotDone::NotAnswered) => self.tell(texts::NOT_ANSWERED),
+            Err(cause @ NotDone::NotSigned(enclave::Failure::NotRestored(_))) => {
+                eprintln!("hanji-app: {cause}");
+                self.tell(texts::KEYS_ARE_GONE);
+            }
             Err(
                 cause @ (NotDone::NotSigned(_) | NotDone::NotStarted(_) | NotDone::NotWritten(_)),
             ) => {
@@ -448,7 +456,12 @@ impl Others {
             .as_ref()
             .is_some_and(|removals| removals.iter().any(|removal| !removal.is_at_the_relay));
         let when = |is_so: bool, text: &str| is_so.then(|| text.to_owned());
+        let asked = self
+            .question_to_the_person()
+            .filter(|_| texts::THE_SYSTEM_DOES_NOT_SAY_WHAT_IT_ASKS_FOR)
+            .map(|question| format!("{}. {question}", texts::ANSWER_THE_SYSTEM));
         vec![
+            (LastingState::PersonIsAsked, asked),
             (LastingState::DeviceAttached, attached),
             (
                 LastingState::RemovalNotAtTheRelay,
@@ -517,6 +530,15 @@ impl Others {
             interests.wait_to_read(network);
         }
         interests
+    }
+
+    #[must_use]
+    pub fn question_to_the_person(&self) -> Option<&str> {
+        self.after_the_set_up
+            .as_ref()
+            .map(|_| texts::MAKES_ITS_KEYS)
+            .or_else(|| self.acting.question_to_the_person())
+            .or_else(|| self.entering.as_ref()?.question_to_the_person())
     }
 
     #[must_use]

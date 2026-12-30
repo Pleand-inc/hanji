@@ -37,4 +37,4 @@ pub use system::{
 #[cfg(unix)]
 pub use unix::helper;
 #[cfg(windows)]
-pub use windows::start_apart;
+pub use windows::{StartAtTheSignIn, start_apart};

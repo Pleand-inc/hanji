@@ -25,6 +25,7 @@ use super::opener::{self, opener_for};
 use super::painter::Painter;
 use super::placing;
 use super::pointer::Pointer;
+use super::questions;
 use super::reason::{draw_the_ground, draw_the_reason_of};
 use super::refreshes::answers_after_a_refresh;
 use super::settings::{appearance, milliseconds_of_a_double_click};
@@ -129,6 +130,7 @@ pub struct Desk {
     text_services: Option<TextServices>,
     menu_of_the_window: MenuOfTheWindow,
     tabs_that_call: u32,
+    questions: Option<Sender<()>>,
 }
 
 fn state_of_a_new_window(scale: f32) -> WindowState {
@@ -184,6 +186,7 @@ impl Desk {
             asking: None,
             text_services: None,
             tabs_that_call: 0,
+            questions: None,
         }
     }
 
@@ -210,6 +213,7 @@ impl Desk {
         self.pointer = Pointer::of_a_new_window();
         self.clipboard = ErrandsAtTheClipboard::default();
         self.told = None;
+        self.questions = None;
         chooser
     }
 
@@ -717,6 +721,10 @@ impl Desk {
             (Act::ShowOrHideTheQuickTerminal, _) => {
                 self.ask_of_the_quick_terminal(Asked::ShowOrHide);
             }
+            (Act::BringQuestionsToTheFront, _) => {
+                self.questions = Some(questions::brought_to_the_front());
+            }
+            (Act::LeaveQuestionsWhereTheyAre, _) => self.questions = None,
         }
     }
 

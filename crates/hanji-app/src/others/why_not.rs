@@ -1,15 +1,14 @@
-#[cfg(unix)]
 mod of_the_relay;
 
 use hanji_channel::{AttemptEnd, EndReason, VERSION};
-#[cfg(unix)]
 use hanji_holder::carrier::Refusal;
 use hanji_protocol::closing::Reason;
 
-use crate::others::texts::{as_the_object, joined_with_and, spoken_name};
+use crate::others::texts::{
+    HOLDER_IS_OLDER, RELAY_IS_NOT_NAMED, as_the_object, joined_with_and, spoken_name,
+};
 use crate::without_a_holder;
 
-#[cfg(unix)]
 pub use of_the_relay::of_a_standing;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -29,7 +28,6 @@ pub enum WhyNot {
     RelayNotReached,
     RelayNotVerified,
     RelayNotAsExpected,
-    #[cfg(unix)]
     RelayRefused(Refusal),
     OwnHolderIsOlder,
     OpenedOnceMore,
@@ -113,9 +111,8 @@ impl WhyNot {
             | Self::RelayNotAsExpected
             | Self::OwnHolderIsOlder
             | Self::OpenedOnceMore
-            | Self::NoOwnKeys => true,
-            #[cfg(unix)]
-            Self::RelayRefused(_) => true,
+            | Self::NoOwnKeys
+            | Self::RelayRefused(_) => true,
         }
     }
 
@@ -156,9 +153,7 @@ impl WhyNot {
                 "hanji의 새 버전이 필요해요. hanji를 업데이트해 주세요".to_owned()
             }
             Self::TooManyViewers => without_a_holder::Reason::TooManyViewers.text().to_owned(),
-            Self::RelayNotNamed => {
-                "중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. ~/.config/hanji/hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요".to_owned()
-            }
+            Self::RelayNotNamed => RELAY_IS_NOT_NAMED.to_owned(),
             Self::RelayNotReached => {
                 "중계 서버가 응답하지 않아요. 인터넷 연결을 확인하고 다시 시도해 주세요".to_owned()
             }
@@ -168,11 +163,8 @@ impl WhyNot {
             Self::RelayNotAsExpected => {
                 "중계 서버가 예상과 다르게 응답했어요. 잠시 뒤에 다시 시도해 주세요".to_owned()
             }
-            #[cfg(unix)]
             Self::RelayRefused(refusal) => of_the_relay::text_of_a_refusal(refusal).to_owned(),
-            Self::OwnHolderIsOlder => {
-                "터미널이 앱보다 이전 버전이라서 다른 컴퓨터와 연결할 수 없어요. hanji를 종료하고 다시 열어 주세요".to_owned()
-            }
+            Self::OwnHolderIsOlder => HOLDER_IS_OLDER.to_owned(),
             Self::OpenedOnceMore => {
                 "이 컴퓨터에서 hanji가 한 번 더 열려서 여기의 연결이 끊겼어요. 여기서 다시 열려면 컴퓨터 선택에서 골라 주세요".to_owned()
             }

@@ -1,5 +1,7 @@
 use std::time::Instant;
 
+#[cfg(windows)]
+use hanji_holder::enclave::KeyKind;
 use hanji_holder::enclave::{Failure, LONGEST_WAIT_WITHOUT_A_QUESTION, Question};
 
 use crate::world::Pretended;
@@ -25,4 +27,12 @@ fn a_person_may_take_longer_than_that_to_answer_a_question() {
     };
     let signature = pretended.enclave().sign_after_asking(&[1], &question);
     assert_eq!(signature.unwrap(), [9; 64]);
+}
+
+#[cfg(windows)]
+#[test]
+fn a_person_may_take_longer_than_that_until_an_approval_key_is_made() {
+    let pretended = Pretended::that_answers_after(12, &[7; 97]);
+    let made = pretended.enclave().make_a_key(KeyKind::Approval);
+    assert_eq!(made.unwrap(), [7; 97]);
 }

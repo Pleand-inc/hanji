@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use super::made::{Made, Marks, marks_of_the_files_in, marks_of_the_files_with};
 use crate::room::Room;
 use crate::stage::{PATIENCE, Stage, answer_of_powershell, wait_until};
+use crate::starts_of_the_user::{start_of_hanji_at_the_sign_in, take_the_start_of_hanji_away};
 use crate::three_programs::person::Person;
 use crate::three_programs::tab::Tab;
 
@@ -36,6 +37,7 @@ pub struct Installed {
     pub apps: Vec<String>,
     pub entries_of_the_start_menu: Vec<PathBuf>,
     pub key_of_the_notifications: String,
+    pub start_at_the_sign_in: String,
 }
 
 fn folder_in(variable: &str) -> PathBuf {
@@ -141,6 +143,7 @@ pub fn what_is_installed() -> Installed {
         apps: apps_of_the_user(),
         entries_of_the_start_menu: entries_of_the_user(),
         key_of_the_notifications: name_in_the_key_of_the_notifications(),
+        start_at_the_sign_in: start_of_hanji_at_the_sign_in(),
     }
 }
 
@@ -175,6 +178,7 @@ fn take_hanji_and_its_folders_away() {
          Remove-Item -ErrorAction SilentlyContinue -Path '{}'; exit 0",
         entry_of_the_start_menu().display()
     ));
+    take_the_start_of_hanji_away();
     for folder in [
         installed_folder(),
         folder_of_the_tabs(),

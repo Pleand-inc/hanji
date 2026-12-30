@@ -213,7 +213,7 @@ fn the_options_of_the_quick_terminal_are_written_with_a_number_for_the_edge() {
 fn the_other_orders_are_written() {
     let hangul = || "한".to_owned();
     let opening = |fills_its_screen| Order::OpenTheWindow(OpeningOfTheWindow { fills_its_screen });
-    let orders: [(Order, &[&[u8]]); 25] = [
+    let orders: [(Order, &[&[u8]]); 27] = [
         (Order::EndTheComposition, &[&[4]]),
         (Order::Announce(hangul()), &[&[7], &HANGUL]),
         (
@@ -243,6 +243,8 @@ fn the_other_orders_are_written() {
         (Order::Act(Act::MinimiseTheWindow), &[&[12, 3]]),
         (Order::Act(Act::ListTheEmoji), &[&[12, 4]]),
         (Order::Act(Act::ShowOrHideTheQuickTerminal), &[&[12, 5]]),
+        (Order::Act(Act::BringQuestionsToTheFront), &[&[12, 6]]),
+        (Order::Act(Act::LeaveQuestionsWhereTheyAre), &[&[12, 7]]),
         (Order::End, &[&[13]]),
         (
             Order::OpenAMenu {

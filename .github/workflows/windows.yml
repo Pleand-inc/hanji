@@ -67,14 +67,14 @@ jobs:
               | .[] | $flags[.level], .lint' code-checks/rust/lints.json \
             | tr -d '\r' \
             | xargs cargo clippy --quiet --locked \
-              -p hanji-system -p hanji-holder -p hanji-app -p hanji-window --all-targets \
+              -p hanji-system -p hanji-holder -p hanji-app -p hanji-window -p hanji-enclave --all-targets \
               -- > "$said" 2>&1 \
             || status=$?
           cat "$said"
           [ "$status" -eq 0 ] && [ ! -s "$said" ]
       - name: Build
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: cargo build --locked -p hanji-system -p hanji-holder -p hanji-app -p hanji-window
+        run: cargo build --locked -p hanji-system -p hanji-holder -p hanji-app -p hanji-window -p hanji-enclave
       - name: Put the console host beside the holder
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: node crates/hanji-system/console-host-for-windows.ts target/debug
@@ -99,6 +99,7 @@ jobs:
           -p hanji-holder
           -p hanji-app
           -p hanji-window
+          -p hanji-enclave
           -- --skip three_programs --skip quick_terminal_at_the_keyboard
       - name: Test the quick terminal, with nothing else at the keyboard
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
@@ -121,6 +122,27 @@ jobs:
           cargo test --locked -p hanji-app --test on_windows
           -- --ignored --exact
           three_programs::drawing::a_typed_command_and_its_output_are_in_a_kept_picture_of_the_screen
+      - name: Install the packages of the relay
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter hanji-relay
+      - name: Have Windows trust a certificate for the relay of the tests
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: |
+          folder="$RUNNER_TEMP/certificate"
+          mkdir "$folder"
+          cd "$folder"
+          MSYS2_ARG_CONV_EXCL="*" openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 2 -subj /CN=localhost \
+            -addext subjectAltName=DNS:localhost -addext extendedKeyUsage=serverAuth \
+            -keyout key.pem -out certificate.pem
+          certutil -addstore Root certificate.pem
+      - name: Test the connection of two computers and the start at the sign-in
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          HANJI_CERTIFICATE_OF_THE_TEST: ${{ runner.temp }}\certificate
+        run: >-
+          cargo test --locked -p hanji-app --test on_windows
+          -- --ignored --test-threads=1 others::
       - id: installer
         name: Make the installer
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
@@ -178,7 +200,7 @@ jobs:
         if: ${{ github.event_name == 'push' }}
         env:
           HANJI_COMMIT: ${{ github.sha }}
-        run: cargo build --locked --release -p hanji-holder -p hanji-app -p hanji-window
+        run: cargo build --locked --release -p hanji-holder -p hanji-app -p hanji-window -p hanji-enclave
       - name: Put the console host beside the programs to download
         if: ${{ github.event_name == 'push' }}
         run: node crates/hanji-system/console-host-for-windows.ts target/release
@@ -190,7 +212,7 @@ jobs:
       - name: Compare the commit that each program to download prints
         if: ${{ github.event_name == 'push' }}
         run: |
-          for program in hanji hanji-app hanji-holder; do
+          for program in hanji hanji-app hanji-holder hanji-enclave; do
             said="$("target/release/$program.exe" --version)"
             echo "$said"
             [[ "$said" == "$program "*" $GITHUB_SHA" ]]
@@ -204,6 +226,7 @@ jobs:
             target/release/hanji.exe
             target/release/hanji-app.exe
             target/release/hanji-holder.exe
+            target/release/hanji-enclave.exe
             target/release/conpty.dll
             target/release/OpenConsole.exe
             target/release/LICENSE-of-the-console-host.txt

@@ -106,6 +106,11 @@ impl Entering {
     }
 
     #[must_use]
+    pub fn question_to_the_person(&self) -> Option<&str> {
+        matches!(self.stage, Stage::Runs(_, Proof::BeingSigned(_))).then_some(&*self.question)
+    }
+
+    #[must_use]
     pub fn shown(&self) -> ShownJoining {
         match (&self.stage, &self.invitation) {
             (Stage::IsOver(end), _) => ShownJoining::IsOver(*end),

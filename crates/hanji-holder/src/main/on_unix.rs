@@ -5,7 +5,6 @@ use std::os::fd::AsFd;
 
 use hanji_engine::terminal::Terminal;
 use hanji_holder::carrier::NetworkWatch;
-use hanji_holder::enclave::Enclave;
 use hanji_holder::programs::Person;
 use hanji_holder::programs::helper::{self, Step};
 use hanji_holder::records::SystemDisk;
@@ -14,15 +13,13 @@ use hanji_holder::serving::{
 };
 use hanji_protocol::versions::SPOKEN;
 
-use crate::{Failure, settings_in};
+use crate::{Failure, enclave_beside_this_program, settings_in};
 
 pub const LOG_IN_A_FOLDER_THAT_WAS_NAMED: &str = "holder.log";
 pub const CAFFEINATE: &str = "/usr/bin/caffeinate";
 pub const PS: Option<&str> = Some("/bin/ps");
-const PROGRAM_OF_THE_ENCLAVE: &str = "hanji-enclave";
 
 pub enum OwnFailure {
-    NoProgram(io::Error),
     NoAnswer(io::Error),
     Helper(helper::Failure),
 }
@@ -30,7 +27,6 @@ pub enum OwnFailure {
 impl fmt::Display for OwnFailure {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoProgram(cause) => write!(formatter, "the program was not found: {cause}"),
             Self::NoAnswer(cause) => write!(formatter, "the trial gave no answer: {cause}"),
             Self::Helper(cause) => write!(formatter, "{cause}"),
         }
@@ -64,13 +60,6 @@ fn tell_whether_the_state_is_read() -> io::Result<()> {
     let state = io::stdin().as_fd().try_clone_to_owned()?;
     let answer = try_the_state::<Terminal>(state.into());
     writeln!(io::stdout(), "{}", answer.word())
-}
-
-fn enclave_beside_this_program() -> Result<Enclave, OwnFailure> {
-    let program = env::current_exe().map_err(OwnFailure::NoProgram)?;
-    Ok(Enclave::reached_by(
-        program.with_file_name(PROGRAM_OF_THE_ENCLAVE),
-    ))
 }
 
 fn take_over(settings: Settings) -> Result<Holder<Terminal>, Failure> {

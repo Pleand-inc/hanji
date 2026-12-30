@@ -9,12 +9,12 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use hanji_configuration::pipe::frame::Incoming;
-use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::order::{Act, Menu, MenuLine, Order};
 use hanji_configuration::pipe::picture::{Item, Picture};
-use hanji_configuration::pipe::shape::Size;
+use hanji_configuration::pipe::shape::{Area, Point, Size};
 use hanji_configuration::pipe::told::{
-    Answer, Appearance, Clipboard, Key, KeyPhase, Letters, Metrics, Modifier, Modifiers,
-    WindowState,
+    Answer, Appearance, Button, Clipboard, Key, KeyPhase, Letters, Metrics, Modifier, Modifiers,
+    Mouse, MousePhase, WindowState,
 };
 use hanji_window::orders::order_in;
 use hanji_window::said::Said;
@@ -24,6 +24,8 @@ use crate::stage::PATIENCE;
 const LONGEST_TIME_TO_END: Duration = Duration::from_secs(1);
 const PAUSE: Duration = Duration::from_millis(5);
 const BYTES_READ_AT_ONCE: usize = 65_536;
+const PARTS_OF_A_CODE: usize = 3;
+const DIGITS_IN_A_PART: usize = 4;
 
 pub const ENTER: (u16, &str) = (0x24, "\r");
 
@@ -33,8 +35,12 @@ pub struct Window {
     orders: Receiver<Order>,
     lines: Vec<String>,
     labels: Vec<String>,
-    size_of_the_text: Option<f32>,
+    places_of_the_labels: Vec<Area>,
+    menus: Vec<Menu>,
+    pub acts: Vec<Act>,
+    milliseconds: u64,
     question_about_the_clipboard: Option<u32>,
+    written_to_the_clipboard: Option<String>,
 }
 
 fn hear(mut app: impl Read, orders: &Sender<Order>) {
@@ -109,17 +115,25 @@ fn lines_of(picture: &Picture) -> Vec<String> {
     rows.values().map(line_with_its_blanks).collect()
 }
 
-fn labels_of(picture: &Picture) -> Vec<String> {
+fn labels_of(picture: &Picture) -> (Vec<String>, Vec<Area>) {
     let items = picture.items.iter();
     items
         .filter_map(|item| {
-            if let Item::Label { text, .. } = item {
-                Some(text.clone())
+            if let Item::Label { text, area, .. } = item {
+                Some((text.clone(), *area))
             } else {
                 None
             }
         })
-        .collect()
+        .unzip()
+}
+
+fn is_a_code(label: &str) -> bool {
+    let parts: Vec<&str> = label.split(' ').collect();
+    parts.len() == PARTS_OF_A_CODE
+        && parts
+            .iter()
+            .all(|part| part.len() == DIGITS_IN_A_PART && part.parse::<u16>().is_ok())
 }
 
 impl Window {
@@ -138,8 +152,12 @@ impl Window {
             orders,
             lines: Vec::new(),
             labels: Vec::new(),
-            size_of_the_text: None,
+            places_of_the_labels: Vec::new(),
+            menus: Vec::new(),
+            acts: Vec::new(),
+            milliseconds: 0,
             question_about_the_clipboard: None,
+            written_to_the_clipboard: None,
         };
         window.say(&Said::Window(state()));
         window
@@ -152,15 +170,27 @@ impl Window {
 
     fn follow(&mut self, order: Order) {
         if let Order::UseFonts(fonts) = &order {
-            self.size_of_the_text = Some(fonts.size);
             self.say(&Said::Metrics(metrics(fonts.number)));
         }
         if let Order::ReadTheClipboard { question, .. } = &order {
             self.question_about_the_clipboard = Some(*question);
         }
+        if let Order::WriteTheClipboard { number, text } = &order {
+            self.written_to_the_clipboard = Some(text.clone());
+            self.say(&Said::ClipboardWritten(Answer {
+                number: *number,
+                is_done: true,
+            }));
+        }
+        if let Order::Act(act) = order {
+            self.acts.push(act);
+        }
+        if let Order::ShowMenus(menus) = &order {
+            self.menus.clone_from(menus);
+        }
         if let Order::Draw { number, picture } = order {
             self.lines = lines_of(&picture);
-            self.labels = labels_of(&picture);
+            (self.labels, self.places_of_the_labels) = labels_of(&picture);
             self.say(&Said::Drawn(Answer {
                 number,
                 is_done: true,
@@ -182,16 +212,6 @@ impl Window {
         }
     }
 
-    pub fn number_of_the_app(&self) -> u32 {
-        self.app.id()
-    }
-
-    pub fn until_the_text_has(&mut self, points: f32) {
-        self.until("the size of the text", |window| {
-            window.size_of_the_text == Some(points)
-        });
-    }
-
     pub fn until_it_shows_the_line(&mut self, line: &str) {
         self.until(line, |window| window.lines.iter().any(|held| held == line));
     }
@@ -200,6 +220,67 @@ impl Window {
         self.until(label, |window| {
             window.labels.iter().any(|held| held == label)
         });
+    }
+
+    pub fn until_it_shows_a_label_with(&mut self, part: &str) {
+        self.until(part, |window| {
+            window.labels.iter().any(|held| held.contains(part))
+        });
+    }
+
+    pub fn until_no_label_has(&mut self, part: &str) {
+        self.until(&format!("the end of {part}"), |window| {
+            window.labels.iter().all(|held| !held.contains(part))
+        });
+    }
+
+    pub fn until_it_shows_a_code(&mut self) -> String {
+        self.until("a code", |window| {
+            window.labels.iter().any(|label| is_a_code(label))
+        });
+        let mut labels = self.labels.iter();
+        labels.find(|label| is_a_code(label)).unwrap().clone()
+    }
+
+    pub fn until_it_writes_the_clipboard(&mut self) -> String {
+        self.until("a text for the clipboard", |window| {
+            window.written_to_the_clipboard.is_some()
+        });
+        self.written_to_the_clipboard.take().unwrap()
+    }
+
+    pub fn chooses_in_the_menus(&mut self, title: &str) {
+        let lines = self.menus.iter().flat_map(|menu| &menu.lines);
+        let number = lines
+            .filter_map(|line| match line {
+                MenuLine::Entry(entry) => Some(entry),
+                MenuLine::Separator => None,
+            })
+            .find(|entry| entry.title == title)
+            .unwrap()
+            .number;
+        self.say(&Said::ChosenInTheMenus(number));
+    }
+
+    pub fn presses_the_label(&mut self, label: &str) {
+        self.until_it_shows_the_label(label);
+        let place = self.labels.iter().position(|held| held == label).unwrap();
+        let area = self.places_of_the_labels[place];
+        let point = Point {
+            x: area.x + area.width / 2.0,
+            y: area.y + area.height / 2.0,
+        };
+        self.milliseconds += 1_000;
+        for phase in [MousePhase::Press, MousePhase::Release] {
+            self.say(&Said::Mouse(Mouse {
+                phase,
+                button: Button::Left,
+                clicks: 1,
+                modifiers: Modifiers::default(),
+                point,
+                milliseconds: self.milliseconds,
+            }));
+        }
     }
 
     pub fn until_the_prompt_holds(&mut self, typed: &str) {

@@ -146,6 +146,7 @@ fn the_programs_to_download_are_built_and_kept_last_for_a_push_whose_steps_all_p
             target/release/hanji.exe
             target/release/hanji-app.exe
             target/release/hanji-holder.exe
+            target/release/hanji-enclave.exe
             target/release/conpty.dll
             target/release/OpenConsole.exe
             target/release/LICENSE-of-the-console-host.txt

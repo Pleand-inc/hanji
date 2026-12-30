@@ -6,6 +6,8 @@ use hanji_engine::terminal::Terminal;
 use hanji_protocol::first::HolderNumber;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::versions::Versions;
+#[cfg(windows)]
+use hanji_system::StartAtTheSignIn;
 use hanji_system::{Interests, Lock, Ready, StandardInput, Waiting, Wakes};
 
 use super::acts_on_trust::Acts;
@@ -68,6 +70,8 @@ pub struct Holder<E = Terminal> {
     pub(super) saves: Saves,
     pub(super) log: Log,
     pub(super) awake: Awake,
+    #[cfg(windows)]
+    pub(super) start_at_the_sign_in: Option<StartAtTheSignIn>,
     pub(super) connections: BTreeMap<ConnectionNumber, Connection>,
     pub(super) connections_made: u64,
     pub(super) moments: u64,

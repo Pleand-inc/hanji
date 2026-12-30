@@ -15,6 +15,7 @@ use std::path::{self, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
+use hanji_holder::enclave::Enclave;
 use hanji_holder::log::log_in;
 use hanji_holder::programs::Person;
 use hanji_holder::records::SystemDisk;
@@ -35,6 +36,8 @@ enum Failure {
     NoProgram(io::Error),
     Holder(serving::Failure),
     OfAnAgent(for_an_agent::NotDone),
+    #[cfg(windows)]
+    NoStartAtTheSignIn(hanji_system::Failure),
     #[cfg(unix)]
     OfThisSystem(on_this_system::OwnFailure),
 }
@@ -48,6 +51,13 @@ impl fmt::Display for Failure {
             Self::NoProgram(cause) => write!(formatter, "the program was not found: {cause}"),
             Self::Holder(cause) => write!(formatter, "{cause}"),
             Self::OfAnAgent(cause) => write!(formatter, "{cause}"),
+            #[cfg(windows)]
+            Self::NoStartAtTheSignIn(cause) => {
+                write!(
+                    formatter,
+                    "the start at the sign-in has no command: {cause}"
+                )
+            }
             #[cfg(unix)]
             Self::OfThisSystem(cause) => write!(formatter, "{cause}"),
         }
@@ -121,6 +131,12 @@ fn path_of_this_program() -> Result<PathBuf, Failure> {
         .map_err(Failure::NoProgram)
 }
 
+fn enclave_beside_this_program() -> Result<Enclave, Failure> {
+    let program = path_of_this_program()?;
+    let folder = program.parent().unwrap_or(&program);
+    Ok(Enclave::in_the_folder(folder))
+}
+
 fn settings_in(words: &[OsString]) -> Result<Settings, Failure> {
     let wishes = Wishes::in_words(words.iter().cloned())?;
     let person = Person::of_the_user_database().map_err(Failure::NoPerson)?;
@@ -128,11 +144,14 @@ fn settings_in(words: &[OsString]) -> Result<Settings, Failure> {
         || log_in(&person.home),
         |folder| folder.join(on_this_system::LOG_IN_A_FOLDER_THAT_WAS_NAMED),
     );
+    let folder = wishes
+        .folder
+        .unwrap_or_else(|| folder_of_hanji_in(&person.home));
     Ok(Settings {
         user: User::of_this_program(),
-        folder: wishes
-            .folder
-            .unwrap_or_else(|| folder_of_hanji_in(&person.home)),
+        #[cfg(windows)]
+        start_at_the_sign_in: on_this_system::start_at_the_sign_in(&folder, &person.home)?,
+        folder,
         home: person.home,
         log,
         helper: path_of_this_program()?,

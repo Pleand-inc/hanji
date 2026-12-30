@@ -146,16 +146,16 @@ Another edge or another size holds from the next time that the quick terminal is
 
 ## Connecting two computers
 
-On macOS the window can show the tabs of another computer with hanji. Both connect to one relay, and hanji ships without the name of one.
+The window can show the tabs of another computer with hanji, a Mac or a computer with Windows. Both connect to one relay, and hanji ships without the name of one.
 
-1. Write the same line into `~/.config/hanji/hanjirc` on each of the two computers. Computers that name two different relays do not reach each other.
+1. Write the same line into `~/.config/hanji/hanjirc` on a Mac and into `%APPDATA%\hanji\hanjirc` on Windows, on each of the two computers. Computers that name two different relays do not reach each other.
 
    ```
    set relay relay.example.org
    ```
 
 2. Open `컴퓨터 선택` from the menu. Its part `이 컴퓨터의 연결 설정` begins with `중계 서버 relay.example.org`, the relay that this computer uses.
-3. On one computer press `내 기기 만들기`, then `기기 추가`, which shows a code. On the other press `코드 입력` and enter the code. Compare the digits that both show, and confirm on each.
+3. On one computer press `내 기기 만들기`, then `기기 추가`, which shows a code. On the other press `코드 입력` and enter the code. Compare the digits that both show, and confirm on each: with Touch ID or the password on a Mac, with Windows Hello on Windows.
 4. On the computer that is to be opened, press `켜기` beside `다른 기기에서 열기가 꺼져 있어요`.
 5. On the other one, choose that computer in the list.
 
@@ -163,9 +163,18 @@ While no relay is named, no connection is begun, and a press that needs one, suc
 
 > 중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. ~/.config/hanji/hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요
 
-The connection settings of this computer begin with the same text while other devices may open it, and while a device that was removed on it is not yet known to the others.
+On Windows the notice names `%APPDATA%\hanji\hanjirc`. The connection settings of this computer begin with the same text while other devices may open it, and while a device that was removed on it is not yet known to the others.
 
 `set relay off` takes the relay away and cuts what goes over it, and so does deleting the line from a file that is still there and loads. The default configuration does not: hanji goes on with the relay that your last configuration named, also after you deleted the only file of the configuration.
+
+### What differs on Windows
+
+- The computer needs a TPM, a chip that holds keys, and a PIN of Windows Hello, which is made in the settings of Windows under the sign-in options. Without them hanji connects to no other computer.
+- The window of Windows Hello says neither what is confirmed nor for which device. The window of hanji says it while Windows asks: `Windows의 확인 창에 답해 주세요`, with the act and the device after it. Confirm nothing that hanji does not name.
+- While `다른 기기에서 열기` is on, hanji starts at the sign-in without a window, so that the computer can be opened after a restart. The startup apps in the settings of Windows list it, and you can turn it off there.
+- When the PIN of Windows Hello is made anew, hanji can lose the key with which it asks you. It then says that the keys can be used no more, and `연결 설정 새로 하기` makes new ones. The computer leaves its groups by that and is added again.
+- After an update from a version before 0.6.0, sign out of Windows once. Until then the older holder runs on, and it connects to no other computer.
+- Removing hanji does not take the computer out of its groups. Remove it from the devices first, when it is not to be opened any more.
 
 ## The drawings outside the app
 

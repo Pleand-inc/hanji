@@ -227,6 +227,8 @@ fn settings_of(plan: Plan) -> Result<Settings, Failure> {
         limits: Limits::default(),
         clock: now,
         ends_with_its_input: true,
+        #[cfg(windows)]
+        start_at_the_sign_in: None,
         #[cfg(unix)]
         words: Vec::new(),
     })

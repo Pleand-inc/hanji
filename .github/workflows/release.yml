@@ -60,13 +60,13 @@ jobs:
           rustup toolchain install "$release" --profile minimal
           rustup default "$release"
       - name: Build the programs
-        run: cargo build --locked --release -p hanji-holder -p hanji-app -p hanji-window
+        run: cargo build --locked --release -p hanji-holder -p hanji-app -p hanji-window -p hanji-enclave
       - name: Put the console host beside the programs
         run: node crates/hanji-system/console-host-for-windows.ts target/release
       - name: Compare the version and the commit that each program prints
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
-          for program in hanji hanji-app hanji-holder; do
+          for program in hanji hanji-app hanji-holder hanji-enclave; do
             said=$("target/release/$program.exe" --version)
             echo "$said"
             [ "$said" = "$program $version $GITHUB_SHA" ]

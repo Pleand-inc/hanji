@@ -23,6 +23,7 @@ const SIGN_AFTER_ASKING: u8 = 4;
 const IS_THERE: u8 = 5;
 const KIND_OF_AN_APPROVAL_KEY: u8 = 2;
 const MOST_KEYS_OF_A_TEST: u8 = 20;
+const NOT_RESTORED: &str = "13";
 const NOBODY_CONFIRMED: &str = "14";
 const PAUSE: Duration = Duration::from_millis(1);
 
@@ -114,6 +115,10 @@ impl EnclaveOfATest {
 
     pub fn nobody_confirms(&self) {
         fs::write(self.program.with_extension("status"), NOBODY_CONFIRMED).unwrap();
+    }
+
+    pub fn holds_the_keys_no_more(&self) {
+        fs::write(self.program.with_extension("status"), NOT_RESTORED).unwrap();
     }
 
     pub fn the_person_confirms_again(&self) {

@@ -13,6 +13,7 @@ mod opener;
 pub mod painter;
 mod placing;
 mod pointer;
+mod questions;
 mod quick_terminal;
 mod quick_terminal_at_need;
 pub mod reason;
@@ -26,7 +27,7 @@ use std::env;
 use std::fmt;
 use std::io;
 use std::os::windows::io::AsRawHandle;
-use std::process;
+use std::process::{self, ExitCode};
 use std::sync::mpsc::{self, Receiver};
 
 use hanji_configuration::pipe::order::OpeningOfTheWindow;
@@ -38,7 +39,7 @@ use crate::both_windows::{OtherWindow, WindowOfHanji};
 use crate::happening::{Happening, Message};
 use crate::missing_app::{MissingApp, app_beside};
 use crate::scale::scale_of;
-use app_program::AppProgram;
+use app_program::{AppProgram, run_without_a_window};
 use canvas::Compositing;
 use chooser::{Chooser, quit_also_under_a_menu};
 use desk::{Desk, WindowToServe};
@@ -101,6 +102,15 @@ impl From<co::ERROR> for Failure {
 pub fn write_to_the_console_that_started_it() {
     if io::stdout().as_raw_handle().is_null() {
         AttachConsole(PidParent::Parent).unwrap_or_else(drop);
+    }
+}
+
+pub fn let_the_app_start_the_holder(word: &str) -> ExitCode {
+    let started = env::current_exe().and_then(|own| run_without_a_window(&app_beside(&own), word));
+    if started.is_ok_and(|status| status.success()) {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
     }
 }
 
