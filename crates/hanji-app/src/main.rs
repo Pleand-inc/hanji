@@ -17,12 +17,16 @@ use hanji_app::configuration::on_disk::ConfigurationOnDisk;
 use hanji_app::configuration::tools::Tool;
 use hanji_app::holder::installation::Installation;
 use hanji_app::holder::link::Link;
+use hanji_app::others::Others;
 use hanji_app::pipe::ends::{self, Ends};
 use hanji_app::session::Session;
 use hanji_configuration::offers;
 use hanji_configuration::pipe::order::Order;
 use hanji_configuration::shipped::Shipped;
 use hanji_configuration::view::View;
+use hanji_holder::carrier::NetworkWatch;
+use hanji_holder::enclave::Enclave;
+use hanji_holder::serving::Reach;
 use hanji_lisp::NotALanguage;
 use hanji_system::{Waiting, name_of_this_computer};
 
@@ -177,7 +181,7 @@ fn session_for(asked: Asked, now: Instant) -> Result<Session, Failure> {
     if asked.is_the_quick_terminal {
         return Ok(session.for_the_quick_terminal());
     }
-    on_this_system::let_it_reach_others(&mut session, (&installation, name), now);
+    let_it_reach_others(&mut session, (&installation, name), now);
     Ok(session)
 }
 
@@ -223,4 +227,20 @@ fn wait(waiting: &Waiting, ends: &Ends, session: &Session) -> Result<(), Failure
         .until_one_is_ready(&interests, session.longest_wait(Instant::now()))
         .map(drop)
         .map_err(Failure::NoWait)
+}
+
+fn let_it_reach_others(
+    session: &mut Session,
+    (installation, name): (&Installation, String),
+    now: Instant,
+) {
+    let enclave = Enclave::in_the_folder(&installation.folder_of_the_programs);
+    let network = NetworkWatch::begin()
+        .inspect_err(|cause| eprintln!("hanji-app: the network is not watched: {cause}"))
+        .ok();
+    session.reaches_others_by(Others::of(
+        (&installation.folder, name),
+        (Reach::with(enclave), network),
+        now,
+    ));
 }

@@ -1,9 +1,7 @@
 use std::path::{Path, PathBuf};
-use std::time::Instant;
 
 use hanji_app::configuration::on_disk::Places;
 use hanji_app::holder::installation::Installation;
-use hanji_app::session::Session;
 use hanji_configuration::shipped::ClaudeCommands;
 
 pub fn installation_in(home: &Path, programs: PathBuf) -> Installation {
@@ -16,11 +14,4 @@ pub fn claude_commands(installation: &Installation) -> ClaudeCommands {
 
 pub fn places_of_the_configuration(installation: &Installation, home: &Path) -> Places {
     Places::beside_the_records_in(&installation.folder, home)
-}
-
-pub fn let_it_reach_others(
-    _session: &mut Session,
-    _this_computer: (&Installation, String),
-    _now: Instant,
-) {
 }

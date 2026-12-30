@@ -6,7 +6,7 @@ mod request;
 
 use std::fs;
 use std::io::{self, ErrorKind};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 pub use failure::Failure;
@@ -19,6 +19,11 @@ pub const BYTES_OF_A_PUBLIC_KEY: usize = 65;
 pub const BYTES_OF_A_SIGNATURE: usize = 64;
 pub const LONGEST_WAIT_WITHOUT_A_QUESTION: Duration = Duration::from_secs(10);
 
+const NAME_OF_THE_PROGRAM: &str = if cfg!(windows) {
+    "hanji-enclave.exe"
+} else {
+    "hanji-enclave"
+};
 const OF_THE_NEXT_VERSION: &str = "next";
 const YES: u8 = 1;
 const NO: u8 = 0;
@@ -26,6 +31,13 @@ const NO: u8 = 0;
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Enclave {
     program: PathBuf,
+}
+
+const fn longest_wait_for_a_new_key(kind: KeyKind) -> Option<Duration> {
+    match kind {
+        KeyKind::Approval if cfg!(windows) => None,
+        KeyKind::Device | KeyKind::Approval => Some(LONGEST_WAIT_WITHOUT_A_QUESTION),
+    }
 }
 
 fn of_a_known_length<const LENGTH: usize>(answer: &[u8]) -> Result<[u8; LENGTH], Failure> {
@@ -36,6 +48,11 @@ impl Enclave {
     #[must_use]
     pub fn reached_by(program: PathBuf) -> Self {
         Self { program }
+    }
+
+    #[must_use]
+    pub fn in_the_folder(programs: &Path) -> Self {
+        Self::reached_by(programs.join(NAME_OF_THE_PROGRAM))
     }
 
     pub fn goes_to_the_next_version(&self) -> io::Result<()> {
@@ -65,7 +82,11 @@ impl Enclave {
 
     pub fn make_a_key(&self, kind: KeyKind) -> Result<Vec<u8>, Failure> {
         let request = Request::of_a_kind(1).with(&[kind.byte()]);
-        let wrapped = self.answer_without_a_question(&request)?;
+        let wrapped = output_of(
+            &self.program,
+            &request.bytes()?,
+            longest_wait_for_a_new_key(kind),
+        )?;
         if wrapped.is_empty() {
             Err(Failure::NoKeyInTheAnswer)
         } else {

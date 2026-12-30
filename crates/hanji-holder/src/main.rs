@@ -15,6 +15,7 @@ use std::path::{self, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
+use hanji_holder::enclave::Enclave;
 use hanji_holder::log::log_in;
 use hanji_holder::programs::Person;
 use hanji_holder::records::SystemDisk;
@@ -119,6 +120,12 @@ fn path_of_this_program() -> Result<PathBuf, Failure> {
     env::current_exe()
         .and_then(path::absolute)
         .map_err(Failure::NoProgram)
+}
+
+fn enclave_beside_this_program() -> Result<Enclave, Failure> {
+    let program = path_of_this_program()?;
+    let folder = program.parent().unwrap_or(&program);
+    Ok(Enclave::in_the_folder(folder))
 }
 
 fn settings_in(words: &[OsString]) -> Result<Settings, Failure> {
