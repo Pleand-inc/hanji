@@ -18,6 +18,12 @@ A command of `hanji device` that is called as this spec says hands what it was a
 - **WHEN** a person runs `hanji device list` in a shell of 회사 맥, in a tab of hanji, in another terminal or over a connection of SSH
 - **THEN** it prints what the app knows, and ends with 0
 
+#### Scenario: The window was opened a moment ago
+
+- **GIVEN** the first tab stands in the window, and the holder has not told the app yet in which groups the computer is
+- **WHEN** a person runs `hanji device list`
+- **THEN** it waits until the holder has told it, for up to 10 seconds, and then prints what the app knows, and ends with 0
+
 #### Scenario: Another user has an app open
 
 - **GIVEN** another user of the computer has an app open, and the person has none
