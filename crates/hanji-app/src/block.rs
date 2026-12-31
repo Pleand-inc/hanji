@@ -14,14 +14,68 @@ const BLANK_AROUND_THE_TEXT: f32 = 24.0;
 const BLANK_BETWEEN_THE_LINES: f32 = 4.0;
 const BLANK_ABOVE_THE_BUTTONS: f32 = 16.0;
 const WIDTH_OF_A_BUTTON: f32 = 88.0;
+#[cfg(not(windows))]
+const COMMAND_WITH_RETURN: (&str, f32) = ("⌘↩", 96.0);
+#[cfg(windows)]
+const COMMAND_WITH_RETURN: (&str, f32) = ("Ctrl+Shift+Enter", 176.0);
+#[cfg(not(windows))]
+const ESCAPE: (&str, f32) = ("esc", WIDTH_OF_A_BUTTON);
+#[cfg(windows)]
+const ESCAPE: (&str, f32) = ("Esc", WIDTH_OF_A_BUTTON);
 const BLANK_UNDER_A_BLOCK_AT_THE_END: f32 = 8.0;
 const BLANK_OVER_AND_UNDER_THE_TEXT_AT_THE_END: f32 = 12.0;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum KeyOfAButton {
+    CommandWithReturn,
+    Escape,
+}
+
+impl KeyOfAButton {
+    const fn name_and_width_of_the_button(self) -> (&'static str, f32) {
+        match self {
+            Self::CommandWithReturn => COMMAND_WITH_RETURN,
+            Self::Escape => ESCAPE,
+        }
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct BlockButton {
     pub number: u32,
     pub title: &'static str,
+    pub key: Option<KeyOfAButton>,
     pub is_the_first_choice: bool,
+}
+
+impl BlockButton {
+    fn width(self) -> f32 {
+        self.key.map_or(WIDTH_OF_A_BUTTON, |key| {
+            let (_, width) = key.name_and_width_of_the_button();
+            width
+        })
+    }
+
+    fn words(self) -> String {
+        self.key.map_or_else(
+            || self.title.to_owned(),
+            |key| {
+                let (name, _) = key.name_and_width_of_the_button();
+                format!("{} {name}", self.title)
+            },
+        )
+    }
+
+    const fn without_its_key(self) -> Self {
+        Self { key: None, ..self }
+    }
+}
+
+fn width_of_the_row_of(buttons: &[BlockButton]) -> f32 {
+    let widths = buttons
+        .iter()
+        .map(|button| button.width() + BLANK_BETWEEN_THE_BUTTONS);
+    widths.sum::<f32>() - BLANK_BETWEEN_THE_BUTTONS
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -110,16 +164,23 @@ impl Block {
             lines.push((Area { y, ..first }, text));
             y += step;
         }
-        let mut button = Area {
-            x: first.x,
-            y: first.y + below_the_texts,
-            width: WIDTH_OF_A_BUTTON,
-            height: HEIGHT_OF_A_BUTTON,
-        };
+        let has_room_for_the_keys = width_of_the_row_of(&self.buttons) <= width;
+        let mut x = first.x;
         let mut buttons = Vec::new();
         for held in &self.buttons {
-            buttons.push((button, *held));
-            button.x += WIDTH_OF_A_BUTTON + BLANK_BETWEEN_THE_BUTTONS;
+            let button = if has_room_for_the_keys {
+                *held
+            } else {
+                held.without_its_key()
+            };
+            let place = Area {
+                x,
+                y: first.y + below_the_texts,
+                width: button.width(),
+                height: HEIGHT_OF_A_BUTTON,
+            };
+            x += place.width + BLANK_BETWEEN_THE_BUTTONS;
+            buttons.push((place, button));
         }
         PlacedBlock {
             whole: Area {
@@ -171,7 +232,7 @@ impl PlacedBlock {
             } else {
                 Emphasis::OtherChoice
             };
-            shapes.extend(look.button((*area, button.title), emphasis));
+            shapes.extend(look.button((*area, &button.words()), emphasis));
         }
         shapes
     }

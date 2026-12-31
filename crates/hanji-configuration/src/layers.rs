@@ -163,6 +163,19 @@ impl Layers {
     }
 
     #[must_use]
+    pub fn keys_that_run(&self, command: &str) -> Vec<Combination> {
+        let runs_it = |binding: &&Binding| {
+            self.order_of(binding.key)
+                .is_some_and(|order| order.command == command && order.arguments.is_empty())
+        };
+        self.bindings()
+            .filter(|binding| self.binding(binding.key) == Some(*binding))
+            .filter(runs_it)
+            .map(|binding| binding.key)
+            .collect()
+    }
+
+    #[must_use]
     pub fn keys_for_the_window(&self) -> Vec<BoundKey> {
         let mut keys = Vec::new();
         for binding in self.bindings() {

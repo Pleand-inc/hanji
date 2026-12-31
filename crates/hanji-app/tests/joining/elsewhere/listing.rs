@@ -8,6 +8,7 @@ use hanji_trust::GroupKind;
 
 use super::device::{Device, Person};
 use super::world_with_others::{AT_WORK, WorldWithOthers, record_founded_by};
+use crate::menus::entry;
 use crate::pressed_keys::command;
 use crate::world::{cell, no_modes};
 
@@ -54,6 +55,18 @@ fn the_list_holds_this_computer_first_and_each_member_under_its_group() {
     .map(|wanted| place_of(&labels, wanted));
     assert!(places.is_sorted(), "{labels:?}");
     assert_eq!(places[..3], [0, 1, 2]);
+}
+
+#[test]
+fn the_menu_for_tabs_is_off_while_the_list_is_open() {
+    let mut others = WorldWithOthers::of(&[AT_WORK]);
+    for title in ["새 탭", "다음 탭", "닫기"] {
+        assert!(entry(&others.world, title).is_enabled, "{title}");
+    }
+    others.open_the_list();
+    for title in ["새 탭", "다음 탭", "닫기"] {
+        assert!(!entry(&others.world, title).is_enabled, "{title}");
+    }
 }
 
 #[test]

@@ -154,7 +154,7 @@ impl Session {
         Some(self.app.fonts.grid(window.scale)?.cell)
     }
 
-    fn is_the_drawer_open(&self) -> bool {
+    pub(super) fn is_the_drawer_open(&self) -> bool {
         self.shown
             .and_then(|tab| self.computer.tab(tab))
             .is_some_and(|tab| tab.drawer_is_open)

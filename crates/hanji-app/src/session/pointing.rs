@@ -714,12 +714,23 @@ impl Session {
             self.tell_that_it_needs_the_main_window();
             return;
         }
+        if let MenuItem::ForTabs(command) = item
+            && !command.is_on(self.tabs_for_the_menu())
+        {
+            return;
+        }
+        let is_out_of_sight = !self.is_the_window_visible();
+        if is_out_of_sight && item.puts_something_into_the_window() {
+            self.orders.push(Order::Act(Act::ShowTheWindow));
+        }
         let runtime = &mut self.configuration.runtime;
         let of_the_app = |command: &str| Command {
             command: command.to_owned(),
             arguments: Vec::new(),
         };
         match item {
+            MenuItem::ForTabs(command) => self.run_as_a_key_does(of_the_app(command.name())),
+            MenuItem::OpenTheSettings if is_out_of_sight => self.open_the_settings(),
             MenuItem::OpenTheSettings => self.open_or_close_the_settings(),
             MenuItem::OpenTheFileOfTheConfiguration => {
                 runtime.run_for_the_menu_bar(of_the_app(OPENS_THE_FILE_OF_THE_CONFIGURATION));
