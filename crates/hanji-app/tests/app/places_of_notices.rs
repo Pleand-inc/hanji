@@ -19,6 +19,9 @@ const NOT_COPIED: &str = "복사하지 못했어요";
 const NOT_SAVED: &str = "탭을 저장하지 못했어요";
 const CLAUDE_IS_MISSING: &str =
     "명령을 찾지 못했어요: claude. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요";
+const FOLDER_IS_GONE: &str =
+    "폴더를 열 수 없어요: ~/work/gone. 설정에서 새 탭의 폴더를 바꿔 주세요";
+const NOT_KEPT: &str = "적용했지만 저장하지 못했어요. 저장하기 전에 컴퓨터나 hanji가 다시 시작하면 적용이 풀려요. 디스크 공간을 확인해 주세요";
 const HEIGHT_OF_A_LINE_OF_ONE_POINT: f32 = 1.25;
 const HEIGHT_OF_ONE_LINE: f32 = 32.25;
 const BESIDE_THE_LIST: Area = Area {
@@ -29,10 +32,14 @@ const BESIDE_THE_LIST: Area = Area {
 };
 const LOWER_EDGE: f32 = 600.0 - 8.0;
 
-fn words_of(notice: &PlacedNotice) -> Vec<(f32, String)> {
+fn end_beside(outer: Area, inner: Area) -> f32 {
+    (outer.x + outer.width) - (inner.x + inner.width)
+}
+
+fn words_of(notice: &PlacedNotice) -> Vec<(Area, String)> {
     let texts = notice.shapes(&colors()).into_iter().filter_map(|shape| {
         if let Shape::Text { area, text, .. } = shape {
-            Some((area.width, text))
+            Some((area, text))
         } else {
             None
         }
@@ -72,12 +79,17 @@ fn place_after(app: &mut App, now: Instant) -> Area {
 }
 
 #[test]
-fn a_short_sentence_stands_in_a_box_of_its_own_width_in_the_colors_of_the_terminals() {
+fn a_short_sentence_stands_in_the_middle_of_its_box_in_the_colors_of_the_terminals() {
     let notice = in_a_place(NOT_COPIED, BESIDE_THE_LIST);
+    let (x, width) = if cfg!(windows) {
+        (652.0, 137.0)
+    } else {
+        (657.0, 126.0)
+    };
     let area = Area {
-        x: 653.0,
+        x,
         y: 8.0,
-        width: 135.0,
+        width,
         height: HEIGHT_OF_ONE_LINE,
     };
     let shapes = [
@@ -88,9 +100,9 @@ fn a_short_sentence_stands_in_a_box_of_its_own_width_in_the_colors_of_the_termin
         },
         Shape::Text {
             area: Area {
-                x: 667.0,
+                x: x + 8.0,
                 y: 16.0,
-                width: 107.0,
+                width: width - 16.0,
                 height: 16.25,
             },
             look: TextLook {
@@ -98,7 +110,7 @@ fn a_short_sentence_stands_in_a_box_of_its_own_width_in_the_colors_of_the_termin
                 is_bold: false,
                 size: 13.0,
             },
-            align: TextAlign::Start,
+            align: TextAlign::Center,
             color: BACKGROUND.opaque(),
             text: NOT_COPIED.to_owned(),
         },
@@ -108,18 +120,58 @@ fn a_short_sentence_stands_in_a_box_of_its_own_width_in_the_colors_of_the_termin
 }
 
 #[test]
-fn a_long_sentence_goes_on_in_a_further_line_of_at_most_480_points() {
+fn the_box_leaves_between_8_and_30_points_beside_its_widest_line_as_it_is_drawn() {
+    let measured = [
+        (NOT_COPIED, 93.5, 107.6),
+        (FOLDER_IS_GONE, 377.4, 416.7),
+        (NOT_KEPT, 435.5, 448.9),
+    ];
+    for (text, on_macos, on_windows) in measured {
+        let drawn: f32 = if cfg!(windows) { on_windows } else { on_macos };
+        let beside_the_words = (in_a_place(text, BESIDE_THE_LIST).area.width - drawn) / 2.0;
+        assert!(
+            (8.0..=30.0).contains(&beside_the_words),
+            "{text}: {beside_the_words}"
+        );
+    }
+}
+
+#[test]
+fn a_word_of_the_widest_letters_gets_the_width_that_it_is_drawn_with() {
+    let word = "W".repeat(20);
+    let notice = in_a_place(&word, BESIDE_THE_LIST);
+    let drawn = 20.0 * 0.962 * 13.0;
+    assert!(
+        words_of(&notice)
+            .iter()
+            .all(|(area, _)| area.width >= drawn),
+        "{notice:?}"
+    );
+}
+
+#[test]
+fn a_long_sentence_goes_on_in_a_further_line_in_the_middle_of_a_box_for_480_points() {
     let narrow = Area {
         width: 480.0,
         ..BESIDE_THE_LIST
     };
-    for (place, widest) in [(BESIDE_THE_LIST, 480.0), (narrow, 436.0)] {
-        let notice = in_a_place(CLAUDE_IS_MISSING, place);
+    for (text, place, widest) in [
+        (NOT_KEPT, BESIDE_THE_LIST, 480.0),
+        (CLAUDE_IS_MISSING, narrow, 436.0),
+    ] {
+        let notice = in_a_place(text, place);
         let lines = words_of(&notice);
         let words: Vec<&str> = lines.iter().map(|(_, line)| line.as_str()).collect();
-        assert_eq!(words.join(" "), CLAUDE_IS_MISSING);
+        assert_eq!(words.join(" "), text);
         assert_eq!(lines.len(), 2);
-        assert!(lines.iter().all(|(width, _)| *width <= widest), "{lines:?}");
+        assert!(notice.area.width <= widest + 2.0 * 14.0, "{notice:?}");
+        assert!(
+            lines.iter().all(|(area, _)| ((area.x - notice.area.x)
+                - end_beside(notice.area, *area))
+            .abs()
+                < 0.01),
+            "{notice:?}"
+        );
         assert!(place.x + 8.0 <= notice.area.x);
     }
 }
@@ -128,8 +180,12 @@ fn a_long_sentence_goes_on_in_a_further_line_of_at_most_480_points() {
 fn a_word_that_is_wider_than_the_box_stands_alone_in_a_line_that_cuts_it() {
     let path = format!("~/{}", "a".repeat(100));
     let notice = in_a_place(&format!("없어요: {path} 폴더"), BESIDE_THE_LIST);
-    let lines = ["없어요:", &path, "폴더"].map(|line| (480.0, line.to_owned()));
-    assert_eq!(words_of(&notice), lines);
+    let lines: Vec<String> = words_of(&notice)
+        .into_iter()
+        .map(|(_, line)| line)
+        .collect();
+    assert_eq!(lines, ["없어요:", &path, "폴더"]);
+    assert_eq!(notice.area.width, 480.0 + 2.0 * 14.0);
 }
 
 #[test]

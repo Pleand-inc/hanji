@@ -321,8 +321,9 @@ fn sizes_that_the_person_sets_do_not_reach_what_the_app_draws() {
 #[test]
 fn a_button_is_wider_than_its_words() {
     let others = opened(&[], WINDOW);
-    let widest_words = 8.0 * 12.0 + 3.0 * 4.0;
-    assert!(place(&others, SET_UP_ANEW).width - widest_words >= 24.0);
+    let drawn_syllable = if cfg!(windows) { 1.0 } else { 0.865 };
+    let drawn_words = (8.0 * drawn_syllable + 3.0 * 0.275) * 12.0;
+    assert!(place(&others, SET_UP_ANEW).width - drawn_words >= 24.0);
 }
 
 #[test]
@@ -380,7 +381,7 @@ fn lines_of_the_row(others: &WorldWithOthers, row: Area) -> Vec<(Area, String)> 
 fn a_long_note_goes_on_below_and_does_not_reach_the_button_of_its_row() {
     let (mut others, _) = is_approved_and_does_not_join();
     others.press(CLOSE);
-    is_shown_in(&mut others, WINDOW);
+    is_shown_in(&mut others, (600.0, 1_200.0));
     let row = place(&others, LAPTOP);
     let button = after(&others, (LAPTOP, MANAGE));
     let lines = lines_of_the_row(&others, row);

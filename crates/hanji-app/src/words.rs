@@ -1,18 +1,19 @@
-const PART_OF_A_WIDE_LETTER: f32 = 0.95;
-const PART_OF_A_NARROW_LETTER: f32 = 0.58;
+const PART_OF_A_SYLLABLE: f32 = if cfg!(windows) { 1.0 } else { 0.9 };
+
+const fn part_of(letter: char) -> f32 {
+    match letter {
+        ' ' | '.' | ',' | ':' | ';' | '\'' | '!' | '|' | 'i' | 'j' | 'l' | 'I' => 0.31,
+        'f' | 'r' | 't' | '(' | ')' | '[' | ']' | '{' | '}' | '/' | '\\' | '-' | '*' | '"' => 0.48,
+        'm' | 'M' | 'W' | '@' | '%' | '&' => 0.97,
+        'A'..='Z' | 'w' | '+' | '<' | '=' | '>' | '^' | '~' => 0.77,
+        _ if letter.is_ascii() => 0.64,
+        _ => PART_OF_A_SYLLABLE,
+    }
+}
 
 #[must_use]
 pub fn width_of(text: &str, points: f32) -> f32 {
-    text.chars()
-        .map(|letter| {
-            if letter.is_ascii() {
-                PART_OF_A_NARROW_LETTER
-            } else {
-                PART_OF_A_WIDE_LETTER
-            }
-        })
-        .sum::<f32>()
-        * points
+    text.chars().map(part_of).sum::<f32>() * points
 }
 
 #[must_use]

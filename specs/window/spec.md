@@ -922,13 +922,14 @@ A click on a notice removes it, also while the state that it tells of lasts. It 
 
 ### Requirement: A notice stands in a box at the top of the terminals
 
-A notice stands in a box of its own in the middle of the place of the terminals, 8 points below its upper edge, or 8 points below the find bar when that stands there. The box is as wide as its words need. Words that need more than 480 points, or more than the place gives, go on in a further line, and are cut with `…` only where one word alone is too wide. The box has the colour of the text of the terminals, and its words have the colour of their background, in the font of the app. When the description of the window places no terminal, the whole window is that place.
+A notice stands in a box of its own in the middle of the place of the terminals, 8 points below its upper edge, or 8 points below the find bar when that stands there. The box is as wide as its widest line needs, with 8 points or more of its colour on each side of that line. The width that words need is reckoned from the kinds of their letters, and gives no letter of ASCII and no syllable of Hangul less than it is drawn with. Each line stands in the middle of the width of the box. Words that need more than 480 points, or more than the place gives, go on in a further line, and are cut with `…` only where one word alone is too wide. The box has the colour of the text of the terminals, and its words have the colour of their background, in the font of the app. When the description of the window places no terminal, the whole window is that place.
 
 #### Scenario: A short sentence beside the list
 
 - **WHEN** the notice `복사하지 못했어요` appears in a window that is 1,200 points wide and shows the list beside a tab
 - **THEN** the box stands in the middle between the list and the right edge of the window, 8 points below its upper edge
-- **AND** it is as wide as these words with 14 points on each side, has the colour of the text of the terminals, and shows the words in the colour of their background and in the font of the app
+- **AND** it shows these words whole, with as much room before them as after them, between 8 and 30 points
+- **AND** it has the colour of the text of the terminals, and shows the words in the colour of their background and in the font of the app
 
 #### Scenario: The buttons under the list
 
@@ -945,6 +946,17 @@ A notice stands in a box of its own in the middle of the place of the terminals,
 
 - **WHEN** a notice whose words need 700 points in one line appears in a window that is 1,200 points wide
 - **THEN** its words stand in two lines, neither of them wider than 480 points
+- **AND** the middle of each line is the middle of the box, and the longer one has between 8 and 30 points on each side
+
+#### Scenario: A long sentence in one line
+
+- **WHEN** the notice `폴더를 열 수 없어요: ~/work/gone. 설정에서 새 탭의 폴더를 바꿔 주세요` appears in a window that is 1,200 points wide
+- **THEN** it is read whole in one line, with as much room before it as after it, between 8 and 30 points
+
+#### Scenario: A word of the widest letters
+
+- **WHEN** a notice holds the name of a folder of 20 letters `W`
+- **THEN** the name is read whole
 
 #### Scenario: A word that is wider than the box
 
