@@ -20,6 +20,7 @@ pub const FIRST_VERSION_WITH_A_NAMED_RELAY: u16 = 4;
 pub const FIRST_VERSION_WITH_THE_QUICK_TERMINAL: u16 = 5;
 pub const FIRST_VERSION_WITH_A_NAMED_DISTRIBUTION: u16 = 6;
 pub const FIRST_VERSION_WITH_OTHER_DEVICES_ON_WINDOWS: u16 = 6;
+pub const FIRST_VERSION_WITH_THE_ACT_THAT_JOINS_AND_OPENS: u16 = 7;
 
 pub const FIRST_ANSWER: u8 = 33;
 pub const TABS: u8 = 34;
@@ -56,6 +57,12 @@ pub const LOG_OF_ACCESS: u8 = 105;
 pub const OWN_KEYS: u8 = 106;
 pub const ANSWER_TO_SETTING_UP: u8 = 107;
 pub const RELAY_OF_A_GROUP: u8 = 108;
+
+pub const DEVICE_COMMAND: u8 = 113;
+
+pub const LINE_OF_A_COMMAND: u8 = 121;
+pub const PROBLEM_OF_A_COMMAND: u8 = 122;
+pub const END_OF_A_COMMAND: u8 = 123;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum KindFromViewer {

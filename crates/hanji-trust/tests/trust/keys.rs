@@ -7,14 +7,13 @@ use hanji_trust::{
     text_for, text_of_a_challenge,
 };
 
-const PURPOSES: [Purpose; 13] = [
+const PURPOSES: [Purpose; 12] = [
     Purpose::IdentityOfADevice,
     Purpose::DigitsOfADevice,
     Purpose::Statement,
     Purpose::Act,
     Purpose::ChallengeOfTheRelay,
     Purpose::DeviceKeyInAPairing,
-    Purpose::ApprovalKeyInAPairing,
     Purpose::ApprovingEndOfAPairing,
     Purpose::JoiningEndOfAPairing,
     Purpose::HandshakeOfAPairing,

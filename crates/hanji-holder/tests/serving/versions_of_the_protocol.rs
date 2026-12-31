@@ -25,8 +25,8 @@ use crate::world::{World, sending};
 
 type WayToAttach = (&'static str, fn(&World) -> UnixStream);
 
-const PRESENT_VERSION: u16 = 6;
-const VERSIONS_BEFORE: [u16; 4] = [2, 3, 4, 5];
+const PRESENT_VERSION: u16 = 7;
+const VERSIONS_BEFORE: [u16; 5] = [2, 3, 4, 5, 6];
 const VERSIONS_WITHOUT_A_QUICK_TERMINAL: [u16; 3] = [2, 3, 4];
 const TWO_AND_THREE: Versions = Versions {
     lowest: 2,

@@ -3032,7 +3032,7 @@ The repository holds a list that names, for each version of the protocol from 2 
 #### Scenario: The versions as committed
 
 - **WHEN** the check reads the repository
-- **THEN** it passes: the programs have the version 0.6.0 and speak the version 6 of the protocol as their highest, whose entry names 0.6.0, the entry of the version 5 names 0.5.0, that of the version 4 names 0.4.0, that of the version 3 names 0.3.0, and that of the version 2 names 0.2.0
+- **THEN** it passes: the programs have the version 0.7.0 and speak the version 7 of the protocol as their highest, whose entry names 0.7.0, the entry of the version 6 names 0.6.0, that of the version 5 names 0.5.0, that of the version 4 names 0.4.0, that of the version 3 names 0.3.0, and that of the version 2 names 0.2.0
 
 #### Scenario: The protocol gets a version and the list does not
 
@@ -3078,8 +3078,8 @@ The repository holds a list that names, for each version of the protocol from 2 
 #### Scenario: A holder from before the raised version runs
 
 - **GIVEN** on macOS a running holder of the version 0.5.0 that speaks the versions 2 to 5 of the protocol, with programs in its tabs
-- **WHEN** the app of the version 0.6.0, which speaks the versions 2 to 6, is opened
-- **THEN** the holder of 0.6.0 takes over, the window shows the tabs, and each program runs on
+- **WHEN** the app of the version 0.7.0, which speaks the versions 2 to 7, is opened
+- **THEN** the holder of 0.7.0 takes over, the window shows the tabs, and each program runs on
 
 ### Requirement: `hanji-holder send-text` sends a text to the agent of a session
 
@@ -3725,7 +3725,7 @@ The holder checks the name in a `relay` as the spec `lisp` checks the option `:r
 
 ### Requirement: The version 4 of the protocol brings the message that names the relay
 
-The holder and the app speak the versions 2, 3, 4, 5 and 6 of the protocol. An app sends `relay` only to a holder whose first answer named the version 4 or a later one, and the spec `remote` says what the person reads beside another one. Every other message has under the versions 2 and 3 the form that it had before the version 4.
+The holder and the app speak each version of the protocol from 2 to 7. An app sends `relay` only to a holder whose first answer named the version 4 or a later one, and the spec `remote` says what the person reads beside another one. Every other message has under the versions 2 and 3 the form that it had before the version 4.
 
 #### Scenario: Both speak the version 4
 
@@ -3736,7 +3736,7 @@ The holder and the app speak the versions 2, 3, 4, 5 and 6 of the protocol. An a
 #### Scenario: Both speak a later version
 
 - **WHEN** the app attaches to a holder of its own build, and a configuration of the person comes into force
-- **THEN** the first answer names the version 6, and the holder gets a `relay`
+- **THEN** the first answer names the version 7, and the holder gets a `relay`
 
 #### Scenario: The holder is of the version before
 
@@ -3746,13 +3746,13 @@ The holder and the app speak the versions 2, 3, 4, 5 and 6 of the protocol. An a
 
 #### Scenario: The app is of the version before
 
-- **GIVEN** a holder of the version 6 that was told `relay.example.org`
+- **GIVEN** a holder of the version 7 that was told `relay.example.org`
 - **WHEN** an app that speaks the versions 2 and 3 is opened, and a tab is opened in it
 - **THEN** the first answer names the version 3, the window shows the tab, and the holder goes on with `relay.example.org`
 
 #### Scenario: Programs of the version before use each socket
 
-- **GIVEN** a holder of the version 6, and an `idle` agent in one of its tabs
+- **GIVEN** a holder of the version 7, and an `idle` agent in one of its tabs
 - **WHEN** a viewer that speaks the versions 2 and 3 attaches and sends one of each kind from the requests on the tabs to `colours`, a process that speaks these versions connects with `report` and sends a `session`, a `tell` and a `send text`, and an app that speaks them hands over an act on trust over the second socket, each in the form from before the version 4
 - **THEN** the first answers to the viewer and to the process name the version 3, the holder carries out each request and the act, and each answer has the form from before the version 4
 
@@ -3843,7 +3843,7 @@ No record holds the quick shell, so a holder that starts after another one ended
 
 ### Requirement: The version 4 of the protocol is spoken beside the version 5
 
-The holder and the app speak the versions 2, 3, 4, 5 and 6 of the protocol. Under the versions 2, 3 and 4 there is no `open-quick-terminal`, and the app sends none to a holder with which it agreed on one of them. Every other message, those of the second socket among them, has under the versions 4 and 5 the form that it had before the version 5.
+The holder and the app speak each version of the protocol from 2 to 7. Under the versions 2, 3 and 4 there is no `open-quick-terminal`, and the app sends none to a holder with which it agreed on one of them. Every other message, those of the second socket among them, has under the versions 4 and 5 the form that it had before the version 5.
 
 #### Scenario: Both speak the version 5
 
@@ -3914,11 +3914,12 @@ A viewer that agreed on the version 6 of the protocol gets `terminal in a distri
 
 ### Requirement: The version 5 of the protocol is spoken beside the version 6
 
-The holder and the app speak the versions 2, 3, 4, 5 and 6 of the protocol. Under the versions 2 to 5 there is no `terminal in a distribution`: a viewer that agreed on one of them gets a `terminal` for each terminal, and nothing that it gets names a distribution. Every other message, those of the second socket among them, has under the versions 5 and 6 the form that it had before the version 6.
+The holder and the app speak each version of the protocol from 2 to 7. Under the versions 2 to 5 there is no `terminal in a distribution`: a viewer that agreed on one of them gets a `terminal` for each terminal, and nothing that it gets names a distribution. Every other message, those of the second socket among them, has under the versions 5 and 6 the form that it had before the version 6.
 
 #### Scenario: Both speak the version 6
 
-- **WHEN** the app attaches to a holder of its own build
+- **GIVEN** a running holder that speaks the versions 2 to 6, and a new version that lies ready and fails in its trial
+- **WHEN** the app is opened
 - **THEN** the first answer names the version 6
 
 #### Scenario: A viewer of the version before is told of a terminal in a distribution
@@ -3954,3 +3955,28 @@ The holder and the app speak the versions 2, 3, 4, 5 and 6 of the protocol. Unde
 
 - **WHEN** the tests of the protocol write each message of a viewer, of the holder and of the second socket other than `terminal in a distribution`, and read it back
 - **THEN** each has the bytes that those tests held for it before the version 6
+
+### Requirement: The version 6 of the protocol is spoken beside the version 7
+
+The version 7 brings the act that joins a personal group and turns 다른 기기에서 열기 on at once. The app hands it to no holder with which it agreed on a version before 7. Every message has under the versions 6 and 7 the form that it had before the version 7.
+
+#### Scenario: Both speak the version 7
+
+- **WHEN** the app attaches to a holder of its own build
+- **THEN** the first answer names the version 7
+
+#### Scenario: The holder speaks the versions before
+
+- **GIVEN** a running holder that speaks the versions 2 to 6, and a new version that lies ready and fails in its trial
+- **WHEN** `hanji device join` runs with the code of a personal group
+- **THEN** the holder gets no act that joins and opens, and the command prints the text for a holder of a version before
+
+#### Scenario: A viewer of the version before attaches
+
+- **WHEN** a viewer that speaks the version 6 alone attaches, on this computer or through the carrier of the spec `remote`, opens a tab and types into it
+- **THEN** the first answer names the version 6, the tab is opened, and its program gets what was typed
+
+#### Scenario: The messages keep their bytes
+
+- **WHEN** the tests of the protocol write each message of a viewer, of the holder and of the second socket, and read it back
+- **THEN** each has the bytes that those tests held for it before the version 7

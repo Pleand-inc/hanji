@@ -25,6 +25,16 @@ pub const HOLDER_IS_OLDER: &str = if cfg!(windows) {
 pub const THE_SYSTEM_DOES_NOT_SAY_WHAT_IT_ASKS_FOR: bool = cfg!(windows);
 pub const ANSWER_THE_SYSTEM: &str = "Windows의 확인 창에 답해 주세요";
 pub const MAKES_ITS_KEYS: &str = "이 컴퓨터의 연결 설정 만들기";
+pub const KEYS_WERE_NOT_MADE: &str = "이 컴퓨터의 연결 설정을 만들지 못했어요. 다시 시도해 주세요";
+pub const IS_OPEN: &str = "다른 기기에서 열기가 켜져 있어요";
+pub const IS_CLOSED: &str = "다른 기기에서 열기가 꺼져 있어요";
+pub const CHECKS_THE_DEVICE: &str = "기기를 확인하고 있어요";
+pub const NAME_IS_TAKEN: &str = "같은 이름의 기기가 이미 있어요";
+pub const WAITS_FOR_THE_APPROVAL: &str = "다른 기기에서 추가를 확인하면 이어서 참여할 수 있어요";
+pub const OPENS_WHILE_IT_IS_ON: &str =
+    "참여하면 다른 기기에서 열기가 켜져 있는 동안 이 그룹의 기기에서 이 컴퓨터를 열 수 있어요";
+pub const NOT_JOINED: &str =
+    "추가했지만 아직 참여하지 않았어요. 새 코드를 만들어 그 기기에서 입력하면 마칠 수 있어요";
 pub const NOT_ANSWERED: &str = "적용됐는지 확인하지 못했어요. 잠시 뒤에 다시 시도해 주세요";
 pub const NOT_SAVED: &str = "적용했지만 저장하지 못했어요. 저장하기 전에 컴퓨터나 hanji가 다시 시작하면 적용이 풀려요. 디스크 공간을 확인해 주세요";
 pub const ANOTHER_ACT_IS_AT_WORK: &str =
@@ -86,6 +96,31 @@ pub const fn why_an_act_was_refused(refusal: ActRefusal) -> &'static str {
             "저장하지 못해서 적용하지 못했어요. 디스크 공간을 확인하고 다시 시도해 주세요"
         }
     }
+}
+
+#[must_use]
+pub fn digits_of_this_computer(digits: &str) -> String {
+    format!("이 컴퓨터의 숫자: {digits}")
+}
+
+#[must_use]
+pub fn holds_until(time: &str) -> String {
+    format!("{time}까지 쓸 수 있어요")
+}
+
+#[must_use]
+pub fn codes_are_stopped_until(time: &str) -> String {
+    format!("코드가 세 번 맞지 않았어요. {time}부터 새 코드를 만들 수 있어요")
+}
+
+#[must_use]
+pub fn waits_for_the_joining_at(name: &str) -> String {
+    format!("{name}에서 참여를 확인하면 끝나요")
+}
+
+#[must_use]
+pub fn opens_every_own_computer(name: &str) -> String {
+    format!("{name}에서 내 기기 중 다른 기기에서 열기가 켜져 있는 모든 컴퓨터를 열 수 있어요")
 }
 
 #[must_use]
