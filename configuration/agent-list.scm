@@ -12,6 +12,6 @@
       :padding (get sizes :spacing-list)
       :gap (get sizes :spacing-in-row)
       (button-of "새 탭" 'new-tab look)
-      (button-of "열기" 'open-folders look)))))
+      (button-of "폴더…" 'open-folders look)))))
 
 (define-part :agent-list agent-list-of)

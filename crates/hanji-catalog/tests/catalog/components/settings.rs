@@ -17,7 +17,7 @@ const PLACE: (u16, u16) = (960, 800);
 const LOW_PLACE: (u16, u16) = (240, 320);
 const ROWS_OF_THE_OPTIONS: usize = 12;
 const NAMES_IN_THE_FIRST_GROUP: [&str; 4] =
-    ["새 탭의 폴더", "에이전트 시작", "알림", "시작할 때 최대화"];
+    ["새 탭의 폴더", "꺼진 탭 시작", "알림", "시작할 때 최대화"];
 const NAMES_IN_THE_SECOND_GROUP: [&str; 6] = [
     "글꼴",
     "글자 크기",

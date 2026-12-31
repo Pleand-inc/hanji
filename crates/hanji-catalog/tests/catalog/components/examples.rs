@@ -65,7 +65,7 @@ const SEVERAL_TABS: [&str; 18] = [
     "문서",
     "write-docs",
     "새 탭",
-    "열기",
+    "폴더…",
 ];
 
 type ListedExample = (String, KindOfExample, (f32, f32));
@@ -299,7 +299,7 @@ fn the_examples_of_the_list_show_the_rows_that_fit_above_the_buttons() {
     assert_eq!(Document::of("에이전트 목록/탭 여럿").tells(), SEVERAL_TABS);
     assert_eq!(
         Document::of("에이전트 목록/탭 없음").tells(),
-        ["새 탭", "열기"]
+        ["새 탭", "폴더…"]
     );
 
     let name = "에이전트 목록/넘치는 목록";
@@ -311,7 +311,7 @@ fn the_examples_of_the_list_show_the_rows_that_fit_above_the_buttons() {
     let wanted: Vec<String> = [SHOWN.to_owned()]
         .into_iter()
         .chain(those_that_fit)
-        .chain(["새 탭", "열기"].map(str::to_owned))
+        .chain(["새 탭", "폴더…"].map(str::to_owned))
         .collect();
     assert_eq!(Document::of(name).tells(), wanted);
 }
@@ -450,10 +450,10 @@ fn the_narrow_settings_show_the_head_and_the_rows_that_fit_under_it() {
 #[test]
 fn the_examples_of_the_window_show_their_tabs_and_regions() {
     assert_eq!(Document::of("창/탭 여럿").tells(), SEVERAL_TABS);
-    assert_eq!(Document::of("창/탭 없음").tells(), ["새 탭", "열기"]);
+    assert_eq!(Document::of("창/탭 없음").tells(), ["새 탭", "폴더…"]);
     assert_eq!(
         Document::of("창/서랍 열림").tells(),
-        [SHOWN, "로그인", "fix-login", "결제", "새 탭", "열기"]
+        [SHOWN, "로그인", "fix-login", "결제", "새 탭", "폴더…"]
     );
     let narrow = Document::of("창/좁은 창");
     assert_eq!(narrow.tells(), SEVERAL_TABS);

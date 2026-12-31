@@ -3686,7 +3686,7 @@ A menu that a command opens is one of macOS. It opens at the pointer when the co
 
 #### Scenario: A menu of a click
 
-- **WHEN** a secondary click on a row, or a click on the button `열기`, runs a command that opens a menu
+- **WHEN** a secondary click on a row, or a click on the button `폴더…`, runs a command that opens a menu
 - **THEN** the menu stands at the pointer
 
 #### Scenario: A menu of a key or of VoiceOver

@@ -124,7 +124,7 @@ When a new tab cannot start its command, the tabs stay as they were, no program 
 
 #### Scenario: The folder that was chosen for the tab is gone
 
-- **GIVEN** the tabs `로그인` and `결제` in this order, and a folder `~/old` in the menu of the button `열기` that was deleted
+- **GIVEN** the tabs `로그인` and `결제` in this order, and a folder `~/old` in the menu of the button `폴더…` that was deleted
 - **WHEN** the person chooses `~/old`
 - **THEN** the tabs are `로그인` and `결제` in this order, and the window shows `폴더를 열 수 없어요: ~/old. 다른 폴더를 골라 주세요`
 
@@ -1308,7 +1308,7 @@ Without a configuration, these keys act as the table says in a viewer. A key of 
 
 - **GIVEN** a viewer that shows a tab, and the folder `~/shop` among those used before
 - **WHEN** the person presses `cmd+o`
-- **THEN** the menu with `~/shop` and `폴더 고르기…` opens, as after a click on the button `열기`
+- **THEN** the menu with `~/shop` and `폴더 고르기…` opens, as after a click on the button `폴더…`
 
 #### Scenario: A place is pressed
 
@@ -2140,30 +2140,30 @@ The accessible name of the row of a tab holds, in this order, the name of the ta
 - **WHEN** the accessible name of the row of a tab named `로그인 고치기` without a place text and with the status `working` is read
 - **THEN** it holds `로그인 고치기` and `작업 중`, and nothing between them but what parts them
 
-### Requirement: The button `열기` opens a menu of folders
+### Requirement: The button `폴더…` opens a menu of folders
 
-The button `열기` beside `새 탭`, and `cmd+o`, open a menu with the folders used before, the last one first, and under a line the item `폴더 고르기…`. When no folder was used before, the menu holds that item alone.
+The button `폴더…` beside `새 탭`, and `cmd+o`, open a menu with the folders used before, the last one first, and under a line the item `폴더 고르기…`. When no folder was used before, the menu holds that item alone.
 
 #### Scenario: Two folders were used before
 
 - **GIVEN** tabs that were opened in `~/shop` and then in `~/blog`
-- **WHEN** the person clicks `열기`
+- **WHEN** the person clicks `폴더…`, the button at the right of `새 탭`, or presses `cmd+o`
 - **THEN** the menu holds `~/blog`, `~/shop`, a line and `폴더 고르기…` in this order
 
 #### Scenario: No folder was used before
 
 - **GIVEN** an app that has opened no tab yet
-- **WHEN** the person clicks `열기`
+- **WHEN** the person clicks `폴더…`
 - **THEN** the menu holds `폴더 고르기…` alone
 
 ### Requirement: A person opens a tab in another folder
 
-The choice of a folder in the menu of `열기` opens a tab there with the start command and the resume command that the configuration sets. The folder of the configuration stays as it is.
+The choice of a folder in the menu of `폴더…` opens a tab there with the start command and the resume command that the configuration sets. The folder of the configuration stays as it is.
 
 #### Scenario: A folder that was used before
 
 - **GIVEN** a configuration with the folder `~/` and the start command `claude`, and the folder `~/shop` in the menu
-- **WHEN** the person clicks `열기` and chooses `~/shop`
+- **WHEN** the person clicks `폴더…` and chooses `~/shop`
 - **THEN** a tab opens whose agent terminal runs `claude` in `~/shop`
 - **AND** the next `cmd+t` opens a tab in `~/`
 
@@ -2262,11 +2262,11 @@ Each folder in which this app opened a tab of this computer is kept in a file of
 
 ### Requirement: No menu of folders opens for another computer
 
-While the window shows another computer, the button `열기` and `cmd+o` open no menu, and a notice shows `다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`.
+While the window shows another computer, the button `폴더…` and `cmd+o` open no menu, and a notice shows `다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`.
 
 #### Scenario: The window shows another computer
 
-- **WHEN** the window shows the holder of 회사 맥, and the person clicks `열기`, or presses `cmd+o`
+- **WHEN** the window shows the holder of 회사 맥, and the person clicks `폴더…`, or presses `cmd+o`
 - **THEN** no menu opens, no tab opens on either computer, and the notice shows `다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`
 
 ### Requirement: A secondary click on a row offers renaming and closing

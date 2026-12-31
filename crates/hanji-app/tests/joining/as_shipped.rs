@@ -34,7 +34,7 @@ const DIGITS: [(u16, &str); 9] = [
 ];
 const EVERY_FLAG_OF_THE_KITTY_PROTOCOL: u8 = 31;
 const NEW_TAB: &str = "새 탭";
-const OPEN: &str = "열기";
+const FOLDERS: &str = "폴더…";
 const MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW: u64 = 6_000;
 const WINDOW_WITH_THE_TAB_BAR: &str = "
 (define-part :window
@@ -55,7 +55,7 @@ fn entries(world: &World) -> Vec<(&str, Area)> {
 fn rows(world: &World) -> Vec<(&str, Area)> {
     let entries = entries(world).into_iter();
     entries
-        .filter(|(label, _)| ![NEW_TAB, OPEN].contains(label))
+        .filter(|(label, _)| ![NEW_TAB, FOLDERS].contains(label))
         .collect()
 }
 
@@ -298,7 +298,10 @@ fn a_click_on_the_third_row_shows_its_tab_and_gives_it_the_keyboard() {
 fn the_button_at_the_foot_of_the_list_opens_a_tab() {
     let mut world = World::as_shipped(HolderOfATest::with(tabs(2)));
     let labels = entries(&world).into_iter().map(|(label, _)| label);
-    assert_eq!(labels.collect::<Vec<_>>(), ["탭 1", "탭 2", NEW_TAB, OPEN]);
+    assert_eq!(
+        labels.collect::<Vec<_>>(),
+        ["탭 1", "탭 2", NEW_TAB, FOLDERS]
+    );
     world.wait(MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW);
     world.forget();
     click_the_button(&mut world, NEW_TAB);
