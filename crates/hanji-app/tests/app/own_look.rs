@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::block::{Block, BlockButton};
+use hanji_app::block::{Block, BlockButton, KeyOfAButton};
 use hanji_app::own_look::{
     BLANK_BETWEEN_THE_BUTTONS, HEIGHT_OF_A_BUTTON, LEAST_HEIGHT_OF_A_ROW, LEAST_WIDTH_OF_A_BUTTON,
     OwnLook, POINTS_OF_A_SMALL_TEXT, POINTS_OF_A_TEXT, RADIUS_OF_A_BUTTON, RADIUS_OF_A_SURFACE,
@@ -42,6 +42,7 @@ fn button(title: &'static str, is_the_first_choice: bool) -> BlockButton {
     BlockButton {
         number: 1,
         title,
+        key: None,
         is_the_first_choice,
     }
 }
@@ -64,6 +65,31 @@ fn question() -> Block {
 
 fn shapes_of(block: Block, colors: &Colors) -> Vec<Shape> {
     block.within(whole(), LINE).shapes(colors)
+}
+
+fn question_with_keys() -> Block {
+    let [paste, cancel] = [button(PASTE, true), button(CANCEL, false)];
+    block(
+        "3줄을 붙여넣을까요?",
+        vec![
+            BlockButton {
+                key: Some(KeyOfAButton::CommandWithReturn),
+                ..paste
+            },
+            BlockButton {
+                key: Some(KeyOfAButton::Escape),
+                ..cancel
+            },
+        ],
+    )
+}
+
+fn names_of_the_keys() -> [&'static str; 2] {
+    if cfg!(windows) {
+        ["Ctrl+Shift+Enter", "Esc"]
+    } else {
+        ["⌘↩", "esc"]
+    }
 }
 
 fn without_a_holder(colors: &Colors) -> Vec<Shape> {
@@ -190,6 +216,41 @@ fn the_words_of_a_button_stand_in_its_middle_in_twelve_points() {
         assert!(held.is_centred, "{title}");
         assert_eq!([held.points, held.area.height], [12.0, 28.0], "{title}");
     }
+}
+
+#[test]
+fn a_button_shows_its_key_behind_its_title() {
+    let shapes = shapes_of(question_with_keys(), &colors());
+    let [confirms, cancels] = names_of_the_keys();
+    let first = words(&shapes, &format!("{PASTE} {confirms}"));
+    let second = words(&shapes, &format!("{CANCEL} {cancels}"));
+    assert!(first.is_centred && second.is_centred);
+    assert_eq!(first.area.width, if cfg!(windows) { 176.0 } else { 96.0 });
+    assert_eq!(second.area.x, first.area.x + first.area.width + 8.0);
+}
+
+#[test]
+fn the_buttons_of_a_narrow_window_show_their_titles_alone() {
+    let least = if cfg!(windows) { 320.0 } else { 240.0 };
+    for (width, shows_the_keys) in [(least, true), (least - 1.0, false), (232.0, false)] {
+        let window = Area { width, ..whole() };
+        let shapes = question_with_keys().within(window, LINE).shapes(&colors());
+        let [_, cancels] = names_of_the_keys();
+        let title = if shows_the_keys {
+            format!("{CANCEL} {cancels}")
+        } else {
+            CANCEL.to_owned()
+        };
+        let cancel = words(&shapes, &title);
+        assert!(cancel.area.x + cancel.area.width <= width, "{width}");
+    }
+}
+
+#[test]
+fn the_accessible_name_of_a_button_is_its_title_alone() {
+    let elements = question_with_keys().within(whole(), LINE).elements();
+    let labels: Vec<&str> = elements.iter().map(|held| held.label.as_str()).collect();
+    assert_eq!(labels, ["3줄을 붙여넣을까요?", PASTE, CANCEL]);
 }
 
 #[test]

@@ -72,6 +72,8 @@
 (define-command 'select-tab-at show-tab-at)
 (define-command 'select-tab-before (lambda () (show-tab-after-steps -1)))
 (define-command 'select-tab-after (lambda () (show-tab-after-steps 1)))
+(define-command 'select-tab-to-check
+                (lambda () (show-tab (id-to-check (view)))))
 (define-command 'move-tab-up (lambda () (move-shown-tab -1)))
 (define-command 'move-tab-down (lambda () (move-shown-tab 1)))
 (define-command 'rename-tab (lambda ids (edit-name-of ids)))

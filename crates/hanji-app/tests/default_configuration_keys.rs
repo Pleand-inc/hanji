@@ -10,19 +10,23 @@ use hanji_configuration::offers;
 use hanji_configuration::request::{Act, CameFrom, Effect, FolderSource, Notice, TabRequest};
 use hanji_configuration::runtime::{Runtime, Start};
 use hanji_configuration::shipped::{ClaudeCommands, Shipped};
-use hanji_configuration::view::{Condition, Connection, TerminalOfATab, View, ViewedTab};
+use hanji_configuration::view::{
+    Condition, Connection, StatusOfATab, TerminalOfATab, View, ViewedTab,
+};
 use hanji_lisp::{Content, Data};
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::{Command, Tab};
+use hanji_protocol::terminal::Status;
 
 const MOST_SLICES: usize = 100_000;
 const NUMBER_BEFORE_THE_FIRST: u64 = 10;
 const NEW_TAB: TabNumber = TabNumber(100);
-const KEYS_THAT_ACT_ON_THE_SHOWN_TAB: [&str; 8] = [
+const KEYS_THAT_ACT_ON_THE_SHOWN_TAB: [&str; 9] = [
     "cmd+1",
     "cmd+shift+[",
     "cmd+shift+]",
+    "cmd+shift+u",
     "cmd+shift+up",
     "cmd+shift+down",
     "cmd+shift+r",
@@ -411,6 +415,76 @@ fn the_keys_for_the_tab_before_and_after_go_around() {
         let acts = vec![Act::ShowTheTab(at_place(then))];
         assert_eq!(world.acts(), acts, "{key} on the tab {shown}");
     }
+}
+
+fn that_is(status: Status, (condition, is_seen): (Condition, bool)) -> ViewedTab {
+    let held = tab(at_place(1));
+    ViewedTab {
+        tab: Tab {
+            last_report_was_seen: is_seen,
+            ..held.tab
+        },
+        condition,
+        status: Some(StatusOfATab {
+            status,
+            kind: None,
+            message: None,
+        }),
+        ..held
+    }
+}
+
+fn view_of_tabs(tabs: &[ViewedTab], shown: u64) -> View {
+    let numbered = (1..).zip(tabs).map(|(place, held)| ViewedTab {
+        tab: Tab {
+            number: at_place(place),
+            ..held.tab.clone()
+        },
+        ..held.clone()
+    });
+    View {
+        tabs: numbered.collect(),
+        ..view_of((0, shown))
+    }
+}
+
+fn runs_with(status: Status) -> ViewedTab {
+    that_is(status, (Condition::Running, false))
+}
+
+#[test]
+fn the_key_for_the_next_tab_to_check_shows_the_nearest_one_that_asks() {
+    let works = || runs_with(Status::Working);
+    let waits = || runs_with(Status::Blocked);
+    let failed = || runs_with(Status::Error);
+    let is_done = || runs_with(Status::Done);
+    for (tabs, shown, then) in [
+        ([works(), works(), waits(), works()], 1, 3),
+        ([works(), works(), failed(), works()], 1, 3),
+        ([works(), works(), is_done(), works()], 1, 3),
+        ([works(), is_done(), failed(), waits()], 1, 2),
+        ([waits(), works(), waits(), waits()], 2, 3),
+        ([waits(), works(), waits(), waits()], 3, 4),
+        ([waits(), works(), waits(), waits()], 4, 1),
+    ] {
+        let world = after(view_of_tabs(&tabs, shown), "cmd+shift+u");
+
+        assert_eq!(world.acts(), vec![Act::ShowTheTab(at_place(then))]);
+    }
+}
+
+#[test]
+fn the_key_for_the_next_tab_to_check_passes_over_every_tab_that_asks_for_nothing() {
+    let tabs = [
+        runs_with(Status::Blocked),
+        runs_with(Status::Idle),
+        runs_with(Status::Working),
+        that_is(Status::Error, (Condition::Ended, true)),
+        that_is(Status::Done, (Condition::Running, true)),
+    ];
+    let world = after(view_of_tabs(&tabs, 1), "cmd+shift+u");
+
+    world.assert_that_nothing_happened("the shown tab alone asks");
 }
 
 #[test]

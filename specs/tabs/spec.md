@@ -1290,6 +1290,7 @@ Without a configuration, these keys act as the table says in a viewer. A key of 
 | `cmd+1` to `cmd+9` | Show the tab at that place |
 | `cmd+shift+[` | Show the tab before |
 | `cmd+shift+]` | Show the tab after |
+| `cmd+shift+u` | Show the next tab that asks for the person |
 | `cmd+shift+up` | Move the shown tab one place up |
 | `cmd+shift+down` | Move the shown tab one place down |
 | `cmd+shift+r` | Rename the shown tab |
@@ -2317,6 +2318,40 @@ When a person drags a row of the agent list to a place among the other rows and 
 - **GIVEN** the tabs A, B and C in this order
 - **WHEN** the person drags the row A under the row C and lets go
 - **THEN** the order is B, C, A
+
+### Requirement: A key shows the next tab that asks for the person
+
+The command `select-tab-to-check`, which `cmd+shift+u` runs without a configuration, shows the next tab whose row shows `◆`, `✕` or `✓`. It looks from the shown tab down, and after the last tab from the first one on. While no other tab has one of these marks, the window goes on showing the same tab.
+
+#### Scenario: Each mark that asks
+
+- **GIVEN** a viewer that shows the first of three tabs, of which the second works
+- **WHEN** the third shows `◆`, and in other cases `✕` or `✓`, and the person presses `cmd+shift+u`
+- **THEN** the viewer shows the third
+
+#### Scenario: The marks that do not ask
+
+- **GIVEN** a viewer that shows the first of five tabs, of which the second is `idle`, the third works, the agent of the fourth has ended and was looked at, and the `done` of the fifth was looked at
+- **WHEN** the person presses `cmd+shift+u`
+- **THEN** the viewer still shows the first, and no program receives a byte
+
+#### Scenario: From the shown tab down
+
+- **GIVEN** four tabs, of which the first, the third and the fourth show `◆`, and a viewer that shows the second
+- **WHEN** the person presses `cmd+shift+u` three times
+- **THEN** the viewer shows the third, then the fourth, then the first
+
+#### Scenario: The nearest one, whatever its mark
+
+- **GIVEN** four tabs, of which the second shows `✓`, the third `✕` and the fourth `◆`, and a viewer that shows the first
+- **WHEN** the person presses `cmd+shift+u`
+- **THEN** the viewer shows the second
+
+#### Scenario: The shown tab alone asks
+
+- **GIVEN** a viewer that shows a tab with `◆` between two that work
+- **WHEN** the person presses `cmd+shift+u`
+- **THEN** the viewer still shows that tab
 
 ### Requirement: The folder of a tab gives its place text until a prompt names one
 

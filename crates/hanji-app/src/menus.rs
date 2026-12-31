@@ -1,14 +1,116 @@
 use hanji_configuration::keys::{Combination, KEY_OF_THE_APP, PressedKey};
+use hanji_configuration::layers::Layers;
 use hanji_configuration::pipe::order::{Menu, MenuEntry, MenuLine};
-use hanji_configuration::pipe::told::{Key, Modifiers};
+use hanji_configuration::pipe::told::{Key, Modifier, Modifiers};
+
+use crate::keys::table::CODE_OF_THE_SPACE_BAR;
 
 const NAME_OF_THE_APP: &str = "hanji";
+const NAME_OF_THE_MENU_FOR_TABS: &str = "탭";
 const NAME_OF_THE_MENU_FOR_EDITING: &str = "편집";
 const NAME_OF_THE_MENU_FOR_THE_VIEW: &str = "보기";
 const NAME_OF_THE_MENU_FOR_THE_WINDOW: &str = "윈도우";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CommandForTabs {
+    OpenOne,
+    OpenOneInAnotherFolder,
+    ShowTheOneBefore,
+    ShowTheOneAfter,
+    ShowTheNextToCheck,
+    OpenOrCloseTheDrawer,
+    Rename,
+    Close,
+}
+
+const ALL_FOR_TABS: [CommandForTabs; 8] = [
+    CommandForTabs::OpenOne,
+    CommandForTabs::OpenOneInAnotherFolder,
+    CommandForTabs::ShowTheOneBefore,
+    CommandForTabs::ShowTheOneAfter,
+    CommandForTabs::ShowTheNextToCheck,
+    CommandForTabs::OpenOrCloseTheDrawer,
+    CommandForTabs::Rename,
+    CommandForTabs::Close,
+];
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum WhatIsThere {
+    NothingForAKey,
+    AWindowOutOfSight,
+    AWindowWithoutATab,
+    AShownTab,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct TabsForTheMenu {
+    pub there_is: WhatIsThere,
+    pub is_the_drawer_open: bool,
+}
+
+impl CommandForTabs {
+    fn number(self) -> u32 {
+        match self {
+            Self::OpenOne => 16,
+            Self::OpenOneInAnotherFolder => 17,
+            Self::ShowTheOneBefore => 18,
+            Self::ShowTheOneAfter => 19,
+            Self::ShowTheNextToCheck => 20,
+            Self::OpenOrCloseTheDrawer => 21,
+            Self::Rename => 22,
+            Self::Close => 23,
+        }
+    }
+
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::OpenOne => "new-tab",
+            Self::OpenOneInAnotherFolder => "open-folders",
+            Self::ShowTheOneBefore => "select-tab-before",
+            Self::ShowTheOneAfter => "select-tab-after",
+            Self::ShowTheNextToCheck => "select-tab-to-check",
+            Self::OpenOrCloseTheDrawer => "toggle-drawer",
+            Self::Rename => "rename-tab",
+            Self::Close => "close-tab",
+        }
+    }
+
+    fn title(self, tabs: TabsForTheMenu) -> &'static str {
+        match self {
+            Self::OpenOne => "새 탭",
+            Self::OpenOneInAnotherFolder => "다른 폴더에서 새 탭…",
+            Self::ShowTheOneBefore => "이전 탭",
+            Self::ShowTheOneAfter => "다음 탭",
+            Self::ShowTheNextToCheck => "확인할 다음 탭",
+            Self::OpenOrCloseTheDrawer if tabs.is_the_drawer_open => "서랍 닫기",
+            Self::OpenOrCloseTheDrawer => "서랍 열기",
+            Self::Rename => "이름 바꾸기",
+            Self::Close => "닫기",
+        }
+    }
+
+    fn needs(self) -> WhatIsThere {
+        match self {
+            Self::OpenOne | Self::OpenOneInAnotherFolder => WhatIsThere::AWindowOutOfSight,
+            Self::Close => WhatIsThere::AWindowWithoutATab,
+            Self::ShowTheOneBefore
+            | Self::ShowTheOneAfter
+            | Self::ShowTheNextToCheck
+            | Self::OpenOrCloseTheDrawer
+            | Self::Rename => WhatIsThere::AShownTab,
+        }
+    }
+
+    #[must_use]
+    pub fn is_on(self, tabs: TabsForTheMenu) -> bool {
+        tabs.there_is >= self.needs()
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MenuItem {
+    ForTabs(CommandForTabs),
     OpenTheSettings,
     OpenTheFileOfTheConfiguration,
     AskAnAgentForTheSettings,
@@ -48,6 +150,7 @@ impl MenuItem {
     #[must_use]
     pub fn number(self) -> u32 {
         match self {
+            Self::ForTabs(command) => command.number(),
             Self::UseTheDefaultConfiguration => 1,
             Self::ChooseTheComputer => 2,
             Self::Quit => 3,
@@ -68,11 +171,15 @@ impl MenuItem {
 
     #[must_use]
     pub fn numbered(number: u32) -> Option<Self> {
-        ALL.into_iter().find(|item| item.number() == number)
+        let for_tabs = ALL_FOR_TABS.map(Self::ForTabs);
+        ALL.into_iter()
+            .chain(for_tabs)
+            .find(|item| item.number() == number)
     }
 
-    fn title(self) -> &'static str {
+    fn title(self, tabs: TabsForTheMenu) -> &'static str {
         match self {
+            Self::ForTabs(command) => command.title(tabs),
             Self::OpenTheSettings => "설정…",
             Self::OpenTheFileOfTheConfiguration => "설정 파일 열기",
             Self::AskAnAgentForTheSettings => "에이전트에게 설정 맡기기",
@@ -93,7 +200,8 @@ impl MenuItem {
 
     fn written_key(self) -> Option<&'static str> {
         match self {
-            Self::OpenTheFileOfTheConfiguration
+            Self::ForTabs(_)
+            | Self::OpenTheFileOfTheConfiguration
             | Self::AskAnAgentForTheSettings
             | Self::UseTheDefaultConfiguration
             | Self::ChooseTheComputer
@@ -127,7 +235,8 @@ impl MenuItem {
             | Self::AskAnAgentForTheSettings
             | Self::ChooseTheComputer
             | Self::MinimiseTheWindow => true,
-            Self::UseTheDefaultConfiguration
+            Self::ForTabs(_)
+            | Self::UseTheDefaultConfiguration
             | Self::Quit
             | Self::Copy
             | Self::Paste
@@ -141,34 +250,82 @@ impl MenuItem {
     }
 
     #[must_use]
+    pub fn puts_something_into_the_window(self) -> bool {
+        match self {
+            Self::ForTabs(command) => command.needs() == WhatIsThere::AWindowOutOfSight,
+            Self::OpenTheSettings
+            | Self::AskAnAgentForTheSettings
+            | Self::ChooseTheComputer
+            | Self::Paste
+            | Self::Find => true,
+            Self::OpenTheFileOfTheConfiguration
+            | Self::UseTheDefaultConfiguration
+            | Self::Quit
+            | Self::Copy
+            | Self::ListTheEmoji
+            | Self::MakeTheTextLarger
+            | Self::MakeTheTextSmaller
+            | Self::GoBackToTheDescribedSize
+            | Self::MinimiseTheWindow
+            | Self::CloseTheWindow => false,
+        }
+    }
+
+    #[must_use]
     pub fn at(key: &Key) -> Option<Self> {
         let pressed = Combination::pressed(key)?;
         ALL.into_iter().find(|item| item.key() == Some(pressed))
     }
 }
 
-fn key_and_modifiers(key: Combination) -> (String, Modifiers) {
+fn written_in_a_menu(key: Combination) -> Option<(String, Modifiers)> {
     let sign = match key.key {
         PressedKey::Sign(sign) => sign.to_string(),
-        PressedKey::Named(_) => " ".to_owned(),
+        PressedKey::Named(CODE_OF_THE_SPACE_BAR) => " ".to_owned(),
+        PressedKey::Named(_) => return None,
     };
-    (sign, key.held.modifiers())
+    Some((sign, key.held.modifiers()))
+}
+
+fn can_be_pressed(key: &Combination) -> bool {
+    let held = key.held.modifiers();
+    let has_no_keys_on_windows = held.hold(Modifier::Command)
+        && (held.hold(Modifier::Option) || held.hold(Modifier::Control));
+    !cfg!(windows) || !has_no_keys_on_windows
+}
+
+fn shown_key_of(item: MenuItem, layers: &Layers) -> Option<(String, Modifiers)> {
+    if let MenuItem::ForTabs(command) = item {
+        let keys = layers.keys_that_run(command.name());
+        return keys
+            .into_iter()
+            .filter(can_be_pressed)
+            .find_map(written_in_a_menu);
+    }
+    item.key()
+        .filter(|key| layers.order_of(*key).is_none())
+        .and_then(written_in_a_menu)
 }
 
 #[must_use]
-pub fn menus(is_the_default_chosen: bool, is_bound: impl Fn(Combination) -> bool) -> Vec<Menu> {
+pub fn menus(is_the_default_chosen: bool, tabs: TabsForTheMenu, layers: &Layers) -> Vec<Menu> {
     let entry = |item: MenuItem| {
-        let shown = item.key().filter(|key| !is_bound(*key));
-        let (key, modifiers) = shown.map_or_default(key_and_modifiers);
+        let (key, modifiers) = shown_key_of(item, layers).unwrap_or_default();
+        let is_enabled = if let MenuItem::ForTabs(command) = item {
+            command.is_on(tabs)
+        } else {
+            true
+        };
         MenuLine::Entry(MenuEntry {
             number: item.number(),
-            title: item.title().to_owned(),
+            title: item.title(tabs).to_owned(),
             key,
             modifiers,
             is_checked: item == MenuItem::UseTheDefaultConfiguration && is_the_default_chosen,
-            is_enabled: true,
+            is_enabled,
         })
     };
+    let for_tabs = |command| entry(MenuItem::ForTabs(command));
     let menu = |title: &str, lines: Vec<MenuLine>| Menu {
         title: title.to_owned(),
         lines,
@@ -185,6 +342,22 @@ pub fn menus(is_the_default_chosen: bool, is_bound: impl Fn(Combination) -> bool
                 entry(MenuItem::ChooseTheComputer),
                 MenuLine::Separator,
                 entry(MenuItem::Quit),
+            ],
+        ),
+        menu(
+            NAME_OF_THE_MENU_FOR_TABS,
+            vec![
+                for_tabs(CommandForTabs::OpenOne),
+                for_tabs(CommandForTabs::OpenOneInAnotherFolder),
+                MenuLine::Separator,
+                for_tabs(CommandForTabs::ShowTheOneBefore),
+                for_tabs(CommandForTabs::ShowTheOneAfter),
+                for_tabs(CommandForTabs::ShowTheNextToCheck),
+                MenuLine::Separator,
+                for_tabs(CommandForTabs::OpenOrCloseTheDrawer),
+                for_tabs(CommandForTabs::Rename),
+                MenuLine::Separator,
+                for_tabs(CommandForTabs::Close),
             ],
         ),
         menu(

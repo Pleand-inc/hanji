@@ -34,6 +34,7 @@ mod links;
 mod lists;
 mod macos_of_a_test;
 mod margins;
+mod menu_for_tabs;
 mod menus;
 mod menus_of_commands;
 mod model_of_keys;

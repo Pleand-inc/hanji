@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use hanji_configuration::definitions::Order as Command;
 use hanji_configuration::options::OptionKey;
 use hanji_configuration::pipe::order::Order;
 use hanji_configuration::pipe::told::{Clipboard, Key, KeyPhase, Modifier, ModifierKey};
@@ -263,9 +264,7 @@ impl Session {
             return Taker::Nobody;
         }
         if let Some(order) = self.configuration.runtime.order_of(key) {
-            if !self.closes_the_settings_by(&order) {
-                self.configuration.runtime.run(order);
-            }
+            self.run_as_a_key_does(order);
             return Taker::Nobody;
         }
         if key.modifiers.hold(Modifier::Command) {
@@ -283,6 +282,12 @@ impl Session {
         self.focused_terminal()
             .filter(|_| self.find_bar.is_none())
             .map_or(Taker::Nobody, |terminal| self.press_in(terminal, key))
+    }
+
+    pub(super) fn run_as_a_key_does(&mut self, order: Command) {
+        if !self.closes_the_settings_by(&order) {
+            self.configuration.runtime.run(order);
+        }
     }
 
     fn press_in(&mut self, terminal: TerminalNumber, key: &Key) -> Taker {

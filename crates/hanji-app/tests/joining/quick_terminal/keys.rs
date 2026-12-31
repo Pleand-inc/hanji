@@ -1,11 +1,15 @@
 #![cfg(test)]
 
-use hanji_app::menus::MenuItem;
+use hanji_app::menus::{CommandForTabs, MenuItem};
 use hanji_configuration::pipe::order::{Act, Order};
 use hanji_configuration::pipe::told::{Appearance, Clipboard, Key, Modifier, Told};
 
-use super::opened::{SHELL, hide, in_the_cell, is_to_be_hidden, show, shown, shown_with};
+use super::opened::{
+    SHELL, hidden, hide, holder_that_starts_the_shell, in_the_cell, is_to_be_hidden, show, shown,
+    shown_with,
+};
 use crate::finding::searched::{marks, word};
+use crate::menus::entry;
 use crate::names::field;
 use crate::pressed_keys::{ENTER, ESCAPE, UP, command, control, letter, named, with};
 use crate::typing::{NO_CHANGE, changes};
@@ -34,7 +38,7 @@ fn with_command_and_shift(key: Key) -> Key {
 
 fn keys_for_the_main_window() -> Vec<Key> {
     let with_command = ["t", "o", "1", "9", "j", ","].map(command);
-    let with_shift = [letter("r"), letter("j"), named(UP)].map(with_command_and_shift);
+    let with_shift = [letter("r"), letter("j"), letter("u"), named(UP)].map(with_command_and_shift);
     with_command.into_iter().chain(with_shift).collect()
 }
 
@@ -68,6 +72,33 @@ fn each_item_for_the_main_window_shows_the_notice_and_does_nothing() {
         assert!(!world.has_told(&Order::Act(Act::MinimiseTheWindow)));
         assert_eq!(world.labels(), [""; 0], "{item:?}");
     }
+}
+
+#[test]
+fn an_item_for_tabs_does_what_its_key_does() {
+    for (title, is_on) in [("새 탭", true), ("다음 탭", false), ("서랍 열기", false)] {
+        let mut world = hidden(holder_that_starts_the_shell(), "");
+        show(&mut world);
+        let item = entry(&world, title);
+        assert_eq!(item.is_enabled, is_on, "{title}");
+
+        world.tell(Told::Chosen(item.number));
+
+        assert_eq!(world.notice(), is_on.then_some(NOT_HERE), "{title}");
+        assert_eq!(changes(&world), NO_CHANGE, "{title}");
+    }
+}
+
+#[test]
+fn the_item_to_close_hides_the_quick_terminal() {
+    let mut world = shown();
+
+    world.tell(Told::Chosen(
+        MenuItem::ForTabs(CommandForTabs::Close).number(),
+    ));
+
+    assert!(is_to_be_hidden(&world));
+    assert_eq!(changes(&world), NO_CHANGE);
 }
 
 #[test]
