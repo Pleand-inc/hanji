@@ -34,6 +34,10 @@ const FROM_2_TO_5: Versions = Versions {
     lowest: 2,
     highest: 5,
 };
+const FROM_2_TO_6: Versions = Versions {
+    lowest: 2,
+    highest: 6,
+};
 
 fn holder_of_the_version(version: &str) -> HolderOfATest {
     let mut holder = HolderOfATest::with(tabs(1));
@@ -153,6 +157,7 @@ fn an_app_goes_on_with_a_holder_of_a_version_before_whose_new_version_fails_in_i
         (FROM_2_TO_3, 3),
         (FROM_2_TO_4, 4),
         (FROM_2_TO_5, 5),
+        (FROM_2_TO_6, 6),
     ] {
         let mut holder = holder_of_the_version(OLDER);
         holder.spoken = spoken;
@@ -169,9 +174,9 @@ fn an_app_goes_on_with_a_holder_of_a_version_before_whose_new_version_fails_in_i
 }
 
 #[test]
-fn an_app_and_a_holder_of_one_build_agree_on_the_version_6() {
+fn an_app_and_a_holder_of_one_build_agree_on_the_version_7() {
     let world = World::of(tabs(1));
-    assert_eq!(world.holder.agreed_versions, [6]);
+    assert_eq!(world.holder.agreed_versions, [7]);
 }
 
 #[test]
