@@ -1,6 +1,7 @@
 #![cfg(test)]
 
-use hanji_protocol::answer::Outcome;
+use hanji_protocol::answer::{Outcome, Records};
+use hanji_protocol::holder::FromHolder;
 use hanji_protocol::numbers::{Size, TerminalNumber};
 use hanji_protocol::terminal::{End, State};
 use hanji_protocol::viewer::FromViewer;
@@ -32,6 +33,16 @@ fn whose_shell_failed_at_its_start_by(fault: End) -> World {
 
 fn each_fault() -> [End; 2] {
     [End::Status(1), End::Signal(9)]
+}
+
+#[test]
+fn a_notice_leaves_the_text_of_a_shell_that_failed_at_its_start_to_be_read() {
+    let mut world = whose_shell_failed_at_its_start_by(End::Status(1));
+    assert!(world.labels().contains(&FAILED_AT_ITS_START));
+    let records = FromHolder::Records(Records::NotSaved);
+    world.holder.tell(&records);
+    world.settle();
+    assert_eq!(world.area_of_the_notice().map(|area| area.y), Some(8.0));
 }
 
 #[test]

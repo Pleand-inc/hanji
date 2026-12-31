@@ -26,10 +26,10 @@ use crate::contents::beyond::Run;
 use crate::contents::copying::{CopyStep, Copying, Failure};
 use crate::contents::text::{Link, Position};
 use crate::contents::{Contents, Taken, WantedRows};
+use crate::drawing::address::PointedAddress;
 use crate::keys::bytes_of_a_cursor_key;
 use crate::menus::MenuItem;
 use crate::mouse::{Happened, MouseEvent};
-use crate::notices::LastingState;
 use crate::selecting::Selecting;
 use crate::session::Session;
 use crate::session::asking::NUMBER_OF_THE_BUTTON_FOR_A_NEW_TAB;
@@ -602,22 +602,22 @@ impl Session {
         if !looks_for_a_link {
             self.forget_the_runs_that_nothing_looks_at();
         }
-        let link = self
-            .pointing
-            .point
+        let pointer = self.pointing.point;
+        let link = pointer
             .filter(|_| looks_for_a_link && !is_a_button_held)
             .and_then(|point| Some((point, self.terminal_under(point)?.1)))
             .filter(|(point, terminal)| !self.misses_rows_at(*point, (*terminal, Run::Address)))
             .and_then(|(point, terminal)| Some((terminal, self.link_under(point, terminal)?)));
-        if is_a_button_held && looks_for_a_link || link == self.pointing.link {
+        if is_a_button_held && looks_for_a_link {
             return;
         }
-        let notices = &mut self.app.notices;
-        match &link {
-            Some((_, link)) => notices
-                .tell_that_it_failed_again(LastingState::PointerOnALink, link.address.clone()),
-            None => notices.tell_that_it_ended(LastingState::PointerOnALink),
-        }
+        self.app.address_under_the_pointer = link.as_ref().zip(pointer).map(|(found, pointer)| {
+            let (_, link) = found;
+            PointedAddress {
+                address: link.address.clone(),
+                pointer,
+            }
+        });
         self.pointing.link = link;
     }
 

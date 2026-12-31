@@ -29,7 +29,7 @@ fn one_line_is_told_with_its_place_its_kind_and_the_nearest_name() {
 
     assert_eq!(
         the_notice(&world),
-        "설정의 1줄을 빼고 적용했어요 (hanjirc:2:5 unknown-name color-background-shown)"
+        "설정의 1줄을 빼고 적용했어요. hanjirc:2:5 모르는 이름이에요. 비슷한 이름: color-background-shown"
     );
 }
 
@@ -39,7 +39,17 @@ fn a_line_without_a_nearest_name_is_told_with_its_place_and_its_kind() {
 
     assert_eq!(
         the_notice(&world),
-        "설정의 1줄을 빼고 적용했어요 (hanjirc:1:5 unknown-name)"
+        "설정의 1줄을 빼고 적용했어요. hanjirc:1:5 모르는 이름이에요"
+    );
+}
+
+#[test]
+fn a_line_with_a_value_that_cannot_be_used_is_told_with_the_place_of_the_value() {
+    let world = World::of_hanji(&[("hanjirc", "set font-size wide")]);
+
+    assert_eq!(
+        the_notice(&world),
+        "설정의 1줄을 빼고 적용했어요. hanjirc:1:15 쓸 수 없는 값이에요"
     );
 }
 
@@ -52,7 +62,7 @@ fn a_line_beside_a_scheme_file_is_told_with_both_places() {
 
     assert_eq!(
         the_notice(&world),
-        "설정의 1줄을 빼고 적용했어요 (init.scm:1:1, hanjirc:1:5 duplicate)"
+        "설정의 1줄을 빼고 적용했어요. init.scm:1:1, hanjirc:1:5 같은 이름을 두 번 정했어요"
     );
 }
 
@@ -60,13 +70,13 @@ fn a_line_beside_a_scheme_file_is_told_with_both_places() {
 fn the_lines_of_the_file_and_of_its_look_are_counted_and_the_first_that_is_read_is_named() {
     let look = "set size-row 54\n\nset size-lists 200";
     for (lines, count, place) in [
-        ("look paper\n\n\nsett\n\nsett", 3, "(looks/paper:3:5 "),
-        ("sett\nlook paper", 2, "(hanjirc:1:1 "),
+        ("look paper\n\n\nsett\n\nsett", 3, "looks/paper:3:5 "),
+        ("sett\nlook paper", 2, "hanjirc:1:1 "),
     ] {
         let world = World::of_hanji(&[("hanjirc", lines), ("looks/paper", look)]);
 
         let notice = the_notice(&world);
-        let sentence = format!("설정의 {count}줄을 빼고 적용했어요 ");
+        let sentence = format!("설정의 {count}줄을 빼고 적용했어요. ");
         assert!(notice.starts_with(&sentence), "{notice}");
         assert!(notice.contains(place), "{notice}");
     }
@@ -88,7 +98,7 @@ fn a_file_that_is_applied_in_no_line_counts_as_one_line() {
 
         assert_eq!(
             the_notice(&world),
-            format!("설정의 1줄을 빼고 적용했어요 ({file}:1:1 read)")
+            format!("설정의 1줄을 빼고 적용했어요. {file}:1:1 쓰는 법에 맞지 않아요")
         );
     }
 }
@@ -189,7 +199,7 @@ fn the_log_takes_100_lines_and_the_count_of_the_others() {
             after_the_listed.collect::<Vec<_>>(),
             last.into_iter().collect::<Vec<_>>()
         );
-        let sentence = format!("설정의 {count}줄을 빼고 적용했어요 ");
+        let sentence = format!("설정의 {count}줄을 빼고 적용했어요. ");
         assert!(the_notice(&world).starts_with(&sentence));
     }
 }

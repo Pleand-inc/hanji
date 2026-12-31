@@ -15,7 +15,7 @@ use crate::menu::{MenuEntry, entries_in};
 use crate::numbers::length_in;
 use crate::options::{ResumeCommand, command_in, folder_in, resume_command_in};
 use crate::request::{
-    Act, CameFrom, Effect, EndOfTheRows, FolderRequest, FolderSource, NotKept,
+    Act, CameFrom, Effect, EndOfTheRows, FolderRequest, FolderSource, NotKept, Notice,
     OnceTheFolderIsReady, Request, TabRequest, typed,
 };
 use crate::runtime::Runtime;
@@ -158,7 +158,8 @@ impl Runtime {
             Ok(Answer::Gives(data)) => Reply::Value(data),
             Ok(Answer::Refuses(reason)) => {
                 self.log(format!("{place}: {} was refused: {reason}", call.name));
-                running.refuse(&reason, sentences::of_a_refused_call(&call.name, &reason))
+                let text = sentences::of_a_refused_call(&call.name, &reason);
+                running.refuse(&reason, text.map(Notice::Happened))
             }
             Ok(Answer::Asks(request)) => {
                 let question = self.commands.next_question();
@@ -499,7 +500,13 @@ impl Runtime {
                     | Request::OfTheFolder(_) => None,
                 };
                 let text = text.or_else(|| sentences::of_a_refusal(&reason));
-                running.refuse(&reason, text)
+                let opens_a_tab = matches!(&request, Request::OfTheHolder(TabRequest::Open { .. }));
+                let notice = if opens_a_tab {
+                    text.map(Notice::NoTabWasOpened)
+                } else {
+                    text.map(Notice::Happened)
+                };
+                running.refuse(&reason, notice)
             }
         };
         running.evaluation.reply(reply);
@@ -517,7 +524,8 @@ impl Runtime {
                 self.log(format!(
                     "{place}: the folder of the configuration was not written: {reason}"
                 ));
-                running.refuse(reason, Some(sentences::of_what_was_not_kept(not_kept)))
+                let text = sentences::of_what_was_not_kept(not_kept);
+                running.refuse(reason, Some(Notice::Happened(text)))
             }
             (Ok(()), Request::OfTheFolder(FolderRequest::Keep { option, .. })) => {
                 self.an_option_was_saved(&option);

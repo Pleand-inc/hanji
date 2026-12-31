@@ -24,6 +24,7 @@ mod orders;
 mod own_look;
 mod pasting;
 mod pictures;
+mod places_of_notices;
 mod program;
 mod screens;
 mod selected_text;

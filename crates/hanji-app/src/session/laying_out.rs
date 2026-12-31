@@ -41,6 +41,24 @@ fn around(one: Area, other: Area) -> Area {
     }
 }
 
+fn without_the_find_bar(place: Area, bar: Area) -> Area {
+    let end_of = |area: Area| area.y + area.height;
+    if bar.y <= place.y {
+        Area {
+            y: end_of(bar),
+            height: end_of(place) - end_of(bar),
+            ..place
+        }
+    } else if end_of(bar) >= end_of(place) {
+        Area {
+            height: bar.y - place.y,
+            ..place
+        }
+    } else {
+        place
+    }
+}
+
 impl LaidOut {
     pub(super) fn follow(&mut self, tab: TabNumber) {
         self.follows = Some(tab);
@@ -174,9 +192,12 @@ impl Session {
             .next()
             .map(|first| areas.fold(first, around))
             .filter(|_| self.has_a_configuration);
-        let find_bar = self
-            .area_of_the_find_bar()
-            .map(|area| (PartName::FindBar, area));
+        let find_bar = self.area_of_the_find_bar();
+        self.app.place_of_the_notices = self
+            .app
+            .place_of_the_terminals
+            .map(|place| find_bar.map_or(place, |bar| without_the_find_bar(place, bar)));
+        let find_bar = find_bar.map(|area| (PartName::FindBar, area));
         let settings = self
             .area_of_the_settings()
             .map(|area| (PartName::Settings, area));

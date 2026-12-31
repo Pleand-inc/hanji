@@ -13,6 +13,7 @@ use crate::own_look::{
     plain_text,
 };
 use crate::text_field::PartsOfTheField;
+use crate::words::{lines_within, width_of};
 
 const POINTS_OF_A_CODE: f32 = 28.0;
 const WIDEST_PANEL: f32 = 560.0;
@@ -25,8 +26,6 @@ const BLANK_IN_A_SURFACE: f32 = 12.0;
 const BLANK_ABOVE_THE_WORDS_OF_A_ROW: f32 = 10.0;
 const BLANK_AROUND_WHAT_IS_CHOSEN: f32 = 4.0;
 const LEAST_WIDTH_BESIDE_THE_BUTTONS: f32 = 160.0;
-const PART_OF_A_WIDE_LETTER: f32 = 0.95;
-const PART_OF_A_NARROW_LETTER: f32 = 0.58;
 
 fn wider(area: Area, by: f32) -> Area {
     Area {
@@ -42,19 +41,6 @@ fn inside_of(area: Area, blank: f32) -> Area {
         height: 2.0f32.mul_add(-blank, area.height),
         ..wider(area, -blank)
     }
-}
-
-fn width_of(text: &str, points: f32) -> f32 {
-    text.chars()
-        .map(|letter| {
-            if letter.is_ascii() {
-                PART_OF_A_NARROW_LETTER
-            } else {
-                PART_OF_A_WIDE_LETTER
-            }
-        })
-        .sum::<f32>()
-        * points
 }
 
 fn width_of_the_button(button: &PanelButton) -> f32 {
@@ -84,25 +70,6 @@ fn places_of(buttons: &[PanelButton], width: f32) -> Vec<(f32, f32)> {
         x += wide + BLANK_BETWEEN_THE_BUTTONS;
     }
     places
-}
-
-fn lines_within(text: &str, (width, points): (f32, f32)) -> Vec<String> {
-    let mut lines = Vec::new();
-    let mut line = String::new();
-    for word in text.split(' ') {
-        let longer = if line.is_empty() {
-            word.to_owned()
-        } else {
-            format!("{line} {word}")
-        };
-        if line.is_empty() || width_of(&longer, points) <= width {
-            line = longer;
-        } else {
-            lines.push(std::mem::replace(&mut line, word.to_owned()));
-        }
-    }
-    lines.push(line);
-    lines
 }
 
 struct Words {

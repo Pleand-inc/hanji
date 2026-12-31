@@ -142,6 +142,7 @@ pub enum LastingNotice {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Notice {
     Happened(String),
+    NoTabWasOpened(String),
     Lasts(LastingNotice, String),
     Ended(LastingNotice),
 }

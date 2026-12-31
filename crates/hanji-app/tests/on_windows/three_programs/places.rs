@@ -19,6 +19,7 @@ const MIDDLE_OF_A_CELL: usize = 8;
 const UNDER_THE_LETTERS_OF_A_CELL: Range<usize> = 12..HEIGHT_OF_A_CELL;
 const ROWS_BELOW_A_CELL: usize = 4;
 const COLUMNS_THAT_TELL_ONE_ROW_FROM_ANOTHER: usize = 40;
+const HEIGHT_THAT_A_NOTICE_REACHES_INTO: usize = 16;
 
 pub type Point = (i32, i32);
 
@@ -66,8 +67,10 @@ pub fn rows_of_text(picture: &Picture, rows: Range<usize>) -> Vec<Vec<Rgb>> {
 
 pub fn shows_a_notice(picture: &Picture) -> bool {
     let colors = ColorsOfTheWindow::of(picture).unwrap();
-    let lowest = picture.height() - 1;
-    picture.at(START_OF_THE_TERMINAL + 1, lowest) != colors.terminal
+    let middle = usize::midpoint(START_OF_THE_TERMINAL, picture.width());
+    let height = picture.height();
+    (height - HEIGHT_THAT_A_NOTICE_REACHES_INTO..height)
+        .any(|y| picture.at(middle, y) != colors.terminal)
 }
 
 impl Cells {

@@ -3,7 +3,6 @@
 use std::time::{Duration, Instant};
 
 use hanji_app::app::{App, Deed};
-use hanji_app::drawing::scene::place_of_the_notice;
 use hanji_app::drawing::screen::Cursor;
 use hanji_app::notices::LastingState;
 use hanji_app::without_a_holder::{NUMBER_OF_THE_BUTTON, Places, Reason};
@@ -11,15 +10,15 @@ use hanji_configuration::description::Description;
 use hanji_configuration::description::FontOptions;
 use hanji_configuration::pipe::order::{Act, Order};
 use hanji_configuration::pipe::picture::{Item, Picture};
-use hanji_configuration::pipe::shape::{Area, Point, Size};
+use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_configuration::pipe::told::{
     Answer, Appearance, Button, Metrics, Modifiers, Mouse, MousePhase, Told, WindowState,
 };
 use hanji_configuration::terminal::colors::{Appearances, Colors, Rgb};
 
 use crate::world::{
-    BACKGROUND, CELL, TEXT, colors, cursor_at, letters_in, metrics, situation,
-    terminal_with_the_cursor, window,
+    BACKGROUND, TEXT, colors, cursor_at, letters_in, metrics, situation, terminal_with_the_cursor,
+    window,
 };
 
 const DARK_BACKGROUND: Rgb = Rgb::new(1, 2, 3);
@@ -64,7 +63,7 @@ fn texts_in(picture: &Picture) -> Vec<&str> {
         .collect()
 }
 
-fn next_picture(app: &mut App, now: Instant) -> Option<Picture> {
+pub fn next_picture(app: &mut App, now: Instant) -> Option<Picture> {
     let (number, picture) = picture_in(app.orders_due(now))?;
     app.take(
         Told::Drawn(Answer {
@@ -76,7 +75,7 @@ fn next_picture(app: &mut App, now: Instant) -> Option<Picture> {
     Some(picture)
 }
 
-fn app_with_its_cells(now: Instant) -> App {
+pub fn app_with_its_cells(now: Instant) -> App {
     let mut app = App::from(now);
     app.describe(description());
     app.take(Told::Window(window()), now);
@@ -154,7 +153,7 @@ fn a_picture_that_waited_holds_the_latest_state() {
     }
     let is_done = true;
     app.take(Told::Drawn(Answer { number, is_done }), now);
-    let expected = app.scene.picture(&situation(), None);
+    let expected = app.scene.picture(&situation(), &[]);
     assert_eq!(next_picture(&mut app, now), Some(expected));
 }
 
@@ -190,19 +189,9 @@ fn the_opacity_applies_to_the_base_and_not_to_a_notice() {
         .tell_that_it_lasts(LastingState::TabsNotSaved, NOT_SAVED.to_owned());
     let picture = next_picture(&mut app, now).unwrap();
     assert_eq!(picture.base.alpha, 199);
-    let lowest_row = place_of_the_notice(window().size, &situation().grid);
-    assert_eq!(
-        lowest_row,
-        Area {
-            x: 0.0,
-            y: 580.0,
-            width: 800.0,
-            height: CELL.height,
-        }
-    );
     let fill = Item::Fill {
-        area: lowest_row,
-        radius: 0.0,
+        area: app.area_of_the_notice(now).unwrap(),
+        radius: 10.0,
         color: TEXT.opaque(),
     };
     assert!(picture.items.contains(&fill));
@@ -250,7 +239,7 @@ fn a_hidden_window_gets_nothing_and_wakes_nobody() {
     assert_eq!(app.orders_due(now), []);
     assert_eq!(app.next_change(now), None);
     app.take(Told::Window(window()), now);
-    let expected = app.scene.picture(&situation(), None);
+    let expected = app.scene.picture(&situation(), &[]);
     assert_eq!(next_picture(&mut app, now), Some(expected));
 }
 
@@ -290,20 +279,15 @@ fn a_click_on_a_notice_takes_it_away_and_does_nothing_else() {
     let now = Instant::now();
     let mut app = app_with_its_cells(now);
     app.holder_was_not_reached(Reason::HolderNotStarted);
-    let is_over_the_button = WindowState {
-        size: Size {
-            width: 800.0,
-            height: 60.0,
-        },
-        ..window()
-    };
-    app.take(Told::Window(is_over_the_button), now);
+    let on_the_button = point_in_the_button();
+    app.place_of_the_notices = Some(Area {
+        x: on_the_button.x - window().size.width / 2.0,
+        y: on_the_button.y - 20.0,
+        ..Area::at_the_origin(window().size)
+    });
     app.notices
         .tell_that_it_lasts(LastingState::TabsNotSaved, NOT_SAVED.to_owned());
-    let places = Places::within(Area::at_the_origin(is_over_the_button.size), 1.25);
-    let Point { x, .. } = places.point_in_the_button();
-    let in_the_notice = Point { x, y: 59.0 };
-    assert_eq!(click_at(&mut app, in_the_notice), []);
+    assert_eq!(click_at(&mut app, on_the_button), []);
     assert_eq!(app.notices.shown(now), None);
 }
 

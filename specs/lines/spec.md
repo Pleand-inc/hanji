@@ -636,12 +636,12 @@ The file of lines and a look count among the files of the configuration for the 
 
 ### Requirement: The lines that were left out are told in one notice
 
-While the configuration in force left lines out, a notice gives the sentence `설정의 <n>줄을 빼고 적용했어요` with their count, lines of a look included, and then the place, the kind and, where the fault gives one, the nearest name of the first of them. The first is the one that is read first: the file of lines from its first line on, with the lines of the look at the `look` line. A file that is applied in no line counts as one line. The notice stays until a configuration comes into force or the person clicks it, as the notice of a configuration of the spec `lisp` does, and a configuration that leaves no line out shows none.
+While the configuration in force left lines out, a notice gives the sentence `설정의 <n>줄을 빼고 적용했어요` with their count, lines of a look included, and then the place of the first of them, the words of the spec `lisp` for its kind and, where the fault gives one, `비슷한 이름: ` with the nearest name. The first is the one that is read first: the file of lines from its first line on, with the lines of the look at the `look` line. A file that is applied in no line counts as one line. The notice stays until a configuration comes into force or the person clicks it, as the notice of a configuration of the spec `lisp` does, and a configuration that leaves no line out shows none.
 
 #### Scenario: One line was left out
 
 - **WHEN** line 2 of the file of lines is `set color-background-show #d2e3ff`, and each other line is applied
-- **THEN** the notice holds `설정의 1줄을 빼고 적용했어요`, `hanjirc:2:5`, `unknown-name` and `color-background-shown`
+- **THEN** the notice is `설정의 1줄을 빼고 적용했어요. hanjirc:2:5 모르는 이름이에요. 비슷한 이름: color-background-shown`
 
 #### Scenario: Lines of the file and of the look were left out
 
@@ -671,7 +671,12 @@ While the configuration in force left lines out, a notice gives the sentence `�
 #### Scenario: A file that is applied in no line
 
 - **WHEN** the file of lines holds bytes that are no UTF-8, or it names the look `paper` and that look holds such bytes
-- **THEN** the notice holds `설정의 1줄을 빼고 적용했어요`, `read`, and `hanjirc` for the first or `looks/paper` for the second
+- **THEN** the notice holds `설정의 1줄을 빼고 적용했어요`, `쓰는 법에 맞지 않아요`, and `hanjirc` for the first or `looks/paper` for the second
+
+#### Scenario: A fault without a nearest name
+
+- **WHEN** the one fault of `hanjirc` is the value `wide` for `font-size` on line 1, column 15
+- **THEN** the notice is `설정의 1줄을 빼고 적용했어요. hanjirc:1:15 쓸 수 없는 값이에요`
 
 ### Requirement: Each line that was left out stands in the log
 
