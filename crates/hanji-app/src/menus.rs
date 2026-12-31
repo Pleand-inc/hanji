@@ -128,6 +128,8 @@ pub enum MenuItem {
     CloseTheWindow,
 }
 
+pub const ITEMS_FOR_THE_TEXT: [MenuItem; 3] = [MenuItem::Copy, MenuItem::Paste, MenuItem::Find];
+
 const ALL: [MenuItem; 15] = [
     MenuItem::OpenTheSettings,
     MenuItem::OpenTheFileOfTheConfiguration,
@@ -177,7 +179,8 @@ impl MenuItem {
             .find(|item| item.number() == number)
     }
 
-    fn title(self, tabs: TabsForTheMenu) -> &'static str {
+    #[must_use]
+    pub fn title(self, tabs: TabsForTheMenu) -> &'static str {
         match self {
             Self::ForTabs(command) => command.title(tabs),
             Self::OpenTheSettings => "설정…",

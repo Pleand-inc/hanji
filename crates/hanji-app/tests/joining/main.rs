@@ -37,6 +37,7 @@ mod margins;
 mod menu_for_tabs;
 mod menus;
 mod menus_of_commands;
+mod menus_of_terminals;
 mod model_of_keys;
 mod names;
 mod newer_holders;
