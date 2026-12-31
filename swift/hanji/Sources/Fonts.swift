@@ -4,7 +4,16 @@ private let familiesWithoutASetting = ["Menlo", "Apple SD Gothic Neo"]
 let sizeWithoutASetting: CGFloat = 14
 private let leastRegularWeight = 5
 private let lettersThatDifferMostInWidth = ["i", "l", "M", "W", "0"]
+private let partOfTheSizeThatAWideLetterReachesUp: CGFloat = 0.88
 private let conjoiningLetters: ClosedRange<Unicode.Scalar> = "\u{1100}"..."\u{11FF}"
+
+struct Fitting: Equatable {
+  static let asItIs = Fitting(scaling: 1, offset: 0, lowering: 0)
+
+  let scaling: CGFloat
+  let offset: CGFloat
+  let lowering: CGFloat
+}
 
 struct CellSize: Equatable {
   let width: Int
@@ -14,6 +23,24 @@ struct CellSize: Equatable {
 
   func points(_ pixels: Int) -> CGFloat {
     CGFloat(pixels) / scale
+  }
+
+  func fitting(_ width: CGFloat, cells: Int, size: CGFloat) -> Fitting {
+    let room = points(cells * self.width)
+    if width > room + points(1) {
+      return Fitting(scaling: room / width, offset: 0, lowering: 0)
+    }
+    guard cells > 1, width < room else {
+      return .asItIs
+    }
+    let scaling = min(room / width, points(height) / size)
+    let pixelsOfTheSize = size * scaling * scale
+    let reachUp = partOfTheSizeThatAWideLetterReachesUp * pixelsOfTheSize
+    let aboveTheRow = reachUp - CGFloat(baseline)
+    let belowTheRow = pixelsOfTheSize - reachUp - CGFloat(height - baseline)
+    return Fitting(
+      scaling: scaling, offset: (room - width * scaling) / 2,
+      lowering: (max(0, aboveTheRow) - max(0, belowTheRow)).rounded() / scale)
   }
 }
 
