@@ -7,7 +7,7 @@ The commands of the tools of the team name a thing first and then what is done w
 ## What Changes
 
 - The command that founds 내 기기 is `hanji device group add`. `hanji device create-group` is not known.
-- The lines that `hanji device add`, `join` and `access on` print on a computer without a group name the new words, and so do the list of the commands and `README.md`.
+- The lines that `hanji device list`, `add` and `access on` print on a computer without a group name the new words, and so do the list of the commands and `README.md`.
 
 Not in this change:
 
