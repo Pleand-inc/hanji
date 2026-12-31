@@ -328,6 +328,20 @@ impl ShownTerminal {
     }
 
     #[must_use]
+    pub fn row_of_the_cursor(&self, situation: &Situation) -> Option<Area> {
+        if self.is_lost || self.cursor().is_hidden {
+            return None;
+        }
+        let painter = self.painter(situation, self.view(situation));
+        let cursor = self.place_of_the_input(&painter);
+        Some(Area {
+            x: self.area.x,
+            width: self.area.width,
+            ..cursor
+        })
+    }
+
+    #[must_use]
     pub fn element(&self, situation: &Situation) -> Element {
         let view = self.view(situation);
         let cursor = self.cursor().place;

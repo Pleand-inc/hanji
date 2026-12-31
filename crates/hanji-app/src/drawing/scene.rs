@@ -1,16 +1,14 @@
 use hanji_configuration::description::CursorOptions;
 use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::pipe::elements::Element;
-use hanji_configuration::pipe::picture::{Item, Picture, TextAlign, TextLook};
-use hanji_configuration::pipe::shape::{Area, Size};
+use hanji_configuration::pipe::picture::Picture;
+use hanji_configuration::pipe::shape::Size;
 use hanji_configuration::terminal::colors::Colors;
 
 use crate::accessibility::ActsOfPresses;
 use crate::drawing::grid::Grid;
 use crate::drawing::terminal::ShownTerminal;
 use crate::motion::Step;
-
-const BLANK_BESIDE_THE_NOTICE: f32 = 8.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Situation {
@@ -54,7 +52,7 @@ impl Scene {
     }
 
     #[must_use]
-    pub fn picture(&self, situation: &Situation, notice: Option<&str>) -> Picture {
+    pub fn picture(&self, situation: &Situation, over_everything: &[Shape]) -> Picture {
         let panels = self
             .panels
             .iter()
@@ -66,54 +64,15 @@ impl Scene {
         let above = self
             .above_the_terminals
             .iter()
+            .chain(over_everything)
             .flat_map(|shape| shape.items(situation.step.of_the_signs));
-        let notice = notice
-            .into_iter()
-            .flat_map(|text| notice_items(text, situation));
         Picture {
             size: situation.size,
             base: situation
                 .colors
                 .background
                 .with_an_opacity_of(situation.opacity),
-            items: panels.chain(terminals).chain(above).chain(notice).collect(),
+            items: panels.chain(terminals).chain(above).collect(),
         }
     }
-}
-
-#[must_use]
-pub fn place_of_the_notice(size: Size, grid: &Grid) -> Area {
-    Area {
-        x: 0.0,
-        y: size.height - grid.cell.height,
-        width: size.width,
-        height: grid.cell.height,
-    }
-}
-
-fn notice_items(text: &str, situation: &Situation) -> [Item; 2] {
-    let area = place_of_the_notice(situation.size, &situation.grid);
-    let colors = situation.colors;
-    [
-        Item::Fill {
-            area,
-            radius: 0.0,
-            color: colors.text.opaque(),
-        },
-        Item::Label {
-            area: Area {
-                x: area.x + BLANK_BESIDE_THE_NOTICE,
-                width: area.width - 2.0 * BLANK_BESIDE_THE_NOTICE,
-                ..area
-            },
-            look: TextLook {
-                is_in_the_font_of_the_terminal: true,
-                is_bold: false,
-                size: situation.font_size,
-            },
-            align: TextAlign::Start,
-            color: colors.background.opaque(),
-            text: text.to_owned(),
-        },
-    ]
 }

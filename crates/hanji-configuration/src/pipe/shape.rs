@@ -36,6 +36,14 @@ impl Area {
             && self.y <= point.y
             && point.y < self.y + self.height
     }
+
+    #[must_use]
+    pub fn meets(self, other: Self) -> bool {
+        self.x < other.x + other.width
+            && other.x < self.x + self.width
+            && self.y < other.y + other.height
+            && other.y < self.y + self.height
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]

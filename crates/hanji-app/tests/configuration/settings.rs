@@ -280,7 +280,11 @@ fn an_option_that_two_files_set_is_told_with_both_places() {
     assert!(!came_into_force(&world));
     assert_eq!(world.runtime.layers().options.font_size, Some(16.0));
     let notice = world.notices().remove(0);
-    for part in ["duplicate", "init.scm:1:", "settings.scm:1:"] {
+    for part in [
+        "같은 이름을 두 번 정했어요",
+        "init.scm:1:",
+        "settings.scm:1:",
+    ] {
         assert!(notice.contains(part), "{notice}");
     }
 }

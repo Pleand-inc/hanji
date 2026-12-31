@@ -611,13 +611,14 @@ impl Runtime {
             Ok(data) => {
                 let was_for_the_main_window =
                     self.view.is_the_quick_terminal && running.needed_the_main_window();
-                let text = if was_for_the_main_window {
-                    Some(sentences::NOT_IN_THE_QUICK_TERMINAL.to_owned())
+                let notice = if was_for_the_main_window {
+                    let text = sentences::NOT_IN_THE_QUICK_TERMINAL.to_owned();
+                    Some(Notice::Happened(text))
                 } else {
                     running.notice_of(&data)
                 };
-                if let Some(text) = text {
-                    self.tell(Notice::Happened(text));
+                if let Some(notice) = notice {
+                    self.tell(notice);
                 }
             }
             Err(failure) => {

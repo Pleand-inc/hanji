@@ -43,6 +43,7 @@ mod opening_of_the_window;
 mod operations_of_a_command;
 mod pace_of_the_told_elements;
 mod pastes;
+mod places_of_notices;
 mod plain_texts;
 mod pointing;
 mod pressed_keys;

@@ -8,7 +8,8 @@ use hanji_protocol::terminal::{End, State};
 use hanji_protocol::viewer::FromViewer;
 
 use crate::holder_of_a_test::HolderOfATest;
-use crate::pressed_keys::{ENTER, command, named};
+use crate::pressed_keys::{ENTER, ESCAPE, command, named};
+use crate::settings::shown::{press_the_key_of_the_settings, started_with};
 use crate::world::{World, tabs};
 
 const WORK: &str = "~/work";
@@ -109,6 +110,11 @@ fn the_start_fails(world: &mut World, before: State, refusal: Refusal) {
     world.settle();
 }
 
+const CLAUDE_IS_MISSING: &str =
+    "명령을 찾지 못했어요: claude. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요";
+const NO_TAB: &str = "열린 탭이 없어요";
+const A_MINUTE: u64 = 60_000;
+
 fn condition_of_the_tab(world: &World) -> Condition {
     world.session.view().tabs[0].condition
 }
@@ -131,16 +137,66 @@ fn an_opening_that_fails_is_told_with_the_text_of_its_reason() {
 }
 
 #[test]
-fn a_first_tab_that_cannot_be_opened_is_told_beside_the_button_for_a_new_one() {
+fn a_first_tab_that_cannot_be_opened_is_told_over_the_button_for_a_new_one() {
     let mut world = World::of(Vec::new());
     world.holder.refuse_the_last(claude_is_missing());
     world.settle();
-    let text = "명령을 찾지 못했어요: claude. 설치하거나 설정에서 새 탭의 명령을 바꿔 주세요";
-    assert_eq!(world.notice(), Some(text));
-    for label in ["열린 탭이 없어요", "새 탭"] {
+    world.wait(A_MINUTE);
+    assert_eq!(world.notice(), None);
+    for label in [CLAUDE_IS_MISSING, "새 탭"] {
         assert!(world.labels().contains(&label), "{label}");
     }
+    assert!(!world.labels().contains(&NO_TAB));
     assert_eq!(folders_of_the_openings(&world).len(), 1);
+}
+
+#[test]
+fn a_window_without_a_tab_tells_the_reason_of_the_latest_opening_alone() {
+    let mut world = World::of(Vec::new());
+    world.holder.refuse_the_last(claude_is_missing());
+    world.settle();
+    world.press_and_let_go(command("t"));
+    world.holder.refuse_the_last(Refusal::NoMemory);
+    world.settle();
+    let text = "메모리가 모자라서 시작하지 못했어요. 쓰지 않는 앱을 닫고 다시 시도해 주세요";
+    assert!(world.labels().contains(&text));
+    assert!(!world.labels().contains(&CLAUDE_IS_MISSING));
+    assert_eq!(world.notice(), None);
+}
+
+#[test]
+fn the_reason_is_told_in_a_notice_too_while_the_settings_cover_its_place() {
+    let mut world = started_with(Vec::new(), &[]);
+    press_the_key_of_the_settings(&mut world);
+    world.press_and_let_go(command("t"));
+    world.holder.refuse_the_last(claude_is_missing());
+    world.settle();
+    assert_eq!(world.notice(), Some(CLAUDE_IS_MISSING));
+    world.press_and_let_go(named(ESCAPE));
+    assert!(world.labels().contains(&CLAUDE_IS_MISSING));
+}
+
+#[test]
+fn the_reason_is_gone_after_a_tab_was_shown() {
+    let mut world = World::of(Vec::new());
+    world.holder.refuse_the_last(claude_is_missing());
+    world.settle();
+    world.tell_the_tabs(tabs(1));
+    assert!(!world.labels().contains(&CLAUDE_IS_MISSING));
+    world.tell_the_tabs(Vec::new());
+    assert!(world.labels().contains(&NO_TAB));
+    assert!(!world.labels().contains(&CLAUDE_IS_MISSING));
+}
+
+#[test]
+fn an_opening_that_was_refused_beside_a_shown_tab_is_not_told_after_the_tab_closed() {
+    let mut world = World::of(tabs(1));
+    world.press_and_let_go(command("t"));
+    world.holder.refuse_the_last(claude_is_missing());
+    world.settle();
+    assert_eq!(world.notice(), Some(CLAUDE_IS_MISSING));
+    world.tell_the_tabs(Vec::new());
+    assert!(world.labels().contains(&NO_TAB));
 }
 
 #[test]

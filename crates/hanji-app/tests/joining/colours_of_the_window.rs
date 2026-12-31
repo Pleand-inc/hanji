@@ -56,7 +56,7 @@ fn all_but_the_default_background_is_opaque_in_a_window_that_lets_the_desktop_th
     assert_eq!(picture.base, base);
     let text = opaque(1, 1, 1);
     let selection = area((200.0, 30.0), (40.0, 20.0));
-    let notice = area((0.0, 580.0), (800.0, 20.0));
+    let notice = world.area_of_the_notice().unwrap();
     for (place, color) in [
         (selection, opaque(0x3c, 0x3c, 0x78)),
         (notice, text),

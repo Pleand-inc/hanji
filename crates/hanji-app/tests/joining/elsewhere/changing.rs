@@ -5,6 +5,7 @@ use std::time::Duration;
 use hanji_channel::EndReason;
 use hanji_configuration::pipe::order::Order;
 use hanji_configuration::pipe::told::{Modifier, Told};
+use hanji_protocol::answer::Refusal;
 use hanji_protocol::numbers::LinkNumber;
 use hanji_protocol::row::{Cell, Link, Row, Style};
 use hanji_protocol::viewer::FromViewer;
@@ -184,6 +185,27 @@ fn a_choice_before_the_first_one_opened_gives_the_first_one_up() {
 fn a_computer_that_opens_for_a_choice_that_was_given_up_is_left_at_once() {
     let hears_that_it_opened_after_the_second_choice = true;
     gives_the_first_choice_up(hears_that_it_opened_after_the_second_choice);
+}
+
+#[test]
+fn the_reason_of_a_refused_tab_stays_with_the_computer_that_refused_it() {
+    let mut others = WorldWithOthers::of(&[AT_WORK]);
+    others.world.tell_the_tabs(Vec::new());
+    others.world.press_and_let_go(command("t"));
+    others.world.holder.refuse_the_last(Refusal::NoMemory);
+    others.world.settle();
+    let tells_why = |others: &WorldWithOthers| {
+        let labels = others.world.last_elements();
+        labels.iter().any(|label| label.starts_with("메모리가"))
+    };
+    others.wait_until("the reason", tells_why);
+    others.attach_to(AT_WORK);
+    others.choose_this_computer();
+    others.wait_until("this computer without a tab", |others| {
+        let labels = others.world.last_elements();
+        !others.shows(AT_WORK) && labels.iter().any(|label| label == "열린 탭이 없어요")
+    });
+    assert!(!tells_why(&others));
 }
 
 #[test]
