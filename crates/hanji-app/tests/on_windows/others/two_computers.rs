@@ -182,7 +182,8 @@ fn commands_connect_two_computers_in_both_directions_with_one_question_for_each_
     work.window.presses_the_label(&name);
     work.window
         .until_it_shows_the_line("typed at home-by-commands");
-    home.window.presses_the_label(&name);
+    let second_of_the_name = format!("{name} (2)");
+    home.window.presses_the_label(&second_of_the_name);
     home.window
         .until_it_shows_the_line("typed at work-by-commands");
 }
