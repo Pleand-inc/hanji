@@ -35,6 +35,7 @@ const NOT_SAVED: &str =
     "저장하지 못해서 적용하지 못했어요. 디스크 공간을 확인하고 다시 시도해 주세요";
 const NOT_ANSWERED: &str = "적용됐는지 확인하지 못했어요. 잠시 뒤에 다시 시도해 주세요";
 const LONGER_THAN_AN_ANSWER_TAKES: Duration = Duration::from_secs(11);
+const LONGER_THAN_THE_APP_RESTS_BETWEEN_TWO_TRIES: Duration = Duration::from_secs(2);
 const LONGER_THAN_A_VISITOR_STAYS_SILENT: Duration = Duration::from_secs(6);
 const MORE_THAN_A_COMMAND: usize = 300;
 const MODE_OF_A_SOCKET_OF_ITS_USER: u32 = 0o600;
@@ -63,6 +64,21 @@ fn a_command_is_answered_by_the_app_that_is_open_also_after_it_was_opened_again(
     assert_eq!((before.status, before.problems.as_str()), (Some(0), ""));
     others.start_the_app_again();
     assert_eq!(run(&mut others, &["list"]), before);
+}
+
+#[test]
+fn an_app_takes_a_command_from_its_first_tab_on_and_answers_when_it_was_told_of_the_trust() {
+    let mut others = WorldWithOthers::of(&[AT_WORK]);
+    others.start_the_app_again_while_nobody_tells_it_of_the_trust();
+    assert_eq!(others.world.shown_tab(), Some(1));
+
+    let mut list = RunningCommand::begin(&others, &["list"]);
+    others.steps(200);
+    assert!(!list.is_ended());
+
+    others.trust.begin();
+    others.time_passes(LONGER_THAN_THE_APP_RESTS_BETWEEN_TWO_TRIES);
+    assert_eq!(list.ends(&mut others).status, Some(0));
 }
 
 #[test]

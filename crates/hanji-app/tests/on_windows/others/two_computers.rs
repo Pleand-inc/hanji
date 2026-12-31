@@ -47,9 +47,7 @@ impl CommandOfAShell {
     fn ends_well_after_saying(mut self) -> Vec<String> {
         let mut text = String::new();
         self.lines.read_to_string(&mut text).unwrap();
-        let ended = self.program.wait_with_output().unwrap();
-        let problems = String::from_utf8_lossy(&ended.stderr);
-        assert!(ended.status.success(), "{text}{problems}");
+        assert!(self.program.wait().unwrap().success(), "{text}");
         text.lines().map(str::to_owned).collect()
     }
 }
@@ -79,7 +77,6 @@ impl Computer {
             .arg(&self.stage.folder)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
             .spawn()
             .unwrap();
         let lines = BufReader::new(program.stdout.take().unwrap());
