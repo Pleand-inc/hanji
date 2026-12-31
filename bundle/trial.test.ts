@@ -14,7 +14,7 @@ function worldOf(context: TestContext) {
   return { mac: new MacOfATest(folder), tried: triedIn(folder) };
 }
 
-test("the installations of the trial: the package alone, beside other builds, over an app that lacks files, over one of a person, over the lower version in use, and the lower version over it", async (context) => {
+test("the installations of the trial: the package alone, beside other builds, over an app that lacks files, over one of a person, over one that root alone can write, over the lower version in use, the lower version over it, and two updates by the command", async (context) => {
   const { mac, tried } = worldOf(context);
   const said = new Array<string>();
   await tryThePackage(tried, mac, (sentence) => said.push(sentence));
@@ -26,9 +26,13 @@ test("the installations of the trial: the package alone, beside other builds, ov
     "1.2.3 over 1.2.3",
     "1.2.3 over no app",
     "1.2.3 over 1.2.3",
+    "the app is left to root alone",
+    "1.2.3 over 1.2.3",
     "0.0.1 over no app",
     "1.2.3 over 0.0.1 in use",
     "0.0.1 over 1.2.3 in use",
+    "1.2.3 over 0.0.1 by the command",
+    "1.2.3 over 1.2.3 by the command",
   ]);
   assert.match(said.join("\n"), /was not whole for [\d.]+ ms/);
   assert.deepEqual(mac.otherAppsIn(), []);
@@ -96,7 +100,55 @@ for (const [name, spoil, refusal] of [
         chmodSync(placeOfAProgram(mac.installed, "hanji-app"), 0o777);
       };
     },
-    /hanji-app can be written by another user than root: 777/,
+    /hanji-app can be written by a user who is no administrator: 777/,
+  ],
+  [
+    "gives a file to another group",
+    (mac) => {
+      mac.group = "0";
+    },
+    /belongs to 0 and to the group 0/,
+  ],
+  [
+    "leaves a file to root alone",
+    (mac) => {
+      mac.isWrittenByTheGroup = false;
+    },
+    /cannot be written by an administrator: 755/,
+  ],
+  [
+    "installs an app whose command leaves the app from before beside the new one",
+    (mac) => {
+      mac.leavesTheAppFromBefore = true;
+    },
+    /the installation changed .*\.Hanji-next-501\.app/,
+  ],
+  [
+    "installs an app whose command gives the new app to another group",
+    (mac) => {
+      mac.afterAnUpdate = () => {
+        mac.group = "20";
+      };
+    },
+    /belongs to 501 and to the group 20/,
+  ],
+  [
+    "installs an app whose command ends the shell of the tab",
+    (mac) => {
+      mac.afterAnUpdate = () => {
+        mac.end("sh");
+      };
+    },
+    /the installation changed the programs of hanji/,
+  ],
+  [
+    "installs an app whose command ends the holder",
+    (mac) => {
+      mac.afterAnUpdate = () => {
+        mac.end("hanji-holder");
+      };
+    },
+    /the installation changed the programs of hanji/,
   ],
   [
     "leaves a file of the version before in the bundle",

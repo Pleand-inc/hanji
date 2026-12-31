@@ -22,6 +22,9 @@ use hanji_app::others::Others;
 use hanji_app::others::door::place_for_commands_in;
 use hanji_app::pipe::ends::{self, Ends};
 use hanji_app::session::Session;
+use hanji_app::update::failure::Failure as NotUpdated;
+use hanji_app::update::version::Version;
+use hanji_app::update::{InstalledHanji, UPDATE, Wanted};
 use hanji_configuration::offers;
 use hanji_configuration::output::Output;
 use hanji_configuration::pipe::order::Order;
@@ -31,7 +34,7 @@ use hanji_holder::carrier::NetworkWatch;
 use hanji_holder::enclave::Enclave;
 use hanji_holder::serving::Reach;
 use hanji_lisp::NotALanguage;
-use hanji_system::{Waiting, name_of_this_computer};
+use hanji_system::{Waiting, name_of_this_computer, places};
 
 const VERSION: &str = "--version";
 const DEFAULT_CONFIGURATION: &str = "--default-configuration";
@@ -50,6 +53,7 @@ enum Failure {
     NoHolder(hanji_app::holder::installation::Failure),
     NoHome,
     NoLanguage(NotALanguage),
+    NoVersion,
     NoWait(hanji_system::Failure),
     NotPrinted(io::Error),
     NotCarriedOut(device_command::Failure),
@@ -73,6 +77,7 @@ impl fmt::Display for Failure {
                     "the language of the configuration is wrong: {cause}"
                 )
             }
+            Self::NoVersion => formatter.write_str("the version of this program is none"),
             Self::NoWait(cause) => write!(formatter, "the wait for the window failed: {cause}"),
             Self::NotPrinted(cause) => write!(formatter, "the output was not written: {cause}"),
             Self::NotCarriedOut(cause) => write!(formatter, "{cause}"),
@@ -116,6 +121,7 @@ fn main() -> ExitCode {
         }
         Some((word, rest)) if let Some(tool) = Tool::of(word) => run_the_tool(tool, rest),
         Some((word, rest)) if word == DEVICE => ask_the_open_app(rest),
+        Some((word, rest)) if word == UPDATE => update_hanji(rest),
         #[cfg(windows)]
         Some((word, _)) if word == on_this_system::START_THE_HOLDER => start_the_holder(),
         Some(_) | None => Asked::of(&arguments).and_then(serve_the_window),
@@ -133,6 +139,36 @@ fn line_of_the_version() -> String {
     let version = env!("CARGO_PKG_VERSION");
     let commit = option_env!("HANJI_COMMIT").unwrap_or(COMMIT_OF_A_BUILD_WITHOUT_ONE);
     format!("hanji-app {version} {commit}")
+}
+
+fn update_hanji(arguments: &[String]) -> Result<ExitCode, Failure> {
+    let wanted = match Wanted::with(arguments) {
+        Ok(wanted) => wanted,
+        Err(output) => return printed(&output),
+    };
+    let home = env::home_dir().ok_or(Failure::NoHome)?;
+    let hanji = InstalledHanji {
+        in_use: Version::of(env!("CARGO_PKG_VERSION")).ok_or(Failure::NoVersion)?,
+        program: env::current_exe().map_err(Failure::NoFolder)?,
+        place: places::installed_hanji_in(&home),
+        folder: places::folder_of_hanji_in(&home),
+        curl: places::curl_of_the_system(),
+    };
+    match hanji.update(&wanted, &mut io::stdout().lock()) {
+        Ok(left) => {
+            if let Some(place) = left {
+                eprintln!("{}", NotUpdated::Stays(place));
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(failure) => {
+            eprintln!("{failure}");
+            if let Some(cause) = failure.cause() {
+                eprintln!("{cause}");
+            }
+            Ok(ExitCode::FAILURE)
+        }
+    }
 }
 
 fn folder_of_the_programs() -> Result<PathBuf, Failure> {

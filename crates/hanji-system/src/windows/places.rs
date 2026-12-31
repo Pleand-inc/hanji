@@ -11,6 +11,20 @@ fn told_by_windows(variable: &str, home: &Path) -> Option<PathBuf> {
 }
 
 #[must_use]
+pub fn installed_hanji_in(home: &Path) -> PathBuf {
+    told_by_windows("LOCALAPPDATA", home)
+        .unwrap_or_else(|| home.join(r"AppData\Local"))
+        .join(r"Programs\hanji")
+}
+
+#[must_use]
+pub fn curl_of_the_system() -> PathBuf {
+    env::var_os("SystemRoot")
+        .map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from)
+        .join(r"System32\curl.exe")
+}
+
+#[must_use]
 pub fn folder_of_hanji_in(home: &Path) -> PathBuf {
     told_by_windows("LOCALAPPDATA", home)
         .unwrap_or_else(|| home.join(r"AppData\Local"))

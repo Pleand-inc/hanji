@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
@@ -23,6 +24,10 @@ import { whatIsTried } from "hanji-bundle/tried";
 import { write, writeAProgram } from "hanji-bundle/world-of-a-test";
 
 const ROOT = "0";
+
+const ADMINISTRATORS = "80";
+
+const RIGHT_OF_THE_GROUP_TO_WRITE = 0o020;
 
 const FILE_OF_THE_LOWER_VERSION = "Contents/Resources/from-before.txt";
 
@@ -73,7 +78,12 @@ export class MacOfATest implements Mac {
   readonly installed: string;
   readonly installations = new Array<string>();
   afterAnInstallation = () => {};
+  afterAnUpdate = () => {};
+  readonly user = "501";
   owner = ROOT;
+  group = ADMINISTRATORS;
+  isWrittenByTheGroup = true;
+  leavesTheAppFromBefore = false;
   marks = "";
   records = [NAME_OF_THE_BUNDLE, `${NAME_OF_THE_BUNDLE}/Contents`];
   libraries = ["/usr/lib/libSystem.B.dylib"];
@@ -83,7 +93,7 @@ export class MacOfATest implements Mac {
   running = new Array<Process>();
   isWatched = false;
   private lastId = 100;
-  private isOfAnInstallation = false;
+  private ownerOfTheApp: string | undefined;
   private readonly nodes = new Map<string, string>();
 
   constructor(folder: string) {
@@ -100,21 +110,46 @@ export class MacOfATest implements Mac {
 
   readonly entriesIn = (folder: string) =>
     entriesIn(folder).map((entry) =>
-      folder === this.installed && this.isOfAnInstallation
-        ? { ...entry, owner: this.owner }
+      folder === this.installed && this.ownerOfTheApp !== undefined
+        ? {
+            ...entry,
+            owner: this.ownerOfTheApp,
+            group: this.group,
+            mode: this.modeOfAnInstallation(entry.mode),
+          }
         : entry,
     );
 
+  readonly namesOfTheApps = () => readdirSync(this.apps).toSorted();
+
   readonly installs = (file: string) => {
-    const app = readFileSync(file, "utf8");
-    const words = [versionIn(app), "over", versionIn(this.installed)];
-    this.installations.push(
-      [...words, ...(this.isInUse ? ["in use"] : [])].join(" "),
-    );
-    rmSync(this.installed, { recursive: true, force: true });
-    cpSync(app, this.installed, { recursive: true });
-    this.isOfAnInstallation = true;
+    this.puts(file, this.isInUse ? ["in use"] : []);
+    this.ownerOfTheApp = this.owner;
     this.afterAnInstallation();
+  };
+
+  readonly updatesFrom = (folder: string) => {
+    const [checksum = "", name = ""] = readFileSync(
+      join(folder, "SHA256SUMS"),
+      "utf8",
+    )
+      .trim()
+      .split("  ");
+    const file = join(folder, name);
+    const found = createHash("sha256").update(readFileSync(file));
+    if (found.digest("hex") !== checksum) {
+      throw new Error(`${name} has another checksum`);
+    }
+    if (this.leavesTheAppFromBefore) {
+      mkdirSync(join(this.apps, ".Hanji-next-501.app"));
+    }
+    this.puts(file, ["by the command"]);
+    this.ownerOfTheApp = this.user;
+    this.afterAnUpdate();
+  };
+
+  readonly leavesToRootAlone = () => {
+    this.installations.push("the app is left to root alone");
   };
 
   readonly takesAway = (place: string) => {
@@ -124,7 +159,7 @@ export class MacOfATest implements Mac {
   readonly copies = (app: string, place: string) => {
     cpSync(app, place, { recursive: true });
     if (place === this.installed) {
-      this.isOfAnInstallation = false;
+      this.ownerOfTheApp = undefined;
     }
   };
 
@@ -204,6 +239,21 @@ export class MacOfATest implements Mac {
     const process = { name, id: String(this.lastId), begun: "today" };
     this.running.push(process);
     return process;
+  }
+
+  private puts(file: string, how: string[]) {
+    const app = readFileSync(file, "utf8");
+    const words = [versionIn(app), "over", versionIn(this.installed), ...how];
+    this.installations.push(words.join(" "));
+    rmSync(this.installed, { recursive: true, force: true });
+    cpSync(app, this.installed, { recursive: true });
+  }
+
+  private modeOfAnInstallation(mode: string) {
+    const rights = Number.parseInt(mode, 8);
+    return (
+      this.isWrittenByTheGroup ? rights | RIGHT_OF_THE_GROUP_TO_WRITE : rights
+    ).toString(8);
   }
 
   private beginOnce(name: string, app: string) {

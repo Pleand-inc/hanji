@@ -217,4 +217,5 @@ export async function tryAnUpdateWhileHanjiRuns(
   refuseAProgramOfAnotherApp(opened, mac);
   refuseAnotherShell(running, opened);
   say("hanji opened again is the installed app and shows the same shell");
+  return opened.shell;
 }

@@ -1,10 +1,10 @@
 use std::fs::{self, DirBuilder, File, Metadata, OpenOptions, Permissions};
-use std::io::ErrorKind;
+use std::io::{self, ErrorKind};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use rustix::fs::{Access, access};
+use rustix::fs::{Access, CWD, RenameFlags, access, renameat_with};
 
 use super::user::User;
 use crate::{Failure, FolderFailure};
@@ -70,6 +70,10 @@ pub fn close_file_to_others(path: &Path) -> Result<(), Failure> {
 
 pub fn synchronise(path: &Path) -> Result<(), Failure> {
     File::open(path)?.sync_all().map_err(Failure::from)
+}
+
+pub fn exchange(one: &Path, other: &Path) -> io::Result<()> {
+    renameat_with(CWD, one, CWD, other, RenameFlags::EXCHANGE).map_err(io::Error::from)
 }
 
 #[must_use]
