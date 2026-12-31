@@ -144,9 +144,9 @@ fn commands_connect_two_computers_in_both_directions_with_one_question_for_each_
         .until_it_shows_the_line("typed at home-by-commands");
     let founds = home.begins(&["create-group"]);
     home.window
-        .until_it_shows_a_label_with(MAKES_ITS_KEYS_FOR_A_COMMAND);
-    home.window.until_it_shows_a_label_with(MAKES_THE_GROUP);
-    home.window.until_it_shows_a_label_with(FOR_A_COMMAND);
+        .until_the_lines_of_a_notice_say(MAKES_ITS_KEYS_FOR_A_COMMAND);
+    home.window.until_the_lines_of_a_notice_say(MAKES_THE_GROUP);
+    home.window.until_the_lines_of_a_notice_say(FOR_A_COMMAND);
     let group = founds.ends_well_after_saying();
     let on = home.begins(&["access", "on"]).ends_well_after_saying();
     assert_eq!(on.last().unwrap(), TURNED_ON);
