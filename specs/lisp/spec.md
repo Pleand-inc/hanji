@@ -1654,6 +1654,7 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 | `:notifications` | `#t` or `#f`, whether a tab calls for the person outside the window, as the spec `attention` says |
 | `:font-families` | a list of strings, the fonts of the terminals in the order in which a letter is looked for |
 | `:font-size` | a number from 6 to 72, in points |
+| `:window-padding-x` | a number from 0 to 100, the points that stay free at the left and at the right of each terminal, as the spec `window` says |
 | `:bright-bold` | `#t` or `#f`, whether bold text in one of the named colours 0 to 7 is drawn in the bright one, as the spec `window` says |
 | `:light-colors`, `:dark-colors` | a table with any of `:foreground`, `:bold`, `:background`, `:cursor`, `:cursor-text`, `:selection`, `:selection-text` and `:palette`, a list of 16 colours |
 | `:opacity` | a number from 0.2 to 1, of the default background |
@@ -1662,7 +1663,7 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 | `:option-key` | `:alt`, or `:characters` for the characters that macOS gives |
 | `:relay` | a string, the host of the relay of the spec `remote`, as the requirement "The option `:relay` takes the name of a host" says, or `#f` for none |
 
-`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`. The default configuration sets `:notifications` to `#t`, and `:start-maximised`, `:bright-bold` and `:relay` to `#f`.
+`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`. The default configuration sets `:window-padding-x` to 8, `:notifications` to `#t`, and `:start-maximised`, `:bright-bold` and `:relay` to `#f`.
 
 #### Scenario: The folder and the command of a new tab
 
@@ -1701,7 +1702,7 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 #### Scenario: A value that each of the other options refuses
 
-- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:notifications` to `:done`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:start-maximised`, `:bright-bold`, `:cursor-blink` or `:copy-on-select` to 1, `:option-key` to `:meta`, or `:relay` to `:off` or to `#t`
+- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:notifications` to `:done`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:window-padding-x` to -1 or to `"8"`, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:start-maximised`, `:bright-bold`, `:cursor-blink` or `:copy-on-select` to 1, `:option-key` to `:meta`, or `:relay` to `:off` or to `#t`
 - **THEN** loading ends with an error at that value that gives what the option takes
 
 #### Scenario: No relay in a Scheme file
@@ -1711,8 +1712,8 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 #### Scenario: The ends of the size and of the opacity
 
-- **WHEN** files set `:font-size` to 6, 72 and 73, and `:opacity` to 0.2, 1 and 1.1, one in each file
-- **THEN** 6, 72, 0.2 and 1 are taken, and loading ends for 73 and for 1.1 with an error at that value that gives what the option takes
+- **WHEN** files set `:font-size` to 6, 72 and 73, `:window-padding-x` to 0, 100 and 101, and `:opacity` to 0.2, 1 and 1.1, one in each file
+- **THEN** 6, 72, 0, 100, 0.2 and 1 are taken, and loading ends for 73, for 101 and for 1.1 with an error at that value that gives what the option takes
 
 #### Scenario: A table with some of the colours
 

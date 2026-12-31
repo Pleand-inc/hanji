@@ -168,8 +168,7 @@ impl Session {
     }
 
     pub(super) fn cell(&self) -> Option<Size> {
-        let window = self.app.window()?;
-        Some(self.app.fonts.grid(window.scale)?.cell)
+        Some(self.app.grid()?.cell)
     }
 
     pub(super) fn is_the_drawer_open(&self) -> bool {
@@ -246,8 +245,7 @@ impl Session {
     }
 
     pub(super) fn room_for(&self, which: TerminalOfATab, with_the_drawer: bool) -> Option<Room> {
-        let window = self.app.window()?;
-        let grid = self.app.fonts.grid(window.scale)?;
+        let grid = self.app.grid()?;
         let plan = self.plan(with_the_drawer)?;
         let layout = plan.layout_with_the_cells(&Scrolls::default(), Some(grid.cell));
         room_told(grid.room_in(plan.place_of(&layout, place_name_of(which))?))
@@ -275,7 +273,7 @@ impl Session {
     }
 
     pub(super) fn rooms_in_the_window(&self) -> Option<Vec<RoomOfATerminal>> {
-        let grid = self.app.fonts.grid(self.app.window()?.scale)?;
+        let grid = self.app.grid()?;
         let rooms = self
             .terminals_in_the_window()
             .into_iter()

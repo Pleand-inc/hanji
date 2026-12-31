@@ -737,6 +737,10 @@ impl World {
         &self.session.app.scene.elements_of_the_panels
     }
 
+    pub fn told_elements(&self) -> &[Element] {
+        &self.told_elements
+    }
+
     pub fn has_told_its_elements(&self) -> bool {
         self.told_elements.starts_with(self.elements())
     }

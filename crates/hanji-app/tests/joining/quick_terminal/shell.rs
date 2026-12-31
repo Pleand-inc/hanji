@@ -74,7 +74,7 @@ fn the_first_showing_asks_once_for_the_shell_with_the_room_of_the_whole_window()
         })
         .collect();
     let whole = Size {
-        columns: 60,
+        columns: 58,
         rows: 28,
     };
     assert_eq!(rooms, [whole]);

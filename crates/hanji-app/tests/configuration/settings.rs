@@ -22,7 +22,7 @@ const WRITTEN: &str = "
    (map (lambda (name) (written (get option name))) '(:option :value :set-in :refused))
    \" \"))";
 const EACH_OPTION: &str = "(column (map (lambda (option) (text (written-option option))) options))";
-const OPTIONS: [&str; 20] = [
+const OPTIONS: [&str; 21] = [
     ":new-tab-folder",
     ":new-tab-command",
     ":new-tab-resume-command",
@@ -31,6 +31,7 @@ const OPTIONS: [&str; 20] = [
     ":notifications",
     ":font-families",
     ":font-size",
+    ":window-padding-x",
     ":bright-bold",
     ":light-colors",
     ":dark-colors",
@@ -119,6 +120,7 @@ fn the_function_gets_a_table_for_each_option_with_the_file_that_sets_it() {
         (":font-size", "15 init.scm #f"),
         (":cursor-shape", ":bar look/cursor.scm #f"),
         (":opacity", "0.9 #f #f"),
+        (":window-padding-x", "0 #f #f"),
         (":new-tab-folder", "~/ #f #f"),
         (":start-agents", ":when-shown #f #f"),
         (":light-colors", "a table #f #f"),

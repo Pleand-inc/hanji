@@ -22,7 +22,7 @@ const OF_ANOTHER_COMPUTER: &str = "다른 컴퓨터의 파일이라 열 수 없�
 const GONE: &str = "파일을 찾지 못했어요. 옮겼거나 지웠는지 확인해 주세요";
 const OF_ANOTHER_KIND: &str = "http, https, mailto, file 주소만 열 수 있어요";
 
-fn linked(text: &str, address: &str) -> Row {
+pub fn linked(text: &str, address: &str) -> Row {
     let mut row = Row::default();
     let style = Style {
         link: Some(LinkNumber(1)),
@@ -65,7 +65,7 @@ fn opened(world: &World) -> Vec<&str> {
         .collect()
 }
 
-fn underlines_a_link(world: &World) -> bool {
+pub fn underlines_a_link(world: &World) -> bool {
     world.session.app.scene.terminals[0]
         .link_under_the_pointer
         .is_some()
