@@ -14,7 +14,7 @@ A notice stands in a box of its own in the middle of the place of the terminals,
 
 - **GIVEN** a window with the default configuration and a tab whose agent has ended
 - **WHEN** a notice appears
-- **THEN** the buttons `새 탭` and `열기` under the list and the box that tells of the end are drawn whole
+- **THEN** the two buttons under the list and the box that tells of the end are drawn whole
 
 #### Scenario: A long sentence
 
