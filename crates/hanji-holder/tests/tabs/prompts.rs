@@ -2,10 +2,11 @@
 
 use hanji_holder::tabs::Saving;
 use hanji_protocol::answer::Refusal;
-use hanji_protocol::tabs::Tab;
+use hanji_protocol::tabs::{Opening, Tab};
 
 use crate::holder::{
-    HOME, Holder, LEFT_BY_THE_PERSON, PROGRAM, outcome_in, prompt, prompt_in, refused, secret_of,
+    HOME, Holder, LEFT_BY_THE_PERSON, PROGRAM, claude_that_can_resume, outcome_in, prompt,
+    prompt_in, refused, secret_of,
 };
 
 const REQUEST: &str = "로그인을 고쳐 줘";
@@ -128,6 +129,34 @@ fn a_request_in_english_gives_both_texts_as_the_person_wrote_them() {
 fn the_place_text_is_the_last_part_of_the_folder_of_a_prompt() {
     let (holder, tab) = holder_with_a_request_in("/work/fix-login");
     assert_eq!(holder.tab(tab.number).place, "fix-login");
+}
+
+#[test]
+fn a_new_tab_has_the_last_part_of_its_folder_as_its_place_text() {
+    for (folder, place) in [
+        ("~/work/shop", "shop"),
+        ("/work/fix-login/", "fix-login"),
+        (HOME, ""),
+        ("~", ""),
+        ("~/", ""),
+        ("/", ""),
+    ] {
+        let (holder, tab) = Holder::with_a_tab_of(Opening {
+            folder: folder.to_owned(),
+            ..claude_that_can_resume()
+        });
+        let texts = holder.name_and_place_of(tab.number);
+        assert_eq!(texts, [PROGRAM, place], "{folder}");
+    }
+}
+
+#[test]
+fn a_prompt_in_the_home_folder_empties_the_place_text_of_a_new_tab_for_good() {
+    let (mut holder, tab) = Holder::with_a_tab();
+    let request = prompt_in(HOME, "로그인을 고쳐 줘");
+    holder.agent_reports_the_prompt(tab.agent, ("s1", request));
+    assert_eq!(holder.tab(tab.number).place, "");
+    assert_eq!(holder.next_holder().tabs.list()[0].place, "");
 }
 
 #[test]

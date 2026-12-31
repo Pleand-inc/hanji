@@ -334,7 +334,10 @@ impl World {
                 request,
                 secret,
                 session: session.to_owned(),
-                prompt: None,
+                prompt: Some(Prompt {
+                    text: String::new(),
+                    folder: None,
+                }),
             })
         });
     }
