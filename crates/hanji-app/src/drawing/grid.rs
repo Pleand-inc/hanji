@@ -6,6 +6,7 @@ use hanji_configuration::whole_numbers::whole_part_of;
 use crate::drawing::screen::Dimensions;
 
 const MOST_COLUMNS: u16 = 1_000;
+const FEWEST_COLUMNS_BESIDE_A_MARGIN: u16 = 20;
 const MOST_ROWS: u16 = 500;
 const PART_OF_A_CELL_LOST_BY_ROUNDING: f32 = 0.001;
 const PART_OF_A_PIXEL_LOST_BY_ROUNDING: f32 = 0.01;
@@ -23,6 +24,7 @@ pub struct Grid {
     width_in_pixels: u16,
     height_in_pixels: u16,
     scale: f32,
+    margin: f32,
 }
 
 impl Grid {
@@ -33,6 +35,7 @@ impl Grid {
             width_in_pixels: metrics.width_in_pixels,
             height_in_pixels: metrics.height_in_pixels,
             scale,
+            margin: 0.0,
         };
         let fits = |points: f32, pixels: u16| {
             pixels > 0
@@ -44,12 +47,39 @@ impl Grid {
     }
 
     #[must_use]
+    pub fn with_a_margin_of(self, margin: f32) -> Self {
+        Self { margin, ..self }
+    }
+
+    fn columns_in(&self, width: f32) -> u16 {
+        whole_part_of(width / self.cell.width + PART_OF_A_CELL_LOST_BY_ROUNDING).min(MOST_COLUMNS)
+    }
+
+    #[must_use]
+    pub fn area_of_the_cells_in(&self, area: Area) -> Area {
+        let width = area.width - 2.0 * self.margin;
+        if self.columns_in(width) < FEWEST_COLUMNS_BESIDE_A_MARGIN {
+            return area;
+        }
+        Area {
+            x: area.x + self.margin,
+            width,
+            ..area
+        }
+    }
+
+    #[must_use]
+    pub fn corner_of_the_cells_in(&self, area: Area) -> Point {
+        let Area { x, y, .. } = self.area_of_the_cells_in(area);
+        self.on_a_whole_pixel(Point { x, y })
+    }
+
+    #[must_use]
     pub fn room_in(&self, area: Area) -> Room {
-        let columns = area.width / self.cell.width + PART_OF_A_CELL_LOST_BY_ROUNDING;
         let rows = area.height / self.cell.height + PART_OF_A_CELL_LOST_BY_ROUNDING;
         Room {
             dimensions: Dimensions {
-                columns: whole_part_of(columns).min(MOST_COLUMNS),
+                columns: self.columns_in(self.area_of_the_cells_in(area).width),
                 rows: whole_part_of(rows).min(MOST_ROWS),
             },
             width_of_a_cell_in_pixels: self.width_in_pixels,
@@ -57,8 +87,7 @@ impl Grid {
         }
     }
 
-    #[must_use]
-    pub fn on_a_whole_pixel(&self, point: Point) -> Point {
+    fn on_a_whole_pixel(&self, point: Point) -> Point {
         Point {
             x: (point.x * self.scale).round() / self.scale,
             y: (point.y * self.scale).round() / self.scale,

@@ -221,10 +221,7 @@ impl ShownTerminal {
 
     fn painter(&self, situation: &Situation, view: View) -> Painter {
         let grid = situation.grid;
-        let corner = grid.on_a_whole_pixel(Point {
-            x: self.area.x,
-            y: self.area.y,
-        });
+        let corner = grid.corner_of_the_cells_in(self.area);
         let hidden_part = grid.point_of(Point::default(), view.first);
         Painter {
             grid,
@@ -339,7 +336,7 @@ impl ShownTerminal {
         Element {
             number: self.number,
             list: None,
-            area: self.area,
+            area: situation.grid.area_of_the_cells_in(self.area),
             label: self.label.clone(),
             has_a_menu: false,
             kind: ElementKind::Terminal(TextOfATerminal {

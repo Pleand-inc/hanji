@@ -120,15 +120,15 @@ A text between two `"` is one word, with the spaces and the tabs inside it. Insi
 | `start-agents` | `when-shown` or `at-once` | `:when-shown` or `:at-once` |
 | `start-maximised`, `notifications`, `bright-bold`, `cursor-blink`, `copy-on-select` | `on` or `off` | `#t` or `#f` |
 | `font-families` | one text or more | the list of them |
-| `font-size`, `opacity` | one number | that number |
+| `font-size`, `window-padding-x`, `opacity` | one number | that number |
 | `cursor-shape` | `block`, `bar` or `underline` | `:block`, `:bar` or `:underline` |
 | `option-key` | `alt` or `characters` | `:alt` or `:characters` |
 | `relay` | one text, or the word `off` without quotes | that string, or `#f` |
 
 #### Scenario: Each option by a line
 
-- **WHEN** the file of lines holds `set new-tab-folder ~/work`, `set new-tab-command codex`, `set new-tab-resume-command codex resume {session}`, `set start-agents at-once`, `set start-maximised on`, `set notifications off`, `set font-families Hack Menlo`, `set font-size 15`, `set bright-bold on`, `set opacity 0.9`, `set cursor-shape bar`, `set cursor-blink on`, `set copy-on-select off`, `set option-key characters` and `set relay relay.example.org`
-- **THEN** each of the fifteen options has the value that `(set-options! :new-tab-folder "~/work" :new-tab-command '("codex") :new-tab-resume-command '("codex" "resume" "{session}") :start-agents :at-once :start-maximised #t :notifications #f :font-families '("Hack" "Menlo") :font-size 15 :bright-bold #t :opacity 0.9 :cursor-shape :bar :cursor-blink #t :copy-on-select #f :option-key :characters :relay "relay.example.org")` gives it
+- **WHEN** the file of lines holds `set new-tab-folder ~/work`, `set new-tab-command codex`, `set new-tab-resume-command codex resume {session}`, `set start-agents at-once`, `set start-maximised on`, `set notifications off`, `set font-families Hack Menlo`, `set font-size 15`, `set window-padding-x 12`, `set bright-bold on`, `set opacity 0.9`, `set cursor-shape bar`, `set cursor-blink on`, `set copy-on-select off`, `set option-key characters` and `set relay relay.example.org`
+- **THEN** each of the sixteen options has the value that `(set-options! :new-tab-folder "~/work" :new-tab-command '("codex") :new-tab-resume-command '("codex" "resume" "{session}") :start-agents :at-once :start-maximised #t :notifications #f :font-families '("Hack" "Menlo") :font-size 15 :window-padding-x 12 :bright-bold #t :opacity 0.9 :cursor-shape :bar :cursor-blink #t :copy-on-select #f :option-key :characters :relay "relay.example.org")` gives it
 
 #### Scenario: The other value of each option with two or three
 
@@ -157,17 +157,17 @@ A text between two `"` is one word, with the spaces and the tabs inside it. Insi
 
 #### Scenario: A value that the option does not take
 
-- **WHEN** the file of lines holds, one at a time, `set new-tab-folder work`, `set start-agents now`, `set start-maximised full`, `set notifications yes`, `set bright-bold 1`, `set font-size 5`, `set font-size 73`, `set font-size large`, `set opacity 0.1`, `set opacity 1.1`, `set cursor-shape box`, `set cursor-blink 1`, `set option-key meta` and `set relay https://relay.example.org`
+- **WHEN** the file of lines holds, one at a time, `set new-tab-folder work`, `set start-agents now`, `set start-maximised full`, `set notifications yes`, `set bright-bold 1`, `set font-size 5`, `set font-size 73`, `set font-size large`, `set window-padding-x -1`, `set window-padding-x 101`, `set window-padding-x wide`, `set opacity 0.1`, `set opacity 1.1`, `set cursor-shape box`, `set cursor-blink 1`, `set option-key meta` and `set relay https://relay.example.org`
 - **THEN** each is left out with a fault of the kind `value` at that value that gives what the option takes
 
 #### Scenario: The ends of the ranges of the options
 
-- **WHEN** files of lines hold, one in each file, `set font-size 6`, `set font-size 72`, `set opacity 0.2`, `set opacity 1`, a `set new-tab-command` with a program and 1,024 arguments, and one with a program and 1,025 arguments
-- **THEN** the first five are applied, and the last is left out with a fault of the kind `value` that gives 1,024
+- **WHEN** files of lines hold, one in each file, `set font-size 6`, `set font-size 72`, `set window-padding-x 0`, `set window-padding-x 100`, `set opacity 0.2`, `set opacity 1`, a `set new-tab-command` with a program and 1,024 arguments, and one with a program and 1,025 arguments
+- **THEN** the first seven are applied, and the last is left out with a fault of the kind `value` that gives 1,024
 
 #### Scenario: Fewer or more values than the option takes
 
-- **WHEN** the file of lines holds, one at a time, `set font-size`, `set font-size 15 16`, `set new-tab-command`, `set notifications on off`, `set new-tab-folder ~/a ~/b`, `set relay` and `set relay relay.example.org other.example.org`
+- **WHEN** the file of lines holds, one at a time, `set font-size`, `set font-size 15 16`, `set window-padding-x`, `set window-padding-x 8 12`, `set new-tab-command`, `set notifications on off`, `set new-tab-folder ~/a ~/b`, `set relay` and `set relay relay.example.org other.example.org`
 - **THEN** each is left out with a fault of the kind `arguments`
 
 #### Scenario: A table of the colours of the terminals is named
@@ -709,7 +709,7 @@ For the settings of the spec `settings` the file of lines is a file of the perso
 #### Scenario: The lines of the default configuration
 
 - **WHEN** `hanji lines` is called on macOS while the app and the holder run
-- **THEN** it prints 18 lines for the options, 31 for the tokens, 23 for the colours of the terminals and one for each default key, among them `set start-maximised off`, `set font-size 14`, `set bright-bold off`, `set quick-terminal-position top`, `set quick-terminal-size 40%`, `set quick-terminal-autohide on`, `set relay off`, `set color-background-raised #fbfbfc #2a2a2e`, `set color-background-shown #dcdce2 #3f3f46`, `set size-drawer 40%`, `set terminal-bold off`, `set terminal-cursor-text off`, `set terminal-selection-text off`, `set terminal-color-1 #c23621`, `bind cmd+t new-tab` and `bind cmd+1 select-tab-at 1`, none of them a line with `global:`, and ends with 0
+- **THEN** it prints 19 lines for the options, 31 for the tokens, 23 for the colours of the terminals and one for each default key, among them `set start-maximised off`, `set font-size 14`, `set window-padding-x 8`, `set bright-bold off`, `set quick-terminal-position top`, `set quick-terminal-size 40%`, `set quick-terminal-autohide on`, `set relay off`, `set color-background-raised #fbfbfc #2a2a2e`, `set color-background-shown #dcdce2 #3f3f46`, `set size-drawer 40%`, `set terminal-bold off`, `set terminal-cursor-text off`, `set terminal-selection-text off`, `set terminal-color-1 #c23621`, `bind cmd+t new-tab` and `bind cmd+1 select-tab-at 1`, none of them a line with `global:`, and ends with 0
 - **AND** no window opens, and neither the app nor the holder gets a request
 
 #### Scenario: The output is a file of lines
@@ -730,7 +730,7 @@ For the settings of the spec `settings` the file of lines is a file of the perso
 #### Scenario: The lines on Windows
 
 - **WHEN** `hanji lines` is called on Windows while the app and the holder run, and `%APPDATA%\hanji` holds a file of lines with `set font-size 20`
-- **THEN** it prints 17 lines for the options, none of them a line of `font-families`, 31 for the tokens, 23 for the colours of the terminals and one for each default key, among them `set font-size 14`, `set relay off` and `bind cmd+t new-tab`, and ends with 0
+- **THEN** it prints 18 lines for the options, none of them a line of `font-families`, 31 for the tokens, 23 for the colours of the terminals and one for each default key, among them `set font-size 14`, `set relay off` and `bind cmd+t new-tab`, and ends with 0
 - **AND** no window opens, and neither the app nor the holder gets a request
 
 #### Scenario: The output on Windows is a file of lines

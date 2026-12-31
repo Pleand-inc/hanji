@@ -364,6 +364,7 @@ fn the_other_options_have_the_values_of_the_spec() {
     assert_eq!(options.notifications, Some(true));
     assert_eq!(options.description().fonts.families, DESCRIBED_FAMILIES);
     assert_eq!(options.font_size, Some(14.0));
+    assert_eq!(options.window_padding_x, Some(8.0));
     assert_eq!(options.bright_bold, Some(false));
     assert_eq!(options.opacity, Some(1.0));
     assert_eq!(options.cursor_shape, Some(CursorShape::Block));

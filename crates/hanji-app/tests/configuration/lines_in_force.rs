@@ -19,6 +19,7 @@ set start-maximised on
 set notifications off
 set font-families Hack Menlo
 set font-size 15
+set window-padding-x 12
 set bright-bold on
 set opacity 0.9
 set cursor-shape bar
@@ -38,6 +39,7 @@ const EACH_OPTION_IN_SCHEME: &str = "(set-options!
  :notifications #f
  :font-families '(\"Hack\" \"Menlo\")
  :font-size 15
+ :window-padding-x 12
  :bright-bold #t
  :opacity 0.9
  :cursor-shape :bar

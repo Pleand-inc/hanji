@@ -9,6 +9,7 @@ use hanji_configuration::pipe::told::{Answer, Button, Mouse, MousePhase, Told, W
 use hanji_configuration::terminal::colors::{Appearances, Colors};
 
 use crate::accessibility::{ActOfAPress, ToldElements};
+use crate::drawing::grid::Grid;
 use crate::drawing::scene::{Movement, Scene, Situation, place_of_the_notice};
 use crate::fonts::Fonts;
 use crate::frames::Frames;
@@ -36,6 +37,7 @@ pub struct App {
     pub place_of_the_terminals: Option<Area>,
     pub the_settings_cover_the_terminals: bool,
     pub holds_its_picture: bool,
+    margin_of_a_terminal: f32,
     appearances: Appearances,
     cursor: CursorOptions,
     window: Option<WindowState>,
@@ -56,6 +58,7 @@ impl App {
             place_of_the_terminals: None,
             the_settings_cover_the_terminals: false,
             holds_its_picture: false,
+            margin_of_a_terminal: 0.0,
             appearances: Appearances::default(),
             cursor: CursorOptions::default(),
             window: None,
@@ -67,6 +70,7 @@ impl App {
 
     pub fn describe(&mut self, description: Description) {
         self.fonts.describe(description.fonts);
+        self.margin_of_a_terminal = description.margin_of_a_terminal;
         self.appearances = description.appearances;
         self.cursor = description.cursor;
     }
@@ -242,11 +246,17 @@ impl App {
     }
 
     #[must_use]
+    pub fn grid(&self) -> Option<Grid> {
+        let grid = self.fonts.grid(self.window?.scale)?;
+        Some(grid.with_a_margin_of(self.margin_of_a_terminal))
+    }
+
+    #[must_use]
     pub fn situation(&self, now: Instant) -> Option<Situation> {
         let window = self.window?;
         Some(Situation {
             size: window.size,
-            grid: self.fonts.grid(window.scale)?,
+            grid: self.grid()?,
             font_size: self.fonts.size(),
             colors: *self.appearances.of(window.appearance),
             opacity: self.appearances.opacity,

@@ -96,6 +96,7 @@ The folder of the configuration is `~/.config/hanji` on macOS and `%APPDATA%\han
 ```
 # my terminal
 set font-size 15
+set window-padding-x 12
 set font-families Hack "Apple SD Gothic Neo"
 set color-background-shown #d2e3ff #24344f
 set size-row 54
@@ -107,6 +108,8 @@ look paper
 ```
 
 `set` gives a value to an option, to a colour or a size of the window, or to a colour of the terminals. Of two colours the first is for the light appearance and the second for the dark one. `look paper` reads `looks/paper` in that folder, a file of `set` lines for colours and sizes that a person can pass on to another.
+
+`set window-padding-x` takes the points that stay free at the left and at the right of each terminal, from 0 to 100. It is 8 at first.
 
 `set relay` names the host of the relay, over which computers with hanji reach each other, alone or with `wss://` before it. It takes no path and no port. `set relay off` names none. In Scheme the option is `:relay`, and `#f` is none. "Connecting two computers" says what to do with it.
 

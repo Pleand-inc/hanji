@@ -21,11 +21,11 @@ pub fn all() -> Vec<Offer> {
 }
 
 #[must_use]
-pub fn names_of_the_options() -> [&'static str; 20] {
+pub fn names_of_the_options() -> [&'static str; 21] {
     properties_of_the_options().map(|(name, _)| name)
 }
 
-pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 20] {
+pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 21] {
     loading::properties_of_the_options()
 }
 
