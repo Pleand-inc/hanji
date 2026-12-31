@@ -73,5 +73,5 @@ fn a_telling_with_the_secret_of_a_terminal_changes_the_tab_of_that_terminal_alon
         viewer.tab_of(first.terminal).place == "shop"
     });
     assert_ne!(first.secret, second.secret);
-    assert_eq!(viewer.tab_of(second.terminal).place, "");
+    assert_eq!(viewer.tab_of(second.terminal).place, "Windows");
 }

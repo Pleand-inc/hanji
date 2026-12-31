@@ -26,6 +26,7 @@ use hanji_protocol::viewer::{
 use crate::world::PATIENCE;
 
 pub const ROOM: Room = room(80, 24);
+pub const PLACE_OF_A_NEW_TAB: &str = "share";
 pub const NO_SCREEN: [&Screen; 0] = [];
 
 pub const fn room(columns: u16, rows: u16) -> Room {

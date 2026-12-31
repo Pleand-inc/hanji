@@ -22,6 +22,18 @@ private func underlined(_ kind: LineKind?, _ color: UInt32, _ row: Row) throws(T
 }
 
 @MainActor
+private func inTheMiddleOfThreeRows(_ text: String, _ fonts: Fontset) throws(TestFailure)
+  -> Picked
+{
+  let cell = fonts.cell
+  let row = Row(text)
+  let cells = row.letters.reduce(0) { $0 + $1.cells }
+  var sheet = Sheet(cell.points(cells * cell.width), cell.points(3 * cell.height))
+  sheet.cells(row.with { $0.place.y = cell.points(cell.height) })
+  return try picked(sheet, fonts)
+}
+
+@MainActor
 private func label(_ text: String, _ style: Style) throws(TestFailure) -> Picked {
   var sheet = Sheet(60, 20)
   sheet.item(5) { item in
@@ -62,6 +74,41 @@ let testsOfGlyphs = [
     let left = try present(ink.first, "the ink of the syllable")
     let right = picture.width - 1 - (try present(ink.last, "the ink of the syllable"))
     try expect(left > 0 && abs(left - right) <= 4, "\(left) pixels at the left, \(right) right")
+  },
+  Test("A wide glyph fills its cells or its row") { () throws(TestFailure) in
+    for families in [["Menlo", "Apple SD Gothic Neo"], ["Monaco", "AppleGothic"]] {
+      for size in [CGFloat(12), 14, 20] {
+        for scale in [CGFloat(1), 2] {
+          let fonts = Fontset(families: families, size: size, scale: scale)
+          let cell = fonts.cell
+          let ink = try inTheMiddleOfThreeRows("뷁", fonts)
+          let of = "\(families) at \(size) and \(scale)"
+          let columns = ink.columnsWithInk()
+          try expect(columns.count * 10 > 7 * 2 * cell.width, "\(columns.count) columns: \(of)")
+          let rows = ink.rowsWithInk().map { $0 / cell.height }
+          try expect(rows.allSatisfy { $0 == 1 }, "the ink stays in its row: \(of)")
+        }
+      }
+    }
+  },
+  Test("The size of a glyph follows from its cells and its row") { () throws(TestFailure) in
+    let cell = CellSize(width: 8, height: 32, baseline: 20, scale: 1)
+    let cases: [(width: CGFloat, cells: Int, size: CGFloat, fitting: Fitting)] = [
+      (16, 1, 16, Fitting(scaling: 0.5, offset: 0, lowering: 0)),
+      (4, 1, 16, .asItIs),
+      (4, 1, 64, .asItIs),
+      (9, 1, 16, .asItIs),
+      (16, 2, 16, .asItIs),
+      (12.8, 2, 16, Fitting(scaling: 1.25, offset: 0, lowering: 0)),
+      (8, 2, 25.6, Fitting(scaling: 1.25, offset: 3, lowering: 8)),
+      (8, 2, 64, Fitting(scaling: 0.5, offset: 6, lowering: 8)),
+    ]
+    for one in cases {
+      try expect(cell.fitting(one.width, cells: one.cells, size: one.size), is: one.fitting)
+    }
+    let low = CellSize(width: 8, height: 32, baseline: 31, scale: 1)
+    try expect(
+      low.fitting(8, cells: 2, size: 25.6), is: Fitting(scaling: 1.25, offset: 3, lowering: -3))
   },
   Test("A character of several code points") { () throws(TestFailure) in
     let accented = try picked(Row(letters: [("e\u{301}", 1)]))

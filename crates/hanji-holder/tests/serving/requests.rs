@@ -14,7 +14,7 @@ use crate::commands_of_an_agent::{ASKED, PLACE, opens_with_its_secret_in};
 use crate::connections::{
     READINGS_AFTER_WHICH_NOTHING_MORE_FITS, begins_to_read_wide_rows, viewer_that_showed_wide_rows,
 };
-use crate::viewer::{NO_SCREEN, ROOM, Viewer, room};
+use crate::viewer::{NO_SCREEN, PLACE_OF_A_NEW_TAB, ROOM, Viewer, room};
 use crate::world::World;
 
 const EVERYTHING_THAT_IS_TOLD: &str =
@@ -236,7 +236,7 @@ fn a_telling_names_one_text_or_none() {
     let mut viewer = world.viewer();
     let tab = opens_with_its_secret_in(&world, &mut viewer, "secret");
     world.agent_tells("secret", (Some(ASKED), None));
-    viewer.until_the_texts_are(tab, [ASKED, ""]);
+    viewer.until_the_texts_are(tab, [ASKED, PLACE_OF_A_NEW_TAB]);
     world.agent_tells("secret", (None, Some(PLACE)));
     viewer.until_the_texts_are(tab, [ASKED, PLACE]);
     world.agent_tells("secret", (None, None));

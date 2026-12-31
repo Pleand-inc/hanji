@@ -26,6 +26,7 @@ const LONGEST_COMMAND: Duration = Duration::from_secs(8);
 const REQUEST: RequestNumber = RequestNumber(1);
 const ASKED: &str = "asked";
 const PLACE: &str = "place";
+const SOURCES_OF_A_CONVERSATION_THAT_HOLDS_NOTHING_YET: [&str; 2] = ["startup", "clear"];
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum AgentCommand {
@@ -66,6 +67,32 @@ struct InputOfAHook {
     session_id: String,
     prompt: Option<String>,
     cwd: Option<String>,
+    source: Option<String>,
+}
+
+impl InputOfAHook {
+    fn tells_of_a_conversation_that_holds_nothing_yet(&self) -> bool {
+        self.prompt.is_none()
+            && self.source.as_deref().is_some_and(|source| {
+                SOURCES_OF_A_CONVERSATION_THAT_HOLDS_NOTHING_YET.contains(&source)
+            })
+    }
+
+    fn last_prompt(self, home: &HomeFolder) -> Option<Prompt> {
+        if self.tells_of_a_conversation_that_holds_nothing_yet() {
+            return None;
+        }
+        let Some(text) = self.prompt else {
+            return Some(Prompt {
+                text: String::new(),
+                folder: None,
+            });
+        };
+        Some(Prompt {
+            text: what_is_kept_of(&text),
+            folder: self.cwd.map(|folder| what_is_reported_of(folder, home)),
+        })
+    }
 }
 
 #[derive(Deserialize)]
@@ -101,19 +128,12 @@ fn session_in(
     (secret, home): (Secret, &HomeFolder),
 ) -> serde_json::Result<FromViewer> {
     parts_of_the_object(input)?;
-    let InputOfAHook {
-        session_id,
-        prompt,
-        cwd,
-    } = serde_json::from_slice(input)?;
+    let input: InputOfAHook = serde_json::from_slice(input)?;
     Ok(FromViewer::Session(Session {
         request: REQUEST,
         secret,
-        session: session_id,
-        prompt: prompt.map(|text| Prompt {
-            text: what_is_kept_of(&text),
-            folder: cwd.map(|folder| what_is_reported_of(folder, home)),
-        }),
+        session: input.session_id.clone(),
+        prompt: input.last_prompt(home),
     }))
 }
 

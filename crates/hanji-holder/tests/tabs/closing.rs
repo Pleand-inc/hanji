@@ -1,5 +1,7 @@
 #![cfg(test)]
 
+use std::path::Path;
+
 use hanji_holder::tabs::{Act, Reaction, Saving, Sent};
 use hanji_protocol::answer::{Outcome, Refusal, WouldStop};
 use hanji_protocol::numbers::{RequestNumber, TabNumber};
@@ -7,7 +9,7 @@ use hanji_protocol::tabs::{ChangeTabs, Tab, TabChange};
 use hanji_protocol::terminal::Status;
 
 use crate::holder::{
-    FAILED, Holder, OTHER_VIEWER, ROOM, VIEWER, outcome_in, outcomes_in, record, refused,
+    FAILED, HOME, Holder, OTHER_VIEWER, ROOM, VIEWER, outcome_in, outcomes_in, record, refused,
 };
 
 fn close(tab: TabNumber) -> TabChange {
@@ -30,13 +32,13 @@ fn closes_while_the_drawer_runs_a_command(holder: &mut Holder, tab: &Tab) -> Rea
         change: close(tab.number),
     };
     let drawer = tab.drawer;
-    holder.tabs.change(
-        Sent {
-            by: VIEWER,
-            message,
-        },
-        |terminal| Some(terminal) == drawer,
-    )
+    let sent = Sent {
+        by: VIEWER,
+        message,
+    };
+    holder
+        .tabs
+        .change((sent, Path::new(HOME)), |terminal| Some(terminal) == drawer)
 }
 
 fn agent_has_the_status(holder: &mut Holder, tab: &Tab, status: Status) {

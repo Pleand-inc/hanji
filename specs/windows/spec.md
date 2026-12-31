@@ -1096,9 +1096,9 @@ On Windows the program of an agent terminal has `HANJI_AGENT_SECRET`, the secret
 
 #### Scenario: The secret names the tab of its terminal
 
-- **GIVEN** two tabs
+- **GIVEN** two tabs in one folder
 - **WHEN** a program in the agent terminal of the first runs the program that its `HANJI_HOLDER` names with `tell`, with the value of its `HANJI_AGENT_SECRET` and with the input `{"place": "shop"}`
-- **THEN** the command ends with 0, the place text of the first tab is `shop`, and the second tab has no place text
+- **THEN** the command ends with 0, the place text of the first tab is `shop`, and that of the second tab is the one that its folder gives
 
 #### Scenario: A drawer has neither
 

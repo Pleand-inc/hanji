@@ -85,10 +85,10 @@ impl Tabs {
         };
         let mut changed = false;
         for tab in self.all_with_the_openings() {
-            changed |= if tab.has_the_agent(number) {
-                tab.takes_the_session(&session)
-            } else {
-                tab.loses_the_session(&session)
+            changed |= match (tab.has_the_agent(number), &prompt) {
+                (true, Some(_)) => tab.takes_the_session(&session),
+                (true, None) => tab.begins_the_session(&session),
+                (false, _) => tab.loses_the_session(&session),
             };
         }
         let session_and_home = (session.as_str(), home);

@@ -190,6 +190,28 @@ fn a_text_is_drawn_in_its_cells() {
 }
 
 #[test]
+fn a_hangul_syllable_fills_most_of_its_cells_and_stays_in_its_row() {
+    let row = room_of(1);
+    for families in [&[][..], &["Consolas"], &["Consolas", "Malgun Gothic"]] {
+        for scale in [1.0, 1.5] {
+            let faces = faces_at((families, 20.0), scale);
+            let cell = faces.cell;
+            let ink = Sheet::written_in(faces, vec![cells("뷁", (false, false))]).ink();
+            let (first, last) = first_and_last_column(&ink);
+            let room = 2.0 * f32::from(cell.width);
+            assert!(last - first > 0.7 * room, "{families:?} at {scale}");
+            let place = Area {
+                x: row.x * scale + f32::from(cell.width),
+                y: row.y * scale,
+                width: room,
+                height: f32::from(cell.height),
+            };
+            assert!(are_in(&ink, place), "{families:?} at {scale}");
+        }
+    }
+}
+
+#[test]
 fn bold_and_italic_letters_look_different() {
     let looks = [(false, false), (true, false), (false, true), (true, true)];
     let drawn = looks.map(|look| written("ab", look).ink());

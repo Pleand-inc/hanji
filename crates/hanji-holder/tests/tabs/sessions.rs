@@ -10,7 +10,7 @@ use hanji_protocol::terminal::State;
 
 use crate::holder::{
     FAILED, Holder, KILLED, LEFT_BY_THE_PERSON, claude_that_can_resume, command, opening_with,
-    outcome_in, refused, secret_of,
+    outcome_in, prompt, refused, secret_of,
 };
 
 const LONGEST_FROM_AN_END_TO_THAT_OF_THE_HOLDER: Duration = Duration::from_secs(5);
@@ -38,6 +38,68 @@ fn the_session_is_the_one_that_was_reported_last() {
     assert_eq!(outcome_in(&reaction), Outcome::Accepted);
     assert_eq!(reaction.saving, Some(Saving::WithinASecond));
     assert_eq!(session(&tab, &holder).as_deref(), Some("s2"));
+}
+
+#[test]
+fn a_conversation_that_holds_nothing_yet_is_not_continued() {
+    let (mut holder, tab) = holder_with_a_session(claude_that_can_resume());
+    let reaction = holder.is_told_the_prompt((&secret_of(tab.agent), "s2"), None);
+    assert_eq!(outcome_in(&reaction), Outcome::Accepted);
+    assert_eq!(reaction.saving, Some(Saving::WithinASecond));
+    assert_eq!(session(&tab, &holder), None);
+    let mut next = holder.next_holder();
+    let agent = next.tabs.list()[0].agent;
+    assert_eq!(next.starts(agent), "claude");
+}
+
+#[test]
+fn the_first_prompt_of_a_conversation_gives_the_tab_its_session() {
+    let (mut holder, tab) = Holder::with_a_tab();
+    holder.agent_begins_the_conversation(tab.agent, "s1");
+    assert_eq!(session(&tab, &holder), None);
+    holder.agent_reports_the_prompt(tab.agent, ("s1", prompt("로그인을 고쳐 줘")));
+    assert_eq!(session(&tab, &holder).as_deref(), Some("s1"));
+}
+
+#[test]
+fn a_conversation_that_holds_nothing_yet_changes_no_other_tab() {
+    let (mut holder, tab) = holder_with_a_session(claude_that_can_resume());
+    let other = holder.opens(claude_that_can_resume());
+    holder.agent_begins_the_conversation(holder.tab(other).agent, "s2");
+    assert_eq!(session(&tab, &holder).as_deref(), Some("s1"));
+}
+
+#[test]
+fn a_conversation_that_got_a_prompt_before_its_start_was_reported_is_continued() {
+    let (mut holder, tab) = Holder::with_a_tab();
+    holder.agent_reports_the_prompt(tab.agent, ("s1", prompt("로그인을 고쳐 줘")));
+    holder.agent_begins_the_conversation(tab.agent, "s1");
+    assert_eq!(session(&tab, &holder).as_deref(), Some("s1"));
+}
+
+#[test]
+fn a_new_conversation_that_is_reported_with_the_secret_of_no_agent_changes_nothing() {
+    let (mut holder, tab) = holder_with_a_session(claude_that_can_resume());
+    let reaction = holder.is_told_the_prompt(("of-no-agent", "s2"), None);
+    assert_eq!(outcome_in(&reaction), refused(Refusal::SessionRefused));
+    assert_eq!(session(&tab, &holder).as_deref(), Some("s1"));
+}
+
+#[test]
+fn a_new_conversation_of_an_agent_that_was_killed_is_not_continued() {
+    let (mut holder, tab) = holder_with_a_session(claude_that_can_resume());
+    holder.ends(tab.agent, KILLED);
+    holder.agent_begins_the_conversation(tab.agent, "s2");
+    assert_eq!(session(&tab, &holder), None);
+}
+
+#[test]
+fn an_agent_that_was_left_in_a_new_conversation_is_not_continued() {
+    let (mut holder, tab) = holder_with_a_session(claude_that_can_resume());
+    holder.ends(tab.agent, LEFT_BY_THE_PERSON);
+    holder.agent_begins_the_conversation(tab.agent, "s2");
+    holder.is_told_to_end();
+    assert_eq!(session(&tab, &holder), None);
 }
 
 #[test]

@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::{Room, TabNumber, TerminalNumber};
 use hanji_protocol::tabs::{ChangeTabs, Opening, TabChange};
@@ -9,6 +11,7 @@ use super::reaction::{Act, Asker, Reaction, Saving, Sent};
 use super::tab::{Drawer, Tab};
 use super::table::Tabs;
 use super::terminal::{Starting, Terminal};
+use crate::records::Texts;
 use crate::rules::is_a_place;
 
 const MOST_TABS: usize = 64;
@@ -69,7 +72,7 @@ impl Tabs {
     #[must_use]
     pub fn change(
         &mut self,
-        sent: Sent<ChangeTabs>,
+        (sent, home): (Sent<ChangeTabs>, &Path),
         runs_a_command: impl Fn(TerminalNumber) -> bool,
     ) -> Reaction {
         let asker = Asker {
@@ -77,7 +80,7 @@ impl Tabs {
             request: sent.message.request,
         };
         let result = match sent.message.change {
-            TabChange::Open(opening) => return self.open(asker, opening),
+            TabChange::Open(opening) => return self.open(asker, (opening, home)),
             TabChange::OpenDrawer { tab, room } => return self.open_drawer(tab, (asker, room)),
             TabChange::Close { tab, is_confirmed } => {
                 let would_stop = self
@@ -139,7 +142,7 @@ impl Tabs {
         }
     }
 
-    fn open(&mut self, asker: Asker, opening: Opening) -> Reaction {
+    fn open(&mut self, asker: Asker, (opening, home): (Opening, &Path)) -> Reaction {
         if opening.only_when_there_is_none {
             if let Some(first) = self.in_order.first() {
                 let outcome = Outcome::AcceptedWithTab(first.number);
@@ -154,12 +157,16 @@ impl Tabs {
         if self.in_order.len() + self.openings.len() >= MOST_TABS {
             return Reaction::refusing(asker, Refusal::TooManyTabs);
         }
+        let texts = Texts::of_a_new_tab_in(&opening.folder, home);
         let plan = Plan {
             folder: opening.folder,
             start: opening.start,
             resume: opening.resume,
         };
-        let mut tab = Tab::new(self.numbers.next_tab(), self.numbers.next_terminal(), plan);
+        let mut tab = Tab {
+            texts,
+            ..Tab::new(self.numbers.next_tab(), self.numbers.next_terminal(), plan)
+        };
         let start = tab.begin_the_agent(asker, opening.room);
         self.openings.push(tab);
         Reaction {
