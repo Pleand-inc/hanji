@@ -120,7 +120,7 @@ fn keys() -> Vec<Offer> {
     ]
 }
 
-pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 20] {
+pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 21] {
     [
         (":new-tab-folder", Takes::Anything),
         (":new-tab-command", Takes::Anything),
@@ -130,6 +130,7 @@ pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 20] {
         (":notifications", Takes::Boolean),
         (":font-families", Takes::Texts),
         (":font-size", number(6.0, 72.0)),
+        (":window-padding-x", number(0.0, 100.0)),
         (":bright-bold", Takes::Boolean),
         (":light-colors", Takes::Anything),
         (":dark-colors", Takes::Anything),

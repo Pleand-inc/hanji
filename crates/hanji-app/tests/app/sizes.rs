@@ -165,6 +165,23 @@ fn a_room_counts_the_whole_cells_of_a_region_up_to_its_limits() {
 }
 
 #[test]
+fn a_margin_is_left_out_where_fewer_than_20_columns_would_stand_beside_it() {
+    let grid = Grid::at_the_scale(2.0, &metrics(1)).unwrap();
+    let grid = grid.with_a_margin_of(8.0);
+    for (width, columns, x) in [(215.0, 21, 100.0), (216.0, 20, 108.0), (316.0, 30, 108.0)] {
+        let place = Area {
+            width,
+            ..ROOM_OF_4_BY_2
+        };
+        assert_eq!(
+            grid.room_in(place).dimensions,
+            Dimensions { columns, rows: 2 }
+        );
+        assert_eq!(grid.corner_of_the_cells_in(place), Point { x, y: 50.0 });
+    }
+}
+
+#[test]
 fn cells_of_another_scale_or_without_a_size_give_no_grid() {
     assert_eq!(Grid::at_the_scale(1.0, &metrics(1)), None);
     let without_a_size = Metrics {
