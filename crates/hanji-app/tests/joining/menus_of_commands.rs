@@ -224,7 +224,7 @@ fn no_program_gets_a_key_under_an_open_menu() {
 fn an_agent_prints_and_a_row_gets_its_mark_under_an_open_menu() {
     let mut world = World::as_shipped(HolderOfATest::with(tabs(2)));
     world.wait(6_000);
-    click_the_button(&mut world, "폴더…");
+    click_the_button(&mut world, "열기");
     assert!(last_menu(&world).is_some());
 
     let lines: Vec<String> = (0..LINES_PRINTED_UNDER_THE_MENU)

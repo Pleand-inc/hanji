@@ -1,7 +1,6 @@
 #![cfg(test)]
 
-use hanji_protocol::answer::{Outcome, Records};
-use hanji_protocol::holder::FromHolder;
+use hanji_protocol::answer::Outcome;
 use hanji_protocol::numbers::{Size, TerminalNumber};
 use hanji_protocol::terminal::{End, State};
 use hanji_protocol::viewer::FromViewer;
@@ -36,16 +35,6 @@ fn each_fault() -> [End; 2] {
 }
 
 #[test]
-fn a_notice_leaves_the_text_of_a_shell_that_failed_at_its_start_to_be_read() {
-    let mut world = whose_shell_failed_at_its_start_by(End::Status(1));
-    assert!(world.labels().contains(&FAILED_AT_ITS_START));
-    let records = FromHolder::Records(Records::NotSaved);
-    world.holder.tell(&records);
-    world.settle();
-    assert_eq!(world.area_of_the_notice().map(|area| area.y), Some(8.0));
-}
-
-#[test]
 fn no_shell_is_asked_for_before_the_first_showing() {
     let mut world = hidden(holder_that_starts_the_shell(), "");
     world.wait(MILLISECONDS_AFTER_WHICH_A_START_HAS_NOT_FAILED);
@@ -74,7 +63,7 @@ fn the_first_showing_asks_once_for_the_shell_with_the_room_of_the_whole_window()
         })
         .collect();
     let whole = Size {
-        columns: 58,
+        columns: 60,
         rows: 28,
     };
     assert_eq!(rooms, [whole]);

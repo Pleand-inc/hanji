@@ -11,7 +11,7 @@ use hanji_protocol::tabs::Tab;
 
 use crate::finding::searched::{bar, over_the_first_rows_of};
 use crate::holder_of_a_test::HolderOfATest;
-use crate::links::linked;
+use crate::links::{linked, underlines_a_link};
 use crate::menus_of_commands::{
     choose, click_secondarily, closed, last_menu, leave_the_menu, point_of_the_last_menu,
 };
@@ -227,10 +227,7 @@ fn a_menu_that_is_left_without_a_release_does_nothing_and_leaves_the_links() {
 
     world.move_to((cell(3, 0), &[Modifier::Command]));
     assert_eq!(bar(&world), None);
-    assert_eq!(
-        world.address_under_the_pointer(),
-        Some("https://example.org/a")
-    );
+    assert!(underlines_a_link(&world));
 }
 
 #[test]

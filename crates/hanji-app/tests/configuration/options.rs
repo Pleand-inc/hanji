@@ -155,8 +155,6 @@ fn each_other_option_refuses_a_value_that_it_does_not_take() {
         (":notifications :done", "#t or #f"),
         (":font-families \"Menlo\"", "a list of strings"),
         (":font-size 5", "6 to 72"),
-        (":window-padding-x -1", "0 to 100"),
-        (":window-padding-x \"8\"", "0 to 100"),
         (":bright-bold 1", "#t or #f"),
         (":light-colors (table :text \"#000000\")", ":foreground"),
         (colors.as_str(), "a list of 16 colours"),
@@ -186,26 +184,17 @@ fn each_other_option_refuses_a_value_that_it_does_not_take() {
 }
 
 #[test]
-fn the_size_the_margin_and_the_opacity_take_each_end_of_their_range() {
+fn the_size_and_the_opacity_take_each_end_of_their_range() {
     for size in [6.0, 72.0] {
         let layers = layers_with(&format!(":font-size {size}"));
         assert_eq!(layers.options.description().fonts.size, Some(size));
-    }
-    for margin in ["0", "100"] {
-        let layers = layers_with(&format!(":window-padding-x {margin}"));
-        let description = layers.options.description();
-        assert_eq!(description.margin_of_a_terminal.to_string(), margin);
     }
     for opacity in ["0.2", "1"] {
         let layers = layers_with(&format!(":opacity {opacity}"));
         let description = layers.options.description();
         assert_eq!(description.appearances.opacity.to_string(), opacity);
     }
-    for (option, expected) in [
-        (":font-size 73", "6 to 72"),
-        (":window-padding-x 101", "0 to 100"),
-        (":opacity 1.1", "0.2 to 1"),
-    ] {
+    for (option, expected) in [(":font-size 73", "6 to 72"), (":opacity 1.1", "0.2 to 1")] {
         let failure = failure_of(&format!("(set-options! {option})"));
         assert!(failure.expected.contains(expected), "{option}: {failure}");
     }

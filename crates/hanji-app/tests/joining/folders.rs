@@ -99,7 +99,7 @@ fn the_button_opens_a_menu_of_the_folders_with_the_last_one_first() {
         let mut world = with_tabs_opened_in(&folders);
         world.wait(MILLISECONDS_THAT_A_NOTICE_COVERS_THE_BUTTONS);
         world.forget();
-        click_the_button(&mut world, "폴더…");
+        click_the_button(&mut world, "열기");
         assert_eq!(last_menu(&world), Some(menu));
         assert_eq!(changes(&world), NO_CHANGE);
     }

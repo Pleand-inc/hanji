@@ -71,13 +71,6 @@ pub fn names() -> Names {
                 most: 72.0,
             },
         ),
-        (
-            "window-padding-x",
-            TakenByAnOption::Number {
-                least: 0.0,
-                most: 100.0,
-            },
-        ),
         ("bright-bold", TakenByAnOption::Switch),
         (
             "opacity",

@@ -10,7 +10,6 @@ use hanji_protocol::viewer::FromViewer;
 use crate::drawn::has_a_text_in_a_box_at_the_end_of_the_terminal;
 use crate::holder_of_a_test::HolderOfATest;
 use crate::pressed_keys::{ENTER, command, named};
-use crate::settings::shown::{choose_in, opened_with};
 use crate::world::{World, tab, tabs, with_a_drawer};
 
 const NO_TAB: &str = "열린 탭이 없어요";
@@ -91,9 +90,8 @@ fn an_opening_that_was_refused_is_told_and_shows_no_tab() {
         program: "claude".to_owned(),
     });
     world.settle();
-    let text = "명령을 찾지 못했어요: claude. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요";
-    assert!(world.labels().contains(&text));
-    assert_eq!(world.notice(), None);
+    let text = "명령을 찾지 못했어요: claude. 설치하거나 설정에서 새 탭의 명령을 바꿔 주세요";
+    assert_eq!(world.notice(), Some(text));
     assert_eq!(world.shown_tab(), None);
 }
 
@@ -179,18 +177,6 @@ fn an_agent_that_is_off_starts_when_its_tab_is_shown() {
     world.forget();
     world.press_and_let_go(command("3"));
     assert_eq!(started(&world), [TerminalNumber(30)]);
-}
-
-#[test]
-fn an_agent_that_is_off_waits_for_the_next_start_of_the_app_after_all_were_chosen() {
-    let mut world = opened_with(tabs(2), &[]);
-    world.holder.set_the_state_of(20, State::NotStarted);
-    world.settle();
-    world.forget();
-    choose_in(&mut world, "꺼진 탭 시작", "바로");
-    assert_eq!(started(&world), []);
-    world.start_the_app_again();
-    assert_eq!(started(&world), [TerminalNumber(20)]);
 }
 
 #[test]

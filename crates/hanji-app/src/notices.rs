@@ -2,8 +2,6 @@ use std::time::{Duration, Instant};
 
 use hanji_protocol::numbers::TerminalNumber;
 
-use crate::drawing::notice::Side;
-
 const TIME_OF_A_NOTICE: Duration = Duration::from_secs(6);
 const INPUT_WAS_REFUSED: &str =
     "프로그램이 입력을 받지 않아서 보내지 못했어요. 잠시 뒤에 다시 시도해 주세요";
@@ -12,6 +10,7 @@ const INPUT_WAS_REFUSED: &str =
 pub enum LastingState {
     TabsNotSaved,
     HolderLost,
+    PointerOnALink,
     ConfigurationFailed,
     PartFailed,
     LinesLeftOut,
@@ -55,7 +54,6 @@ impl Reason {
 struct Notice {
     reason: Reason,
     text: String,
-    side: Option<Side>,
     was_clicked_away: bool,
 }
 
@@ -64,7 +62,6 @@ impl Notice {
         Self {
             reason,
             text,
-            side: None,
             was_clicked_away: false,
         }
     }
@@ -90,16 +87,10 @@ pub struct Notices {
 }
 
 impl Notices {
-    fn push(&mut self, notice: Notice) {
-        for covered in &mut self.from_the_earliest {
-            covered.side = None;
-        }
-        self.from_the_earliest.push(notice);
-    }
-
     pub fn tell_what_happened(&mut self, text: String, now: Instant) {
         let leaves_at = now + TIME_OF_A_NOTICE;
-        self.push(Notice::because_of(Reason::Happened { leaves_at }, text));
+        self.from_the_earliest
+            .push(Notice::because_of(Reason::Happened { leaves_at }, text));
     }
 
     pub fn tell_that_input_was_refused(&mut self, by: TerminalNumber, now: Instant) {
@@ -107,7 +98,7 @@ impl Notices {
             return;
         }
         let leaves_at = now + TIME_OF_A_NOTICE;
-        self.push(Notice::because_of(
+        self.from_the_earliest.push(Notice::because_of(
             Reason::InputWasRefused { by, leaves_at },
             INPUT_WAS_REFUSED.to_owned(),
         ));
@@ -128,7 +119,8 @@ impl Notices {
         if let Some(notice) = told {
             notice.text = text;
         } else {
-            self.push(Notice::because_of(Reason::Lasts(state), text));
+            self.from_the_earliest
+                .push(Notice::because_of(Reason::Lasts(state), text));
         }
     }
 
@@ -152,24 +144,6 @@ impl Notices {
             .iter()
             .rfind(|notice| notice.is_shown(now))
             .map(|notice| notice.text.as_str())
-    }
-
-    #[must_use]
-    pub fn side_of_the_shown(&self, now: Instant) -> Option<Side> {
-        self.from_the_earliest
-            .iter()
-            .rfind(|notice| notice.is_shown(now))?
-            .side
-    }
-
-    pub fn put_the_shown_on(&mut self, side: Side, now: Instant) {
-        let shown = self
-            .from_the_earliest
-            .iter_mut()
-            .rfind(|notice| notice.is_shown(now));
-        if let Some(notice) = shown {
-            notice.side = Some(side);
-        }
     }
 
     pub fn click_away(&mut self, now: Instant) {

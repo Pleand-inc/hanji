@@ -2,7 +2,6 @@ use std::time::Instant;
 
 use hanji_configuration::definitions::Order as Command;
 use hanji_configuration::description::{CursorOptions, Description};
-use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::pipe::elements::{Element, ElementKind};
 use hanji_configuration::pipe::order::{Act, Order};
 use hanji_configuration::pipe::shape::Area;
@@ -10,10 +9,7 @@ use hanji_configuration::pipe::told::{Answer, Button, Mouse, MousePhase, Told, W
 use hanji_configuration::terminal::colors::{Appearances, Colors};
 
 use crate::accessibility::{ActOfAPress, ToldElements};
-use crate::drawing::address::PointedAddress;
-use crate::drawing::grid::Grid;
-use crate::drawing::notice::{PlacedNotice, Side};
-use crate::drawing::scene::{Movement, Scene, Situation};
+use crate::drawing::scene::{Movement, Scene, Situation, place_of_the_notice};
 use crate::fonts::Fonts;
 use crate::frames::Frames;
 use crate::motion::Motion;
@@ -22,7 +18,6 @@ use crate::others::press::Chosen;
 use crate::without_a_holder::{NUMBER_OF_THE_BUTTON, Places, Reason, WithoutAHolder};
 
 const NUMBER_OF_THE_NOTICE: u32 = 3;
-const NUMBER_OF_THE_ADDRESS: u32 = 13;
 pub const FIRST_NUMBER_OF_OTHER_ELEMENTS: u32 = 16;
 
 #[derive(Clone, PartialEq, Debug)]
@@ -39,12 +34,8 @@ pub struct App {
     pub motion: Motion,
     pub a_question_or_field_takes_the_keys: bool,
     pub place_of_the_terminals: Option<Area>,
-    pub place_of_the_notices: Option<Area>,
-    pub address_under_the_pointer: Option<PointedAddress>,
-    pub side_of_every_notice: Option<Side>,
     pub the_settings_cover_the_terminals: bool,
     pub holds_its_picture: bool,
-    margin_of_a_terminal: f32,
     appearances: Appearances,
     cursor: CursorOptions,
     window: Option<WindowState>,
@@ -63,12 +54,8 @@ impl App {
             motion: Motion::from(now),
             a_question_or_field_takes_the_keys: false,
             place_of_the_terminals: None,
-            place_of_the_notices: None,
-            address_under_the_pointer: None,
-            side_of_every_notice: None,
             the_settings_cover_the_terminals: false,
             holds_its_picture: false,
-            margin_of_a_terminal: 0.0,
             appearances: Appearances::default(),
             cursor: CursorOptions::default(),
             window: None,
@@ -80,7 +67,6 @@ impl App {
 
     pub fn describe(&mut self, description: Description) {
         self.fonts.describe(description.fonts);
-        self.margin_of_a_terminal = description.margin_of_a_terminal;
         self.appearances = description.appearances;
         self.cursor = description.cursor;
     }
@@ -234,71 +220,10 @@ impl App {
     }
 
     fn is_on_a_notice(&self, mouse: Mouse, now: Instant) -> bool {
-        self.area_of_the_notice(now)
-            .is_some_and(|area| area.holds(mouse.point))
-    }
-
-    #[must_use]
-    pub fn area_of_the_notice(&self, now: Instant) -> Option<Area> {
-        Some(self.placed_notice(now)?.area)
-    }
-
-    fn whole_window(&self) -> Option<Area> {
-        Some(Area::at_the_origin(self.window?.size))
-    }
-
-    fn placed_notice(&self, now: Instant) -> Option<PlacedNotice> {
-        let text = self.notices.shown(now)?;
-        let place = self.place_of_the_notices.or_else(|| self.whole_window())?;
-        let line = self.fonts.height_of_a_line_of_macos(1.0)?;
-        let side = self
-            .side_of_every_notice
-            .or_else(|| self.notices.side_of_the_shown(now))
-            .unwrap_or(Side::Top);
-        Some(PlacedNotice::of(text, (place, line), side))
-    }
-
-    fn choose_the_side_of_a_new_notice(&mut self, situation: &Situation, now: Instant) {
-        let has_a_side =
-            self.side_of_every_notice.is_some() || self.notices.side_of_the_shown(now).is_some();
-        if has_a_side {
-            return;
-        }
-        let Some(at_the_top) = self.placed_notice(now) else {
-            return;
-        };
-        let cursor = self
-            .scene
-            .terminals
-            .iter()
-            .find(|terminal| terminal.is_focused)
-            .and_then(|terminal| terminal.row_of_the_cursor(situation));
-        let side = if cursor.is_some_and(|cursor| cursor.meets(at_the_top.area)) {
-            Side::LowerEdge
-        } else {
-            Side::Top
-        };
-        self.notices.put_the_shown_on(side, now);
-    }
-
-    fn placed_address(&self) -> Option<(&PointedAddress, Area)> {
-        let address = self.address_under_the_pointer.as_ref()?;
-        let place = self.place_of_the_notices.or_else(|| self.whole_window())?;
-        Some((address, place))
-    }
-
-    fn over_everything(&self, situation: &Situation, now: Instant) -> Vec<Shape> {
-        let address = self
-            .placed_address()
-            .map(|(address, place)| address.shapes_in(place, situation));
-        let notice = self
-            .placed_notice(now)
-            .map(|notice| notice.shapes(&situation.colors));
-        address
-            .into_iter()
-            .flatten()
-            .chain(notice.into_iter().flatten())
-            .collect()
+        self.notices.shown(now).is_some()
+            && self.situation(now).is_some_and(|situation| {
+                place_of_the_notice(situation.size, &situation.grid).holds(mouse.point)
+            })
     }
 
     fn what_stands_without_a_holder(&self) -> Option<WithoutAHolder> {
@@ -317,17 +242,11 @@ impl App {
     }
 
     #[must_use]
-    pub fn grid(&self) -> Option<Grid> {
-        let grid = self.fonts.grid(self.window?.scale)?;
-        Some(grid.with_a_margin_of(self.margin_of_a_terminal))
-    }
-
-    #[must_use]
     pub fn situation(&self, now: Instant) -> Option<Situation> {
         let window = self.window?;
         Some(Situation {
             size: window.size,
-            grid: self.grid()?,
+            grid: self.fonts.grid(window.scale)?,
             font_size: self.fonts.size(),
             colors: *self.appearances.of(window.appearance),
             opacity: self.appearances.opacity,
@@ -355,15 +274,15 @@ impl App {
         if !self.frames.is_visible() {
             return orders;
         }
-        self.choose_the_side_of_a_new_notice(&situation, now);
         let without_a_holder = self.scene_without_a_holder(&situation);
+        let notice = self.notices.shown(now);
         let scene = without_a_holder.as_ref().unwrap_or(&self.scene);
         if self.takes_a_picture() {
-            let picture = scene.picture(&situation, &self.over_everything(&situation, now));
+            let picture = scene.picture(&situation, notice);
             orders.extend(self.frames.order_for(picture));
         }
         let shown = (
-            self.elements(&situation, now),
+            self.elements(&situation, notice),
             &self.scene.acts_of_the_elements,
         );
         orders.extend(self.told_elements.order_for(shown, now));
@@ -386,7 +305,7 @@ impl App {
         })
     }
 
-    fn elements(&self, situation: &Situation, now: Instant) -> Vec<Element> {
+    fn elements(&self, situation: &Situation, notice: Option<&str>) -> Vec<Element> {
         let stands = self.what_stands_without_a_holder();
         let shown = match (stands, self.places_without_a_holder()) {
             (Some(without), Some(places)) => without.elements(&places),
@@ -397,28 +316,16 @@ impl App {
                 .map(|terminal| terminal.element(situation))
                 .collect(),
         };
-        let text = |number: u32, (area, label): (Area, &str)| Element {
-            number,
+        let notice = notice.map(|text| Element {
+            number: NUMBER_OF_THE_NOTICE,
             list: None,
-            area,
-            label: label.to_owned(),
+            area: place_of_the_notice(situation.size, &situation.grid),
+            label: text.to_owned(),
             has_a_menu: false,
             kind: ElementKind::Text,
-        };
-        let address = self.placed_address().map(|(address, place)| {
-            let area = address.area_in(place, situation);
-            text(NUMBER_OF_THE_ADDRESS, (area, &address.address))
         });
-        let notice = self
-            .placed_notice(now)
-            .zip(self.notices.shown(now))
-            .map(|(placed, words)| text(NUMBER_OF_THE_NOTICE, (placed.area, words)));
         let of_the_panels = self.scene.elements_of_the_panels.iter().cloned();
-        of_the_panels
-            .chain(shown)
-            .chain(address)
-            .chain(notice)
-            .collect()
+        of_the_panels.chain(shown).chain(notice).collect()
     }
 
     fn movement(&self, situation: &Situation) -> Movement {

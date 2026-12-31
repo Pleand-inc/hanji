@@ -221,7 +221,10 @@ impl ShownTerminal {
 
     fn painter(&self, situation: &Situation, view: View) -> Painter {
         let grid = situation.grid;
-        let corner = grid.corner_of_the_cells_in(self.area);
+        let corner = grid.on_a_whole_pixel(Point {
+            x: self.area.x,
+            y: self.area.y,
+        });
         let hidden_part = grid.point_of(Point::default(), view.first);
         Painter {
             grid,
@@ -325,20 +328,6 @@ impl ShownTerminal {
     }
 
     #[must_use]
-    pub fn row_of_the_cursor(&self, situation: &Situation) -> Option<Area> {
-        if self.is_lost || self.cursor().is_hidden {
-            return None;
-        }
-        let painter = self.painter(situation, self.view(situation));
-        let cursor = self.place_of_the_input(&painter);
-        Some(Area {
-            x: self.area.x,
-            width: self.area.width,
-            ..cursor
-        })
-    }
-
-    #[must_use]
     pub fn element(&self, situation: &Situation) -> Element {
         let view = self.view(situation);
         let cursor = self.cursor().place;
@@ -350,7 +339,7 @@ impl ShownTerminal {
         Element {
             number: self.number,
             list: None,
-            area: situation.grid.area_of_the_cells_in(self.area),
+            area: self.area,
             label: self.label.clone(),
             has_a_menu: false,
             kind: ElementKind::Terminal(TextOfATerminal {

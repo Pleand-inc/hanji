@@ -73,7 +73,7 @@ Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `�
 #### Scenario: The examples of the agent list
 
 - **WHEN** the three examples of `에이전트 목록` are built and their documents written
-- **THEN** `탭 여럿` shows five rows above the buttons `새 탭` and `폴더…`, the second with `color-background-shown` and the mark `◆`; `탭 없음` shows the two buttons and no row; and the tree of `넘치는 목록` holds 64 rows, of which its document shows those that fit above the buttons in 320 points
+- **THEN** `탭 여럿` shows five rows above the buttons `새 탭` and `열기`, the second with `color-background-shown` and the mark `◆`; `탭 없음` shows the two buttons and no row; and the tree of `넘치는 목록` holds 64 rows, of which its document shows those that fit above the buttons in 320 points
 
 #### Scenario: The example of the tab bar
 
@@ -375,7 +375,7 @@ The button takes its words, the command that it runs, the look, and in the row o
 
 ### Requirement: The agent list holds one row a tab above its buttons
 
-The agent list takes the view. It is a column as high and as wide as its place. Its rows stand in a region that scrolls, with a padding of `spacing-list` and `spacing-rows` between them, one row of the list for each tab in the order of the tabs, each as wide as the region less the padding. Under that region stand, at the left of a row with a padding of `spacing-list` and `spacing-in-row` apart, the button with the words `새 탭`, which runs `new-tab`, and the button with the words `폴더…`, which runs `open-folders`. The region of the rows takes the height that this row leaves.
+The agent list takes the view. It is a column as high and as wide as its place. Its rows stand in a region that scrolls, with a padding of `spacing-list` and `spacing-rows` between them, one row of the list for each tab in the order of the tabs, each as wide as the region less the padding. Under that region stand, at the left of a row with a padding of `spacing-list` and `spacing-in-row` apart, the button with the words `새 탭`, which runs `new-tab`, and the button with the words `열기`, which runs `open-folders`. The region of the rows takes the height that this row leaves.
 
 #### Scenario: A list with two tabs
 
@@ -386,7 +386,7 @@ The agent list takes the view. It is a column as high and as wide as its place. 
 #### Scenario: The second button
 
 - **WHEN** the agent list is built in a place of 240 by 800 points
-- **THEN** a button of 56 by 28 that shows `폴더…` whole has its left edge at 72 and its lower edge at 792, is read as `폴더…`, and its click names `open-folders`
+- **THEN** a button of 56 by 28 that shows `열기` has its left edge at 72 and its lower edge at 792, and its click names `open-folders`
 
 #### Scenario: A list with more rows than fit
 

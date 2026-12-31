@@ -132,7 +132,6 @@ pub(super) fn value_of(name: &str, options: &Options) -> Data {
         NOTIFICATIONS => is_on(options.notifications),
         ":font-families" => list_of(&description.fonts.families),
         FONT_SIZE => data_of(options.font_size.unwrap_or(POINTS_WITHOUT_A_SETTING)),
-        ":window-padding-x" => data_of(description.margin_of_a_terminal),
         ":bright-bold" => is_on(options.bright_bold),
         ":light-colors" => table_of_the_colors(&description.appearances.light),
         ":dark-colors" => table_of_the_colors(&description.appearances.dark),

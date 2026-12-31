@@ -12,7 +12,6 @@ use crate::block::PlacedBlock;
 use crate::computer::InPlaceOfAProgram;
 use crate::contents::Contents;
 use crate::drawing::composition::Composition;
-use crate::drawing::notice::Side;
 use crate::drawing::scene::Scene;
 use crate::drawing::screen::Screen;
 use crate::drawing::terminal::ShownTerminal;
@@ -167,14 +166,6 @@ impl Session {
             Vec::new()
         } else {
             self.placed_blocks_of_the_terminals()
-        };
-        let a_panel_is_open = self.are_the_settings_open || self.elsewhere.has_an_open_panel();
-        self.app.side_of_every_notice = if a_panel_is_open {
-            Some(Side::LowerEdge)
-        } else if blocks.is_empty() {
-            None
-        } else {
-            Some(Side::Top)
         };
         let above_the_terminals: Vec<Shape> = over_the_window
             .into_iter()

@@ -6,7 +6,6 @@
  :start-maximised #f
  :notifications #t
  :font-size 14
- :window-padding-x 8
  :bright-bold #f
  :opacity 1
  :cursor-shape :block

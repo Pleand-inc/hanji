@@ -10,7 +10,6 @@ use crate::holder_of_a_test::HolderOfATest;
 use crate::world::{CELL, World};
 
 pub const SHELL: u64 = 90;
-const MARGIN_AS_SHIPPED: f32 = 8.0;
 pub const MILLISECONDS_AFTER_WHICH_A_START_HAS_NOT_FAILED: u64 = 2_100;
 pub const WHOLE_ROOM: Size = Size {
     width: 600.0,
@@ -94,7 +93,7 @@ pub fn is_to_be_hidden(world: &World) -> bool {
 
 pub fn in_the_cell(column: u16, row: u16) -> Point {
     Point {
-        x: MARGIN_AS_SHIPPED + (f32::from(column) + 0.5) * CELL.width,
+        x: (f32::from(column) + 0.5) * CELL.width,
         y: (f32::from(row) + 0.5) * CELL.height,
     }
 }

@@ -80,21 +80,10 @@ impl Session {
         }
     }
 
-    pub(super) fn tell_that_no_tab_was_opened(&mut self, why: String) {
-        let shows_no_tab = self.shown.is_none() && !self.is_the_quick_terminal();
-        if shows_no_tab {
-            self.why_no_tab_was_opened = Some(why.clone());
-        }
-        if !shows_no_tab || self.the_settings_cover_the_terminals() {
-            self.app.notices.tell_what_happened(why, self.now);
-        }
-    }
-
     fn tell_of(&mut self, notice: Notice) {
         let notices = &mut self.app.notices;
         match notice {
             Notice::Happened(text) => notices.tell_what_happened(text, self.now),
-            Notice::NoTabWasOpened(text) => self.tell_that_no_tab_was_opened(text),
             Notice::Lasts(state, text) => notices.tell_that_it_failed_again(state_of(state), text),
             Notice::Ended(state) => notices.tell_that_it_ended(state_of(state)),
         }

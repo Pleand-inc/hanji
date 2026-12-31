@@ -109,7 +109,7 @@ When a new tab cannot start its command, the tabs stay as they were, no program 
 | --- | --- |
 | `folder-missing`, for the folder of the configuration | `폴더를 열 수 없어요: <folder>. 설정에서 새 탭의 폴더를 바꿔 주세요` |
 | `folder-missing`, for a folder that was chosen for this tab | `폴더를 열 수 없어요: <folder>. 다른 폴더를 골라 주세요` |
-| `command-missing` | `명령을 찾지 못했어요: <program>. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요` |
+| `command-missing` | `명령을 찾지 못했어요: <program>. 설치하거나 설정에서 새 탭의 명령을 바꿔 주세요` |
 | `no-terminal` | `새 터미널을 만들지 못했어요. 쓰지 않는 터미널을 닫고 다시 시도해 주세요` |
 | `no-memory` | `메모리가 모자라서 시작하지 못했어요. 쓰지 않는 앱을 닫고 다시 시도해 주세요` |
 | `shell-not-started` | `셸을 시작하지 못했어요. 사용자 계정의 로그인 셸을 확인해 주세요` |
@@ -124,7 +124,7 @@ When a new tab cannot start its command, the tabs stay as they were, no program 
 
 #### Scenario: The folder that was chosen for the tab is gone
 
-- **GIVEN** the tabs `로그인` and `결제` in this order, and a folder `~/old` in the menu of the button `폴더…` that was deleted
+- **GIVEN** the tabs `로그인` and `결제` in this order, and a folder `~/old` in the menu of the button `열기` that was deleted
 - **WHEN** the person chooses `~/old`
 - **THEN** the tabs are `로그인` and `결제` in this order, and the window shows `폴더를 열 수 없어요: ~/old. 다른 폴더를 골라 주세요`
 
@@ -132,7 +132,7 @@ When a new tab cannot start its command, the tabs stay as they were, no program 
 
 - **GIVEN** a configuration whose start command is `claud`, a program that does not exist
 - **WHEN** the person opens a tab
-- **THEN** the result is `command-missing`, the number of tabs is unchanged, and the window shows `명령을 찾지 못했어요: claud. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요`
+- **THEN** the result is `command-missing`, the number of tabs is unchanged, and the window shows `명령을 찾지 못했어요: claud. 설치하거나 설정에서 새 탭의 명령을 바꿔 주세요`
 
 #### Scenario: The system gives no terminal
 
@@ -570,7 +570,7 @@ A viewer that showed the closed tab shows the tab that took its place, or the la
 
 ### Requirement: The window stays when the last tab closes
 
-After the last tab closed, the holder has no tab and opens none by itself. The window stays open and shows `열린 탭이 없어요` with a button `새 탭` that opens a tab. It shows the same whenever there is no tab, also when none was closed, unless an opening was refused.
+After the last tab closed, the holder has no tab and opens none by itself. The window stays open and shows `열린 탭이 없어요` with a button `새 탭` that opens a tab. It shows the same whenever there is no tab, also when none was closed.
 
 #### Scenario: The last tab closes
 
@@ -588,7 +588,7 @@ After the last tab closed, the holder has no tab and opens none by itself. The w
 
 - **GIVEN** a holder without a tab, and a computer without the program `claude` of the start command
 - **WHEN** the app starts
-- **THEN** the window shows the text for `command-missing` with the button `새 탭`
+- **THEN** the window shows the text for `command-missing`, and `열린 탭이 없어요` with the button `새 탭`
 
 ### Requirement: A tab stays when its agent ends by itself
 
@@ -1308,7 +1308,7 @@ Without a configuration, these keys act as the table says in a viewer. A key of 
 
 - **GIVEN** a viewer that shows a tab, and the folder `~/shop` among those used before
 - **WHEN** the person presses `cmd+o`
-- **THEN** the menu with `~/shop` and `폴더 고르기…` opens, as after a click on the button `폴더…`
+- **THEN** the menu with `~/shop` and `폴더 고르기…` opens, as after a click on the button `열기`
 
 #### Scenario: A place is pressed
 
@@ -2140,30 +2140,30 @@ The accessible name of the row of a tab holds, in this order, the name of the ta
 - **WHEN** the accessible name of the row of a tab named `로그인 고치기` without a place text and with the status `working` is read
 - **THEN** it holds `로그인 고치기` and `작업 중`, and nothing between them but what parts them
 
-### Requirement: The button `폴더…` opens a menu of folders
+### Requirement: The button `열기` opens a menu of folders
 
-The button `폴더…` beside `새 탭`, and `cmd+o`, open a menu with the folders used before, the last one first, and under a line the item `폴더 고르기…`. When no folder was used before, the menu holds that item alone.
+The button `열기` beside `새 탭`, and `cmd+o`, open a menu with the folders used before, the last one first, and under a line the item `폴더 고르기…`. When no folder was used before, the menu holds that item alone.
 
 #### Scenario: Two folders were used before
 
 - **GIVEN** tabs that were opened in `~/shop` and then in `~/blog`
-- **WHEN** the person clicks `폴더…`, the button at the right of `새 탭`, or presses `cmd+o`
+- **WHEN** the person clicks `열기`
 - **THEN** the menu holds `~/blog`, `~/shop`, a line and `폴더 고르기…` in this order
 
 #### Scenario: No folder was used before
 
 - **GIVEN** an app that has opened no tab yet
-- **WHEN** the person clicks `폴더…`
+- **WHEN** the person clicks `열기`
 - **THEN** the menu holds `폴더 고르기…` alone
 
 ### Requirement: A person opens a tab in another folder
 
-The choice of a folder in the menu of `폴더…` opens a tab there with the start command and the resume command that the configuration sets. The folder of the configuration stays as it is.
+The choice of a folder in the menu of `열기` opens a tab there with the start command and the resume command that the configuration sets. The folder of the configuration stays as it is.
 
 #### Scenario: A folder that was used before
 
 - **GIVEN** a configuration with the folder `~/` and the start command `claude`, and the folder `~/shop` in the menu
-- **WHEN** the person clicks `폴더…` and chooses `~/shop`
+- **WHEN** the person clicks `열기` and chooses `~/shop`
 - **THEN** a tab opens whose agent terminal runs `claude` in `~/shop`
 - **AND** the next `cmd+t` opens a tab in `~/`
 
@@ -2262,11 +2262,11 @@ Each folder in which this app opened a tab of this computer is kept in a file of
 
 ### Requirement: No menu of folders opens for another computer
 
-While the window shows another computer, the button `폴더…` and `cmd+o` open no menu, and a notice shows `다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`.
+While the window shows another computer, the button `열기` and `cmd+o` open no menu, and a notice shows `다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`.
 
 #### Scenario: The window shows another computer
 
-- **WHEN** the window shows the holder of 회사 맥, and the person clicks `폴더…`, or presses `cmd+o`
+- **WHEN** the window shows the holder of 회사 맥, and the person clicks `열기`, or presses `cmd+o`
 - **THEN** no menu opens, no tab opens on either computer, and the notice shows `다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`
 
 ### Requirement: A secondary click on a row offers renaming and closing
@@ -2352,46 +2352,6 @@ The command `select-tab-to-check`, which `cmd+shift+u` runs without a configurat
 - **GIVEN** a viewer that shows a tab with `◆` between two that work
 - **WHEN** the person presses `cmd+shift+u`
 - **THEN** the viewer still shows that tab
-
-### Requirement: A window without a tab says why none was opened
-
-While the window shows no tab and an opening was refused, the text of the refusal stands in the place of `열린 탭이 없어요`, over the button `새 탭`, and no notice is shown for it. It stays until another opening is refused, which gives its own text, until the window shows a tab, or until the window changes to another computer. After that a window without a tab shows `열린 탭이 없어요` again, also when an opening was refused while it showed a tab. While the settings cover that place, the refusal is told in a notice too.
-
-#### Scenario: A computer without the program of the start command
-
-- **GIVEN** a holder without a tab, and a computer without the program `claude` of the start command
-- **WHEN** the app starts, and a minute passes
-- **THEN** the window shows `명령을 찾지 못했어요: claude. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요` over the button `새 탭`, and neither `열린 탭이 없어요` nor a notice
-
-#### Scenario: The program was installed meanwhile
-
-- **GIVEN** a window that says that `claude` was not found
-- **WHEN** the person installs it and presses `새 탭`
-- **THEN** the window shows the new tab, and after that tab was closed it shows `열린 탭이 없어요`
-
-#### Scenario: The next opening is refused for another reason
-
-- **GIVEN** a window that says that `claude` was not found
-- **WHEN** the person chooses the folder `~/gone`, which is not there, for a new tab
-- **THEN** the window says that this folder cannot be opened, in the place of the text before
-
-#### Scenario: The settings cover the place
-
-- **GIVEN** open settings in a window without a tab
-- **WHEN** the person presses `cmd+t`, and the opening is refused
-- **THEN** a notice tells why
-
-#### Scenario: The window shows a tab
-
-- **WHEN** the window shows a tab, and the opening of another one is refused
-- **THEN** a notice tells why, and the shown tab stays as it is
-- **AND** after that tab was closed, the window shows `열린 탭이 없어요`
-
-#### Scenario: The window changes to another computer
-
-- **GIVEN** a window that says that `claude` was not found on this computer
-- **WHEN** the person changes it to 회사 맥, which has no tab
-- **THEN** the window shows `열린 탭이 없어요`
 
 ### Requirement: The folder of a tab gives its place text until a prompt names one
 

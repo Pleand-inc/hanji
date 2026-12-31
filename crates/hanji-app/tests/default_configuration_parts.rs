@@ -558,7 +558,7 @@ fn the_list_is_read_as_a_list_with_the_shown_tab_selected() {
         ("결제", true),
         ("정산", false),
         (NEW_TAB, false),
-        ("폴더…", false),
+        ("열기", false),
     ];
     assert_eq!(entries, wanted.map(|(name, is)| (name.to_owned(), is)));
 }

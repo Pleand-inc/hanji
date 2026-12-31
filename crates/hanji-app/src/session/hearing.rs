@@ -290,9 +290,7 @@ impl Session {
             Outcome::Refused(refusal) => {
                 let text = sentences::of_a_new_tab(&refusal, FolderSource::TheConfiguration)
                     .or_else(|| sentences::of_a_refusal(&refusal.to_string()));
-                if let Some(text) = text {
-                    self.tell_that_no_tab_was_opened(text);
-                }
+                self.tell_of_a_refusal(text);
             }
             Outcome::Accepted | Outcome::AcceptedWithTerminal(_) => {}
         }
@@ -309,6 +307,12 @@ impl Session {
         };
         if let Err(cause) = kept {
             eprintln!("hanji-app: the folders used before were not kept: {cause}");
+        }
+    }
+
+    fn tell_of_a_refusal(&mut self, text: Option<String>) {
+        if let Some(text) = text {
+            self.app.notices.tell_what_happened(text, self.now);
         }
     }
 

@@ -7,10 +7,9 @@ use hanji_configuration::names::PartName;
 use hanji_configuration::pipe::shape::Area;
 use hanji_configuration::request::{Act, LastingNotice, Notice};
 use hanji_configuration::runtime::Start;
-use hanji_configuration::sentences::{Failed, GONE_AFTER_A_RELOAD, TOO_MANY_WAIT};
+use hanji_configuration::sentences::{GONE_AFTER_A_RELOAD, TOO_MANY_WAIT};
 use hanji_configuration::tree::{PlaceName, Trees};
 use hanji_configuration::view::{Connection, View};
-use hanji_lisp::{Failure, Kind, Place};
 use hanji_protocol::answer::{Refusal, WouldStop};
 use hanji_protocol::numbers::TabNumber;
 
@@ -266,10 +265,9 @@ fn a_failed_reload_is_told_with_its_place() {
 
     world.save(&format!("{LINES_BEFORE_THE_ERROR}frobnicate"));
 
-    assert_eq!(
-        last_notice(&world),
-        format!("{AT_A_RELOAD}. init.scm:12:5 모르는 이름이에요")
-    );
+    let notice = last_notice(&world);
+    assert!(notice.starts_with(AT_A_RELOAD), "{notice}");
+    assert!(notice.contains("init.scm:12:5 unknown-name"), "{notice}");
 }
 
 fn at_the_start(copy: Option<&str>) -> World {
@@ -343,10 +341,7 @@ fn each_failure_is_told_with_its_place_in_another_file() {
 
     let at_the_start = failing_in_another_file(&error);
     for notice in [&at_the_start, &part, &command].map(last_notice) {
-        assert!(
-            notice.contains("list.scm:12:5 값의 종류가 맞지 않아요"),
-            "{notice}"
-        );
+        assert!(notice.contains("list.scm:12:5 type"), "{notice}");
     }
 }
 
@@ -405,64 +400,6 @@ fn the_notice_of_a_command_does_not_last() {
 
     let told = world.told();
     assert!(matches!(told.last(), Some(Notice::Happened(_))), "{told:?}");
-}
-
-#[test]
-fn a_notice_ends_with_the_place_and_the_words_for_the_kind() {
-    for (kind, words) in [
-        (Kind::Read, "쓰는 법에 맞지 않아요"),
-        (Kind::File, "파일을 읽지 못했어요"),
-        (Kind::UnknownName, "모르는 이름이에요"),
-        (Kind::NotYetDefined, "아직 정의하지 않은 이름이에요"),
-        (Kind::Duplicate, "같은 이름을 두 번 정했어요"),
-        (Kind::Arguments, "값의 개수가 맞지 않아요"),
-        (Kind::Type, "값의 종류가 맞지 않아요"),
-        (Kind::Value, "쓸 수 없는 값이에요"),
-        (Kind::Number, "계산할 수 없는 수예요"),
-        (Kind::NotAllowedHere, "여기에서는 쓸 수 없어요"),
-        (Kind::Raised, "설정이 스스로 멈췄어요"),
-        (Kind::LimitSteps, "계산이 너무 길어요"),
-        (Kind::LimitDepth, "너무 깊이 겹쳤어요"),
-        (Kind::LimitMemory, "메모리를 너무 많이 썼어요"),
-        (Kind::LimitWaiting, "답을 너무 오래 기다렸어요"),
-        (Kind::Internal, "hanji 안에서 문제가 생겼어요"),
-    ] {
-        let failure = Failure {
-            kind,
-            place: Place {
-                file: "init.scm".to_owned(),
-                line: 12,
-                column: 5,
-                end_line: 12,
-                end_column: 9,
-            },
-            first_set_at: None,
-            message: "a message".to_owned(),
-            expected: String::new(),
-            found: String::new(),
-            calls: Vec::new(),
-        };
-        assert_eq!(
-            Failed::Command.because_of(&failure),
-            format!("{OF_A_COMMAND}. init.scm:12:5 {words}")
-        );
-    }
-}
-
-#[test]
-fn what_an_error_says_beyond_its_kind_is_in_the_log_alone() {
-    let mut of_a_name = World::with("");
-    of_a_name.save("(opne-tab)");
-    let of_a_command = World::after("(error \"no such window\" 3)");
-
-    for (world, words, said) in [
-        (&of_a_name, "모르는 이름이에요", "open-tab"),
-        (&of_a_command, "설정이 스스로 멈췄어요", "no such window"),
-    ] {
-        let notice = last_notice(world);
-        assert!(notice.ends_with(words), "{notice}");
-        assert!(world.count_in_the_log(said) > 0, "{:?}", world.log());
-    }
 }
 
 fn word_of_the_kind(failure: &str) -> String {

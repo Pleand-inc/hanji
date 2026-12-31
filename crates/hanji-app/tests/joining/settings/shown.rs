@@ -13,7 +13,7 @@ use crate::world::World;
 
 pub const NAMES: [&str; 14] = [
     "새 탭의 폴더",
-    "꺼진 탭 시작",
+    "에이전트 시작",
     "알림",
     "시작할 때 최대화",
     "글꼴",

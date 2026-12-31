@@ -113,7 +113,7 @@ fn an_address_that_begins_above_the_kept_rows_is_shown_and_opened_whole() {
     let address = line.strip_prefix("see ").unwrap();
     let mut world = world_with(rows.clone(), 4);
     world.move_to((cell(1, 0), COMMAND));
-    assert_eq!(world.address_under_the_pointer(), Some(address));
+    assert_eq!(world.notice(), Some(address));
 
     let mut world = world_with(rows, 4);
     world.click(1, (cell(1, 0), COMMAND));

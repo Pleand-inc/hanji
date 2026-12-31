@@ -292,10 +292,7 @@ fn a_wrong_form_of_an_example_refuses_the_configuration_with_its_place() {
 
     assert_eq!(world.list()[0], "default list");
     let notices = world.notices();
-    assert!(
-        notices[0].contains("init.scm:2:1 쓸 수 없는 값이에요"),
-        "{notices:?}"
-    );
+    assert!(notices[0].contains("init.scm:2:1 value"), "{notices:?}");
 }
 
 #[test]

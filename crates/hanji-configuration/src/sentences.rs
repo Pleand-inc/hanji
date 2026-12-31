@@ -1,4 +1,4 @@
-use hanji_lisp::{Failure, Kind};
+use hanji_lisp::Failure;
 use hanji_protocol::answer::{Refusal, WouldStop};
 
 use crate::lines::left_out::LeftOut;
@@ -53,49 +53,26 @@ impl Failed {
 
     #[must_use]
     pub fn because_of(self, failure: &Failure) -> String {
-        format!("{}. {}", self.sentence(), places_and_words_of(failure))
+        format!("{} ({})", self.sentence(), places_and_kind_of(failure))
     }
 }
 
-const fn words_of(kind: Kind) -> &'static str {
-    match kind {
-        Kind::Read => "쓰는 법에 맞지 않아요",
-        Kind::File => "파일을 읽지 못했어요",
-        Kind::UnknownName => "모르는 이름이에요",
-        Kind::NotYetDefined => "아직 정의하지 않은 이름이에요",
-        Kind::Duplicate => "같은 이름을 두 번 정했어요",
-        Kind::Arguments => "값의 개수가 맞지 않아요",
-        Kind::Type => "값의 종류가 맞지 않아요",
-        Kind::Value => "쓸 수 없는 값이에요",
-        Kind::Number => "계산할 수 없는 수예요",
-        Kind::NotAllowedHere => "여기에서는 쓸 수 없어요",
-        Kind::Raised => "설정이 스스로 멈췄어요",
-        Kind::LimitSteps => "계산이 너무 길어요",
-        Kind::LimitDepth => "너무 깊이 겹쳤어요",
-        Kind::LimitMemory => "메모리를 너무 많이 썼어요",
-        Kind::LimitWaiting => "답을 너무 오래 기다렸어요",
-        Kind::Internal => "hanji 안에서 문제가 생겼어요",
-    }
-}
-
-fn places_and_words_of(failure: &Failure) -> String {
+fn places_and_kind_of(failure: &Failure) -> String {
     let first = failure.first_set_at.iter();
     let places: Vec<String> = first
         .chain([&failure.place])
         .map(ToString::to_string)
         .collect();
-    format!("{} {}", places.join(", "), words_of(failure.kind))
+    format!("{} {}", places.join(", "), failure.kind)
 }
 
 #[must_use]
 pub fn of_the_lines_left_out(count: usize, first: &LeftOut) -> String {
-    let nearest = first
-        .nearest
-        .as_ref()
-        .map_or_else(String::new, |name| format!(". 비슷한 이름: {name}"));
+    let nearest = first.nearest.iter().map(|name| format!(" {name}"));
+    let nearest: String = nearest.collect();
     format!(
-        "설정의 {count}줄을 빼고 적용했어요. {}{nearest}",
-        places_and_words_of(&first.failure)
+        "설정의 {count}줄을 빼고 적용했어요 ({}{nearest})",
+        places_and_kind_of(&first.failure)
     )
 }
 
@@ -219,7 +196,7 @@ pub fn of_a_new_tab(refusal: &Refusal, source: FolderSource) -> Option<String> {
         Some(format!("폴더를 열 수 없어요: {folder}. {what_to_do}"))
     } else if let Refusal::CommandMissing { program } = refusal {
         Some(format!(
-            "명령을 찾지 못했어요: {program}. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요"
+            "명령을 찾지 못했어요: {program}. 설치하거나 설정에서 새 탭의 명령을 바꿔 주세요"
         ))
     } else if *refusal == Refusal::TooManyTabs {
         Some("탭은 64개까지 열 수 있어요. 탭을 닫고 다시 시도해 주세요".to_owned())
