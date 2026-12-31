@@ -38,7 +38,7 @@
 (define settings-of-new-tabs-and-the-start
   (list
    setting-of-folder
-   (put (setting-of :start-agents "에이전트 시작")
+   (put (setting-of :start-agents "꺼진 탭 시작")
         :values
         (list
          (value-read-as "볼 때" :when-shown)

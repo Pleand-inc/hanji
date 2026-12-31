@@ -78,7 +78,7 @@ fn a_list_with_two_tabs_has_two_rows_above_its_button() {
         .map(|drawn| drawn.text().text)
         .take(2)
         .collect();
-    assert_eq!(words, ["열기", "새 탭"]);
+    assert_eq!(words, ["폴더…", "새 탭"]);
 }
 
 #[test]
@@ -87,6 +87,7 @@ fn the_second_button_stands_beside_the_first_and_opens_the_folders() {
 
     let button = list.second_button;
     assert_eq!(button.area, area((72.0, 764.0), (56.0, 28.0)));
+    assert_eq!(button.node.label.as_deref(), Some("폴더…"));
     assert_eq!(button.node.on_click, Some(order("open-folders", None)));
 }
 
