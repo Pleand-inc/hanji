@@ -30,6 +30,7 @@ pub const ROOM: Room = Room {
 
 pub const HOME: &str = "/Users/person";
 pub const PROGRAM: &str = "claude";
+pub const PLACE_OF_A_NEW_TAB: &str = "work";
 pub const FAMILY_OF_25_BYTES: &str = "👨\u{200D}👩\u{200D}👧\u{200D}👦";
 
 pub struct Holder {
@@ -200,7 +201,8 @@ impl Holder {
     pub fn is_asked_by(&mut self, by: ConnectionNumber, change: TabChange) -> Reaction {
         let request = self.next_request();
         let message = ChangeTabs { request, change };
-        self.tabs.change(Sent { by, message }, |_| false)
+        self.tabs
+            .change((Sent { by, message }, Path::new(HOME)), |_| false)
     }
 
     pub fn asks(&mut self, change: TabChange) -> Reaction {
@@ -317,7 +319,12 @@ impl Holder {
     }
 
     pub fn is_told_the_session(&mut self, secret: &str, session: &str) -> Reaction {
-        self.is_told_the_prompt((secret, session), None)
+        self.is_told_the_prompt((secret, session), Some(prompt("")))
+    }
+
+    pub fn agent_begins_the_conversation(&mut self, terminal: TerminalNumber, session: &str) {
+        let reaction = self.is_told_the_prompt((&secret_of(terminal), session), None);
+        assert_eq!(outcome_in(&reaction), Outcome::Accepted);
     }
 
     pub fn agent_reports_the_prompt(

@@ -5,8 +5,8 @@ use hanji_protocol::answer::Refusal;
 use hanji_protocol::tabs::Tab;
 
 use crate::holder::{
-    Holder, LEFT_BY_THE_PERSON, PROGRAM, claude_that_can_resume, outcome_in, prompt, prompt_in,
-    refused, secret_of,
+    Holder, LEFT_BY_THE_PERSON, PLACE_OF_A_NEW_TAB, PROGRAM, claude_that_can_resume, outcome_in,
+    prompt, prompt_in, refused, secret_of,
 };
 
 pub const ASKED: &str = "로그인 고치기";
@@ -27,9 +27,10 @@ fn holder_with_a_request_in_the_shop() -> (Holder, Tab) {
 }
 
 #[test]
-fn a_new_tab_has_no_asked_text_and_no_place_text() {
+fn a_new_tab_has_no_asked_text_and_the_place_of_its_folder() {
     let (holder, tab) = Holder::with_a_tab();
-    assert_eq!(holder.name_and_place_of(tab.number), [PROGRAM, ""]);
+    let texts = holder.name_and_place_of(tab.number);
+    assert_eq!(texts, [PROGRAM, PLACE_OF_A_NEW_TAB]);
 }
 
 #[test]
@@ -68,7 +69,8 @@ fn an_empty_text_takes_the_told_one_away_and_leaves_the_other() {
     assert_eq!(holder.name_and_place_of(tab.number), [PROGRAM, PLACE]);
     let (mut holder, tab) = holder_with_told_texts();
     holder.program_tells(tab.agent, (None, Some("")));
-    assert_eq!(holder.name_and_place_of(tab.number), [ASKED, ""]);
+    let texts = holder.name_and_place_of(tab.number);
+    assert_eq!(texts, [ASKED, PLACE_OF_A_NEW_TAB]);
 }
 
 #[test]

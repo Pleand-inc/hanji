@@ -10,7 +10,7 @@ impl Tabs {
             .in_order
             .iter()
             .chain(&self.openings)
-            .find(|tab| tab.session.as_deref() == Some(session))
+            .find(|tab| tab.has_the_session(session))
             .map(|tab| &tab.agent)
             .ok_or(Refusal::SessionUnknown)?;
         match agent.terminal.state() {

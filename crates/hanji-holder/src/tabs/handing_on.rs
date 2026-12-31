@@ -160,6 +160,7 @@ impl WrittenTab {
                 status: self.agent.status,
                 final_report: self.agent.final_report,
                 has_reported_its_session: self.agent_has_reported_its_session,
+                session_that_holds_nothing_yet: None,
             },
             drawer: self.drawer.map(|drawer| Drawer {
                 terminal: drawer.terminal.read(moments),

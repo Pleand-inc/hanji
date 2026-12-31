@@ -12,7 +12,7 @@ use hanji_protocol::answer::Outcome;
 use hanji_protocol::numbers::{RequestNumber, Room, Size, TabNumber, TerminalNumber};
 use hanji_protocol::tabs::{ChangeTabs, Command, Opening, TabChange};
 use hanji_protocol::terminal::{State as StateOfATerminal, Status, StatusRecord};
-use hanji_protocol::viewer::{Looking, Secret, Session, Start};
+use hanji_protocol::viewer::{Looking, Prompt, Secret, Session, Start};
 use serde::Deserialize;
 
 #[path = "../../../models/traces.rs"]
@@ -34,6 +34,11 @@ const ROOM: Room = Room {
     },
     width_of_a_cell: 8,
     height_of_a_cell: 16,
+};
+
+const PROMPT_THAT_SAYS_NOTHING: Prompt = Prompt {
+    text: String::new(),
+    folder: None,
 };
 
 const TABS: Model = Model {
@@ -278,6 +283,7 @@ fn is_a_request(act: &Act) -> bool {
             | "openTheDrawer"
             | "closeTheDrawer"
             | "reportTheSession"
+            | "beginAConversation"
             | "reportWithAnotherSecret"
     )
 }
@@ -309,7 +315,7 @@ impl Replayed {
             by: FIRST_VIEWER,
             message,
         };
-        self.tabs.change(sent, |_| command_runs)
+        self.tabs.change((sent, Path::new("/")), |_| command_runs)
     }
 
     fn start(&mut self, terminal: ModelTerminal) -> Reaction {
@@ -324,12 +330,16 @@ impl Replayed {
         })
     }
 
-    fn report_the_session(&mut self, secret: String, session: &str) -> Reaction {
+    fn report_the_session(
+        &mut self,
+        (secret, session): (String, &str),
+        prompt: Option<Prompt>,
+    ) -> Reaction {
         let message = Session {
             request: self.next_request(),
             secret: Secret::new(secret),
             session: session.to_owned(),
-            prompt: None,
+            prompt,
         };
         let sent = Sent {
             by: REPORTER,
@@ -442,10 +452,15 @@ impl Replayed {
             }),
             "reportTheSession" => {
                 let secret = secret_of(self.terminals[&agent_of(act.tab)]);
-                self.report_the_session(secret, &act.text)
+                self.report_the_session((secret, &act.text), Some(PROMPT_THAT_SAYS_NOTHING))
+            }
+            "beginAConversation" => {
+                let secret = secret_of(self.terminals[&agent_of(act.tab)]);
+                self.report_the_session((secret, "of-a-conversation-that-holds-nothing"), None)
             }
             "reportWithAnotherSecret" => {
-                self.report_the_session("another secret".to_owned(), &act.text)
+                let told = ("another secret".to_owned(), act.text.as_str());
+                self.report_the_session(told, Some(PROMPT_THAT_SAYS_NOTHING))
             }
             act => panic!("the replay has no request {act}"),
         }
@@ -598,6 +613,7 @@ fn a_holder_does_with_its_tabs_what_the_model_does() {
             "openTheDrawer",
             "closeTheDrawer",
             "reportTheSession",
+            "beginAConversation",
             "reportWithAnotherSecret",
             "succeed",
             "giveUp",
