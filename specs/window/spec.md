@@ -3589,7 +3589,7 @@ A menu that a command opens is one of macOS. It opens at the pointer when the co
 
 #### Scenario: A menu of a click
 
-- **WHEN** a secondary click on a row, or a click on the button `열기`, runs a command that opens a menu
+- **WHEN** a secondary click on a row, or a click on the button `폴더…`, runs a command that opens a menu
 - **THEN** the menu stands at the pointer
 
 #### Scenario: A menu of a key or of VoiceOver
@@ -4479,7 +4479,7 @@ A notice stands in a box of its own in the middle of the place of the terminals,
 
 - **GIVEN** a window with the default configuration and a tab whose agent has ended
 - **WHEN** a notice appears
-- **THEN** the buttons `새 탭` and `열기` under the list and the box that tells of the end are drawn whole
+- **THEN** the buttons `새 탭` and `폴더…` under the list and the box that tells of the end are drawn whole
 
 #### Scenario: A long sentence
 

@@ -60,7 +60,7 @@ The row `글자 크기` shows the size that the window draws, and a choice steps
 | Group | Row | Option | What is offered |
 | --- | --- | --- | --- |
 | 1 | `새 탭의 폴더` | `:new-tab-folder` | `고르기`, which opens the folder panel of macOS |
-| 1 | `에이전트 시작` | `:start-agents` | `볼 때` for `:when-shown`, `바로` for `:at-once` |
+| 1 | `꺼진 탭 시작` | `:start-agents` | `볼 때` for `:when-shown`, `바로` for `:at-once` |
 | 1 | `알림` | `:notifications` | `켬`, `끔` |
 | 1 | `시작할 때 최대화` | `:start-maximised` | `켬`, `끔` |
 | 2 | `글꼴` | `:font-families` | `고르기`, which opens a menu of the fonts of one width that are installed |
@@ -90,6 +90,12 @@ A fourth group holds the rows `설정 파일` and `에이전트에게 맡기기`
 
 - **WHEN** the person chooses each value of each row that offers a few, one after the other
 - **THEN** the option of the row has that value after each choice, and the row shows it as the chosen one
+
+#### Scenario: Agents are off while `바로` is chosen
+
+- **GIVEN** two tabs, of which the second is `off` and was not shown since the app started
+- **WHEN** the person chooses `바로` in the row `꺼진 탭 시작`
+- **THEN** the second tab stays `off`, and its agent starts at the next start of the app
 
 #### Scenario: A folder is chosen
 
