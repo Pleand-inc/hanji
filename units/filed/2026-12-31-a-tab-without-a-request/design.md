@@ -41,7 +41,7 @@ Ended: 2026-12-31T01:55:40Z
 
 Cut:
 
-- none
+- no list of the cuts was kept before the search
 
 Added:
 
