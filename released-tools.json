@@ -1,12 +1,12 @@
 {
   "spec-units": {
     "repository": "Pleand-inc/spec-units",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "sha256": {
-      "darwin-arm64": "9b5a9306f5ec0dafc4a30c5101ea112281a1a79cb8ab5457e7e595a765dc5485",
-      "darwin-amd64": "d50adadc09dd56b5a1713f8a5e7016fba3c83ddeb7006406fb858b0906b7286a",
-      "linux-arm64": "1b3657baa28b7e66443ea8b3a6af9f786fb4bc5c38466a503eae56396416253a",
-      "linux-amd64": "6bb297492918bd50594232fce2b21c5f5ad946375da778a18fa18afac2377d79"
+      "darwin-arm64": "8a633f0c9118d598dfb78c82a9ef79b88fc6e1a62303e7c2c11e85ad82a64f43",
+      "darwin-amd64": "415bec9b6a07ace8bc6587b6944126736bbbfcccc7369e36839336bdbb0603f4",
+      "linux-arm64": "b05f37fbac6371a35bb6188a5e3d9eed7d76b43ae51edecfdff4d3bcd998401d",
+      "linux-amd64": "11572ece9a774a2c0d683a634826af3b94ef3b4ec1f6e64097131b66d4762739"
     }
   }
 }
