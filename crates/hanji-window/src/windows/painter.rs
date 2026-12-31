@@ -11,6 +11,7 @@ use windows_canvas::{
 use windows_text::{TextAlignment, TextFormat, TextLayout, Trimming};
 
 use super::faces::Faces;
+use crate::cell::Fitting;
 use crate::lines::turning::TurningArc;
 use crate::lines::{CellLines, POINTS_OF_A_THIN_CURSOR, middle_of_the_edge};
 use crate::scale::{area_on_whole_pixels, point_on_a_whole_pixel, whole_pixels_of};
@@ -30,8 +31,7 @@ struct CellText {
 
 struct LaidText {
     layout: TextLayout,
-    offset: f32,
-    shrinking: f32,
+    fitting: Fitting,
 }
 
 pub struct Painter {
@@ -244,16 +244,20 @@ impl Painter {
             .kept
             .entry(text)
             .or_insert_with_key(|text| laid(text, faces));
-        let corner = Vector2::new(place.x + laid.offset, place.y);
-        if laid.shrinking < 1.0 {
+        let Fitting {
+            scaling,
+            offset,
+            lowering,
+        } = laid.fitting;
+        let corner = Vector2::new(place.x + offset, place.y + lowering);
+        if laid.fitting == Fitting::AS_IT_IS {
+            session.draw_text_layout(corner, &laid.layout, brush);
+        } else {
             let start_of_the_letters = Vector2::new(corner.x, corner.y + baseline);
-            let smaller =
-                Matrix3x2::scale_around(laid.shrinking, laid.shrinking, start_of_the_letters);
-            session.with_transform(&smaller, || {
+            let scaled = Matrix3x2::scale_around(scaling, scaling, start_of_the_letters);
+            session.with_transform(&scaled, || {
                 session.draw_text_layout(corner, &laid.layout, brush);
             });
-        } else {
-            session.draw_text_layout(corner, &laid.layout, brush);
         }
     }
 
@@ -331,18 +335,10 @@ fn laid(text: &CellText, faces: &Faces) -> LaidText {
     let height = f32::from(faces.cell.height);
     let layout = TextLayout::new(&text.text, &format, WIDER_THAN_ANY_CELL, height);
     let width = layout.metrics().width_including_trailing_whitespace;
-    let room = f32::from(text.cells) * f32::from(faces.cell.width);
     LaidText {
         layout,
-        offset: if text.cells > 1 && width < room {
-            (room - width) / 2.0
-        } else {
-            0.0
-        },
-        shrinking: if width > room + 1.0 {
-            room / width
-        } else {
-            1.0
-        },
+        fitting: faces
+            .cell
+            .fitting((width, text.cells), faces.size_in_pixels()),
     }
 }

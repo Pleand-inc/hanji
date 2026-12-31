@@ -41,8 +41,7 @@ struct CellText: Hashable {
 
 struct LaidText {
   let line: InkedLine
-  let offset: CGFloat
-  let shrinking: CGFloat
+  let fitting: Fitting
   let isSlanted: Bool
 }
 
@@ -197,29 +196,26 @@ struct Painter {
     let letters = composed(text.text)
     let face = fonts.face(for: letters, text.style)
     let line = CTLineCreateWithAttributedString(attributed(letters, in: face))
-    let room = cell.points(text.cells * cell.width)
-    let width = widthOf(line)
-    let isTooWide = width > room + cell.points(1)
     let laid = LaidText(
       line: InkedLine(line),
-      offset: text.cells > 1 && width < room ? (room - width) / 2 : 0,
-      shrinking: isTooWide ? room / width : 1,
+      fitting: cell.fitting(widthOf(line), cells: text.cells, size: face.font.pointSize),
       isSlanted: face.isSlanted)
     return Weighed(value: laid, bytes: mostBytes(of: line))
   }
 
   private func draw(_ text: LaidText, at place: CGPoint, on surface: Surface) {
     let context = surface.context
-    let x = place.x + text.offset
-    let y = surface.size.height - place.y - cell.points(cell.baseline)
+    let fitting = text.fitting
+    let x = place.x + fitting.offset
+    let y = surface.size.height - place.y - cell.points(cell.baseline) - fitting.lowering
     context.textMatrix = text.isSlanted ? slant : .identity
-    guard text.shrinking < 1 else {
+    guard fitting != .asItIs else {
       text.line.draw(at: CGPoint(x: x, y: y), on: context)
       return
     }
     context.saveGState()
     context.translateBy(x: x, y: y)
-    context.scaleBy(x: text.shrinking, y: text.shrinking)
+    context.scaleBy(x: fitting.scaling, y: fitting.scaling)
     text.line.draw(at: .zero, on: context)
     context.restoreGState()
   }

@@ -56,6 +56,11 @@ impl Faces {
     }
 
     #[must_use]
+    pub fn size_in_pixels(&self) -> f32 {
+        self.order.size * self.scale
+    }
+
+    #[must_use]
     pub fn metrics(&self) -> Metrics {
         let interface = regular_face(&FontCollection::system(), FAMILY_OF_THE_INTERFACE);
         let interface = interface.as_ref().and_then(facts_of);
@@ -72,7 +77,7 @@ impl Faces {
 
     #[must_use]
     pub fn format_of_the_cells(&self, is_bold: bool, is_italic: bool) -> TextFormat {
-        self.format_of_the_terminal(self.order.size * self.scale, is_bold)
+        self.format_of_the_terminal(self.size_in_pixels(), is_bold)
             .with_style(if is_italic {
                 FontStyle::Italic
             } else {

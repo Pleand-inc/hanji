@@ -2,7 +2,7 @@
 
 use hanji_configuration::pipe::picture::LineKind;
 use hanji_configuration::pipe::shape::Size;
-use hanji_window::cell::{Cell, FaceFacts};
+use hanji_window::cell::{Cell, FaceFacts, Fitting};
 use hanji_window::lines::CellLines;
 
 const FACTS: FaceFacts = FaceFacts {
@@ -59,6 +59,64 @@ fn a_cell_that_is_measured_for_a_scale_is_whole_in_pixels_and_that_count_by_the_
         height: 16.8,
     };
     assert_eq!(cell.in_points(1.25), in_points);
+}
+
+fn fitting(width: f32, cells: u8, size: f32) -> [f32; 3] {
+    let Fitting {
+        scaling,
+        offset,
+        lowering,
+    } = CELL.fitting((width, cells), size);
+    [scaling, offset, lowering]
+}
+
+#[test]
+fn a_letter_that_is_wider_than_its_cells_is_made_smaller_until_it_fits() {
+    assert_eq!(fitting(16.0, 1, 16.0), [0.5, 0.0, 0.0]);
+    assert_eq!(fitting(32.0, 2, 16.0), [0.5, 0.0, 0.0]);
+}
+
+#[test]
+fn a_letter_that_has_the_width_of_its_cells_is_drawn_as_it_is() {
+    for (width, cells) in [(8.0, 1), (9.0, 1), (16.0, 2), (17.0, 2)] {
+        assert_eq!(fitting(width, cells, 16.0), [1.0, 0.0, 0.0], "{width}");
+    }
+}
+
+#[test]
+fn a_letter_of_one_cell_that_is_narrower_than_it_is_drawn_as_it_is() {
+    for size in [16.0, 64.0] {
+        assert_eq!(fitting(4.0, 1, size), [1.0, 0.0, 0.0], "{size}");
+    }
+}
+
+#[test]
+fn a_wide_letter_grows_until_it_fills_its_cells() {
+    assert_eq!(fitting(12.8, 2, 16.0), [1.25, 0.0, 0.0]);
+}
+
+#[test]
+fn a_wide_letter_grows_until_its_size_fills_the_row_and_stands_in_the_middle() {
+    assert_eq!(fitting(8.0, 2, 25.6), [1.25, 3.0, 8.0]);
+}
+
+#[test]
+fn a_wide_letter_moves_up_where_the_row_has_little_room_below_the_baseline() {
+    let low = Cell {
+        baseline: 31,
+        ..CELL
+    };
+    let expected = Fitting {
+        scaling: 1.25,
+        offset: 3.0,
+        lowering: -3.0,
+    };
+    assert_eq!(low.fitting((8.0, 2), 25.6), expected);
+}
+
+#[test]
+fn a_wide_letter_of_a_size_that_is_higher_than_the_row_is_made_smaller() {
+    assert_eq!(fitting(8.0, 2, 64.0), [0.5, 6.0, 8.0]);
 }
 
 #[test]
