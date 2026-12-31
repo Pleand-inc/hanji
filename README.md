@@ -172,7 +172,7 @@ The window can show the tabs of another computer with hanji, a Mac or a computer
 4. On the computer that is to be opened, press `켜기` beside `다른 기기에서 열기가 꺼져 있어요`.
 5. On the other one, choose that computer in the list.
 
-A code works between two computers with hanji 0.7.0 or later, or between two with a version before it. When one of them is older, both say to compare the versions.
+A code works between two computers with hanji 0.7.0 or later, or between two with a version before it. When one of them is older, the computer with the newer one says to compare the versions.
 
 While no relay is named, no connection is begun, and a press that needs one, such as `기기 추가` or `켜기`, shows this notice alone:
 
@@ -200,7 +200,7 @@ The last command prints a code and the line to type on the other computer, and w
 hanji device join 4821 7301 9426
 ```
 
-Each act that needs a confirmation asks at the screen of its computer, once: making the group, opening the computer and adding a device on the one, joining on the other. The question ends with `hanji 명령이 요청했어요`. On Windows a computer without keys gets them first, and Windows asks once or twice more for that.
+Each act that needs a confirmation asks at the screen of its computer, once: making the group, opening the computer and adding a device on the one, joining on the other. The question ends with `hanji 명령이 요청했어요`, and on Windows the window of hanji shows these words while Windows asks. There a computer without keys gets them first, and Windows asks once or twice more for that.
 
 | Command | What it does |
 | --- | --- |

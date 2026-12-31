@@ -139,6 +139,9 @@ fn a_code_connects_two_computers_and_a_terminal_of_the_one_is_used_at_the_other(
 fn commands_connect_two_computers_in_both_directions_with_one_question_for_each_act() {
     let mut relay = RelayOfThisRepository::that_lists_nobody();
     let mut home = Computer::of_the_person("home-by-commands", 1);
+    home.says_where_it_is_typed("typed at");
+    home.window
+        .until_it_shows_the_line("typed at home-by-commands");
     let founds = home.begins(&["create-group"]);
     home.window
         .until_it_shows_a_label_with(MAKES_ITS_KEYS_FOR_A_COMMAND);
@@ -178,6 +181,10 @@ fn commands_connect_two_computers_in_both_directions_with_one_question_for_each_
         listed.last().unwrap().starts_with(&format!("- {name} (")),
         "{listed:?}"
     );
+    opens_the_list(&mut work.window);
+    work.window.presses_the_label(&name);
+    work.window
+        .until_it_shows_the_line("typed at home-by-commands");
     home.window.presses_the_label(&name);
     home.window
         .until_it_shows_the_line("typed at work-by-commands");

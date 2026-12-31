@@ -86,7 +86,7 @@ The code of a pairing is shown with the time until which it holds, and three fai
 
 - Founding a group and opening the computer are two questions. The computer that begins the group is asked for both, and once more for each device that it adds.
 - Windows Hello asks besides when a computer gets its keys, once or twice.
-- A device of 0.7.0 and one of an earlier version do not add each other, and the text says to compare the versions.
+- A device of 0.7.0 and one of an earlier version do not add each other, and the one of 0.7.0 says to compare the versions.
 - After 60 seconds without an answer the question of macOS still stands, and answering it does nothing.
 
 ## Scenario review
