@@ -61,7 +61,7 @@ pub fn last_menu(world: &World) -> Option<Vec<&str>> {
     Some(texts.collect())
 }
 
-fn point_of_the_last_menu(world: &World) -> Option<Point> {
+pub fn point_of_the_last_menu(world: &World) -> Option<Point> {
     world.orders.iter().rev().find_map(|order| {
         if let Order::OpenAMenu { point, .. } = order {
             Some(*point)

@@ -4,7 +4,9 @@ use hanji_configuration::pipe::order::{FolderPanel, LineToChoose, Order};
 use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_configuration::request::CameFrom;
 use hanji_lisp::Data;
+use hanji_protocol::numbers::TerminalNumber;
 
+use crate::menus::{ITEMS_FOR_THE_TEXT, MenuItem};
 use crate::session::Session;
 use crate::used_folders::{named_from_the_home, path_of};
 
@@ -14,6 +16,7 @@ const THE_HOME: &str = "~/";
 #[derive(Clone, PartialEq, Debug)]
 enum WhatIsOpen {
     AMenu(Vec<MenuEntry>),
+    AMenuForTheTextOf(TerminalNumber, Vec<MenuItem>),
     TheFolderPanel(Command),
 }
 
@@ -71,6 +74,28 @@ impl Session {
         });
     }
 
+    pub(super) fn open_a_menu_for_the_text_of(&mut self, terminal: TerminalNumber) {
+        let is_text_selected = self
+            .selection
+            .is_some_and(|selected| selected.terminal == terminal);
+        let items: Vec<MenuItem> = ITEMS_FOR_THE_TEXT
+            .into_iter()
+            .filter(|item| *item != MenuItem::Copy || is_text_selected)
+            .collect();
+        let tabs = self.tabs_for_the_menu();
+        let lines = items
+            .iter()
+            .map(|item| LineToChoose::Item(item.title(tabs).to_owned()))
+            .collect();
+        let point = self.pointing.point.unwrap_or_default();
+        let number = self.number_of_what_opens(WhatIsOpen::AMenuForTheTextOf(terminal, items));
+        self.orders.push(Order::OpenAMenu {
+            number,
+            point,
+            lines,
+        });
+    }
+
     pub(super) fn ask_for_the_fonts(&mut self, command: Command, came_from: CameFrom) {
         self.close_what_is_open();
         self.waits_for_the_fonts = Some(WaitsForTheFonts { command, came_from });
@@ -121,15 +146,23 @@ impl Session {
     }
 
     pub(super) fn end_the_menu(&mut self, number: u32, chosen_line: Option<u32>) {
-        let Some(WhatIsOpen::AMenu(mut entries)) = self.take_the_end_of(number) else {
+        let ended = self.take_the_end_of(number);
+        let Some(line) = chosen_line.and_then(|line| usize::try_from(line).ok()) else {
             return;
         };
-        let chosen = chosen_line
-            .and_then(|line| usize::try_from(line).ok())
-            .filter(|line| *line < entries.len())
-            .map(|line| entries.swap_remove(line));
-        if let Some(MenuEntry::Item { order, .. }) = chosen {
-            self.configuration.runtime.run_a_click(order);
+        match ended {
+            Some(WhatIsOpen::AMenu(entries)) => {
+                if let Some(MenuEntry::Item { order, .. }) = entries.into_iter().nth(line) {
+                    self.configuration.runtime.run_a_click(order);
+                }
+            }
+            Some(WhatIsOpen::AMenuForTheTextOf(terminal, items)) => {
+                let has_the_keyboard = self.focused_terminal() == Some(terminal);
+                if let Some(item) = items.get(line).filter(|_| has_the_keyboard) {
+                    self.choose(*item);
+                }
+            }
+            Some(WhatIsOpen::TheFolderPanel(_)) | None => {}
         }
     }
 

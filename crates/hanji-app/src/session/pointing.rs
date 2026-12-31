@@ -73,6 +73,7 @@ pub(super) struct Pointing {
     drag_goes_on_at: Option<Instant>,
     list_in_motion: Option<ListInMotion>,
     link: Option<(TerminalNumber, Link)>,
+    terminal_for_a_menu: Option<TerminalNumber>,
 }
 
 impl Pointing {
@@ -284,6 +285,9 @@ impl Session {
                 if self.app.takes_input() {
                     let held = self.press_the_mouse(mouse);
                     self.pointing.hold(mouse.button, held);
+                    if let Some(terminal) = self.pointing.terminal_for_a_menu.take() {
+                        self.open_a_menu_for_the_text_of(terminal);
+                    }
                 }
             }
             MousePhase::Drag => self.drag(mouse),
@@ -403,6 +407,9 @@ impl Session {
             }
             self.report_the_button(terminal, mouse);
             return HeldBy::Program(terminal);
+        }
+        if mouse.button == Button::Right {
+            self.pointing.terminal_for_a_menu = Some(terminal);
         }
         if mouse.button != Button::Left {
             return HeldBy::App;
