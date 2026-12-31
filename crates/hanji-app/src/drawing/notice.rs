@@ -1,13 +1,15 @@
 use hanji_configuration::drawn_shape::Shape;
+use hanji_configuration::pipe::picture::TextAlign;
 use hanji_configuration::pipe::shape::Area;
 use hanji_configuration::terminal::colors::Colors;
 
-use crate::own_look::{POINTS_OF_A_TEXT, RADIUS_OF_A_SURFACE, line_of_text, plain_text};
+use crate::own_look::{POINTS_OF_A_TEXT, RADIUS_OF_A_SURFACE, plain_text};
 use crate::words::{lines_within, width_of};
 
 const WIDEST_WORDS: f32 = 480.0;
 const BLANK_OUTSIDE: f32 = 8.0;
 const BLANK_BESIDE_THE_WORDS: f32 = 14.0;
+const LEAST_BLANK_BESIDE_THE_WORDS: f32 = 8.0;
 const BLANK_OVER_AND_UNDER_THE_WORDS: f32 = 8.0;
 const BLANK_BETWEEN_THE_LINES: f32 = 2.0;
 
@@ -52,9 +54,9 @@ impl PlacedNotice {
         let mut placed = Vec::new();
         for words in lines {
             let of_the_line = Area {
-                x: area.x + BLANK_BESIDE_THE_WORDS,
+                x: area.x + LEAST_BLANK_BESIDE_THE_WORDS,
                 y,
-                width: width_of_the_words,
+                width: 2.0f32.mul_add(-LEAST_BLANK_BESIDE_THE_WORDS, area.width),
                 height: line,
             };
             placed.push((of_the_line, words));
@@ -73,11 +75,13 @@ impl PlacedNotice {
             radius: RADIUS_OF_A_SURFACE,
             color: colors.text.opaque(),
         };
-        let look = (plain_text(POINTS_OF_A_TEXT), colors.background.opaque());
-        let words = self
-            .lines
-            .iter()
-            .map(|(area, line)| line_of_text((*area, line), look));
+        let words = self.lines.iter().map(|(area, line)| Shape::Text {
+            area: *area,
+            look: plain_text(POINTS_OF_A_TEXT),
+            align: TextAlign::Center,
+            color: colors.background.opaque(),
+            text: line.clone(),
+        });
         [ground].into_iter().chain(words).collect()
     }
 }
