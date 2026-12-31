@@ -116,6 +116,7 @@ impl Home {
   (literal "{home}/holder/shown-tab.new")
   (literal "{home}/holder/folders")
   (literal "{home}/holder/folders.new"))
+(allow file-write* (literal "{home}/holder/app.sock"))
 (allow file-write* (literal "{home}/.config/hanji") {files_that_are_written})
 "#
         );
