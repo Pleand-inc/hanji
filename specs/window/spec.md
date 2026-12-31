@@ -920,6 +920,103 @@ A click on a notice removes it, also while the state that it tells of lasts. It 
 - **WHEN** the user clicked away the notice that the tabs cannot be saved, the tabs are saved, and later they cannot be saved again
 - **THEN** the notice about the tabs is shown
 
+### Requirement: A notice stands in a box at the top of the terminals
+
+A notice stands in a box of its own in the middle of the place of the terminals, 8 points below its upper edge, or 8 points below the find bar when that stands there. The box is as wide as its words need. Words that need more than 480 points, or more than the place gives, go on in a further line, and are cut with `…` only where one word alone is too wide. The box has the colour of the text of the terminals, and its words have the colour of their background, in the font of the app. When the description of the window places no terminal, the whole window is that place.
+
+#### Scenario: A short sentence beside the list
+
+- **WHEN** the notice `복사하지 못했어요` appears in a window that is 1,200 points wide and shows the list beside a tab
+- **THEN** the box stands in the middle between the list and the right edge of the window, 8 points below its upper edge
+- **AND** it is as wide as these words with 14 points on each side, has the colour of the text of the terminals, and shows the words in the colour of their background and in the font of the app
+
+#### Scenario: The buttons under the list
+
+- **GIVEN** a window with the default configuration and a tab whose agent has ended
+- **WHEN** a notice appears
+- **THEN** the two buttons under the list and the box that tells of the end are drawn whole
+
+#### Scenario: A long sentence
+
+- **WHEN** a notice says `명령을 찾지 못했어요: claude. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요` in a window that is 480 points wide
+- **THEN** its words are read whole, in more than one line
+
+#### Scenario: A long sentence in a wide window
+
+- **WHEN** a notice whose words need 700 points in one line appears in a window that is 1,200 points wide
+- **THEN** its words stand in two lines, neither of them wider than 480 points
+
+#### Scenario: A word that is wider than the box
+
+- **WHEN** a notice holds the path of a folder that needs 600 points, and words after it
+- **THEN** the path stands in a line of its own that closes with `…`, and the words after it are read whole in the next line
+
+#### Scenario: The find bar is open
+
+- **WHEN** the find bar stands over the first rows of the terminal, and a notice appears
+- **THEN** the box stands 8 points below the find bar, and the text of the find bar can be read
+
+#### Scenario: A window without a terminal
+
+- **WHEN** the description of the window places no terminal, and a notice appears
+- **THEN** the box stands in the middle of the width of the window, 8 points below its upper edge
+
+### Requirement: A notice leaves open settings and an open panel usable
+
+While the settings or the panel for other computers is open, a notice stands 8 points above the lower edge of the place of the terminals, whichever side it had before. After they are closed, it stands on its own side again.
+
+#### Scenario: A choice that cannot be saved
+
+- **WHEN** the settings are open in a narrow window, and a choice cannot be saved
+- **THEN** the notice stands at the lower edge, and the title of the settings and the button `닫기` can be read and pressed
+
+#### Scenario: The panel for other computers opens under a notice
+
+- **GIVEN** a notice at the top that says that the tabs cannot be saved
+- **WHEN** the person opens the panel for other computers, and closes it later
+- **THEN** the notice stands at the lower edge while the panel is open, and at the top after that
+
+### Requirement: A notice does not cover the cursor when it comes
+
+When a notice comes and its box would cover a part of the row in which the cursor of the focused terminal stands, it stands 8 points above the lower edge of the place of the terminals instead, or 8 points above the find bar when that stands there. It stays on its side until it leaves, also when the cursor moves. A notice that a later one covered comes again when the later one leaves. While a text stands in a terminal in the place of a program that has ended or did not start, a notice stands at the top.
+
+#### Scenario: A shell that has just started
+
+- **WHEN** the quick terminal shows the prompt of its shell in the first row, and a notice appears
+- **THEN** the box stands 8 points above the lower edge, and the prompt and what the user types can be read
+
+#### Scenario: The find bar stands over the last rows
+
+- **WHEN** the cursor is in the first row, the find bar stands over the last rows, and a notice appears
+- **THEN** the box stands 8 points above the find bar
+
+#### Scenario: The cursor of the terminal without the keyboard
+
+- **WHEN** the drawer has the keyboard, the cursor of the agent is in the first row, and a notice appears
+- **THEN** the box stands at the top
+
+#### Scenario: A shell that ended at its start
+
+- **WHEN** the shell of the quick terminal ended at its start with its cursor in the first row, and a notice appears
+- **THEN** the box stands at the top, and the text that says how to start the shell again can be read
+
+#### Scenario: The cursor moves while the notice is shown
+
+- **WHEN** a notice stands at the lower edge, and the output of a command moves the cursor down
+- **THEN** the notice stays at the lower edge until it leaves
+- **AND** the next notice stands at the top, and stays there when the cursor moves to the first row
+
+#### Scenario: A notice is shown again
+
+- **GIVEN** a notice at the top that says that the tabs cannot be saved, and a later one that covers it
+- **WHEN** the cursor moves to the first row, and the later notice leaves
+- **THEN** the notice about the tabs stands at the lower edge
+
+#### Scenario: A hidden cursor
+
+- **WHEN** the program of the focused terminal hides the cursor in the first row, and a notice appears
+- **THEN** the box stands at the top
+
 ### Requirement: A key goes to one place
 
 A pressed key goes to the first of these that takes it, and to no other:
@@ -4464,103 +4561,6 @@ While no part of the window can be seen, as when it is closed or minimised, an i
 - **GIVEN** a closed window that showed a tab
 - **WHEN** the user chooses `글자 크게`, `복사` or `기본 설정 사용`
 - **THEN** the window stays closed
-
-### Requirement: A notice stands in a box at the top of the terminals
-
-A notice stands in a box of its own in the middle of the place of the terminals, 8 points below its upper edge, or 8 points below the find bar when that stands there. The box is as wide as its words need. Words that need more than 480 points, or more than the place gives, go on in a further line, and are cut with `…` only where one word alone is too wide. The box has the colour of the text of the terminals, and its words have the colour of their background, in the font of the app. When the description of the window places no terminal, the whole window is that place.
-
-#### Scenario: A short sentence beside the list
-
-- **WHEN** the notice `복사하지 못했어요` appears in a window that is 1,200 points wide and shows the list beside a tab
-- **THEN** the box stands in the middle between the list and the right edge of the window, 8 points below its upper edge
-- **AND** it is as wide as these words with 14 points on each side, has the colour of the text of the terminals, and shows the words in the colour of their background and in the font of the app
-
-#### Scenario: The buttons under the list
-
-- **GIVEN** a window with the default configuration and a tab whose agent has ended
-- **WHEN** a notice appears
-- **THEN** the two buttons under the list and the box that tells of the end are drawn whole
-
-#### Scenario: A long sentence
-
-- **WHEN** a notice says `명령을 찾지 못했어요: claude. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요` in a window that is 480 points wide
-- **THEN** its words are read whole, in more than one line
-
-#### Scenario: A long sentence in a wide window
-
-- **WHEN** a notice whose words need 700 points in one line appears in a window that is 1,200 points wide
-- **THEN** its words stand in two lines, neither of them wider than 480 points
-
-#### Scenario: A word that is wider than the box
-
-- **WHEN** a notice holds the path of a folder that needs 600 points, and words after it
-- **THEN** the path stands in a line of its own that closes with `…`, and the words after it are read whole in the next line
-
-#### Scenario: The find bar is open
-
-- **WHEN** the find bar stands over the first rows of the terminal, and a notice appears
-- **THEN** the box stands 8 points below the find bar, and the text of the find bar can be read
-
-#### Scenario: A window without a terminal
-
-- **WHEN** the description of the window places no terminal, and a notice appears
-- **THEN** the box stands in the middle of the width of the window, 8 points below its upper edge
-
-### Requirement: A notice leaves open settings and an open panel usable
-
-While the settings or the panel for other computers is open, a notice stands 8 points above the lower edge of the place of the terminals, whichever side it had before. After they are closed, it stands on its own side again.
-
-#### Scenario: A choice that cannot be saved
-
-- **WHEN** the settings are open in a narrow window, and a choice cannot be saved
-- **THEN** the notice stands at the lower edge, and the title of the settings and the button `닫기` can be read and pressed
-
-#### Scenario: The panel for other computers opens under a notice
-
-- **GIVEN** a notice at the top that says that the tabs cannot be saved
-- **WHEN** the person opens the panel for other computers, and closes it later
-- **THEN** the notice stands at the lower edge while the panel is open, and at the top after that
-
-### Requirement: A notice does not cover the cursor when it comes
-
-When a notice comes and its box would cover a part of the row in which the cursor of the focused terminal stands, it stands 8 points above the lower edge of the place of the terminals instead, or 8 points above the find bar when that stands there. It stays on its side until it leaves, also when the cursor moves. A notice that a later one covered comes again when the later one leaves. While a text stands in a terminal in the place of a program that has ended or did not start, a notice stands at the top.
-
-#### Scenario: A shell that has just started
-
-- **WHEN** the quick terminal shows the prompt of its shell in the first row, and a notice appears
-- **THEN** the box stands 8 points above the lower edge, and the prompt and what the user types can be read
-
-#### Scenario: The find bar stands over the last rows
-
-- **WHEN** the cursor is in the first row, the find bar stands over the last rows, and a notice appears
-- **THEN** the box stands 8 points above the find bar
-
-#### Scenario: The cursor of the terminal without the keyboard
-
-- **WHEN** the drawer has the keyboard, the cursor of the agent is in the first row, and a notice appears
-- **THEN** the box stands at the top
-
-#### Scenario: A shell that ended at its start
-
-- **WHEN** the shell of the quick terminal ended at its start with its cursor in the first row, and a notice appears
-- **THEN** the box stands at the top, and the text that says how to start the shell again can be read
-
-#### Scenario: The cursor moves while the notice is shown
-
-- **WHEN** a notice stands at the lower edge, and the output of a command moves the cursor down
-- **THEN** the notice stays at the lower edge until it leaves
-- **AND** the next notice stands at the top, and stays there when the cursor moves to the first row
-
-#### Scenario: A notice is shown again
-
-- **GIVEN** a notice at the top that says that the tabs cannot be saved, and a later one that covers it
-- **WHEN** the cursor moves to the first row, and the later notice leaves
-- **THEN** the notice about the tabs stands at the lower edge
-
-#### Scenario: A hidden cursor
-
-- **WHEN** the program of the focused terminal hides the cursor in the first row, and a notice appears
-- **THEN** the box stands at the top
 
 ### Requirement: The text of a terminal stands apart from its sides
 
