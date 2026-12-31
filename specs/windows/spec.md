@@ -2117,7 +2117,7 @@ The menu of the window is the one that Windows opens on a click on the icon in t
 #### Scenario: The menus of hanji
 
 - **WHEN** hanji runs with its default configuration, and the person presses Alt with Space
-- **THEN** the menu of the window ends with a line, `hanji`, `편집`, `보기` and `윈도우`, below the item of Windows that closes the window
+- **THEN** the menu of the window ends with a line, `hanji`, `탭`, `편집`, `보기` and `윈도우`, below the item of Windows that closes the window
 - **AND** `편집` holds `복사`, `붙여넣기`, `찾기`, a line and `이모지 및 기호`, and the window has no menu bar
 
 #### Scenario: Alt alone
