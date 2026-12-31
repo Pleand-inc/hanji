@@ -31,7 +31,8 @@ impl<E: Engine> Holder<E> {
         match message {
             FromViewer::ChangeTabs(message) => {
                 let programs = &self.programs;
-                let reaction = self.tabs.change(Sent { by, message }, |terminal| {
+                let asked = (Sent { by, message }, self.home.as_path());
+                let reaction = self.tabs.change(asked, |terminal| {
                     programs.works_in_the_foreground(programs::TerminalNumber(terminal.0))
                 });
                 self.react(reaction);

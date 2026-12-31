@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use crate::holder::{FAMILY_OF_25_BYTES, Holder, PROGRAM, prompt_in};
+use crate::holder::{FAMILY_OF_25_BYTES, Holder, PLACE_OF_A_NEW_TAB, PROGRAM, prompt_in};
 use crate::told_texts::{ASKED, PLACE, holder_with_told_texts};
 
 fn kept_of_told(asked: &str, place: &str) -> [String; 2] {
@@ -51,14 +51,15 @@ fn a_told_text_that_shows_as_nothing_counts_as_empty() {
         let (mut holder, tab) = holder_with_told_texts();
         holder.program_tells(tab.agent, (Some(nothing), Some(nothing)));
         let texts = holder.name_and_place_of(tab.number);
-        assert_eq!(texts, [PROGRAM, ""], "{nothing:?}");
+        assert_eq!(texts, [PROGRAM, PLACE_OF_A_NEW_TAB], "{nothing:?}");
     }
 }
 
 #[test]
 fn a_text_that_shows_nothing_in_its_first_80_characters_counts_as_empty() {
     let late = format!("{}abc", " ".repeat(80));
-    assert_eq!(kept_of_told(&late, &late), [PROGRAM, ""]);
+    let texts = kept_of_told(&late, &late);
+    assert_eq!(texts, [PROGRAM, PLACE_OF_A_NEW_TAB]);
 }
 
 #[test]

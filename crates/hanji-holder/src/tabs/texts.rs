@@ -8,6 +8,7 @@ use super::names::{start_that_fits, without_hidden_characters};
 use crate::records::{Text, Texts};
 
 const MOST_BYTES_OF_A_FOLDER_THAT_IS_SENT_WHOLE: usize = 4_096;
+const HOME_FOLDER_AS_A_PERSON_WRITES_IT: &str = "~";
 
 fn shows_something(text: &str) -> bool {
     text.chars().any(can_be_seen)
@@ -42,7 +43,9 @@ pub fn what_is_sent_of_the_folder(folder: String) -> String {
 }
 
 fn place_named_by(folder: &str, home: &Path) -> String {
-    if Path::new(folder) == home {
+    let folder_of_a_path = Path::new(folder);
+    if folder_of_a_path == home || folder_of_a_path == Path::new(HOME_FOLDER_AS_A_PERSON_WRITES_IT)
+    {
         String::new()
     } else {
         what_is_kept_of(last_part_of(folder))
@@ -73,6 +76,16 @@ impl Text {
 }
 
 impl Texts {
+    pub(super) fn of_a_new_tab_in(folder: &str, home: &Path) -> Self {
+        Self {
+            place: Text {
+                of_a_prompt: place_named_by(folder, home),
+                ..Text::default()
+            },
+            ..Self::default()
+        }
+    }
+
     pub(super) fn are_told(&mut self, asked: Option<&str>, place: Option<&str>) {
         self.asked.is_told(asked);
         self.place.is_told(place);

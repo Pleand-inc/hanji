@@ -56,7 +56,7 @@ mod tests {
 
     use hanji_protocol::answer::Refusal;
     use hanji_protocol::numbers::{RequestNumber, TerminalNumber};
-    use hanji_protocol::viewer::{Secret, Session};
+    use hanji_protocol::viewer::{Prompt, Secret, Session};
 
     use crate::moments::Moments;
     use crate::serving::handover::form::Form;
@@ -115,7 +115,10 @@ mod tests {
             request: RequestNumber(1),
             secret: Secret::new("k2".to_owned()),
             session: "s2".to_owned(),
-            prompt: None,
+            prompt: Some(Prompt {
+                text: String::new(),
+                folder: None,
+            }),
         };
         let by = ConnectionNumber(1);
         let reaction = tabs.session_is(Sent { by, message }, Path::new("/Users/person"));

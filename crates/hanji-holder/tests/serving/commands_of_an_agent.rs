@@ -12,7 +12,7 @@ use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::Tab;
 
 use crate::newer::{a_new_version_takes_over, world_started_from_a_copy_in_its_place};
-use crate::viewer::Viewer;
+use crate::viewer::{PLACE_OF_A_NEW_TAB, Viewer};
 use crate::world::World;
 
 pub const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-holder");
@@ -224,7 +224,7 @@ fn a_prompt_that_is_longer_than_a_message_is_reported() {
     let prompt = string_of("a");
     let input = format!(r#"{{"session_id": "s1", "prompt": "{prompt}"}}"#);
     told.agent_runs(("report", &input));
-    told.until_the_texts_are([&"a".repeat(80), ""]);
+    told.until_the_texts_are([&"a".repeat(80), PLACE_OF_A_NEW_TAB]);
     told.wait_for_the_session("s1");
 }
 

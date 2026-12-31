@@ -25,6 +25,7 @@ pub struct Agent {
     pub status: Option<Status>,
     pub final_report: Option<FinalReport>,
     pub has_reported_its_session: bool,
+    pub session_that_holds_nothing_yet: Option<String>,
 }
 
 #[derive(Debug)]
@@ -61,6 +62,7 @@ impl Agent {
             status: None,
             final_report: None,
             has_reported_its_session: false,
+            session_that_holds_nothing_yet: None,
         }
     }
 }
@@ -190,6 +192,7 @@ impl Tab {
         let next = self.plan.next_command(self.session.as_deref());
         self.agent.title.clear();
         self.agent.has_reported_its_session = false;
+        self.agent.session_that_holds_nothing_yet = None;
         self.agent.terminal.starting = Some(Starting {
             askers: vec![asker],
             program: Some(next.command.program.clone()),
@@ -233,13 +236,35 @@ impl Tab {
         let changed = self.session.as_deref() != Some(session);
         self.session = Some(session.to_owned());
         self.agent.has_reported_its_session = true;
+        self.agent.session_that_holds_nothing_yet = None;
         changed
+    }
+
+    pub fn begins_the_session(&mut self, session: &str) -> bool {
+        if self.agent.has_reported_its_session && self.session.as_deref() == Some(session) {
+            return false;
+        }
+        if let Some(left) = &mut self.left_by_the_person {
+            left.session.take_if(|own| own != session);
+        }
+        self.agent.has_reported_its_session = true;
+        self.agent.session_that_holds_nothing_yet = Some(session.to_owned());
+        self.session.take().is_some()
+    }
+
+    pub fn has_the_session(&self, session: &str) -> bool {
+        [&self.session, &self.agent.session_that_holds_nothing_yet]
+            .into_iter()
+            .any(|own| own.as_deref() == Some(session))
     }
 
     pub fn loses_the_session(&mut self, session: &str) -> bool {
         if let Some(left) = &mut self.left_by_the_person {
             left.session.take_if(|own| own == session);
         }
+        self.agent
+            .session_that_holds_nothing_yet
+            .take_if(|own| own == session);
         self.session.take_if(|own| own == session).is_some()
     }
 

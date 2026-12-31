@@ -439,6 +439,16 @@ module tabsOfAHolder {
     ),
   }
 
+  action beginAConversation(number: int): bool = all {
+    "sessions".in(PARTS),
+    tabWith(holder.tabs, number).condition == "running",
+    ask(
+      { ...NO_ACT, act: "beginAConversation", tab: number },
+      _ => quiet(withASession(holder, number, NONE), "accepted"),
+      (_tab, _outcome) => Set()
+    ),
+  }
+
   action reportWithAnotherSecret(session: str): bool = all {
     "sessions".in(PARTS),
     holder.isRunning,
@@ -585,6 +595,7 @@ module tabsOfAHolder {
       closeTheDrawer(number),
       nondet session = SESSIONS.oneOf()
       reportTheSession(number, session),
+      beginAConversation(number),
       nondet session = SESSIONS.oneOf()
       reportWithAnotherSecret(session),
       nondet terminal = terminalsThatStart(holder).oneOf()
@@ -790,6 +801,11 @@ module tabsAsBuilt {
       .expect(last.continues == "s1" and tabNumbered(1).session == "s1")
       .then(succeed(agentOf(1)))
       .expect(tabNumbered(1).session == NONE and safe)
+
+  run conversationThatHoldsNothingIsNotContinuedTest =
+    oneTabRuns.then(reportTheSession(1, "s1")).then(beginAConversation(1))
+      .then(endTheAgent(1, false)).then(start(1))
+      .expect(last.continues == NONE and safe)
 
   run agentThatThePersonLeftIsNotContinuedTest =
     oneTabRuns.then(reportTheSession(1, "s1")).then(endTheAgent(1, true)).then(start(1))

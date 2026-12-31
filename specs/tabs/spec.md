@@ -1505,7 +1505,7 @@ When a holder starts after the last one ended, for a restart of the computer or 
 
 #### Scenario: A session was reported without a prompt before the restart
 
-- **GIVEN** a tab whose agent reported the session `s1` with the prompt `로그인을 고쳐 줘`, and then the session `s2` without a prompt
+- **GIVEN** a tab whose agent reported the session `s1` with the prompt `로그인을 고쳐 줘`, and then the session `s2` of an older conversation without a prompt
 - **WHEN** the holder starts again, the agent continues `s2` and reports it with the prompt `결제를 고쳐 줘`
 - **THEN** the asked text of the tab is `결제를 고쳐 줘`
 
@@ -1574,13 +1574,43 @@ When an app whose option `:start-agents` is `:at-once` starts, or attaches to a 
 
 ### Requirement: The holder learns the session of an agent from the agent
 
-The holder keeps for each tab the session that a program in its agent terminal reported last. It takes a report, also one that comes after the agent ended, only when the report carries the secret that the holder gave to that agent terminal at its last start, and a session is 1 to 128 letters and digits of ASCII, `-` and `_` that do not begin with `-`. Any other report is refused with the result `session-refused` and changes nothing.
+The holder keeps for each tab the session that a program in its agent terminal reported last. A report can say that the conversation of its session holds nothing yet. The tab then has that session for a sent text of the spec `holder`, and none that its agent continues, because an agent keeps no conversation that holds nothing. When a prompt of that session was reported before it, such a report changes nothing. The holder takes a report, also one that comes after the agent ended, only when the report carries the secret that the holder gave to that agent terminal at its last start, and a session is 1 to 128 letters and digits of ASCII, `-` and `_` that do not begin with `-`. Any other report is refused with the result `session-refused` and changes nothing.
 
 #### Scenario: The agent begins another session
 
 - **GIVEN** a tab whose agent reported the session `s1`
-- **WHEN** the person clears the conversation and the agent reports `s2`
+- **WHEN** the person opens another conversation and the agent reports `s2`
 - **THEN** the session of the tab is `s2`
+
+#### Scenario: The agent begins a conversation that holds nothing yet
+
+- **GIVEN** a tab whose agent reported the session `s1`, with the start command `claude` and the resume command `claude --resume {session}`
+- **WHEN** the agent reports the session `s2`, whose conversation holds nothing yet, and the computer restarts
+- **THEN** `claude` runs when a viewer shows the tab
+
+#### Scenario: The conversation gets its first prompt
+
+- **GIVEN** a tab whose agent reported the session `s2`, whose conversation holds nothing yet
+- **WHEN** the agent reports `s2` with the prompt `로그인을 고쳐 줘`
+- **THEN** the session of the tab is `s2`, and it is continued after a restart of the computer
+
+#### Scenario: The start of a conversation is reported after its first prompt
+
+- **GIVEN** a tab whose agent reported the session `s2` with the prompt `로그인을 고쳐 줘`
+- **WHEN** a hook that took longer reports that the conversation of `s2` holds nothing yet
+- **THEN** the session of the tab stays `s2`, and it is continued after a restart of the computer
+
+#### Scenario: The start of a conversation is reported with the secret of no agent
+
+- **GIVEN** a tab with the session `s1`
+- **WHEN** a report with a secret that no agent terminal has says that the conversation of `s2` holds nothing yet
+- **THEN** the result is `session-refused`, and the session of the tab stays `s1`
+
+#### Scenario: The start of a conversation is reported after the agent ended
+
+- **GIVEN** a tab with the session `s1` and the start command `claude`, whose agent was ended by a signal
+- **WHEN** a process that the agent left behind reports that the conversation of `s2` holds nothing yet, and the person presses Enter
+- **THEN** `claude` runs
 
 #### Scenario: The secret is that of another terminal
 
@@ -1612,18 +1642,30 @@ The holder keeps for each tab the session that a program in its agent terminal r
 
 ### Requirement: The commands for Claude Code report its session
 
-`claude-command` and `claude-resume-command` make Claude Code report its session at its start and after each change of it. No settings file of Claude Code is changed for this.
+`claude-command` and `claude-resume-command` make Claude Code report its session at its start, after each change of it and with each prompt. A conversation that Claude Code has just begun, at its start or for `/clear`, is reported as one that holds nothing yet. No settings file of Claude Code is changed for this.
 
 #### Scenario: Claude Code starts
 
-- **WHEN** a tab opens with `claude-command` as its start command, or its agent is started again with `claude-resume-command`
+- **WHEN** a tab opens with `claude-command` as its start command and the person gives a prompt, or the agent of a tab is started again with `claude-resume-command`
 - **THEN** the holder has the session of that conversation for the tab
+
+#### Scenario: The computer restarts before the first prompt
+
+- **GIVEN** a tab that was opened with `claude-command`, in which the person gave no prompt
+- **WHEN** the computer restarts and a viewer shows the tab
+- **THEN** `claude-command` runs, and Claude Code stands ready for a prompt
+
+#### Scenario: The computer restarts before the first prompt after a new start
+
+- **GIVEN** a tab that runs Claude Code, in which the person gave a prompt, left Claude Code and pressed Enter, and gave no prompt since
+- **WHEN** the computer restarts and a viewer shows the tab
+- **THEN** `claude-command` runs, and Claude Code stands ready for a prompt
 
 #### Scenario: The person clears the conversation
 
 - **GIVEN** a tab that runs Claude Code from `claude-command` or `claude-resume-command`
-- **WHEN** the person enters `/clear`
-- **THEN** the session of the tab is that of the new conversation
+- **WHEN** the person enters `/clear`, and then a prompt
+- **THEN** a restart of the computer after `/clear` begins with `claude-command`, and one after the prompt continues the new conversation
 
 #### Scenario: The person opens an older conversation
 
@@ -1763,12 +1805,12 @@ Every text that hanji itself shows is in Korean, whatever language the system is
 
 ### Requirement: A program tells the texts of its tab
 
-A tab has an asked text, which says what the person asked of its agent, and a place text, which says where the work is done, such as the name of a worktree. Each of the two may be empty, and is empty in a new tab. A program tells one of them or both for the tab whose agent terminal has the secret that the program gives. A text that it names takes the place of the one that was told before, an empty one takes that away, and a text that it does not name stays as it is. The secret is the one that the holder gave to the agent terminal at its last start. The holder takes such a telling also after the agent ended. One with any other secret is refused with the result `tell-refused` and changes nothing.
+A tab has an asked text, which says what the person asked of its agent, and a place text, which says where the work is done, such as the name of a worktree. Each of the two may be empty. In a new tab the asked text is empty, and the place text is the one that its folder gives. A program tells one of them or both for the tab whose agent terminal has the secret that the program gives. A text that it names takes the place of the one that was told before, an empty one takes that away, so that the text stands that the prompts or the folder of the tab give, and a text that it does not name stays as it is. The secret is the one that the holder gave to the agent terminal at its last start. The holder takes such a telling also after the agent ended. One with any other secret is refused with the result `tell-refused` and changes nothing.
 
 #### Scenario: A tab is opened
 
-- **WHEN** a tab is opened
-- **THEN** its asked text and its place text are empty
+- **WHEN** a tab is opened in the folder `~/work/shop`
+- **THEN** its asked text is empty, and its place text is `shop`
 
 #### Scenario: A told asked text is taken away
 
@@ -1790,9 +1832,9 @@ A tab has an asked text, which says what the person asked of its agent, and a pl
 
 #### Scenario: A told text is taken away
 
-- **GIVEN** a tab with the told texts `로그인 고치기` and `fix-login`, whose agent reported no prompt
+- **GIVEN** a tab in the folder `~/work/shop` with the told texts `로그인 고치기` and `fix-login`, whose agent reported no prompt
 - **WHEN** a program tells an empty place text and names no asked text
-- **THEN** the place text is empty, and the asked text is `로그인 고치기`
+- **THEN** the place text is `shop`, and the asked text is `로그인 고치기`
 
 #### Scenario: The secret is that of another terminal
 
@@ -2310,3 +2352,48 @@ The command `select-tab-to-check`, which `cmd+shift+u` runs without a configurat
 - **GIVEN** a viewer that shows a tab with `◆` between two that work
 - **WHEN** the person presses `cmd+shift+u`
 - **THEN** the viewer still shows that tab
+
+### Requirement: The folder of a tab gives its place text until a prompt names one
+
+Until a prompt of the tab named a folder, the place text of a tab without a told one is the last part of the folder that the tab was opened in. The folder `/` and the home folder of the user, also when it is written as `~`, give an empty text, as they do for a prompt. A tab that a version without this text opened keeps an empty one until such a prompt.
+
+#### Scenario: A tab is opened in a folder
+
+- **WHEN** a tab is opened in the folder `~/work/shop`, and another one in `/work/fix-login/`
+- **THEN** the place text of the first is `shop` and that of the second `fix-login`, before any prompt
+
+#### Scenario: A tab is opened in the home folder
+
+- **GIVEN** a computer whose user has the home folder `/Users/person`
+- **WHEN** a tab is opened in each of the folders `~`, `~/`, `/Users/person` and `/`
+- **THEN** each has an empty place text
+
+#### Scenario: A prompt names another folder
+
+- **GIVEN** a tab that was opened in the folder `~/work/shop`
+- **WHEN** its agent reports a prompt with the folder `/work/worktrees/fix-login`
+- **THEN** the place text is `fix-login`
+
+#### Scenario: A prompt names the home folder
+
+- **GIVEN** a tab that was opened in the folder `~/work/shop`, on a computer whose user has the home folder `/Users/person`
+- **WHEN** its agent reports a prompt with the folder `/Users/person`, and the holder ends and a new one starts
+- **THEN** the place text is empty before and after the new start
+
+#### Scenario: The tab is of a version without this text
+
+- **GIVEN** a tab that a holder of the version 0.5.0 opened in the folder `/work/shop`, whose agent reported no prompt
+- **WHEN** a holder of this version has the tab
+- **THEN** its place text is empty
+
+#### Scenario: A prompt names no folder
+
+- **GIVEN** a tab that was opened in the folder `~/work/shop`
+- **WHEN** its agent reports a prompt without a folder
+- **THEN** the place text is `shop`
+
+#### Scenario: The holder starts again before the first prompt
+
+- **GIVEN** a tab that was opened in the folder `~/work/shop`, whose agent reported no prompt
+- **WHEN** the holder ended and a new one starts
+- **THEN** the place text of the tab is `shop`

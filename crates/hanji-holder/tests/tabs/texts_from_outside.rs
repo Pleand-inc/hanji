@@ -52,6 +52,34 @@ fn a_text_is_taken_for_the_session_that_the_agent_reported_last() {
 }
 
 #[test]
+fn a_text_is_taken_for_a_conversation_that_holds_nothing_yet() {
+    let (mut holder, tab) = idle_with_a_session(claude_that_can_resume());
+    holder.agent_begins_the_conversation(tab.agent, "s2");
+    assert_eq!(taken_for("s1", &holder), Err(Refusal::SessionUnknown));
+    assert_eq!(taken_for("s2", &holder), Ok(tab.agent));
+}
+
+#[test]
+fn a_conversation_that_holds_nothing_yet_goes_to_the_tab_that_reported_it_last() {
+    let (mut holder, tab) = idle_with_a_session(claude_that_can_resume());
+    holder.agent_begins_the_conversation(tab.agent, "s2");
+    let other = holder.opens(claude_that_can_resume());
+    let agent_of_the_other = holder.tab(other).agent;
+    is_idle(&mut holder, agent_of_the_other);
+    holder.agent_begins_the_conversation(agent_of_the_other, "s2");
+    assert_eq!(taken_for("s2", &holder), Ok(agent_of_the_other));
+}
+
+#[test]
+fn a_new_start_of_the_agent_forgets_the_conversation_that_held_nothing() {
+    let (mut holder, tab) = idle_with_a_session(claude_that_can_resume());
+    holder.agent_begins_the_conversation(tab.agent, "s2");
+    holder.ends(tab.agent, LEFT_BY_THE_PERSON);
+    holder.starts(tab.agent);
+    assert_eq!(taken_for("s2", &holder), Err(Refusal::SessionUnknown));
+}
+
+#[test]
 fn a_text_goes_to_the_tab_that_has_the_session_now() {
     let (mut holder, _) = idle_with_a_session(claude_that_can_resume());
     let other = holder.opens(claude_that_can_resume());
