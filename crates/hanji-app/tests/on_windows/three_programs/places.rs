@@ -12,6 +12,7 @@ const MIDDLE_OF_A_ROW: usize = 23;
 const PLACE_IN_THE_LIST: usize = 100;
 
 const START_OF_THE_TERMINAL: usize = 240;
+const MARGIN_OF_THE_TEXT: usize = 8;
 const WIDTH_OF_A_CELL: usize = 8;
 const HEIGHT_OF_A_CELL: usize = 17;
 const MIDDLE_OF_A_CELL: usize = 8;
@@ -32,7 +33,7 @@ fn point(x: usize, y: usize) -> Point {
 }
 
 fn start_of(column: usize) -> usize {
-    START_OF_THE_TERMINAL + column * WIDTH_OF_A_CELL
+    START_OF_THE_TERMINAL + MARGIN_OF_THE_TEXT + column * WIDTH_OF_A_CELL
 }
 
 pub fn point_on_the_tab(place: usize) -> Point {
