@@ -1,11 +1,8 @@
 #![cfg(test)]
 
-use hanji_channel::{
-    Approving, ApprovingEvent, Code, Joining, JoiningEvent, PairingEnd, TextsToSign,
-};
+use hanji_channel::{Approving, ApprovingEvent, Code, Joining, JoiningEvent, PairingEnd};
 use hanji_protocol::trust::{FromApp, Pairing, PairingResult};
-use hanji_trust::{Act, GroupKind, Record, Signature, Widening};
-use p256::ecdsa::signature::Signer;
+use hanji_trust::{Act, GroupKind, Record, Widening};
 
 use super::clocks_of_a_test::{milliseconds, seconds};
 use super::device::{Device, approve};
@@ -23,15 +20,6 @@ pub(super) struct NewDevice {
     joining: Joining,
     pub(super) was_invited: bool,
     pub(super) ended: Option<PairingEnd>,
-}
-
-fn signatures_of(device: &Device, texts: &TextsToSign) -> (Signature, Signature) {
-    let by_the_approval_key: p256::ecdsa::Signature =
-        device.person.approval.sign(&texts.for_the_approval_key);
-    (
-        device.proves(&texts.for_the_device_key),
-        Signature::from_bytes(by_the_approval_key.to_bytes().into()),
-    )
 }
 
 impl NewDevice {
@@ -55,9 +43,8 @@ impl NewDevice {
         for event in events {
             match event {
                 JoiningEvent::Send(frame) => others.relay.puts_into_the_room(frame),
-                JoiningEvent::Sign(texts) => {
-                    let (by_the_device, by_the_approval) = signatures_of(&self.device, &texts);
-                    let shown = self.joining.introduce(&by_the_device, &by_the_approval);
+                JoiningEvent::SignWithTheDeviceKey(text) => {
+                    let shown = self.joining.introduce(&self.device.proves(&text));
                     self.take(others, shown.unwrap());
                 }
                 JoiningEvent::AskThePerson(_) => self.was_invited = true,
@@ -263,7 +250,7 @@ pub(super) struct ApprovingDevice {
 
 pub(super) fn enters_a_code_from(
     others: &mut WorldWithOthers,
-    (device, record): (Device, Record),
+    approving: (Device, Record),
 ) -> ApprovingDevice {
     let code = Code::draw(412).unwrap();
     let rooms_before = others.relay.count_of_the_rooms;
@@ -274,21 +261,33 @@ pub(super) fn enters_a_code_from(
     others.wait_until("the room of the code", |others| {
         others.relay.count_of_the_rooms > rooms_before
     });
-    let mut other = ApprovingDevice {
-        device,
-        record,
-        approving: Approving::begin(code, milliseconds()),
-        withholds_the_record: false,
-        has_approved: false,
-        has_joined: false,
-        ended: None,
-    };
-    let entered = other.approving.entered(milliseconds());
-    other.take(others, entered);
-    other
+    ApprovingDevice::gave_the_code(others, (code, approving))
 }
 
 impl ApprovingDevice {
+    pub(super) fn gave_the_code(
+        others: &WorldWithOthers,
+        (code, (device, record)): (Code, (Device, Record)),
+    ) -> Self {
+        let mut other = Self {
+            device,
+            record,
+            approving: Approving::begin(code, milliseconds()),
+            withholds_the_record: false,
+            has_approved: false,
+            has_joined: false,
+            ended: None,
+        };
+        let entered = other.approving.entered(milliseconds());
+        other.take(others, entered);
+        other
+    }
+
+    pub(super) fn refuses(&mut self, others: &WorldWithOthers) {
+        let told = self.approving.refuse();
+        self.take(others, told);
+    }
+
     fn take(&mut self, others: &WorldWithOthers, events: Vec<ApprovingEvent>) {
         for event in events {
             match event {
@@ -366,13 +365,9 @@ fn a_new_device_joins_the_group_that_the_code_came_from() {
     let joined = Widening::Join(other.record.to_bytes());
     let number = hanji_trust::ActNumber::from_bytes([1; 16]);
     assert_eq!(*others.trust.last_act(), own.widens(joined, number));
-    let own_digits = own.card.keys().digits();
     assert_eq!(
         others.enclave.questions(),
-        [
-            format!("그룹에 참여 요청: 내 맥 ({own_digits})"),
-            format!("내 기기 참여: 회사 맥 ({digits})"),
-        ]
+        [format!("내 기기 참여: 회사 맥 ({digits})")]
     );
     assert_eq!(results(&others), [PairingResult::Joined]);
     assert_eq!(

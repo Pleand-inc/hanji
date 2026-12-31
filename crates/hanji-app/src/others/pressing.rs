@@ -7,6 +7,7 @@ use hanji_trust::{Body, DeviceId, GroupKind, Narrowing, Record, Removal, Widenin
 
 use crate::name_field::{FieldStep, NameField};
 use crate::others::adding::ShownAdding;
+use crate::others::asked_by::AskedBy;
 use crate::others::pages::{EntryToMark, Page, RemovalInMind};
 use crate::others::press::{FromThePanel, Press};
 use crate::others::refused_groups::as_the_operator_lists_it;
@@ -20,6 +21,7 @@ impl Others {
     pub fn open_the_list(&mut self) {
         self.page = Some(Page::List);
         self.scrolled = 0.0;
+        self.commands.rest_until = None;
     }
 
     #[must_use]
@@ -37,20 +39,23 @@ impl Others {
     }
 
     pub fn close(&mut self) {
-        self.stop_the_pairings();
+        self.stop_the_pairings_of(AskedBy::TheWindow);
         self.page = None;
     }
 
-    fn stop_the_pairings(&mut self) {
-        let is_to_stop = self
-            .adding
-            .as_ref()
-            .is_some_and(|adding| !matches!(adding.shown(), ShownAdding::WaitsForTheJoining(_)));
-        if is_to_stop && let Some(mut adding) = self.adding.take() {
+    pub(super) fn stop_the_pairings_of(&mut self, asked_by: AskedBy) {
+        let to_stop = self.adding.take_if(|adding| {
+            adding.asked_by == asked_by
+                && !matches!(adding.shown(), ShownAdding::WaitsForTheJoining(_))
+        });
+        if let Some(mut adding) = to_stop {
             let told = adding.refuse();
             self.take_from_adding(told);
         }
-        if let Some(mut entering) = self.entering.take() {
+        let to_stop = self
+            .entering
+            .take_if(|entering| entering.asked_by == asked_by);
+        if let Some(mut entering) = to_stop {
             let told = entering.cancel();
             self.take_from_joining(told);
         }
@@ -161,7 +166,7 @@ impl Others {
                 is_wrong: false,
             }),
             Press::EnterTheCode => self.enter_what_was_typed(),
-            Press::Join => self.join(),
+            Press::Join => self.join(false),
             Press::StartTheSetUp => self.show(Page::SettingUp),
             Press::SetUpAnew => self.set_up(AfterTheSetUp::Nothing, true),
             Press::AskWhetherToLetIn(device) => self.show(Page::LettingIn(device)),
@@ -182,7 +187,7 @@ impl Others {
     }
 
     fn go_back(&mut self) {
-        self.stop_the_pairings();
+        self.stop_the_pairings_of(AskedBy::TheWindow);
         if self.page == Some(Page::List) {
             self.page = None;
         } else {
@@ -195,7 +200,7 @@ impl Others {
         self.state(Doing::ChangesTheOrganization, stated);
     }
 
-    fn press_for_an_act(&mut self, press: Press) {
+    pub(super) fn press_for_an_act(&mut self, press: Press) {
         match press {
             Press::TurnOn => {
                 let digits = self.trust.own().map_or_default(|own| own.digits());
@@ -253,9 +258,11 @@ impl Others {
         }
     }
 
-    fn approve(&mut self) {
+    pub(super) fn approve(&mut self) {
         let now = self.milliseconds();
-        let Some(adding) = &self.adding else {
+        let asked_by = self.asked_by;
+        let adding = self.adding.as_ref();
+        let Some(adding) = adding.filter(|adding| adding.asked_by == asked_by) else {
             return;
         };
         let (Some(approval), Some(introduction)) = (adding.approval(now), adding.introduced())

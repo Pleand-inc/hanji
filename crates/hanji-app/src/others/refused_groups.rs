@@ -8,7 +8,7 @@ use crate::others::press::Press;
 use crate::others::why_not::{self, WhyNot};
 
 const BYTES_IN_A_PART: usize = 8;
-const NOT_ADMITTED: WhyNot = WhyNot::RelayRefused(Refusal::GroupNotAdmitted);
+pub(super) const NOT_ADMITTED: WhyNot = WhyNot::RelayRefused(Refusal::GroupNotAdmitted);
 
 fn in_hexadecimal(bytes: &[u8]) -> String {
     bytes

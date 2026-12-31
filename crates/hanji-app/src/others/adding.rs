@@ -6,6 +6,7 @@ use hanji_holder::serving::WayToARelay;
 use hanji_system::Interests;
 use hanji_trust::{Approval, DeviceId, GroupKind, Record};
 
+use crate::others::asked_by::AskedBy;
 use crate::others::room::{FromTheRoom, RoomLine};
 
 const MILLISECONDS_UNTIL_THE_RELAY_IS_GIVEN_UP: u64 = 10_000;
@@ -48,6 +49,7 @@ enum Stage {
 
 pub struct Adding {
     pub kind: GroupKind,
+    pub asked_by: AskedBy,
     stage: Stage,
     pub approves_an_administrator: bool,
 }
@@ -82,9 +84,10 @@ pub enum ShownAdding {
 
 impl Adding {
     #[must_use]
-    pub const fn to(kind: GroupKind, now: u64) -> Self {
+    pub const fn to((kind, asked_by): (GroupKind, AskedBy), now: u64) -> Self {
         Self {
             kind,
+            asked_by,
             stage: Stage::AsksForARoom {
                 has_asked: false,
                 gives_up_at: now.saturating_add(MILLISECONDS_UNTIL_THE_RELAY_IS_GIVEN_UP),

@@ -20,7 +20,12 @@ impl Incoming {
 
     #[must_use]
     pub fn is_between_two_messages(&self) -> bool {
-        self.taken == self.bytes.len()
+        self.count() == 0
+    }
+
+    #[must_use]
+    pub fn count(&self) -> usize {
+        self.bytes.len().saturating_sub(self.taken)
     }
 
     pub fn next<T>(
@@ -49,12 +54,17 @@ pub struct Wire {
 
 impl Wire {
     pub fn to_the_socket(socket: &Path) -> Result<Self, Failure> {
-        Ok(Self {
-            endpoint: Endpoint::connect(socket)?,
+        Endpoint::connect(socket).map(Self::over)
+    }
+
+    #[must_use]
+    pub fn over(endpoint: Endpoint) -> Self {
+        Self {
+            endpoint,
             incoming: Incoming::default(),
             outgoing: Vec::new(),
             is_ended: false,
-        })
+        }
     }
 
     pub fn put(&mut self, bytes: &[u8]) {
@@ -78,8 +88,12 @@ impl Wire {
     }
 
     pub fn move_what_can_move(&mut self) {
+        self.move_until_more_came_than(usize::MAX);
+    }
+
+    pub fn move_until_more_came_than(&mut self, most: usize) {
         self.write_what_fits();
-        self.read_what_came();
+        self.read_until_more_came_than(most);
     }
 
     pub fn close_once_it_has_sent(self, by: Instant) {
@@ -103,9 +117,9 @@ impl Wire {
         drop(self.outgoing.drain(..written));
     }
 
-    fn read_what_came(&mut self) {
+    fn read_until_more_came_than(&mut self, most: usize) {
         let mut buffer = vec![0; BYTES_READ_AT_ONCE];
-        while !self.is_ended {
+        while !self.is_ended && self.incoming.count() <= most {
             match self.endpoint.receive(&mut buffer) {
                 Ok(Received::Bytes(count)) => {
                     self.incoming.came(buffer.get(..count).unwrap_or_default());

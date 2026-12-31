@@ -7,6 +7,7 @@ pub mod block;
 pub mod computer;
 pub mod configuration;
 pub mod contents;
+pub mod device_command;
 pub mod drawing;
 pub mod fonts;
 pub mod frames;

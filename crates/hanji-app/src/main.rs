@@ -15,12 +15,15 @@ use std::time::{Duration, Instant};
 use hanji_app::addresses::name_without_local;
 use hanji_app::configuration::on_disk::ConfigurationOnDisk;
 use hanji_app::configuration::tools::Tool;
+use hanji_app::device_command::{self, Called, DEVICE};
 use hanji_app::holder::installation::Installation;
 use hanji_app::holder::link::Link;
 use hanji_app::others::Others;
+use hanji_app::others::door::place_for_commands_in;
 use hanji_app::pipe::ends::{self, Ends};
 use hanji_app::session::Session;
 use hanji_configuration::offers;
+use hanji_configuration::output::Output;
 use hanji_configuration::pipe::order::Order;
 use hanji_configuration::shipped::Shipped;
 use hanji_configuration::view::View;
@@ -49,6 +52,7 @@ enum Failure {
     NoLanguage(NotALanguage),
     NoWait(hanji_system::Failure),
     NotPrinted(io::Error),
+    NotCarriedOut(device_command::Failure),
     Pipe(ends::Failure),
 }
 
@@ -71,6 +75,7 @@ impl fmt::Display for Failure {
             }
             Self::NoWait(cause) => write!(formatter, "the wait for the window failed: {cause}"),
             Self::NotPrinted(cause) => write!(formatter, "the output was not written: {cause}"),
+            Self::NotCarriedOut(cause) => write!(formatter, "{cause}"),
             Self::Pipe(cause) => write!(formatter, "{cause}"),
         }
     }
@@ -110,6 +115,7 @@ fn main() -> ExitCode {
             Ok(ExitCode::SUCCESS)
         }
         Some((word, rest)) if let Some(tool) = Tool::of(word) => run_the_tool(tool, rest),
+        Some((word, rest)) if word == DEVICE => ask_the_open_app(rest),
         #[cfg(windows)]
         Some((word, _)) if word == on_this_system::START_THE_HOLDER => start_the_holder(),
         Some(_) | None => Asked::of(&arguments).and_then(serve_the_window),
@@ -159,11 +165,30 @@ fn run_the_tool(tool: Tool, arguments: &[String]) -> Result<ExitCode, Failure> {
         (arguments, &mut io::stdin().lock()),
         (&home, &language, &shipped),
     );
+    printed(&output)
+}
+
+fn printed(output: &Output) -> Result<ExitCode, Failure> {
     io::stdout()
         .write_all(&output.out)
         .and_then(|()| io::stderr().write_all(output.errors.as_bytes()))
         .map_err(Failure::NotPrinted)?;
     Ok(ExitCode::from(output.status))
+}
+
+fn ask_the_open_app(arguments: &[String]) -> Result<ExitCode, Failure> {
+    let called = match Called::with(arguments) {
+        Ok(called) => called,
+        Err(output) => return printed(&output),
+    };
+    let folder = match called.folder {
+        Some(folder) => folder,
+        None => installation_in(&env::home_dir().ok_or(Failure::NoHome)?)?.folder,
+    };
+    let place = place_for_commands_in(&folder);
+    device_command::carry_out(&called.command, &place, (io::stdout(), io::stderr()))
+        .map(ExitCode::from)
+        .map_err(Failure::NotCarriedOut)
 }
 
 fn session_for(asked: Asked, now: Instant) -> Result<Session, Failure> {

@@ -10,6 +10,7 @@ mod files;
 mod folders;
 #[cfg(unix)]
 mod listening;
+mod local_times;
 mod locks;
 #[cfg(windows)]
 mod on_windows;

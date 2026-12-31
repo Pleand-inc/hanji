@@ -217,6 +217,10 @@ impl TrustOfATest {
                     self.is_open &= record.kind() == GroupKind::Organization;
                     self.keep(record);
                 }
+                Widening::JoinAndTurnOn(record) => {
+                    self.keep(Record::read(&record).unwrap());
+                    self.is_open = true;
+                }
             },
             Act::Narrow(narrowing) => match narrowing {
                 Narrowing::TurnOff => self.is_open = false,

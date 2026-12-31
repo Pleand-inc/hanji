@@ -1,6 +1,8 @@
 #![cfg(test)]
 
 use std::env;
+use std::io::{BufRead, BufReader, Read};
+use std::process::{Child, ChildStdout, Stdio};
 
 use super::{
     ADD_A_DEVICE, IS_OPEN, OPEN_IT, SETTINGS, TYPE_A_CODE, makes_the_devices_of_the_person,
@@ -18,11 +20,38 @@ const ADD: &str = "추가";
 const ASKS_WHETHER_TO_JOIN: &str = "참여할까요?";
 const WAITS_FOR_THE_JOINING: &str = "참여를 확인하면";
 const JOINED: &str = "내 기기에 참여했어요";
+const MAKES_ITS_KEYS_FOR_A_COMMAND: &str = "이 컴퓨터의 연결 설정 만들기. hanji 명령이 요청했어요";
+const MAKES_THE_GROUP: &str = "내 기기 만들기: ";
+const FOR_A_COMMAND: &str = "). hanji 명령이 요청했어요";
+const TURNED_ON: &str = "다른 기기에서 열기를 켰어요";
+const FINISHED: &str = "추가를 마쳤어요";
 
 struct Computer {
     window: Window,
-    _keys: KeysOfATest,
-    _stage: Stage,
+    keys: KeysOfATest,
+    stage: Stage,
+}
+
+struct CommandOfAShell {
+    program: Child,
+    lines: BufReader<ChildStdout>,
+}
+
+impl CommandOfAShell {
+    fn next_line(&mut self) -> String {
+        let mut line = String::new();
+        self.lines.read_line(&mut line).unwrap();
+        line.trim_end().to_owned()
+    }
+
+    fn ends_well_after_saying(mut self) -> Vec<String> {
+        let mut text = String::new();
+        self.lines.read_to_string(&mut text).unwrap();
+        let ended = self.program.wait_with_output().unwrap();
+        let problems = String::from_utf8_lossy(&ended.stderr);
+        assert!(ended.status.success(), "{text}{problems}");
+        text.lines().map(str::to_owned).collect()
+    }
 }
 
 impl Computer {
@@ -35,9 +64,26 @@ impl Computer {
         window.until_it_shows_a_prompt();
         Self {
             window,
-            _keys: keys,
-            _stage: stage,
+            keys,
+            stage,
         }
+    }
+
+    fn begins(&self, words: &[&str]) -> CommandOfAShell {
+        let mut program = self
+            .stage
+            .app_in(&self.stage.programs)
+            .arg("device")
+            .args(words)
+            .arg("--folder")
+            .arg(&self.stage.folder)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let lines = BufReader::new(program.stdout.take().unwrap());
+        CommandOfAShell { program, lines }
     }
 
     fn says_where_it_is_typed(&mut self, before: &str) {
@@ -86,4 +132,53 @@ fn a_code_connects_two_computers_and_a_terminal_of_the_one_is_used_at_the_other(
         .until_it_shows_the_line("typed from work at home");
     home.window
         .until_it_shows_the_line("typed from work at home");
+}
+
+#[test]
+#[ignore = "it needs a certificate for this computer that Windows trusts"]
+fn commands_connect_two_computers_in_both_directions_with_one_question_for_each_act() {
+    let mut relay = RelayOfThisRepository::that_lists_nobody();
+    let mut home = Computer::of_the_person("home-by-commands", 1);
+    let founds = home.begins(&["create-group"]);
+    home.window
+        .until_it_shows_a_label_with(MAKES_ITS_KEYS_FOR_A_COMMAND);
+    home.window.until_it_shows_a_label_with(MAKES_THE_GROUP);
+    home.window.until_it_shows_a_label_with(FOR_A_COMMAND);
+    let group = founds.ends_well_after_saying();
+    let on = home.begins(&["access", "on"]).ends_well_after_saying();
+    assert_eq!(on.last().unwrap(), TURNED_ON);
+    opens_the_list(&mut home.window);
+    home.window.until_it_shows_the_label(IS_OPEN);
+    home.window.presses_the_label(COPY);
+    assert_eq!(group, [home.window.until_it_writes_the_clipboard()]);
+    relay.starts_again_and_lists(&group[0]);
+    home.window.until_no_label_has(COPY);
+
+    let asked = home.keys.count_of_the_questions();
+    let mut add = home.begins(&["add"]);
+    let code = add.next_line();
+    let mut work = Computer::of_the_person("work-by-commands", 2);
+    work.says_where_it_is_typed("typed at");
+    work.window
+        .until_it_shows_the_line("typed at work-by-commands");
+    let joined = work.begins(&["join", &code]).ends_well_after_saying();
+    let added = add.ends_well_after_saying();
+    assert_eq!(added.last().unwrap(), FINISHED);
+    assert_eq!(home.keys.count_of_the_questions(), asked + 1);
+    let [.., told, opened] = joined.as_slice() else {
+        panic!("{joined:?}");
+    };
+    assert!(told.starts_with(JOINED), "{joined:?}");
+    assert_eq!(opened, TURNED_ON);
+
+    let name = env::var("COMPUTERNAME").unwrap();
+    let listed = work.begins(&["list"]).ends_well_after_saying();
+    assert_eq!(listed[2], IS_OPEN);
+    assert!(
+        listed.last().unwrap().starts_with(&format!("- {name} (")),
+        "{listed:?}"
+    );
+    home.window.presses_the_label(&name);
+    home.window
+        .until_it_shows_the_line("typed at work-by-commands");
 }

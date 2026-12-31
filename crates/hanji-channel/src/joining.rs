@@ -9,12 +9,6 @@ use hanji_trust::bytes::{Unreadable, array_at_the_start};
 use hanji_trust::{Card, DeviceId, Purpose, Record, Signature, statements_in};
 use snow::HandshakeState;
 
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct TextsToSign {
-    pub for_the_device_key: Vec<u8>,
-    pub for_the_approval_key: Vec<u8>,
-}
-
 #[derive(Clone, Debug)]
 pub struct Invitation {
     pub record: Record,
@@ -24,7 +18,7 @@ pub struct Invitation {
 #[derive(Clone, Debug)]
 pub enum JoiningEvent {
     Send(Vec<u8>),
-    Sign(Box<TextsToSign>),
+    SignWithTheDeviceKey(Vec<u8>),
     AskThePerson(Box<Invitation>),
     Ended(PairingEnd),
 }
@@ -131,16 +125,13 @@ impl Joining {
             return told(PairingEnd::CodeDidNotMatch);
         }
         let signing = ProvenLine::after(handshake).and_then(|line| {
-            let texts = TextsToSign {
-                for_the_device_key: line.text_of(Purpose::DeviceKeyInAPairing, &self.card)?,
-                for_the_approval_key: line.text_of(Purpose::ApprovalKeyInAPairing, &self.card)?,
-            };
-            Ok((line, texts))
+            let text = line.text_of(Purpose::DeviceKeyInAPairing, &self.card)?;
+            Ok((line, text))
         });
         match signing {
-            Ok((line, texts)) => {
+            Ok((line, text)) => {
                 self.step = Step::Signing(Box::new(line));
-                vec![JoiningEvent::Sign(Box::new(texts))]
+                vec![JoiningEvent::SignWithTheDeviceKey(text)]
             }
             Err(_) => told(PairingEnd::PairingBroken),
         }
@@ -149,7 +140,6 @@ impl Joining {
     pub fn introduce(
         &mut self,
         by_the_device_key: &Signature,
-        by_the_approval_key: &Signature,
     ) -> Result<Vec<JoiningEvent>, Failure> {
         let Step::Signing(line) = &mut self.step else {
             return Err(Failure::NotItsTurn);
@@ -158,7 +148,6 @@ impl Joining {
             kind: WholeKind::Introduction,
             content: [
                 by_the_device_key.bytes().as_slice(),
-                by_the_approval_key.bytes(),
                 &self.card.to_bytes().map_err(Failure::NotWritten)?,
             ]
             .concat(),

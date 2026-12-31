@@ -1,6 +1,7 @@
 pub mod answer;
 mod body;
 pub mod closing;
+pub mod command;
 pub mod deciding_record;
 pub mod drawer_rows;
 pub mod fault;

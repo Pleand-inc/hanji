@@ -9,7 +9,6 @@ use hanji_trust::{DeviceId, Signature};
 const NAME_OF_THE_THREAD: &str = "hanji-signing";
 
 pub type Signed = Result<Signature, enclave::Failure>;
-pub type SignedTwice = Result<(Signature, Signature), enclave::Failure>;
 
 #[derive(Debug)]
 pub enum NoSigner {
@@ -63,24 +62,6 @@ impl Signer {
             enclave
                 .sign_after_asking(&key, &question)
                 .map(Signature::from_bytes)
-        })
-    }
-
-    pub fn sign_with_both(
-        &self,
-        for_the_device_key: Vec<u8>,
-        for_the_approval_key: Question,
-    ) -> Result<Aside<SignedTwice>, Failure> {
-        let enclave = self.enclave.clone();
-        let device = self.keys.wrapped_device_key.clone();
-        let approval = self.keys.wrapped_approval_key.clone();
-        Aside::begin(NAME_OF_THE_THREAD, move || {
-            let by_the_device = enclave.sign(&device, &for_the_device_key)?;
-            let by_the_approval = enclave.sign_after_asking(&approval, &for_the_approval_key)?;
-            Ok((
-                Signature::from_bytes(by_the_device),
-                Signature::from_bytes(by_the_approval),
-            ))
         })
     }
 }

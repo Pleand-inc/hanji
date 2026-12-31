@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod commands;
 mod drawer_rows;
 mod faults;
 mod first;

@@ -7,9 +7,11 @@ use hanji_trust::{
 
 use crate::others::acting::{ActToDo, Signing};
 use crate::others::adding::{Adding, AddingEnd, FromAdding};
+use crate::others::asked_by::AskedBy;
 use crate::others::joining::{Entering, FromJoining, JoiningEnd};
 use crate::others::pages::{Page, name_of_the_group};
 use crate::others::texts::{self, as_the_object, spoken_name};
+use crate::others::texts_for_commands::{self, asked_by_a_command};
 use crate::others::time_of_day::time_of_day;
 use crate::others::way::Way;
 use crate::others::{AfterTheSetUp, Doing, Others};
@@ -66,23 +68,29 @@ impl Others {
 
     pub(super) fn begin_an_act(&mut self, doing: Doing, act: ActToDo) {
         if self.acting.is_at_work() {
-            self.tell(texts::ANOTHER_ACT_IS_AT_WORK);
+            self.complain(texts::ANOTHER_ACT_IS_AT_WORK);
             return;
         }
-        let has_no_key = match &act {
-            ActToDo::Sign { .. } => self.signer.is_none(),
-            ActToDo::Narrow(_) => false,
+        let act = match act {
+            ActToDo::Sign { .. } if self.signer.is_none() => {
+                self.complain(texts::NOT_SIGNED);
+                return;
+            }
+            ActToDo::Sign { what, question } if self.asked_by == AskedBy::ACommand => {
+                ActToDo::Sign {
+                    what,
+                    question: asked_by_a_command(&question),
+                }
+            }
+            ActToDo::Sign { .. } | ActToDo::Narrow(_) => act,
         };
-        if has_no_key {
-            self.tell(texts::NOT_SIGNED);
-            return;
-        }
         let message = self.acting.begin(act, self.now);
         if self.line.send(&message) {
             self.doing = Some(doing);
+            self.acts_for = self.asked_by;
         } else {
             self.acting = super::Acting::default();
-            self.tell(texts::NOT_ANSWERED);
+            self.complain(texts::NOT_ANSWERED);
         }
     }
 
@@ -130,14 +138,21 @@ impl Others {
             Some(Doing::Founds) => self.show(Page::List),
             Some(Doing::Approves(device, name)) => {
                 self.kept_pairings.note_the_approval_of(device);
-                if let Some(adding) = &mut self.adding {
+                let is_of_the_device = |adding: &&mut Adding| {
+                    adding
+                        .introduced()
+                        .is_some_and(|introduced| introduced.card.identity() == device)
+                };
+                if let Some(adding) = self.adding.as_mut().filter(is_of_the_device) {
                     adding.was_approved();
                 }
                 self.tell(format!("{} 추가했어요", as_the_object(&name)));
                 self.give_the_record();
             }
             Some(Doing::Joins {
+                opens,
                 turns_off,
+                kind,
                 group,
                 approving,
             }) => {
@@ -148,6 +163,10 @@ impl Others {
                 self.tell(format!("{group}에 참여했어요. {approving}에서 추가했어요"));
                 if turns_off {
                     self.tell(texts::TURNED_OFF_BY_JOINING);
+                } else if opens {
+                    self.say(texts_for_commands::TURNED_ON);
+                } else if kind == GroupKind::Organization {
+                    self.say(texts_for_commands::LEFT_AS_IT_WAS);
                 }
             }
             Some(Doing::Removes(kind, device)) => {
@@ -177,38 +196,51 @@ impl Others {
         if !has_new_keys || self.signer.is_none() {
             return;
         }
-        match self.after_the_set_up.take() {
-            Some(AfterTheSetUp::Founds(kind, name)) => self.found(kind, name),
-            Some(AfterTheSetUp::Enters(code)) => self.enter(code),
-            Some(AfterTheSetUp::Nothing) => self.show(Page::List),
+        let after = self.after_the_set_up.take();
+        self.on_behalf_of(self.sets_up_for, |others| match after {
+            Some(AfterTheSetUp::Founds(kind, name)) => others.found(kind, name),
+            Some(AfterTheSetUp::Enters(code)) => others.enter(code),
+            Some(AfterTheSetUp::Nothing) => others.show(Page::List),
             None => {}
+        });
+    }
+
+    pub(super) fn asks_to_be_set_up_anew(&mut self) {
+        match self.asked_by {
+            AskedBy::TheWindow => self.show(Page::SettingUp),
+            AskedBy::ACommand => self.fail_the_command(texts_for_commands::KEYS_TO_BE_RESET),
         }
     }
 
     fn sets_up_first(&mut self, after: AfterTheSetUp) {
         if self.holder_is_too_old_for_keys() {
-            self.tell(texts::HOLDER_IS_OLDER);
+            self.complain(texts::HOLDER_IS_OLDER);
             return;
         }
         match self.trust.own_keys {
-            Some(OwnKeys::OfAnotherComputer) => self.show(Page::SettingUp),
+            Some(OwnKeys::OfAnotherComputer) => self.asks_to_be_set_up_anew(),
             Some(OwnKeys::NotMade) => {
                 self.has_no_secure_enclave = false;
                 self.set_up(after, false);
             }
-            Some(OwnKeys::Made(_)) => self.tell(texts::NOT_SIGNED),
-            None => self.tell(texts::NOT_ANSWERED),
+            Some(OwnKeys::Made(_)) => self.complain(texts::NOT_SIGNED),
+            None => self.complain(texts::NOT_ANSWERED),
         }
     }
 
     pub(super) fn set_up(&mut self, after: AfterTheSetUp, gives_up_its_groups: bool) {
+        if self.after_the_set_up.is_some() && self.sets_up_for != self.asked_by {
+            self.complain(texts::ANOTHER_ACT_IS_AT_WORK);
+            return;
+        }
         self.after_the_set_up = Some(after);
+        self.sets_up_for = self.asked_by;
         let asked = FromApp::SetUp(SetUp {
             gives_up_its_groups,
         });
         if !self.line.send(&asked) {
             self.after_the_set_up = None;
-            self.tell(texts::NOT_ANSWERED);
+            self.complain(texts::NOT_ANSWERED);
         }
     }
 
@@ -222,7 +254,7 @@ impl Others {
             Ok(founder) => founder,
             Err(cause) => {
                 eprintln!("hanji-app: this computer has no name for a group: {cause}");
-                self.tell(texts::NOT_SIGNED);
+                self.complain(texts::NOT_SIGNED);
                 return;
             }
         };
@@ -243,6 +275,7 @@ impl Others {
     }
 
     pub(super) fn add_to(&mut self, kind: GroupKind) {
+        self.the_window_starts_a_pairing();
         if let Some(mut adding) = self.adding.take() {
             let told = adding.refuse();
             self.take_from_adding(told);
@@ -254,7 +287,7 @@ impl Others {
         let Some(group) = self.trust.record(kind).map(Record::group) else {
             return;
         };
-        self.adding = Some(Adding::to(kind, self.milliseconds()));
+        self.adding = Some(Adding::to((kind, self.asked_by), self.milliseconds()));
         self.has_to_reach(group);
     }
 
@@ -370,32 +403,33 @@ impl Others {
     }
 
     pub(super) fn enter(&mut self, code: Code) {
+        self.the_window_starts_a_pairing();
         let Some(keys) = self.signer.as_ref().map(|signer| signer.keys.public) else {
             self.sets_up_first(AfterTheSetUp::Enters(code));
             return;
         };
-        let question = format!(
-            "그룹에 참여 요청: {} ({})",
-            spoken_name(&self.name_of_this_computer),
-            keys.digits()
-        );
         let card = Card::new(keys, self.name_of_this_computer.clone());
         match (card, &self.way) {
             (Ok(card), Some(way)) => {
                 let now = self.milliseconds();
-                self.entering = Some(Entering::with((code, card), question, (way, now)));
+                self.entering = Some(Entering::with((code, card), (way, now), self.asked_by));
                 self.show(Page::Joining);
             }
-            (Ok(_), None) => self.tell(self.why_there_is_no_way().text("")),
+            (Ok(_), None) => self.complain(self.why_there_is_no_way().text("")),
             (Err(cause), _) => {
                 eprintln!("hanji-app: this computer has no name for a group: {cause}");
-                self.tell(texts::NOT_SIGNED);
+                self.complain(texts::NOT_SIGNED);
             }
         }
     }
 
-    pub(super) fn join(&mut self) {
-        let Some(invitation) = self.entering.as_ref().and_then(Entering::invitation) else {
+    pub(super) fn join(&mut self, opens: bool) {
+        let invitation = self
+            .entering
+            .as_ref()
+            .filter(|entering| entering.asked_by == self.asked_by)
+            .and_then(Entering::invitation);
+        let Some(invitation) = invitation else {
             return;
         };
         let group = name_of_the_group(&invitation.record);
@@ -403,16 +437,27 @@ impl Others {
             || (String::new(), String::new()),
             |card| (spoken_name(card.name()), card.keys().digits()),
         );
-        let is_personal = invitation.record.kind() == GroupKind::Personal;
+        let kind = invitation.record.kind();
+        let is_personal = kind == GroupKind::Personal;
+        let record = invitation.record.to_bytes();
         let doing = Doing::Joins {
-            turns_off: is_personal && self.trust.is_open == Some(true),
+            opens,
+            turns_off: is_personal && !opens && self.trust.is_open == Some(true),
+            kind,
             group: group.clone(),
             approving: name.clone(),
         };
-        let widening = Widening::Join(invitation.record.to_bytes());
+        let (widening, act) = if opens {
+            (
+                Widening::JoinAndTurnOn(record),
+                "참여, 다른 기기에서 열기 켜기",
+            )
+        } else {
+            (Widening::Join(record), "참여")
+        };
         self.widen(
             doing,
-            (widening, format!("{group} 참여: {name} ({digits})")),
+            (widening, format!("{group} {act}: {name} ({digits})")),
         );
     }
 

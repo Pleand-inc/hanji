@@ -172,6 +172,8 @@ The window can show the tabs of another computer with hanji, a Mac or a computer
 4. On the computer that is to be opened, press `켜기` beside `다른 기기에서 열기가 꺼져 있어요`.
 5. On the other one, choose that computer in the list.
 
+A code works between two computers with hanji 0.7.0 or later, or between two with a version before it. When one of them is older, both say to compare the versions.
+
 While no relay is named, no connection is begun, and a press that needs one, such as `기기 추가` or `켜기`, shows this notice alone:
 
 > 중계 서버가 정해져 있지 않아서 다른 컴퓨터와 연결할 수 없어요. ~/.config/hanji/hanjirc에 set relay relay.example.org처럼 중계 서버 주소를 적어 주세요
@@ -179,6 +181,38 @@ While no relay is named, no connection is begun, and a press that needs one, suc
 On Windows the notice names `%APPDATA%\hanji\hanjirc`. The connection settings of this computer begin with the same text while other devices may open it, and while a device that was removed on it is not yet known to the others.
 
 `set relay off` takes the relay away and cuts what goes over it, and so does deleting the line from a file that is still there and loads. The default configuration does not: hanji goes on with the relay that your last configuration named, also after you deleted the only file of the configuration.
+
+### The same with commands
+
+`hanji device` does steps 3 and 4 from a shell, while hanji is open on the computer on which it runs. `hanji` stands for the program that "Shaping hanji with lines" names.
+
+On the one computer:
+
+```sh
+hanji device create-group
+hanji device access on
+hanji device add
+```
+
+The last command prints a code and the line to type on the other computer, and waits for it:
+
+```sh
+hanji device join 4821 7301 9426
+```
+
+Each act that needs a confirmation asks at the screen of its computer, once: making the group, opening the computer and adding a device on the one, joining on the other. The question ends with `hanji 명령이 요청했어요`. On Windows a computer without keys gets them first, and Windows asks once or twice more for that.
+
+| Command | What it does |
+| --- | --- |
+| `hanji device list` | Prints the computer with its digits and whether other devices can open it, and each of its groups with its identity and its members |
+| `hanji device create-group` | Makes `내 기기` and prints the identity of the group, which the person who runs the relay adds to its list |
+| `hanji device add` | Prints a code for one device, waits until it joined, and prints its name and digits on the way |
+| `hanji device join <code>` | Joins the group of the code and turns `다른 기기에서 열기` on. With `--closed` it leaves that off. A code of an organization changes nothing of it, and on a computer that has `내 기기` it takes the option `--organization` |
+| `hanji device access on` | Turns `다른 기기에서 열기` on |
+| `hanji device access off` | Turns `다른 기기에서 열기` off, without a question |
+| `hanji device reset --lose-groups` | Makes the connection settings of the computer anew. The computer leaves its groups by that, which cannot be undone |
+
+A command ends with 0 when it did what it was asked, with 1 when it did not and says why, and with 2 when it was called wrongly. After a question that nobody confirmed, no command asks another one for 5 minutes, or until you open `컴퓨터 선택` in the window. Ctrl+C takes back the code that `add` or `join` works with.
 
 ### What differs on Windows
 

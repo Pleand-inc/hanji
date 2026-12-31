@@ -6,8 +6,7 @@ use hanji_channel::{
     Approving, ApprovingEvent, Code, CodeOutcome, Joining, JoiningEvent, PairingEnd,
 };
 use hanji_protocol::trust::AnswerToAnAct;
-use hanji_trust::{Card, GroupId, GroupKind, Record, Signature};
-use p256::ecdsa::signature::Signer;
+use hanji_trust::{Card, GroupId, GroupKind, Record};
 
 use crate::app::App;
 use crate::device::{Device, Person, approve};
@@ -31,11 +30,6 @@ struct Pairing {
     record_at_the_new_device: Option<Record>,
     has_joined: bool,
     end: Option<PairingEnd>,
-}
-
-fn signed_by(key: &p256::ecdsa::SigningKey, text: &[u8]) -> Signature {
-    let signature: p256::ecdsa::Signature = key.sign(text);
-    Signature::from_bytes(signature.to_bytes().into())
 }
 
 fn record_of(app: &App) -> Record {
@@ -76,14 +70,8 @@ impl Pairing {
         for event in events {
             match event {
                 JoiningEvent::Send(bytes) => self.to_the_approving.push_back(bytes),
-                JoiningEvent::Sign(texts) => {
-                    let by_the_device_key = new.proves(&texts.for_the_device_key);
-                    let by_the_approval_key =
-                        signed_by(&new.person.approval, &texts.for_the_approval_key);
-                    let events = self
-                        .joining
-                        .introduce(&by_the_device_key, &by_the_approval_key)
-                        .unwrap();
+                JoiningEvent::SignWithTheDeviceKey(text) => {
+                    let events = self.joining.introduce(&new.proves(&text)).unwrap();
                     self.at_the_joining(new, events);
                 }
                 JoiningEvent::AskThePerson(invitation) => {

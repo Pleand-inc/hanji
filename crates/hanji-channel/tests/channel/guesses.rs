@@ -40,7 +40,7 @@ fn tried_in_the_place_of_the_new_device(guess: &Code, kept: &[Vec<u8>]) -> Vec<S
         let events = end.receive(from_the_member, LATER);
         learned.extend(events.into_iter().map(|event| match event {
             JoiningEvent::Send(bytes) => sent(&bytes),
-            JoiningEvent::Sign(_) => "took the proof of the member".to_owned(),
+            JoiningEvent::SignWithTheDeviceKey(_) => "took the proof of the member".to_owned(),
             JoiningEvent::AskThePerson(_) => "read a record".to_owned(),
             JoiningEvent::Ended(end) => end.to_string(),
         }));
