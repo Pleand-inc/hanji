@@ -11,6 +11,7 @@
 (bind-key "cmd+9" 'select-tab-at 9)
 (bind-key "cmd+shift+[" 'select-tab-before)
 (bind-key "cmd+shift+]" 'select-tab-after)
+(bind-key "cmd+shift+u" 'select-tab-to-check)
 (bind-key "cmd+shift+up" 'move-tab-up)
 (bind-key "cmd+shift+down" 'move-tab-down)
 (bind-key "cmd+shift+r" 'rename-tab)

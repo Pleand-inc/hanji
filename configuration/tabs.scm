@@ -29,6 +29,18 @@
     (and place
          (id-at (+ 1 (modulo (+ place -1 steps) (length tabs))) tabs))))
 
+(define (is-to-check tab view)
+  (and (not (is-shown tab view))
+       (memq (state-of tab) '(:blocked :error :done))))
+
+(define (id-to-check view)
+  (let* ((tabs (get view :tabs))
+         (from-shown (or (member (shown-tab view) tabs) '()))
+         (found
+          (find (lambda (tab) (is-to-check tab view))
+                (append from-shown tabs))))
+    (and found (get found :id))))
+
 (define (id-in-or-shown ids view)
   (if (null? ids)
       (get view :selected)

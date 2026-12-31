@@ -83,7 +83,7 @@ impl Session {
             .is_some_and(|quick| quick.shell == Shell::IsGone || !self.has_a_configuration)
     }
 
-    fn is_the_window_visible(&self) -> bool {
+    pub(super) fn is_the_window_visible(&self) -> bool {
         self.app.window().is_some_and(|window| window.is_visible)
     }
 

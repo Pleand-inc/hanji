@@ -33,6 +33,7 @@ mod lines_of_the_user;
 mod links;
 mod lists;
 mod macos_of_a_test;
+mod menu_for_tabs;
 mod menus;
 mod menus_of_commands;
 mod model_of_keys;

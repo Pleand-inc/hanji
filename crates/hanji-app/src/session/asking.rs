@@ -4,7 +4,7 @@ use hanji_configuration::sentences::question_before_closing;
 use hanji_configuration::view::TerminalOfATab;
 
 use crate::accessibility::{ActOfAPress, AskedAbout};
-use crate::block::{Block, BlockButton, PlacedBlock};
+use crate::block::{Block, BlockButton, KeyOfAButton, PlacedBlock};
 use crate::computer::InPlaceOfAProgram;
 use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE_KEYPAD};
 use crate::others::texts::INPUT_WAS_DROPPED;
@@ -34,11 +34,13 @@ fn question(text: String, confirmation: &'static str) -> Block {
             BlockButton {
                 number: NUMBER_OF_THE_CONFIRMATION,
                 title: confirmation,
+                key: Some(KeyOfAButton::CommandWithReturn),
                 is_the_first_choice: true,
             },
             BlockButton {
                 number: NUMBER_OF_THE_CANCELLATION,
                 title: CANCEL,
+                key: Some(KeyOfAButton::Escape),
                 is_the_first_choice: false,
             },
         ],
@@ -53,6 +55,7 @@ fn question_about_dropped_input() -> Block {
         buttons: vec![BlockButton {
             number: NUMBER_OF_THE_CONFIRMATION,
             title: GO_ON_TYPING,
+            key: Some(KeyOfAButton::Escape),
             is_the_first_choice: true,
         }],
         covers_what_is_below: true,
@@ -183,6 +186,7 @@ impl Session {
                 buttons: vec![BlockButton {
                     number: NUMBER_OF_THE_BUTTON_FOR_A_NEW_TAB,
                     title: NEW_TAB,
+                    key: None,
                     is_the_first_choice: true,
                 }],
                 covers_what_is_below: false,

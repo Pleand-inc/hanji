@@ -49,7 +49,7 @@ pub fn text_of_the_file(world: &World, name: &str) -> String {
     fs::read_to_string(path_of_the_file(world, name)).unwrap()
 }
 
-pub fn started_with(tabs: Vec<Tab>, files: &[(&str, &str)]) -> World {
+pub fn started_as_shipped(tabs: Vec<Tab>, files: &[(&str, &str)]) -> World {
     let mut world = World::unattached_as_shipped(HolderOfATest::with(tabs));
     world.window.size.height = HEIGHT_WITH_ROOM_FOR_EVERY_ROW;
     for file in files {
@@ -58,6 +58,11 @@ pub fn started_with(tabs: Vec<Tab>, files: &[(&str, &str)]) -> World {
     world.begin_the_holder();
     world.start_the_app_again();
     world.wait(MILLISECONDS_OF_A_NOTICE);
+    world
+}
+
+pub fn started_with(tabs: Vec<Tab>, files: &[(&str, &str)]) -> World {
+    let mut world = started_as_shipped(tabs, files);
     world.forget();
     world
 }

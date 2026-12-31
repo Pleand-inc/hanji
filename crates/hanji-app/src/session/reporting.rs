@@ -10,7 +10,7 @@ use hanji_protocol::viewer::{
 };
 
 use crate::keys::CSI;
-use crate::menus::menus;
+use crate::menus::{TabsForTheMenu, WhatIsThere, menus};
 use crate::rooms::{RoomOfATerminal, Rooms};
 use crate::session::{Asked, Session};
 
@@ -222,12 +222,34 @@ impl Session {
             .then_some(end)
     }
 
+    pub(super) fn tabs_for_the_menu(&self) -> TabsForTheMenu {
+        let are_the_keys_taken = self.has_a_question()
+            || self.elsewhere.has_an_open_panel()
+            || self.opened.is_some()
+            || self.field.is_some();
+        let there_is = if are_the_keys_taken {
+            WhatIsThere::NothingForAKey
+        } else if !self.is_the_window_visible() {
+            WhatIsThere::AWindowOutOfSight
+        } else if self.shown.is_none() {
+            WhatIsThere::AWindowWithoutATab
+        } else {
+            WhatIsThere::AShownTab
+        };
+        TabsForTheMenu {
+            there_is,
+            is_the_drawer_open: self.is_the_drawer_open(),
+        }
+    }
+
     pub(super) fn tell_the_window(&mut self) {
         let runtime = &self.configuration.runtime;
         let layers = runtime.layers();
-        let menus = menus(runtime.is_the_default_chosen(), |key| {
-            layers.order_of(key).is_some()
-        });
+        let menus = menus(
+            runtime.is_the_default_chosen(),
+            self.tabs_for_the_menu(),
+            layers,
+        );
         let has_a_panel = self.elsewhere.has_an_open_panel();
         let takes_every_key = self.has_a_question()
             || has_a_panel && !self.elsewhere.has_a_field()

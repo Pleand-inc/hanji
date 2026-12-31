@@ -17,7 +17,7 @@ impl Session {
         }
     }
 
-    fn open_the_settings(&mut self) {
+    pub(super) fn open_the_settings(&mut self) {
         self.close_the_field();
         self.close_the_find_bar();
         self.end_the_composition();

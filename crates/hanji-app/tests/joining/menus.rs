@@ -20,6 +20,12 @@ fn menus(world: &World) -> &[Menu] {
     menus.unwrap()
 }
 
+pub fn lines_of_the_menu(world: &World, title: &str) -> Vec<MenuLine> {
+    let mut menus = menus(world).iter();
+    let found = menus.find(|menu| menu.title == title).unwrap();
+    found.lines.clone()
+}
+
 fn entries(world: &World) -> Vec<MenuEntry> {
     let lines = menus(world).iter().flat_map(|menu| &menu.lines);
     lines
@@ -49,7 +55,7 @@ fn the_menus_hold_what_the_app_does_itself() {
         .iter()
         .map(|menu| menu.title.as_str())
         .collect();
-    assert_eq!(names, ["hanji", "편집", "보기", "윈도우"]);
+    assert_eq!(names, ["hanji", "탭", "편집", "보기", "윈도우"]);
     let titles: Vec<String> = entries(&world).into_iter().map(|held| held.title).collect();
     for title in [
         "설정…",
@@ -152,6 +158,16 @@ fn the_items_for_the_settings_finding_and_the_size_leave_their_keys_to_the_bindi
         assert_eq!(field(&taken), None);
         assert!(!taken.session.app.the_settings_cover_the_terminals);
         assert!((taken.session.app.fonts.size() - size).abs() < f32::EPSILON);
+    }
+}
+
+#[test]
+fn an_item_of_each_menu_leaves_its_key_to_the_bindings() {
+    let more =
+        r#"(bind-key "cmd+," 'show 1) (bind-key "cmd+=" 'show 1) (bind-key "cmd+m" 'show 1)"#;
+    let world = World::with(HolderOfATest::with(tabs(1)), more);
+    for title in ["설정…", "글자 크게", "윈도우 최소화"] {
+        assert_eq!(entry(&world, title).key, "", "{title}");
     }
 }
 
