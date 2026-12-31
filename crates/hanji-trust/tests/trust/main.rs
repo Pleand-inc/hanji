@@ -4,6 +4,7 @@ mod acts;
 mod bounds;
 mod cases;
 mod groups;
+mod joining_and_opening;
 mod keys;
 mod lost_administrator;
 mod members;

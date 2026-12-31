@@ -63,6 +63,7 @@ impl Others {
     pub fn the_holder_speaks(&mut self, version: u16) {
         if self.version_of_the_holder != Some(version) {
             self.version_of_the_holder = Some(version);
+            self.commands.are_taken();
             self.tell_the_relay();
         }
     }

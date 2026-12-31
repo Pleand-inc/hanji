@@ -228,6 +228,10 @@ impl Window {
         });
     }
 
+    pub fn until_the_lines_of_a_notice_say(&mut self, part: &str) {
+        self.until(part, |window| window.labels.join(" ").contains(part));
+    }
+
     pub fn until_no_label_has(&mut self, part: &str) {
         self.until(&format!("the end of {part}"), |window| {
             window.labels.iter().all(|held| !held.contains(part))

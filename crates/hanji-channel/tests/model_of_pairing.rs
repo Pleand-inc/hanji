@@ -222,16 +222,10 @@ impl Replayed {
         for event in events {
             match event {
                 JoiningEvent::Send(bytes) => self.to_the_approving.push_back(bytes),
-                JoiningEvent::Sign(texts) => {
-                    let by_the_device_key = sign(&self.new.keys.device, &texts.for_the_device_key);
-                    let by_the_approval_key =
-                        sign(&self.new.keys.approval, &texts.for_the_approval_key);
-                    let events = self
-                        .joining
-                        .as_mut()
-                        .unwrap()
-                        .introduce(&by_the_device_key, &by_the_approval_key)
-                        .unwrap();
+                JoiningEvent::SignWithTheDeviceKey(text) => {
+                    let signature = sign(&self.new.keys.device, &text);
+                    let joining = self.joining.as_mut().unwrap();
+                    let events = joining.introduce(&signature).unwrap();
                     self.note_at_the_new(events);
                 }
                 JoiningEvent::AskThePerson(_) => self.is_invited = true,

@@ -1,7 +1,11 @@
 pub mod acting;
 pub mod adding;
+mod answers_to_commands;
+pub mod asked_by;
 pub mod call;
+pub mod commands;
 mod connecting;
+pub mod door;
 pub mod held;
 pub mod joining;
 pub mod kept_pairings;
@@ -21,7 +25,9 @@ mod pressing;
 pub mod refused_groups;
 pub mod room;
 pub mod signer;
+mod steps_of_commands;
 pub mod texts;
+pub mod texts_for_commands;
 pub mod time_of_day;
 pub mod trust_line;
 pub mod way;
@@ -46,6 +52,8 @@ use hanji_trust::{DeviceId, GroupId, GroupKind, NewerVersion, Record, Statement}
 use crate::notices::LastingState;
 use crate::others::acting::{Acting, Done, NotDone};
 use crate::others::adding::Adding;
+use crate::others::asked_by::AskedBy;
+use crate::others::commands::Commands;
 use crate::others::held::Held;
 use crate::others::joining::Entering;
 use crate::others::kept_pairings::KeptPairings;
@@ -64,7 +72,9 @@ enum Doing {
     Founds,
     Approves(DeviceId, String),
     Joins {
+        opens: bool,
         turns_off: bool,
+        kind: GroupKind,
         group: String,
         approving: String,
     },
@@ -96,6 +106,10 @@ pub struct Others {
     signer: Option<Signer>,
     acting: Acting,
     doing: Option<Doing>,
+    asked_by: AskedBy,
+    acts_for: AskedBy,
+    sets_up_for: AskedBy,
+    commands: Commands,
     is_not_saved: bool,
     group_with_an_untold_change: Option<GroupId>,
     after_the_set_up: Option<AfterTheSetUp>,
@@ -105,11 +119,13 @@ pub struct Others {
     held: BTreeMap<HeldNumber, Held>,
     last_number: u32,
     adding: Option<Adding>,
+    adding_left_in_the_window: Option<Adding>,
     kept_pairings: KeptPairings,
     code_holds_until: String,
     next_code_at: String,
     removed_everywhere: Vec<String>,
     entering: Option<Entering>,
+    entering_left_in_the_window: Option<Entering>,
     network: Option<NetworkWatch>,
     sleeps: Sleeps,
     page: Option<Page>,
@@ -164,6 +180,10 @@ impl Others {
             signer: None,
             acting: Acting::default(),
             doing: None,
+            asked_by: AskedBy::default(),
+            acts_for: AskedBy::default(),
+            sets_up_for: AskedBy::default(),
+            commands: Commands::in_the_folder(folder),
             is_not_saved: false,
             group_with_an_untold_change: None,
             after_the_set_up: None,
@@ -173,6 +193,7 @@ impl Others {
             held: BTreeMap::new(),
             last_number: 0,
             adding: None,
+            adding_left_in_the_window: None,
             code_holds_until: String::new(),
             next_code_at: kept_pairings
                 .next_code_at(seconds)
@@ -180,6 +201,7 @@ impl Others {
             kept_pairings,
             removed_everywhere: Vec::new(),
             entering: None,
+            entering_left_in_the_window: None,
             network,
             sleeps: Sleeps::seen_at(awake_at(now), Duration::from_millis(milliseconds)),
             page: None,
@@ -194,10 +216,6 @@ impl Others {
 
     fn seconds(&self) -> u64 {
         (self.clocks.seconds_since_1970)()
-    }
-
-    fn tell(&mut self, text: impl Into<String>) {
-        self.news.push(News::Happened(text.into()));
     }
 
     #[must_use]
@@ -229,13 +247,17 @@ impl Others {
         self.look_for_a_change_of_the_computer(the_computer_woke);
         self.advance_the_connections();
         self.advance_the_pairings();
+        self.advance_the_commands();
         self.send_the_frames();
         std::mem::take(&mut self.news)
     }
 
     fn hear(&mut self, heard: Heard) {
         match heard {
-            Heard::Reached => self.the_holder_is_reached(),
+            Heard::Reached => {
+                self.commands.are_taken();
+                self.the_holder_is_reached();
+            }
             Heard::Lost => {
                 self.trust = KnownTrust::default();
                 self.after_the_set_up = None;
@@ -258,7 +280,9 @@ impl Others {
                     self.act_is_over(result);
                 }
             }
-            Heard::Told(ToApp::AnswerToSettingUp(answer)) => self.hear_of_the_set_up(answer),
+            Heard::Told(ToApp::AnswerToSettingUp(answer)) => {
+                self.on_behalf_of(self.sets_up_for, |others| others.hear_of_the_set_up(answer));
+            }
             Heard::Told(told) => self.hear_of_the_trust(told),
         }
     }
@@ -267,16 +291,25 @@ impl Others {
         match answer {
             AnswerToSettingUp::Done => self.go_on_after_the_set_up(),
             AnswerToSettingUp::WouldLeaveItsGroups => {
-                self.after_the_set_up = None;
-                self.show(Page::SettingUp);
+                if self.after_the_set_up.take().is_some() {
+                    self.asks_to_be_set_up_anew();
+                }
             }
             AnswerToSettingUp::NoSecureEnclave => {
-                self.after_the_set_up = None;
                 self.has_no_secure_enclave = true;
+                if self.after_the_set_up.take().is_some() && self.asked_by == AskedBy::ACommand {
+                    self.fail_the_command(texts::NO_SECURE_ENCLAVE);
+                }
             }
             AnswerToSettingUp::NotMade => {
-                self.after_the_set_up = None;
-                self.tell("이 컴퓨터의 연결 설정을 만들지 못했어요. 다시 시도해 주세요");
+                if self.after_the_set_up.take().is_none() {
+                    return;
+                }
+                if cfg!(windows) && self.asked_by == AskedBy::ACommand {
+                    self.nobody_confirmed();
+                } else {
+                    self.complain(texts::KEYS_WERE_NOT_MADE);
+                }
             }
         }
     }
@@ -402,8 +435,7 @@ impl Others {
         match step {
             Ok(message) => {
                 if !self.may_still_be_done() {
-                    self.acting = Acting::default();
-                    self.doing = None;
+                    self.drop_the_act();
                 } else if !self.line.send(&message) {
                     self.acting = Acting::default();
                     self.act_is_over(Err(NotDone::NotAnswered));
@@ -413,27 +445,48 @@ impl Others {
         }
     }
 
+    fn drop_the_act(&mut self) {
+        self.acting = Acting::default();
+        self.doing = None;
+        self.acts_for = AskedBy::default();
+    }
+
     fn act_is_over(&mut self, result: Result<Done, NotDone>) {
+        let acted_for = std::mem::take(&mut self.acts_for);
+        self.on_behalf_of(acted_for, |others| others.settle(result));
+    }
+
+    fn settle(&mut self, result: Result<Done, NotDone>) {
         let doing = self.doing.take();
+        let is_for_a_command = self.asked_by == AskedBy::ACommand;
+        if is_for_a_command && result.is_err() {
+            self.stop_the_pairings_of(AskedBy::ACommand);
+        }
         match result {
             Ok(done) => {
                 if done == Done::AndNotSaved {
                     self.is_not_saved = true;
                 }
                 self.act_was_done(doing);
+                if is_for_a_command {
+                    self.an_act_of_the_command_was_done(done);
+                }
             }
+            Err(NotDone::NotConfirmed) if is_for_a_command => self.nobody_confirmed(),
             Err(NotDone::NotConfirmed) => {}
-            Err(NotDone::Refused(refusal)) => self.tell(texts::why_an_act_was_refused(refusal)),
-            Err(NotDone::NotAnswered) => self.tell(texts::NOT_ANSWERED),
+            Err(NotDone::Refused(refusal)) => {
+                self.complain(texts::why_an_act_was_refused(refusal));
+            }
+            Err(NotDone::NotAnswered) => self.complain(texts::NOT_ANSWERED),
             Err(cause @ NotDone::NotSigned(enclave::Failure::NotRestored(_))) => {
                 eprintln!("hanji-app: {cause}");
-                self.tell(texts::KEYS_ARE_GONE);
+                self.complain(texts::KEYS_ARE_GONE);
             }
             Err(
                 cause @ (NotDone::NotSigned(_) | NotDone::NotStarted(_) | NotDone::NotWritten(_)),
             ) => {
                 eprintln!("hanji-app: {cause}");
-                self.tell(texts::NOT_SIGNED);
+                self.complain(texts::NOT_SIGNED);
             }
         }
     }
@@ -515,6 +568,7 @@ impl Others {
 
     pub fn interests(&self) -> Interests {
         let mut interests = self.line.interests();
+        interests.extend(self.commands.interests());
         interests.extend(self.acting.interests());
         for way in self.ways.values() {
             interests.extend(way.interests());
@@ -538,9 +592,11 @@ impl Others {
     pub fn question_to_the_person(&self) -> Option<&str> {
         self.after_the_set_up
             .as_ref()
-            .map(|_| texts::MAKES_ITS_KEYS)
+            .map(|_| match self.sets_up_for {
+                AskedBy::TheWindow => texts::MAKES_ITS_KEYS,
+                AskedBy::ACommand => texts_for_commands::MAKES_ITS_KEYS_FOR_A_COMMAND,
+            })
             .or_else(|| self.acting.question_to_the_person())
-            .or_else(|| self.entering.as_ref()?.question_to_the_person())
     }
 
     #[must_use]
@@ -561,6 +617,7 @@ impl Others {
             has_news.then_some(now),
             self.line.next_change(),
             self.acting.next_change(),
+            self.commands.next_change(now),
             woken_at,
             looks_at,
         ]

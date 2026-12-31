@@ -90,14 +90,9 @@ impl Pairing {
         for event in events {
             match event {
                 JoiningEvent::Send(bytes) => self.to_the_approving.push_back(bytes),
-                JoiningEvent::Sign(texts) => {
-                    let events = self
-                        .joining
-                        .introduce(
-                            &sign(&self.new.keys.device, &texts.for_the_device_key),
-                            &sign(&self.new.keys.approval, &texts.for_the_approval_key),
-                        )
-                        .unwrap();
+                JoiningEvent::SignWithTheDeviceKey(text) => {
+                    let signature = sign(&self.new.keys.device, &text);
+                    let events = self.joining.introduce(&signature).unwrap();
                     self.note_at_the_joining(events);
                 }
                 JoiningEvent::AskThePerson(asked) => self.asked_at_the_joining.push(*asked),

@@ -44,6 +44,10 @@ fn an_act_is_read_as_it_was_written() {
     let acts = [
         states(&own.founds(GroupKind::Personal, "")),
         own.acts(Widening::Join(b"the bytes of a record".to_vec()), number(1)),
+        own.acts(
+            Widening::JoinAndTurnOn(b"the bytes of a record".to_vec()),
+            number(1),
+        ),
         own.acts(Widening::LetIn(other), number(1)),
         own.acts(Widening::TurnOn, number(1)),
         Act::Narrow(Narrowing::TurnOff),

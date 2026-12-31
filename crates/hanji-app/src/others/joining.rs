@@ -1,14 +1,14 @@
 use std::fmt;
 
-use hanji_channel::{Code, Invitation, Joining, JoiningEvent, PairingEnd, TextsToSign};
+use hanji_channel::{Code, Invitation, Joining, JoiningEvent, PairingEnd};
 use hanji_holder::carrier::{Cut, Room};
-use hanji_holder::enclave::Question;
 use hanji_holder::serving::WayToARelay;
 use hanji_system::{Aside, Interests, Standing};
 use hanji_trust::{Card, DeviceId};
 
+use crate::others::asked_by::AskedBy;
 use crate::others::room::{FromTheRoom, RoomLine};
-use crate::others::signer::{SignedTwice, Signer};
+use crate::others::signer::{Signed, Signer};
 use crate::others::why_not::WhyNot;
 
 const MILLISECONDS_UNTIL_THE_RELAY_IS_GIVEN_UP: u64 = 10_000;
@@ -33,8 +33,8 @@ pub enum FromJoining {
 
 enum Proof {
     NotDue,
-    Due(Box<TextsToSign>),
-    BeingSigned(Aside<SignedTwice>),
+    Due(Vec<u8>),
+    BeingSigned(Aside<Signed>),
 }
 
 enum Stage {
@@ -48,9 +48,9 @@ enum Stage {
 }
 
 pub struct Entering {
+    pub asked_by: AskedBy,
     line: RoomLine,
     stage: Stage,
-    question: String,
     invitation: Option<Box<Invitation>>,
 }
 
@@ -79,8 +79,8 @@ impl Entering {
     #[must_use]
     pub fn with(
         (code, card): (Code, Card),
-        question: String,
         (way, now): (&WayToARelay, u64),
+        asked_by: AskedBy,
     ) -> Self {
         let room = Room {
             digits: code.room().to_owned(),
@@ -89,13 +89,13 @@ impl Entering {
         let mut line = RoomLine::to(room, way);
         drop(line.connect(now));
         Self {
+            asked_by,
             line,
             stage: Stage::Connects {
                 code,
                 card: Box::new(card),
                 gives_up_at: now.saturating_add(MILLISECONDS_UNTIL_THE_RELAY_IS_GIVEN_UP),
             },
-            question,
             invitation: None,
         }
     }
@@ -103,11 +103,6 @@ impl Entering {
     #[must_use]
     pub const fn is_over(&self) -> bool {
         matches!(self.stage, Stage::IsOver(_))
-    }
-
-    #[must_use]
-    pub fn question_to_the_person(&self) -> Option<&str> {
-        matches!(self.stage, Stage::Runs(_, Proof::BeingSigned(_))).then_some(&*self.question)
     }
 
     #[must_use]
@@ -192,9 +187,9 @@ impl Entering {
         for event in events {
             match event {
                 JoiningEvent::Send(bytes) => self.line.put(bytes),
-                JoiningEvent::Sign(texts) => {
+                JoiningEvent::SignWithTheDeviceKey(text) => {
                     if let Stage::Runs(_, proof) = &mut self.stage {
-                        *proof = Proof::Due(texts);
+                        *proof = Proof::Due(text);
                     }
                 }
                 JoiningEvent::AskThePerson(invitation) => self.invitation = Some(invitation),
@@ -228,36 +223,28 @@ impl Entering {
         };
         match std::mem::replace(proof, Proof::NotDue) {
             Proof::NotDue => Vec::new(),
-            Proof::Due(texts) => {
-                let question = Question {
-                    reason: self.question.clone(),
-                    message: texts.for_the_approval_key,
-                };
-                match signer.sign_with_both(texts.for_the_device_key, question) {
-                    Ok(signatures) => {
-                        *proof = Proof::BeingSigned(signatures);
-                        Vec::new()
-                    }
-                    Err(cause) => {
-                        eprintln!("hanji-app: the signing was not started: {cause}");
-                        self.gives_up()
-                    }
-                }
-            }
-            Proof::BeingSigned(signatures) => match signatures.standing() {
-                Standing::Working => {
-                    *proof = Proof::BeingSigned(signatures);
+            Proof::Due(text) => match signer.sign(text) {
+                Ok(signature) => {
+                    *proof = Proof::BeingSigned(signature);
                     Vec::new()
                 }
-                Standing::Done(Ok((device, approval))) => {
-                    match joining.introduce(&device, &approval) {
-                        Ok(events) => self.take(events),
-                        Err(cause) => {
-                            eprintln!("hanji-app: the keys were not shown: {cause}");
-                            self.gives_up()
-                        }
-                    }
+                Err(cause) => {
+                    eprintln!("hanji-app: the signing was not started: {cause}");
+                    self.gives_up()
                 }
+            },
+            Proof::BeingSigned(signature) => match signature.standing() {
+                Standing::Working => {
+                    *proof = Proof::BeingSigned(signature);
+                    Vec::new()
+                }
+                Standing::Done(Ok(signature)) => match joining.introduce(&signature) {
+                    Ok(events) => self.take(events),
+                    Err(cause) => {
+                        eprintln!("hanji-app: the keys were not shown: {cause}");
+                        self.gives_up()
+                    }
+                },
                 Standing::Done(Err(cause)) => {
                     eprintln!("hanji-app: the keys were not shown: {cause}");
                     self.gives_up()
@@ -301,8 +288,8 @@ impl Entering {
 
     pub fn interests(&self) -> Interests {
         let mut interests = self.line.interests();
-        if let Stage::Runs(_, Proof::BeingSigned(signatures)) = &self.stage {
-            interests.wait_to_read(signatures);
+        if let Stage::Runs(_, Proof::BeingSigned(signature)) = &self.stage {
+            interests.wait_to_read(signature);
         }
         interests
     }

@@ -20,7 +20,7 @@ use std::io;
 
 use rustix::io::Errno;
 
-pub use clock::{time_awake, time_with_the_sleep};
+pub use clock::{local_time, time_awake, time_with_the_sleep};
 pub use endpoint::Endpoint;
 pub use ends::{ReadingEnd, StandardInput, WritingEnd, take_the_standard_ends};
 pub use listener::Listener;

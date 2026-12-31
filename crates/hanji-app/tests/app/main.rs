@@ -8,6 +8,7 @@ mod bold_text;
 mod character_under_the_cursor;
 #[cfg(unix)]
 mod commands_and_the_enclave;
+mod commands_of_devices;
 mod composition;
 mod cursor;
 mod drawn_by_the_window_program;

@@ -29,9 +29,7 @@ impl Others {
                 .find(|member| member.device == device)
         });
         if self.kept_pairings.waits_for_the_joining_of(device) {
-            panel.text(
-                "추가했지만 아직 참여하지 않았어요. 새 코드를 만들어 그 기기에서 입력하면 마칠 수 있어요",
-            );
+            panel.text(texts::NOT_JOINED);
         }
         let mut buttons = Vec::new();
         if let (Some(place), Some(record)) = (place, organization) {

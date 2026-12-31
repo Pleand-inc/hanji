@@ -119,6 +119,11 @@ impl Acting {
     }
 
     #[must_use]
+    pub fn waits_for_the_answer(&self) -> bool {
+        matches!(self.stage, Stage::WaitsForTheAnswer)
+    }
+
+    #[must_use]
     pub fn question_to_the_person(&self) -> Option<&str> {
         match &self.stage {
             Stage::AsksThePerson { question, .. } => Some(question),

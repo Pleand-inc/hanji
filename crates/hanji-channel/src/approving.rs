@@ -347,25 +347,17 @@ fn refused(line: &mut ProvenLine, end: PairingEnd) -> Vec<ApprovingEvent> {
 }
 
 fn proven_card_in(content: &[u8], line: &ProvenLine) -> Option<Card> {
-    let (card, device_signature, approval_signature) = introduction_in(content).ok()?;
-    let device_text = line.text_of(Purpose::DeviceKeyInAPairing, &card).ok()?;
-    let approval_text = line.text_of(Purpose::ApprovalKeyInAPairing, &card).ok()?;
-    let are_proven = card.keys().device().signed(&device_text, &device_signature)
-        && card
-            .keys()
-            .approval()
-            .signed(&approval_text, &approval_signature);
-    are_proven.then_some(card)
+    let (card, signature) = introduction_in(content).ok()?;
+    let text = line.text_of(Purpose::DeviceKeyInAPairing, &card).ok()?;
+    card.keys()
+        .device()
+        .signed(&text, &signature)
+        .then_some(card)
 }
 
-fn introduction_in(content: &[u8]) -> Result<(Card, Signature, Signature), Unreadable> {
-    let (device, rest) = array_at_the_start(content)?;
-    let (approval, rest) = array_at_the_start(rest)?;
+fn introduction_in(content: &[u8]) -> Result<(Card, Signature), Unreadable> {
+    let (signature, rest) = array_at_the_start(content)?;
     let (card, rest) = Card::at_the_start(rest)?;
     nothing_is_left(rest)?;
-    Ok((
-        card,
-        Signature::from_bytes(device),
-        Signature::from_bytes(approval),
-    ))
+    Ok((card, Signature::from_bytes(signature)))
 }

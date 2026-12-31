@@ -218,10 +218,20 @@ impl WorldWithOthers {
         self.opens_the_window_as(NAME_OF_THIS_COMPUTER);
     }
 
-    fn opens_the_window_as(&mut self, name_of_this_computer: &str) {
-        self.trust.loses_the_app();
+    pub fn start_the_app_again_while_nobody_tells_it_of_the_trust(&mut self) {
+        self.trust.end();
+        self.world.begin_the_session_again();
+        self.shows_the_window_as(NAME_OF_THIS_COMPUTER);
+    }
+
+    fn shows_the_window_as(&mut self, name_of_this_computer: &str) {
         self.network = reaches_others(&mut self.world, (name_of_this_computer, &self.reach));
         self.world.show_the_window();
+    }
+
+    fn opens_the_window_as(&mut self, name_of_this_computer: &str) {
+        self.trust.loses_the_app();
+        self.shows_the_window_as(name_of_this_computer);
         self.wait_until("the holder of this computer again", |others| {
             others.trust.is_reached()
         });

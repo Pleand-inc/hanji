@@ -8,6 +8,7 @@ use hanji_trust::{
 
 use crate::name_field::NameField;
 use crate::others::Others;
+use crate::others::asked_by::AskedBy;
 use crate::others::known_trust::device_of;
 use crate::others::panel::{OfTheWindow, Panel, PanelButton, Row};
 use crate::others::press::{Chosen, Press};
@@ -56,7 +57,7 @@ pub(super) fn name_of_the_group(record: &Record) -> String {
 
 impl Others {
     pub(super) fn show(&mut self, page: Page) {
-        if self.page.is_some() {
+        if self.asked_by == AskedBy::TheWindow && self.page.is_some() {
             self.page = Some(page);
             self.scrolled = 0.0;
         }
@@ -118,7 +119,11 @@ impl Others {
         self.part_of_the_settings(panel);
     }
 
-    fn members_to_list(&self, record: &Record, listed: &BTreeSet<DeviceId>) -> Vec<Member> {
+    pub(super) fn members_to_list(
+        &self,
+        record: &Record,
+        listed: &BTreeSet<DeviceId>,
+    ) -> Vec<Member> {
         let own = self.trust.own_device();
         record
             .members_at(self.seconds())
@@ -132,10 +137,10 @@ impl Others {
         let is_shown = window.shown == Chosen::Another(device);
         let again = (is_shown && window.is_cut)
             .then(|| PanelButton::first("지금 다시 연결", Press::ConnectAgain));
-        let not_joined = self.kept_pairings.waits_for_the_joining_of(device).then(|| {
-            "추가했지만 아직 참여하지 않았어요. 새 코드를 만들어 그 기기에서 입력하면 마칠 수 있어요"
-                .to_owned()
-        });
+        let not_joined = self
+            .kept_pairings
+            .waits_for_the_joining_of(device)
+            .then(|| texts::NOT_JOINED.to_owned());
         Row {
             notes: not_joined.into_iter().collect(),
             press: Some(Press::Choose(Chosen::Another(device))),
@@ -192,15 +197,9 @@ impl Others {
     fn part_of_who_opens(&self, panel: &mut Panel) {
         if self.trust.own_device().is_some() {
             let (state, button) = if self.trust.is_open == Some(true) {
-                (
-                    "다른 기기에서 열기가 켜져 있어요",
-                    PanelButton::other("끄기", Press::TurnOff),
-                )
+                (texts::IS_OPEN, PanelButton::other("끄기", Press::TurnOff))
             } else {
-                (
-                    "다른 기기에서 열기가 꺼져 있어요",
-                    PanelButton::other("켜기", Press::TurnOn),
-                )
+                (texts::IS_CLOSED, PanelButton::other("켜기", Press::TurnOn))
             };
             panel.row(Row {
                 buttons: vec![button],

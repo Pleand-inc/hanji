@@ -25,7 +25,7 @@ pub use code::{Code, NotACode};
 pub use envelope::{Envelope, MOST_BYTES_OF_AN_ENVELOPE};
 pub use failure::Failure;
 pub use frame::{EndReason, Frame};
-pub use joining::{Invitation, Joining, JoiningEvent, TextsToSign};
+pub use joining::{Invitation, Joining, JoiningEvent};
 pub use message::{
     BYTES_OF_A_CHANNEL_NUMBER, Call, Carried, ChannelNumber, EarlyRefusal, Message, Request,
     VERSION,

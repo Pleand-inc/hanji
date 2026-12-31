@@ -4,9 +4,7 @@ use crate::pairing::{
     Pairing, another_code_of_that_room, approved_with_a_record_of_two_messages, code,
 };
 use crate::world::{Device, LATER, card_of, sign};
-use hanji_channel::{
-    Approving, ApprovingEvent, Failure, Joining, JoiningEvent, PairingEnd, TextsToSign,
-};
+use hanji_channel::{Approving, ApprovingEvent, Failure, Joining, JoiningEvent, PairingEnd};
 use hanji_trust::{Card, Record, Signature};
 use std::collections::BTreeMap;
 
@@ -192,9 +190,7 @@ fn a_relay_that_answers_each_end_without_the_secret_learns_nothing() {
     }
 }
 
-type Signatures = (Signature, Signature);
-
-fn end_after(card: &Card, signs: impl FnMut(&TextsToSign) -> Signatures) -> PairingEnd {
+fn end_after(card: &Card, signs: impl FnMut(&[u8]) -> Signature) -> PairingEnd {
     let member = Device::new(1, "맥 미니");
     let mut record = member.founds_a_personal_group();
     let other = Device::new(3, "회사 맥");
@@ -204,7 +200,7 @@ fn end_after(card: &Card, signs: impl FnMut(&TextsToSign) -> Signatures) -> Pair
 
 fn end_with_the_record(
     (record, card): (&Record, &Card),
-    mut signs: impl FnMut(&TextsToSign) -> Signatures,
+    mut signs: impl FnMut(&[u8]) -> Signature,
 ) -> PairingEnd {
     let mut approving = Approving::begin(code(), 0);
     let (mut joining, first) = Joining::begin(&code(), card.clone());
@@ -231,9 +227,8 @@ fn end_with_the_record(
             for event in joining.receive(&bytes, LATER) {
                 match event {
                     JoiningEvent::Send(bytes) => to_the_approving.push(bytes),
-                    JoiningEvent::Sign(texts) => {
-                        let (device, approval) = signs(&texts);
-                        for sent in joining.introduce(&device, &approval).unwrap() {
+                    JoiningEvent::SignWithTheDeviceKey(text) => {
+                        for sent in joining.introduce(&signs(&text)).unwrap() {
                             if let JoiningEvent::Send(bytes) = sent {
                                 to_the_approving.push(bytes);
                             }
@@ -247,47 +242,25 @@ fn end_with_the_record(
     panic!("the pairing did not end");
 }
 
-fn signs_as(device: &Device) -> impl Fn(&TextsToSign) -> Signatures {
-    move |texts| {
-        (
-            sign(&device.keys.device, &texts.for_the_device_key),
-            sign(&device.keys.approval, &texts.for_the_approval_key),
-        )
-    }
+fn signs_as(device: &Device) -> impl Fn(&[u8]) -> Signature {
+    move |text| sign(&device.keys.device, text)
 }
 
 #[test]
-fn a_device_whose_signatures_do_not_both_hold_is_refused_before_a_question() {
+fn a_device_whose_signature_does_not_hold_is_refused_before_a_question() {
     let new = Device::new(2, "집 맥북");
     let other = Device::new(4, "낯선 맥");
-    let one_of_two = [
-        end_after(&new.card, |texts| {
-            (signs_as(&new)(texts).0, signs_as(&other)(texts).1)
-        }),
-        end_after(&new.card, |texts| {
-            (signs_as(&other)(texts).0, signs_as(&new)(texts).1)
-        }),
-    ];
-    let over_another_name = end_after(&new.card, |texts| {
-        let named = |text: &[u8]| {
-            let own = new.card.to_bytes().unwrap();
-            let other = card_of(
-                (&new.keys.device, &new.keys.approval),
-                *new.card.keys().channel(),
-                "다른 이름",
-            );
-            [&text[..text.len() - own.len()], &other.to_bytes().unwrap()].concat()
-        };
-        signs_as(&new)(&TextsToSign {
-            for_the_device_key: named(&texts.for_the_device_key),
-            for_the_approval_key: named(&texts.for_the_approval_key),
-        })
-    });
-    let of_another_use = end_after(&new.card, |texts| {
-        signs_as(&new)(&TextsToSign {
-            for_the_device_key: texts.for_the_approval_key.clone(),
-            for_the_approval_key: texts.for_the_device_key.clone(),
-        })
+    let of_another_device = end_after(&new.card, signs_as(&other));
+    let of_the_approval_key = end_after(&new.card, |text| sign(&new.keys.approval, text));
+    let over_another_name = end_after(&new.card, |text| {
+        let own = new.card.to_bytes().unwrap();
+        let other = card_of(
+            (&new.keys.device, &new.keys.approval),
+            *new.card.keys().channel(),
+            "다른 이름",
+        );
+        let named = [&text[..text.len() - own.len()], &other.to_bytes().unwrap()].concat();
+        signs_as(&new)(&named)
     });
     let swapped = card_of(
         (&new.keys.approval, &new.keys.device),
@@ -295,10 +268,12 @@ fn a_device_whose_signatures_do_not_both_hold_is_refused_before_a_question() {
         "집 맥북",
     );
     let with_swapped_keys = end_after(&swapped, signs_as(&new));
-    for end in one_of_two
-        .into_iter()
-        .chain([over_another_name, of_another_use, with_swapped_keys])
-    {
+    for end in [
+        of_another_device,
+        of_the_approval_key,
+        over_another_name,
+        with_swapped_keys,
+    ] {
         assert_eq!(end, PairingEnd::KeysNotProven);
     }
 }
@@ -307,9 +282,9 @@ fn a_device_whose_signatures_do_not_both_hold_is_refused_before_a_question() {
 fn a_signature_of_an_earlier_pairing_does_not_hold() {
     let (new, other) = (Device::new(2, "집 맥북"), Device::new(4, "낯선 맥"));
     let mut made_earlier = Vec::new();
-    end_after(&new.card, |texts| {
-        made_earlier.push(signs_as(&new)(texts));
-        signs_as(&other)(texts)
+    end_after(&new.card, |text| {
+        made_earlier.push(signs_as(&new)(text));
+        signs_as(&other)(text)
     });
     let of_an_earlier_one = made_earlier.pop().unwrap();
     assert_eq!(

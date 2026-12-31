@@ -177,12 +177,18 @@ impl Trust {
                 }
                 self.list.add(act.clone());
             }
-            Widening::Join(bytes) => self.join(bytes, moment.now)?,
+            Widening::Join(bytes) => {
+                self.join(bytes, moment.now)?;
+            }
+            Widening::JoinAndTurnOn(bytes) => match self.join(bytes, moment.now)? {
+                GroupKind::Personal => self.list.add(act.clone()),
+                GroupKind::Organization => return Err(Refusal::RecordNotValid),
+            },
         }
         Ok(())
     }
 
-    fn join(&mut self, bytes: &[u8], now: u64) -> Result<(), Refusal> {
+    fn join(&mut self, bytes: &[u8], now: u64) -> Result<GroupKind, Refusal> {
         let Ok(record) = Record::read(bytes) else {
             return Err(Refusal::RecordNotValid);
         };
@@ -195,7 +201,7 @@ impl Trust {
             GroupKind::Personal => self.list.turn_off(),
             GroupKind::Organization => {}
         }
-        Ok(())
+        Ok(kind)
     }
 
     fn enter(&mut self, record: Record) -> Result<(), Refusal> {
