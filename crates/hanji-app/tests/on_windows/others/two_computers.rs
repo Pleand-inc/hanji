@@ -139,7 +139,7 @@ fn commands_connect_two_computers_in_both_directions_with_one_question_for_each_
     home.says_where_it_is_typed("typed at");
     home.window
         .until_it_shows_the_line("typed at home-by-commands");
-    let founds = home.begins(&["create-group"]);
+    let founds = home.begins(&["group", "add"]);
     home.window
         .until_the_lines_of_a_notice_say(MAKES_ITS_KEYS_FOR_A_COMMAND);
     home.window.until_the_lines_of_a_notice_say(MAKES_THE_GROUP);

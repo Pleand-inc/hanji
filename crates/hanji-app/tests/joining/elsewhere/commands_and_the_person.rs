@@ -53,7 +53,7 @@ fn after_a_question_that_was_cancelled_no_command_asks_and_what_asks_nothing_goe
     let that_ask: [&[&str]; 5] = [
         OPENS,
         OPENS,
-        &["create-group"],
+        &["group", "add"],
         &["add"],
         &["join", "--organization", &code],
     ];
