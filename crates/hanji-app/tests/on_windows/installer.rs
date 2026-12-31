@@ -1,3 +1,4 @@
+mod by_the_command;
 mod computer;
 mod first_installation;
 mod made;

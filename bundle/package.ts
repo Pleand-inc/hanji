@@ -32,6 +32,11 @@ export const PKGUTIL = "/usr/sbin/pkgutil";
 
 const NAME_OF_THE_COMPONENT = "hanji.pkg";
 
+const SCRIPTS_OF_THE_PACKAGE = join(
+  import.meta.dirname,
+  "scripts-of-the-package",
+);
+
 const BUNDLES_OF_THE_PACKAGE = [
   NAME_OF_THE_BUNDLE,
   placeOfTheService(NAME_OF_THE_BUNDLE),
@@ -88,6 +93,8 @@ function commandsThatPack(scratch: string, version: string) {
         join(scratch, "root"),
         "--component-plist",
         properties,
+        "--scripts",
+        SCRIPTS_OF_THE_PACKAGE,
         "--install-location",
         FOLDER_OF_THE_APPS,
         "--identifier",

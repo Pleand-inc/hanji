@@ -149,11 +149,13 @@ fn macos_asks_once_more_after_a_build_of_ones_own_and_not_after_a_newer_package(
 }
 
 #[test]
-fn a_newer_package_goes_the_way_of_the_first_one_and_keeps_the_tabs() {
+fn a_newer_version_on_a_mac_comes_by_the_command_or_by_its_package_and_keeps_the_tabs() {
     assert_holds_in_this_order(
         part_of_the_installing("A newer version on a Mac"),
         &[
-            "Open the package of the newer version. Each downloaded package carries no signature of Apple, so each one is opened through the system settings as the first one was.",
+            "without a page of an installer and without the password of an administrator. hanji has it from 0.7.0 on:\n\n```sh\n/Applications/Hanji.app/Contents/MacOS/hanji-app update\n```",
+            "With a version after it, such as `0.8.0`, it installs that one, also a lower one.",
+            "Or open the package of the newer version. Each downloaded package carries no signature of Apple, so each one is opened through the system settings as the first one was.",
             "hanji and the programs of its tabs go on meanwhile.",
             "Quit hanji and open it again: the new version runs then, with the same tabs.",
             "After an installation that broke off, hanji can be missing from `/Applications`. Open the package again, and it puts hanji there.",
@@ -176,11 +178,15 @@ fn the_warning_of_an_unsigned_installer_and_its_two_buttons_are_named_in_both_la
 }
 
 #[test]
-fn an_update_keeps_the_tabs_and_the_two_texts_until_the_person_signs_out_are_explained() {
+fn a_newer_version_on_windows_comes_by_the_command_or_by_its_installer_and_what_hanji_shows_until_the_sign_out_is_explained()
+ {
     assert_holds_in_this_order(
         part_of_the_installing("A newer version on Windows"),
         &[
-            "Run the installer of the newer version. The tabs that run go on in the holder of the version before",
+            "without a page of the installer. hanji has it from 0.7.0 on:\n\n```powershell\n& \"$env:LOCALAPPDATA\\Programs\\hanji\\hanji-app.exe\" update\n```",
+            "With a version after it, such as `0.8.0`, it installs that one, also a lower one.",
+            "Or run the installer of the newer version.",
+            "The tabs that run go on in the holder of the version before",
             "runs after you signed out of Windows and in again. Until then",
             "`새 버전으로 바꾸지 못했어요. 지금 버전으로 계속 쓸 수 있어요` at each start",
             "does not speak the protocol",

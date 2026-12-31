@@ -40,7 +40,17 @@ If you built hanji on this Mac before, macOS asks once more for each permission 
 
 ### A newer version on a Mac
 
-Open the package of the newer version. Each downloaded package carries no signature of Apple, so each one is opened through the system settings as the first one was. hanji and the programs of its tabs go on meanwhile. Quit hanji and open it again: the new version runs then, with the same tabs.
+This command installs the newest version, without a page of an installer and without the password of an administrator. hanji has it from 0.7.0 on:
+
+```sh
+/Applications/Hanji.app/Contents/MacOS/hanji-app update
+```
+
+With a version after it, such as `0.8.0`, it installs that one, also a lower one.
+
+Or open the package of the newer version. Each downloaded package carries no signature of Apple, so each one is opened through the system settings as the first one was.
+
+hanji and the programs of its tabs go on meanwhile. Quit hanji and open it again: the new version runs then, with the same tabs.
 
 After an installation that broke off, hanji can be missing from `/Applications`. Open the package again, and it puts hanji there.
 
@@ -62,7 +72,17 @@ The installer puts hanji into `%LOCALAPPDATA%\Programs\hanji` for the user who r
 
 ### A newer version on Windows
 
-Run the installer of the newer version. The tabs that run go on in the holder of the version before, which is the program that keeps them. The holder of the new version runs after you signed out of Windows and in again. Until then hanji shows one of these:
+This command, run in PowerShell, installs the newest version, without a page of the installer. hanji has it from 0.7.0 on:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\hanji\hanji-app.exe" update
+```
+
+With a version after it, such as `0.8.0`, it installs that one, also a lower one.
+
+Or run the installer of the newer version.
+
+The tabs that run go on in the holder of the version before, which is the program that keeps them. The holder of the new version runs after you signed out of Windows and in again. Until then hanji shows one of these:
 
 - The tabs, with the notice `새 버전으로 바꾸지 못했어요. 지금 버전으로 계속 쓸 수 있어요` at each start.
 - When the new version does not speak the protocol of the holder of before, `앱과 터미널의 버전이 맞지 않아요. hanji를 새 버전으로 설치해 주세요` in the place of the terminals.

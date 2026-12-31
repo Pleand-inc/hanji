@@ -27,6 +27,7 @@ pub mod rooms;
 pub mod selecting;
 pub mod session;
 pub mod text_field;
+pub mod update;
 pub mod used_folders;
 pub mod without_a_holder;
 pub mod words;

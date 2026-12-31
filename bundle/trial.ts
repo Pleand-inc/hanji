@@ -1,4 +1,11 @@
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
@@ -6,13 +13,19 @@ import { entryAt, marksOfTheNamesIn } from "hanji-bundle/entries";
 import {
   placeOfTheInstalledApp,
   refuseAnotherInstalledApp,
+  refuseAnotherUpdatedApp,
 } from "hanji-bundle/installed-app";
 import {
   NAME_OF_THE_BUNDLE,
   placeOfAProgram,
   placeOfTheNotices,
 } from "hanji-bundle/layout";
-import { isAProgramOfHanji, type Mac, namesTheProgram } from "hanji-bundle/mac";
+import {
+  isAProgramOfHanji,
+  type Mac,
+  namesTheProgram,
+  type Process,
+} from "hanji-bundle/mac";
 import { PROGRAMS } from "hanji-bundle/programs";
 import { NEWEST_PACKAGE } from "hanji-bundle/release-before";
 import { tryAnUpdateWhileHanjiRuns } from "hanji-bundle/trial-of-an-update";
@@ -130,6 +143,12 @@ function tryOverTheAppOfAPerson({ app, file }: Tried, mac: Mac) {
   refuseAnotherInstalledApp(app, mac);
 }
 
+function tryOverAnAppThatRootAloneCanWrite({ app, file }: Tried, mac: Mac) {
+  mac.leavesToRootAlone(placeOfTheInstalledApp(mac));
+  mac.installs(file);
+  refuseAnotherInstalledApp(app, mac);
+}
+
 function refuseAnotherAppForMacOS({ others }: Tried, mac: Mac) {
   const installed = placeOfTheInstalledApp(mac);
   for (const program of PROGRAMS) {
@@ -150,6 +169,40 @@ function tryALowerVersion({ others }: Tried, mac: Mac) {
   refuseAnotherInstalledApp(others.lower, mac);
 }
 
+function aReleaseWith(file: string, scratch: string) {
+  const release = join(scratch, "release");
+  mkdirSync(release);
+  copyFileSync(file, join(release, basename(file)));
+  const checksum = createHash("sha256").update(readFileSync(file));
+  writeFileSync(
+    join(release, "SHA256SUMS"),
+    `${checksum.digest("hex")}  ${basename(file)}\n`,
+  );
+  return release;
+}
+
+function tryTheCommandThatUpdates(
+  { app, file, scratch }: Tried,
+  mac: Mac,
+  shell: Process,
+) {
+  const release = aReleaseWith(file, scratch);
+  const before = mac.namesOfTheApps();
+  const whatGoesOn = () =>
+    mac
+      .processes()
+      .filter(
+        (process) => isAProgramOfHanji(process) || process.id === shell.id,
+      );
+  const running = whatGoesOn();
+  for (let updates = 0; updates < 2; updates += 1) {
+    mac.updatesFrom(release);
+    refuseAnotherUpdatedApp(app, mac);
+    refuseAChange(mac.apps, before, mac.namesOfTheApps());
+    refuseAChange("the programs of hanji", running, whatGoesOn());
+  }
+}
+
 export async function tryThePackage(tried: Tried, mac: Mac, say: Say) {
   tryAFirstInstallation(tried, mac);
   say(
@@ -161,9 +214,13 @@ export async function tryThePackage(tried: Tried, mac: Mac, say: Say) {
   say("an app that lacks files, and one that is gone, are whole again");
   tryOverTheAppOfAPerson(tried, mac);
   say("an app that a person put there is replaced and belongs to root");
+  tryOverAnAppThatRootAloneCanWrite(tried, mac);
+  say("an administrator can write an app that root alone could write before");
   refuseAnotherAppForMacOS(tried, mac);
   say("macOS knows each program of both versions by one requirement");
-  await tryAnUpdateWhileHanjiRuns(tried, mac, say);
+  const shell = await tryAnUpdateWhileHanjiRuns(tried, mac, say);
   tryALowerVersion(tried, mac);
   say("the lower version takes the place of the higher one");
+  tryTheCommandThatUpdates(tried, mac, shell);
+  say("the command exchanges the app of a package, and then its own");
 }

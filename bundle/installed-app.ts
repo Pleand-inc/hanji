@@ -7,7 +7,11 @@ import { PROGRAMS, PROGRAMS_IN_SWIFT } from "hanji-bundle/programs";
 
 const ROOT = "0";
 
-const RIGHT_OF_OTHERS_TO_WRITE = 0o022;
+const ADMINISTRATORS = "80";
+
+const RIGHT_OF_THE_GROUP_TO_WRITE = 0o020;
+
+const RIGHT_OF_OTHERS_TO_WRITE = 0o002;
 
 const RIGHT_OF_EACH_TO_READ = 0o444;
 
@@ -56,12 +60,21 @@ function hasEachRight(mode: string, rights: string) {
   );
 }
 
-function faultOfTheRights({ path, kind, owner, mode }: Entry) {
-  if (owner !== ROOT) {
-    return `${path} belongs to ${owner}` as const;
+function faultOfTheRights(
+  { path, kind, owner, group, mode }: Entry,
+  expectedOwner: string,
+) {
+  if (owner !== expectedOwner || group !== ADMINISTRATORS) {
+    return `${path} belongs to ${owner} and to the group ${group}` as const;
+  }
+  if (
+    kind !== "link" &&
+    !hasEachRight(mode, RIGHT_OF_THE_GROUP_TO_WRITE.toString(8))
+  ) {
+    return `${path} cannot be written by an administrator: ${mode}` as const;
   }
   if ((Number.parseInt(mode, 8) & RIGHT_OF_OTHERS_TO_WRITE) !== 0) {
-    return `${path} can be written by another user than root: ${mode}` as const;
+    return `${path} can be written by a user who is no administrator: ${mode}` as const;
   }
   if (!hasEachRight(mode, RIGHT_OF_EACH_TO_READ.toString(8))) {
     return `${path} cannot be read by each user: ${mode}` as const;
@@ -77,9 +90,9 @@ function faultOfTheRights({ path, kind, owner, mode }: Entry) {
   return undefined;
 }
 
-function refuseOtherRights(found: Entry[]) {
+function refuseOtherRights(found: Entry[], owner: string) {
   for (const entry of found) {
-    const fault = faultOfTheRights(entry);
+    const fault = faultOfTheRights(entry, owner);
     if (fault !== undefined) {
       throw new Error(`in the installed app ${fault}`);
     }
@@ -112,11 +125,11 @@ export function placeOfTheInstalledApp({ apps }: Pick<Mac, "apps">) {
   return join(apps, NAME_OF_THE_BUNDLE);
 }
 
-export function refuseAnotherInstalledApp(app: string, mac: Mac) {
+function refuseAnotherAppInPlace(app: string, mac: Mac, owner: string) {
   const installed = placeOfTheInstalledApp(mac);
   const found = mac.entriesIn(installed);
   refuseOtherFiles(found, mac.entriesIn(app));
-  refuseOtherRights(found);
+  refuseOtherRights(found, owner);
   refuseAMarkOfADownload(installed, mac);
   for (const place of [
     ...PROGRAMS.map((program) => placeOfAProgram(installed, program)),
@@ -125,4 +138,12 @@ export function refuseAnotherInstalledApp(app: string, mac: Mac) {
     mac.verifies(place);
   }
   refuseALibraryOfOthers(installed, mac);
+}
+
+export function refuseAnotherInstalledApp(app: string, mac: Mac) {
+  refuseAnotherAppInPlace(app, mac, ROOT);
+}
+
+export function refuseAnotherUpdatedApp(app: string, mac: Mac) {
+  refuseAnotherAppInPlace(app, mac, mac.user);
 }

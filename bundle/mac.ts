@@ -1,10 +1,11 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { homedir, userInfo } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 
 import type { Start } from "hanji-bundle/command";
 import { type Entry, entriesIn } from "hanji-bundle/entries";
+import { NAME_OF_THE_BUNDLE, placeOfAProgram } from "hanji-bundle/layout";
 import { DITTO, FOLDER_OF_THE_APPS, PKGUTIL } from "hanji-bundle/package";
 import {
   identifierOf,
@@ -48,8 +49,12 @@ export type OpenFile = { node: string; place: string };
 export interface Mac {
   apps: string;
   home: string;
+  user: string;
   entriesIn: (folder: string) => Entry[];
+  namesOfTheApps: () => string[];
   installs: (file: string) => void;
+  updatesFrom: (folder: string) => void;
+  leavesToRootAlone: (app: string) => void;
   takesAway: (place: string) => void;
   copies: (app: string, place: string) => void;
   marksAsDownloaded: (file: string) => void;
@@ -104,9 +109,23 @@ export function macOfThisRun(start: Start) {
   return {
     apps: FOLDER_OF_THE_APPS,
     home: homedir(),
+    user: String(userInfo().uid),
     entriesIn,
+    namesOfTheApps: () => readdirSync(FOLDER_OF_THE_APPS).toSorted(),
     installs: (file) => {
       asRoot("/usr/sbin/installer", ["-pkg", file, "-target", "/"]);
+    },
+    updatesFrom: (folder) => {
+      const installed = join(FOLDER_OF_THE_APPS, NAME_OF_THE_BUNDLE);
+      answerTo(placeOfAProgram(installed, "hanji-app"), [
+        "update",
+        "--from",
+        folder,
+      ]);
+    },
+    leavesToRootAlone: (app) => {
+      asRoot("/usr/sbin/chown", ["-hR", "root:wheel", app]);
+      asRoot("/bin/chmod", ["-R", "go-w", app]);
     },
     takesAway: (place) => {
       asRoot("/bin/rm", ["-rf", place]);

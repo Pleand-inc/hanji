@@ -73,13 +73,28 @@ test("what the package holds: one component for the folder of the apps, with the
   assert.deepEqual(contentsOf(placeOfTheAppIn(unpacked)), contentsOf(app));
 });
 
-test("the scripts of the package: its component holds none, the one script of the file Distribution is the check of the version, and nothing is opened at the end", () => {
+test("the scripts of the package: its component holds the one that gives the app to the administrators, the one script of the file Distribution is the check of the version, and nothing is opened at the end", () => {
   assert.deepEqual(readdirSync(component).toSorted(), [
     "Bom",
     "PackageInfo",
     "Payload",
+    "Scripts",
   ]);
-  assert.doesNotMatch(description, /<scripts/);
+  assert.deepEqual(readdirSync(join(component, "Scripts")), ["postinstall"]);
+  assert.match(
+    description,
+    /<scripts>\s*<postinstall file="\.\/postinstall"[^>]*\/>\s*<\/scripts>/,
+  );
+  assert.equal(
+    readFileSync(join(component, "Scripts", "postinstall"), "utf8"),
+    [
+      "#!/bin/sh",
+      "set -eu",
+      '/usr/bin/chgrp -hR admin "$2/Hanji.app"',
+      '/bin/chmod -R g+w "$2/Hanji.app"',
+      "",
+    ].join("\n"),
+  );
   assert.equal(distribution.match(/<script>/g)?.length, 1);
   assert.ok(
     distribution.includes(

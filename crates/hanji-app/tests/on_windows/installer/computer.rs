@@ -1,8 +1,9 @@
 #![cfg(test)]
 
 use std::env;
-use std::fs;
+use std::fs::{self, File, OpenOptions};
 use std::io::ErrorKind;
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus};
 use std::thread;
@@ -25,6 +26,7 @@ const ENTRIES_OF_THE_INSTALLED_APPS: &str =
 const APPS_OF_32_BITS: &str =
     r"HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*";
 const WITHOUT_PAGES: &str = "/VERYSILENT";
+const SHARED_WITH_NOBODY: u32 = 0;
 const PAUSE: Duration = Duration::from_millis(50);
 
 pub struct Computer {
@@ -145,6 +147,14 @@ pub fn what_is_installed() -> Installed {
         key_of_the_notifications: name_in_the_key_of_the_notifications(),
         start_at_the_sign_in: start_of_hanji_at_the_sign_in(),
     }
+}
+
+pub fn held_alone(file: &Path) -> File {
+    OpenOptions::new()
+        .read(true)
+        .share_mode(SHARED_WITH_NOBODY)
+        .open(file)
+        .unwrap()
 }
 
 fn remove_the_folder(folder: &Path) {
