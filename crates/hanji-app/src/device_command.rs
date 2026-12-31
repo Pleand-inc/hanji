@@ -19,7 +19,7 @@ const NOT_OPEN: &str = "hanji가 이 컴퓨터에서 열려 있지 않아요. ha
 const ENDED_BEFORE_THE_COMMAND: &str =
     "hanji가 종료돼서 끝까지 하지 못했어요. hanji를 연 뒤 hanji device list로 확인해 주세요";
 const USAGE: &str = "hanji device list
-hanji device create-group
+hanji device group add
 hanji device add
 hanji device join [--closed] [--organization] <code of 12 digits>
 hanji device access on|off
@@ -78,7 +78,7 @@ fn joining_with(words: &[&str]) -> Result<DeviceCommand, Output> {
 fn command_of(words: &[&str]) -> Result<DeviceCommand, Output> {
     match words {
         ["list"] => Ok(DeviceCommand::List),
-        ["create-group"] => Ok(DeviceCommand::CreateGroup),
+        ["group", "add"] => Ok(DeviceCommand::CreateGroup),
         ["add"] => Ok(DeviceCommand::Add),
         ["join", rest @ ..] => joining_with(rest),
         ["access", "on"] => Ok(DeviceCommand::TurnOn),

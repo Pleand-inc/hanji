@@ -209,7 +209,7 @@ On Windows the notice names `%APPDATA%\hanji\hanjirc`. The connection settings o
 On the one computer:
 
 ```sh
-hanji device create-group
+hanji device group add
 hanji device access on
 hanji device add
 ```
@@ -225,7 +225,7 @@ Each act that needs a confirmation asks at the screen of its computer, once: mak
 | Command | What it does |
 | --- | --- |
 | `hanji device list` | Prints the computer with its digits and whether other devices can open it, and each of its groups with its identity and its members |
-| `hanji device create-group` | Makes `내 기기` and prints the identity of the group, which the person who runs the relay adds to its list |
+| `hanji device group add` | Makes `내 기기` and prints the identity of the group, which the person who runs the relay adds to its list |
 | `hanji device add` | Prints a code for one device, waits until it joined, and prints its name and digits on the way |
 | `hanji device join <code>` | Joins the group of the code and turns `다른 기기에서 열기` on. With `--closed` it leaves that off. A code of an organization changes nothing of it, and on a computer that has `내 기기` it takes the option `--organization` |
 | `hanji device access on` | Turns `다른 기기에서 열기` on |

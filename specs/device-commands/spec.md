@@ -130,7 +130,7 @@ A command ends with 0 when it did what it was asked, and with 1 when it did not.
 #### Scenario: The computer is in no personal group
 
 - **WHEN** `hanji device add` runs on a computer that is in no personal group
-- **THEN** it prints "내 기기가 아직 없어요. hanji device create-group으로 만들어 주세요" on its standard error and ends with 1, and no code is made
+- **THEN** it prints "내 기기가 아직 없어요. hanji device group add로 만들어 주세요" on its standard error and ends with 1, and no code is made
 
 #### Scenario: Codes are stopped
 
@@ -156,7 +156,7 @@ A command ends with 0 when it did what it was asked, and with 1 when it did not.
 
 ### Requirement: `hanji device join` joins and opens the computer with one confirmation
 
-`hanji device join <code>` takes the code with or without spaces, prints the digits of the computer, and waits until the other device approved it. For a personal group it then prints the name and the digits of the approving device, the group, and that the devices of the group will be able to open this computer, and does the act that joins the group and turns 다른 기기에서 열기 on, as the spec `remote` says. The person is asked by the system once, for this act. A computer without keys gets them first, as for `create-group`. A computer that is in a personal group enters no room, unless `--organization` says that the code is of an organization.
+`hanji device join <code>` takes the code with or without spaces, prints the digits of the computer, and waits until the other device approved it. For a personal group it then prints the name and the digits of the approving device, the group, and that the devices of the group will be able to open this computer, and does the act that joins the group and turns 다른 기기에서 열기 on, as the spec `remote` says. The person is asked by the system once, for this act. A computer without keys gets them first, as for `group add`. A computer that is in a personal group enters no room, unless `--organization` says that the code is of an organization.
 
 #### Scenario: A computer joins
 
@@ -236,9 +236,9 @@ With `--closed`, before or after the code, `hanji device join` joins the group a
 - **WHEN** `hanji device join --closed` runs with the code of 플랜드, and in another case without the option
 - **THEN** both print the same lines and leave 다른 기기에서 열기 as it was
 
-### Requirement: `hanji device create-group` founds 내 기기
+### Requirement: `hanji device group add` founds 내 기기
 
-`hanji device create-group` founds the personal group of the computer after one question of the system for the group, and prints the identity of the group in the form in which the operator of a relay lists it. A computer without keys gets them first.
+`hanji device group add` founds the personal group of the computer after one question of the system for the group, and prints the identity of the group in the form in which the operator of a relay lists it. A computer without keys gets them first.
 
 #### Scenario: The group is founded
 
@@ -258,7 +258,7 @@ With `--closed`, before or after the code, `hanji device join` joins the group a
 
 ### Requirement: `hanji device access` turns 다른 기기에서 열기 on and off
 
-`hanji device access on` turns 다른 기기에서 열기 on after a question of the system, and `hanji device access off` turns it off without one. Each ends with 0 also when it stood so before, and then nothing is asked. On a computer that is in no group `on` turns nothing on, names `create-group` and `join`, and ends with 1.
+`hanji device access on` turns 다른 기기에서 열기 on after a question of the system, and `hanji device access off` turns it off without one. Each ends with 0 also when it stood so before, and then nothing is asked. On a computer that is in no group `on` turns nothing on, names `group add` and `join`, and ends with 1.
 
 #### Scenario: It is turned on
 
@@ -280,7 +280,7 @@ With `--closed`, before or after the code, `hanji device join` joins the group a
 #### Scenario: The computer is in no group
 
 - **WHEN** `hanji device access on` runs on a computer in no group, with keys and without
-- **THEN** it names `hanji device create-group` and `hanji device join` and ends with 1, 다른 기기에서 열기 is off, no key is made, and the system asked nothing
+- **THEN** it names `hanji device group add` and `hanji device join` and ends with 1, 다른 기기에서 열기 is off, no key is made, and the system asked nothing
 
 ### Requirement: `hanji device list` prints the computer and its groups
 
@@ -320,12 +320,12 @@ The question of the system for an act of a command names what the question of th
 
 #### Scenario: A command asks
 
-- **WHEN** `hanji device create-group`, `add`, `join`, `join --closed` and `access on` each come to their question
+- **WHEN** `hanji device group add`, `add`, `join`, `join --closed` and `access on` each come to their question
 - **THEN** each question names its act and the device that the spec `remote` has it name, that of `join` names the joining of 내 기기 and 다른 기기에서 열기, and each ends with "hanji 명령이 요청했어요"
 
 #### Scenario: Windows Hello asks for a command
 
-- **WHEN** `hanji device create-group` runs on a computer of Windows without keys
+- **WHEN** `hanji device group add` runs on a computer of Windows without keys
 - **THEN** the window shows "이 컴퓨터의 연결 설정 만들기" while the keys are made and "내 기기 만들기: " with the name and the digits after it, and both notices end with "hanji 명령이 요청했어요"
 
 #### Scenario: The window asks
@@ -340,7 +340,7 @@ A question of a command is not confirmed when the person cancels it, when nobody
 #### Scenario: A program asks again
 
 - **GIVEN** the person cancelled the question of `hanji device access on`
-- **WHEN** a program runs `hanji device access on`, `create-group`, `add` and `join` with a code, each many times, within the 5 minutes
+- **WHEN** a program runs `hanji device access on`, `group add`, `add` and `join` with a code, each many times, within the 5 minutes
 - **THEN** each ends with 1 and prints the time of day at which commands can ask again, no room is entered, and the system asks nothing
 
 #### Scenario: The command says so
@@ -455,7 +455,7 @@ A command opens no page of the list of computers, closes none and changes none, 
 #### Scenario: The list of computers is open at another page
 
 - **GIVEN** the window shows the page of a device
-- **WHEN** `hanji device create-group`, `add`, `join`, `access on` and `access off` each run from their start to their end
+- **WHEN** `hanji device group add`, `add`, `join`, `access on` and `access off` each run from their start to their end
 - **THEN** the window shows that page after each
 
 #### Scenario: The person looks at the list of computers

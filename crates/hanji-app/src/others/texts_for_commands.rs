@@ -8,9 +8,9 @@ pub const TAKEN_OVER: &str =
     "hanji 창에서 기기 추가나 코드 입력을 새로 시작해서 그만뒀어요. 끝난 뒤 다시 실행해 주세요";
 pub const TRUST_IS_NOT_KNOWN: &str =
     "이 컴퓨터의 터미널과 연결되지 않아서 실행하지 못했어요. 잠시 뒤에 다시 실행해 주세요";
-pub const NO_OWN_GROUP: &str = "내 기기가 아직 없어요. hanji device create-group으로 만들어 주세요";
-pub const IN_NO_GROUP: &str = "이 컴퓨터는 그룹에 없어요. hanji device create-group으로 내 기기를 만들거나 hanji device join으로 참여할 수 있어요";
-pub const CLOSED_WITHOUT_A_GROUP: &str = "이 컴퓨터가 그룹에 없어서 다른 기기에서 열기를 켜지 않았어요. 먼저 hanji device create-group으로 내 기기를 만들거나 hanji device join으로 참여해 주세요";
+pub const NO_OWN_GROUP: &str = "내 기기가 아직 없어요. hanji device group add로 만들어 주세요";
+pub const IN_NO_GROUP: &str = "이 컴퓨터는 그룹에 없어요. hanji device group add로 내 기기를 만들거나 hanji device join으로 참여할 수 있어요";
+pub const CLOSED_WITHOUT_A_GROUP: &str = "이 컴퓨터가 그룹에 없어서 다른 기기에서 열기를 켜지 않았어요. 먼저 hanji device group add로 내 기기를 만들거나 hanji device join으로 참여해 주세요";
 pub const FOUNDED_ALREADY: &str =
     "이 컴퓨터는 이미 내 기기에 있어요. 새로 만들려면 먼저 hanji device reset을 실행해 주세요";
 pub const JOINED_ALREADY: &str = "이 컴퓨터는 이미 내 기기에 있어요. 다른 그룹에 참여하려면 먼저 hanji device reset을 실행하고, 조직의 코드면 hanji device join --organization을 실행해 주세요";

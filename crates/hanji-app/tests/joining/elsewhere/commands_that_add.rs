@@ -27,7 +27,7 @@ const WAITS_FOR_THE_JOINING: &str = "집 맥북에서 참여를 확인하면 끝
 const FINISHED: &str = "추가를 마쳤어요";
 const NOT_JOINED: &str =
     "추가했지만 아직 참여하지 않았어요. 새 코드를 만들어 그 기기에서 입력하면 마칠 수 있어요";
-const NO_OWN_GROUP: &str = "내 기기가 아직 없어요. hanji device create-group으로 만들어 주세요";
+const NO_OWN_GROUP: &str = "내 기기가 아직 없어요. hanji device group add로 만들어 주세요";
 const EXPIRED: &str = "코드가 만료됐어요. 새 코드를 만들어 주세요";
 const DID_NOT_MATCH: &str = "입력한 코드가 맞지 않아서 끝냈어요. 새 코드를 만들어 주세요";
 const NOT_CONFIRMED: &str = "확인하지 않아서 그만뒀어요";

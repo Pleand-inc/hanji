@@ -19,7 +19,7 @@ use super::world_with_others::{AT_WORK, WorldWithOthers};
 
 const EVERY_COMMAND: [&[&str]; 7] = [
     &["list"],
-    &["create-group"],
+    &["group", "add"],
     &["add"],
     &["join", "482173019426"],
     &["access", "on"],

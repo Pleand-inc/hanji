@@ -21,8 +21,8 @@ const NO_SECURE_ENCLAVE: &str =
 const TURNED_ON: &str = "다른 기기에서 열기를 켰어요";
 const TURNED_OFF: &str = "다른 기기에서 열기를 껐어요";
 const ANSWER_HERE: &str = "이 컴퓨터의 화면에서 확인해 주세요";
-const CLOSED_WITHOUT_A_GROUP: &str = "이 컴퓨터가 그룹에 없어서 다른 기기에서 열기를 켜지 않았어요. 먼저 hanji device create-group으로 내 기기를 만들거나 hanji device join으로 참여해 주세요";
-const IN_NO_GROUP: &str = "이 컴퓨터는 그룹에 없어요. hanji device create-group으로 내 기기를 만들거나 hanji device join으로 참여할 수 있어요";
+const CLOSED_WITHOUT_A_GROUP: &str = "이 컴퓨터가 그룹에 없어서 다른 기기에서 열기를 켜지 않았어요. 먼저 hanji device group add로 내 기기를 만들거나 hanji device join으로 참여해 주세요";
+const IN_NO_GROUP: &str = "이 컴퓨터는 그룹에 없어요. hanji device group add로 내 기기를 만들거나 hanji device join으로 참여할 수 있어요";
 const NOT_JOINED: &str =
     "추가했지만 아직 참여하지 않았어요. 새 코드를 만들어 그 기기에서 입력하면 마칠 수 있어요";
 const NEEDS_THE_OPTION: &str = "연결 설정을 새로 하면 이 컴퓨터가 내 기기, 플랜드에서 빠져요. 계속하려면 hanji device reset --lose-groups를 실행해 주세요";
@@ -55,7 +55,7 @@ fn a_group_is_founded_with_one_question_and_its_identity_is_printed() {
     for has_keys in [true, false] {
         let mut others = WorldWithOthers::of(&[]);
         let made = (!has_keys).then(|| has_no_keys(&mut others));
-        let founds = RunningCommand::begin(&others, &["create-group"]);
+        let founds = RunningCommand::begin(&others, &["group", "add"]);
         if let Some(made) = made {
             others.wait_until("the wish for keys", |others| !others.trust.heard.is_empty());
             others
@@ -79,7 +79,7 @@ fn a_group_is_founded_with_one_question_and_its_identity_is_printed() {
 #[test]
 fn no_second_group_is_founded() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
-    let ended = run(&mut others, &["create-group"]);
+    let ended = run(&mut others, &["group", "add"]);
     assert_eq!(ended, Ended::without_its_end(FOUNDED_ALREADY));
     assert_eq!(others.enclave.questions(), [""; 0]);
 }
@@ -88,7 +88,7 @@ fn no_second_group_is_founded() {
 fn a_computer_that_can_have_no_keys_says_so() {
     let mut others = WorldWithOthers::of(&[]);
     has_no_keys(&mut others);
-    let founds = RunningCommand::begin(&others, &["create-group"]);
+    let founds = RunningCommand::begin(&others, &["group", "add"]);
     others.wait_until("the wish for keys", |others| !others.trust.heard.is_empty());
     others.trust.tell(&ToApp::AnswerToSettingUp(
         AnswerToSettingUp::NoSecureEnclave,

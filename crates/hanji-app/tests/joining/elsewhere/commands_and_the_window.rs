@@ -128,7 +128,7 @@ fn no_command_changes_the_page_that_is_open() {
     let mut others = WorldWithOthers::of(&[]);
     founds_an_organization_with_a_colleague(&mut others);
     let page = shows_the_page_of(&mut others, OF_A_COLLEAGUE);
-    assert_eq!(run(&mut others, &["create-group"]).status, Some(0));
+    assert_eq!(run(&mut others, &["group", "add"]).status, Some(0));
     assert_eq!(others.panel(), page);
 
     let mut others = WorldWithOthers::of(&[]);
