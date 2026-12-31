@@ -40,7 +40,6 @@ impl Default for CursorOptions {
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct Description {
     pub fonts: FontOptions,
-    pub margin_of_a_terminal: f32,
     pub appearances: Appearances,
     pub cursor: CursorOptions,
 }

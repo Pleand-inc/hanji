@@ -27,9 +27,6 @@ impl Session {
             Some(tab) => self.show_the_tab(tab),
             None => self.shown = None,
         }
-        if self.shown.is_some() {
-            self.why_no_tab_was_opened = None;
-        }
         self.place_of_the_shown = shown.and_then(|tab| self.computer.place_of(tab));
         self.drop_what_lost_its_terminal();
     }

@@ -1654,7 +1654,6 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 | `:notifications` | `#t` or `#f`, whether a tab calls for the person outside the window, as the spec `attention` says |
 | `:font-families` | a list of strings, the fonts of the terminals in the order in which a letter is looked for |
 | `:font-size` | a number from 6 to 72, in points |
-| `:window-padding-x` | a number from 0 to 100, the points that stay free at the left and at the right of each terminal, as the spec `window` says |
 | `:bright-bold` | `#t` or `#f`, whether bold text in one of the named colours 0 to 7 is drawn in the bright one, as the spec `window` says |
 | `:light-colors`, `:dark-colors` | a table with any of `:foreground`, `:bold`, `:background`, `:cursor`, `:cursor-text`, `:selection`, `:selection-text` and `:palette`, a list of 16 colours |
 | `:opacity` | a number from 0.2 to 1, of the default background |
@@ -1663,7 +1662,7 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 | `:option-key` | `:alt`, or `:characters` for the characters that macOS gives |
 | `:relay` | a string, the host of the relay of the spec `remote`, as the requirement "The option `:relay` takes the name of a host" says, or `#f` for none |
 
-`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`. The default configuration sets `:window-padding-x` to 8, `:notifications` to `#t`, and `:start-maximised`, `:bright-bold` and `:relay` to `#f`.
+`(claude-command)` and `(claude-resume-command)` give the two commands that hanji ships for Claude Code, whose work is in the spec `tabs`. The default configuration sets `:notifications` to `#t`, and `:start-maximised`, `:bright-bold` and `:relay` to `#f`.
 
 #### Scenario: The folder and the command of a new tab
 
@@ -1702,7 +1701,7 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 #### Scenario: A value that each of the other options refuses
 
-- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:notifications` to `:done`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:window-padding-x` to -1 or to `"8"`, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:start-maximised`, `:bright-bold`, `:cursor-blink` or `:copy-on-select` to 1, `:option-key` to `:meta`, or `:relay` to `:off` or to `#t`
+- **WHEN** a file sets `:new-tab-folder` to `"work"`, `:new-tab-resume-command` to `"claude"`, `:notifications` to `:done`, `:font-families` to `"Menlo"`, `:font-size` to 5, `:light-colors` to a table with `:text`, `:dark-colors` to one whose `:palette` holds 15 colours, `:opacity` to 0.1, `:cursor-shape` to `:box`, `:start-maximised`, `:bright-bold`, `:cursor-blink` or `:copy-on-select` to 1, `:option-key` to `:meta`, or `:relay` to `:off` or to `#t`
 - **THEN** loading ends with an error at that value that gives what the option takes
 
 #### Scenario: No relay in a Scheme file
@@ -1712,8 +1711,8 @@ A value is a boolean, a number, a string, a symbol, or a list or a table of thes
 
 #### Scenario: The ends of the size and of the opacity
 
-- **WHEN** files set `:font-size` to 6, 72 and 73, `:window-padding-x` to 0, 100 and 101, and `:opacity` to 0.2, 1 and 1.1, one in each file
-- **THEN** 6, 72, 0, 100, 0.2 and 1 are taken, and loading ends for 73, for 101 and for 1.1 with an error at that value that gives what the option takes
+- **WHEN** files set `:font-size` to 6, 72 and 73, and `:opacity` to 0.2, 1 and 1.1, one in each file
+- **THEN** 6, 72, 0.2 and 1 are taken, and loading ends for 73 and for 1.1 with an error at that value that gives what the option takes
 
 #### Scenario: A table with some of the colours
 
@@ -2403,7 +2402,7 @@ When the result of a command is a refusal, a notice gives the text that the spec
 
 ### Requirement: A failure is shown in one sentence with its place
 
-The app shows a failure as a notice, without the Lisp. The notice gives a sentence in Korean. For a failure that is an error of a kind, the file, the line and the column follow, and then what is wrong there in words for a person. What the error says beyond that, such as the nearest name or the text that was given to `error`, stands in the log.
+The app shows a failure as a notice, without the Lisp. The notice gives a sentence in Korean, then the file, the line, the column and the kind of the error:
 
 | Failure | Sentence |
 | --- | --- |
@@ -2418,46 +2417,10 @@ The app shows a failure as a notice, without the Lisp. The notice gives a senten
 | A command that waited and is gone after a reload | 설정이 바뀌어서 명령을 실행하지 못했어요 |
 | A command that ended because the window changed to another computer | 창이 다른 컴퓨터로 바뀌어서 명령을 멈췄어요: `<command>` |
 
-The words for the kind of an error are these:
-
-| Kind | Words |
-| --- | --- |
-| `read` | 쓰는 법에 맞지 않아요 |
-| `file` | 파일을 읽지 못했어요 |
-| `unknown-name` | 모르는 이름이에요 |
-| `not-yet-defined` | 아직 정의하지 않은 이름이에요 |
-| `duplicate` | 같은 이름을 두 번 정했어요 |
-| `arguments` | 값의 개수가 맞지 않아요 |
-| `type` | 값의 종류가 맞지 않아요 |
-| `value` | 쓸 수 없는 값이에요 |
-| `number` | 계산할 수 없는 수예요 |
-| `not-allowed-here` | 여기에서는 쓸 수 없어요 |
-| `raised` | 설정이 스스로 멈췄어요 |
-| `limit-steps` | 계산이 너무 길어요 |
-| `limit-depth` | 너무 깊이 겹쳤어요 |
-| `limit-memory` | 메모리를 너무 많이 썼어요 |
-| `limit-waiting` | 답을 너무 오래 기다렸어요 |
-| `internal` | hanji 안에서 문제가 생겼어요 |
-
-#### Scenario: Each kind of an error
-
-- **WHEN** a configuration or a command fails with an error of each kind of the table
-- **THEN** the notice ends with the place of the error and the words that stand beside its kind, and holds no word of the first column
-
-#### Scenario: What an error says beyond its kind
-
-- **WHEN** a saved `init.scm` holds `(opne-tab)`, and in another case a command calls `(error "no tab" 3)`
-- **THEN** the notices end with `모르는 이름이에요` and `설정이 스스로 멈췄어요`, and the log holds `open-tab` and `no tab`
-
-#### Scenario: A failure without a kind
-
-- **WHEN** a command is refused, or more commands are asked for than can wait
-- **THEN** the notice gives its sentence, and names no file and no line
-
 #### Scenario: A reload fails
 
 - **WHEN** a saved `init.scm` has an unknown name on line 12, column 5
-- **THEN** the notice is `설정을 적용하지 못했어요. 앞의 설정을 그대로 써요. init.scm:12:5 모르는 이름이에요`, and the letters that the user types go on to the terminal
+- **THEN** the notice holds `설정을 적용하지 못했어요. 앞의 설정을 그대로 써요`, `init.scm:12:5` and `unknown-name`, and the letters that the user types go on to the terminal
 
 #### Scenario: Each failure of the table
 
@@ -2472,7 +2435,7 @@ The words for the kind of an error are these:
 #### Scenario: The place of each other error
 
 - **WHEN** a configuration fails at the start, a part fails or a command fails, each by an error on line 12, column 5 of `list.scm`
-- **THEN** the notice holds `list.scm:12:5` and the words for the kind of the error after its sentence
+- **THEN** the notice holds `list.scm:12:5` and the kind of the error after its sentence
 
 #### Scenario: No Lisp can draw
 
@@ -2485,8 +2448,8 @@ The notice of a configuration or of a part stays until a configuration comes int
 
 #### Scenario: The user presses the notice away
 
-- **WHEN** the notice of a failed reload is shown, and the user clicks it
-- **THEN** the notice is gone, what lay below it can be read, and the next failure shows a notice again
+- **WHEN** the notice of a failed reload covers the lowest row, and the user clicks it
+- **THEN** the notice is gone, the row can be read, and the next failure shows a notice again
 
 #### Scenario: Time passes
 

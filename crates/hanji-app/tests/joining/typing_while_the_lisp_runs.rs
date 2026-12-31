@@ -38,7 +38,7 @@ fn goes_on_before_the_limit(world: &mut World, (key, failed): (Key, &str)) {
     world.settle();
     let notice = world.notice().unwrap();
     assert!(notice.starts_with(failed), "{notice}");
-    assert!(notice.contains("계산이 너무 길어요"), "{notice}");
+    assert!(notice.contains("limit-steps"), "{notice}");
 }
 
 #[test]

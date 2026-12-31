@@ -43,7 +43,6 @@ fn each_option_takes_its_value_from_a_line() {
          set notifications off\n\
          set font-families Hack Menlo\n\
          set font-size 15\n\
-         set window-padding-x 12\n\
          set bright-bold on\n\
          set opacity 0.9\n\
          set cursor-shape bar\n\
@@ -71,7 +70,6 @@ fn each_option_takes_its_value_from_a_line() {
             notifications: Some(false),
             font_families: Some(vec!["Hack".to_owned(), "Menlo".to_owned()]),
             font_size: Some(15.0),
-            window_padding_x: Some(12.0),
             bright_bold: Some(true),
             opacity: Some(0.9),
             cursor_shape: Some(CursorShape::Bar),
@@ -173,9 +171,6 @@ fn a_value_that_the_option_does_not_take_is_told_with_what_it_takes() {
         ("font-size", "5", "a number from 6 to 72"),
         ("font-size", "73", "a number from 6 to 72"),
         ("font-size", "large", "a number from 6 to 72"),
-        ("window-padding-x", "-1", "a number from 0 to 100"),
-        ("window-padding-x", "101", "a number from 0 to 100"),
-        ("window-padding-x", "wide", "a number from 0 to 100"),
         ("opacity", "0.1", "a number from 0.2 to 1"),
         ("opacity", "1.1", "a number from 0.2 to 1"),
         ("cursor-shape", "box", "`block`, `bar` or `underline`"),
@@ -238,10 +233,6 @@ fn a_number_is_digits_with_one_point_among_them_and_one_minus_before_them() {
 fn the_ends_of_the_ranges_are_taken() {
     assert_eq!(options_of("set font-size 6").font_size, Some(6.0));
     assert_eq!(options_of("set font-size 72").font_size, Some(72.0));
-    for (word, points) in [("0", 0.0), ("100", 100.0)] {
-        let options = options_of(&format!("set window-padding-x {word}"));
-        assert_eq!(options.window_padding_x, Some(points));
-    }
     assert_eq!(options_of("set opacity 0.2").opacity, Some(0.2));
     assert_eq!(options_of("set opacity 1").opacity, Some(1.0));
     for (word, percent) in [("10%", 10.0), ("33.5%", 33.5), ("100%", 100.0)] {
@@ -267,8 +258,6 @@ fn another_count_of_values_is_a_fault() {
     for (line, at) in [
         ("set font-size", "font-size"),
         ("set font-size 15 16", "16"),
-        ("set window-padding-x", "window-padding-x"),
-        ("set window-padding-x 8 12", "12"),
         ("set new-tab-command", "new-tab-command"),
         ("set new-tab-resume-command", "new-tab-resume-command"),
         ("set font-families", "font-families"),

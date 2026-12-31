@@ -525,7 +525,6 @@ impl Session {
         self.computer = arriving.computer;
         self.asked.clear();
         self.shown = None;
-        self.why_no_tab_was_opened = None;
         self.place_of_the_shown = None;
         self.tabs_with_the_keys_in_the_drawer.clear();
         self.agents_started_as_shown.clear();

@@ -182,10 +182,7 @@ impl Session {
             let shown = place.filter(|_| self.computer.has_told_its_tabs());
             let without_a_tab = Block {
                 number_of_the_text: NUMBER_OF_THE_TEXT_WITHOUT_A_TAB,
-                text: self
-                    .why_no_tab_was_opened
-                    .clone()
-                    .unwrap_or_else(|| NO_TAB.to_owned()),
+                text: NO_TAB.to_owned(),
                 buttons: vec![BlockButton {
                     number: NUMBER_OF_THE_BUTTON_FOR_A_NEW_TAB,
                     title: NEW_TAB,

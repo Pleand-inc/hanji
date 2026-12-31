@@ -583,9 +583,7 @@ impl World {
         self.told()
             .into_iter()
             .filter_map(|notice| match notice {
-                Notice::Happened(text) | Notice::NoTabWasOpened(text) | Notice::Lasts(_, text) => {
-                    Some(text)
-                }
+                Notice::Happened(text) | Notice::Lasts(_, text) => Some(text),
                 Notice::Ended(_) => None,
             })
             .collect()

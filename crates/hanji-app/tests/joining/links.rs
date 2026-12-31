@@ -17,12 +17,12 @@ use crate::configured_looks::last_picture;
 use crate::world::{COLUMNS, World, cell, no_modes, row_of, tabs, wrapped};
 
 const COMMAND: &[Modifier] = &[Modifier::Command];
-const WIDTH_BESIDE_THE_ADDRESS: f32 = 16.0;
+const WIDTH_BESIDE_THE_NOTICE: f32 = 16.0;
 const OF_ANOTHER_COMPUTER: &str = "다른 컴퓨터의 파일이라 열 수 없어요";
 const GONE: &str = "파일을 찾지 못했어요. 옮겼거나 지웠는지 확인해 주세요";
 const OF_ANOTHER_KIND: &str = "http, https, mailto, file 주소만 열 수 있어요";
 
-pub fn linked(text: &str, address: &str) -> Row {
+fn linked(text: &str, address: &str) -> Row {
     let mut row = Row::default();
     let style = Style {
         link: Some(LinkNumber(1)),
@@ -65,7 +65,7 @@ fn opened(world: &World) -> Vec<&str> {
         .collect()
 }
 
-pub fn underlines_a_link(world: &World) -> bool {
+fn underlines_a_link(world: &World) -> bool {
     world.session.app.scene.terminals[0]
         .link_under_the_pointer
         .is_some()
@@ -77,17 +77,14 @@ fn a_link_under_the_pointer_shows_its_address_while_command_is_held() {
     for lets_command_go in [true, false] {
         world.move_to((cell(3, 0), COMMAND));
         assert!(underlines_a_link(&world));
-        assert_eq!(
-            world.address_under_the_pointer(),
-            Some("https://example.org/a")
-        );
+        assert_eq!(world.notice(), Some("https://example.org/a"));
         if lets_command_go {
             world.hold(&[]);
         } else {
             world.move_to((cell(40, 0), COMMAND));
         }
         assert!(!underlines_a_link(&world));
-        assert_eq!(world.address_under_the_pointer(), None);
+        assert_eq!(world.notice(), None);
     }
 }
 
@@ -148,10 +145,7 @@ fn an_address_goes_on_over_a_wrapped_row_and_not_over_a_line_end() {
 
     let mut world = with_rows(vec![row_of("https://example.com/a"), row_of("/b")]);
     world.move_to((cell(3, 0), COMMAND));
-    assert_eq!(
-        world.address_under_the_pointer(),
-        Some("https://example.com/a")
-    );
+    assert_eq!(world.notice(), Some("https://example.com/a"));
 }
 
 #[test]
@@ -229,7 +223,7 @@ fn a_path_without_a_slash_is_looked_for_in_the_folder_in_which_the_app_was_start
 }
 
 #[test]
-fn an_address_that_is_longer_than_a_row_is_drawn_whole_in_a_place_that_cuts_it() {
+fn an_address_that_is_longer_than_the_notice_is_drawn_whole_in_a_place_that_cuts_it() {
     let address = format!("https://example.org/{}", "a".repeat(200));
     let mut world = with_rows(vec![linked("https://example.com", &address)]);
     world.move_to((cell(3, 0), COMMAND));
@@ -244,8 +238,8 @@ fn an_address_that_is_longer_than_a_row_is_drawn_whole_in_a_place_that_cuts_it()
             }
         })
         .collect();
-    let width_of_the_terminal = world.area_of_the_terminal(0).width;
-    assert_eq!(places, [width_of_the_terminal - WIDTH_BESIDE_THE_ADDRESS]);
+    let width_of_the_window = world.window.size.width;
+    assert_eq!(places, [width_of_the_window - WIDTH_BESIDE_THE_NOTICE]);
 }
 
 #[test]

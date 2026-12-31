@@ -200,8 +200,7 @@ impl World {
         self.effects
             .iter()
             .filter_map(|effect| {
-                if let Effect::Tell(Notice::Happened(text) | Notice::NoTabWasOpened(text)) = effect
-                {
+                if let Effect::Tell(Notice::Happened(text)) = effect {
                     Some(text.clone())
                 } else {
                     None

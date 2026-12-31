@@ -589,15 +589,6 @@ impl World {
         self.session.app.notices.shown(self.now)
     }
 
-    pub fn area_of_the_notice(&self) -> Option<Area> {
-        self.session.app.area_of_the_notice(self.now)
-    }
-
-    pub fn address_under_the_pointer(&self) -> Option<&str> {
-        let pointed = self.session.app.address_under_the_pointer.as_ref()?;
-        Some(pointed.address.as_str())
-    }
-
     pub fn screen_of(&mut self, terminal: u64, rows: Vec<Row>) -> Screen {
         self.last_change += 1;
         let (row, column) = self.cursor;
@@ -725,20 +716,15 @@ impl World {
     }
 
     pub fn click_the_notice(&mut self) {
-        let area = self.area_of_the_notice().unwrap();
-        let in_the_box = Point {
-            x: area.x + area.width / 2.0,
-            y: area.y + area.height / 2.0,
+        let on_the_lowest_row = Point {
+            x: 400.0,
+            y: self.window.size.height - 5.0,
         };
-        self.click(1, (in_the_box, &[]));
+        self.click(1, (on_the_lowest_row, &[]));
     }
 
     pub fn elements(&self) -> &[Element] {
         &self.session.app.scene.elements_of_the_panels
-    }
-
-    pub fn told_elements(&self) -> &[Element] {
-        &self.told_elements
     }
 
     pub fn has_told_its_elements(&self) -> bool {

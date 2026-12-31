@@ -9,7 +9,7 @@ use crate::complaint::Complaint;
 use crate::definitions::Order;
 use crate::layers::Layers;
 use crate::names::LayerName;
-use crate::request::{CameFrom, Notice, QuestionNumber, Request};
+use crate::request::{CameFrom, QuestionNumber, Request};
 use crate::sentences::QUICK_TERMINAL;
 
 const MOST_THAT_WAIT: usize = 64;
@@ -26,7 +26,7 @@ pub struct Waiting {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Refused {
     pub reason: String,
-    pub notice: Option<Notice>,
+    pub text: Option<String>,
 }
 
 #[derive(Debug)]
@@ -116,10 +116,10 @@ impl Running {
         Some(waiting)
     }
 
-    pub fn refuse(&mut self, reason: &str, notice: Option<Notice>) -> Reply {
+    pub fn refuse(&mut self, reason: &str, text: Option<String>) -> Reply {
         self.refused.push(Refused {
             reason: reason.to_owned(),
-            notice,
+            text,
         });
         Reply::Refusal(reason.to_owned())
     }
@@ -134,14 +134,14 @@ impl Running {
     }
 
     #[must_use]
-    pub fn notice_of(&self, result: &Data) -> Option<Notice> {
+    pub fn notice_of(&self, result: &Data) -> Option<String> {
         let Data::Refusal(reason) = result else {
             return None;
         };
         self.refused
             .iter()
             .rfind(|refused| refused.reason == *reason)
-            .and_then(|refused| refused.notice.clone())
+            .and_then(|refused| refused.text.clone())
     }
 }
 

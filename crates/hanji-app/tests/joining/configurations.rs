@@ -143,7 +143,7 @@ fn the_letters_go_on_to_the_terminal_after_a_reload_that_failed() {
     for part in [
         "설정을 적용하지 못했어요. 앞의 설정을 그대로 써요",
         "init.scm:12:5",
-        "모르는 이름이에요",
+        "unknown-name",
     ] {
         assert!(notice.contains(part), "{notice}");
     }

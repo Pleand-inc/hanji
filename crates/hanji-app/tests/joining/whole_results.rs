@@ -119,7 +119,7 @@ fn a_tab_outside_the_view_of_the_list_is_shown_with_its_row_in_one_picture() {
 }
 
 #[test]
-fn a_notice_leaves_everything_below_it_as_it_was() {
+fn a_notice_leaves_every_row_above_it_as_it_was() {
     let mut world = World::of(tabs(2));
     world.show(10, &["word"]);
     let before = items(&world);
@@ -128,6 +128,7 @@ fn a_notice_leaves_everything_below_it_as_it_was() {
     let after = items(&world);
     let (as_before, of_the_notice) = after.split_at(before.len());
     assert_eq!(as_before, before);
+    let lowest_row = area((0.0, 580.0), (800.0, 20.0));
     let [
         Item::Fill { area: covered, .. },
         Item::Label { area: written, .. },
@@ -135,9 +136,8 @@ fn a_notice_leaves_everything_below_it_as_it_was() {
     else {
         panic!("{of_the_notice:?} is no notice");
     };
-    assert_eq!(world.area_of_the_notice(), Some(*covered));
-    assert!(covered.y < written.y);
-    assert!(written.y + written.height < covered.y + covered.height);
+    assert_eq!(*covered, lowest_row);
+    assert!(written.y >= 580.0 && written.y + written.height <= 600.0);
 }
 
 #[test]

@@ -22,7 +22,7 @@ fn the_program_gives_each_name_with_the_form_and_the_range_that_a_line_may_set()
     let names_of_the_program = Names::of(&shipped());
 
     assert_eq!(names_of_the_program, names());
-    assert_eq!(names_of_the_program.options.len(), 19);
+    assert_eq!(names_of_the_program.options.len(), 18);
     assert_eq!(names_of_the_program.tokens.len(), 31);
     assert_eq!(names_of_the_program.colors.len(), 23);
 }

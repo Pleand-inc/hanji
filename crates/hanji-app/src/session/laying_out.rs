@@ -41,24 +41,6 @@ fn around(one: Area, other: Area) -> Area {
     }
 }
 
-fn without_the_find_bar(place: Area, bar: Area) -> Area {
-    let end_of = |area: Area| area.y + area.height;
-    if bar.y <= place.y {
-        Area {
-            y: end_of(bar),
-            height: end_of(place) - end_of(bar),
-            ..place
-        }
-    } else if end_of(bar) >= end_of(place) {
-        Area {
-            height: bar.y - place.y,
-            ..place
-        }
-    } else {
-        place
-    }
-}
-
 impl LaidOut {
     pub(super) fn follow(&mut self, tab: TabNumber) {
         self.follows = Some(tab);
@@ -168,7 +150,8 @@ impl Session {
     }
 
     pub(super) fn cell(&self) -> Option<Size> {
-        Some(self.app.grid()?.cell)
+        let window = self.app.window()?;
+        Some(self.app.fonts.grid(window.scale)?.cell)
     }
 
     pub(super) fn is_the_drawer_open(&self) -> bool {
@@ -192,12 +175,9 @@ impl Session {
             .next()
             .map(|first| areas.fold(first, around))
             .filter(|_| self.has_a_configuration);
-        let find_bar = self.area_of_the_find_bar();
-        self.app.place_of_the_notices = self
-            .app
-            .place_of_the_terminals
-            .map(|place| find_bar.map_or(place, |bar| without_the_find_bar(place, bar)));
-        let find_bar = find_bar.map(|area| (PartName::FindBar, area));
+        let find_bar = self
+            .area_of_the_find_bar()
+            .map(|area| (PartName::FindBar, area));
         let settings = self
             .area_of_the_settings()
             .map(|area| (PartName::Settings, area));
@@ -245,7 +225,8 @@ impl Session {
     }
 
     pub(super) fn room_for(&self, which: TerminalOfATab, with_the_drawer: bool) -> Option<Room> {
-        let grid = self.app.grid()?;
+        let window = self.app.window()?;
+        let grid = self.app.fonts.grid(window.scale)?;
         let plan = self.plan(with_the_drawer)?;
         let layout = plan.layout_with_the_cells(&Scrolls::default(), Some(grid.cell));
         room_told(grid.room_in(plan.place_of(&layout, place_name_of(which))?))
@@ -273,7 +254,7 @@ impl Session {
     }
 
     pub(super) fn rooms_in_the_window(&self) -> Option<Vec<RoomOfATerminal>> {
-        let grid = self.app.grid()?;
+        let grid = self.app.fonts.grid(self.app.window()?.scale)?;
         let rooms = self
             .terminals_in_the_window()
             .into_iter()

@@ -144,7 +144,7 @@ fn the_field_stands_in_the_first_of_two_texts_and_the_second_keeps_the_name() {
 }
 
 #[test]
-fn a_click_on_a_lasting_notice_shows_what_lay_below_and_does_not_reach_its_program() {
+fn a_click_on_a_lasting_notice_shows_the_lowest_row_and_does_not_reach_its_program() {
     let mut world = World::of(tabs(1));
     world.modes = Modes {
         mouse: MouseReports::Presses,
@@ -156,15 +156,11 @@ fn a_click_on_a_lasting_notice_shows_what_lay_below_and_does_not_reach_its_progr
     world.settle();
     world.forget_the_messages();
     assert_eq!(world.notice(), Some(NOT_SAVED));
-    let area = world.area_of_the_notice().unwrap();
-    let in_the_box = Point {
-        x: area.x + 5.0,
-        y: area.y + 15.0,
-    };
-    world.click(1, (in_the_box, &[]));
+    let on_the_lowest_row = Point { x: 205.0, y: 585.0 };
+    world.click(1, (on_the_lowest_row, &[]));
     assert_eq!(world.notice(), None);
     assert_eq!(last_picture(&world).items, before);
     assert_eq!(world.typed(10), "");
-    world.click(1, (in_the_box, &[]));
+    world.click(1, (on_the_lowest_row, &[]));
     assert_ne!(world.typed(10), "");
 }

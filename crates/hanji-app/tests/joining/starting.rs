@@ -91,9 +91,8 @@ fn an_opening_that_was_refused_is_told_and_shows_no_tab() {
         program: "claude".to_owned(),
     });
     world.settle();
-    let text = "명령을 찾지 못했어요: claude. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요";
-    assert!(world.labels().contains(&text));
-    assert_eq!(world.notice(), None);
+    let text = "명령을 찾지 못했어요: claude. 설치하거나 설정에서 새 탭의 명령을 바꿔 주세요";
+    assert_eq!(world.notice(), Some(text));
     assert_eq!(world.shown_tab(), None);
 }
 
