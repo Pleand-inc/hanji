@@ -126,7 +126,8 @@ let testsOfGlyphs = [
   },
   Test("No named family has the character") { () throws(TestFailure) in
     let pixels = Set(try picked(Row("🙂")).pixels)
-    try expect(pixels.contains { $0.red > $0.blue + 40 }, "the emoji is drawn in its colours")
+    try expect(
+      pixels.contains { Int($0.red) > Int($0.blue) + 40 }, "the emoji is drawn in its colours")
   },
   Test("No family is described") { () throws(TestFailure) in
     let fonts = Fonts(families: [], size: sizeWithoutASetting)
