@@ -7,8 +7,10 @@ use super::folders::{
     FOLDERS_ARE_OF_THIS_COMPUTER, changes_to_the_computer_at_work,
     no_computer_is_asked_for_a_change,
 };
+use super::look_of_the_panel::whole_panel;
 use super::world_with_others::{AT_WORK, WorldWithOthers};
 use crate::menus_of_commands::last_panel;
+use crate::settings::sample::covers_the_sample_with_everything_in;
 use crate::settings::shown::{
     HEIGHT_WITH_ROOM_FOR_EVERY_ROW, are_open, open_in, press_the_key_of_the_settings, shown_in,
 };
@@ -42,6 +44,15 @@ fn the_settings_close_when_the_window_changes_to_another_computer() {
     assert!(are_open(&others.world));
     changes_to_the_computer_at_work(&mut others);
     assert!(!are_open(&others.world));
+}
+
+#[test]
+fn the_panel_for_other_computers_stands_over_the_sample() {
+    let mut others = with_room_for_every_row();
+    press_the_key_of_the_settings(&mut others.world);
+    others.open_the_list();
+    let panel = whole_panel(&others);
+    assert!(covers_the_sample_with_everything_in(&others.world, panel));
 }
 
 #[test]

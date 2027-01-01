@@ -21,6 +21,7 @@ const UNDER_THE_CURSOR: Rgb = Rgb::new(0x01, 0x10, 0x11);
 const SELECTED_TEXT: Rgb = Rgb::new(0xFE, 0xFD, 0xFC);
 const MILLISECONDS_OF_A_STEP: u64 = 250;
 const STEPS_OF_A_BLINK: usize = 4;
+const MILLISECONDS_SHORT_OF_THE_REST: u64 = 6_000;
 
 fn configured_with(options: &str) -> World {
     let mut world = that_reads_again(tabs(1));
@@ -231,6 +232,16 @@ fn a_bar_blinks_a_selection_stays_uncopied_and_option_types_the_character_of_mac
     select_the_first_word(&mut world);
     assert!(has_a_selection(&world));
     assert_eq!(world.copied(), [""; 0]);
+}
+
+#[test]
+fn output_without_a_key_keeps_the_cursor_blinking() {
+    let mut world = configured_with(":cursor-blink #t");
+    for text in ["one", "two", "three"] {
+        world.show(10, &[text]);
+        world.wait(MILLISECONDS_SHORT_OF_THE_REST);
+    }
+    assert!(cursors_in_a_blink(&mut world).contains(&None));
 }
 
 fn has_a_selection(world: &World) -> bool {

@@ -27,7 +27,7 @@ pub const NAMES: [&str; 14] = [
     "Claude에게 맡기기",
     "설정 파일",
 ];
-pub const HEIGHT_WITH_ROOM_FOR_EVERY_ROW: f32 = 1_100.0;
+pub const HEIGHT_WITH_ROOM_FOR_EVERY_ROW: f32 = 1_200.0;
 const TITLES: [&str; 4] = ["시작", "모양", "입력", "직접 만들기"];
 pub const READS_AGAIN: &str = "
 (define-command 'read-again (lambda () (reload-configuration)))

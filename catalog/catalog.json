@@ -1181,8 +1181,8 @@
         "좁은 화면"
       ],
       "summary": {
-        "text": "Every setting that can be chosen in the window as one row each, in groups with a title, under a head that closes them.",
-        "points": ["C-8", "C-17", "C-11"]
+        "text": "Every setting that can be chosen in the window as one row each, in groups with a title, with a sample of the terminal over those of the look, under a head that closes them.",
+        "points": ["C-8", "C-17", "C-11", "C-18"]
       },
       "structure": {
         "sentences": [
@@ -1193,11 +1193,16 @@
           {
             "text": "A group is a title and under it a raised surface with round corners. Its rows stand on it under each other, with a line between two of them.",
             "points": ["C-8", "C-17"]
+          },
+          {
+            "text": "In the group of the look the sample of the terminal stands between the title and the surface, as wide as the surface.",
+            "points": ["C-18"]
           }
         ],
         "tokens": [
           "T-size-page",
           "T-size-setting",
+          "T-size-sample",
           "T-size-control",
           "T-size-line",
           "T-size-choice",
@@ -1210,6 +1215,7 @@
           "T-spacing-groups",
           "T-spacing-title",
           "T-spacing-setting",
+          "T-spacing-sample",
           "T-spacing-in-row",
           "T-spacing-lines",
           "T-spacing-control",
@@ -1246,6 +1252,11 @@
             "allows": ["R-5"]
           },
           {
+            "name": "sample",
+            "holds": ["C-18"],
+            "allows": []
+          },
+          {
             "name": "rows",
             "holds": ["C-8", "C-17"],
             "allows": ["R-5"]
@@ -1270,7 +1281,7 @@
           "points": ["C-8", "C-17"]
         },
         {
-          "text": "In a low window the head and the rows scroll together.",
+          "text": "In a low window the head, the sample and the rows scroll together.",
           "points": ["R-12"]
         }
       ],
@@ -1308,8 +1319,8 @@
         ],
         "joined": [
           {
-            "text": "The second row and the first one are the row of a setting and the row that opens something of their own examples, and the button of the head is the small button of its own example, apart from their places. Each further row has the sizes of the first of its kind, apart from its second line and its control.",
-            "points": ["C-8", "C-17", "C-11", "J-1"]
+            "text": "The second row and the first one are the row of a setting and the row that opens something of their own examples, the sample is the sample of its own example, and the button of the head is the small button of its own example, apart from their places. Each further row has the sizes of the first of its kind, apart from its second line and its control.",
+            "points": ["C-8", "C-17", "C-18", "C-11", "J-1"]
           }
         ]
       }
@@ -2099,6 +2110,91 @@
           }
         ]
       }
+    },
+    {
+      "number": "C-18",
+      "name": "Sample of the terminal",
+      "koreanName": "터미널 견본",
+      "standing": "ready",
+      "function": "sample-of-terminal",
+      "examples": ["빈 자리"],
+      "summary": {
+        "text": "A few lines of a terminal, drawn with the settings of the look that are in force.",
+        "points": []
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A box of a fixed height with round corners and a line around it. The app fills it with the background of the terminal at the opacity in force, and draws three lines and a cursor in it: a command, its result with a bold green word, Korean letters, Latin letters and digits, and a prompt.",
+            "points": []
+          },
+          {
+            "text": "Behind the background of the terminal stands a colour that no terminal has, so that a lighter background is told from a full one.",
+            "points": []
+          }
+        ],
+        "tokens": [
+          "T-size-sample",
+          "T-spacing-sample",
+          "T-radius-group",
+          "T-color-background-accent",
+          "T-color-border-edge"
+        ],
+        "slots": []
+      },
+      "use": [
+        {
+          "text": "Over the settings of the look, once in the settings, so that what a choice does is seen where it is made.",
+          "points": ["C-9"]
+        }
+      ],
+      "content": [
+        {
+          "text": "Its lines are the same for each person and come from no terminal of theirs.",
+          "points": []
+        }
+      ],
+      "states": [
+        {
+          "text": "With a larger size of the letters the box keeps its height and the upper lines go, so that the line with the cursor stays in view.",
+          "points": ["R-12"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "The sample takes no input. It follows the font, its size, the opacity, the shape and the blinking of the cursor, the bright bold letters and the colours of the terminal as soon as they are in force.",
+            "points": ["R-12"]
+          }
+        ],
+        "takes": []
+      },
+      "accessibility": [
+        {
+          "text": "The sample is not read. Each value that it shows is read in the row of its setting.",
+          "points": ["C-8", "R-10"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "The settings hold one sample at most, and another part holds none.",
+          "points": ["C-9"]
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Its example has the height of its token in both appearances, and holds nothing that can be pressed.",
+            "points": ["R-9"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "It is compared with the sample in the settings, apart from its place and its width.",
+            "points": ["C-9"]
+          }
+        ]
+      }
     }
   ],
   "sharedRules": [
@@ -2351,7 +2447,7 @@
     },
     {
       "name": "color-background-accent",
-      "use": "The background of the main button and of a switch that is on, and of a switch that is off while it is pressed."
+      "use": "The background of the main button and of a switch that is on, and of a switch that is off while it is pressed, and what is seen through the background of the sample of the terminal."
     },
     {
       "name": "color-background-accent-hover",
@@ -2387,7 +2483,7 @@
     },
     {
       "name": "color-border-edge",
-      "use": "The line between the agent list and the terminals, the line above the drawer, the line between two settings of a group, and the lines around a button, around a group of the settings and around the find bar."
+      "use": "The line between the agent list and the terminals, the line above the drawer, the line between two settings of a group, and the lines around a button, around a group of the settings, around the sample of the terminal and around the find bar."
     },
     {
       "name": "color-border-accent",
@@ -2436,6 +2532,10 @@
     {
       "name": "size-setting",
       "use": "The height of a row of a setting and of a row that opens something."
+    },
+    {
+      "name": "size-sample",
+      "use": "The height of the sample of the terminal."
     },
     {
       "name": "size-line",
@@ -2503,11 +2603,15 @@
     },
     {
       "name": "spacing-title",
-      "use": "The space between the title of a group of the settings and its rows."
+      "use": "The space between the title of a group of the settings, the sample of the terminal and the rows of the group."
     },
     {
       "name": "spacing-setting",
       "use": "The space before, between and after what stands in a row of a setting and in a row that opens something."
+    },
+    {
+      "name": "spacing-sample",
+      "use": "The space between the edge of the sample of the terminal and its letters."
     },
     {
       "name": "spacing-row",
@@ -2551,7 +2655,7 @@
     },
     {
       "name": "radius-group",
-      "use": "The round corners of a group of the settings, of a row that opens something, of the row of a folder and of the main button."
+      "use": "The round corners of a group of the settings, of the sample of the terminal, of a row that opens something, of the row of a folder and of the main button."
     }
   ],
   "joiningRules": [

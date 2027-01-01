@@ -28,7 +28,7 @@ impl Motion {
         }
     }
 
-    pub fn note_a_key_or_output(&mut self, now: Instant) {
+    pub fn wake(&mut self, now: Instant) {
         self.last_use = now;
     }
 

@@ -248,22 +248,19 @@ impl Sheet {
             .ok_or_else(|| {
                 Complaint::new(Kind::Internal, format!("`{name}` makes no node of hanji"))
             })?;
+        let home = place.stands_in();
         let elsewhere = match self.part {
-            Some(PartName::Window) => return Ok(place),
-            Some(
-                part @ (PartName::TabBar
-                | PartName::AgentList
-                | PartName::FindBar
-                | PartName::Settings
-                | PartName::FirstStart),
-            ) => format!("the part `{}`", part.word()),
+            Some(part) if part == home => return Ok(place),
+            None if place == PlaceName::TerminalSample => return Ok(place),
+            Some(part) => format!("the part `{}`", part.word()),
             None => "the function of an example".to_owned(),
         };
+        let wanted = format!("the part `{}`", home.word());
         Err(Complaint::new(
             Kind::NotAllowedHere,
-            format!("`{name}` is called in the part `:window`, not in {elsewhere}"),
+            format!("`{name}` is called in {wanted}, not in {elsewhere}"),
         )
-        .expecting("a call in the part `:window`")
+        .expecting(format!("a call in {wanted}"))
         .finding(format!("a call in {elsewhere}")))
     }
 

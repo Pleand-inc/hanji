@@ -35,7 +35,8 @@ The default configuration declares these examples in `examples.scm`, in the orde
 | `크기 조절` | 120 by 40 | `14`, the steps of `글자 크기` |
 | `설정의 줄` | 464 by 52 | `켜고 끔`, the row `알림` with its switch on, `여럿 중 하나`, the row `꺼진 탭` with `볼 때 시작` chosen, `올리고 내림`, the row `글자 크기` with 14, `파일이 정한 값`, that row with 15 from `init.scm`, and `macOS가 막은 알림` |
 | `여는 줄` | 464 by 52 | `시작 폴더`, the row of that name with `~/`, and `긴 값`, the same with a folder of 80 characters |
-| `설정 화면` | 960 by 1,040, and 240 by 320 for `좁은 화면` | `고를 수 있음`, every option free, `파일이 정한 값`, the size and the font from `init.scm`, `기본 설정을 쓰는 중`, and `좁은 화면`, the options of the first |
+| `터미널 견본` | 464 by 104 | `빈 자리`, the sample without what the app draws in it |
+| `설정 화면` | 960 by 1,152, and 240 by 320 for `좁은 화면` | `고를 수 있음`, every option free, `파일이 정한 값`, the size and the font from `init.scm`, `기본 설정을 쓰는 중`, and `좁은 화면`, the options of the first |
 | `폴더의 줄` | 440 by 56 | `고른 폴더`, `shop` in `~/shop`, which is chosen, `고르지 않은 폴더`, the same that is not, `긴 경로`, a chosen folder with a path of 80 characters, and `다른 폴더 고르기`, the row under the folders of the first start |
 | `으뜸 단추` | 440 by 40 | `시작` |
 | `처음 화면` | 960 by 800, and 480 by 320 for `낮은 창` | `쓰던 폴더`, three folders used before and the home folder, `홈 폴더만`, and `낮은 창`, the folders of the first |
@@ -46,12 +47,12 @@ Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `�
 #### Scenario: The examples of the default configuration
 
 - **WHEN** `hanji draw --list` runs without a configuration of the user
-- **THEN** the list holds the 11 names of `목록의 줄`, the 8 of `상태의 표시`, `단추/새 탭`, the 4 of `목록의 단추`, the 2 of `작은 단추`, the 4 of `에이전트 목록`, `탭 줄/탭 셋`, the 4 of `찾기 줄`, the 2 of `고르는 칸`, the 2 of `스위치`, `크기 조절/14`, the 5 of `설정의 줄`, the 2 of `여는 줄`, the 4 of `설정 화면`, the 4 of `폴더의 줄`, `으뜸 단추/시작`, the 3 of `처음 화면` and the 4 of `창`, in the order of the table, and no other
+- **THEN** the list holds the 11 names of `목록의 줄`, the 8 of `상태의 표시`, `단추/새 탭`, the 4 of `목록의 단추`, the 2 of `작은 단추`, the 4 of `에이전트 목록`, `탭 줄/탭 셋`, the 4 of `찾기 줄`, the 2 of `고르는 칸`, the 2 of `스위치`, `크기 조절/14`, the 5 of `설정의 줄`, the 2 of `여는 줄`, `터미널 견본/빈 자리`, the 4 of `설정 화면`, the 4 of `폴더의 줄`, `으뜸 단추/시작`, the 3 of `처음 화면` and the 4 of `창`, in the order of the table, and no other
 
 #### Scenario: The forms and the sizes of the examples
 
 - **WHEN** the forms of `examples.scm` are read
-- **THEN** the four examples of `창` are declared with `define-window-example` and the 59 others with `define-example`, with the sizes of the table
+- **THEN** the four examples of `창` are declared with `define-window-example` and the 60 others with `define-example`, with the sizes of the table
 
 #### Scenario: The rows of the other examples have place texts
 
@@ -103,7 +104,7 @@ Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `�
 
 - **WHEN** the documents of the examples of `스위치`, `크기 조절`, `설정의 줄`, `여는 줄` and `설정 화면` are written
 - **THEN** `켬` shows the knob at the right and `끔` at the left, and they are read as `알림, 켬` and `알림, 끔`; `14` stands between `−` and `+`, which are read as `글자 크기 작게` and `글자 크기 크게`; each row of a setting shows its name and what the table names, the row `시작 폴더` the value `~/`, and `긴 값` one of 80 characters that ends with an ellipsis
-- **AND** `고를 수 있음` shows fourteen rows, each with its control or its arrow, `파일이 정한 값` the rows `글꼴` and `글자 크기` without one, which name `init.scm`, `기본 설정을 쓰는 중` twelve rows that offer nothing, and `좁은 화면` the head and the rows that fit under it, of the fourteen that the first shows
+- **AND** `고를 수 있음` shows fourteen rows, each with its control or its arrow, `파일이 정한 값` the rows `글꼴` and `글자 크기` without one, which name `init.scm`, `기본 설정을 쓰는 중` twelve rows that offer nothing, each of these three an area of 600 by 104 in the background of the terminal under the title `모양`, and `좁은 화면` the head and the rows that fit under it, of the fourteen that the first shows
 
 #### Scenario: The examples of the lines and of the first start
 
@@ -228,6 +229,7 @@ For each slot of a ready entry of the catalogue that holds a component, the chec
 | `control` of `C-8`, for `C-15` | the switch of `설정의 줄/켜고 끔` | `스위치/켬` |
 | `control` of `C-8`, for `C-16` | the steps of `설정의 줄/올리고 내림` | `크기 조절/14` |
 | `head` of `C-9` | the button at the top of `설정 화면/고를 수 있음` | `작은 단추/닫기` |
+| `sample` of `C-9` | the sample of `설정 화면/고를 수 있음` | `터미널 견본/빈 자리` |
 | `rows` of `C-9`, for `C-8` | the second row of `설정 화면/고를 수 있음` | `설정의 줄/여럿 중 하나` |
 | `rows` of `C-9`, for `C-17` | the first row of `설정 화면/고를 수 있음` | `여는 줄/시작 폴더` |
 | `folders` of `C-14` | the first folder of `처음 화면/쓰던 폴더` | `폴더의 줄/고른 폴더` |
@@ -240,7 +242,7 @@ The check fails on a difference and names the two examples and the appearance, a
 #### Scenario: The joined components as committed
 
 - **WHEN** the check of joined components runs on the default configuration and the catalogue
-- **THEN** it passes for the 16 pairs, and each component that a slot of the catalogue holds has its pair
+- **THEN** it passes for the 17 pairs, and each component that a slot of the catalogue holds has its pair
 
 #### Scenario: A list that draws its rows by itself
 
@@ -274,7 +276,7 @@ The check fails on a difference and names the two examples and the appearance, a
 
 #### Scenario: Each other pair
 
-- **WHEN** the check runs on a default configuration in which, one at a time, the row puts a button into the place of its mark, the agent list writes a line `새 탭`, a button `▾` and a line `설정` of its own with another padding, the tab bar writes a `새 탭` of its own with another padding, the row of a setting writes a choice, a switch and steps of its own with another radius, the settings write a `✕`, a first row and a second row of their own with another radius or gap, the first start writes a folder, a row under the folders and a `시작` of its own with another padding, and the window draws a list without the lines
+- **WHEN** the check runs on a default configuration in which, one at a time, the row puts a button into the place of its mark, the agent list writes a line `새 탭`, a button `▾` and a line `설정` of its own with another padding, the tab bar writes a `새 탭` of its own with another padding, the row of a setting writes a choice, a switch and steps of its own with another radius, the settings write a `✕`, a sample, a first row and a second row of their own with another radius, padding or gap, the first start writes a folder, a row under the folders and a `시작` of its own with another padding, and the window draws a list without the lines
 - **THEN** it fails on each and names the two examples of the pair
 
 #### Scenario: A difference in one appearance alone
@@ -583,19 +585,19 @@ The row of a setting takes the name of the setting, the words of the second line
 
 ### Requirement: The settings hold a head and a row for each setting
 
-The settings take the view and the list of options that the spec `lisp` gives. They fill their place with `color-background-page`, and hold, in a region that is as large as the place and scrolls with a padding of `spacing-page`, one column in the middle of the width. The column is as wide as the inside of the region, and `size-page` at most. `spacing-groups` apart, it holds the head and the groups of the spec `settings` in its order, with the rows of the options, and a last group with the rows `Claude에게 맡기기` and `설정 파일`. The head holds the word `설정` at `text-title`, bold, in `color-text-primary`, and at the right the small button `✕`, which is read as `닫기` and runs `close-settings`.
+The settings take the view and the list of options that the spec `lisp` gives. They fill their place with `color-background-page`, and hold, in a region that is as large as the place and scrolls with a padding of `spacing-page`, one column in the middle of the width. The column is as wide as the inside of the region, and `size-page` at most. `spacing-groups` apart, it holds the head and the groups of the spec `settings` in its order, with the rows of the options and, in the group `모양`, the sample of the terminal over its rows, and a last group with the rows `Claude에게 맡기기` and `설정 파일`. The head holds the word `설정` at `text-title`, bold, in `color-text-primary`, and at the right the small button `✕`, which is read as `닫기` and runs `close-settings`.
 
 #### Scenario: The settings of a person without a configuration
 
-- **WHEN** the settings are built in a place of 960 by 1,040 points with every option free, in the light appearance
+- **WHEN** the settings are built in a place of 960 by 1,152 points with every option free, in the light appearance
 - **THEN** they show `설정` and `✕` at the top, and under them the twelve rows of the spec `settings` in its order and the rows `Claude에게 맡기기` and `설정 파일`, all fourteen whole
 - **AND** the switch of the row `알림` is on, and the row `글자 크기` shows `14` between its steps
 - **AND** `시작 폴더` shows `새 탭이 여기에서 열려요` in its second line, `꺼진 탭` `hanji를 다시 켰을 때`, and no other row of an option has a second line
 
 #### Scenario: The places and the look of the settings
 
-- **WHEN** the settings are built in a place of 960 by 1,040 points with every option free, in the light appearance
-- **THEN** they are 960 by 1,040 on `#ffffff`, and the column is 600 points wide with its left edge at 180 and its upper one at 24
+- **WHEN** the settings are built in a place of 960 by 1,152 points with every option free, in the light appearance
+- **THEN** they are 960 by 1,152 on `#ffffff`, and the column is 600 points wide with its left edge at 180 and its upper one at 24
 - **AND** `설정` stands at 24 points, bold, in `#1d1d1f` at the left edge of the column, and `✕` at the right edge of it, 28 by 32 points large
 - **AND** the title of the first group starts 24 points under the head, and the title of each further group 24 points under the group before it
 
@@ -670,7 +672,7 @@ The second line of the row of an option shows the first of these that holds: for
 
 ### Requirement: An example takes its side from the token that gives it in the window
 
-The height of each example of `목록의 줄` is the value of the token `size-row`, that of each example of `설정의 줄` and of `여는 줄` the value of `size-setting`, that of each example of `목록의 단추`, of `폴더의 줄` and of `으뜸 단추` the value of `size-line`, of `size-folder` and of `size-main-button`, the width of each example of the last two that of `size-start`, and the width of each example of `에이전트 목록` the value of `size-list`. A change of one of these tokens changes these sides as it changes the window. Each other side stays as the table of "Each component has an example of each of its states" gives it, the width of an example of `목록의 줄` among them, also when the list is wider.
+The height of each example of `목록의 줄` is the value of the token `size-row`, that of each example of `설정의 줄` and of `여는 줄` the value of `size-setting`, that of the example of `터미널 견본` the value of `size-sample`, that of each example of `목록의 단추`, of `폴더의 줄` and of `으뜸 단추` the value of `size-line`, of `size-folder` and of `size-main-button`, the width of each example of the last two that of `size-start`, and the width of each example of `에이전트 목록` the value of `size-list`. A change of one of these tokens changes these sides as it changes the window. Each other side stays as the table of "Each component has an example of each of its states" gives it, the width of an example of `목록의 줄` among them, also when the list is wider.
 
 #### Scenario: A higher row and a wider list
 
@@ -682,6 +684,11 @@ The height of each example of `목록의 줄` is the value of the token `size-ro
 - **WHEN** the default configuration is read with a `size-setting` of 90
 - **THEN** the five examples of `설정의 줄` and the two of `여는 줄` are 464 by 90, and so high are the rows of `설정 화면/고를 수 있음`
 
+#### Scenario: A higher sample
+
+- **WHEN** the default configuration is read with a `size-sample` of 150
+- **THEN** `터미널 견본/빈 자리` is 464 by 150, and so high is the sample of `설정 화면/고를 수 있음`
+
 #### Scenario: Other sizes of the lines and of the first start
 
 - **WHEN** the default configuration is read with a `size-line` of 40, a `size-folder` of 70, a `size-main-button` of 50 and a `size-start` of 500
@@ -690,20 +697,20 @@ The height of each example of `목록의 줄` is the value of the token `size-ro
 #### Scenario: The tokens as committed
 
 - **WHEN** the default configuration is read as committed
-- **THEN** each example has the size of the table: those of `목록의 줄` 224 by 46, those of `설정의 줄` and of `여는 줄` 464 by 52, and those of the agent list 240 by 480 and 240 by 320
+- **THEN** each example has the size of the table: those of `목록의 줄` 224 by 46, those of `설정의 줄` and of `여는 줄` 464 by 52, that of `터미널 견본` 464 by 104, and those of the agent list 240 by 480 and 240 by 320
 
 ### Requirement: The rows of a group stand on one raised surface
 
-A group of the settings is a title and, `spacing-title` under it, a card. The title is at `text-name`, bold, in `color-text-primary`, and starts at the left edge of the card. The card is a column as wide as its place on `color-background-raised`, with corners of `radius-group`. A line of `color-border-edge` stands around it with the same corners, and takes no room. Its rows stand under each other without a gap.
+A group of the settings is a title and, `spacing-title` under it, a card. In the group `모양` the sample of the terminal stands between the two, `spacing-title` from each. The title is at `text-name`, bold, in `color-text-primary`, and starts at the left edge of the card. The card is a column as wide as its place on `color-background-raised`, with corners of `radius-group`. A line of `color-border-edge` stands around it with the same corners, and takes no room. Its rows stand under each other without a gap.
 
 #### Scenario: A group in each appearance
 
-- **WHEN** the settings are built in a place of 960 by 1,040 points with every option free, in the light appearance and in the dark one
+- **WHEN** the settings are built in a place of 960 by 1,152 points with every option free, in the light appearance and in the dark one
 - **THEN** each of the four cards has corners of 10, the background `#f6f6f8` in the light appearance and `#222226` in the dark one, and around it a line with corners of 10, of `#cfcfd6` in the light appearance and of `#3f3f46` in the dark one
 
 #### Scenario: The places of the rows of a group
 
-- **WHEN** the settings are built in a place of 960 by 1,040 points with every option free
+- **WHEN** the settings are built in a place of 960 by 1,152 points with every option free
 - **THEN** the first card is 600 by 208 and starts 8 points under the title `시작`, its first row is 600 by 52 and starts at the left and at the upper edge of the card, and each further row starts where the row before it ends
 
 #### Scenario: The titles of the groups
@@ -966,3 +973,24 @@ The settings have these rows that open something:
 
 - **WHEN** a row that opens something is built 464 points wide with a name of 80 characters, and with a second line of 80 characters
 - **THEN** each is cut with an ellipsis, and the value and `›` stand where they stand with short ones
+
+### Requirement: The sample of the terminal is a box that the app fills
+
+The sample of the terminal is the place `terminal-sample` of the spec `lisp`, as wide as its place and `size-sample` high, with corners of `radius-group`. A line of `color-border-edge` stands around it with the same corners, and takes no room. `color-background-accent` is its background, which is seen through that of the terminal where the opacity lets through. `spacing-sample` is the room between its edge and its letters. It holds no command, and is not read aloud.
+
+#### Scenario: The sample in the settings
+
+- **WHEN** the settings are built in a place of 960 by 1,152 points with every option free, and in another case with no option free
+- **THEN** in each the sample stands under the title `모양`, 600 by 104 points large, with its left edge at 180 and its upper one 8 points under that title, and the card of `모양` starts 8 points under the sample
+- **AND** no other group holds a sample
+
+#### Scenario: The look of the sample
+
+- **WHEN** the example `터미널 견본/빈 자리` is built in the light appearance and in the dark one
+- **THEN** it has corners of 10, a padding of 16, a line of `#cfcfd6` in the light appearance and of `#3f3f46` in the dark one, and the background `#2f6bdb` in the first and `#3369cf` in the second
+- **AND** its document is a region of 464 by 104 in the background of the terminal, without a text
+
+#### Scenario: The sample is not read
+
+- **WHEN** VoiceOver reads the elements of the settings
+- **THEN** none of them is the sample, and between the title `모양` and the row `글꼴` nothing is read

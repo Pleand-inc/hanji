@@ -114,6 +114,16 @@ fn is_composing(terminal: &ShownTerminal) -> bool {
 impl ShownTerminal {
     #[must_use]
     pub fn items(&self, situation: &Situation) -> Vec<Item> {
+        let mut items = self.items_of_its_cells(situation);
+        if self.is_focused && !situation.a_question_or_field_takes_the_keys {
+            let painter = self.painter(situation, self.view(situation));
+            items.push(Item::PlaceOfTheInput(self.place_of_the_input(&painter)));
+        }
+        items
+    }
+
+    #[must_use]
+    pub fn items_of_its_cells(&self, situation: &Situation) -> Vec<Item> {
         let view = self.view(situation);
         let painter = self.painter(situation, view);
         let mut items = vec![Item::Clip(self.area)];
@@ -131,9 +141,6 @@ impl ShownTerminal {
             items.extend(self.cursor_items(situation, &painter));
         }
         items.push(Item::EndOfTheClip);
-        if self.is_focused && !situation.a_question_or_field_takes_the_keys {
-            items.push(Item::PlaceOfTheInput(self.place_of_the_input(&painter)));
-        }
         items
     }
 

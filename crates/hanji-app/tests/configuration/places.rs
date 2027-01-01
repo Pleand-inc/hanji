@@ -73,7 +73,8 @@ fn labels(shapes: &[Shape]) -> Vec<String> {
             Shape::Fill { .. }
             | Shape::Outline { .. }
             | Shape::Field(_)
-            | Shape::TurningSign { .. } => Vec::new(),
+            | Shape::TurningSign { .. }
+            | Shape::TerminalSample(_) => Vec::new(),
         })
         .collect()
 }

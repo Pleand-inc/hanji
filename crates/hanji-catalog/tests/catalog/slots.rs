@@ -35,6 +35,7 @@ fn each_committed_slot_allows_what_its_components_take() {
             "control C-15",
             "control C-16",
             "head C-11",
+            "sample C-18",
             "rows C-8",
             "rows C-17",
             "folders C-12",

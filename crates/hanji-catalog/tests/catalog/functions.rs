@@ -37,8 +37,8 @@ fn the_committed_functions_are_defined_and_called_and_set_the_parts() {
         let owner = owners.find(|(_, function)| part.functions.contains(function));
         owner.unwrap().0.as_str()
     };
-    assert_eq!(functions.len(), 18);
-    assert_eq!(count_of_examples, 59);
+    assert_eq!(functions.len(), 19);
+    assert_eq!(count_of_examples, 60);
     assert_eq!(default.parts.len(), 6);
     assert_eq!(
         [
