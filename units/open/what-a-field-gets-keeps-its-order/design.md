@@ -132,7 +132,7 @@ The run was handed the same developer on Windows 11, the section on the keys of 
 | The words `명령 이름이나 (식)` do not say what an expression is | Left. The approved drawing of the palette holds them |
 | The find bar covers the first two rows of the output | Left. The spec `finding` has it: the bar goes to the last rows when it would cover the current match |
 
-No run looked at the mends, and no picture shows the notice for a paste without a text. There were no pictures of a Mac, where the window reads the clipboard at the order and the wait is not met at the keyboard; the two fields of `컴퓨터 선택` and a find with a match were in no picture either. The run could not try how long a wait is felt.
+No run looked at the mends. The session that built them saw the notice on the same computer in three pictures: over the palette while another program held the clipboard for 462 ms, over the name of a tab for a line end alone, and over a terminal for an image. There were no pictures of a Mac, where the window reads the clipboard at the order and the wait is not met at the keyboard; the two fields of `컴퓨터 선택` and a find with a match were in no picture either. The run could not try how long a wait is felt.
 
 Ended: 2027-01-01T20:10:56Z
 
