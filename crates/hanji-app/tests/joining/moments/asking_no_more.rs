@@ -1,10 +1,9 @@
 #![cfg(test)]
 
-use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::Status;
 
 use super::added::{
-    NOTES_WHAT_IS_DONE, PAUSE_OF_THE_PERSON, STAND_OF_A_LINE, is_blocked, is_done, noted,
+    NOTES_WHAT_IS_DONE, PAUSE_OF_THE_PERSON, STAND_OF_A_LINE, is_blocked, is_done, noted, seen,
     send_the_line, that_adds, that_notes_what_is_done, works,
 };
 use crate::attention::that_is;
@@ -25,13 +24,6 @@ fn with_a_function_that_waits_for_the_second_tab() -> World {
 fn do_nothing_for_two_minutes(world: &mut World) {
     world.wait(STAND_OF_A_LINE);
     world.wait(STAND_OF_A_LINE);
-}
-
-fn seen(tab: Tab) -> Tab {
-    Tab {
-        last_report_was_seen: true,
-        ..tab
-    }
 }
 
 #[test]
@@ -67,6 +59,15 @@ fn a_done_that_was_seen_in_passing_runs_nothing() {
     world.wait(1_500);
     world.tell_the_tabs(vec![tab(1), tab(2), seen(tab(3))]);
     world.click(1, (row_of_the_list(0), &[]));
+    do_nothing_for_two_minutes(&mut world);
+    assert_eq!(noted(&world), NOTHING);
+}
+
+#[test]
+fn a_done_that_was_seen_on_another_device_runs_nothing() {
+    let mut world = that_notes_what_is_done(2);
+    world.tell_the_tabs(vec![tab(1), seen(tab(2))]);
+    is_done(&mut world, 2);
     do_nothing_for_two_minutes(&mut world);
     assert_eq!(noted(&world), NOTHING);
 }

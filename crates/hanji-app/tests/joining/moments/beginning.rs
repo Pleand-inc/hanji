@@ -5,7 +5,7 @@ use hanji_protocol::terminal::{BlockedBy, State, Status, StatusRecord, Terminal}
 
 use super::added::{
     GOES_TO_WHAT_IS_BLOCKED, NOTES, NOTES_WHAT_IS_DONE, PAUSE_OF_THE_PERSON, STAND_OF_A_LINE,
-    is_blocked, is_done, noted, that_adds, that_notes_what_is_done, works,
+    is_blocked, is_done, noted, seen, that_adds, that_notes_what_is_done, works,
 };
 use crate::attention::{blocked_by, permission, that_is};
 use crate::configurations::{save, that_reads_again};
@@ -71,6 +71,7 @@ fn a_tab_that_has_been_shown_for_a_minute_runs_its_function() {
         tabs(1),
     );
     world.wait(STAND_OF_A_LINE);
+    world.tell_the_tabs(vec![seen(tab(1))]);
     is_done(&mut world, 1);
     assert!(matches!(
         changes(&world)[..],

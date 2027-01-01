@@ -50,6 +50,13 @@ pub fn works(world: &mut World, tab: u64) {
     world.report(tab * 10, that_is(Status::Working));
 }
 
+pub fn seen(tab: Tab) -> Tab {
+    Tab {
+        last_report_was_seen: true,
+        ..tab
+    }
+}
+
 pub fn send_the_line(world: &mut World) {
     world.press_and_let_go(named(ENTER));
 }

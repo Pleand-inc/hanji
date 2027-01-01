@@ -54,7 +54,7 @@ impl Moments {
     }
 
     fn take_what_begins_in(&mut self, tabs: &[ViewedTab]) {
-        for begun in self.announcing.what_begins_in(tabs) {
+        for begun in self.announcing.what_begins_seen_or_not_in(tabs) {
             self.asking
                 .retain(|asking| asking.tab != begun.tab || asking.functions_that_ran > 0);
             self.asking.push_back(AskingTab {

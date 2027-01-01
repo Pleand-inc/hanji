@@ -56,9 +56,21 @@ pub fn what_it_asks_for(held: &ViewedTab) -> Option<AsksFor> {
 
 impl Announcing {
     pub fn what_begins_in(&mut self, tabs: &[ViewedTab]) -> Vec<BeginsToAsk> {
+        self.what_begins_among(tabs, |held| !held.is_seen())
+    }
+
+    pub fn what_begins_seen_or_not_in(&mut self, tabs: &[ViewedTab]) -> Vec<BeginsToAsk> {
+        self.what_begins_among(tabs, |_| true)
+    }
+
+    fn what_begins_among(
+        &mut self,
+        tabs: &[ViewedTab],
+        counts: impl Fn(&ViewedTab) -> bool,
+    ) -> Vec<BeginsToAsk> {
         let asking: BTreeMap<TabNumber, AsksFor> = tabs
             .iter()
-            .filter(|held| !held.is_seen())
+            .filter(|held| counts(held))
             .filter_map(|held| Some((held.tab.number, what_it_asks_for(held)?)))
             .collect();
         let begun = match &self.asking {
