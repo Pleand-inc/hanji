@@ -58,6 +58,7 @@ const STATES_OF_A_FOLDER: [&str; 4] = [
     "긴 경로",
     "다른 폴더 고르기",
 ];
+const STATES_OF_A_COMMAND: [&str; 4] = ["키 있음", "키 없음", "고른 명령", "긴 제목"];
 const SEVERAL_TABS: [&str; 16] = [
     TURNING,
     "로그인",
@@ -128,6 +129,10 @@ fn wanted_examples() -> Vec<ListedExample> {
         named("으뜸 단추", &["시작"], (440.0, 40.0)),
         named("처음 화면", &["쓰던 폴더", "홈 폴더만"], (960.0, 800.0)),
         named("처음 화면", &["낮은 창"], (480.0, 320.0)),
+        named("명령의 줄", &STATES_OF_A_COMMAND, (552.0, 36.0)),
+        named("명령 찾기", &["모든 명령"], (560.0, 344.0)),
+        named("명령 찾기", &["찾은 명령"], (560.0, 164.0)),
+        named("명령 찾기", &["없음"], (560.0, 92.0)),
         named("창", &["탭 여럿", "탭 없음", "서랍 열림"], (1_200.0, 800.0)),
         named("창", &["좁은 창"], (480.0, 320.0)),
     ]
@@ -135,12 +140,12 @@ fn wanted_examples() -> Vec<ListedExample> {
 }
 
 #[test]
-fn the_list_of_hanji_draw_holds_the_64_examples_in_their_order() {
+fn the_list_of_hanji_draw_holds_the_71_examples_in_their_order() {
     let list = printed(&shipped(), &["--list"]);
 
     let wanted = wanted_examples().into_iter();
     let wanted: Vec<String> = wanted.map(|(name, _, _)| name).collect();
-    assert_eq!(wanted.len(), 64);
+    assert_eq!(wanted.len(), 71);
     assert_eq!(list.lines().collect::<Vec<_>>(), wanted);
 }
 
@@ -248,6 +253,22 @@ fn a_higher_line_a_higher_folder_and_a_wider_first_start_change_the_sides_of_the
     assert_eq!(sizes_of("목록의 단추", &shipped), [(184.0, 40.0); 4]);
     assert_eq!(sizes_of("폴더의 줄", &shipped), [(500.0, 70.0); 4]);
     assert_eq!(sizes_of("으뜸 단추", &shipped), [(500.0, 50.0)]);
+}
+
+#[test]
+fn higher_rows_of_the_commands_and_a_wider_palette_change_the_sides_of_their_examples() {
+    let higher = shipped_with(("tokens.scm", ":size-command 36"), ":size-command 50");
+    let shipped = changed(
+        higher,
+        ("tokens.scm", ":size-command-palette 560"),
+        ":size-command-palette 700",
+    );
+
+    assert_eq!(sizes_of("명령의 줄", &shipped), [(552.0, 50.0); 4]);
+    assert_eq!(
+        sizes_of("명령 찾기", &shipped),
+        [(700.0, 344.0), (700.0, 164.0), (700.0, 92.0)]
+    );
 }
 
 fn rows_and_texts_under_their_names(name: &str) -> (usize, Vec<String>) {

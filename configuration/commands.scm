@@ -76,8 +76,8 @@
 (define (step-font-size steps)
   (save-option :font-size (size-after-steps steps (view))))
 
-(define-command 'new-tab (lambda () (open-tab)))
-(define-command 'open-folders show-menu-of-folders)
+(define-command 'new-tab :title "새 탭" (lambda () (open-tab)))
+(define-command 'open-folders :title "다른 폴더에서 새 탭…" show-menu-of-folders)
 (define-command 'open-tab-in (lambda (folder) (open-tab :folder folder)))
 (define-command 'choose-tab-folder choose-folder-of-tab)
 (define-command 'choose-start-folder
@@ -88,24 +88,42 @@
 (define-command 'open-tab-menu (lambda (id) (show-menu (entries-of-tab id))))
 (define-command 'select-tab show-tab)
 (define-command 'select-tab-at show-tab-at)
-(define-command 'select-tab-before (lambda () (show-tab-after-steps -1)))
-(define-command 'select-tab-after (lambda () (show-tab-after-steps 1)))
+(define-command 'select-tab-before
+                :title "이전 탭"
+                (lambda () (show-tab-after-steps -1)))
+(define-command 'select-tab-after
+                :title "다음 탭"
+                (lambda () (show-tab-after-steps 1)))
 (define-command 'select-tab-to-check
+                :title "확인할 다음 탭"
                 (lambda () (show-tab (id-to-check (view)))))
-(define-command 'move-tab-up (lambda () (move-shown-tab -1)))
-(define-command 'move-tab-down (lambda () (move-shown-tab 1)))
-(define-command 'rename-tab (lambda ids (edit-name-of ids)))
-(define-command 'toggle-drawer toggle-drawer)
-(define-command 'move-keyboard move-keyboard)
-(define-command 'close-tab (lambda ids (close-tab-of ids)))
-(define-command 'toggle-quick-terminal (lambda () (toggle-quick-terminal)))
+(define-command 'move-tab-up :title "탭을 위로" (lambda () (move-shown-tab -1)))
+(define-command 'move-tab-down :title "탭을 아래로" (lambda () (move-shown-tab 1)))
+(define-command 'rename-tab :title "탭 이름 바꾸기" (lambda ids (edit-name-of ids)))
+(define-command 'toggle-drawer :title "서랍 열고 닫기" toggle-drawer)
+(define-command 'move-keyboard :title "에이전트와 서랍 오가기" move-keyboard)
+(define-command 'close-tab :title "탭이나 서랍 닫기" (lambda ids (close-tab-of ids)))
+(define-command 'toggle-quick-terminal
+                :title "빠른 터미널"
+                (lambda () (toggle-quick-terminal)))
 (define-command 'save-setting save-setting)
-(define-command 'choose-new-tab-folder choose-folder-of-new-tabs)
-(define-command 'choose-font-family (lambda () (choose-font 'use-font-family)))
+(define-command 'choose-new-tab-folder
+                :title "새 탭의 폴더 고르기…"
+                choose-folder-of-new-tabs)
+(define-command 'choose-font-family
+                :title "글꼴 고르기…"
+                (lambda () (choose-font 'use-font-family)))
 (define-command 'use-font-family use-font-family)
-(define-command 'make-font-smaller (lambda () (step-font-size -1)))
-(define-command 'make-font-larger (lambda () (step-font-size 1)))
-(define-command 'open-settings (lambda () (open-settings)))
+(define-command 'make-font-smaller
+                :title "글자 작게"
+                (lambda () (step-font-size -1)))
+(define-command 'make-font-larger :title "글자 크게" (lambda () (step-font-size 1)))
+(define-command 'open-settings :title "설정" (lambda () (open-settings)))
 (define-command 'close-settings (lambda () (close-settings)))
-(define-command 'open-settings-file (lambda () (edit-configuration)))
-(define-command 'open-settings-agent (lambda () (open-tab-in-configuration)))
+(define-command 'open-settings-file
+                :title "설정 파일 열기"
+                (lambda () (edit-configuration)))
+(define-command 'open-settings-agent
+                :title "Claude에게 설정 맡기기"
+                (lambda () (open-tab-in-configuration)))
+(define-command 'open-command-palette (lambda () (open-command-palette)))

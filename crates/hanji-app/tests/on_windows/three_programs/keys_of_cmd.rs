@@ -8,6 +8,7 @@ use super::colors::ColorsOfTheWindow;
 use super::person::{CMD, CMD_AND_SHIFT, Person};
 use super::picture::Picture;
 use super::program::{is_ready, line_that_runs_it_in_a_tab};
+use super::tab::Tab;
 use crate::clipboard_of_windows::{alone_at_the_clipboard, put};
 use crate::keyboard::{CONTROL, HeldDown, SHIFT};
 use crate::strokes::strike;
@@ -16,6 +17,7 @@ const DIGIT_1: u16 = 0x02;
 const BACKSPACE: u16 = 0x0E;
 const TAB: u16 = 0x0F;
 const W: u16 = 0x11;
+const P: u16 = 0x19;
 const CLOSING_BRACKET: u16 = 0x1B;
 const F: u16 = 0x21;
 const Z: u16 = 0x2C;
@@ -27,7 +29,7 @@ const SOUGHT: &str = "needle";
 const PIXELS_OF_A_FIELD: usize = 1_000;
 const PIXELS_OF_A_LINE: usize = 100;
 
-fn shows_the_settings_in_the_place_of_the_terminal(picture: &Picture) -> bool {
+fn shows_a_raised_background_over_the_terminal(picture: &Picture) -> bool {
     ColorsOfTheWindow::of(picture).is_some_and(|colors| {
         let of_the_terminals = picture.part(260..900, 60..600);
         let pixels = of_the_terminals.iter().flatten();
@@ -90,17 +92,31 @@ fn m_with_control_and_shift_minimises_the_window() {
 }
 
 #[test]
-fn the_comma_with_control_and_shift_shows_the_settings_in_the_place_of_the_terminal() {
+fn the_comma_with_control_and_shift_shows_a_raised_background_over_the_terminal() {
     let mut person = Person::at_the_keyboard("key-of-the-settings");
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
 
     person.strikes_with(CMD, COMMA);
 
+    person.until_the_window_shows("the settings", shows_a_raised_background_over_the_terminal);
+}
+
+#[test]
+fn p_with_control_and_shift_finds_a_command_by_its_name_and_return_runs_it() {
+    let mut person = Person::at_the_keyboard("key-of-the-command-palette");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+
+    person.strikes_with(CMD, P);
     person.until_the_window_shows(
-        "the settings",
-        shows_the_settings_in_the_place_of_the_terminal,
+        "the command palette",
+        shows_a_raised_background_over_the_terminal,
     );
+    person.types_the_line("newtab");
+
+    person.until_the_shown_tab_is(1);
+    assert_eq!(Tab::at(&person.stage, 1).count_of_the_tabs(), 2);
 }
 
 #[test]
@@ -109,10 +125,7 @@ fn tab_in_the_settings_draws_a_line_around_the_place_that_it_reached() {
     let mut tab = person.opens_hanji();
     tab.until_it_shows_a_prompt();
     person.strikes_with(CMD, COMMA);
-    person.until_the_window_shows(
-        "the settings",
-        shows_the_settings_in_the_place_of_the_terminal,
-    );
+    person.until_the_window_shows("the settings", shows_a_raised_background_over_the_terminal);
     let without_a_line = pixels_in_the_accent(&person.picture_at_rest());
 
     for _ in 0..2 {

@@ -1,9 +1,10 @@
 use std::iter;
 
+use crate::definitions::Order;
 use crate::drawn_shape::Shape;
 use crate::layout::{Layout, NodePlace, Placed, Plan, Scrolled, Scrolls};
 use crate::names::PartName;
-use crate::pipe::shape::{Area, Color};
+use crate::pipe::shape::{Area, Color, Point};
 
 const BLANK_INSIDE_THE_LINE: f32 = 2.0;
 const THICKNESS_OF_THE_LINE: f32 = 2.0;
@@ -29,6 +30,29 @@ impl Plan {
             .filter(|placed| placed.area.width > 0.0 && placed.area.height > 0.0)
             .copied()
             .collect()
+    }
+
+    #[must_use]
+    pub fn order_at(&self, layout: &Layout, (part, point): (PartName, Point)) -> Option<&Order> {
+        let placed = self
+            .takes_the_click_at(layout, point)
+            .filter(|placed| placed.node.part == part)?;
+        self.node(placed.node)?.on_click.as_ref()
+    }
+
+    #[must_use]
+    pub fn place_that_runs(
+        &self,
+        layout: &Layout,
+        (part, command): (PartName, &str),
+    ) -> Option<Placed> {
+        self.places_to_press(layout, part)
+            .into_iter()
+            .find(|placed| {
+                self.node(placed.node)
+                    .and_then(|node| node.on_click.as_ref())
+                    .is_some_and(|order| order.runs_without_a_value(command))
+            })
     }
 
     fn color_of_the_line(&self, place: NodePlace) -> Option<Color> {

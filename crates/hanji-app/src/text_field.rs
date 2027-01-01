@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+use hanji_configuration::keys::Combination;
 use hanji_configuration::pipe::told::{Key, Modifier};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -16,6 +17,42 @@ const CODES_THAT_EDIT: [u16; 6] = [
     CODE_OF_HOME,
     CODE_OF_END,
 ];
+
+const COMBINATIONS_OF_A_FIELD: [(&str, DoesInAField); 4] = [
+    ("cmd+v", DoesInAField::Pastes),
+    ("cmd+c", DoesInAField::Copies),
+    ("cmd+x", DoesInAField::Cuts),
+    ("cmd+a", DoesInAField::SelectsAll),
+];
+
+const ROOM_FOR_WHAT_IS_SOUGHT: Room = Room {
+    characters: 200,
+    bytes: 3_072,
+};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DoesInAField {
+    Pastes,
+    Copies,
+    Cuts,
+    SelectsAll,
+    Edits,
+}
+
+impl DoesInAField {
+    #[must_use]
+    pub fn of(key: &Key) -> Option<Self> {
+        Self::of_a_combination(key).or_else(|| TextField::uses(key).then_some(Self::Edits))
+    }
+
+    fn of_a_combination(key: &Key) -> Option<Self> {
+        let pressed = Combination::pressed(key)?;
+        COMBINATIONS_OF_A_FIELD
+            .into_iter()
+            .find(|(written, _)| Combination::written(written) == Ok(pressed))
+            .map(|(_, does)| does)
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Way {
@@ -63,6 +100,11 @@ impl TextField {
             anchor: 0,
             cursor: text.len(),
         }
+    }
+
+    #[must_use]
+    pub fn for_what_is_sought() -> Self {
+        Self::with_all_selected("", ROOM_FOR_WHAT_IS_SOUGHT)
     }
 
     #[must_use]
@@ -133,6 +175,10 @@ impl TextField {
         }
         self.text = whole(&before, "");
         self.put_the_cursor_at(before.len());
+    }
+
+    pub fn insert_the_first_line_of(&mut self, text: &str) {
+        self.insert(text.split(['\n', '\r']).next().unwrap_or_default());
     }
 
     fn place_after_a(&self, stride: Stride, way: Way) -> usize {

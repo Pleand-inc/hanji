@@ -17,13 +17,18 @@ impl Session {
         }
     }
 
-    pub(super) fn take_the_window_from_the_terminals(&mut self) {
+    pub(super) fn end_what_goes_on_in_the_window(&mut self) {
         self.close_the_field();
         self.close_the_find_bar();
         self.end_the_composition();
         self.release_every_key();
         self.pointing.drop_what_waits();
         self.pointing.lose_the_releases();
+    }
+
+    pub(super) fn take_the_window_from_the_terminals(&mut self) {
+        self.close_the_command_palette();
+        self.end_what_goes_on_in_the_window();
         self.forget_the_place_of_the_keys();
     }
 
@@ -63,9 +68,8 @@ impl Session {
     }
 
     pub(super) fn closes_the_settings_by(&mut self, order: &Command) -> bool {
-        let closes = self.are_the_settings_open
-            && order.command == CLOSES_WHAT_HAS_THE_KEYBOARD
-            && order.arguments.is_empty();
+        let closes =
+            self.are_the_settings_open && order.runs_without_a_value(CLOSES_WHAT_HAS_THE_KEYBOARD);
         if closes {
             self.close_the_settings();
         }

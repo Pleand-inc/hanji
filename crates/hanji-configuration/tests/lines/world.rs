@@ -41,7 +41,7 @@ const SIZES_OF_TEXT: [&str; 5] = [
     "text-name",
     "text-small",
 ];
-const SIZES: [&str; 17] = [
+const SIZES: [&str; 20] = [
     "size-list",
     "size-start",
     "size-page",
@@ -59,6 +59,9 @@ const SIZES: [&str; 17] = [
     "size-number",
     "size-switch",
     "size-knob",
+    "size-command-palette",
+    "size-command-field",
+    "size-command",
 ];
 const GAPS_AND_CORNERS: [&str; 19] = [
     "spacing-page",

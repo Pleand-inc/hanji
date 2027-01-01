@@ -12,6 +12,7 @@
 (load "find-bar.scm")
 (load "settings-part.scm")
 (load "first-start.scm")
+(load "command-palette.scm")
 (load "agent-list.scm")
 (load "example-values.scm")
 (load "examples.scm")

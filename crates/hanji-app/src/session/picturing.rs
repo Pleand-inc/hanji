@@ -2,6 +2,7 @@ use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::names::PartName;
 use hanji_configuration::pipe::elements::Element;
 use hanji_configuration::pipe::shape::Area;
+use hanji_configuration::shapes::LooksPointedAt;
 use hanji_configuration::view::TerminalOfATab;
 use hanji_engine::unicode::{cells_of, joins};
 use hanji_protocol::numbers::TerminalNumber;
@@ -33,10 +34,20 @@ fn number_of(which: TerminalOfATab) -> u32 {
     }
 }
 
-fn stands_over_the_window(part: PartName) -> bool {
-    match part {
-        PartName::FindBar | PartName::Settings | PartName::FirstStart => true,
-        PartName::Window | PartName::TabBar | PartName::AgentList => false,
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Level {
+    OfTheWindow,
+    OverTheWindow,
+    OverItsTexts,
+}
+
+impl Level {
+    fn of(part: PartName) -> Self {
+        match part {
+            PartName::Window | PartName::TabBar | PartName::AgentList => Self::OfTheWindow,
+            PartName::FindBar | PartName::Settings | PartName::FirstStart => Self::OverTheWindow,
+            PartName::CommandPalette => Self::OverItsTexts,
+        }
     }
 }
 
@@ -126,11 +137,18 @@ impl Session {
         }
     }
 
+    fn side_of_every_notice_beside(&self, blocks: &[PlacedBlock]) -> Option<Side> {
+        if self.has_an_open_panel() {
+            Some(Side::LowerEdge)
+        } else if blocks.is_empty() {
+            None
+        } else {
+            Some(Side::Top)
+        }
+    }
+
     pub(super) fn draw_the_scene(&mut self) {
-        self.app.a_question_or_field_takes_the_keys = self.has_a_question()
-            || self.field.is_some()
-            || self.find_bar.is_some()
-            || self.has_an_open_panel();
+        self.app.a_question_or_field_takes_the_keys = self.a_question_or_field_takes_the_keys();
         let are_the_terminals_covered = self.are_the_terminals_covered();
         self.app.are_the_terminals_covered = are_the_terminals_covered;
         let runtime = &self.configuration.runtime;
@@ -149,19 +167,25 @@ impl Session {
         let layout = &self.laid_out.layout;
         let field = self.field_in_its_place();
         let color = colors.text.opaque();
-        let look = (self.what_looks_pointed_at(pointed.as_ref()), color);
-        let shapes_in = |is_wanted: fn(PartName) -> bool| {
-            let placed = layout.placed_in(is_wanted);
-            plan.shapes_with_a_field((&placed, field.as_ref()), look)
+        let look = self.what_looks_pointed_at(pointed.as_ref());
+        let is_in_the_palette = pointed.as_ref().is_some_and(PointedAt::is_in_the_palette);
+        let shapes_in = |level: Level| {
+            let placed = layout.placed_in(|part| Level::of(part) == level);
+            let look = if (level == Level::OverItsTexts) == is_in_the_palette {
+                look
+            } else {
+                LooksPointedAt::Nothing
+            };
+            plan.shapes_with_a_field((&placed, field.as_ref()), (look, color))
         };
         let panels = if self.has_a_configuration {
-            let mut panels = shapes_in(|part| !stands_over_the_window(part));
+            let mut panels = shapes_in(Level::OfTheWindow);
             panels.extend(self.line_of_the_drag(color));
             panels
         } else {
             Vec::new()
         };
-        let mut over_the_window = shapes_in(stands_over_the_window);
+        let mut over_the_window = shapes_in(Level::OverTheWindow);
         over_the_window.extend(self.line_around_the_reached_place(color));
         let read = plan.read_aloud(layout, (FIRST_NUMBER_OF_OTHER_ELEMENTS, self.shown));
         let question = self.placed_question();
@@ -172,13 +196,7 @@ impl Session {
         } else {
             self.placed_blocks_of_the_terminals()
         };
-        self.app.side_of_every_notice = if self.has_an_open_panel() {
-            Some(Side::LowerEdge)
-        } else if blocks.is_empty() {
-            None
-        } else {
-            Some(Side::Top)
-        };
+        self.app.side_of_every_notice = self.side_of_every_notice_beside(&blocks);
         let shapes_of = |blocks: &[PlacedBlock]| -> Vec<Shape> {
             let shapes = blocks.iter().map(|block| block.shapes(&colors, touched));
             shapes.flatten().collect()
@@ -186,6 +204,7 @@ impl Session {
         let above_the_terminals: Vec<Shape> = over_the_window
             .into_iter()
             .chain(shapes_of(&blocks))
+            .chain(shapes_in(Level::OverItsTexts))
             .chain(panel.iter().flat_map(|panel| panel.shapes(&colors)))
             .chain(shapes_of(question.as_slice()))
             .collect();

@@ -7,7 +7,7 @@ The values of the look of the nodes that the default configuration of hanji buil
 The words of this spec:
 
 - A token is a value of the look of a node with a name: a colour, a size of text, a width, a height, a padding, a gap or a radius.
-- The files that build nodes are `components.scm`, `agent-list.scm`, `tab-bar.scm`, `find-bar.scm`, `settings-part.scm`, `first-start.scm` and `window.scm` of the default configuration. The file of the examples is `examples.scm`. The file `setting-values.scm` holds the names and the values that the settings offer, and the file `example-values.scm` the made-up options and searches that the examples show. Neither builds a node.
+- The files that build nodes are `components.scm`, `agent-list.scm`, `tab-bar.scm`, `find-bar.scm`, `settings-part.scm`, `first-start.scm`, `command-palette.scm` and `window.scm` of the default configuration. The file of the examples is `examples.scm`. The file `setting-values.scm` holds the names and the values that the settings offer, and the file `example-values.scm` the made-up options and searches that the examples show. Neither builds a node.
 - An example is what the spec `lisp` declares with `define-example` and `define-window-example`.
 - The catalogue is the file that the spec `catalog` describes.
 - The checks of the tokens are tests of the repository. They read the default configuration and the catalogue, and no configuration of a user.
@@ -146,6 +146,9 @@ The name of a token is lowercase letters and digits in words that single hyphens
 | `size-number` | 32 |
 | `size-switch` | 40 |
 | `size-knob` | 20 |
+| `size-command-palette` | 560 |
+| `size-command-field` | 48 |
+| `size-command` | 36 |
 | `size-drawer` | `'(percent 40)` |
 | `spacing-page` | 24 |
 | `spacing-folder` | 16 |
@@ -172,7 +175,7 @@ The name of a token is lowercase letters and digits in words that single hyphens
 #### Scenario: The tokens as committed
 
 - **WHEN** the three tables of `tokens.scm` are read
-- **THEN** they hold the 21 colours and the 42 sizes of the two tables above, each with its value, and nothing else
+- **THEN** they hold the 21 colours and the 45 sizes of the two tables above, each with its value, and nothing else
 
 ### Requirement: A token changes the properties of its kind, and nothing else
 
@@ -193,7 +196,7 @@ The check fails on a token that changes no property of an example, and on one th
 #### Scenario: Each token as committed
 
 - **WHEN** the check of the probe runs on the default configuration
-- **THEN** each of the 63 tokens changes a property of an example or more, each changes properties of its kind alone, and the check passes
+- **THEN** each of the 66 tokens changes a property of an example or more, each changes properties of its kind alone, and the check passes
 
 #### Scenario: A token that nothing reads
 

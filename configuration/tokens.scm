@@ -70,6 +70,9 @@
    :size-number 32
    :size-switch 40
    :size-knob 20
+   :size-command-palette 560
+   :size-command-field 48
+   :size-command 36
    :size-drawer '(percent 40)
    :spacing-page 24
    :spacing-folder 16

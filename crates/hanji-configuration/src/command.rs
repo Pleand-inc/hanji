@@ -29,11 +29,19 @@ pub struct Refused {
     pub notice: Option<Notice>,
 }
 
+#[derive(Clone, PartialEq, Debug)]
+pub struct Given {
+    pub order: Order,
+    pub came_from: CameFrom,
+    pub closed_the_palette: bool,
+}
+
 #[derive(Debug)]
 pub struct Running {
     pub name: String,
     pub layer: LayerName,
     pub came_from: CameFrom,
+    pub closed_the_palette: bool,
     pub evaluation: Evaluation,
     pub refused: Vec<Refused>,
     pub reads_the_files_after_it: bool,
@@ -44,7 +52,12 @@ pub struct Running {
 
 impl Running {
     #[must_use]
-    pub fn of((order, came_from): (Order, CameFrom), layers: &Layers) -> Option<Self> {
+    pub fn of(given: Given, layers: &Layers) -> Option<Self> {
+        let Given {
+            order,
+            came_from,
+            closed_the_palette,
+        } = given;
         let (layer, defined) = match came_from {
             CameFrom::TheMenuBar => {
                 let shipped = &layers.default.definitions;
@@ -56,6 +69,7 @@ impl Running {
             name: order.command,
             layer,
             came_from,
+            closed_the_palette,
             evaluation: Evaluation::of(defined.function, Purpose::Running, order.arguments),
             refused: Vec::new(),
             reads_the_files_after_it: false,
@@ -155,20 +169,20 @@ pub struct OpenQuestion {
 pub struct Commands {
     pub running: Option<Running>,
     questions: VecDeque<OpenQuestion>,
-    waiting: VecDeque<(Order, CameFrom)>,
+    waiting: VecDeque<Given>,
     last_question: u64,
 }
 
 impl Commands {
-    pub fn add(&mut self, order: Order, came_from: CameFrom) -> bool {
+    pub fn add(&mut self, given: Given) -> bool {
         let is_room_left = self.waiting.len() < MOST_THAT_WAIT;
         if is_room_left {
-            self.waiting.push_back((order, came_from));
+            self.waiting.push_back(given);
         }
         is_room_left
     }
 
-    pub fn take_the_next(&mut self) -> Option<(Order, CameFrom)> {
+    pub fn take_the_next(&mut self) -> Option<Given> {
         self.waiting.pop_front()
     }
 
@@ -205,7 +219,7 @@ impl Commands {
     pub fn end_all(&mut self) -> Vec<String> {
         self.questions.clear();
         let running = self.running.take().map(|running| running.name);
-        let waiting = self.waiting.drain(..).map(|(order, _)| order.command);
+        let waiting = self.waiting.drain(..).map(|given| given.order.command);
         running.into_iter().chain(waiting).collect()
     }
 }

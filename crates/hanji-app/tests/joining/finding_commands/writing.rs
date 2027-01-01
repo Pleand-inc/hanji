@@ -1,0 +1,76 @@
+#![cfg(test)]
+
+use super::palette::{
+    COUNT_OF_THE_DEFAULT_COMMANDS, every_command, is_open, opened_over, opened_with_the_init,
+    paste, rows, text_of_the_field, write,
+};
+use crate::names::field;
+use crate::pressed_keys::{BACKSPACE, LEFT, command, named};
+use crate::typing::{NO_CHANGE, changes};
+use crate::world::{World, tabs};
+
+const MOST_CHARACTERS: usize = 200;
+
+fn that_holds(text: &str) -> World {
+    let mut world = opened_over(tabs(1));
+    write(&mut world, text);
+    world
+}
+
+#[test]
+fn a_paste_over_the_selected_text_leaves_its_first_line() {
+    let mut world = that_holds("zz");
+
+    world.press_and_let_go(command("a"));
+    paste(&mut world, "서랍\n탭");
+
+    assert_eq!(text_of_the_field(&world), "서랍");
+    assert_eq!(rows(&world), rows(&that_holds("서랍")));
+}
+
+#[test]
+fn the_cursor_moves_and_the_letter_before_it_is_deleted() {
+    let mut world = that_holds("탭a");
+
+    world.press_and_let_go(named(LEFT));
+    world.press_and_let_go(named(BACKSPACE));
+    world.press_and_let_go(command("a"));
+    world.press_and_let_go(command("c"));
+
+    assert_eq!(text_of_the_field(&world), "a");
+    assert_eq!(world.copied(), ["a"]);
+}
+
+#[test]
+fn a_key_of_the_field_goes_before_its_binding() {
+    let mut world = opened_with_the_init(tabs(1), "(bind-key \"cmd+a\" 'new-tab)");
+    write(&mut world, "탭");
+
+    world.press_and_let_go(command("a"));
+
+    assert!(is_open(&world));
+    assert_eq!(field(&world).unwrap().selected, "탭");
+    assert_eq!(changes(&world), NO_CHANGE);
+}
+
+#[test]
+fn a_text_that_is_cut_leaves_an_empty_field_and_every_command() {
+    let mut world = that_holds("탭");
+
+    world.press_and_let_go(command("a"));
+    world.press_and_let_go(command("x"));
+
+    assert_eq!(world.copied(), ["탭"]);
+    assert_eq!(text_of_the_field(&world), "");
+    let commands = every_command(&mut world);
+    assert_eq!(commands.len(), COUNT_OF_THE_DEFAULT_COMMANDS);
+}
+
+#[test]
+fn a_longer_text_is_cut_at_200_characters() {
+    let mut world = that_holds("");
+
+    paste(&mut world, &"a".repeat(300));
+
+    assert_eq!(text_of_the_field(&world), "a".repeat(MOST_CHARACTERS));
+}

@@ -3,6 +3,8 @@
 mod agent_list;
 mod button;
 mod choice;
+mod command_palette;
+mod command_row;
 mod document;
 mod drawn;
 mod examples;

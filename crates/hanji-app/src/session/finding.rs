@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use hanji_configuration::keys::Combination;
-use hanji_configuration::layout::Plan;
+use hanji_configuration::names::PartName;
 use hanji_configuration::pipe::shape::Area;
 use hanji_configuration::pipe::told::{Key, Modifier};
 use hanji_configuration::search::Search;
@@ -15,29 +15,19 @@ use crate::contents::text::Span;
 use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE_KEYPAD};
 use crate::session::Session;
 use crate::session::pointing::read_of;
-use crate::text_field::{PartsOfTheField, Room, TextField};
+use crate::text_field::{DoesInAField, PartsOfTheField, TextField};
 
 const LONGEST_WAIT_FOR_ROWS: Duration = Duration::from_secs(5);
 const NOT_FOUND_FOR_WANT_OF_ROWS: &str =
     "글을 모두 불러오지 못해서 찾지 못했어요. 다시 시도해 주세요";
 const MODIFIERS_BESIDE_SHIFT: [Modifier; 3] =
     [Modifier::Command, Modifier::Control, Modifier::Option];
-const COMBINATIONS_OF_THE_FIELD: [(&str, InTheField); 5] = [
-    ("cmd+f", InTheField::OpensAnew),
-    ("cmd+v", InTheField::Pastes),
-    ("cmd+c", InTheField::Copies),
-    ("cmd+x", InTheField::Cuts),
-    ("cmd+a", InTheField::SelectsAll),
-];
-const ROOM_OF_THE_FIELD: Room = Room {
-    characters: 200,
-    bytes: 3_072,
-};
+const OPENS_THE_BAR_ANEW: &str = "cmd+f";
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(super) struct FindBar {
     terminal: TerminalNumber,
-    field: TextField,
+    pub(super) field: TextField,
     finding: Finding,
     stands_over_the_last_rows: bool,
     waits_until: Option<Instant>,
@@ -49,11 +39,7 @@ enum InTheField {
     Goes(Step),
     Closes,
     OpensAnew,
-    Pastes,
-    Copies,
-    Cuts,
-    SelectsAll,
-    Edits,
+    Writes(DoesInAField),
 }
 
 impl InTheField {
@@ -70,18 +56,11 @@ impl InTheField {
                 }))
             }
             CODE_OF_ESCAPE if is_with_shift_at_most && !is_with_shift => Some(Self::Closes),
-            _ => {
-                Self::of_a_combination(key).or_else(|| TextField::uses(key).then_some(Self::Edits))
+            _ if Combination::pressed(key) == Combination::written(OPENS_THE_BAR_ANEW).ok() => {
+                Some(Self::OpensAnew)
             }
+            _ => DoesInAField::of(key).map(Self::Writes),
         }
-    }
-
-    fn of_a_combination(key: &Key) -> Option<Self> {
-        let pressed = Combination::pressed(key)?;
-        COMBINATIONS_OF_THE_FIELD
-            .into_iter()
-            .find(|(written, _)| Combination::written(written) == Ok(pressed))
-            .map(|(_, does)| does)
     }
 }
 
@@ -89,7 +68,7 @@ impl FindBar {
     fn over(terminal: TerminalNumber) -> Self {
         Self {
             terminal,
-            field: TextField::with_all_selected("", ROOM_OF_THE_FIELD),
+            field: TextField::for_what_is_sought(),
             finding: Finding::default(),
             stands_over_the_last_rows: false,
             waits_until: None,
@@ -132,19 +111,6 @@ impl FindBar {
     pub(super) fn selected_text(&self) -> &str {
         self.field.selected_text()
     }
-
-    pub(super) fn insert(&mut self, text: &str) {
-        self.field.insert(text);
-    }
-
-    pub(super) fn paste(&mut self, text: &str) {
-        self.field
-            .insert(text.split(['\n', '\r']).next().unwrap_or_default());
-    }
-
-    pub(super) fn compose(&mut self, text: &str) {
-        self.field.compose(text);
-    }
 }
 
 impl Session {
@@ -157,6 +123,7 @@ impl Session {
             return;
         };
         self.close_the_field();
+        self.close_the_command_palette();
         self.close_the_find_bar();
         self.close_the_settings();
         self.end_the_composition();
@@ -201,16 +168,7 @@ impl Session {
             InTheField::Goes(step) => bar.go(step),
             InTheField::Closes => self.close_the_find_bar(),
             InTheField::OpensAnew => self.open_the_find_bar(),
-            InTheField::Pastes => self.paste(),
-            InTheField::Copies => self.copy(),
-            InTheField::Cuts => {
-                let cut = bar.field.cut();
-                if !cut.is_empty() {
-                    self.write_the_clipboard(cut);
-                }
-            }
-            InTheField::SelectsAll => bar.field.select_all(),
-            InTheField::Edits => bar.field.press(key),
+            InTheField::Writes(does) => self.write_in_the_find_bar(does, key),
         }
         true
     }
@@ -285,7 +243,8 @@ impl Session {
             .laid_out
             .plan
             .as_ref()
-            .map_or(0.0, Plan::height_of_the_find_bar);
+            .and_then(|plan| plan.height_wanted_by(PartName::FindBar))
+            .unwrap_or_default();
         let rows = self
             .cell()
             .map_or(0.0, |cell| (height / cell.height).ceil());
@@ -326,7 +285,10 @@ impl Session {
         let plan = self.laid_out.plan.as_ref()?;
         plan.trees.find_bar.as_ref()?;
         let whole = self.area_of_the_terminal(bar.terminal)?;
-        let height = plan.height_of_the_find_bar().min(whole.height);
+        let height = plan
+            .height_wanted_by(PartName::FindBar)
+            .unwrap_or_default()
+            .min(whole.height);
         let below = if bar.stands_over_the_last_rows {
             whole.height - height
         } else {

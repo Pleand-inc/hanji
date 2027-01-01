@@ -235,6 +235,7 @@ fn the_menu_for_the_view_holds_the_items_for_the_size_of_the_text() {
     assert_eq!(
         shown,
         [
+            ("명령 찾기", "", Modifiers::default()),
             ("글자 크게", "=", with_command),
             ("글자 작게", "-", with_command),
             ("글자 크기 되돌리기", "0", with_command),

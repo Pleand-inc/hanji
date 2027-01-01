@@ -23,9 +23,10 @@ const TOKENS_OF_THE_FRAME_ALONE: [&str; 3] =
     ["T-size-list", "T-size-drawer", "T-color-border-edge"];
 const HOLDERS_OF_THE_GROUPS: &[&str] = &["C-9"];
 const HOLDERS_OF_THE_ROUND_CORNERS_OF_A_GROUP: &[&str] =
-    &["C-9", "C-12", "C-13", "C-14", "C-17", "C-18"];
-const HOLDERS_OF_THE_RAISED_SURFACE: &[&str] =
-    &["C-7", "C-8", "C-9", "C-12", "C-14", "C-15", "C-16", "C-17"];
+    &["C-9", "C-12", "C-13", "C-14", "C-17", "C-18", "C-20"];
+const HOLDERS_OF_THE_RAISED_SURFACE: &[&str] = &[
+    "C-7", "C-8", "C-9", "C-12", "C-14", "C-15", "C-16", "C-17", "C-19", "C-20",
+];
 const HOLDERS_OF_A_WIDE_CHOICE: &[&str] = &["C-7", "C-8", "C-9"];
 const HOLDERS_OF_A_STEP: &[&str] = &["C-7", "C-8", "C-9", "C-16"];
 const HOLDERS_OF_A_TRACK: &[&str] = &["C-7", "C-8", "C-9", "C-15", "C-16"];
@@ -96,7 +97,7 @@ fn entries_that_name(token: &str) -> Vec<&'static str> {
     let catalogue = committed();
     let numbers = [
         "P-1", "C-1", "C-2", "C-3", "C-4", "C-5", "C-6", "C-7", "C-8", "C-9", "C-10", "C-11",
-        "C-12", "C-13", "C-14", "C-15", "C-16", "C-17", "C-18",
+        "C-12", "C-13", "C-14", "C-15", "C-16", "C-17", "C-18", "C-19", "C-20",
     ];
     let numbers = numbers.into_iter();
     numbers
@@ -105,6 +106,17 @@ fn entries_that_name(token: &str) -> Vec<&'static str> {
             tokens.iter().any(|held| held == token)
         })
         .collect()
+}
+
+#[test]
+fn the_sizes_of_the_command_palette_are_named_by_the_palette_and_by_its_row() {
+    for (token, holders) in [
+        ("T-size-command-palette", &["C-20"][..]),
+        ("T-size-command-field", &["C-20"]),
+        ("T-size-command", &["C-19", "C-20"]),
+    ] {
+        assert_eq!(entries_that_name(token), holders, "{token}");
+    }
 }
 
 #[test]

@@ -8,16 +8,18 @@ pub enum PartName {
     FindBar,
     Settings,
     FirstStart,
+    CommandPalette,
 }
 
 impl PartName {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Window,
         Self::TabBar,
         Self::AgentList,
         Self::FindBar,
         Self::Settings,
         Self::FirstStart,
+        Self::CommandPalette,
     ];
 
     #[must_use]
@@ -29,6 +31,7 @@ impl PartName {
             Self::FindBar => ":find-bar",
             Self::Settings => ":settings",
             Self::FirstStart => ":first-start",
+            Self::CommandPalette => ":command-palette",
         }
     }
 

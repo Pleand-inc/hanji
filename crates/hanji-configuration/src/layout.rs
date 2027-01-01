@@ -30,6 +30,15 @@ pub struct NodePlace {
     pub number: usize,
 }
 
+const PARTS_WITH_A_FIELD: [PartName; 2] = [PartName::FindBar, PartName::CommandPalette];
+
+fn root_in(part: PartName) -> NodePlace {
+    NodePlace {
+        part,
+        number: Tree::ROOT,
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Placed {
     pub node: NodePlace,
@@ -142,6 +151,29 @@ impl Scrolls {
         };
         self.put(scrolled, scrolled.offset + down);
         true
+    }
+
+    pub fn turn_in_the_part(
+        &mut self,
+        layout: &Layout,
+        (part, point, down): (PartName, Point, f32),
+    ) -> bool {
+        let of_the_part = || {
+            let scrolled = layout.scrolled.iter();
+            scrolled.filter(|scrolled| scrolled.node.part == part)
+        };
+        let under = of_the_part()
+            .rfind(|scrolled| scrolled.seen.is_some_and(|seen| seen.holds(point)))
+            .or_else(|| of_the_part().next());
+        let Some(scrolled) = under else {
+            return false;
+        };
+        self.put(scrolled, scrolled.offset + down);
+        true
+    }
+
+    pub fn go_to_the_start_of(&mut self, part: PartName) {
+        self.offsets.retain(|(place, _)| place.part != part);
     }
 
     fn put(&mut self, scrolled: &Scrolled, offset: f32) {
@@ -555,12 +587,13 @@ impl Plan {
     }
 
     #[must_use]
-    pub fn height_of_the_find_bar(&self) -> f32 {
-        let root = NodePlace {
-            part: PartName::FindBar,
-            number: Tree::ROOT,
-        };
-        self.wanted(root, Axis::Down).unwrap_or_default()
+    pub fn width_wanted_by(&self, part: PartName) -> Option<f32> {
+        self.wanted(root_in(part), Axis::Across)
+    }
+
+    #[must_use]
+    pub fn height_wanted_by(&self, part: PartName) -> Option<f32> {
+        self.wanted(root_in(part), Axis::Down)
     }
 
     fn lay_out_from(
@@ -651,7 +684,7 @@ impl Plan {
     #[must_use]
     pub fn find_field(&self, layout: &Layout) -> Option<Placed> {
         let is_the_field = |placed: &&Placed| {
-            placed.node.part == PartName::FindBar
+            PARTS_WITH_A_FIELD.contains(&placed.node.part)
                 && self.node(placed.node).is_some_and(Node::is_the_find_field)
         };
         layout.placed.iter().find(is_the_field).copied()

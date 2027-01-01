@@ -18,3 +18,4 @@
 (bind-key "cmd+j" 'toggle-drawer)
 (bind-key "cmd+shift+j" 'move-keyboard)
 (bind-key "cmd+w" 'close-tab)
+(bind-key key-of-command-palette 'open-command-palette)

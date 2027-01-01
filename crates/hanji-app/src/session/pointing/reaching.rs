@@ -1,4 +1,5 @@
 use hanji_configuration::layout::NodePlace;
+use hanji_configuration::names::PartName;
 use hanji_configuration::pipe::order::{Order, ShapeOfTheMouse};
 use hanji_configuration::pipe::shape::Point;
 use hanji_configuration::pipe::told::{Button, Modifier, Modifiers, Mouse, MousePhase};
@@ -27,12 +28,21 @@ pub(in crate::session) struct ReachedTerminal {
     pub(super) does: DoesInATerminal,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(in crate::session) enum PlaceInThePalette {
+    Command,
+    Field,
+    Nothing,
+}
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(in crate::session) enum Reached {
     InTheApp(ReachedInTheApp),
     Question(Option<u32>),
     Panel(Option<u32>),
     FieldOfThePanel,
+    InThePalette(PlaceInThePalette),
+    BesideThePalette,
     NameField,
     ButtonOfAText(u32),
     Terminal(ReachedTerminal),
@@ -70,13 +80,19 @@ impl Reached {
             Self::InTheApp(ReachedInTheApp::Notice | ReachedInTheApp::TryAgain)
             | Self::Question(Some(_))
             | Self::Panel(Some(_))
+            | Self::InThePalette(PlaceInThePalette::Command)
             | Self::ButtonOfAText(_)
             | Self::Node => ShapeOfTheMouse::Hand,
-            Self::FieldOfThePanel | Self::NameField | Self::FindField => ShapeOfTheMouse::Text,
+            Self::FieldOfThePanel
+            | Self::InThePalette(PlaceInThePalette::Field)
+            | Self::NameField
+            | Self::FindField => ShapeOfTheMouse::Text,
             Self::Terminal(under) => under.does.shape(),
             Self::InTheApp(ReachedInTheApp::WhyItHasNoHolder)
             | Self::Question(None)
             | Self::Panel(None)
+            | Self::InThePalette(PlaceInThePalette::Nothing)
+            | Self::BesideThePalette
             | Self::Nothing => ShapeOfTheMouse::Arrow,
         }
     }
@@ -86,7 +102,9 @@ impl Reached {
             Self::InTheApp(ReachedInTheApp::Notice)
             | Self::Question(_)
             | Self::Panel(_)
-            | Self::FieldOfThePanel => true,
+            | Self::FieldOfThePanel
+            | Self::InThePalette(_)
+            | Self::BesideThePalette => true,
             Self::InTheApp(ReachedInTheApp::TryAgain | ReachedInTheApp::WhyItHasNoHolder)
             | Self::NameField
             | Self::ButtonOfAText(_)
@@ -103,6 +121,8 @@ impl Reached {
             Self::ButtonOfAText(number) => Some(*number),
             Self::InTheApp(_)
             | Self::FieldOfThePanel
+            | Self::InThePalette(_)
+            | Self::BesideThePalette
             | Self::NameField
             | Self::Terminal(_)
             | Self::Node
@@ -118,6 +138,8 @@ impl Reached {
             | Self::Question(_)
             | Self::Panel(_)
             | Self::FieldOfThePanel
+            | Self::InThePalette(_)
+            | Self::BesideThePalette
             | Self::NameField
             | Self::ButtonOfAText(_)
             | Self::Node
@@ -138,6 +160,8 @@ impl PointedAt {
             Reached::Question(_)
             | Reached::Panel(_)
             | Reached::FieldOfThePanel
+            | Reached::InThePalette(_)
+            | Reached::BesideThePalette
             | Reached::NameField
             | Reached::ButtonOfAText(_)
             | Reached::Terminal(_)
@@ -146,9 +170,17 @@ impl PointedAt {
             | Reached::Nothing => None,
         }
     }
+
+    pub(in crate::session) fn is_in_the_palette(&self) -> bool {
+        matches!(self.reached, Reached::InThePalette(_))
+    }
 }
 
 impl Pointing {
+    pub(in crate::session) fn goes_on_with_what_closed_the_palette(&self, mouse: Mouse) -> bool {
+        self.closed_the_palette && mouse.clicks > 1
+    }
+
     fn let_the_shape_go(&mut self, button: Button) {
         if let Some(press) = &mut self.shape_of_a_press {
             press.held.retain(|other| *other != button);
@@ -167,15 +199,20 @@ impl Pointing {
 }
 
 impl Session {
-    pub(in crate::session) fn is_for_the_panel_beside_no_holder(&self, point: Point) -> bool {
-        self.app.shows_why_it_has_no_holder() && self.is_in_the_panel(point)
+    pub(in crate::session) fn is_over_why_it_has_no_holder(&self, point: Point) -> bool {
+        let is_for_the_palette = || {
+            let in_the_app = self.app.reached_by_a_press_at(point, self.now);
+            self.command_palette.is_some() && in_the_app != Some(ReachedInTheApp::Notice)
+        };
+        self.app.shows_why_it_has_no_holder()
+            && (self.is_in_the_panel(point) || is_for_the_palette())
     }
 
     pub(in crate::session) fn reached_by_a_press_at(
         &self,
         (point, modifiers): (Point, Modifiers),
     ) -> Reached {
-        let in_the_app = if self.is_for_the_panel_beside_no_holder(point) {
+        let in_the_app = if self.is_over_why_it_has_no_holder(point) {
             None
         } else {
             self.app.reached_by_a_press_at(point, self.now)
@@ -204,6 +241,9 @@ impl Session {
             }
             return Reached::Panel(panel.and_then(|panel| panel.number_at(point)));
         }
+        if self.command_palette.is_some() {
+            return self.reached_with_the_palette_at(point);
+        }
         let name = self
             .field
             .as_ref()
@@ -228,6 +268,26 @@ impl Session {
             });
         }
         self.reached_among_the_nodes_at(point)
+    }
+
+    fn reached_with_the_palette_at(&self, point: Point) -> Reached {
+        let layout = &self.laid_out.layout;
+        let palette = layout.area_of_the_part(PartName::CommandPalette);
+        if !palette.is_some_and(|area| area.holds(point)) {
+            return Reached::BesideThePalette;
+        }
+        let place = (PartName::CommandPalette, point);
+        let plan = self.laid_out.plan.as_ref();
+        let field = self.laid_out.find_field();
+        Reached::InThePalette(
+            if plan.is_some_and(|plan| plan.order_at(layout, place).is_some()) {
+                PlaceInThePalette::Command
+            } else if field.is_some_and(|placed| placed.is_seen_at(point)) {
+                PlaceInThePalette::Field
+            } else {
+                PlaceInThePalette::Nothing
+            },
+        )
     }
 
     fn what_a_press_does_in(
@@ -287,7 +347,23 @@ impl Session {
                 reached.number() == Some(*number)
             }
             Some(HeldBy::Node(_)) => {
-                *reached == Reached::Node && self.pressed_node_at(point).is_some()
+                let is_on_a_node = match reached {
+                    Reached::Node | Reached::InThePalette(PlaceInThePalette::Command) => true,
+                    Reached::InTheApp(_)
+                    | Reached::Question(_)
+                    | Reached::Panel(_)
+                    | Reached::FieldOfThePanel
+                    | Reached::InThePalette(
+                        PlaceInThePalette::Field | PlaceInThePalette::Nothing,
+                    )
+                    | Reached::BesideThePalette
+                    | Reached::NameField
+                    | Reached::ButtonOfAText(_)
+                    | Reached::Terminal(_)
+                    | Reached::FindField
+                    | Reached::Nothing => false,
+                };
+                is_on_a_node && self.pressed_node_at(point).is_some()
             }
             Some(
                 HeldBy::App
@@ -309,7 +385,7 @@ impl Session {
     }
 
     pub(super) fn how_the_nodes_look(&self, pointed: &PointedAt) -> LooksPointedAt {
-        if pointed.reached.lies_over_the_window() {
+        if pointed.reached.lies_over_the_window() && !pointed.is_in_the_palette() {
             return LooksPointedAt::Nothing;
         }
         let point = pointed.point;

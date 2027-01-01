@@ -66,10 +66,10 @@ fn the_committed_tokens_are_those_of_the_file_with_their_uses() {
     declared.sort();
     listed.sort();
     assert_eq!(listed, declared);
-    assert_eq!((listed.len(), count_of_texts), (63, 6));
+    assert_eq!((listed.len(), count_of_texts), (66, 6));
     let entries = catalogue.entries().all.into_iter();
     let tokens = entries.filter(|read| read.entry.list == ListName::Tokens);
-    assert_eq!(tokens.count(), 63);
+    assert_eq!(tokens.count(), 66);
 }
 
 #[test]

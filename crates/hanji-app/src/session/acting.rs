@@ -167,6 +167,7 @@ impl Session {
             Act::GoBackToTheDescribedSize => self.app.fonts.go_back_to_the_described_size(),
             Act::EditTheNameOf(tab) => self.edit_the_name_of(tab),
             Act::OpenTheFindBar => self.open_the_find_bar(),
+            Act::OpenOrCloseTheCommandPalette => self.open_or_close_the_command_palette(),
             Act::OpenOrCloseTheSettings => self.open_or_close_the_settings(),
             Act::CloseTheSettings => self.close_the_settings(),
             Act::OpenTheFirstFile => {
@@ -205,6 +206,7 @@ impl Session {
         let Some(name) = self.computer.tab(tab).map(|held| held.name.clone()) else {
             return;
         };
+        self.close_the_command_palette();
         self.close_the_find_bar();
         self.end_the_composition();
         self.field = Some(NameField::of(tab, &name));

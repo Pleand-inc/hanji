@@ -3,8 +3,8 @@
 (define (is-shown tab view)
   (equal? (get tab :id) (get view :selected)))
 
-(define (is-marked tab view)
-  (and (not (get view :settings)) (is-shown tab view)))
+(define (id-of-marked view)
+  (and (not (get view :settings)) (get view :selected)))
 
 (define (shown-tab view)
   (find (lambda (tab) (is-shown tab view)) (get view :tabs)))

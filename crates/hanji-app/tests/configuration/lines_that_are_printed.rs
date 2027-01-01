@@ -10,7 +10,7 @@ const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
 const OPTIONS: usize = 18;
 #[cfg(not(windows))]
 const OPTIONS: usize = 19;
-const TOKENS: usize = 63;
+const TOKENS: usize = 66;
 const COLOURS_OF_THE_TERMINALS: usize = 23;
 
 fn run(home: &Home, arguments: &[&str]) -> Output {
@@ -71,7 +71,8 @@ fn the_default_commands_on_windows_report_through_the_holder_of_their_terminal()
         folder.display()
     );
     let reporting = Shipped::with_the_default(ClaudeCommands::reporting_through(&hook));
-    let is_of_a_command = |line: &&str| line.contains("-command ");
+    let is_of_a_command =
+        |line: &&str| line.starts_with("set new-tab-") && line.contains("command ");
 
     let text = text_of(&run(&home, &["lines"]).stdout);
 

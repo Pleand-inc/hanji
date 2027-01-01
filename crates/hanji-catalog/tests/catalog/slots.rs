@@ -41,6 +41,7 @@ fn each_committed_slot_allows_what_its_components_take() {
             "folders C-12",
             "other C-12",
             "foot C-13",
+            "rows C-19",
         ]
     );
 }

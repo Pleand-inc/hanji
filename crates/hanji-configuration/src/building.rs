@@ -55,6 +55,9 @@ impl Building {
             PartName::FirstStart => Some(list_of(
                 beside.folders_to_start_in.as_deref().unwrap_or_default(),
             )),
+            PartName::CommandPalette => {
+                Some(beside.command_palette.clone().unwrap_or_default().data())
+            }
             PartName::Window | PartName::TabBar | PartName::AgentList => None,
         };
         let arguments = [view.data()].into_iter().chain(of_the_part).collect();
@@ -203,7 +206,9 @@ impl Building {
         })?;
         match &self.built {
             Built::Part(PartName::Window) => self.check_the_places(&tree)?,
-            Built::Part(PartName::FindBar) => check_the_find_field(&tree)?,
+            Built::Part(part @ (PartName::FindBar | PartName::CommandPalette)) => {
+                check_the_find_field(*part, &tree)?;
+            }
             Built::Part(PartName::Settings) | Built::Example(_) => check_the_sample(&tree)?,
             Built::Part(PartName::TabBar | PartName::AgentList | PartName::FirstStart) => {}
         }
@@ -255,15 +260,16 @@ fn check_the_sample(tree: &Tree) -> Result<(), Complaint> {
     .finding(count.to_string()))
 }
 
-fn check_the_find_field(tree: &Tree) -> Result<(), Complaint> {
+fn check_the_find_field(part: PartName, tree: &Tree) -> Result<(), Complaint> {
+    let part = part.word();
     let count = tree.count_of_find_fields();
     if count == 1 {
         return Ok(());
     }
     let complaint = if count == 0 {
-        "a text with `:find-field #t` is missing in the part `:find-bar`".to_owned()
+        format!("a text with `:find-field #t` is missing in the part `{part}`")
     } else {
-        format!("a text with `:find-field #t` stands {count} times in the part `:find-bar`")
+        format!("a text with `:find-field #t` stands {count} times in the part `{part}`")
     };
     Err(Complaint::new(Kind::Value, complaint)
         .expecting("a text with `:find-field #t` once")

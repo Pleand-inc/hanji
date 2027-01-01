@@ -139,6 +139,13 @@ pub struct Field {
 }
 
 impl Field {
+    #[must_use]
+    pub fn holds_nothing(&self) -> bool {
+        [&self.before, &self.selected, &self.composition, &self.after]
+            .into_iter()
+            .all(String::is_empty)
+    }
+
     fn write(&self, writer: &mut Writer) -> Result<(), NotWritten> {
         writer.area(self.area);
         self.look.write(writer);

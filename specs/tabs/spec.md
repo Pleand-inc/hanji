@@ -1309,6 +1309,7 @@ Without a configuration, these keys act as the table says in a viewer. A key of 
 | `cmd+j` | Open or close the drawer of the shown tab |
 | `cmd+shift+j` | Move the keyboard between the agent and the open drawer |
 | `cmd+w` | Close what has the keyboard, which is the settings while they are open |
+| `cmd+shift+p`, on Windows `cmd+p` | Open or close the command palette of the spec `command-palette` |
 
 #### Scenario: A new tab is asked for
 

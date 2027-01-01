@@ -184,7 +184,7 @@ fn a_size_at_an_end_of_its_range_is_drawn_without_a_fault() {
             .map(move |value| format!("set {name} {value}"))
     });
     let ends: Vec<String> = ends.collect();
-    assert_eq!(ends.len(), 84);
+    assert_eq!(ends.len(), 90);
     for line in ends {
         let world = applied(&[("hanjirc", &line)]);
 
