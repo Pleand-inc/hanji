@@ -81,7 +81,7 @@ Each size that a default part reads from `sizes` is bound to a name when the con
 ## Risks / Trade-offs
 
 - The test of the 64 tabs measured the steps of the agent list: 49,482 before the unit, 34,581 with the sizes read once, and 41,396 with the line.
-- A configuration in Lisp that defines the table `sizes` anew after the default files loaded does not change a default part any more, as the parts read the names. No spec names that table, and a `set` line of a file of lines changes the tokens before the load.
+- A configuration in Lisp that defines the table `sizes` anew after the default files loaded does not change a default part any more, as the parts read the names. A search of `specs/` for `sizes` found the table named in one scenario of the spec `design-tokens`, as a place that a file reads from, and no sentence on defining it anew, and a `set` line of a file of lines changes the tokens before the load.
 - The file `setting-values.scm` loads after `components.scm`, as it reads the names of the sizes. The order stands in `configuration/init.scm` and in `crates/hanji-configuration/src/shipped.rs`.
 - The window on Windows was not looked at, and no test of Windows and none of `web/` was run.
 
