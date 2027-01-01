@@ -35,9 +35,9 @@ pub struct EndedExpression {
 
 #[derive(Clone, PartialEq, Debug)]
 pub enum NotRun {
-    SeveralForms(Failure),
-    OnlyInAFile(Failure),
-    Failed(Failure),
+    SeveralForms(Box<Failure>),
+    OnlyInAFile(Box<Failure>),
+    Failed(Box<Failure>),
 }
 
 #[derive(Debug)]
@@ -127,16 +127,16 @@ fn nothing_to_run() -> Failure {
 fn the_form_in(text: &str) -> Result<ReadForm, NotRun> {
     let forms = read_forms(FILE_OF_AN_EXPRESSION, text).map_err(|failures| {
         let first = failures.into_iter().next();
-        NotRun::Failed(first.unwrap_or_else(nothing_to_run))
+        NotRun::Failed(Box::new(first.unwrap_or_else(nothing_to_run)))
     })?;
     let mut forms = forms.into_iter();
     let first = forms
         .next()
-        .ok_or_else(|| NotRun::Failed(nothing_to_run()))?;
+        .ok_or_else(|| NotRun::Failed(Box::new(nothing_to_run())))?;
     if let Some(second) = forms.next() {
         let message = "one expression runs at a time";
         let failure = failure_at(second.place, Kind::Read, message);
-        return Err(NotRun::SeveralForms(failure));
+        return Err(NotRun::SeveralForms(Box::new(failure)));
     }
     Ok(first)
 }
@@ -169,8 +169,9 @@ fn content_of(files: &FilesInForce, name: &str) -> Content {
 }
 
 impl NotRun {
+    #[must_use]
     pub fn of(failure: Failure, (form, language): (&ReadForm, &Language)) -> Self {
-        let failure = as_told(failure);
+        let failure = Box::new(as_told(failure));
         let names = language.names().iter();
         let of_files: Vec<&str> = names
             .filter(|described| described.allowed == Group::Loading)
@@ -284,6 +285,7 @@ impl ExpressionBeingRead {
         }
     }
 
+    #[must_use]
     pub fn advance(self, steps: usize, language: &Language) -> StepOfReading {
         let Self {
             expression,
@@ -302,15 +304,18 @@ impl ExpressionBeingRead {
                 let not_run = NotRun::of(failure, (&form, language));
                 StepOfReading::Ended(expression, not_run)
             }
-            LoadingStep::Loaded(layer) => match layer.definitions.command(&command) {
-                Some(defined) => StepOfReading::Read(Box::new(ReadExpression {
+            LoadingStep::Loaded(layer) => {
+                let Some(defined) = layer.definitions.command(&command) else {
+                    let not_run = NotRun::Failed(Box::new(nothing_to_run()));
+                    return StepOfReading::Ended(expression, not_run);
+                };
+                StepOfReading::Read(Box::new(ReadExpression {
                     expression,
                     form,
                     layer: *layer,
                     function: defined.function,
-                })),
-                None => StepOfReading::Ended(expression, NotRun::Failed(nothing_to_run())),
-            },
+                }))
+            }
         }
     }
 }

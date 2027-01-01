@@ -387,8 +387,8 @@ impl Resolver {
         Fault::new(Kind::UnknownName, message)
             .expecting(expected)
             .finding(format!("`{word}`"))
-            .nearest_to(nearest)
             .at(self.span(task.form))
+            .nearest_to(nearest)
     }
 
     fn found(&self, symbol: Symbol, view: Option<View>) -> Found {

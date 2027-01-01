@@ -80,8 +80,8 @@ impl Running {
         };
         let evaluation = Evaluation::of(defined.function, Purpose::Running, order.arguments);
         Some(Self {
-            closed_the_palette,
             came_from,
+            closed_the_palette,
             ..Self::starting(order.command, (RunsIn::ALayer(layer), evaluation))
         })
     }

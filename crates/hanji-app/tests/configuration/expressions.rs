@@ -62,13 +62,11 @@ fn sentence_to(world: &mut World, text: &str) -> String {
         .unwrap_or_else(|| panic!("{text} gives {:?}", answer.lines))
 }
 
-fn notice_elsewhere(ended: EndedExpression) -> String {
-    ended
-        .notice_elsewhere
-        .as_ref()
+fn notice_elsewhere(ended: &EndedExpression) -> String {
+    let notice = ended.notice_elsewhere.as_ref();
+    notice
         .and_then(Notice::text)
-        .map(str::to_owned)
-        .unwrap_or_default()
+        .map_or_else(String::new, str::to_owned)
 }
 
 #[test]
@@ -276,7 +274,7 @@ fn a_refusal_gives_the_sentence_of_the_notice_that_a_command_would_show() {
         let notices = of_a_command.notices();
         assert_eq!(ended.answer.sentence.as_ref(), notices.first(), "{text}");
         assert_eq!(ended.answer.lines, [""; 0]);
-        assert_eq!(notice_elsewhere(ended), notices[0]);
+        assert_eq!(notice_elsewhere(&ended), notices[0]);
         assert_eq!(world.notices(), [""; 0]);
     }
 }
@@ -308,7 +306,7 @@ fn the_error_of_an_expression_is_the_notice_of_a_command_with_the_place_in_the_t
 
     let ended = end_of(&mut world, "(begin (open-tab) (length 3))");
 
-    let notice = notice_elsewhere(ended);
+    let notice = notice_elsewhere(&ended);
     assert!(notice.contains("19번째 글자"), "{notice}");
     assert!(notice.contains("값의 종류가 맞지 않아요"), "{notice}");
     assert_eq!(world.notices(), [""; 0]);

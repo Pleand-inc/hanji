@@ -63,7 +63,7 @@ fn a_value_of_exactly_4_kib_is_written_whole_and_a_longer_one_is_cut() {
     let cut = written(&of_letters(MOST_BYTES - 1));
 
     assert_eq!(whole, format!("\"{}\"", "a".repeat(MOST_BYTES - 2)));
-    assert!(cut.ends_with('…'), "{}", &cut[cut.len() - 8..]);
+    assert!(cut.ends_with('…'));
     assert!(cut.len() <= MOST_BYTES + '…'.len_utf8(), "{}", cut.len());
 }
 

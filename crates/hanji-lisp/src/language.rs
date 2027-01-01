@@ -50,9 +50,9 @@ pub enum Hint {
 }
 
 impl Hint {
-    pub(crate) fn nearest(&self) -> Option<String> {
+    pub(crate) fn nearest(&self) -> Option<Box<str>> {
         match self {
-            Self::Nearest(name) => Some(name.clone()),
+            Self::Nearest(name) => Some(name.as_str().into()),
             Self::InsteadOfAnotherLisp(_) | Self::ToldOfAnotherLisp(_) | Self::None => None,
         }
     }

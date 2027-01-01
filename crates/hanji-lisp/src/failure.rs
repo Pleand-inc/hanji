@@ -121,7 +121,6 @@ pub struct Fault {
     pub message: String,
     pub expected: String,
     pub found: String,
-    pub nearest: Option<String>,
     pub cause: Cause,
     pub argument: Option<usize>,
 }
@@ -133,7 +132,6 @@ impl Fault {
             message: message.into(),
             expected: String::new(),
             found: String::new(),
-            nearest: None,
             cause: Cause::Language,
             argument: None,
         }
@@ -167,10 +165,6 @@ impl Fault {
         }
     }
 
-    pub fn nearest_to(self, nearest: Option<String>) -> Self {
-        Self { nearest, ..self }
-    }
-
     pub fn saying(self, message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
@@ -192,7 +186,7 @@ impl Fault {
             message: self.message,
             expected: self.expected,
             found: self.found,
-            nearest: self.nearest,
+            nearest: None,
         }
     }
 }
@@ -204,10 +198,14 @@ pub struct Problem {
     pub message: String,
     pub expected: String,
     pub found: String,
-    pub nearest: Option<String>,
+    pub nearest: Option<Box<str>>,
 }
 
 impl Problem {
+    pub fn nearest_to(self, nearest: Option<Box<str>>) -> Self {
+        Self { nearest, ..self }
+    }
+
     pub fn in_one_of(self, files: &[String]) -> Failure {
         Failure {
             kind: self.kind,
@@ -216,7 +214,7 @@ impl Problem {
             message: self.message,
             expected: self.expected,
             found: self.found,
-            nearest: self.nearest,
+            nearest: self.nearest.map(String::from),
             calls: Vec::new(),
         }
     }

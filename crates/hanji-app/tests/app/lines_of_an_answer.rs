@@ -58,7 +58,7 @@ fn lines_of_4_kib_stand_whole_and_longer_ones_are_cut_together() {
     let of_the_longer = broken_and_cut(&longer).concat();
 
     assert_eq!(of_the_whole, whole.concat());
-    assert!(of_the_longer.ends_with("b…"), "{}", &of_the_longer[4_090..]);
+    assert!(of_the_longer.ends_with("b…"));
     assert!(of_the_longer.len() <= MOST_BYTES + 2 * '…'.len_utf8());
 }
 
