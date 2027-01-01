@@ -225,6 +225,7 @@ impl Evaluation {
                 message,
                 expected: raised.expected,
                 found,
+                nearest: None,
                 calls,
             },
             Err(fault) => Failure {
@@ -234,6 +235,7 @@ impl Evaluation {
                 message: fault.message,
                 expected: fault.expected,
                 found: fault.found,
+                nearest: None,
                 calls,
             },
         }

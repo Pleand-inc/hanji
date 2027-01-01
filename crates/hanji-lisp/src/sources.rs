@@ -1,3 +1,5 @@
+use std::mem;
+
 use hanji_lisp_rules::Purpose;
 
 use crate::budget::{Budget, Limits};
@@ -41,7 +43,7 @@ pub struct Reading {
     limits: Limits,
     reader: Reader,
     sources: Vec<Source>,
-    last: Option<String>,
+    at_the_end: Vec<String>,
     given: usize,
     bytes: usize,
     lacks_a_file: bool,
@@ -84,7 +86,7 @@ impl Reading {
                 asked_at: Span::start_of_the_file(0),
                 items: Vec::new(),
             }],
-            last: None,
+            at_the_end: Vec::new(),
             given: 0,
             bytes: 0,
             lacks_a_file: false,
@@ -92,11 +94,9 @@ impl Reading {
     }
 
     #[must_use]
-    pub fn ending_with(self, file: &str) -> Self {
-        Self {
-            last: Some(file.to_owned()),
-            ..self
-        }
+    pub fn ending_with(mut self, file: &str) -> Self {
+        self.at_the_end.push(file.to_owned());
+        self
     }
 
     #[must_use]
@@ -182,7 +182,7 @@ impl Reading {
                 }
             }
         }
-        if let Some(last) = self.last.take() {
+        for last in mem::take(&mut self.at_the_end) {
             let span = Span::start_of_the_file(self.sources.len());
             match self.source_named(last, span) {
                 Ok(file) => items.push(Item::Load { file, span }),

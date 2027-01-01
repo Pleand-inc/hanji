@@ -25,6 +25,7 @@ use crate::store::{Closure, World};
 use crate::value::{Function, Object, Spot, Value};
 
 const MOST_BYTES_OF_A_RESULT: usize = 65_536;
+const MOST_BYTES_OF_A_WRITTEN_RESULT: usize = 4_096;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Written {
@@ -149,6 +150,7 @@ pub struct Evaluation {
     call: Option<Called>,
     at: usize,
     is_called_directly: bool,
+    writes_its_value: bool,
     pub(crate) has_ended_well: bool,
 }
 
@@ -189,7 +191,16 @@ impl Evaluation {
             call: None,
             at: 0,
             is_called_directly: false,
+            writes_its_value: false,
             has_ended_well: false,
+        }
+    }
+
+    #[must_use]
+    pub fn writing_its_value(self) -> Self {
+        Self {
+            writes_its_value: true,
+            ..self
         }
     }
 
@@ -470,6 +481,12 @@ impl Evaluation {
     }
 
     fn end_with(&mut self, value: Value) -> Result<Doing, Fault> {
+        if self.writes_its_value && !matches!(value, Value::Refusal(_)) {
+            let written = self
+                .memory
+                .written_up_to(value, MOST_BYTES_OF_A_WRITTEN_RESULT)?;
+            return Ok(Doing::End(Ok(Data::Text(written))));
+        }
         let mut budget = Budget::new(Limits::of(self.purpose));
         let copied = self
             .memory

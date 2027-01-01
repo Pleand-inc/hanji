@@ -9,7 +9,7 @@ use crate::pressed_keys::{BACKSPACE, LEFT, command, named};
 use crate::typing::{NO_CHANGE, changes};
 use crate::world::{World, tabs};
 
-const MOST_CHARACTERS: usize = 200;
+const MOST_CHARACTERS: usize = 1_000;
 
 fn that_holds(text: &str) -> World {
     let mut world = opened_over(tabs(1));
@@ -67,10 +67,10 @@ fn a_text_that_is_cut_leaves_an_empty_field_and_every_command() {
 }
 
 #[test]
-fn a_longer_text_is_cut_at_200_characters() {
+fn a_longer_text_is_cut_at_1_000_characters() {
     let mut world = that_holds("");
 
-    paste(&mut world, &"a".repeat(300));
+    paste(&mut world, &"a".repeat(1_100));
 
     assert_eq!(text_of_the_field(&world), "a".repeat(MOST_CHARACTERS));
 }

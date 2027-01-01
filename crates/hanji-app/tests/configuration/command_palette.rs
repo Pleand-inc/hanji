@@ -8,7 +8,7 @@ use hanji_lisp::{Data, Kind};
 use crate::tools::{checked, conditions_of_the_other_views};
 use crate::world::{World, command_with, failure_of, is_true, part_with, tab, view_of, works};
 
-const FIELD: &str = "(text :find-field #t \"명령 이름\")";
+const FIELD: &str = "(text :find-field #t \"명령 이름이나 (식)\")";
 const OPENS: &str = "(set-value! 'seen (open-command-palette))";
 const FIRST_COMMAND: &str = "(get (car (get palette :commands)) ";
 
@@ -18,6 +18,13 @@ fn palette_with(node: &str) -> String {
 
 fn palette_that_fails_when(condition: &str) -> String {
     palette_with(&format!("(if {condition} (car '()) (column {FIELD}))"))
+}
+
+fn with_an_answer(condition: &str) -> String {
+    format!(
+        "(let ((answer (get palette :answer)))
+           (and answer (let ((count (length (get answer :lines)))) {condition})))"
+    )
 }
 
 fn titled(title: &str) -> String {
@@ -119,6 +126,7 @@ fn the_function_gets_the_view_and_a_table_of_the_commands() {
             text: text.to_owned(),
             commands,
             chosen: 1,
+            answer: None,
         };
 
         show_the_palette(&mut world, PaletteOfTheWindow::Open(palette));
@@ -210,6 +218,26 @@ fn a_palette_that_fails_with_one_list_alone_is_found_with_it() {
         (
             format!("(and (= {count} 64) (not {FIRST_COMMAND}:chosen)))"),
             "64 commands with titles of 80 characters, of which the last is chosen",
+        ),
+        (
+            "(and (get palette :expression) (not (get palette :answer)))".to_owned(),
+            "an expression without an answer",
+        ),
+        (
+            with_an_answer("(and (not (get answer :sentence)) (= count 1))"),
+            "an expression and a value of one line",
+        ),
+        (
+            with_an_answer("(= count 130)"),
+            "an expression and a value of 130 lines",
+        ),
+        (
+            with_an_answer("(and (get answer :sentence) (= count 3))"),
+            "an expression and an error with three lines",
+        ),
+        (
+            with_an_answer("(and (get answer :sentence) (= count 0))"),
+            "an expression and a refusal",
         ),
     ]
     .into_iter()

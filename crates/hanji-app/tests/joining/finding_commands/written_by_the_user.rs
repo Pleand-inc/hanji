@@ -1,6 +1,8 @@
 #![cfg(test)]
 
-use super::palette::{opened_with_the_init, press_the_key_of_the_palette, text_of_the_field};
+use super::palette::{
+    NAME_OF_THE_FIELD, opened_with_the_init, press_the_key_of_the_palette, text_of_the_field,
+};
 use crate::as_shipped::click_the_button;
 use crate::drawn::{area, fills_of, labels, last_picture, opaque};
 use crate::names::field;
@@ -87,10 +89,10 @@ fn an_empty_field_shows_the_words_of_its_text_until_something_is_in_it() {
 #[test]
 fn a_letter_that_is_being_composed_stands_without_the_words() {
     let mut world = opened_with_the_init(tabs(1), "");
-    assert!(draws(&world, "명령 이름"));
+    assert!(draws(&world, NAME_OF_THE_FIELD));
 
     world.compose("ㅇ");
 
-    assert!(!draws(&world, "명령 이름"));
+    assert!(!draws(&world, NAME_OF_THE_FIELD));
     assert_eq!(field(&world).unwrap().composition, "ㅇ");
 }

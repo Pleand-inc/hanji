@@ -677,6 +677,27 @@
  (lambda (appearance)
    (command-palette-of (view-of '() #f appearance) palette-without-a-command)))
 
+(define-example
+ "명령 찾기/식"
+ :width (get sizes :size-command-palette)
+ :height 48
+ (lambda (appearance)
+   (command-palette-of (view-of '() #f appearance) palette-with-an-expression)))
+
+(define-example
+ "명령 찾기/식의 값"
+ :width (get sizes :size-command-palette)
+ :height 100
+ (lambda (appearance)
+   (command-palette-of (view-of '() #f appearance) palette-with-a-value)))
+
+(define-example
+ "명령 찾기/식의 오류"
+ :width (get sizes :size-command-palette)
+ :height 134
+ (lambda (appearance)
+   (command-palette-of (view-of '() #f appearance) palette-with-an-error)))
+
 (define-window-example
  "창/탭 여럿"
  (table :tabs several-tabs :selected (id-of-second several-tabs)))

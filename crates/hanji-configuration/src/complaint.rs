@@ -80,6 +80,7 @@ impl Complaint {
             message: self.message,
             expected: self.expected,
             found: self.found,
+            nearest: None,
             calls: Vec::new(),
         }
     }

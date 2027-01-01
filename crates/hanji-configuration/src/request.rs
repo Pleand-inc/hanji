@@ -5,6 +5,7 @@ use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Command;
 
 use crate::definitions::Order;
+use crate::expression::EndedExpression;
 use crate::menu::MenuEntry;
 use crate::view::TerminalOfATab;
 
@@ -153,6 +154,16 @@ pub enum Notice {
     Ended(LastingNotice),
 }
 
+impl Notice {
+    #[must_use]
+    pub fn text(&self) -> Option<&str> {
+        match self {
+            Self::Happened(text) | Self::NoTabWasOpened(text) | Self::Lasts(_, text) => Some(text),
+            Self::Ended(_) => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Origin {
     User,
@@ -194,6 +205,7 @@ pub enum Effect {
         came_from: CameFrom,
     },
     Tell(Notice),
+    TheExpressionEnded(Box<EndedExpression>),
     Log(String),
     ReadTheConfigurationAgain,
     LetTheOtherWindowReadIt,
@@ -214,6 +226,7 @@ impl Effect {
             | Self::AskTheFolder { .. }
             | Self::Do(_)
             | Self::Tell(_)
+            | Self::TheExpressionEnded(_)
             | Self::Log(_)
             | Self::ReadTheConfigurationAgain
             | Self::LetTheOtherWindowReadIt

@@ -68,6 +68,32 @@ fn the_last_file_is_read_once_whether_or_not_the_first_loads_it() {
 }
 
 #[test]
+fn several_last_files_are_read_in_their_order_after_what_the_first_loads() {
+    let mut reading = Reading::starting_at(&language(), "init.scm")
+        .ending_with("last.scm")
+        .ending_with("after-it.scm");
+    let mut wanted = Vec::new();
+
+    while let Some(name) = reading.wanted().map(str::to_owned) {
+        let text = match name.as_str() {
+            "init.scm" => "(load \"other.scm\")",
+            "other.scm" => "(define a 1)",
+            "last.scm" => "(define b a)",
+            _ => "(define c b)",
+        };
+        reading.give(Content::Bytes(text.as_bytes().to_vec()));
+        wanted.push(name);
+    }
+
+    wanted.sort();
+    assert_eq!(
+        wanted,
+        ["after-it.scm", "init.scm", "last.scm", "other.scm"]
+    );
+    assert!(reading.end().is_ok());
+}
+
+#[test]
 fn a_load_inside_a_begin_at_the_top_is_at_the_top() {
     let app = App::of_files(&[
         (

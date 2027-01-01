@@ -1,13 +1,16 @@
-use hanji_configuration::command_palette::{CommandPalette, ListedCommand, PaletteOfTheWindow};
+use hanji_configuration::command_palette::{
+    CommandPalette, ListedCommand, PaletteOfTheWindow, is_an_expression,
+};
 use hanji_configuration::definitions::Order as Command;
 use hanji_configuration::names::PartName;
 use hanji_configuration::pipe::order::Order;
 use hanji_configuration::pipe::shape::{Area, Size};
-use hanji_configuration::pipe::told::{Key, Modifier, Mouse};
+use hanji_configuration::pipe::told::{Key, KeyPhase, Modifier, Mouse};
 
 use crate::keys::table::{CODE_OF_ESCAPE, CODE_OF_THE_DOWN_ARROW, CODE_OF_THE_UP_ARROW};
 use crate::menus::MenuItem;
 use crate::session::Session;
+use crate::session::expressions::AnswerToTheField;
 use crate::session::pointing::reaching::{PlaceInThePalette, Reached};
 use crate::session::typing::{has_no_modifier, is_a_plain_enter};
 use crate::text_field::{DoesInAField, PartsOfTheField, TextField};
@@ -19,6 +22,7 @@ const GREATEST_HEIGHT: f32 = 344.0;
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(super) struct OpenPalette {
     pub(super) field: TextField,
+    pub(super) answer: AnswerToTheField,
     text: String,
     chosen: usize,
     last_told: Option<String>,
@@ -51,7 +55,8 @@ impl InThePalette {
 impl Default for OpenPalette {
     fn default() -> Self {
         Self {
-            field: TextField::for_what_is_sought(),
+            field: TextField::for_a_command_or_an_expression(),
+            answer: AnswerToTheField::default(),
             text: String::new(),
             chosen: 0,
             last_told: None,
@@ -74,6 +79,7 @@ impl OpenPalette {
         let is_new = text != self.text;
         if is_new {
             self.text = text;
+            self.answer = AnswerToTheField::default();
             self.chosen = 0;
             self.scrolls_to_the_chosen = false;
         }
@@ -127,12 +133,20 @@ impl Session {
         }
     }
 
+    pub(super) fn follow_the_text_of_the_palette(&mut self) {
+        let palette = self.command_palette.as_mut();
+        if palette.is_some_and(OpenPalette::follows_a_new_text) {
+            self.laid_out.go_to_the_start_of(PartName::CommandPalette);
+        }
+    }
+
     fn commands_found(&mut self) -> Vec<ListedCommand> {
+        self.follow_the_text_of_the_palette();
         let Some(palette) = &mut self.command_palette else {
             return Vec::new();
         };
-        if palette.follows_a_new_text() {
-            self.laid_out.go_to_the_start_of(PartName::CommandPalette);
+        if is_an_expression(&palette.text) {
+            return Vec::new();
         }
         let mut found = self.configuration.runtime.layers().commands_to_find();
         found.retain(|command| command.is_found_by(&palette.text));
@@ -150,6 +164,7 @@ impl Session {
                 text: palette.text.clone(),
                 chosen: palette.chosen,
                 commands,
+                answer: palette.answer.shown_at(self.now),
             })
         } else if self.something_waits_for_the_person() {
             PaletteOfTheWindow::CannotOpen
@@ -210,7 +225,11 @@ impl Session {
             Some(InThePalette::ChoosesTheOneBefore) => {
                 self.choose_after(|place| place.saturating_sub(1));
             }
-            Some(InThePalette::Runs) => self.run_the_chosen_command(),
+            Some(InThePalette::Runs) => {
+                if key.phase != KeyPhase::Repeat && !self.run_the_expression() {
+                    self.run_the_chosen_command();
+                }
+            }
             Some(InThePalette::Closes) => self.close_the_command_palette(),
             Some(InThePalette::Writes(does)) => self.write_in_the_command_palette(does, key),
             None => return !self.gives_way_to(key),

@@ -38,7 +38,7 @@ fn the_committed_functions_are_defined_and_called_and_set_the_parts() {
         owner.unwrap().0.as_str()
     };
     assert_eq!(functions.len(), 21);
-    assert_eq!(count_of_examples, 67);
+    assert_eq!(count_of_examples, 70);
     assert_eq!(default.parts.len(), 7);
     assert_eq!(
         [

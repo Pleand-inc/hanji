@@ -440,6 +440,7 @@ fn a_notice_ends_with_the_place_and_the_words_for_the_kind() {
             message: "a message".to_owned(),
             expected: String::new(),
             found: String::new(),
+            nearest: None,
             calls: Vec::new(),
         };
         assert_eq!(

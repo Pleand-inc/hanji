@@ -7,11 +7,11 @@ use hanji_protocol::tabs::Tab;
 use crate::as_shipped::middle_of;
 use crate::drawn::{area, fills_of, last_picture, opaque};
 use crate::names::field;
-use crate::pressed_keys::{DOWN, command, letter, named, with};
+use crate::pressed_keys::{DOWN, ENTER, command, letter, named, with};
 use crate::settings::shown::started_with;
 use crate::world::World;
 
-pub const NAME_OF_THE_FIELD: &str = "명령 이름";
+pub const NAME_OF_THE_FIELD: &str = "명령 이름이나 (식)";
 pub const NOTHING_IS_FOUND: &str = "맞는 명령이 없어요";
 pub const NEW_TAB: &str = "새 탭";
 pub const ANOTHER_FOLDER: &str = "다른 폴더에서 새 탭…";
@@ -78,6 +78,16 @@ fn labels_of_the_rows(world: &World) -> impl Iterator<Item = &str> {
     labels
         .skip_while(|label| *label != NAME_OF_THE_FIELD)
         .skip(1)
+}
+
+pub fn answer(world: &World) -> Vec<&str> {
+    labels_of_the_rows(world).collect()
+}
+
+pub fn runs(world: &mut World, expression: &str) {
+    world.press_and_let_go(command("a"));
+    write(world, expression);
+    world.press_and_let_go(named(ENTER));
 }
 
 pub fn rows(world: &World) -> Vec<&str> {

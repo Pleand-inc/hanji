@@ -30,6 +30,11 @@ const ROOM_FOR_WHAT_IS_SOUGHT: Room = Room {
     bytes: 3_072,
 };
 
+const ROOM_FOR_A_COMMAND_OR_AN_EXPRESSION: Room = Room {
+    characters: 1_000,
+    bytes: 4_096,
+};
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DoesInAField {
     Pastes,
@@ -105,6 +110,11 @@ impl TextField {
     #[must_use]
     pub fn for_what_is_sought() -> Self {
         Self::with_all_selected("", ROOM_FOR_WHAT_IS_SOUGHT)
+    }
+
+    #[must_use]
+    pub fn for_a_command_or_an_expression() -> Self {
+        Self::with_all_selected("", ROOM_FOR_A_COMMAND_OR_AN_EXPRESSION)
     }
 
     #[must_use]

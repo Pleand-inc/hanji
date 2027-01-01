@@ -56,6 +56,7 @@ impl Session {
                 self.ask_for_the_fonts(order, came_from);
             }
             Effect::Tell(notice) => self.tell_of(notice),
+            Effect::TheExpressionEnded(ended) => self.take_the_end_of_an_expression(*ended),
             Effect::CameIntoForce { origin, .. } => {
                 if origin.is_of_the_person() {
                     self.go_over_the_relay_of_the_person();
@@ -92,7 +93,7 @@ impl Session {
         }
     }
 
-    fn tell_of(&mut self, notice: Notice) {
+    pub(super) fn tell_of(&mut self, notice: Notice) {
         let notices = &mut self.app.notices;
         match notice {
             Notice::Happened(text) => notices.tell_what_happened(text, self.now),
