@@ -77,6 +77,11 @@ case "type":
 case "look":
   let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "-"
   print("front \(front); windows \(windows())")
+case "cursor":
+  let shown = NSCursor.currentSystem
+  let known: [(String, NSCursor)] = [("arrow", .arrow), ("hand", .pointingHand), ("text", .iBeam)]
+  let name = known.first { $0.1.image.size == shown?.image.size && $0.1.hotSpot == shown?.hotSpot }?.0
+  print("\(name ?? "another") at \(Int(NSEvent.mouseLocation.x)) \(Int(NSEvent.mouseLocation.y))")
 case "register":
   let place = URL(filePath: words[2])
   let begun = Date()
@@ -85,7 +90,7 @@ case "register":
   NSUpdateDynamicServices()
   let ms = { (from: Date, to: Date) in Int(to.timeIntervalSince(from) * 1000) }
   print("status \(status), register \(ms(begun, registered)) ms, update \(ms(registered, Date())) ms")
-case "find", "disclose", "list", "push":
+case "find", "disclose", "list", "push", "text":
   func value(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
     var found: CFTypeRef?
     return AXUIElementCopyAttributeValue(element, name as CFString, &found) == .success ? found : nil
@@ -122,6 +127,12 @@ case "find", "disclose", "list", "push":
       switch words[1] {
       case "list":
         print("\(depth) \(role) \(middle(element)) \(text(element))")
+      case "text":
+        if role == "AXTextArea" {
+          let all = value(element, kAXValueAttribute) as? String ?? ""
+          let end = all.split(separator: "\n").filter { !$0.allSatisfy(\.isWhitespace) }.suffix(2)
+          print("text: \(end.joined(separator: " | ").suffix(90))")
+        }
       case "find":
         if text(element).contains(words[3]) { print("\(middle(element)) \(role) \(text(element))") }
       case "push":

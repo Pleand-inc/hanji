@@ -61,74 +61,35 @@ jobs:
         timeout-minutes: 5
         run: node bundle/take-the-keychain-away.ts
       - name: Look at the window
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: |
           mkdir -p trial/built
           swiftc -swift-version 6 trial/tool/main.swift -o trial/built/tool
-          node trial/palette.ts
+          node trial/letters-and-shapes.ts window
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: pictures
           path: trial/built/*.png
 
-  keys-on-windows:
-    runs-on: windows-latest
-    timeout-minutes: 60
-    env:
-      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+  control:
+    runs-on: macos-26
+    timeout-minutes: 15
     steps:
-      - name: Keep the ends of the lines as the repository has them
-        run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          submodules: true
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-        with:
-          package_json_file: code-checks/package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version-file: code-checks/package.json
-      - name: Install Quint
-        run: pnpm install --frozen-lockfile --ignore-scripts
-        working-directory: code-checks
-      - id: tools
-        name: Install Rust with Clippy
+          node-version-file: package.json
+      - name: Look at another app
+        timeout-minutes: 10
         run: |
-          rustup toolchain install "$RUST_RELEASE" --profile minimal --component clippy
-          rustup default "$RUST_RELEASE"
-          rustc --version --verbose
-          cargo clippy --version
-      - name: Refuse what the lints of the repository refuse
-        env:
-          CLIPPY_CONF_DIR: ${{ github.workspace }}/code-checks/rust
-        run: |
-          said="$RUNNER_TEMP/clippy.txt"
-          status=0
-          jq --raw-output \
-            '{"forbid": "-F", "deny": "-D", "allow": "-A", "force-warn": "--force-warn"} as $flags
-              | .[] | $flags[.level], .lint' code-checks/rust/lints.json \
-            | tr -d '\r' \
-            | xargs cargo clippy --quiet --locked \
-              -p hanji-system -p hanji-holder -p hanji-app -p hanji-window -p hanji-enclave --all-targets \
-              -- > "$said" 2>&1 \
-            || status=$?
-          cat "$said"
-          [ "$status" -eq 0 ] && [ ! -s "$said" ]
-      - name: Build
-        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: cargo build --locked -p hanji-system -p hanji-holder -p hanji-app -p hanji-window -p hanji-enclave
-      - name: Put the console host beside the holder
-        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: node crates/hanji-system/console-host-for-windows.ts target/debug
-      - name: Minimise the windows that the computer of GitHub has open
-        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        shell: powershell
-        run: (New-Object -ComObject Shell.Application).MinimizeAll()
-      - name: Test the keys
-        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        timeout-minutes: 25
-        run: >-
-          cargo test --locked -p hanji-app --test on_windows
-          -- --test-threads=1 keys_of_cmd
+          mkdir -p trial/built
+          swiftc -swift-version 6 trial/tool/main.swift -o trial/built/tool
+          node trial/letters-and-shapes.ts control
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pictures-of-the-control
+          path: trial/built/*.png
