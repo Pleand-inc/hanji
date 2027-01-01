@@ -12,10 +12,10 @@ use crate::pressed_keys::command;
 use crate::world::World;
 
 pub const NAMES: [&str; 14] = [
-    "새 탭의 폴더",
-    "꺼진 탭 시작",
+    "시작 폴더",
+    "꺼진 탭",
+    "최대화해서 열기",
     "알림",
-    "시작할 때 최대화",
     "글꼴",
     "글자 크기",
     "배경의 진하기",
@@ -24,14 +24,15 @@ pub const NAMES: [&str; 14] = [
     "굵은 글자 밝게",
     "선택하면 복사",
     "Option 키",
+    "Claude에게 맡기기",
     "설정 파일",
-    "에이전트에게 맡기기",
 ];
+pub const HEIGHT_WITH_ROOM_FOR_EVERY_ROW: f32 = 1_100.0;
+const TITLES: [&str; 4] = ["시작", "모양", "입력", "직접 만들기"];
 pub const READS_AGAIN: &str = "
 (define-command 'read-again (lambda () (reload-configuration)))
 (bind-key \"cmd+u\" 'read-again)";
-const BUTTON_THAT_EVERY_SETTINGS_HOLD: &str = "설정 파일 열기";
-const HEIGHT_WITH_ROOM_FOR_EVERY_ROW: f32 = 1_000.0;
+const ROW_THAT_EVERY_SETTINGS_HOLD: &str = "설정 파일, init.scm";
 const MILLISECONDS_OF_A_NOTICE: u64 = 6_000;
 const THE_CHOSEN_ONE: &str = ", 고름";
 
@@ -79,7 +80,7 @@ pub fn opened_with(tabs: Vec<Tab>, files: &[(&str, &str)]) -> World {
 }
 
 pub fn are_open(world: &World) -> bool {
-    world.labels().contains(&BUTTON_THAT_EVERY_SETTINGS_HOLD)
+    world.labels().contains(&ROW_THAT_EVERY_SETTINGS_HOLD)
 }
 
 pub fn shown_in(world: &World, name: &str) -> Vec<String> {
@@ -89,22 +90,47 @@ pub fn shown_in(world: &World, name: &str) -> Vec<String> {
         .filter(|text| !text.is_empty())
         .skip_while(|text| *text != name)
         .skip(1)
-        .take_while(|text| !NAMES.contains(text))
+        .take_while(|text| !NAMES.contains(text) && !TITLES.contains(text))
         .map(str::to_owned)
         .collect()
+}
+
+fn before_the_turn_to(words: &str) -> Option<&'static str> {
+    match words {
+        "켬" => Some("끔"),
+        "끔" => Some("켬"),
+        _ => None,
+    }
 }
 
 pub fn chosen_in(world: &World, name: &str) -> Option<String> {
     world.labels().into_iter().find_map(|label| {
         let words = label.strip_prefix(name)?.strip_prefix(", ")?;
-        words.strip_suffix(THE_CHOSEN_ONE).map(str::to_owned)
+        let of_a_switch = before_the_turn_to(words).map(|_| words);
+        let chosen = words.strip_suffix(THE_CHOSEN_ONE).or(of_a_switch);
+        chosen.map(str::to_owned)
     })
 }
 
 pub fn choose_in(world: &mut World, name: &str, words: &str) {
     let is_chosen = chosen_in(world, name).as_deref() == Some(words);
     let ending = if is_chosen { THE_CHOSEN_ONE } else { "" };
-    click_the_button(world, &format!("{name}, {words}{ending}"));
+    let of_the_choice = format!("{words}{ending}");
+    let told = before_the_turn_to(words).unwrap_or(&of_the_choice);
+    click_the_button(world, &format!("{name}, {told}"));
+}
+
+pub fn open_in(world: &mut World, name: &str) {
+    let start = format!("{name}, ");
+    let labels = world.labels().into_iter();
+    let rows: Vec<String> = labels
+        .filter(|label| label.starts_with(&start))
+        .map(str::to_owned)
+        .collect();
+    let [row] = rows.as_slice() else {
+        panic!("{name}: {rows:?}");
+    };
+    click_the_button(world, row);
 }
 
 pub fn press_in(world: &mut World, name: &str, words: &str) {

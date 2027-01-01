@@ -187,7 +187,7 @@ fn an_agent_that_is_off_waits_for_the_next_start_of_the_app_after_all_were_chose
     world.holder.set_the_state_of(20, State::NotStarted);
     world.settle();
     world.forget();
-    choose_in(&mut world, "꺼진 탭 시작", "바로");
+    choose_in(&mut world, "꺼진 탭", "바로 시작");
     assert_eq!(started(&world), []);
     world.start_the_app_again();
     assert_eq!(started(&world), [TerminalNumber(20)]);

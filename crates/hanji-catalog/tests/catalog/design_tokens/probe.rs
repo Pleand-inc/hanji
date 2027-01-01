@@ -16,19 +16,19 @@ use hanji_configuration::tree::{Length, Node, NodeKind, Tree};
 use crate::world::{shipped, shipped_with};
 
 const LAST_SIZE: &str = ":radius-group 10";
-const BORDER_OF_THE_BUTTON: &str = ":align :center\n     :border (get look :color-border-edge)";
+const BORDER_OF_THE_BUTTON: &str = ":align :center\n   :border (get look :color-border-edge)";
 const BACKGROUNDS_OF_THE_BUTTON: &str = ":border (get look :color-border-edge)
-     :hover-background (get look :color-background-hover)
-     :pressed-background (get look :color-background-shown)";
-const SIZES_OF_THE_BUTTON: &str = "(lambda (words command look)
-    (row
-     :width (get sizes :size-button)
-     :height (get sizes :size-control)
-     :padding (get sizes :spacing-control)";
-const RADIUS_OF_THE_BUTTON: &str = ":radius (get sizes :radius-control)\n     :align :center\n     \
+   :hover-background (get look :color-background-hover)
+   :pressed-background (get look :color-background-shown)";
+const SIZES_OF_THE_BUTTON: &str = "(define (button-of words command look)
+  (row
+   :width (get sizes :size-button)
+   :height (get sizes :size-control)
+   :padding (get sizes :spacing-control)";
+const RADIUS_OF_THE_BUTTON: &str = ":radius (get sizes :radius-control)\n   :align :center\n   \
                                     :border (get look :color-border-edge)";
 const TEXT_OF_THE_BUTTON: &str =
-    ":size (get sizes :text-small)\n      :color (get look :color-text-primary)\n      :text-align";
+    ":size (get sizes :text-small)\n    :color (get look :color-text-primary)\n    :text-align";
 const BACKGROUND_OF_THE_ROW: &str = ":background (background-of shown look)";
 const MARK_OF_A_TAB_THAT_WAITS: &str = "◆";
 
@@ -102,7 +102,7 @@ fn changes_the_button(token: &str, appearance: Appearance, property: Property) -
 fn each_committed_token_changes_an_example_and_properties_of_its_kind_alone() {
     let probe = Probe::of(&shipped()).unwrap();
 
-    assert_eq!(probe.all.len(), 44);
+    assert_eq!(probe.all.len(), 61);
     for probed in &probe.all {
         assert!(!probed.changes.is_empty(), "{}", probed.token);
     }
@@ -301,7 +301,7 @@ fn is_a_row_of_the_list(node: &Node) -> bool {
 }
 
 fn is_a_row_of_a_setting(node: &Node) -> bool {
-    node.style.height == Some(Length::Points(46.0)) && !is_a_row_of_the_list(node)
+    node.style.height == Some(Length::Points(52.0))
 }
 
 fn is_a_line_of_the_list(node: &Node) -> bool {
@@ -312,16 +312,10 @@ fn is_a_row_of_a_folder(node: &Node) -> bool {
     node.style.height == Some(Length::Points(56.0))
 }
 
-fn is_a_group_of_settings(node: &Node) -> bool {
-    node.kind == NodeKind::Column && node.style.radius > 0.0
-}
-
 fn column_of_the_lines(node: &Node) -> Option<usize> {
     if is_a_row_of_the_list(node) {
         node.children.last().copied()
-    } else if is_a_row_of_a_setting(node) {
-        node.children.first().copied()
-    } else if is_a_row_of_a_folder(node) {
+    } else if is_a_row_of_a_setting(node) || is_a_row_of_a_folder(node) {
         node.children.get(1).copied()
     } else {
         None
@@ -329,18 +323,14 @@ fn column_of_the_lines(node: &Node) -> Option<usize> {
 }
 
 #[test]
-fn a_padding_changes_the_rows_the_lines_and_the_groups_and_no_other_property() {
+fn a_padding_changes_the_rows_and_the_lines_of_the_list_and_no_other_property() {
     let changes = changes_with("spacing-row", "9");
 
     let mut properties = changes.iter().map(|change| change.property);
     assert!(properties.all(|property| property == Property::Padding));
-    let rows_lines_and_groups = places_where(|node| {
-        is_a_row_of_the_list(node)
-            || is_a_line_of_the_list(node)
-            || is_a_row_of_a_setting(node)
-            || is_a_group_of_settings(node)
-    });
-    assert_eq!(places_of(&changes), rows_lines_and_groups);
+    let rows_and_lines =
+        places_where(|node| is_a_row_of_the_list(node) || is_a_line_of_the_list(node));
+    assert_eq!(places_of(&changes), rows_and_lines);
 }
 
 #[test]

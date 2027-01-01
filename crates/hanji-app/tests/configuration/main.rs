@@ -18,6 +18,7 @@ mod first_start;
 mod formatting_on_unix;
 mod frames;
 mod generated_trees;
+mod grounds_of_the_settings;
 #[cfg(windows)]
 mod guide_on_windows;
 mod home_of_a_program;

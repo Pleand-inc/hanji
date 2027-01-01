@@ -6,7 +6,9 @@
 
 (define free-folder (free-option :new-tab-folder "~/"))
 (define free-notifications (free-option :notifications #t))
+(define refused-notifications (put free-notifications :refused #t))
 (define free-size (free-option :font-size 14))
+(define free-tabs-that-are-off (free-option :start-agents :when-shown))
 
 (define folder-with-a-long-name
   (put free-folder
@@ -19,7 +21,7 @@
 (define free-options
   (list
    free-folder
-   (free-option :start-agents :when-shown)
+   free-tabs-that-are-off
    (free-option :start-maximised #f)
    free-notifications
    (free-option :font-families '("Menlo" "Apple SD Gothic Neo"))

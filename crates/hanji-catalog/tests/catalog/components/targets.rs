@@ -11,19 +11,20 @@ use hanji_configuration::layout::Scrolls;
 use hanji_configuration::pipe::shape::Size;
 use hanji_configuration::pipe::told::Appearance;
 use hanji_configuration::shipped::Shipped;
+use hanji_configuration::tree::Node;
 
 use crate::components::drawn::{assert_near, shipped_with_the_node};
 use crate::world::{shipped, shipped_with};
 
 const BUTTON: &str = "단추/새 탭";
-const LABEL_OF_THE_BUTTON: &str = "\n     :label label";
-const CLICK_OF_THE_BUTTON: &str = "\n     :on-click (list command)";
-const WORDS_OF_THE_BUTTON: &str = "\n     (text
-      :grow 1
-      :size (get sizes :text-small)
-      :color (get look :color-text-primary)
-      :text-align :center
-      words)";
+const LABEL_OF_THE_BUTTON: &str = "\n   :label words";
+const CLICK_OF_THE_BUTTON: &str = "\n   :on-click (list command)";
+const WORDS_OF_THE_BUTTON: &str = "\n   (text
+    :grow 1
+    :size (get sizes :text-small)
+    :color (get look :color-text-primary)
+    :text-align :center
+    words)";
 
 fn examples(shipped: &Shipped) -> BuiltExamples {
     BuiltExamples::of(shipped).unwrap()
@@ -40,12 +41,17 @@ fn small_button(width: f32, height: f32) -> ComponentFault {
 fn sizes_of_its_component(target: &Target) -> &'static [(f32, f32)] {
     let is_a_button = target.example.starts_with("단추/") || target.example.starts_with("탭 줄/");
     match target.command.as_str() {
-        "save-setting" => &[(44.0, 24.0)],
+        "save-setting" => &[(44.0, 24.0), (64.0, 24.0), (40.0, 24.0)],
+        "make-font-smaller" | "make-font-larger" => &[(28.0, 24.0)],
+        "choose-new-tab-folder"
+        | "choose-font-family"
+        | "open-settings-agent"
+        | "open-settings-file" => &[(464.0, 52.0), (600.0, 52.0), (192.0, 52.0)],
         "select-tab" => &[(224.0, 46.0)],
         "new-tab" if !is_a_button => &[(192.0, 32.0), (184.0, 32.0)],
         "choose-tab-folder" => &[(184.0, 32.0)],
         "open-settings" => &[(224.0, 32.0), (184.0, 32.0)],
-        "open-folders" => &[(28.0, 32.0)],
+        "open-folders" | "close-settings" => &[(28.0, 32.0)],
         "choose-start-folder" | "choose-other-start-folder" => &[(440.0, 56.0), (432.0, 56.0)],
         "start-in-chosen-folder" => &[(440.0, 40.0), (432.0, 40.0)],
         _ => &[(56.0, 28.0)],
@@ -66,7 +72,7 @@ fn each_committed_target_has_the_size_of_its_component() {
 
     let targets = targets_in(&examples);
 
-    assert_eq!(targets.len(), 488);
+    assert_eq!(targets.len(), 464);
     for target in &targets {
         assert!(has_the_size_of_its_component(target), "{target:?}");
     }
@@ -92,7 +98,7 @@ fn a_target_that_is_too_low_or_too_narrow_is_named_with_its_command() {
 }
 
 #[test]
-fn a_choice_that_its_frame_makes_too_low_is_named_with_its_command() {
+fn a_choice_that_its_track_makes_too_low_is_named_with_its_command() {
     let shipped = shipped_with(("tokens.scm", ":spacing-track 2"), ":spacing-track 3");
 
     let faults = faults_in_the_sizes(&examples(&shipped));
@@ -101,11 +107,28 @@ fn a_choice_that_its_frame_makes_too_low_is_named_with_its_command() {
         example: "고르는 칸/고른 것".to_owned(),
         command: "save-setting".to_owned(),
         size: Size {
-            width: 44.0,
+            width: 64.0,
             height: 22.0,
         },
     };
     assert!(faults.contains(&of_the_choice), "{faults:#?}");
+}
+
+#[test]
+fn a_switch_that_its_knob_makes_too_low_is_named_with_its_command() {
+    let shipped = shipped_with(("tokens.scm", ":size-knob 20"), ":size-knob 18");
+
+    let faults = faults_in_the_sizes(&examples(&shipped));
+
+    let of_the_switch = ComponentFault::TargetTooSmall {
+        example: "스위치/켬".to_owned(),
+        command: "save-setting".to_owned(),
+        size: Size {
+            width: 40.0,
+            height: 22.0,
+        },
+    };
+    assert!(faults.contains(&of_the_switch), "{faults:#?}");
 }
 
 #[test]
@@ -135,21 +158,36 @@ fn each_committed_target_has_a_name() {
     assert_eq!(faults_in_the_names(&examples(&shipped())), []);
 }
 
+fn background_of_a_press_on(target: &Node) -> &'static str {
+    let label = target.label.as_deref().unwrap_or_default();
+    let command = target.on_click.as_ref().map(|order| order.command.as_str());
+    match command {
+        Some("save-setting") if label.ends_with(", 켬") => "color-background-off",
+        Some("save-setting") if label.ends_with(", 끔") => "color-background-accent",
+        Some("save-setting" | "make-font-smaller" | "make-font-larger") => "color-background-thumb",
+        Some("start-in-chosen-folder") => "color-background-accent-pressed",
+        _ => "color-background-shown",
+    }
+}
+
 #[test]
-fn each_committed_target_but_the_main_button_has_the_background_of_the_shown_while_it_is_pressed() {
+fn each_committed_target_has_the_background_of_what_it_becomes_while_it_is_pressed() {
     let shipped = shipped();
     let written = WrittenTokens::of(&shipped).unwrap();
     let examples = examples(&shipped);
 
     for built in &examples.all {
-        let [shown, accent] = ["color-background-shown", "color-background-accent-pressed"]
-            .map(|name| written.color(name, built.appearance));
         let placed = built.plan.layout(&Scrolls::default()).placed.into_iter();
         let nodes = placed.map(|placed| built.plan.node(placed.node).unwrap());
         for target in nodes.filter(|node| node.on_click.is_some()) {
-            let is_the_main_button = target.label.as_deref() == Some("시작");
-            let wanted = if is_the_main_button { accent } else { shown };
-            assert_eq!(target.style.pressed_background, wanted, "{}", built.name);
+            let token = background_of_a_press_on(target);
+            assert_eq!(
+                target.style.pressed_background,
+                written.color(token, built.appearance),
+                "{} {:?}",
+                built.name,
+                target.label
+            );
         }
     }
     assert_eq!(faults_in_the_backgrounds(&examples), []);

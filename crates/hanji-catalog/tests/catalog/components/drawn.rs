@@ -75,6 +75,27 @@ pub fn drawn(node: &str, size: (u16, u16), appearance: Appearance) -> Vec<Drawn>
     drawn_in(&plan_in(&shipped, NAME_OF_THE_EXAMPLE, appearance))
 }
 
+fn end_of_the_first_tree(drawn: &[Drawn]) -> usize {
+    let mut end = 0;
+    let mut left = 1;
+    while left > 0 {
+        left = left - 1 + drawn[end].node.children.len();
+        end += 1;
+    }
+    end
+}
+
+pub fn children_of(drawn: &[Drawn]) -> Vec<&[Drawn]> {
+    let mut children = Vec::new();
+    let mut below = &drawn[1..];
+    for _ in &drawn[0].node.children {
+        let (child, after) = below.split_at(end_of_the_first_tree(below));
+        children.push(child);
+        below = after;
+    }
+    children
+}
+
 pub fn color(written: u32) -> Color {
     let [_, red, green, blue] = written.to_be_bytes();
     Color {

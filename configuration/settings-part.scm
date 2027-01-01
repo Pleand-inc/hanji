@@ -1,52 +1,71 @@
-(define (choices-of setting option look)
-  (let ((choice (choice-of-setting (get setting :name) look)))
-    (map (lambda (offered)
-           (choice (get offered :words)
-                   (is-in-force offered option)
-                   (list 'save-setting
-                         (get setting :option)
-                         (get offered :value))))
-         (get setting :values))))
+(define (switch-for setting option look)
+  (let ((is-on (get option :value)))
+    ((switch-of-setting (get setting :name) is-on look)
+     (list 'save-setting (get setting :option) (not is-on)))))
 
-(define (buttons-of setting look)
-  (let ((button (button-of-setting (get setting :name))))
-    (map (lambda (offered)
-           (button (get offered :words) (get offered :command) look))
-         (get setting :buttons))))
+(define (choices-for setting option look)
+  (let ((choice
+         (choice-of-setting
+          (get setting :name)
+          (get sizes (get setting :width))
+          look)))
+    (on-the-track
+     (map (lambda (offered)
+            (choice (get offered :words)
+                    (is-in-force offered option)
+                    (list 'save-setting
+                          (get setting :option)
+                          (get offered :value))))
+          (get setting :values))
+     look)))
 
-(define (framed-choices-of setting option look)
-  (let ((choices (choices-of setting option look)))
-    (if (null? choices)
-        '()
-        (list (frame-of-choices choices look)))))
+(define (control-for setting option look)
+  (case (get setting :control)
+    ((:switch) (switch-for setting option look))
+    ((:choices) (choices-for setting option look))
+    (else
+     (steps-of-size
+      (get setting :name)
+      (words-in-force setting option)
+      look))))
 
-(define (controls-of setting option look)
-  (if (get option :set-in)
-      '()
-      (append (framed-choices-of setting option look)
-              (buttons-of setting look))))
+(define (row-that-opens-for setting option look)
+  ((row-that-opens
+    (get setting :name)
+    (second-line setting option)
+    look)
+   (words-in-force setting option)
+   (get setting :command)))
+
+(define (row-with-a-control-for setting option look)
+  ((row-of-setting
+    (get setting :name)
+    (second-line setting option)
+    look)
+   (if (get option :set-in)
+       '()
+       (list (control-for setting option look)))))
 
 (define (row-of-option setting option look)
-  ((row-of-setting (get setting :name) look)
-   (second-line setting option)
-   (controls-of setting option look)))
-
-(define (row-that-opens name words command)
-  (lambda (look)
-    ((row-of-setting name look)
-     words
-     (list ((button-of-setting name) "열기" command look)))))
-
-(define (row-of-the-file view)
-  (row-that-opens "설정 파일" (get view :first-file) 'open-settings-file))
-
-(define row-of-the-agent
-  (row-that-opens "에이전트에게 맡기기" "" 'open-settings-agent))
+  (if (and (eq? (get setting :control) :opener)
+           (not (get option :set-in)))
+      (row-that-opens-for setting option look)
+      (row-with-a-control-for setting option look)))
 
 (define (rows-of settings options look)
   (map (lambda (setting)
          (row-of-option setting (option-of setting options) look))
        settings))
+
+(define (row-of-the-agent look)
+  ((row-that-opens "Claude에게 맡기기" "화면, 명령, 단축키를 말로 바꿔요" look)
+   "새 탭에서 열기"
+   'open-settings-agent))
+
+(define (row-of-the-file view look)
+  ((row-that-opens "설정 파일" "Lisp로 직접 바꿔요. 저장하면 바로 적용돼요" look)
+   (name-of-folder (get view :first-file))
+   'open-settings-file))
 
 (define (with-lines-between rows look)
   (let ((row-above (car rows)) (rows-below (cdr rows)))
@@ -56,41 +75,53 @@
          (column :border-bottom (get look :color-border-edge) row-above)
          (with-lines-between rows-below look)))))
 
-(define (group-of-settings rows look)
+(define (group-of-settings title rows look)
   (column
-   :padding (get sizes :spacing-row)
-   :radius (get sizes :radius-group)
-   :background (get look :color-background-raised)
-   :border (get look :color-border-edge)
-   (with-lines-between rows look)))
-
-(define (head-of-settings look)
-  (row
-   :padding (get sizes :spacing-list)
-   :align :center
+   :gap (get sizes :spacing-title)
    (text
-    :grow 1
     :size (get sizes :text-name)
     :weight :bold
     :color (get look :color-text-primary)
+    title)
+   (column
+    :radius (get sizes :radius-group)
+    :background (get look :color-background-raised)
+    :border (get look :color-border-edge)
+    (with-lines-between rows look))))
+
+(define (head-of-settings look)
+  (row
+   :align :center
+   (text
+    :grow 1
+    :size (get sizes :text-title)
+    :weight :bold
+    :color (get look :color-text-primary)
     "설정")
-   (button-of "닫기" 'close-settings look)))
+   ((small-button "✕" "닫기" 'close-settings) look)))
 
 (define (settings-of view options)
   (let ((look (look-in (get view :appearance))))
     (column
      :grow 1
-     :background (get look :color-background-panel)
-     (head-of-settings look)
+     :background (get look :color-background-page)
      (scroll
       :grow 1
-      :padding (get sizes :spacing-list)
-      :gap (get sizes :spacing-groups)
-      (map (lambda (settings)
-             (group-of-settings (rows-of settings options look) look))
-           settings-in-groups)
-      (group-of-settings
-       (list ((row-of-the-file view) look) (row-of-the-agent look))
-       look)))))
+      :padding (get sizes :spacing-page)
+      :align :center
+      (column
+       :width (at-most (get sizes :size-page))
+       :gap (get sizes :spacing-groups)
+       (head-of-settings look)
+       (map (lambda (group)
+              (group-of-settings
+               (get group :title)
+               (rows-of (get group :settings) options look)
+               look))
+            settings-in-groups)
+       (group-of-settings
+        "직접 만들기"
+        (list (row-of-the-agent look) (row-of-the-file view look))
+        look))))))
 
 (define-part :settings settings-of)

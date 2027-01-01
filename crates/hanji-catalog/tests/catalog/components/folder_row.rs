@@ -71,10 +71,10 @@ fn the_chosen_folder_is_told_by_a_sign_a_line_a_surface_and_a_bold_name() {
     }
     assert_eq!(chosen.told(), ["shop", "~/work/shop", "✓"]);
     assert_eq!(another.told(), ["shop", "~/work/shop", ""]);
-    assert_eq!(chosen.backgrounds(), [Some(color(0x2a_2a2e)); 2]);
+    assert_eq!(chosen.backgrounds(), [Some(color(0x22_2226)); 2]);
     assert_eq!(
         another.backgrounds(),
-        [Some(color(0x23_2326)), Some(color(0x34_343a))]
+        [Some(color(0x18_181a)), Some(color(0x34_343a))]
     );
     let lines = [&chosen, &another].map(|row| row.whole.node.style.borders.around);
     assert_eq!(lines, [Some(color(0x5b_8def)), None]);
@@ -110,13 +110,13 @@ fn the_texts_of_the_row_stand_in_the_middle_of_its_height_16_points_from_its_edg
 }
 
 #[test]
-fn a_folder_that_is_not_chosen_stands_on_the_panel_in_the_light_appearance() {
+fn a_folder_that_is_not_chosen_stands_on_the_page_in_the_light_appearance() {
     let row = Row::built(&row_of("~/work/shop", "#f"), Appearance::Light);
 
     assert_near(row.whole.node.style.radius, 10.0);
     assert_eq!(
         row.backgrounds(),
-        [Some(color(0xf3_f3f5)), Some(color(0xde_dee4))]
+        [Some(color(0xff_ffff)), Some(color(0xde_dee4))]
     );
     for (text, size, written) in [
         (&row.texts[0], 14.0, 0x1d_1d1f),
@@ -159,7 +159,7 @@ fn the_row_under_the_folders_holds_its_words_alone_where_the_names_start() {
     assert_eq!(style.borders.around, None);
     assert_eq!(
         row.backgrounds(),
-        [Some(color(0xf3_f3f5)), Some(color(0xde_dee4))]
+        [Some(color(0xff_ffff)), Some(color(0xde_dee4))]
     );
     assert_eq!(style.pressed_background, Some(color(0xcf_cfd8)));
     let told: Vec<String> = row
@@ -190,7 +190,7 @@ fn the_row_under_the_folders_has_the_dark_look_of_another_folder() {
 
     assert_eq!(
         row.backgrounds(),
-        [Some(color(0x23_2326)), Some(color(0x34_343a))]
+        [Some(color(0x18_181a)), Some(color(0x34_343a))]
     );
     assert_eq!(row.texts[0].text().color, Some(color(0xe6_e6e8)));
 }

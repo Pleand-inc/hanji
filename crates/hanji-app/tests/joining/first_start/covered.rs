@@ -14,7 +14,9 @@ use crate::menus::lines_of_the_menu;
 use crate::menus_of_commands::last_menu;
 use crate::names::field;
 use crate::pressed_keys::{ENTER, ESCAPE, command, control, letter, letter_key, named, with};
-use crate::settings::shown::{are_open, press_the_key_of_the_settings};
+use crate::settings::shown::{
+    HEIGHT_WITH_ROOM_FOR_EVERY_ROW, are_open, press_the_key_of_the_settings,
+};
 use crate::typing::{NO_CHANGE, changes};
 use crate::world::{CHOSEN_FOLDER, LONGEST_WAIT_FOR_THE_ELEMENTS, World, tabs};
 
@@ -32,7 +34,6 @@ const WINDOW_WITH_THE_LIST_AND_THE_TAB_BAR: &str = "
         (tab-bar :height 32)
         (agent-terminal :grow 1)
         (drawer :height 200)))))";
-const HEIGHT_WITH_ROOM_FOR_THE_SETTINGS: f32 = 1_000.0;
 
 fn size(width: f32, height: f32) -> Size {
     Size { width, height }
@@ -106,7 +107,7 @@ fn a_notice_over_the_button_of_a_low_window_goes_with_a_click_and_the_next_one_p
 #[test]
 fn a_key_under_the_question_reaches_nothing_but_the_menu() {
     let mut world = that_asks(1);
-    world.change_the_window(|window| window.size.height = HEIGHT_WITH_ROOM_FOR_THE_SETTINGS);
+    world.change_the_window(|window| window.size.height = HEIGHT_WITH_ROOM_FOR_EVERY_ROW);
     world.forget();
     for key in [
         letter("a"),

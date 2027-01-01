@@ -48,10 +48,10 @@ fn there_is_a_line_for_each_option_token_colour_and_default_key() {
         .definitions
         .bindings
         .len();
-    assert_eq!((set.len() - tokens - colors, tokens, colors), (19, 44, 23));
+    assert_eq!((set.len() - tokens - colors, tokens, colors), (19, 61, 23));
     assert_eq!(names("bind ").len(), keys);
     assert_eq!(names("bind global:"), [""; 0]);
-    assert_eq!(lines.len(), 86 + keys);
+    assert_eq!(lines.len(), 103 + keys);
     for line in [
         "set start-maximised off",
         "set font-size 14",
@@ -61,7 +61,7 @@ fn there_is_a_line_for_each_option_token_colour_and_default_key() {
         "set quick-terminal-size 40%",
         "set quick-terminal-autohide on",
         "set relay off",
-        "set color-background-raised #fbfbfc #2a2a2e",
+        "set color-background-raised #f6f6f8 #222226",
         "set color-background-shown #cfcfd8 #3f3f46",
         "set size-drawer 40%",
         "set terminal-bold off",

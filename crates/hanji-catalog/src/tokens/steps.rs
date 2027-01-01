@@ -6,28 +6,47 @@ use crate::tokens::fault::TokenFault;
 use crate::tokens::written::WrittenTokens;
 
 const PANEL: &str = "color-background-panel";
+const PAGE: &str = "color-background-page";
 const RAISED: &str = "color-background-raised";
 const HOVER: &str = "color-background-hover";
 const SHOWN: &str = "color-background-shown";
 const ACCENT: &str = "color-background-accent";
 const ACCENT_HOVER: &str = "color-background-accent-hover";
 const ACCENT_PRESSED: &str = "color-background-accent-pressed";
+const TRACK: &str = "color-background-track";
+const THUMB: &str = "color-background-thumb";
+const OFF: &str = "color-background-off";
+const OFF_HOVER: &str = "color-background-off-hover";
+const KNOB: &str = "color-background-knob";
 const LINE_OF_THE_CHOSEN: &str = "color-border-accent";
 
 const LEAST_CONTRAST_OF_A_BACKGROUND: f64 = 1.15;
-const LEAST_CONTRAST_OF_A_LINE: f64 = 3.0;
-const BACKGROUNDS_WITH_WHAT_IS_AROUND: [[&str; 2]; 8] = [
+const LEAST_CONTRAST_OF_A_SHAPE: f64 = 3.0;
+const BACKGROUNDS_WITH_WHAT_IS_AROUND: [[&str; 2]; 13] = [
     [HOVER, PANEL],
     [HOVER, RAISED],
+    [HOVER, PAGE],
     [SHOWN, PANEL],
     [SHOWN, RAISED],
+    [SHOWN, PAGE],
     [SHOWN, HOVER],
     [ACCENT_HOVER, ACCENT],
     [ACCENT_PRESSED, ACCENT],
     [ACCENT_PRESSED, ACCENT_HOVER],
+    [SHOWN, TRACK],
+    [THUMB, TRACK],
+    [OFF_HOVER, OFF],
 ];
-const LINES_WITH_WHAT_IS_AROUND: [[&str; 2]; 2] =
-    [[LINE_OF_THE_CHOSEN, RAISED], [LINE_OF_THE_CHOSEN, PANEL]];
+const SHAPES_WITH_WHAT_IS_AROUND: [[&str; 2]; 8] = [
+    [LINE_OF_THE_CHOSEN, RAISED],
+    [LINE_OF_THE_CHOSEN, PAGE],
+    [ACCENT, RAISED],
+    [OFF, RAISED],
+    [KNOB, ACCENT],
+    [KNOB, ACCENT_HOVER],
+    [KNOB, OFF],
+    [KNOB, OFF_HOVER],
+];
 
 fn ratio_between(
     [one, other]: [&str; 2],
@@ -41,8 +60,8 @@ fn ratio_between(
 fn faint_ones(written: &WrittenTokens, appearance: Appearance) -> Vec<TokenFault> {
     let backgrounds =
         BACKGROUNDS_WITH_WHAT_IS_AROUND.map(|pair| (pair, LEAST_CONTRAST_OF_A_BACKGROUND));
-    let lines = LINES_WITH_WHAT_IS_AROUND.map(|pair| (pair, LEAST_CONTRAST_OF_A_LINE));
-    let pairs = backgrounds.into_iter().chain(lines);
+    let shapes = SHAPES_WITH_WHAT_IS_AROUND.map(|pair| (pair, LEAST_CONTRAST_OF_A_SHAPE));
+    let pairs = backgrounds.into_iter().chain(shapes);
     pairs
         .filter_map(|(tokens, least)| {
             let ratio = ratio_between(tokens, (written, appearance))?;

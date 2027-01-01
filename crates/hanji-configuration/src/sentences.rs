@@ -213,7 +213,7 @@ fn of_a_start(refusal: &Refusal) -> Option<&'static str> {
 pub fn of_a_new_tab(refusal: &Refusal, source: FolderSource) -> Option<String> {
     if let Refusal::FolderMissing { folder } = refusal {
         let what_to_do = match source {
-            FolderSource::TheConfiguration => "설정에서 새 탭의 폴더를 바꿔 주세요",
+            FolderSource::TheConfiguration => "설정에서 시작 폴더를 바꿔 주세요",
             FolderSource::TheCall => "다른 폴더를 골라 주세요",
         };
         Some(format!("폴더를 열 수 없어요: {folder}. {what_to_do}"))

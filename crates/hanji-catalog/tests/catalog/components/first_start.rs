@@ -105,7 +105,7 @@ fn the_first_start_stands_in_the_middle_of_a_large_window() {
     assert_eq!((column.x, column.width), (260.0, 440.0));
     assert_near(column.y, 800.0 - column.y - column.height);
     let ground = start.drawn[0].node.style.background;
-    assert_eq!(ground, Some(color(0xf3_f3f5)));
+    assert_eq!(ground, Some(color(0xff_ffff)));
     assert_eq!(
         start.told(),
         [
@@ -175,7 +175,7 @@ fn four_folders_stand_in_their_order_in_the_dark_appearance() {
         ]
     );
     let ground = start.drawn[0].node.style.background;
-    assert_eq!(ground, Some(color(0x23_2326)));
+    assert_eq!(ground, Some(color(0x18_181a)));
     for (words, written) in [("시작할까요?", 0xe6_e6e8), (SENTENCE, 0xad_adb5)] {
         assert_eq!(start.text(words).text().color, Some(color(written)));
     }

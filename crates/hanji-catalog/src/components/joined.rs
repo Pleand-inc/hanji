@@ -12,7 +12,10 @@ use crate::property::{Property, differences};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Step {
     First,
+    FirstWithAClick,
+    FirstWithoutAClick,
     Second,
+    Third,
     Last,
     Each,
 }
@@ -49,7 +52,7 @@ const SIZES: [Property; 7] = [
     Property::Children,
 ];
 
-const PAIRS: [Pair; 14] = [
+const PAIRS: [Pair; 16] = [
     Pair {
         entry: "C-1",
         slot: "mark",
@@ -141,7 +144,7 @@ const PAIRS: [Pair; 14] = [
         left_out_of_further_ones: &[],
         in_the_slot: Drawn {
             example: "설정의 줄/여럿 중 하나",
-            at: &[Step::First, Step::Last, Step::First, Step::First],
+            at: &[Step::First, Step::Third, Step::First],
         },
         alone: Drawn {
             example: "고르는 칸/고른 것",
@@ -151,28 +154,42 @@ const PAIRS: [Pair; 14] = [
     Pair {
         entry: "C-8",
         slot: "control",
-        component: "C-3",
+        component: "C-15",
         left_out_of_further_ones: &[],
         in_the_slot: Drawn {
-            example: "설정의 줄/고르는 창",
-            at: &[Step::First, Step::Last, Step::First],
+            example: "설정의 줄/켜고 끔",
+            at: &[Step::First, Step::Third],
         },
         alone: Drawn {
-            example: "단추/고르기",
+            example: "스위치/켬",
+            at: &[Step::First, Step::First],
+        },
+    },
+    Pair {
+        entry: "C-8",
+        slot: "control",
+        component: "C-16",
+        left_out_of_further_ones: &[],
+        in_the_slot: Drawn {
+            example: "설정의 줄/올리고 내림",
+            at: &[Step::First, Step::Third],
+        },
+        alone: Drawn {
+            example: "크기 조절/14",
             at: &[Step::First, Step::First],
         },
     },
     Pair {
         entry: "C-9",
         slot: "head",
-        component: "C-3",
+        component: "C-11",
         left_out_of_further_ones: &[],
         in_the_slot: Drawn {
             example: "설정 화면/고를 수 있음",
-            at: &[Step::First, Step::Last],
+            at: &[Step::First, Step::First, Step::First, Step::Last],
         },
         alone: Drawn {
-            example: "단추/닫기",
+            example: "작은 단추/닫기",
             at: &[Step::First, Step::First],
         },
     },
@@ -181,15 +198,43 @@ const PAIRS: [Pair; 14] = [
         slot: "rows",
         component: "C-8",
         left_out_of_further_ones: &[
-            LeftOut::ChildrenFrom(1, &[Step::First]),
-            LeftOut::ChildrenFrom(0, &[Step::Last]),
+            LeftOut::ChildrenFrom(1, &[Step::Second]),
+            LeftOut::ChildrenFrom(2, &[]),
         ],
         in_the_slot: Drawn {
             example: "설정 화면/고를 수 있음",
-            at: &[Step::Last, Step::Each, Step::Each, Step::First],
+            at: &[
+                Step::First,
+                Step::First,
+                Step::Each,
+                Step::Last,
+                Step::Each,
+                Step::FirstWithoutAClick,
+            ],
         },
         alone: Drawn {
-            example: "설정의 줄/고르는 창",
+            example: "설정의 줄/여럿 중 하나",
+            at: &[Step::First],
+        },
+    },
+    Pair {
+        entry: "C-9",
+        slot: "rows",
+        component: "C-17",
+        left_out_of_further_ones: &[LeftOut::ChildrenFrom(1, &[Step::Second])],
+        in_the_slot: Drawn {
+            example: "설정 화면/고를 수 있음",
+            at: &[
+                Step::First,
+                Step::First,
+                Step::Each,
+                Step::Last,
+                Step::Each,
+                Step::FirstWithAClick,
+            ],
+        },
+        alone: Drawn {
+            example: "여는 줄/시작 폴더",
             at: &[Step::First],
         },
     },
@@ -275,14 +320,26 @@ fn children_of(trees: &Trees, place: NodePlace) -> Vec<NodePlace> {
         .collect()
 }
 
+fn takes_a_click(trees: &Trees, place: NodePlace) -> bool {
+    let node = trees
+        .of(place.part)
+        .and_then(|tree| tree.node(place.number));
+    node.is_some_and(|node| node.on_click.is_some())
+}
+
 fn nodes_after(trees: &Trees, place: NodePlace, step: Step) -> Vec<NodePlace> {
     let children = children_of(trees, place);
-    match step {
-        Step::First => children.first().copied().into_iter().collect(),
-        Step::Second => children.get(1).copied().into_iter().collect(),
-        Step::Last => children.last().copied().into_iter().collect(),
-        Step::Each => children,
-    }
+    let first = children.first().copied();
+    let one = match step {
+        Step::First => first,
+        Step::FirstWithAClick => first.filter(|first| takes_a_click(trees, *first)),
+        Step::FirstWithoutAClick => first.filter(|first| !takes_a_click(trees, *first)),
+        Step::Second => children.get(1).copied(),
+        Step::Third => children.get(2).copied(),
+        Step::Last => children.last().copied(),
+        Step::Each => return children,
+    };
+    one.into_iter().collect()
 }
 
 fn nodes_from(trees: &Trees, place: NodePlace, steps: &[Step]) -> Vec<NodePlace> {

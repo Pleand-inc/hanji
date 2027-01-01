@@ -7,7 +7,7 @@ use crate::pressed_keys::command;
 use crate::settings::shown::{READS_AGAIN, opened_with, shown_in, write_a_file};
 use crate::world::{World, tabs};
 
-const NAME: &str = "시작할 때 최대화";
+const NAME: &str = "최대화해서 열기";
 const NONE: [bool; 0] = [];
 const ON: &str = "set start-maximised on";
 const OFF: &str = "set start-maximised off";

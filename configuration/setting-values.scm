@@ -9,84 +9,97 @@
 (define (value-read-as words value)
   (table :words words :value value))
 
-(define (words-that-run command words)
-  (table :words words :command command))
-
-(define (setting-of option name)
-  (table :option option :name name :values '() :buttons '()))
+(define (setting-of option name control)
+  (table
+   :option option
+   :name name
+   :control control
+   :words ""
+   :values '()
+   :width :size-choice))
 
 (define on-and-off
   (list
    (value-read-as "켬" #t)
    (value-read-as "끔" #f)))
 
+(define (switch-of option name)
+  (put (setting-of option name :switch) :values on-and-off))
+
+(define (choices-of option name values)
+  (put (setting-of option name :choices) :values values))
+
+(define (opener-of option name command)
+  (put (setting-of option name :opener) :command command))
+
 (define setting-of-folder
-  (put (setting-of :new-tab-folder "새 탭의 폴더")
-       :buttons
-       (list (words-that-run 'choose-new-tab-folder "고르기"))))
+  (put (opener-of :new-tab-folder "시작 폴더" 'choose-new-tab-folder)
+       :words
+       "새 탭이 여기에서 열려요"))
+
+(define setting-of-the-tabs-that-are-off
+  (put (put (choices-of :start-agents
+                        "꺼진 탭"
+                        (list
+                         (value-read-as "볼 때 시작" :when-shown)
+                         (value-read-as "바로 시작" :at-once)))
+            :words
+            "hanji를 다시 켰을 때")
+       :width
+       :size-wide-choice))
 
 (define setting-of-notifications
-  (put (setting-of :notifications "알림") :values on-and-off))
+  (switch-of :notifications "알림"))
 
 (define setting-of-size
-  (put (setting-of :font-size "글자 크기")
-       :buttons
-       (list
-        (words-that-run 'make-font-smaller "작게")
-        (words-that-run 'make-font-larger "크게"))))
+  (setting-of :font-size "글자 크기" :steps))
 
-(define settings-of-new-tabs-and-the-start
+(define settings-of-the-start
   (list
    setting-of-folder
-   (put (setting-of :start-agents "꺼진 탭 시작")
-        :values
-        (list
-         (value-read-as "볼 때" :when-shown)
-         (value-read-as "바로" :at-once)))
-   setting-of-notifications
-   (put (setting-of :start-maximised "시작할 때 최대화") :values on-and-off)))
+   setting-of-the-tabs-that-are-off
+   (switch-of :start-maximised "최대화해서 열기")
+   setting-of-notifications))
 
-(define settings-of-the-terminals
+(define settings-of-the-look
   (list
-   (put (setting-of :font-families "글꼴")
-        :buttons
-        (list (words-that-run 'choose-font-family "고르기")))
+   (opener-of :font-families "글꼴" 'choose-font-family)
    setting-of-size
-   (put (setting-of :opacity "배경의 진하기")
-        :values
-        (list
-         (value-read-as "100%" 1)
-         (value-read-as "90%" 0.9)
-         (value-read-as "80%" 0.8)))
-   (put (setting-of :cursor-shape "커서 모양")
-        :values
-        (list
-         (value-read-as "네모" :block)
-         (value-read-as "막대" :bar)
-         (value-read-as "밑줄" :underline)))
-   (put (setting-of :cursor-blink "커서 깜빡임") :values on-and-off)
-   (put (setting-of :bright-bold "굵은 글자 밝게") :values on-and-off)))
+   (choices-of :opacity
+               "배경의 진하기"
+               (list
+                (value-read-as "100%" 1)
+                (value-read-as "90%" 0.9)
+                (value-read-as "80%" 0.8)))
+   (choices-of :cursor-shape
+               "커서 모양"
+               (list
+                (value-read-as "네모" :block)
+                (value-read-as "막대" :bar)
+                (value-read-as "밑줄" :underline)))
+   (switch-of :cursor-blink "커서 깜빡임")
+   (switch-of :bright-bold "굵은 글자 밝게")))
 
 (define setting-of-copying
-  (put (setting-of :copy-on-select "선택하면 복사") :values on-and-off))
+  (switch-of :copy-on-select "선택하면 복사"))
 
 (define setting-of-the-option-key
-  (put (setting-of :option-key "Option 키")
-       :values
-       (list
-        (value-read-as "Alt" :alt)
-        (value-read-as "글자" :characters))))
+  (choices-of :option-key
+              "Option 키"
+              (list
+               (value-read-as "Alt" :alt)
+               (value-read-as "글자" :characters))))
 
-(define settings-of-the-keys-and-the-mouse
+(define settings-of-the-input
   (if has-an-option-key
       (list setting-of-copying setting-of-the-option-key)
       (list setting-of-copying)))
 
 (define settings-in-groups
   (list
-   settings-of-new-tabs-and-the-start
-   settings-of-the-terminals
-   settings-of-the-keys-and-the-mouse))
+   (table :title "시작" :settings settings-of-the-start)
+   (table :title "모양" :settings settings-of-the-look)
+   (table :title "입력" :settings settings-of-the-input)))
 
 (define (option-of setting options)
   (find (lambda (option)
@@ -123,6 +136,10 @@
 (define (is-kept-from-telling option)
   (and (get option :refused) (get option :value)))
 
+(define (is-none-of-the-choices setting option)
+  (and (eq? (get setting :control) :choices)
+       (not (offered-in-force setting option))))
+
 (define (second-line setting option)
   (let ((words (words-in-force setting option)) (set-in (get option :set-in)))
     (cond
@@ -130,5 +147,5 @@
      ((eq? set-in :default-configuration)
       (string-append "기본 설정을 쓰고 있어요: " words))
      (set-in (string-append set-in "에서 정한 값이에요: " words))
-     ((offered-in-force setting option) "")
-     (else words))))
+     ((is-none-of-the-choices setting option) words)
+     (else (get setting :words)))))

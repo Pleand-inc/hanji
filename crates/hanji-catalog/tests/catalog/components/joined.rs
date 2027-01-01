@@ -16,12 +16,11 @@ const CALL_OF_A_ROW: &str = "(row-of tab (is-marked tab view) look)";
 const IS_THE_FIRST: &str = "(equal? (get tab :id) (id-at 1 (get view :tabs)))";
 const IS_NOT_THE_LAST: &str = "(not (equal? (get tab :id) (id-at 5 (get view :tabs))))";
 const CALL_OF_THE_BUTTON: &str = "(button-of \"새 탭\" 'new-tab look)";
-const CALL_OF_A_BUTTON_OF_ITS_OWN: &str = "((own-one \"새 탭\") \"새 탭\" 'new-tab look)";
-const CALL_OF_A_ROW_OF_AN_OPTION: &str = "((row-of-setting (get setting :name) look)";
-const ROW_OF_THE_FOLDER_AND_ELSE_ITS_OWN: &str =
-    "(if (eq? (get setting :option) :new-tab-folder) row-of-setting own-one)";
-const ROW_OF_THE_FIRST_GROUP_AND_ELSE_ITS_OWN: &str =
-    "(if (memq setting settings-of-new-tabs-and-the-start) row-of-setting own-one)";
+const NO_ROW: &str = "#f";
+const IS_OF_THE_FIRST_GROUP: &str = "(memq setting settings-of-the-start)";
+const ANOTHER_HEIGHT: (&str, &str) = (":size-setting)", ":size-row)");
+const ANOTHER_GAP: (&str, &str) = (":spacing-setting)", ":spacing-control)");
+const ANOTHER_ALIGNMENT: (&str, &str) = (":align :center", ":align :start");
 const LIST_IN_THE_WINDOW: &str = "(agent-list
       :width (get sizes :size-list)
       :background (get look :color-background-panel)
@@ -69,14 +68,23 @@ fn list_with_rows_of_its_own(before: &str, after: &str) -> Shipped {
     with_a_function_of_its_own(place, ("row-of", &own_call), (before, after))
 }
 
-fn settings_with_rows_of_their_own(function_of_a_row: &str, change: (&str, &str)) -> Shipped {
-    let place = ("settings-part.scm", CALL_OF_A_ROW_OF_AN_OPTION);
-    let own_call = CALL_OF_A_ROW_OF_AN_OPTION.replace("row-of-setting", function_of_a_row);
-    changed(
-        with_a_function_of_its_own(place, ("row-of-setting", &own_call), change),
-        ("settings-part.scm", "((row-of-setting name look)"),
-        "((own-one name look)",
-    )
+fn settings_with_rows_of_their_own(
+    function: &str,
+    keeps_the_row_of_its_component: &str,
+    (before, after): (&str, &str),
+) -> Shipped {
+    let frame = definition_of("row-of-the-settings");
+    assert_eq!(frame.matches(before).count(), 1, "`{before}` in {frame}");
+    let frame = frame.replace(before, after);
+    let row = definition_of(function).replacen(function, "own-one", 1);
+    let own = format!("{frame}\n\n{row}").replace("row-of-the-settings", "own-frame");
+    let of_the_option = "\n    (get setting :name)";
+    let shipped = shipped_with(
+        ("settings-part.scm", &format!("(({function}{of_the_option}")),
+        &format!("(((if {keeps_the_row_of_its_component} {function} own-one){of_the_option}"),
+    );
+    let text = format!("{own}\n\n{}", text_of(&shipped, "settings-part.scm"));
+    shipped.with_the_text("settings-part.scm", &text).unwrap()
 }
 
 fn told_of(faults: &[ComponentFault], pair: [&str; 2]) -> Vec<(Appearance, Option<Property>)> {
@@ -115,7 +123,7 @@ fn each_committed_component_in_a_slot_is_that_of_its_example() {
         slots.map(|slot| slot.holds.items().len())
     });
 
-    assert_eq!(held.sum::<usize>(), 14);
+    assert_eq!(held.sum::<usize>(), 16);
     assert_eq!(faults(&catalogue, &shipped()), []);
 }
 
@@ -342,25 +350,33 @@ fn a_further_row_of_another_size_is_named_with_the_list() {
 
 #[test]
 fn a_further_row_of_the_settings_of_another_size_is_named() {
-    for (function_of_a_row, change, property) in [
+    for (function, keeps_the_row, change, property) in [
         (
-            ROW_OF_THE_FOLDER_AND_ELSE_ITS_OWN,
-            (
-                ":height (get sizes :size-row)",
-                ":height (get sizes :size-control)",
-            ),
+            "row-of-setting",
+            "(eq? (get setting :option) :start-agents)",
+            ANOTHER_HEIGHT,
             Property::Height,
         ),
         (
-            ROW_OF_THE_FIRST_GROUP_AND_ELSE_ITS_OWN,
-            (
-                ":padding (get sizes :spacing-row)",
-                ":padding (get sizes :spacing-control)",
-            ),
-            Property::Padding,
+            "row-that-opens",
+            "(eq? (get setting :option) :new-tab-folder)",
+            ANOTHER_HEIGHT,
+            Property::Height,
+        ),
+        (
+            "row-of-setting",
+            IS_OF_THE_FIRST_GROUP,
+            ANOTHER_GAP,
+            Property::Gap,
+        ),
+        (
+            "row-that-opens",
+            IS_OF_THE_FIRST_GROUP,
+            ANOTHER_GAP,
+            Property::Gap,
         ),
     ] {
-        let shipped = settings_with_rows_of_their_own(function_of_a_row, change);
+        let shipped = settings_with_rows_of_their_own(function, keeps_the_row, change);
 
         let faults = faults(&committed(), &shipped);
 
@@ -371,7 +387,7 @@ fn a_further_row_of_the_settings_of_another_size_is_named() {
                 property,
             }
         });
-        assert_eq!(faults, wanted, "{function_of_a_row}");
+        assert_eq!(faults, wanted, "{function} {keeps_the_row}");
     }
 }
 
@@ -489,51 +505,53 @@ fn each_other_pair_is_compared() {
         (
             with_a_function_of_its_own(
                 ("tab-bar.scm", CALL_OF_THE_BUTTON),
-                ("button-read-as", CALL_OF_A_BUTTON_OF_ITS_OWN),
+                ("button-of", "(own-one \"새 탭\" 'new-tab look)"),
                 another_padding,
             ),
             ["탭 줄/탭 셋", "단추/새 탭"],
         ),
         (
             in_the_settings(
-                "(choice-of-setting (get setting :name) look)",
-                ("choice-of-setting", "(own-one (get setting :name) look)"),
+                "(choice-of-setting",
+                ("choice-of-setting", "(own-one"),
                 (":radius-choice", ":radius-control"),
             ),
             ["설정의 줄/여럿 중 하나", "고르는 칸/고른 것"],
         ),
         (
             in_the_settings(
-                "(button-of-setting (get setting :name))",
-                (
-                    "button-read-as",
-                    "(lambda (words command look)
-       ((own-one (string-append (get setting :name) \" \" words)) words command look))",
-                ),
-                (":radius-control", ":spacing-control"),
+                "(switch-of-setting",
+                ("switch-of-setting", "(own-one"),
+                (":radius-switch", ":radius-control"),
             ),
-            ["설정의 줄/고르는 창", "단추/고르기"],
+            ["설정의 줄/켜고 끔", "스위치/켬"],
         ),
         (
             in_the_settings(
-                "(button-of \"닫기\" 'close-settings look)",
+                "(steps-of-size",
+                ("steps-of-size", "(own-one"),
                 (
-                    "button-read-as",
-                    "((own-one \"닫기\") \"닫기\" 'close-settings look)",
+                    ":width (get sizes :size-number)",
+                    ":width (get sizes :size-number) :radius (get sizes :radius-choice)",
                 ),
-                another_padding,
             ),
-            ["설정 화면/고를 수 있음", "단추/닫기"],
+            ["설정의 줄/올리고 내림", "크기 조절/14"],
         ),
         (
-            settings_with_rows_of_their_own(
-                "own-one",
-                (
-                    ":padding (get sizes :spacing-row)",
-                    ":padding (get sizes :spacing-control)",
-                ),
+            in_the_settings(
+                "(small-button",
+                ("small-button", "(own-one"),
+                (":radius-control", ":radius-choice"),
             ),
-            ["설정 화면/고를 수 있음", "설정의 줄/고르는 창"],
+            ["설정 화면/고를 수 있음", "작은 단추/닫기"],
+        ),
+        (
+            settings_with_rows_of_their_own("row-that-opens", NO_ROW, ANOTHER_ALIGNMENT),
+            ["설정 화면/고를 수 있음", "여는 줄/시작 폴더"],
+        ),
+        (
+            settings_with_rows_of_their_own("row-of-setting", NO_ROW, ANOTHER_ALIGNMENT),
+            ["설정 화면/고를 수 있음", "설정의 줄/여럿 중 하나"],
         ),
         (
             shipped_with(("window.scm", LIST_IN_THE_WINDOW), LIST_WITHOUT_ITS_LINES),

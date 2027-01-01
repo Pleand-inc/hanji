@@ -43,7 +43,7 @@ fn a_row_shows_the_size_of_a_line_with_its_file_and_offers_nothing() {
 fn a_row_offers_its_steps_beside_a_line_that_was_left_out() {
     let world = opened_with(tabs(1), &[("hanjirc", "set font-size 5")]);
 
-    assert_eq!(shown_in(&world, SIZE), ["14", "작게", "크게"]);
+    assert_eq!(shown_in(&world, SIZE), ["−", "14", "+"]);
 }
 
 #[test]

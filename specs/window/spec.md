@@ -960,7 +960,7 @@ A notice stands in a box of its own in the middle of the place of the terminals,
 
 #### Scenario: A long sentence in one line
 
-- **WHEN** the notice `폴더를 열 수 없어요: ~/work/gone. 설정에서 새 탭의 폴더를 바꿔 주세요` appears in a window that is 1,200 points wide
+- **WHEN** the notice `폴더를 열 수 없어요: ~/work/gone. 설정에서 시작 폴더를 바꿔 주세요` appears in a window that is 1,200 points wide
 - **THEN** it is read whole in one line, with as much room before it as after it, between 8 and 30 points
 
 #### Scenario: A word of the widest letters
@@ -3502,7 +3502,7 @@ A user has one running app. Starting it again brings its window to the front, an
 
 ### Requirement: The menu holds what the app does itself
 
-The menu of the app consists of the menus `hanji`, `탭`, `편집`, `보기` and `윈도우`. `탭` holds commands of the configuration, as its own requirement says. The others hold an item for quitting, opening the settings, opening the file of the configuration, asking an agent for the settings, copying, pasting, finding, each change of the size of the text, minimising the window and closing it. The items of the settings are in `hanji`: `설정…`, `설정 파일 열기` and `에이전트에게 설정 맡기기`. The item for finding is `찾기` in `편집`. The items for the size of the text are in `보기`: `글자 크게`, `글자 작게` and `글자 크기 되돌리기`, which gives the text the described size. The keys are `cmd+,` for the settings, `cmd+f` for finding, and `cmd+=`, `cmd+-` and `cmd+0` for the size, unless the configuration binds them. While the settings are open or the first start stands, an item that sends something to a terminal or reads from one, such as `붙여넣기` and `복사`, does nothing. Over open settings `찾기` is the exception: it closes the settings and opens the find bar over the terminal that had the keyboard before them, and without such a terminal the settings stay and nothing opens.
+The menu of the app consists of the menus `hanji`, `탭`, `편집`, `보기` and `윈도우`. `탭` holds commands of the configuration, as its own requirement says. The others hold an item for quitting, opening the settings, opening the file of the configuration, asking an agent for the settings, copying, pasting, finding, each change of the size of the text, minimising the window and closing it. The items of the settings are in `hanji`: `설정…`, `설정 파일 열기` and `Claude에게 설정 맡기기`. The item for finding is `찾기` in `편집`. The items for the size of the text are in `보기`: `글자 크게`, `글자 작게` and `글자 크기 되돌리기`, which gives the text the described size. The keys are `cmd+,` for the settings, `cmd+f` for finding, and `cmd+=`, `cmd+-` and `cmd+0` for the size, unless the configuration binds them. While the settings are open or the first start stands, an item that sends something to a terminal or reads from one, such as `붙여넣기` and `복사`, does nothing. Over open settings `찾기` is the exception: it closes the settings and opens the find bar over the terminal that had the keyboard before them, and without such a terminal the settings stay and nothing opens.
 
 #### Scenario: The items are read
 
@@ -3512,7 +3512,7 @@ The menu of the app consists of the menus `hanji`, `탭`, `편집`, `보기` and
 #### Scenario: The items for the settings and for finding
 
 - **WHEN** the configuration binds neither `cmd+,` nor `cmd+f`, and the user opens the menus `hanji` and `편집`
-- **THEN** the first holds `설정…` with Command-comma, and `설정 파일 열기` and `에이전트에게 설정 맡기기` without a key, and the second `찾기` with Command-F
+- **THEN** the first holds `설정…` with Command-comma, and `설정 파일 열기` and `Claude에게 설정 맡기기` without a key, and the second `찾기` with Command-F
 
 #### Scenario: The items for the size of the text
 
@@ -4696,7 +4696,7 @@ An item is off, which means that it is grey and does nothing, while a key that i
 
 ### Requirement: A menu item brings back the window that it puts something into
 
-While no part of the window can be seen, as when it is closed or minimised, an item that puts something into it shows the window again and then does its act. These items are `새 탭`, `다른 폴더에서 새 탭…`, `설정…`, `에이전트에게 설정 맡기기`, `컴퓨터 선택`, `붙여넣기` and `찾기`. `설정…` then opens the settings, also when they were open in the window before. Every other item leaves the window as it is.
+While no part of the window can be seen, as when it is closed or minimised, an item that puts something into it shows the window again and then does its act. These items are `새 탭`, `다른 폴더에서 새 탭…`, `설정…`, `Claude에게 설정 맡기기`, `컴퓨터 선택`, `붙여넣기` and `찾기`. `설정…` then opens the settings, also when they were open in the window before. Every other item leaves the window as it is.
 
 #### Scenario: A new tab without a window
 
@@ -4707,7 +4707,7 @@ While no part of the window can be seen, as when it is closed or minimised, an i
 #### Scenario: The other items that put something into the window
 
 - **GIVEN** a closed window that showed a tab
-- **WHEN** the user chooses `설정…`, and in other cases `에이전트에게 설정 맡기기`, `컴퓨터 선택`, `붙여넣기` or `찾기`
+- **WHEN** the user chooses `설정…`, and in other cases `Claude에게 설정 맡기기`, `컴퓨터 선택`, `붙여넣기` or `찾기`
 - **THEN** the window is shown again each time
 
 #### Scenario: The settings were open

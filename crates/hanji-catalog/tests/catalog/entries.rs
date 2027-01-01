@@ -109,7 +109,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         .map(|rule| (told(&rule.head), rule.joins.items().join(" ")))
         .collect();
 
-    let wanted: [(&str, &[&str], &str); 15] = [
+    let wanted: [(&str, &[&str], &str); 18] = [
         (
             "P-1 / Window frame / 창",
             &[
@@ -140,12 +140,12 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         ("C-7 / Choice / 고르는 칸", &[], "R-5"),
         (
             "C-8 / Row of a setting / 설정의 줄",
-            &["control: [C-3 C-7] [R-5]"],
+            &["control: [C-7 C-15 C-16] [R-5]"],
             "R-5",
         ),
         (
             "C-9 / Settings / 설정 화면",
-            &["head: [C-3] [R-5]", "rows: [C-8] [R-5]"],
+            &["head: [C-11] [R-5]", "rows: [C-8 C-17] [R-5]"],
             "R-5",
         ),
         ("C-10 / Line of the list / 목록의 단추", &[], "R-5"),
@@ -161,6 +161,9 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
             ],
             "R-5",
         ),
+        ("C-15 / Switch / 스위치", &[], "R-5"),
+        ("C-16 / Steps of a size / 크기 조절", &[], "R-5"),
+        ("C-17 / Row that opens something / 여는 줄", &[], "R-5"),
     ];
     let wanted = wanted.map(|(head, slots, takes)| {
         let slots = slots.iter().map(|slot| (*slot).to_owned()).collect();
@@ -216,7 +219,7 @@ fn the_faces_and_the_joining_rule_say_what_the_requirement_asks() {
     for number in ["C-3", "C-7"] {
         assert_a_text_says(
             &component(number).user_must_keep,
-            &["words", "have to fit its width"],
+            &["words", "have to fit", "width"],
         );
     }
     assert_a_text_says(
@@ -228,6 +231,24 @@ fn the_faces_and_the_joining_rule_say_what_the_requirement_asks() {
         "A component goes into a slot only when the slot allows each meaning that the component \
          takes."
     );
+}
+
+#[test]
+fn the_switch_says_for_which_settings_it_stands_and_points_to_the_choice_for_others() {
+    let kept = component("C-15").user_must_keep;
+
+    let mut sentences = kept.items().iter();
+    let of_the_choice = sentences.find(|sentence| {
+        let mut points = sentence.points.items().iter();
+        points.any(|point| point == "C-7")
+    });
+    let text = of_the_choice.unwrap().text.value().unwrap();
+    for words in [
+        "two values that are read as on and off",
+        "A setting with other values has choices",
+    ] {
+        assert!(text.contains(words), "{text}");
+    }
 }
 
 #[test]

@@ -164,7 +164,7 @@
      :on-click (list command)
      (text
       :width (get sizes :size-mark)
-      :size (get sizes :text-small)
+      :size (get sizes :text-sign)
       :color (get look :color-text-quiet)
       sign)
      (text
@@ -188,56 +188,48 @@
      :on-click (list command)
      (text
       :grow 1
-      :size (get sizes :text-small)
+      :size (get sizes :text-sign)
       :color (get look :color-text-quiet)
       :text-align :center
       sign))))
 
-(define (button-read-as label)
-  (lambda (words command look)
-    (row
-     :width (get sizes :size-button)
-     :height (get sizes :size-control)
-     :padding (get sizes :spacing-control)
-     :radius (get sizes :radius-control)
-     :align :center
-     :border (get look :color-border-edge)
-     :hover-background (get look :color-background-hover)
-     :pressed-background (get look :color-background-shown)
-     :label label
-     :on-click (list command)
-     (text
-      :grow 1
-      :size (get sizes :text-small)
-      :color (get look :color-text-primary)
-      :text-align :center
-      words))))
-
 (define (button-of words command look)
-  ((button-read-as words) words command look))
-
-(define (button-of-setting name)
-  (lambda (words command look)
-    ((button-read-as (string-append name " " words)) words command look)))
+  (row
+   :width (get sizes :size-button)
+   :height (get sizes :size-control)
+   :padding (get sizes :spacing-control)
+   :radius (get sizes :radius-control)
+   :align :center
+   :border (get look :color-border-edge)
+   :hover-background (get look :color-background-hover)
+   :pressed-background (get look :color-background-shown)
+   :label words
+   :on-click (list command)
+   (text
+    :grow 1
+    :size (get sizes :text-small)
+    :color (get look :color-text-primary)
+    :text-align :center
+    words)))
 
 (define (accessible-name-of-chosen words is-chosen)
   (string-join (append words (if is-chosen (list "고름") '())) ", "))
 
 (define (fill-of-choice is-chosen look)
-  (if is-chosen
-      (list :background (get look :color-background-shown))
-      '()))
+  (let ((thumb (get look :color-background-thumb)))
+    (if is-chosen
+        (list :background thumb :hover-background thumb)
+        (list :hover-background (get look :color-background-shown)))))
 
-(define (choice-of-setting name look)
+(define (choice-of-setting name width look)
   (lambda (words is-chosen command)
     (apply
      row
-     :width (get sizes :size-choice)
+     :width width
      :padding (get sizes :spacing-control)
      :radius (get sizes :radius-choice)
      :align :center
-     :hover-background (hover-background-of is-chosen look)
-     :pressed-background (get look :color-background-shown)
+     :pressed-background (get look :color-background-thumb)
      :label (accessible-name-of-chosen (list name words) is-chosen)
      :on-click command
      (append
@@ -251,14 +243,81 @@
         :text-align :center
         words))))))
 
-(define (frame-of-choices choices look)
+(define (on-the-track children look)
   (row
    :height (get sizes :size-control)
    :padding (get sizes :spacing-track)
    :radius (get sizes :radius-control)
    :align :stretch
-   :border (get look :color-border-edge)
-   choices))
+   :background (get look :color-background-track)
+   children))
+
+(define (knob-of-switch look)
+  (row
+   :width (get sizes :size-knob)
+   :height (get sizes :size-knob)
+   :radius (get sizes :radius-knob)
+   :background (get look :color-background-knob)))
+
+(define (face-of-switch is-on look)
+  (let ((on (get look :color-background-accent))
+        (off (get look :color-background-off)))
+    (if is-on
+        (list :background on
+              :hover-background (get look :color-background-accent-hover)
+              :pressed-background off)
+        (list :background off
+              :hover-background (get look :color-background-off-hover)
+              :pressed-background on))))
+
+(define (switch-of-setting name is-on look)
+  (lambda (command)
+    (let ((knob (knob-of-switch look)) (rest (row :grow 1)))
+      (apply
+       row
+       :width (get sizes :size-switch)
+       :padding (get sizes :spacing-track)
+       :radius (get sizes :radius-switch)
+       :label (string-append name ", " (if is-on "켬" "끔"))
+       :on-click command
+       (append
+        (face-of-switch is-on look)
+        (if is-on (list rest knob) (list knob rest)))))))
+
+(define (step-of-size name look)
+  (lambda (sign words command)
+    (row
+     :width (get sizes :size-control)
+     :radius (get sizes :radius-choice)
+     :align :center
+     :hover-background (get look :color-background-shown)
+     :pressed-background (get look :color-background-thumb)
+     :label (string-append name " " words)
+     :on-click (list command)
+     (text
+      :grow 1
+      :size (get sizes :text-body)
+      :color (get look :color-text-primary)
+      :text-align :center
+      sign))))
+
+(define (steps-of-size name size look)
+  (let ((step (step-of-size name look)))
+    (on-the-track
+     (list
+      (step "−" "작게" 'make-font-smaller)
+      (row
+       :width (get sizes :size-number)
+       :align :center
+       (text
+        :grow 1
+        :size (get sizes :text-small)
+        :weight :bold
+        :color (get look :color-text-primary)
+        :text-align :center
+        size))
+      (step "+" "크게" 'make-font-larger))
+     look)))
 
 (define (line-under-the-name words look)
   (if (is-not-empty words)
@@ -269,24 +328,63 @@
         words))
       '()))
 
-(define (row-of-setting name look)
-  (lambda (words controls)
-    (row
-     :height (get sizes :size-row)
-     :padding (get sizes :spacing-row)
-     :gap (get sizes :spacing-in-row)
-     :align :center
-     (column
-      :grow 1
-      :gap (get sizes :spacing-lines)
-      (text
-       :size (get sizes :text-name)
-       :color (get look :color-text-primary)
-       name)
-      (line-under-the-name words look))
-     (row
-      :gap (get sizes :spacing-control)
-      controls))))
+(define (between-two-edges nodes)
+  (append (list (row)) nodes (list (row))))
+
+(define (row-of-the-settings face children)
+  (apply
+   row
+   :height (get sizes :size-setting)
+   :gap (get sizes :spacing-setting)
+   :align :center
+   (append face (between-two-edges children))))
+
+(define (lines-of-setting name words look)
+  (column
+   :grow 1
+   :gap (get sizes :spacing-lines)
+   (text
+    :size (get sizes :text-body)
+    :color (get look :color-text-primary)
+    name)
+   (line-under-the-name words look)))
+
+(define (row-of-setting name words look)
+  (lambda (controls)
+    (row-of-the-settings
+     '()
+     (cons (lines-of-setting name words look) controls))))
+
+(define (value-with-an-arrow value look)
+  (row
+   :grow 1
+   :gap (get sizes :spacing-in-row)
+   :align :center
+   (text
+    :grow 1
+    :size (get sizes :text-name)
+    :color (get look :color-text-quiet)
+    :text-align :end
+    value)
+   (text
+    :width (get sizes :size-mark)
+    :size (get sizes :text-body)
+    :color (get look :color-text-quiet)
+    :text-align :end
+    "›")))
+
+(define (row-that-opens name words look)
+  (lambda (value command)
+    (row-of-the-settings
+     (list
+      :radius (get sizes :radius-group)
+      :hover-background (get look :color-background-hover)
+      :pressed-background (get look :color-background-shown)
+      :label (string-append name ", " value)
+      :on-click (list command))
+     (list
+      (lines-of-setting name words look)
+      (value-with-an-arrow value look)))))
 
 (define (face-of-chosen-folder look)
   (let ((ground (get look :color-background-raised)))
@@ -297,7 +395,7 @@
 
 (define (face-of-another-folder look)
   (list
-   :background (get look :color-background-panel)
+   :background (get look :color-background-page)
    :hover-background (get look :color-background-hover)))
 
 (define (frame-of-folder is-chosen look)
@@ -311,9 +409,6 @@
    (if is-chosen
        (face-of-chosen-folder look)
        (face-of-another-folder look))))
-
-(define (between-two-edges nodes)
-  (append (list (row)) nodes (list (row))))
 
 (define (name-of-row words is-chosen look)
   (text

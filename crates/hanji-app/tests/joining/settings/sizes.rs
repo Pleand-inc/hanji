@@ -16,7 +16,7 @@ const SETS_15_AND_SAVES_16: &str = "
 (bind-key \"cmd+e\" 'save-16)";
 
 fn size_in_the_row(world: &World) -> String {
-    shown_in(world, NAME).remove(0)
+    shown_in(world, NAME).remove(1)
 }
 
 fn drawn_size(world: &World) -> String {

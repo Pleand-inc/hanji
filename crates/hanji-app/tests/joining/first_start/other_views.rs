@@ -11,13 +11,13 @@ use crate::folders::is_accepted;
 use crate::menus_of_commands::{choose, end_the_panel};
 use crate::pressed_keys::{ESCAPE, command, named};
 use crate::quick_terminal::opened::{SHELL, WHOLE_ROOM, holder_that_starts_the_shell, show};
-use crate::settings::shown::{are_open, press_in, press_the_key_of_the_settings, shown_in};
+use crate::settings::shown::{
+    HEIGHT_WITH_ROOM_FOR_EVERY_ROW, are_open, open_in, press_the_key_of_the_settings, shown_in,
+};
 use crate::world::World;
 
-const HEIGHT_WITH_ROOM_FOR_EVERY_ROW: f32 = 1_000.0;
-const FOLDER: &str = "새 탭의 폴더";
+const FOLDER: &str = "시작 폴더";
 const FONTS: &str = "글꼴";
-const CHOOSE: &str = "고르기";
 const MILLISECONDS_UNTIL_THE_NEXT_TRY: u64 = 1_000;
 
 fn with_open_settings(count_of_the_tabs: u64) -> World {
@@ -74,11 +74,11 @@ fn the_question_comes_back_after_the_settings_when_no_folder_was_chosen_there() 
     let mut world = with_open_settings(1);
     assert!(!stands(&world));
     assert!(world.labels().contains(&"탭 1"));
-    press_in(&mut world, FONTS, CHOOSE);
+    open_in(&mut world, FONTS);
     let families = ["Menlo", "Monaco"].map(str::to_owned);
     world.tell(Told::TheFontsOfOneWidth(families.into()));
     choose(&mut world, "Monaco");
-    assert_eq!(shown_in(&world, FONTS), ["Monaco", CHOOSE]);
+    assert_eq!(shown_in(&world, FONTS), ["Monaco", "›"]);
     world.press_and_let_go(named(ESCAPE));
     assert!(stands(&world));
 }
@@ -86,7 +86,7 @@ fn the_question_comes_back_after_the_settings_when_no_folder_was_chosen_there() 
 #[test]
 fn a_folder_that_is_chosen_in_the_settings_answers_the_question() {
     let mut world = with_open_settings(0);
-    press_in(&mut world, FOLDER, CHOOSE);
+    open_in(&mut world, FOLDER);
     let work = world.folder.join("work");
     end_the_panel(&mut world, work.to_str());
     world.press_and_let_go(named(ESCAPE));

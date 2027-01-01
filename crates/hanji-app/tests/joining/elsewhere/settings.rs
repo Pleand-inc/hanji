@@ -9,13 +9,14 @@ use super::folders::{
 };
 use super::world_with_others::{AT_WORK, WorldWithOthers};
 use crate::menus_of_commands::last_panel;
-use crate::settings::shown::{are_open, press_in, press_the_key_of_the_settings, shown_in};
+use crate::settings::shown::{
+    HEIGHT_WITH_ROOM_FOR_EVERY_ROW, are_open, open_in, press_the_key_of_the_settings, shown_in,
+};
 use crate::world::World;
 
 const THE_CONFIGURATION_IS_HERE: &str =
     "설정은 이 컴퓨터에 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요";
-const HEIGHT_WITH_ROOM_FOR_EVERY_ROW: f32 = 1_000.0;
-const FOLDER: &str = "새 탭의 폴더";
+const FOLDER: &str = "시작 폴더";
 
 fn with_room_for_every_row() -> WorldWithOthers {
     let mut others = WorldWithOthers::as_shipped(&[AT_WORK]);
@@ -46,25 +47,32 @@ fn the_settings_close_when_the_window_changes_to_another_computer() {
 #[test]
 fn the_row_of_the_folder_opens_no_panel_while_another_computer_is_shown() {
     let mut others = opened_at_work();
-    press_in(&mut others.world, FOLDER, "고르기");
+    open_in(&mut others.world, FOLDER);
     others.wait_for_the_notice(FOLDERS_ARE_OF_THIS_COMPUTER);
     assert_eq!(last_panel(&others.world), None);
-    assert_eq!(shown_in(&others.world, FOLDER), ["~/", "고르기"]);
+    assert_eq!(
+        shown_in(&others.world, FOLDER),
+        ["새 탭이 여기에서 열려요", "~/", "›"]
+    );
 }
 
 #[test]
-fn the_row_of_the_file_shows_the_path_on_this_computer_while_another_one_is_shown() {
+fn the_row_of_the_file_names_the_first_file_while_another_computer_is_shown() {
     let others = opened_at_work();
     assert_eq!(
         shown_in(&others.world, "설정 파일"),
-        ["~/.config/hanji/init.scm", "열기"]
+        [
+            "Lisp로 직접 바꿔요. 저장하면 바로 적용돼요",
+            "init.scm",
+            "›"
+        ]
     );
 }
 
 #[test]
 fn no_agent_for_the_settings_opens_while_another_computer_is_shown() {
     let ways: [fn(&mut World); 2] = [
-        |world| press_in(world, "에이전트에게 맡기기", "열기"),
+        |world| open_in(world, "Claude에게 맡기기"),
         |world| {
             let item = MenuItem::AskAnAgentForTheSettings.number();
             world.tell(Told::Chosen(item));

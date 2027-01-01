@@ -9,11 +9,21 @@ use crate::world::{
 };
 
 const LAST_SIZE: &str = ":radius-group 10";
-const BACKGROUNDS_OF_THE_NAMES_AND_THE_QUIET_TEXTS: [&str; 4] = [
+const BACKGROUNDS_OF_THE_NAMES: [&str; 7] = [
     "color-background-panel",
     "color-background-raised",
     "color-background-shown",
     "color-background-hover",
+    "color-background-page",
+    "color-background-track",
+    "color-background-thumb",
+];
+const BACKGROUNDS_OF_THE_QUIET_TEXTS: [&str; 5] = [
+    "color-background-panel",
+    "color-background-raised",
+    "color-background-shown",
+    "color-background-hover",
+    "color-background-page",
 ];
 const BACKGROUNDS_OF_THE_MAIN_BUTTON: [&str; 3] = [
     "color-background-accent",
@@ -28,7 +38,8 @@ const BACKGROUNDS_OF_THE_MARKS: [&str; 3] = [
 
 fn backgrounds_of(text: &str) -> &'static [&'static str] {
     match text {
-        "color-text-primary" | "color-text-quiet" => &BACKGROUNDS_OF_THE_NAMES_AND_THE_QUIET_TEXTS,
+        "color-text-primary" => &BACKGROUNDS_OF_THE_NAMES,
+        "color-text-quiet" => &BACKGROUNDS_OF_THE_QUIET_TEXTS,
         "color-text-on-accent" => &BACKGROUNDS_OF_THE_MAIN_BUTTON,
         _ => &BACKGROUNDS_OF_THE_MARKS,
     }
@@ -55,28 +66,28 @@ fn the_committed_tokens_are_those_of_the_file_with_their_uses() {
     declared.sort();
     listed.sort();
     assert_eq!(listed, declared);
-    assert_eq!((listed.len(), count_of_texts), (44, 6));
+    assert_eq!((listed.len(), count_of_texts), (61, 6));
     let entries = catalogue.entries().all.into_iter();
     let tokens = entries.filter(|read| read.entry.list == ListName::Tokens);
-    assert_eq!(tokens.count(), 44);
+    assert_eq!(tokens.count(), 61);
 }
 
 #[test]
 fn a_token_on_one_side_alone_is_named() {
-    let with_a_knob = format!("{LAST_SIZE}\n   :size-knob 6");
-    let shipped = shipped_with(("tokens.scm", LAST_SIZE), &with_a_knob);
-    let entry = r#"{ "name": "size-knob", "use": "The size of a knob." }"#;
+    let with_an_edge = format!("{LAST_SIZE}\n   :size-edge 6");
+    let shipped = shipped_with(("tokens.scm", LAST_SIZE), &with_an_edge);
+    let entry = r#"{ "name": "size-edge", "use": "The size of an edge." }"#;
     let listed = faults_after(|catalogue| {
         catalogue.at("tokens").items().push(Json::read(entry));
     });
 
     assert_eq!(
         faults_with_the_default(&shipped),
-        ["no entry is that of the token `size-knob`"]
+        ["no entry is that of the token `size-edge`"]
     );
     assert_eq!(
         listed,
-        ["T-size-knob (size-knob): `tokens.scm` holds no such token"]
+        ["T-size-edge (size-edge): `tokens.scm` holds no such token"]
     );
 }
 

@@ -457,7 +457,7 @@ A `set` line whose second word is no option of the table, no token and no colour
 #### Scenario: A name that is no name of a look
 
 - **WHEN** the file of lines holds, one at a time, `look ../other`, `look themes/paper`, `look Paper` and `look "paper"`
-- **THEN** each is left out with a fault at the name, of the kind `type` for the name in quotes and of the kind `value` for the others, and no file outside `looks/` is read
+- **THEN** each is left out with a fault at the name, of the kind `type` for the name in quotes and of the kind `value` for the others, and no file is read for it, neither in `looks/` nor outside
 
 #### Scenario: A look that is not there
 
@@ -471,8 +471,8 @@ A `set` line whose second word is no option of the table, no token and no colour
 
 #### Scenario: A fault inside a look
 
-- **WHEN** `looks/paper` holds `set color-background-panel #fbf7ee` on line 1 and `set color-background-pane #ffffff` on line 3
-- **THEN** the panel is `#fbf7ee`, and the line 3 is left out with a fault of the kind `unknown-name` that gives `looks/paper`, line 3 and `color-background-panel`
+- **WHEN** `looks/paper` holds `set color-background-panel #fbf7ee` on line 1 and `set color-background-pannel #ffffff` on line 3
+- **THEN** the panel is `#fbf7ee`, and the line 3 is left out with a fault of the kind `unknown-name` that gives the place `looks/paper:3:5` and `color-background-panel`
 
 #### Scenario: A look without a name, and with two
 
@@ -700,12 +700,12 @@ For the settings of the spec `settings` the file of lines is a file of the perso
 #### Scenario: A line sets the size
 
 - **WHEN** the file of lines holds `set font-size 15`, and the person opens the settings
-- **THEN** the row `글자 크기` shows 15 and `hanjirc에서 정한 값이에요`, and offers neither `작게` nor `크게`
+- **THEN** the row `글자 크기` shows 15 and `hanjirc에서 정한 값이에요`, and offers neither `−` nor `+`
 
 #### Scenario: The line was left out
 
 - **WHEN** the file of lines holds `set font-size 5`, and the person opens the settings
-- **THEN** the row `글자 크기` shows the size of the default configuration and offers `작게` and `크게`
+- **THEN** the row `글자 크기` shows the size of the default configuration and offers `−` and `+`
 
 ### Requirement: `hanji lines` prints the lines of the default configuration
 
@@ -714,7 +714,7 @@ For the settings of the spec `settings` the file of lines is a file of the perso
 #### Scenario: The lines of the default configuration
 
 - **WHEN** `hanji lines` is called on macOS while the app and the holder run
-- **THEN** it prints 19 lines for the options, 44 for the tokens, 23 for the colours of the terminals and one for each default key, among them `set start-maximised off`, `set font-size 14`, `set window-padding-x 8`, `set bright-bold off`, `set quick-terminal-position top`, `set quick-terminal-size 40%`, `set quick-terminal-autohide on`, `set relay off`, `set color-background-raised #fbfbfc #2a2a2e`, `set color-background-shown #cfcfd8 #3f3f46`, `set size-drawer 40%`, `set terminal-bold off`, `set terminal-cursor-text off`, `set terminal-selection-text off`, `set terminal-color-1 #c23621`, `bind cmd+t new-tab` and `bind cmd+1 select-tab-at 1`, none of them a line with `global:`, and ends with 0
+- **THEN** it prints 19 lines for the options, 61 for the tokens, 23 for the colours of the terminals and one for each default key, among them `set start-maximised off`, `set font-size 14`, `set window-padding-x 8`, `set bright-bold off`, `set quick-terminal-position top`, `set quick-terminal-size 40%`, `set quick-terminal-autohide on`, `set relay off`, `set color-background-raised #f6f6f8 #222226`, `set color-background-shown #cfcfd8 #3f3f46`, `set size-drawer 40%`, `set terminal-bold off`, `set terminal-cursor-text off`, `set terminal-selection-text off`, `set terminal-color-1 #c23621`, `bind cmd+t new-tab` and `bind cmd+1 select-tab-at 1`, none of them a line with `global:`, and ends with 0
 - **AND** no window opens, and neither the app nor the holder gets a request
 
 #### Scenario: The output is a file of lines
@@ -735,7 +735,7 @@ For the settings of the spec `settings` the file of lines is a file of the perso
 #### Scenario: The lines on Windows
 
 - **WHEN** `hanji lines` is called on Windows while the app and the holder run, and `%APPDATA%\hanji` holds a file of lines with `set font-size 20`
-- **THEN** it prints 18 lines for the options, none of them a line of `font-families`, 44 for the tokens, 23 for the colours of the terminals and one for each default key, among them `set font-size 14`, `set relay off` and `bind cmd+t new-tab`, and ends with 0
+- **THEN** it prints 18 lines for the options, none of them a line of `font-families`, 61 for the tokens, 23 for the colours of the terminals and one for each default key, among them `set font-size 14`, `set relay off` and `bind cmd+t new-tab`, and ends with 0
 - **AND** no window opens, and neither the app nor the holder gets a request
 
 #### Scenario: The output on Windows is a file of lines
@@ -743,44 +743,56 @@ For the settings of the spec `settings` the file of lines is a file of the perso
 - **WHEN** the output of `hanji lines` on Windows is saved as the file of lines of a folder without another file, and that folder is read as a configuration
 - **THEN** `hanji check` ends with 0 and names no line, and the configuration describes no family of a font
 
-### Requirement: The raised surface takes the colour that a line gives the panel
+### Requirement: The settings take the colours that a line gives the panel
 
-While a line of the person that is applied, in the file of lines or in its look, sets `color-background-panel`, and none sets `color-background-raised`, `color-background-raised` has the colours of `color-background-panel`, that of the light appearance and that of the dark one. A line that was saved from the output of `hanji lines` is a line of the person as each other one: where it sets `color-background-raised`, the raised surface keeps its colour when the person changes the line for the panel.
+While a line of the person that is applied, in the file of lines or in its look, sets `color-background-panel`, each of `color-background-page`, `color-background-raised` and `color-background-track` that none sets has the colours of `color-background-panel`, and `color-background-thumb`, when none sets it, those of `color-background-shown`, that of the light appearance and that of the dark one. A line that was saved from the output of `hanji lines` is a line of the person as each other one: where it sets one of the four, that one keeps its colour when the person changes the line for the panel.
 
 #### Scenario: A panel without a raised surface
 
 - **WHEN** the file of lines holds `set color-background-panel #1e1e2e` and `set color-text-primary #cdd6f4`, and the person opens the settings
-- **THEN** the groups of the settings have the background `#1e1e2e` in the light and in the dark appearance
+- **THEN** the settings and their groups have the background `#1e1e2e` in the light and in the dark appearance
+- **AND** the tracks have it too, and the chosen choices `#cfcfd8` in the light appearance and `#3f3f46` in the dark one
+
+#### Scenario: A panel, and a colour for the shown tab
+
+- **WHEN** the file of lines holds `set color-background-panel #1e1e2e` and `set color-background-shown #45475a`, and in another case a line `set color-background-thumb #585b70` and a line `set color-background-track #313244` too
+- **THEN** the chosen choices have the background `#45475a` in both appearances and the tracks `#1e1e2e`, and in the other case `#585b70` and `#313244`
 
 #### Scenario: A panel of a look
 
-- **WHEN** `looks/paper` holds `set color-background-panel #fbf7ee #2a2620`, the file of lines holds `look paper`, and neither sets `color-background-raised`
-- **THEN** the groups of the settings have the background `#fbf7ee` in the light appearance and `#2a2620` in the dark one
+- **WHEN** `looks/paper` holds `set color-background-panel #fbf7ee #2a2620`, the file of lines holds `look paper`, and neither sets `color-background-page` or `color-background-raised`
+- **THEN** the settings and their groups have the background `#fbf7ee` in the light appearance and `#2a2620` in the dark one
 
 #### Scenario: A line for each of the two
 
 - **WHEN** the file of lines holds `set color-background-raised #ffffff #333333` and `set color-background-panel #eeeeee #222222`, in this order, and in another case in the other order
-- **THEN** the groups of the settings have the background `#ffffff` in the light appearance and `#333333` in the dark one, each time
+- **THEN** the groups of the settings have the background `#ffffff` in the light appearance and `#333333` in the dark one, and the settings themselves and the tracks `#eeeeee` and `#222222`, each time
 
 #### Scenario: One of the two in the look and the other in the file
 
 - **WHEN** `looks/paper` holds `set color-background-raised #ffffff`, and the file of lines holds `look paper` and `set color-background-panel #eeeeee`, and in another case the look holds the line for the panel and the file the one for the raised surface
 - **THEN** the groups of the settings have the background `#ffffff` in both appearances, each time
+- **AND** with a line for `color-background-page` in the place of the one for the raised surface the settings themselves have `#ffffff`, and their groups `#eeeeee`, each time
 
 #### Scenario: A line for the panel that was left out
 
 - **WHEN** the file of lines holds `set color-background-panel red`
-- **THEN** the groups of the settings have the background `#fbfbfc` in the light appearance and `#2a2a2e` in the dark one
+- **THEN** the groups of the settings have the background `#f6f6f8` in the light appearance and `#222226` in the dark one, and the settings themselves `#ffffff` and `#18181a`
 
 #### Scenario: A line for the raised surface that was left out
 
-- **WHEN** the file of lines holds `set color-background-panel #1e1e2e` and `set color-background-raised red`
-- **THEN** the groups of the settings have the background `#1e1e2e` in the light and in the dark appearance
+- **WHEN** the file of lines holds `set color-background-panel #1e1e2e`, `set color-background-raised red` and `set color-background-page red`
+- **THEN** the settings and their groups have the background `#1e1e2e` in the light and in the dark appearance
 
 #### Scenario: The whole output of `hanji lines` with another panel
 
 - **WHEN** the person saves the whole output of `hanji lines` as their file of lines, and changes its lines for the panel and for the text to `set color-background-panel #1e1e2e` and `set color-text-primary #cdd6f4`
-- **THEN** the settings have the background `#1e1e2e` in both appearances, and their groups the `#fbfbfc` of the printed line in the light appearance and its `#2a2a2e` in the dark one
+- **THEN** the agent list has the background `#1e1e2e` in both appearances, the settings the `#ffffff` of the printed line in the light appearance and its `#18181a` in the dark one, and their groups the `#f6f6f8` and the `#222226` of theirs
+
+#### Scenario: A line for the page
+
+- **WHEN** the file of lines holds `set color-background-page #ffffff #111111` and `set color-background-panel #eeeeee #222222`, in this order, and in another case in the other order
+- **THEN** the settings have the background `#ffffff` in the light appearance and `#111111` in the dark one, and their groups `#eeeeee` and `#222222`, each time
 
 ### Requirement: A line binds a key of the quick terminal
 
