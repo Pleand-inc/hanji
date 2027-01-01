@@ -1907,7 +1907,7 @@ The properties come first, each a name and a value:
 | `:radius` | points from 0 to 1,000 | `row`, `column` |
 | `:on-click`, `:on-double-click`, `:on-secondary-click` | a command with its arguments | `row`, `column`, `text` |
 | `:moves-tab` | the `:id` of the tab that is moved when the node is dragged, as the spec `window` says | `row`, `column`, `text` |
-| `:hover-background` | a colour | `row`, `column`, `text` |
+| `:hover-background`, `:pressed-background` | a colour, the background under the pointer and the one while the node is pressed, as the spec `window` says | `row`, `column`, `text` |
 | `:label` | the text that VoiceOver reads | `row`, `column`, `text`, `turning-sign` |
 | `:color` | a colour | `text`, `turning-sign` |
 | `:size` | points from 6 to 72 | `text`, `turning-sign` |
@@ -2019,6 +2019,11 @@ A `(percent n)` in a node that has the size of its children in that direction co
 - **WHEN** a `column` and a `text` each have `:label "검색"`, `:hover-background "#222222"`, `:on-click '(new-tab)` and `:on-double-click '(rename-tab 3)`, and a `turning-sign` has `:label "작업 중"`
 - **THEN** VoiceOver reads `검색` for each of the first two and `작업 중` for the sign, and each of the two has that background while the pointer is over it, runs `new-tab` at a click and `rename-tab` with 3 at a second click at once
 
+#### Scenario: A background while a node is pressed
+
+- **WHEN** a `row`, a `column` and a `text` each have `:hover-background "#222222"`, `:pressed-background "#333333"` and `:on-click '(new-tab)`, and the user presses each and holds the button
+- **THEN** each has the background `#222222` under the pointer and `#333333` while it is pressed
+
 #### Scenario: A secondary click and a drag on each node that takes them
 
 - **WHEN** a `row`, a `column` and a `text` each have `:on-secondary-click '(new-tab)` and `:moves-tab 3`
@@ -2056,13 +2061,23 @@ A `(percent n)` in a node that has the size of its children in that direction co
 
 #### Scenario: A property of another kind of node
 
-- **WHEN** a part calls `(scroll :radius 4)`, `(scroll :on-click '(new-tab))`, `(scroll :moves-tab 3)`, `(row :find-field #t)`, `(row :color "#ffffff")`, `(row :text-align :center)` or `(turning-sign :weight :bold)`
+- **WHEN** a part calls `(scroll :radius 4)`, `(scroll :on-click '(new-tab))`, `(scroll :moves-tab 3)`, `(scroll :hover-background "#ffffff")`, `(scroll :pressed-background "#ffffff")`, `(turning-sign :hover-background "#ffffff")`, `(turning-sign :pressed-background "#ffffff")`, `(row :find-field #t)`, `(row :color "#ffffff")`, `(row :text-align :center)` or `(turning-sign :weight :bold)`
 - **THEN** the error stands at that call, names the property, and lists the properties of that kind of node
 
 #### Scenario: A value that each of the other properties refuses
 
 - **WHEN** a part gives a node `:width -1`, `:height 10001`, `:width (percent 101)`, `:grow 101`, `:padding 1001`, `:gap -1`, `:radius 1001`, `:align :left`, `:weight :heavy`, `:font :serif`, `:text-align :middle`, `:moves-tab "결제"` or `:find-field 1`
 - **THEN** its building ends with an error of the kind `value` at that call that gives what the property takes
+
+#### Scenario: A value that is no colour
+
+- **WHEN** a part gives a node `"#33669"` as its `:background`, `:hover-background`, `:pressed-background`, `:border`, `:border-top`, `:border-bottom`, `:border-left`, `:border-right` or `:color`
+- **THEN** its building ends with an error at that value that gives the two forms of a colour
+
+#### Scenario: A value that is no command, no text and no tab
+
+- **WHEN** a part gives a node 3 as its `:on-click`, `:on-double-click`, `:on-secondary-click` or `:label`, or `"결제"` as its `:name-of`
+- **THEN** its building ends with an error at that call that gives what the property takes
 
 #### Scenario: A value that looks like a node
 
@@ -3578,7 +3593,7 @@ A name that the view does not have, a value outside what the requirement or this
 
 ### Requirement: A document shows what the app would draw
 
-The document shows the tree of the example with the layout that the app gives a tree, one point as one CSS pixel. Each node stands at the place and with the size that the layout gives it, with its background, its borders and its radius. A text has its string, its size, its weight and its colour, in the font of macOS for `:interface` and in the families of the option `:font-families` for `:terminal`, and its words stand in its width where the app draws them. What the app cuts at the edge of a node is cut there, and a text that the app closes with an ellipsis closes with one. A `scroll` shows its children from the first: the document does not move a list to the row of the shown tab, as the app does, and it holds no child that lies wholly past the edge of the `scroll`, so nothing in it scrolls. A node with a `:hover-background` shows it while the pointer of the reader is over it. A node with a `:label` carries the label as its accessible name. A turning sign stands still. The body of the document has the width and the height of the example, no margin, and the `:background` of the terminal colours of the appearance, which is what the window shows behind a node without a background.
+The document shows the tree of the example with the layout that the app gives a tree, one point as one CSS pixel. Each node stands at the place and with the size that the layout gives it, with its background, its borders and its radius. A text has its string, its size, its weight and its colour, in the font of macOS for `:interface` and in the families of the option `:font-families` for `:terminal`, and its words stand in its width where the app draws them. What the app cuts at the edge of a node is cut there, and a text that the app closes with an ellipsis closes with one. A `scroll` shows its children from the first: the document does not move a list to the row of the shown tab, as the app does, and it holds no child that lies wholly past the edge of the `scroll`, so nothing in it scrolls. A node with a `:hover-background` shows it while the pointer of the reader is over it, and one with a `:pressed-background` shows that where the app would: while the reader holds a press that began on it, the pointer is over it, and it is the innermost node there with an `:on-click`. A node with a `:label` carries the label as its accessible name. A turning sign stands still. The body of the document has the width and the height of the example, no margin, and the `:background` of the terminal colours of the appearance, which is what the window shows behind a node without a background.
 
 In an example of the window, the regions of the agent terminal and of the drawer are filled with that `:background` too, whatever `:background` the place has, and hold no text. They have the size that the layout gives them: the document does not round them to whole cells of the terminal font, as the app does.
 
@@ -3651,6 +3666,26 @@ In an example of the window, the regions of the agent terminal and of the drawer
 
 - **WHEN** a row has `:background "#f3f3f5"` and `:hover-background "#e8e8ec"`, and a reader moves the pointer over it in a browser
 - **THEN** the row shows `#e8e8ec` while the pointer is over it and `#f3f3f5` otherwise
+
+#### Scenario: A press on a row
+
+- **WHEN** a row has `:hover-background "#dedee4"`, `:pressed-background "#cfcfd8"` and `:on-click '(new-tab)`, and a reader presses it in a browser, holds the button and releases it
+- **THEN** the row shows `#cfcfd8` while the button is held, and `#dedee4` before and after
+
+#### Scenario: A press that leaves its row
+
+- **WHEN** a reader presses the row of the scenario before, and moves off it with the button held
+- **THEN** the row has the background that it has without the pointer
+
+#### Scenario: A press on a node in a row
+
+- **WHEN** a row with a `:pressed-background` and an `:on-click` holds a text with both, and a reader presses the text
+- **THEN** the text shows its colour for a press, and the row its colour for the pointer
+
+#### Scenario: A press on a node without a command
+
+- **WHEN** a row has a `:hover-background` and a `:pressed-background` and no `:on-click`, and a reader presses it
+- **THEN** the row shows its colour for the pointer
 
 #### Scenario: A label
 
