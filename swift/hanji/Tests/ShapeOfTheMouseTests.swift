@@ -2,12 +2,12 @@ import AppKit
 
 private let secondsForTheShape = 0.5
 private let sizeOfThePicture = NSSize(width: 300, height: 200)
-private let middleOfThePicture = NSPoint(x: 150, y: 100)
+let middleOfThePicture = NSPoint(x: 150, y: 100)
 private let heightOfARow: CGFloat = 20
 private let pointsBelowTheTopOfTheTitle: CGFloat = 10
 private let pointsOfAMove: CGFloat = 3
-private let pointsBesideTheWindow: CGFloat = 40
-private let placeAboveTheDock = NSRect(x: 100, y: 200, width: 700, height: 400)
+let pointsBesideTheWindow: CGFloat = 40
+let placeAboveTheDock = NSRect(x: 100, y: 200, width: 700, height: 400)
 
 @MainActor
 private func shapeOnTheScreen() -> ShapeOfTheMouse? {
@@ -18,7 +18,7 @@ private func shapeOnTheScreen() -> ShapeOfTheMouse? {
 }
 
 @MainActor
-private func move(to place: NSPoint, in window: NSWindow) throws(TestFailure) {
+func move(to place: NSPoint, in window: NSWindow) throws(TestFailure) {
   let screen = try present(NSScreen.screens.first, "the first screen")
   let onTheScreen = window.convertPoint(toScreen: place)
   let event = CGEvent(

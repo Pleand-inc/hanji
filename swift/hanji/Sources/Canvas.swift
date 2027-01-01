@@ -134,6 +134,10 @@ final class Canvas: NSView {
     tell(.motion, event)
   }
 
+  override func mouseEntered(with event: NSEvent) {
+    tell(.motion, event)
+  }
+
   override func mouseExited(with event: NSEvent) {
     talk?.tell(.pointerLeft)
   }

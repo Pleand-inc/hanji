@@ -1,0 +1,179 @@
+import AppKit
+
+private let secondsForTheWindow = 0.5
+private let kindOfTheMouse: UInt8 = 6
+private let bytesBeforeThePlace = 7
+
+private enum OfThePointer: Equatable {
+  case stands(CGPoint)
+  case left
+}
+
+private func placeOfAMove(in body: [UInt8]) throws(Malformed) -> CGPoint? {
+  guard body.first == MousePhase.motion.rawValue else {
+    return nil
+  }
+  var reader = Reader(Array(body.dropFirst(bytesBeforeThePlace)))
+  return CGPoint(x: try reader.length(), y: try reader.length())
+}
+
+private func ofThePointer(in message: Message) throws(Malformed) -> OfThePointer? {
+  if message.bytes == ToApp.pointerLeft.message.bytes {
+    return .left
+  }
+  guard message.kind == kindOfTheMouse, let place = try placeOfAMove(in: message.body) else {
+    return nil
+  }
+  return .stands(place)
+}
+
+@MainActor
+private func expectTold(_ wanted: [OfThePointer], to other: OtherSide) throws(TestFailure) {
+  pass(secondsForTheWindow)
+  var incoming = Incoming()
+  incoming.add(other.told())
+  var got: [OfThePointer] = []
+  do throws(Malformed) {
+    while let message = try incoming.next() {
+      if let one = try ofThePointer(in: message) {
+        got.append(one)
+      }
+    }
+  } catch {
+    throw .notRead(error)
+  }
+  try expect(got, is: wanted)
+}
+
+@MainActor
+private func middle(of desk: Desk) -> OfThePointer {
+  let height = desk.canvas.bounds.height
+  return .stands(CGPoint(x: middleOfThePicture.x, y: height - middleOfThePicture.y))
+}
+
+@MainActor
+private func inFront(_ window: NSWindow) throws(TestFailure) {
+  window.makeKeyAndOrderFront(nil)
+  pass(secondsForTheWindow)
+  try expect(window.isKeyWindow, "the window has the keyboard")
+}
+
+@MainActor
+private func anotherWindow() -> NSWindow {
+  let window = PanelForTheKeyboard(
+    contentRect: NSRect(x: 0, y: 0, width: 50, height: 50),
+    styleMask: [.titled, .nonactivatingPanel], backing: .buffered, defer: false)
+  window.isReleasedWhenClosed = false
+  return window
+}
+
+@MainActor
+private func deskOfTheQuickTerminal(beside main: OtherSide) -> Desk {
+  let desk = Desk(of: QuickTerminal { nil }, beside: main.desk)
+  desk.window.setFrame(placeAboveTheDock, display: true)
+  return desk
+}
+
+@MainActor
+private func activeMainWindow() throws(TestFailure) -> OtherSide {
+  let main = try OtherSide()
+  NSApplication.shared.activate()
+  pass(secondsForTheWindow)
+  return main
+}
+
+@MainActor
+private func expectThePlaceIsToldEachTime(to other: OtherSide) throws(TestFailure) {
+  let window = other.desk.window
+  let another = anotherWindow()
+  defer {
+    another.close()
+    window.close()
+  }
+  try move(to: middleOfThePicture, in: window)
+  try expectTold([], to: other)
+  for _ in 1...2 {
+    try inFront(window)
+    try expectTold([middle(of: other.desk)], to: other)
+    try inFront(another)
+    try expectTold([.left], to: other)
+  }
+}
+
+@MainActor
+private func expectNoPlaceBeside(_ other: OtherSide) throws(TestFailure) {
+  let window = other.desk.window
+  defer { window.close() }
+  try move(to: NSPoint(x: -pointsBesideTheWindow, y: middleOfThePicture.y), in: window)
+  try inFront(window)
+  try expectTold([], to: other)
+}
+
+@MainActor
+private func expectThePlaceIsForgotten(by other: OtherSide) throws(TestFailure) {
+  let window = other.desk.window
+  let another = anotherWindow()
+  defer {
+    another.close()
+    window.close()
+  }
+  try move(to: middleOfThePicture, in: window)
+  try inFront(window)
+  try expectTold([middle(of: other.desk)], to: other)
+  try inFront(another)
+  try move(to: NSPoint(x: -pointsBesideTheWindow, y: middleOfThePicture.y), in: window)
+  try inFront(window)
+  try expectTold([.left], to: other)
+}
+
+@MainActor
+private func expectNoPlaceUnder(_ cover: NSWindow, in other: OtherSide) throws(TestFailure) {
+  let window = other.desk.window
+  defer {
+    cover.close()
+    window.close()
+  }
+  let inside = window.convertPoint(toScreen: middleOfThePicture)
+  cover.level = .floating
+  cover.setFrameOrigin(
+    NSPoint(x: inside.x - cover.frame.width / 2, y: inside.y - cover.frame.height / 2))
+  cover.orderFrontRegardless()
+  try move(to: middleOfThePicture, in: window)
+  try inFront(window)
+  try expectTold([], to: other)
+}
+
+@MainActor
+let testsOfThePointerUnderAWindow = [
+  Test("The quick terminal becomes active again and again") { () throws(TestFailure) in
+    let main = try OtherSide()
+    let desk = deskOfTheQuickTerminal(beside: main)
+    try expectThePlaceIsToldEachTime(to: try OtherSide(of: desk, main.clipboard))
+  },
+  Test("The main window becomes active again and again") { () throws(TestFailure) in
+    try expectThePlaceIsToldEachTime(to: try activeMainWindow())
+  },
+  Test("The app starts after the quick terminal opened") { () throws(TestFailure) in
+    let main = try OtherSide()
+    let desk = deskOfTheQuickTerminal(beside: main)
+    defer { desk.window.close() }
+    try move(to: middleOfThePicture, in: desk.window)
+    desk.window.makeKeyAndOrderFront(nil)
+    let other = try OtherSide(of: desk, main.clipboard)
+    try expectTold([middle(of: desk)], to: other)
+  },
+  Test("The pointer stands beside the main window") { () throws(TestFailure) in
+    try expectNoPlaceBeside(try activeMainWindow())
+  },
+  Test("The pointer stands beside the quick terminal") { () throws(TestFailure) in
+    let main = try OtherSide()
+    let desk = deskOfTheQuickTerminal(beside: main)
+    try expectNoPlaceBeside(try OtherSide(of: desk, main.clipboard))
+  },
+  Test("The pointer leaves a window that is not active") { () throws(TestFailure) in
+    try expectThePlaceIsForgotten(by: try activeMainWindow())
+  },
+  Test("Another window covers the place of the pointer") { () throws(TestFailure) in
+    try expectNoPlaceUnder(anotherWindow(), in: try activeMainWindow())
+  },
+]
