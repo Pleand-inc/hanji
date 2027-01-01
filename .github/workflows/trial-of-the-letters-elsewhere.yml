@@ -1,0 +1,40 @@
+name: trial-of-the-letters-elsewhere
+
+on:
+  push:
+    branches:
+      - trial/letters-in-another-app
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trial-of-the-letters-elsewhere
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  control:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+      - name: Type into TextEdit
+        timeout-minutes: 15
+        run: |
+          mkdir -p trial/built
+          swiftc -swift-version 6 trial/tool/main.swift -o trial/built/tool
+          node trial/letters-in-another-app.ts
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pictures
+          path: trial/built/*.png
