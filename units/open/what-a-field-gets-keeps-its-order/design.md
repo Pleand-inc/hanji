@@ -120,7 +120,7 @@ Ended: 2027-01-01T19:50:49Z
 
 ### The look after the build
 
-The run was handed the same developer on Windows 11, the section on the keys of a field of the README, and nine pictures of the built app on a computer with Windows 11. In six of them another program held the clipboard open for 123 to 140 ms, and in one for 464 ms, while the keys came one right after the other. Not recorded were the same two things as before.
+The run was handed the same developer on Windows 11, the section on the keys of a field of the README, and nine pictures of the built app on a computer with Windows 11. In five of them another program held the clipboard open for 123 to 140 ms, and in a sixth for 464 ms, while the keys came one right after the other. Not recorded were the same two things as before.
 
 | What the run met | What was done |
 | --- | --- |
