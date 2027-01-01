@@ -4,11 +4,11 @@ use hanji_configuration::pipe::order::Order;
 use hanji_configuration::pipe::told::Told;
 use hanji_protocol::tabs::TabChange;
 
-use super::shown::{opened_with, path_of_the_file, press_in, shown_in};
+use super::shown::{opened_with, press_in, shown_in, text_of_the_file};
 use crate::menus_of_commands::{choose, end_the_panel, last_menu, last_panel, leave_the_menu};
 use crate::pressed_keys::command;
 use crate::typing::changes;
-use crate::world::{World, tabs};
+use crate::world::{CHOSEN_FOLDER, World, tabs};
 
 const FOLDER: &str = "새 탭의 폴더";
 const FONTS: &str = "글꼴";
@@ -56,7 +56,7 @@ fn a_panel_that_is_cancelled_leaves_the_folder_as_it_was() {
     assert!(last_panel(&world).is_some());
     end_the_panel(&mut world, None);
     assert_eq!(shown_in(&world, FOLDER), ["~/", CHOOSE]);
-    assert!(!path_of_the_file(&world, "settings.scm").exists());
+    assert_eq!(text_of_the_file(&world, "settings.scm"), CHOSEN_FOLDER);
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn a_menu_of_the_fonts_that_is_left_changes_nothing() {
     let mut world = that_offers_two_fonts();
     leave_the_menu(&mut world);
     assert_eq!(shown_in(&world, FONTS), BEFORE);
-    assert!(!path_of_the_file(&world, "settings.scm").exists());
+    assert_eq!(text_of_the_file(&world, "settings.scm"), CHOSEN_FOLDER);
 }
 
 #[test]

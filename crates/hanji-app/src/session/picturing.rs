@@ -35,7 +35,7 @@ fn number_of(which: TerminalOfATab) -> u32 {
 
 fn stands_over_the_window(part: PartName) -> bool {
     match part {
-        PartName::FindBar | PartName::Settings => true,
+        PartName::FindBar | PartName::Settings | PartName::FirstStart => true,
         PartName::Window | PartName::TabBar | PartName::AgentList => false,
     }
 }
@@ -130,13 +130,12 @@ impl Session {
         self.app.a_question_or_field_takes_the_keys = self.has_a_question()
             || self.field.is_some()
             || self.find_bar.is_some()
-            || self.are_the_settings_open
-            || self.elsewhere.has_an_open_panel();
-        let the_settings_cover_the_terminals = self.the_settings_cover_the_terminals();
-        self.app.the_settings_cover_the_terminals = the_settings_cover_the_terminals;
+            || self.has_an_open_panel();
+        let are_the_terminals_covered = self.are_the_terminals_covered();
+        self.app.are_the_terminals_covered = are_the_terminals_covered;
         let runtime = &self.configuration.runtime;
-        self.elsewhere.waits_for_the_trees &= runtime.draws() || runtime.wants_a_frame();
-        self.app.holds_its_picture = self.elsewhere.waits_for_the_trees
+        self.laid_out.waits_for_the_trees &= runtime.draws() || runtime.wants_a_frame();
+        self.app.holds_its_picture = self.laid_out.waits_for_the_trees
             || self.end_of_the_wait_for_the_first_rows().is_some()
             || self.quick_terminal_has_nothing_to_draw();
         let pointed = self.what_is_pointed_at();
@@ -172,8 +171,7 @@ impl Session {
         } else {
             self.placed_blocks_of_the_terminals()
         };
-        let a_panel_is_open = self.are_the_settings_open || self.elsewhere.has_an_open_panel();
-        self.app.side_of_every_notice = if a_panel_is_open {
+        self.app.side_of_every_notice = if self.has_an_open_panel() {
             Some(Side::LowerEdge)
         } else if blocks.is_empty() {
             None
@@ -200,7 +198,7 @@ impl Session {
         let terminals = self
             .terminals_in_the_window()
             .into_iter()
-            .filter(|_| !the_settings_cover_the_terminals)
+            .filter(|_| !are_the_terminals_covered)
             .map(|shown| self.terminal_to_draw(shown))
             .collect();
         let of_the_menus = read

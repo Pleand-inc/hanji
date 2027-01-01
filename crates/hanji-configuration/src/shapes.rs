@@ -218,7 +218,7 @@ impl Plan {
         (first_number, selected): (u32, Option<TabNumber>),
     ) -> Vec<ReadAloud> {
         let mut all = Vec::new();
-        let mut covered: [Vec<usize>; 5] = Default::default();
+        let mut covered: [Vec<usize>; 6] = Default::default();
         let mut list = None;
         for (number, placed) in (first_number..).zip(&layout.placed) {
             let (Some(area), Some(node)) = (placed.seen, self.node(placed.node)) else {
@@ -247,6 +247,7 @@ impl Plan {
                 of_the_list,
                 of_the_find_bar,
                 of_the_settings,
+                of_the_first_start,
             ] = &mut covered;
             let covered = match place.part {
                 PartName::Window => of_the_window,
@@ -254,6 +255,7 @@ impl Plan {
                 PartName::AgentList => of_the_list,
                 PartName::FindBar => of_the_find_bar,
                 PartName::Settings => of_the_settings,
+                PartName::FirstStart => of_the_first_start,
             };
             let is_covered = covered.binary_search(&place.number).is_ok();
             if !Self::is_read(node) || (is_covered && !Self::runs_a_command(node)) {

@@ -35,7 +35,7 @@ fn openings(world: &World) -> Vec<(&str, bool)> {
         .collect()
 }
 
-fn started(world: &World) -> Vec<TerminalNumber> {
+pub fn started(world: &World) -> Vec<TerminalNumber> {
     world
         .holder
         .heard
@@ -50,7 +50,7 @@ fn started(world: &World) -> Vec<TerminalNumber> {
         .collect()
 }
 
-fn that_are_off(count: u64) -> HolderOfATest {
+pub fn that_are_off(count: u64) -> HolderOfATest {
     let mut holder = HolderOfATest::with(tabs(count));
     for number in 1..=count {
         holder.set_the_state_of(number * 10, State::NotStarted);

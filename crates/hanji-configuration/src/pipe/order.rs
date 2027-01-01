@@ -183,20 +183,21 @@ impl ShapeOfTheMouse {
 pub enum LineToChoose {
     Separator,
     Item(String),
+    Title(String),
 }
 
 impl LineToChoose {
     fn write(&self, writer: &mut Writer) -> Result<(), NotWritten> {
-        match self {
+        let (number, text) = match self {
             Self::Separator => {
-                writer.flag(false);
-                Ok(())
+                writer.byte(1);
+                return Ok(());
             }
-            Self::Item(text) => {
-                writer.flag(true);
-                writer.text(text)
-            }
-        }
+            Self::Item(text) => (2, text),
+            Self::Title(text) => (3, text),
+        };
+        writer.byte(number);
+        writer.text(text)
     }
 }
 

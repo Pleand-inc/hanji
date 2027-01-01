@@ -3,6 +3,7 @@ use hanji_lisp::{Group, Offer, Parameter, Shape, Takes};
 use crate::offers::{
     MOST_BYTES_OF_A_TEXT_IN_A_TREE, Texts, any_integer, needing, number, offer, one_of, text,
 };
+use crate::sheet::MOST_POINTS_OF_A_NODE;
 
 const MOST_POINTS_INSIDE_A_NODE: f64 = 1_000.0;
 
@@ -65,7 +66,7 @@ fn of_a_text() -> Vec<Parameter> {
     parameters(vec![
         (":weight", one_of(&[":regular", ":bold"])),
         (":font", one_of(&[":interface", ":terminal"])),
-        (":text-align", one_of(&[":start", ":center"])),
+        (":text-align", one_of(&[":start", ":center", ":end"])),
         (":name-of", any_integer()),
         (":find-field", Takes::Anything),
     ])
@@ -171,6 +172,19 @@ fn drawn() -> Vec<Offer> {
                 example: "(row :width (percent 30))",
             },
         ),
+        offer(
+            ("at-most", Group::Building),
+            needing(vec![Parameter::new(
+                "points",
+                number(0.0, f64::from(MOST_POINTS_OF_A_NODE)),
+            )]),
+            &Texts {
+                gives: "a value for `:width` or `:height`",
+                sentence: "Is the whole width or height of the node around, and so many points at \
+                           most.",
+                example: "(column :width (at-most 440))",
+            },
+        ),
     ]
 }
 
@@ -228,7 +242,16 @@ pub fn offers() -> Vec<Offer> {
             example: "(value 'list-shown)",
         },
     );
+    let key = offer(
+        ("key-of", Group::BuildingAndRunning),
+        needing(vec![Parameter::new("command", Takes::Symbol)]),
+        &Texts {
+            gives: "a string, which is empty when no key runs the command",
+            sentence: "Gives the key that the menu bar shows for a command.",
+            example: "(key-of 'new-tab)",
+        },
+    );
     let mut offers = [around_others(), drawn(), places()].concat();
-    offers.push(value);
+    offers.extend([value, key]);
     offers
 }

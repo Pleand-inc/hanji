@@ -63,7 +63,10 @@ fn a_size_at_its_end_stays() {
 fn a_saved_size_ends_that_of_the_window_also_when_the_option_had_it_already() {
     let files = [
         ("init.scm", SETS_15_AND_SAVES_16),
-        ("settings.scm", "(set-options! :font-size 16)"),
+        (
+            "settings.scm",
+            "(set-options! :new-tab-folder \"~/\" :font-size 16)",
+        ),
     ];
     let mut world = started_with(tabs(1), &files);
     world.press_and_let_go(command("g"));

@@ -189,7 +189,7 @@ struct Written {
     folder: PathBuf,
 }
 
-fn trees_of_the_five_parts(user: Option<ReadFiles>) -> Trees {
+fn trees_of_every_part(user: Option<ReadFiles>) -> Trees {
     let mut said = Vec::new();
     let mut layers = layers_of(user, (&language(), &shipped()), &mut said).unwrap();
     let mut drawing = Drawing::on_trial(view_with_two_tabs());
@@ -406,8 +406,8 @@ fn the_files_of_write_default_give_what_the_app_has_without_them() {
     let examples = names_of_the_examples(with_them.layers());
     assert_ne!(examples.len(), 0);
     assert_eq!(examples, names_of_the_examples(without.layers()));
-    let trees = trees_of_the_five_parts(Some(written.read()));
-    assert_eq!(trees, trees_of_the_five_parts(None));
+    let trees = trees_of_every_part(Some(written.read()));
+    assert_eq!(trees, trees_of_every_part(None));
     for part in PartName::ALL {
         assert!(trees.of(part).is_some(), "{part:?}");
     }

@@ -15,11 +15,24 @@ const BACKGROUNDS_OF_THE_NAMES_AND_THE_QUIET_TEXTS: [&str; 4] = [
     "color-background-shown",
     "color-background-hover",
 ];
+const BACKGROUNDS_OF_THE_MAIN_BUTTON: [&str; 3] = [
+    "color-background-accent",
+    "color-background-accent-hover",
+    "color-background-accent-pressed",
+];
 const BACKGROUNDS_OF_THE_MARKS: [&str; 3] = [
     "color-background-panel",
     "color-background-shown",
     "color-background-hover",
 ];
+
+fn backgrounds_of(text: &str) -> &'static [&'static str] {
+    match text {
+        "color-text-primary" | "color-text-quiet" => &BACKGROUNDS_OF_THE_NAMES_AND_THE_QUIET_TEXTS,
+        "color-text-on-accent" => &BACKGROUNDS_OF_THE_MAIN_BUTTON,
+        _ => &BACKGROUNDS_OF_THE_MARKS,
+    }
+}
 
 #[test]
 fn the_committed_tokens_are_those_of_the_file_with_their_uses() {
@@ -33,13 +46,7 @@ fn the_committed_tokens_are_those_of_the_file_with_their_uses() {
         let usage = token.usage.value().unwrap();
         assert!(usage.contains(char::is_alphabetic), "{name}");
         if name.starts_with("color-text-") {
-            let backgrounds = if ["color-text-primary", "color-text-quiet"].contains(&name.as_str())
-            {
-                BACKGROUNDS_OF_THE_NAMES_AND_THE_QUIET_TEXTS.as_slice()
-            } else {
-                &BACKGROUNDS_OF_THE_MARKS
-            };
-            assert_eq!(token.stands_on.items(), backgrounds, "{name}");
+            assert_eq!(token.stands_on.items(), backgrounds_of(name), "{name}");
             count_of_texts += 1;
         }
         listed.push(name.clone());
@@ -48,10 +55,10 @@ fn the_committed_tokens_are_those_of_the_file_with_their_uses() {
     declared.sort();
     listed.sort();
     assert_eq!(listed, declared);
-    assert_eq!((listed.len(), count_of_texts), (31, 5));
+    assert_eq!((listed.len(), count_of_texts), (44, 6));
     let entries = catalogue.entries().all.into_iter();
     let tokens = entries.filter(|read| read.entry.list == ListName::Tokens);
-    assert_eq!(tokens.count(), 31);
+    assert_eq!(tokens.count(), 44);
 }
 
 #[test]

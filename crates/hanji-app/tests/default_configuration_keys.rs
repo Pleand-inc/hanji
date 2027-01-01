@@ -6,8 +6,11 @@ use hanji_configuration::definitions::Order;
 use hanji_configuration::keys::Combination;
 use hanji_configuration::loading::ReadFiles;
 use hanji_configuration::menu::MenuEntry;
+use hanji_configuration::names::PartName;
 use hanji_configuration::offers;
-use hanji_configuration::request::{Act, CameFrom, Effect, FolderSource, Notice, TabRequest};
+use hanji_configuration::request::{
+    Act, CameFrom, Effect, FolderRequest, FolderSource, Notice, TabRequest,
+};
 use hanji_configuration::runtime::{Runtime, Start};
 use hanji_configuration::shipped::{ClaudeCommands, Shipped};
 use hanji_configuration::view::{
@@ -290,8 +293,9 @@ fn item(text: &str, (command, argument): (&str, Option<Data>)) -> MenuEntry {
     }
 }
 
-fn folder(path: &str) -> MenuEntry {
-    item(path, ("open-tab-in", Some(Data::Text(path.to_owned()))))
+fn folder((name, path): (&str, &str)) -> MenuEntry {
+    let text = format!("{name}  {path}");
+    item(&text, ("open-tab-in", Some(Data::Text(path.to_owned()))))
 }
 
 fn view_after_tabs_in(folders: &[&str]) -> View {
@@ -303,14 +307,27 @@ fn view_after_tabs_in(folders: &[&str]) -> View {
 
 #[test]
 fn the_key_for_the_folders_opens_a_menu_of_those_used_before() {
+    let title = || MenuEntry::Title("다른 폴더에서 새 탭".to_owned());
     let another = || item("폴더 고르기…", ("choose-tab-folder", None));
     for (used, entries) in [
-        (vec![], vec![another()]),
+        (vec![], vec![title(), another()]),
         (
-            vec!["~/blog", "~/shop"],
+            vec!["~/work/blog", "~/shop"],
             vec![
-                folder("~/blog"),
-                folder("~/shop"),
+                title(),
+                folder(("blog", "~/work/blog")),
+                folder(("shop", "~/shop")),
+                MenuEntry::Line,
+                another(),
+            ],
+        ),
+        (
+            vec!["~/", "/usr/share", "/"],
+            vec![
+                title(),
+                folder(("홈 폴더", "~/")),
+                folder(("share", "/usr/share")),
+                folder(("/", "/")),
                 MenuEntry::Line,
                 another(),
             ],
@@ -362,6 +379,122 @@ fn another_folder_is_chosen_in_the_panel_and_opens_a_tab() {
             command: "open-tab-in".to_owned(),
             arguments: Vec::new(),
         },
+    };
+    assert_eq!(world.effects, [panel]);
+}
+
+fn order(command: &str, folder: Option<&str>) -> Order {
+    let folder = folder.map(|folder| Data::Text(folder.to_owned()));
+    Order {
+        command: command.to_owned(),
+        arguments: folder.into_iter().collect(),
+    }
+}
+
+fn first_start_after(used: &[&str], orders: Vec<Order>) -> World {
+    let without_a_file = Start::With {
+        user: None,
+        copy: None,
+    };
+    let mut world = World::started(view_after_tabs_in(used), without_a_file);
+    let offered = [used, &["~/"]].concat();
+    let offered = offered.into_iter().map(str::to_owned).collect();
+    world.runtime.set_the_folders_to_start_in(Some(offered));
+    world.settle();
+    for order in orders {
+        world.run(order);
+    }
+    world
+}
+
+fn folders_that_are_offered(world: &World) -> Vec<String> {
+    let first_start = world.runtime.trees().of(PartName::FirstStart).unwrap();
+    let nodes = first_start.nodes().iter();
+    let labels = nodes.filter_map(|node| node.label.clone());
+    labels.filter(|label| label.contains(", ")).collect()
+}
+
+fn folders_that_are_kept(world: &World) -> Vec<FolderRequest> {
+    let effects = world.effects.iter();
+    effects
+        .filter_map(|effect| {
+            if let Effect::AskTheFolder { request, .. } = effect {
+                Some(request.clone())
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn the_start_keeps_the_folder_that_the_first_start_shows_as_the_chosen_one() {
+    let chooses = |folder| order("choose-start-folder", Some(folder));
+    let adds = |folder| order("add-start-folder", Some(folder));
+    for (used, orders, chosen) in [
+        (&[][..], vec![], ("~/", "홈 폴더, ~/, 고름")),
+        (&["~/shop"], vec![], ("~/shop", "shop, ~/shop, 고름")),
+        (
+            &["~/shop"],
+            vec![chooses("~/")],
+            ("~/", "홈 폴더, ~/, 고름"),
+        ),
+        (
+            &["~/shop"],
+            vec![adds("~/blog")],
+            ("~/blog", "blog, ~/blog, 고름"),
+        ),
+        (
+            &["~/shop"],
+            vec![adds("~/blog"), chooses("~/shop")],
+            ("~/shop", "shop, ~/shop, 고름"),
+        ),
+    ] {
+        let mut world = first_start_after(used, orders);
+        let offered = folders_that_are_offered(&world);
+
+        world.run(order("start-in-chosen-folder", None));
+
+        let (folder, label) = chosen;
+        let marked = offered.iter().filter(|label| label.ends_with("고름"));
+        assert_eq!(marked.collect::<Vec<_>>(), [label], "{offered:?}");
+        let kept = FolderRequest::StartIn(folder.to_owned());
+        assert_eq!(folders_that_are_kept(&world), [kept], "{offered:?}");
+    }
+}
+
+#[test]
+fn a_folder_of_the_panel_stands_over_the_offered_ones_until_the_next_one() {
+    let chooses = |folder| order("choose-start-folder", Some(folder));
+    let adds = |folder| order("add-start-folder", Some(folder));
+    for (orders, offered) in [
+        (
+            vec![adds("~/blog")],
+            vec!["blog, ~/blog, 고름", "shop, ~/shop", "홈 폴더, ~/"],
+        ),
+        (
+            vec![adds("~/blog"), chooses("~/")],
+            vec!["blog, ~/blog", "shop, ~/shop", "홈 폴더, ~/, 고름"],
+        ),
+        (
+            vec![adds("~/blog"), chooses("~/"), adds("/srv")],
+            vec!["srv, /srv, 고름", "shop, ~/shop", "홈 폴더, ~/"],
+        ),
+        (vec![adds("~/")], vec!["shop, ~/shop", "홈 폴더, ~/, 고름"]),
+    ] {
+        let world = first_start_after(&["~/shop"], orders);
+
+        assert_eq!(folders_that_are_offered(&world), offered);
+    }
+}
+
+#[test]
+fn another_folder_to_start_in_is_chosen_in_the_panel() {
+    let world = first_start_after(&[], vec![order("choose-other-start-folder", None)]);
+
+    let panel = Effect::OpenTheFolderPanel {
+        text: "Claude를 시작할 폴더를 골라 주세요".to_owned(),
+        order: order("add-start-folder", None),
     };
     assert_eq!(world.effects, [panel]);
 }

@@ -18,7 +18,7 @@ use crate::three_programs::tab::Tab;
 
 const COMPUTER_OF_GITHUB: &str = "GITHUB_ACTIONS";
 const START_OF_A_FILE_OF_THE_UNINSTALLER: &str = "unins000.";
-const RUNS_CMD: &str = "set new-tab-command cmd.exe\n";
+const RUNS_CMD: &str = "set new-tab-command cmd.exe\nset new-tab-folder ~/\n";
 const KEY_OF_THE_NOTIFICATIONS: &str =
     r"HKCU:\Software\Classes\AppUserModelId\kr.co.salesmaker.hanji";
 const ENTRIES_OF_THE_INSTALLED_APPS: &str =

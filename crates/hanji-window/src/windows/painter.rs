@@ -211,11 +211,14 @@ impl Painter {
             } => {
                 let room = area_on_whole_pixels(*area, scale);
                 let format = self.faces.format_of_a_label(*look);
-                let format = match align {
-                    TextAlign::Center if fits_in(room, (text, &format)) => {
-                        format.with_alignment(TextAlignment::Center)
-                    }
-                    TextAlign::Start | TextAlign::Center => format,
+                let wanted = match align {
+                    TextAlign::Start => None,
+                    TextAlign::Center => Some(TextAlignment::Center),
+                    TextAlign::End => Some(TextAlignment::Trailing),
+                };
+                let format = match wanted.filter(|_| fits_in(room, (text, &format))) {
+                    Some(alignment) => format.with_alignment(alignment),
+                    None => format,
                 };
                 session.draw_text(text, &format, &box_of(room), brush);
             }

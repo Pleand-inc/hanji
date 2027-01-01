@@ -27,6 +27,7 @@ fn openings_in(heard: &[FromViewer]) -> Vec<&Opening> {
 #[test]
 fn the_other_computer_is_asked_for_the_folder_and_the_command_of_this_viewer() {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
+    others.removes_the_files_of_the_person();
     others
         .world
         .write_the_configuration_of_the_user(CODEX_IN_WORK);

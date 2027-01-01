@@ -12,6 +12,7 @@ use crate::property::{Property, differences};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Step {
     First,
+    Second,
     Last,
     Each,
 }
@@ -48,12 +49,7 @@ const SIZES: [Property; 7] = [
     Property::Children,
 ];
 
-const BUTTON_ALONE: Drawn = Drawn {
-    example: "단추/새 탭",
-    at: &[Step::First, Step::First],
-};
-
-const PAIRS: [Pair; 9] = [
+const PAIRS: [Pair; 14] = [
     Pair {
         entry: "C-1",
         slot: "mark",
@@ -75,7 +71,7 @@ const PAIRS: [Pair; 9] = [
         left_out_of_further_ones: &[LeftOut::Node(&[Step::First])],
         in_the_slot: Drawn {
             example: "에이전트 목록/탭 여럿",
-            at: &[Step::First, Step::First, Step::Each],
+            at: &[Step::First, Step::Second, Step::Each],
         },
         alone: Drawn {
             example: "목록의 줄/작업 중",
@@ -84,14 +80,45 @@ const PAIRS: [Pair; 9] = [
     },
     Pair {
         entry: "C-4",
+        slot: "head",
+        component: "C-10",
+        left_out_of_further_ones: &[],
+        in_the_slot: Drawn {
+            example: "에이전트 목록/탭 없음",
+            at: &[Step::First, Step::First, Step::First],
+        },
+        alone: Drawn {
+            example: "목록의 단추/새 탭",
+            at: &[],
+        },
+    },
+    Pair {
+        entry: "C-4",
+        slot: "head",
+        component: "C-11",
+        left_out_of_further_ones: &[],
+        in_the_slot: Drawn {
+            example: "에이전트 목록/탭 없음",
+            at: &[Step::First, Step::First, Step::Last],
+        },
+        alone: Drawn {
+            example: "작은 단추/다른 폴더",
+            at: &[Step::First, Step::First],
+        },
+    },
+    Pair {
+        entry: "C-4",
         slot: "foot",
-        component: "C-3",
+        component: "C-10",
         left_out_of_further_ones: &[],
         in_the_slot: Drawn {
             example: "에이전트 목록/탭 없음",
             at: &[Step::First, Step::Last, Step::First],
         },
-        alone: BUTTON_ALONE,
+        alone: Drawn {
+            example: "목록의 단추/설정",
+            at: &[],
+        },
     },
     Pair {
         entry: "C-5",
@@ -102,7 +129,10 @@ const PAIRS: [Pair; 9] = [
             example: "탭 줄/탭 셋",
             at: &[Step::First, Step::Last],
         },
-        alone: BUTTON_ALONE,
+        alone: Drawn {
+            example: "단추/새 탭",
+            at: &[Step::First, Step::First],
+        },
     },
     Pair {
         entry: "C-8",
@@ -164,6 +194,54 @@ const PAIRS: [Pair; 9] = [
         },
     },
     Pair {
+        entry: "C-14",
+        slot: "folders",
+        component: "C-12",
+        left_out_of_further_ones: &[],
+        in_the_slot: Drawn {
+            example: "처음 화면/쓰던 폴더",
+            at: &[
+                Step::First,
+                Step::Second,
+                Step::Second,
+                Step::First,
+                Step::Each,
+            ],
+        },
+        alone: Drawn {
+            example: "폴더의 줄/고른 폴더",
+            at: &[],
+        },
+    },
+    Pair {
+        entry: "C-14",
+        slot: "other",
+        component: "C-12",
+        left_out_of_further_ones: &[],
+        in_the_slot: Drawn {
+            example: "처음 화면/쓰던 폴더",
+            at: &[Step::First, Step::Second, Step::Second, Step::Last],
+        },
+        alone: Drawn {
+            example: "폴더의 줄/다른 폴더 고르기",
+            at: &[],
+        },
+    },
+    Pair {
+        entry: "C-14",
+        slot: "foot",
+        component: "C-13",
+        left_out_of_further_ones: &[],
+        in_the_slot: Drawn {
+            example: "처음 화면/쓰던 폴더",
+            at: &[Step::First, Step::Second, Step::Last],
+        },
+        alone: Drawn {
+            example: "으뜸 단추/시작",
+            at: &[Step::First],
+        },
+    },
+    Pair {
         entry: "P-1",
         slot: "list",
         component: "C-4",
@@ -201,6 +279,7 @@ fn nodes_after(trees: &Trees, place: NodePlace, step: Step) -> Vec<NodePlace> {
     let children = children_of(trees, place);
     match step {
         Step::First => children.first().copied().into_iter().collect(),
+        Step::Second => children.get(1).copied().into_iter().collect(),
         Step::Last => children.last().copied().into_iter().collect(),
         Step::Each => children,
     }

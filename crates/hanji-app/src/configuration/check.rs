@@ -5,6 +5,7 @@ use hanji_configuration::building::Building;
 use hanji_configuration::drawing::{Beside, Fault};
 use hanji_configuration::drawn_example::APPEARANCES;
 use hanji_configuration::examples::Example;
+use hanji_configuration::folders::THE_HOME;
 use hanji_configuration::layers::Layers;
 use hanji_configuration::lines::files::FilesOfLines;
 use hanji_configuration::lines::left_out::{LeftOut, MOST_LISTED, told_of_those_not_listed};
@@ -25,6 +26,7 @@ use crate::configuration::folder::Folder;
 
 const AS_JSON: &str = "--json";
 const USAGE: &str = "hanji check [--json] [folder]";
+const FOLDERS_USED_BEFORE: [&str; 3] = ["~/work/shop", "/usr/share", "~/a folder with a long name"];
 
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 struct Checked {
@@ -161,11 +163,12 @@ fn shown_in_the_check(part: PartName) -> Vec<ShownInTheCheck> {
             name: format!("{name}{ending}"),
             view,
             beside: Beside {
-                search: None,
                 settings: Some(Settings {
                     options_are_set: OptionsAreSet::InNoFile,
                     ..Settings::default()
                 }),
+                folders_to_start_in: Some(vec![THE_HOME.to_owned()]),
+                ..Beside::default()
             },
         });
         shown.collect::<Vec<_>>()
@@ -177,7 +180,7 @@ fn shown_in_the_check(part: PartName) -> Vec<ShownInTheCheck> {
             let with_a_word = searches.map(|AwkwardSearch { name, search }| {
                 let beside = Beside {
                     search: Some(search),
-                    settings: None,
+                    ..Beside::default()
                 };
                 with_one_tab_and(name, beside)
             });
@@ -190,14 +193,25 @@ fn shown_in_the_check(part: PartName) -> Vec<ShownInTheCheck> {
             let settings = awkward_settings().into_iter();
             let with_other_options = settings.map(|AwkwardSettings { name, settings }| {
                 let beside = Beside {
-                    search: None,
                     settings: Some(settings),
+                    ..Beside::default()
                 };
                 with_one_tab_and(name, beside)
             });
             with_each_view(" and every option free")
                 .into_iter()
                 .chain(with_other_options)
+                .collect()
+        }
+        PartName::FirstStart => {
+            let used_before = FOLDERS_USED_BEFORE.into_iter().chain([THE_HOME]);
+            let beside = Beside {
+                folders_to_start_in: Some(used_before.map(str::to_owned).collect()),
+                ..Beside::default()
+            };
+            with_each_view(" and the home folder alone")
+                .into_iter()
+                .chain([with_one_tab_and("three folders used before", beside)])
                 .collect()
         }
     }

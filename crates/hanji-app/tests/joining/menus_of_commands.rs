@@ -7,7 +7,7 @@ use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::{Tab, TabChange};
 use hanji_protocol::terminal::{BlockedBy, Status, StatusRecord};
 
-use crate::as_shipped::click_the_button;
+use crate::as_shipped::{FOLDERS, click_the_button};
 use crate::attention::blocked_by;
 use crate::drawn::{PLAIN_WINDOW, described};
 use crate::holder_of_a_test::HolderOfATest;
@@ -28,10 +28,13 @@ const COMMANDS: &str = r#"
   (show-menu (list (list "이름 바꾸기" 'rename 2) :line (list "탭 닫기" 'close 2))))
 (define (choose-one) (choose-folder "폴더를 골라 주세요" 'open-in))
 (define-command 'offer offer)
+(define-command 'offer-under-a-title
+  (lambda () (show-menu (list (list :title "다른 폴더에서 새 탭") (list "탭 닫기" 'close 2)))))
 (define-command 'choose-one choose-one)
 (define-command 'offer-and-read (lambda () (begin (offer) (reload-configuration))))
 (define-command 'choose-and-read (lambda () (begin (choose-one) (reload-configuration))))
 (bind-key "cmd+o" 'offer)
+(bind-key "cmd+e" 'offer-under-a-title)
 (bind-key "cmd+p" 'choose-one)
 (bind-key "cmd+y" 'offer-and-read)
 (bind-key "cmd+u" 'choose-and-read)"#;
@@ -56,7 +59,7 @@ pub fn last_menu(world: &World) -> Option<Vec<&str>> {
     let (_, lines) = number_and_lines(world)?;
     let texts = lines.iter().map(|line| match line {
         LineToChoose::Separator => SEPARATOR,
-        LineToChoose::Item(text) => text,
+        LineToChoose::Item(text) | LineToChoose::Title(text) => text,
     });
     Some(texts.collect())
 }
@@ -181,6 +184,23 @@ fn a_menu_of_a_key_or_of_voice_over_stands_at_the_corner_of_the_terminals() {
 }
 
 #[test]
+fn a_title_stands_in_the_menu_and_runs_no_command() {
+    let mut world = after_the_key("e");
+    let (_, lines) = number_and_lines(&world).unwrap();
+    assert_eq!(
+        lines,
+        [
+            LineToChoose::Title("다른 폴더에서 새 탭".to_owned()),
+            LineToChoose::Item("탭 닫기".to_owned()),
+        ]
+    );
+
+    choose(&mut world, "다른 폴더에서 새 탭");
+
+    assert_eq!(changes(&world), NO_CHANGE);
+}
+
+#[test]
 fn the_chosen_item_alone_runs_its_command() {
     let mut world = after_the_key("o");
     assert_eq!(
@@ -224,7 +244,7 @@ fn no_program_gets_a_key_under_an_open_menu() {
 fn an_agent_prints_and_a_row_gets_its_mark_under_an_open_menu() {
     let mut world = World::as_shipped(HolderOfATest::with(tabs(2)));
     world.wait(6_000);
-    click_the_button(&mut world, "폴더…");
+    click_the_button(&mut world, FOLDERS);
     assert!(last_menu(&world).is_some());
 
     let lines: Vec<String> = (0..LINES_PRINTED_UNDER_THE_MENU)

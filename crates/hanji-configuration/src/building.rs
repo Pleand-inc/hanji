@@ -6,7 +6,7 @@ use crate::complaint::{Complaint, found};
 use crate::definitions::Defined;
 use crate::drawing::{Beside, Fault};
 use crate::layers::Layers;
-use crate::loading::{Said, text_said_in};
+use crate::loading::{Said, list_of, text_said_in};
 use crate::names::{LayerName, PartName};
 use crate::offers::NODE;
 use crate::pipe::told::Appearance;
@@ -52,6 +52,9 @@ impl Building {
         let of_the_part = match named.0 {
             PartName::FindBar => Some(beside.search.clone().unwrap_or_default().data()),
             PartName::Settings => Some(beside.settings.unwrap_or_default().data(layers)),
+            PartName::FirstStart => Some(list_of(
+                beside.folders_to_start_in.as_deref().unwrap_or_default(),
+            )),
             PartName::Window | PartName::TabBar | PartName::AgentList => None,
         };
         let arguments = [view.data()].into_iter().chain(of_the_part).collect();
@@ -165,6 +168,7 @@ impl Building {
                 Ok(Reply::Value(Data::Boolean(true)))
             }
             "value" => value_named_in(call, layers).map(Reply::Value),
+            "key-of" => layers.text_of_the_key_named_in(call).map(Reply::Value),
             _ => {
                 let giver = self.built.to_string();
                 let layer = self.layer;
@@ -200,7 +204,9 @@ impl Building {
         match &self.built {
             Built::Part(PartName::Window) => self.check_the_places(&tree)?,
             Built::Part(PartName::FindBar) => check_the_find_field(&tree)?,
-            Built::Part(PartName::TabBar | PartName::AgentList | PartName::Settings)
+            Built::Part(
+                PartName::TabBar | PartName::AgentList | PartName::Settings | PartName::FirstStart,
+            )
             | Built::Example(_) => {}
         }
         Ok(tree)

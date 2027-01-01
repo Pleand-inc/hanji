@@ -147,6 +147,7 @@ const NAMES_OF_THE_VIEW: Names = Names {
         entry(":device", Allows::Text),
         entry(":font-size", points(6.0, 72.0)),
         entry(":first-file", Allows::Text),
+        entry(":settings", Allows::Boolean),
     ],
 };
 

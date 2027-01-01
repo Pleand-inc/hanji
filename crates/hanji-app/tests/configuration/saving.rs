@@ -30,7 +30,7 @@ fn reason_of(call: &str) -> String {
     format!("(set-value! 'seen (refusal-reason {call}))")
 }
 
-fn requests_of_the_folder(world: &World) -> Vec<FolderRequest> {
+pub fn requests_of_the_folder(world: &World) -> Vec<FolderRequest> {
     let effects = world.effects.iter();
     effects
         .filter_map(|effect| {

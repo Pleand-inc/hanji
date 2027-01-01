@@ -93,6 +93,15 @@ impl Layout {
         let placed = self.placed_in(|part| part == wanted);
         placed.first().map(|root| root.area)
     }
+
+    pub fn hide_every_node(&mut self) {
+        for placed in &mut self.placed {
+            placed.seen = None;
+        }
+        for scrolled in &mut self.scrolled {
+            scrolled.seen = None;
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Debug, Default)]
@@ -276,6 +285,7 @@ fn points_in(length: Length, around: Option<f32>) -> Option<f32> {
     match length {
         Length::Points(points) => Some(points),
         Length::Percent(percent) => around.map(|around| around * percent / 100.0),
+        Length::AtMost(points) => Some(around.map_or(points, |around| around.min(points))),
     }
 }
 
@@ -381,7 +391,7 @@ impl Plan {
         };
         let is_so_around = fits.is_so_in(axis);
         let has_a_size = match axis.length_in(&node.style) {
-            Some(Length::Points(_)) => true,
+            Some(Length::Points(_) | Length::AtMost(_)) => true,
             Some(Length::Percent(_)) => !is_so_around,
             None => false,
         };

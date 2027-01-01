@@ -57,6 +57,7 @@ pub enum OnceTheFolderIsReady {
 #[derive(Clone, PartialEq, Debug)]
 pub enum FolderRequest {
     Keep { option: String, value: Data },
+    StartIn(String),
     MakeReady(OnceTheFolderIsReady),
 }
 
@@ -112,6 +113,10 @@ pub enum EndOfTheRows {
 pub enum Act {
     ShowTheTab(TabNumber),
     ShowTheNewTab(TabNumber),
+    StartIn {
+        folder: String,
+        is_kept: bool,
+    },
     GiveTheKeysTo(TerminalOfATab),
     Copy,
     Paste,

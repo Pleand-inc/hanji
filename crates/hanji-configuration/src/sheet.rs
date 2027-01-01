@@ -6,7 +6,7 @@ use crate::complaint::{Complaint, found};
 use crate::definitions::Order;
 use crate::names::PartName;
 use crate::numbers::length_in;
-use crate::offers::{MOST_BYTES_OF_A_TEXT_IN_A_TREE, NODE, PERCENTAGE};
+use crate::offers::{GREATEST_LENGTH, MOST_BYTES_OF_A_TEXT_IN_A_TREE, NODE, PERCENTAGE};
 use crate::pipe::picture::TextAlign;
 use crate::pipe::shape::Color;
 use crate::tree::{Align, Length, Node, NodeKind, PlaceName, Style, TextOfANode, Tree};
@@ -15,7 +15,8 @@ const MOST_NODES: usize = 10_000;
 const DEEPEST_TREE: usize = 64;
 pub(super) const MOST_POINTS_OF_A_NODE: f32 = 10_000.0;
 const POINTS_OF_A_TEXT_WITHOUT_A_SIZE: f32 = 13.0;
-const A_LENGTH: &str = "points from 0 to 10,000, or `(percent n)` with `n` from 0 to 100";
+const A_LENGTH: &str = "points from 0 to 10,000, `(percent n)` with `n` from 0 to 100, or \
+                        `(at-most n)` with `n` from 0 to 10,000";
 const AN_ORDER: &str =
     "a list of the name of a command and its arguments, which are data, such as `'(select-tab 1)`";
 
@@ -30,7 +31,7 @@ struct Sketch {
 pub struct Sheet {
     part: Option<PartName>,
     sketches: Vec<Sketch>,
-    percentages: Vec<f32>,
+    lengths: Vec<Length>,
 }
 
 fn has_a_long_text(data: &Data) -> bool {
@@ -110,6 +111,8 @@ fn set_the_drawing(kind: &mut NodeKind, name: &str, argument: &Argument) -> Resu
             ":text-align" => {
                 text.align = if is_the_word(data, ":center") {
                     TextAlign::Center
+                } else if is_the_word(data, ":end") {
+                    TextAlign::End
                 } else {
                     TextAlign::Start
                 };
@@ -190,7 +193,7 @@ impl Sheet {
         Self {
             part: None,
             sketches: Vec::new(),
-            percentages: Vec::new(),
+            lengths: Vec::new(),
         }
     }
 
@@ -201,7 +204,8 @@ impl Sheet {
     ) -> Result<Reply, Complaint> {
         let without_a_size = POINTS_OF_A_TEXT_WITHOUT_A_SIZE;
         let kind = match call.name.as_str() {
-            "percent" => return self.percentage(call),
+            "percent" => return self.keep_a_length(call, (PERCENTAGE, Length::Percent)),
+            "at-most" => return self.keep_a_length(call, (GREATEST_LENGTH, Length::AtMost)),
             "row" => NodeKind::Row,
             "column" => NodeKind::Column,
             "scroll" => NodeKind::Scroll,
@@ -250,7 +254,8 @@ impl Sheet {
                 part @ (PartName::TabBar
                 | PartName::AgentList
                 | PartName::FindBar
-                | PartName::Settings),
+                | PartName::Settings
+                | PartName::FirstStart),
             ) => format!("the part `{}`", part.word()),
             None => "the function of an example".to_owned(),
         };
@@ -262,19 +267,20 @@ impl Sheet {
         .finding(format!("a call in {elsewhere}")))
     }
 
-    fn percentage(&mut self, call: &Call) -> Result<Reply, Complaint> {
-        let number = numbered(self.percentages.len())?;
-        let share = call
+    fn keep_a_length(
+        &mut self,
+        call: &Call,
+        (kind, length): (u16, fn(f32) -> Length),
+    ) -> Result<Reply, Complaint> {
+        let number = numbered(self.lengths.len())?;
+        let given = call
             .arguments
             .first()
             .and_then(|argument| length_in(&argument.data));
-        self.percentages.push(share.unwrap_or_default());
+        self.lengths.push(length(given.unwrap_or_default()));
         Ok(Reply::Object {
-            object: Object {
-                kind: PERCENTAGE,
-                number,
-            },
-            bytes: size_of::<f32>(),
+            object: Object { kind, number },
+            bytes: size_of::<Length>(),
         })
     }
 
@@ -326,9 +332,9 @@ impl Sheet {
         if let Data::Object(object) = data {
             return usize::try_from(object.number)
                 .ok()
-                .filter(|_| object.kind == PERCENTAGE)
-                .and_then(|number| self.percentages.get(number))
-                .map(|share| Length::Percent(*share))
+                .filter(|_| [PERCENTAGE, GREATEST_LENGTH].contains(&object.kind))
+                .and_then(|number| self.lengths.get(number))
+                .copied()
                 .ok_or_else(|| wrong(Kind::Type).finding("a node"));
         }
         let points = length_in(data).ok_or_else(|| wrong(Kind::Type))?;

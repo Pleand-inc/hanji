@@ -33,17 +33,18 @@ const OF_THE_APP: [(&str, [bool; 3]); 6] = [
         [true, false, false],
     ),
     (
-        "row column scroll text turning-sign percent tab-bar agent-list agent-terminal drawer",
+        "row column scroll text turning-sign percent at-most tab-bar agent-list agent-terminal \
+         drawer",
         [false, true, false],
     ),
     ("claude-command claude-resume-command", [true, false, true]),
-    ("value", [false, true, true]),
+    ("value key-of", [false, true, true]),
     (
         "view set-value! open-tab close-tab move-tab name-tab open-drawer close-drawer send-text \
          select-tab focus copy paste scroll-by scroll-to set-font-size! edit-name close-window \
          reload-configuration show-menu used-folders choose-folder open-find open-settings \
-         close-settings choose-font save-option edit-configuration open-tab-in-configuration \
-         toggle-quick-terminal",
+         close-settings choose-font save-option start-in edit-configuration \
+         open-tab-in-configuration toggle-quick-terminal",
         [false, false, true],
     ),
     ("log-message", [true, true, true]),

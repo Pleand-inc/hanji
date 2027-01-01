@@ -34,7 +34,7 @@ fn ratios_too_low(shipped: &Shipped) -> Vec<(String, String, Appearance, f64)> {
 }
 
 #[test]
-fn each_of_the_34_committed_pairs_can_be_read() {
+fn each_of_the_40_committed_pairs_can_be_read() {
     let written = WrittenTokens::of(&shipped()).unwrap();
     let mut count = 0;
 
@@ -51,7 +51,7 @@ fn each_of_the_34_committed_pairs_can_be_read() {
         }
     }
 
-    assert_eq!(count, 34);
+    assert_eq!(count, 40);
     assert_eq!(ratios_too_low(&shipped()), []);
 }
 

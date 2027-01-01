@@ -44,6 +44,7 @@ pub mod settings;
 pub mod shapes;
 pub mod sheet;
 pub mod shipped;
+pub mod shown_keys;
 pub mod terminal;
 pub mod tokens;
 pub mod tree;

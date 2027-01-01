@@ -1,6 +1,19 @@
 #[cfg(windows)]
 use std::path::Path;
 
+pub const THE_HOME: &str = "~/";
+const MOST_OFFERED_BESIDE_THE_HOME: usize = 3;
+
+#[must_use]
+pub fn folders_to_start_in(last_used_first: &[String]) -> Vec<String> {
+    let others = last_used_first.iter().filter(|folder| *folder != THE_HOME);
+    others
+        .take(MOST_OFFERED_BESIDE_THE_HOME)
+        .cloned()
+        .chain([THE_HOME.to_owned()])
+        .collect()
+}
+
 #[cfg(windows)]
 pub const FORMS_OF_A_FOLDER: &str =
     "an absolute path, such as `C:/work`, or one that starts with `~`";

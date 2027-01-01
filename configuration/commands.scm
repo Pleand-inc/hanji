@@ -49,6 +49,19 @@
 (define (choose-folder-of-tab)
   (choose-folder "새 탭을 열 폴더를 골라 주세요" 'open-tab-in))
 
+(define (choose-other-start-folder)
+  (choose-folder "Claude를 시작할 폴더를 골라 주세요" 'add-start-folder))
+
+(define (add-start-folder folder)
+  (set-value! 'added-start-folder folder)
+  (set-value! 'chosen-start-folder folder))
+
+(define (start-in-chosen-folder)
+  (let ((folders (used-folders)))
+    (if (refused? folders)
+        folders
+        (start-in (folder-to-start-in folders)))))
+
 (define (save-setting option value)
   (save-option option value))
 
@@ -67,6 +80,11 @@
 (define-command 'open-folders show-menu-of-folders)
 (define-command 'open-tab-in (lambda (folder) (open-tab :folder folder)))
 (define-command 'choose-tab-folder choose-folder-of-tab)
+(define-command 'choose-start-folder
+                (lambda (folder) (set-value! 'chosen-start-folder folder)))
+(define-command 'choose-other-start-folder choose-other-start-folder)
+(define-command 'add-start-folder add-start-folder)
+(define-command 'start-in-chosen-folder start-in-chosen-folder)
 (define-command 'open-tab-menu (lambda (id) (show-menu (entries-of-tab id))))
 (define-command 'select-tab show-tab)
 (define-command 'select-tab-at show-tab-at)
@@ -87,6 +105,7 @@
 (define-command 'use-font-family use-font-family)
 (define-command 'make-font-smaller (lambda () (step-font-size -1)))
 (define-command 'make-font-larger (lambda () (step-font-size 1)))
+(define-command 'open-settings (lambda () (open-settings)))
 (define-command 'close-settings (lambda () (close-settings)))
 (define-command 'open-settings-file (lambda () (edit-configuration)))
 (define-command 'open-settings-agent (lambda () (open-tab-in-configuration)))

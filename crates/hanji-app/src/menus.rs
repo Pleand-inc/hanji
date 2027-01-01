@@ -1,9 +1,8 @@
-use hanji_configuration::keys::{Combination, KEY_OF_THE_APP, PressedKey};
+use hanji_configuration::keys::{Combination, KEY_OF_THE_APP};
 use hanji_configuration::layers::Layers;
 use hanji_configuration::pipe::order::{Menu, MenuEntry, MenuLine};
-use hanji_configuration::pipe::told::{Key, Modifier, Modifiers};
-
-use crate::keys::table::CODE_OF_THE_SPACE_BAR;
+use hanji_configuration::pipe::told::{Key, Modifiers};
+use hanji_configuration::shown_keys::{KEY_OF_THE_ITEM_FOR_THE_SETTINGS, ShownKey};
 
 const NAME_OF_THE_APP: &str = "hanji";
 const NAME_OF_THE_MENU_FOR_TABS: &str = "탭";
@@ -210,7 +209,7 @@ impl MenuItem {
             | Self::ChooseTheComputer
             | Self::Quit
             | Self::CloseTheWindow => None,
-            Self::OpenTheSettings => Some("cmd+,"),
+            Self::OpenTheSettings => Some(KEY_OF_THE_ITEM_FOR_THE_SETTINGS),
             Self::Copy => Some("cmd+c"),
             Self::Paste => Some("cmd+v"),
             Self::Find => Some("cmd+f"),
@@ -281,39 +280,19 @@ impl MenuItem {
     }
 }
 
-fn written_in_a_menu(key: Combination) -> Option<(String, Modifiers)> {
-    let sign = match key.key {
-        PressedKey::Sign(sign) => sign.to_string(),
-        PressedKey::Named(CODE_OF_THE_SPACE_BAR) => " ".to_owned(),
-        PressedKey::Named(_) => return None,
+fn shown_key_of(item: MenuItem, layers: &Layers) -> (String, Modifiers) {
+    let key = if let MenuItem::ForTabs(command) = item {
+        layers.key_shown_for(command.name())
+    } else {
+        item.key().and_then(|key| layers.key_of_an_item(key))
     };
-    Some((sign, key.held.modifiers()))
-}
-
-fn can_be_pressed(key: &Combination) -> bool {
-    let held = key.held.modifiers();
-    let has_no_keys_on_windows = held.hold(Modifier::Command)
-        && (held.hold(Modifier::Option) || held.hold(Modifier::Control));
-    !cfg!(windows) || !has_no_keys_on_windows
-}
-
-fn shown_key_of(item: MenuItem, layers: &Layers) -> Option<(String, Modifiers)> {
-    if let MenuItem::ForTabs(command) = item {
-        let keys = layers.keys_that_run(command.name());
-        return keys
-            .into_iter()
-            .filter(can_be_pressed)
-            .find_map(written_in_a_menu);
-    }
-    item.key()
-        .filter(|key| layers.order_of(*key).is_none())
-        .and_then(written_in_a_menu)
+    key.map_or_default(|ShownKey { sign, held }| (sign, held))
 }
 
 #[must_use]
 pub fn menus(is_the_default_chosen: bool, tabs: TabsForTheMenu, layers: &Layers) -> Vec<Menu> {
     let entry = |item: MenuItem| {
-        let (key, modifiers) = shown_key_of(item, layers).unwrap_or_default();
+        let (key, modifiers) = shown_key_of(item, layers);
         let is_enabled = if let MenuItem::ForTabs(command) = item {
             command.is_on(tabs)
         } else {

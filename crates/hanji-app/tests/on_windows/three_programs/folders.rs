@@ -17,14 +17,13 @@ fn as_a_text_of_the_configuration(person: &Person, folder: &str) -> String {
     path.to_str().unwrap().replace('\\', "\\\\")
 }
 
-fn a_new_tab_is_in(folder: &str, line: impl FnOnce(&Person) -> String) {
+fn a_new_tab_is_in(folder: &str, written: impl FnOnce(&Person) -> String) {
     let mut person = Person::at_the_keyboard("folder-of-a-new-tab");
     let home = person.stage.room.at("home");
     fs::create_dir_all(home.join("work")).unwrap();
     fs::create_dir(person.stage.room.at("my work")).unwrap();
     person.stage.environment.push(("USERPROFILE", home.into()));
-    let line = line(&person);
-    person.stage.runs_cmd_with_the_lines(&line);
+    person.stage.starts_its_tabs_in(&written(&person));
     let mut first = person.opens_hanji();
     first.until_it_shows_a_prompt();
 
@@ -36,12 +35,10 @@ fn a_new_tab_is_in(folder: &str, line: impl FnOnce(&Person) -> String) {
 #[test]
 fn a_path_on_a_drive_is_the_folder_of_a_new_tab_with_either_slash() {
     a_new_tab_is_in("my work", |person| {
-        let folder = as_a_text_of_the_configuration(person, "my work");
-        format!("set new-tab-folder \"{folder}\"")
+        as_a_text_of_the_configuration(person, "my work")
     });
     a_new_tab_is_in("my work", |person| {
-        let folder = as_a_text_of_the_configuration(person, "my work").replace("\\\\", "/");
-        format!("set new-tab-folder \"{folder}\"")
+        as_a_text_of_the_configuration(person, "my work").replace("\\\\", "/")
     });
 }
 
@@ -52,7 +49,7 @@ fn a_path_that_starts_with_the_sign_of_the_home_is_in_the_folder_of_the_user() {
         (r"~\\work", r"home\work"),
         ("~/work", r"home\work"),
     ] {
-        a_new_tab_is_in(folder, |_| format!("set new-tab-folder \"{written}\""));
+        a_new_tab_is_in(folder, |_| written.to_owned());
     }
 }
 

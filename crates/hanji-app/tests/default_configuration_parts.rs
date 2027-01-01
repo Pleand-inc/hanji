@@ -7,7 +7,7 @@ use hanji_configuration::definitions::Order;
 use hanji_configuration::layers::Layers;
 use hanji_configuration::layout::{LinesOfOnePoint, NodePlace, Plan, Scrolls};
 use hanji_configuration::loaded::layers_of;
-use hanji_configuration::loading::{LoadingLayer, LoadingStep, ReadFiles};
+use hanji_configuration::loading::{LoadingLayer, LoadingStep, ReadFiles, list_of};
 use hanji_configuration::names::{LayerName, PartName};
 use hanji_configuration::offers;
 use hanji_configuration::pipe::elements::ElementKind;
@@ -20,7 +20,7 @@ use hanji_configuration::sheet::Sheet;
 use hanji_configuration::shipped::{ClaudeCommands, Shipped};
 use hanji_configuration::tree::{Length, Node, NodeKind, PlaceName, TextOfANode, Tree};
 use hanji_configuration::view::{Condition, StatusOfATab, View, ViewedTab};
-use hanji_lisp::{Content, Data, Evaluation, Purpose, Spent, Turn};
+use hanji_lisp::{Content, Data, Evaluation, Purpose, Reply, Spent, Turn};
 use hanji_protocol::numbers::{TabNumber, TerminalNumber};
 use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{BlockedBy, Status};
@@ -182,7 +182,7 @@ fn plan_with_the_tab_bar(view: View) -> Plan {
 }
 
 fn numbers_of_the_rows(list: &Tree) -> &[usize] {
-    let scroll = list.node(Tree::ROOT).unwrap().children[0];
+    let scroll = list.node(Tree::ROOT).unwrap().children[1];
     &list.node(scroll).unwrap().children
 }
 
@@ -324,6 +324,10 @@ fn spent_on(part: PartName, view: &View) -> (Spent, Tree) {
         PartName::Window | PartName::TabBar | PartName::AgentList => vec![view.data()],
         PartName::FindBar => vec![view.data(), Search::default().data()],
         PartName::Settings => vec![view.data(), Settings::default().data(&layers)],
+        PartName::FirstStart => {
+            let folders = ["~/shop", "~/work/blog", "/usr/share", "~/"].map(str::to_owned);
+            vec![view.data(), list_of(&folders)]
+        }
     };
     let mut evaluation = Evaluation::of(function, Purpose::Building, arguments);
     let mut sheet = Sheet::for_the_part(part);
@@ -332,7 +336,11 @@ fn spent_on(part: PartName, view: &View) -> (Spent, Tree) {
         match turn.unwrap() {
             Turn::Paused => {}
             Turn::Asked(call) => {
-                let reply = sheet.make(&call, |_| Ok(())).unwrap();
+                let reply = match call.name.as_str() {
+                    "key-of" => Reply::Value(Data::Text("⌃⌥⇧⌘Space".to_owned())),
+                    "value" => Reply::Value(Data::Boolean(false)),
+                    _ => sheet.make(&call, |_| Ok(())).unwrap(),
+                };
                 evaluation.reply(reply);
             }
             Turn::Ended(result) => {
@@ -383,10 +391,11 @@ fn the_window_has_the_list_at_the_left_of_the_terminals_and_no_tab_bar() {
 }
 
 #[test]
-fn the_button_stays_under_the_rows_at_both_ends_of_a_long_list() {
+fn the_lines_stay_over_and_under_the_rows_at_both_ends_of_a_long_list() {
     let plan = plan_of(view_of_64_long_tabs());
     let list = plan.tree(PartName::AgentList).unwrap();
-    let foot = list.node(Tree::ROOT).unwrap().children[1];
+    let children = &list.node(Tree::ROOT).unwrap().children;
+    let [head, _, foot] = children.as_slice().try_into().unwrap();
     let of_the_list = |number| NodePlace {
         part: PartName::AgentList,
         number,
@@ -403,12 +412,15 @@ fn the_button_stays_under_the_rows_at_both_ends_of_a_long_list() {
             let mut all = layout.placed.iter();
             all.find(|held| held.node == of_the_list(number)).unwrap()
         };
-        let foot = placed(foot).area;
+        let [head, foot] = [head, foot].map(|number: usize| placed(number).area);
+        assert_eq!(head.y, 0.0);
         assert_eq!(foot.y + foot.height, 800.0);
         assert_eq!(placed(seen_whole).seen, Some(placed(seen_whole).area));
         for row in rows {
             let seen = placed(*row).seen;
-            assert!(seen.is_none_or(|seen| seen.y + seen.height <= foot.y));
+            assert!(seen.is_none_or(|seen| {
+                head.y + head.height <= seen.y && seen.y + seen.height <= foot.y
+            }));
         }
     }
 }
@@ -554,11 +566,12 @@ fn the_list_is_read_as_a_list_with_the_shown_tab_selected() {
         })
         .collect();
     let wanted = [
+        (NEW_TAB, false),
+        ("다른 폴더에서 새 탭 열기", false),
         ("로그인", false),
         ("결제", true),
         ("정산", false),
-        (NEW_TAB, false),
-        ("폴더…", false),
+        ("설정", false),
     ];
     assert_eq!(entries, wanted.map(|(name, is)| (name.to_owned(), is)));
 }

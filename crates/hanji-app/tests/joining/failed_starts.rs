@@ -70,7 +70,7 @@ fn refusals_with(for_the_folder: &'static str) -> Vec<(Refusal, &'static str)> {
         .collect()
 }
 
-fn folders_of_the_openings(world: &World) -> Vec<&str> {
+pub fn folders_of_the_openings(world: &World) -> Vec<&str> {
     world
         .holder
         .heard
@@ -124,6 +124,7 @@ fn an_opening_that_fails_is_told_with_the_text_of_its_reason() {
     let of_the_folder = "폴더를 열 수 없어요: ~/work. 설정에서 새 탭의 폴더를 바꿔 주세요";
     for (refusal, text) in refusals_with(of_the_folder) {
         let mut world = World::of(tabs(1));
+        world.take_the_chosen_folder_away();
         world.write_the_configuration_of_the_user(NEW_TABS_OPEN_IN_WORK);
         world.start_the_app_again();
         world.forget();

@@ -23,6 +23,7 @@ mod day;
 mod device;
 mod enclave_of_a_test;
 mod far_computer;
+mod first_start;
 mod folders;
 mod invited;
 mod late_confirmations;

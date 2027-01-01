@@ -12,7 +12,7 @@ use crate::json::Json;
 use crate::world::{catalogue_after, changed, committed, shipped, shipped_with, text_of};
 
 const ROWS_OF_THE_LIST: [&str; 2] = ["에이전트 목록/탭 여럿", "목록의 줄/작업 중"];
-const CALL_OF_A_ROW: &str = "(row-of tab (is-shown tab view) look)";
+const CALL_OF_A_ROW: &str = "(row-of tab (is-marked tab view) look)";
 const IS_THE_FIRST: &str = "(equal? (get tab :id) (id-at 1 (get view :tabs)))";
 const IS_NOT_THE_LAST: &str = "(not (equal? (get tab :id) (id-at 5 (get view :tabs))))";
 const CALL_OF_THE_BUTTON: &str = "(button-of \"새 탭\" 'new-tab look)";
@@ -26,7 +26,7 @@ const LIST_IN_THE_WINDOW: &str = "(agent-list
       :width (get sizes :size-list)
       :background (get look :color-background-panel)
       :border-right (get look :color-border-edge))";
-const LIST_WITHOUT_A_BUTTON: &str = "(column
+const LIST_WITHOUT_ITS_LINES: &str = "(column
       :width (get sizes :size-list)
       :background (get look :color-background-panel)
       :border-right (get look :color-border-edge)
@@ -34,8 +34,9 @@ const LIST_WITHOUT_A_BUTTON: &str = "(column
        :grow 1
        :padding (get sizes :spacing-list)
        :gap (get sizes :spacing-rows)
-       (map (lambda (tab) (row-of tab (is-shown tab view) look))
+       (map (lambda (tab) (row-of tab (is-marked tab view) look))
             (get view :tabs))))";
+const A_PADDING_OF_ITS_OWN: &str = ":padding (get sizes :spacing-track)\n     ";
 
 fn faults(catalogue: &Catalogue, shipped: &Shipped) -> Vec<ComponentFault> {
     faults_of(catalogue, &BuiltExamples::of(shipped).unwrap())
@@ -54,7 +55,7 @@ fn with_a_function_of_its_own(
     (function, own_call): (&str, &str),
     (before, after): (&str, &str),
 ) -> Shipped {
-    let own = definition_of(function).replace(function, "own-one");
+    let own = definition_of(function).replacen(function, "own-one", 1);
     assert_eq!(own.matches(before).count(), 1, "`{before}` in {own}");
     let own = own.replace(before, after);
     let shipped = shipped_with((file, call), own_call);
@@ -114,7 +115,7 @@ fn each_committed_component_in_a_slot_is_that_of_its_example() {
         slots.map(|slot| slot.holds.items().len())
     });
 
-    assert_eq!(held.sum::<usize>(), 9);
+    assert_eq!(held.sum::<usize>(), 14);
     assert_eq!(faults(&catalogue, &shipped()), []);
 }
 
@@ -374,14 +375,108 @@ fn a_further_row_of_the_settings_of_another_size_is_named() {
     }
 }
 
+fn with_a_line_of_its_own(call: &str) -> Shipped {
+    let own_call = call.replace("line-of-list", "own-one");
+    with_a_function_of_its_own(
+        ("agent-list.scm", call),
+        ("line-of-list", &own_call),
+        (":spacing-row)", ":spacing-control)"),
+    )
+}
+
+fn with_a_padding_of_its_own(
+    (file, call): (&str, &str),
+    (function, own_call): (&str, &str),
+    first_property: &str,
+) -> Shipped {
+    let after = format!("{A_PADDING_OF_ITS_OWN}{first_property}");
+    with_a_function_of_its_own((file, call), (function, own_call), (first_property, &after))
+}
+
+#[test]
+fn each_pair_of_the_list_and_of_the_first_start_is_compared() {
+    let small_button = "((small-button \"▾\" \"다른 폴더에서 새 탭 열기\" 'open-folders) look)";
+    let in_the_first_start = |call: &str, own: (&str, &str), first_property: &str| {
+        with_a_padding_of_its_own(("first-start.scm", call), own, first_property)
+    };
+    for (shipped, pair) in [
+        (
+            with_a_line_of_its_own("((line-of-list \"+\" \"새 탭\" 'new-tab) #f look)"),
+            ["에이전트 목록/탭 없음", "목록의 단추/새 탭"],
+        ),
+        (
+            with_a_padding_of_its_own(
+                ("agent-list.scm", small_button),
+                (
+                    "small-button",
+                    &small_button.replace("small-button", "own-one"),
+                ),
+                ":radius (get sizes :radius-control)",
+            ),
+            ["에이전트 목록/탭 없음", "작은 단추/다른 폴더"],
+        ),
+        (
+            with_a_line_of_its_own(
+                "((line-of-list \"⚙︎\" \"설정\" 'open-settings) (get view :settings) look)",
+            ),
+            ["에이전트 목록/탭 없음", "목록의 단추/설정"],
+        ),
+        (
+            in_the_first_start(
+                "(row-of-folder folder (string=? folder chosen) look)",
+                (
+                    "row-among-folders",
+                    "((own-one (string=? folder chosen) look)
+              (name-of-folder folder)
+              folder
+              (list 'choose-start-folder folder))",
+                ),
+                ":label (accessible-name-of-chosen",
+            ),
+            ["처음 화면/쓰던 폴더", "폴더의 줄/고른 폴더"],
+        ),
+        (
+            in_the_first_start(
+                "(row-of-other-folders look)",
+                (
+                    "row-among-folders",
+                    "((own-one #f look) \"다른 폴더 고르기…\" \"\" (list 'choose-other-start-folder))",
+                ),
+                ":label (accessible-name-of-chosen",
+            ),
+            ["처음 화면/쓰던 폴더", "폴더의 줄/다른 폴더 고르기"],
+        ),
+        (
+            in_the_first_start(
+                "(main-button \"시작\" 'start-in-chosen-folder look)",
+                (
+                    "main-button",
+                    "(own-one \"시작\" 'start-in-chosen-folder look)",
+                ),
+                ":radius (get sizes :radius-group)",
+            ),
+            ["처음 화면/쓰던 폴더", "으뜸 단추/시작"],
+        ),
+    ] {
+        assert_told_of_the_pair(&shipped, pair);
+    }
+}
+
+fn assert_told_of_the_pair(shipped: &Shipped, pair: [&str; 2]) {
+    let faults = faults(&committed(), shipped);
+
+    let told = told_of(&faults, pair).into_iter();
+    let appearances: Vec<Appearance> = told.map(|(appearance, _)| appearance).collect();
+    assert_eq!(
+        appearances,
+        [Appearance::Light, Appearance::Dark],
+        "{pair:?}"
+    );
+}
+
 #[test]
 fn each_other_pair_is_compared() {
     let another_padding = (":spacing-control", ":spacing-row");
-    let button_in = |file: &str| {
-        let place = (file, CALL_OF_THE_BUTTON);
-        let own = ("button-read-as", CALL_OF_A_BUTTON_OF_ITS_OWN);
-        with_a_function_of_its_own(place, own, another_padding)
-    };
     let in_the_settings = |call: &str, own: (&str, &str), change: (&str, &str)| {
         with_a_function_of_its_own(("settings-part.scm", call), own, change)
     };
@@ -392,10 +487,13 @@ fn each_other_pair_is_compared() {
             ["목록의 줄/오류", "상태의 표시/오류"],
         ),
         (
-            button_in("agent-list.scm"),
-            ["에이전트 목록/탭 없음", "단추/새 탭"],
+            with_a_function_of_its_own(
+                ("tab-bar.scm", CALL_OF_THE_BUTTON),
+                ("button-read-as", CALL_OF_A_BUTTON_OF_ITS_OWN),
+                another_padding,
+            ),
+            ["탭 줄/탭 셋", "단추/새 탭"],
         ),
-        (button_in("tab-bar.scm"), ["탭 줄/탭 셋", "단추/새 탭"]),
         (
             in_the_settings(
                 "(choice-of-setting (get setting :name) look)",
@@ -438,19 +536,11 @@ fn each_other_pair_is_compared() {
             ["설정 화면/고를 수 있음", "설정의 줄/고르는 창"],
         ),
         (
-            shipped_with(("window.scm", LIST_IN_THE_WINDOW), LIST_WITHOUT_A_BUTTON),
+            shipped_with(("window.scm", LIST_IN_THE_WINDOW), LIST_WITHOUT_ITS_LINES),
             ["창/탭 여럿", "에이전트 목록/탭 여럿"],
         ),
     ] {
-        let faults = faults(&committed(), &shipped);
-
-        let told = told_of(&faults, pair).into_iter();
-        let appearances: Vec<Appearance> = told.map(|(appearance, _)| appearance).collect();
-        assert_eq!(
-            appearances,
-            [Appearance::Light, Appearance::Dark],
-            "{pair:?}"
-        );
+        assert_told_of_the_pair(&shipped, pair);
     }
 }
 

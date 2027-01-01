@@ -170,7 +170,11 @@ fn each_form_of_the_cursor_has_its_number() {
 
 #[test]
 fn a_label_is_written_with_its_look_and_the_place_of_its_words() {
-    for (align, number) in [(TextAlign::Start, 1), (TextAlign::Center, 2)] {
+    for (align, number) in [
+        (TextAlign::Start, 1),
+        (TextAlign::Center, 2),
+        (TextAlign::End, 3),
+    ] {
         let label = Item::Label {
             area: AREA,
             look: LOOK,

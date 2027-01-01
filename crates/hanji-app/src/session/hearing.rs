@@ -264,7 +264,11 @@ impl Session {
                     .runtime
                     .take_the_answer((question, outcome), self.now);
             }
-            (Asked::ForANewTab(folder), outcome) => {
+            (Asked::ForANewTab(folder), Outcome::AcceptedWithTab(tab)) => {
+                self.keep_the_folder(&folder, &Outcome::AcceptedWithTab(tab));
+                self.show_the_tab_that_the_person_opened(tab);
+            }
+            (Asked::ForTheFirstTab(folder) | Asked::ForANewTab(folder), outcome) => {
                 self.keep_the_folder(&folder, &outcome);
                 self.hear_of_the_new_tab(outcome);
             }

@@ -201,9 +201,10 @@ fn shape_of_the_mouse(rest: &mut &[u8]) -> Result<ShapeOfTheMouse, Fault> {
 }
 
 fn line_to_choose(rest: &mut &[u8]) -> Result<LineToChoose, Fault> {
-    if flag(rest)? {
-        text(rest).map(LineToChoose::Item)
-    } else {
-        Ok(LineToChoose::Separator)
+    match byte(rest)? {
+        1 => Ok(LineToChoose::Separator),
+        2 => text(rest).map(LineToChoose::Item),
+        3 => text(rest).map(LineToChoose::Title),
+        other => Err(Fault::NotAValue(other)),
     }
 }

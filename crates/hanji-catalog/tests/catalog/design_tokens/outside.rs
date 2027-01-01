@@ -5,15 +5,16 @@ use hanji_configuration::shipped::Shipped;
 
 use crate::world::{shipped, shipped_with, shipped_with_more, text_of};
 
-const PADDING_OF_THE_ROW: &str =
-    ":padding (get sizes :spacing-row)\n     :gap (get sizes :spacing-in-row)\n     :radius";
+const PADDING_OF_THE_ROW: &str = ":height (get sizes :size-row)\n     :padding (get sizes :spacing-row)\n     \
+     :gap (get sizes :spacing-in-row)\n     :radius";
 const COLOR_OF_THE_NAME: &str = ":color (get look :color-text-primary)\n       :name-of id";
-const FILES_THAT_BUILD_NODES: [&str; 6] = [
+const FILES_THAT_BUILD_NODES: [&str; 7] = [
     "components.scm",
     "agent-list.scm",
     "tab-bar.scm",
     "find-bar.scm",
     "settings-part.scm",
+    "first-start.scm",
     "window.scm",
 ];
 
@@ -57,7 +58,8 @@ fn a_written_value_in_a_file_that_builds_nodes_is_named_with_its_line() {
         (
             ("components.scm", PADDING_OF_THE_ROW),
             (
-                ":padding 6\n     :gap (get sizes :spacing-in-row)\n     :radius",
+                ":height (get sizes :size-row)\n     :padding 6\n     \
+                 :gap (get sizes :spacing-in-row)\n     :radius",
                 ":padding 6",
             ),
             "a number",

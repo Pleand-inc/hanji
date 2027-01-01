@@ -13,7 +13,7 @@ use super::picture::{KeptAtTheEnd, Picture, Rgb};
 use super::places::is_the_shown_tab;
 
 const FILE_OF_THE_KEPT_PICTURE: &str = "HANJI_PICTURE_OF_THE_TEST";
-const HEIGHT_OVER_THE_ROW_OF_THE_TAB: usize = 4;
+const HEIGHT_OVER_THE_ROW_OF_THE_TAB: usize = 52;
 const HEIGHT_BELOW_EVERY_TEXT: usize = 400;
 const PLACE_IN_THE_LIST: usize = 100;
 const FEWEST_PIXELS_OF_A_WORD: usize = 20;

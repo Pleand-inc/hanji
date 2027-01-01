@@ -6,7 +6,7 @@ use hanji_configuration::pipe::told::Appearance;
 use hanji_configuration::tree::NodeKind;
 
 use crate::components::drawn::{
-    Drawn, NAME_OF_THE_EXAMPLE, area, drawn_in, order, plan_in, shipped_with_the_node,
+    Drawn, NAME_OF_THE_EXAMPLE, area, color, drawn_in, order, plan_in, shipped_with_the_node,
 };
 
 const TWO_TABS: &str = "(list plain-tab (tab-at-place (put plain-tab :name \"결제\") 2))";
@@ -16,12 +16,17 @@ struct List {
     plan: Plan,
     region: Drawn,
     rows: Vec<Drawn>,
-    button: Drawn,
-    second_button: Drawn,
+    line_of_a_new_tab: Drawn,
+    small_button: Drawn,
+    line_of_the_settings: Drawn,
 }
 
-fn list_of(tabs: &str, height: u16) -> List {
-    let node = format!("(agent-list-of (view-of {tabs} 1 appearance))");
+fn view_with(tabs: &str) -> String {
+    format!("(view-of {tabs} 1 appearance)")
+}
+
+fn list_of(view: &str, height: u16) -> List {
+    let node = format!("(agent-list-of {view})");
     let shipped = shipped_with_the_node(&node, (240, height));
     let plan = plan_in(&shipped, NAME_OF_THE_EXAMPLE, Appearance::Light);
     let drawn = drawn_in(&plan);
@@ -29,17 +34,17 @@ fn list_of(tabs: &str, height: u16) -> List {
     let mut regions = regions.filter(|drawn| drawn.node.kind == NodeKind::Scroll);
     let region = regions.next().unwrap().clone();
     let targets = drawn.into_iter();
-    let mut targets: Vec<Drawn> = targets
-        .filter(|drawn| drawn.node.on_click.is_some())
-        .collect();
-    let second_button = targets.pop().unwrap();
-    let button = targets.pop().unwrap();
+    let targets = targets.filter(|drawn| drawn.node.on_click.is_some());
+    let (rows, others): (Vec<Drawn>, Vec<Drawn>) =
+        targets.partition(|drawn| drawn.node.on_double_click.is_some());
+    let [line_of_a_new_tab, small_button, line_of_the_settings] = others.try_into().unwrap();
     List {
         plan,
         region,
-        rows: targets,
-        button,
-        second_button,
+        rows,
+        line_of_a_new_tab,
+        small_button,
+        line_of_the_settings,
     }
 }
 
@@ -54,15 +59,24 @@ fn targets_after(plan: &Plan, scrolls: &Scrolls) -> Vec<Placed> {
         .collect()
 }
 
+fn first_two_texts_in(plan: &Plan, line: &Drawn) -> Vec<String> {
+    let drawn = drawn_in(plan).into_iter();
+    let after_the_line = drawn.skip_while(|drawn| drawn != line).skip(1);
+    after_the_line
+        .take(2)
+        .map(|drawn| drawn.text().text)
+        .collect()
+}
+
 #[test]
-fn a_list_with_two_tabs_has_two_rows_above_its_button() {
-    let list = list_of(TWO_TABS, 800);
+fn a_list_with_two_tabs_has_two_rows_between_its_lines() {
+    let list = list_of(&view_with(TWO_TABS), 800);
 
     assert_eq!(
         areas_of(&list.rows),
         [
-            area((8.0, 8.0), (224.0, 46.0)),
             area((8.0, 56.0), (224.0, 46.0)),
+            area((8.0, 104.0), (224.0, 46.0)),
         ]
     );
     let labels = list.rows.iter().map(|row| row.node.label.as_deref());
@@ -70,47 +84,62 @@ fn a_list_with_two_tabs_has_two_rows_above_its_button() {
         labels.collect::<Vec<_>>(),
         [Some("로그인, fix-login"), Some("결제, fix-login")]
     );
-    assert_eq!(list.button.area, area((8.0, 764.0), (56.0, 28.0)));
-    assert_eq!(list.button.node.on_click, Some(order("new-tab", None)));
-    let from_the_lowest = drawn_in(&list.plan).into_iter().rev();
-    let words: Vec<String> = from_the_lowest
-        .filter(|drawn| matches!(drawn.node.kind, NodeKind::Text(_)))
-        .map(|drawn| drawn.text().text)
-        .take(2)
-        .collect();
-    assert_eq!(words, ["폴더…", "새 탭"]);
+    for (line, wanted, (texts, command)) in [
+        (
+            &list.line_of_a_new_tab,
+            area((8.0, 8.0), (192.0, 32.0)),
+            (["+", "새 탭"], "new-tab"),
+        ),
+        (
+            &list.line_of_the_settings,
+            area((8.0, 760.0), (224.0, 32.0)),
+            (["⚙︎", "설정"], "open-settings"),
+        ),
+    ] {
+        assert_eq!(line.area, wanted, "{command}");
+        assert_eq!(first_two_texts_in(&list.plan, line), texts);
+        assert_eq!(line.node.on_click, Some(order(command, None)));
+    }
 }
 
 #[test]
-fn the_second_button_stands_beside_the_first_and_opens_the_folders() {
-    let list = list_of(TWO_TABS, 800);
+fn the_small_button_stands_beside_the_first_line_and_opens_the_folders() {
+    let list = list_of(&view_with(TWO_TABS), 800);
 
-    let button = list.second_button;
-    assert_eq!(button.area, area((72.0, 764.0), (56.0, 28.0)));
-    assert_eq!(button.node.label.as_deref(), Some("폴더…"));
+    let button = list.small_button;
+    assert_eq!(button.area, area((204.0, 8.0), (28.0, 32.0)));
+    let label = button.node.label.as_deref();
+    assert_eq!(label, Some("다른 폴더에서 새 탭 열기"));
     assert_eq!(button.node.on_click, Some(order("open-folders", None)));
 }
 
 #[test]
-fn a_list_with_more_rows_than_fit_cuts_them_above_its_button() {
-    let list = list_of("most-tabs", 320);
+fn a_list_with_more_rows_than_fit_cuts_them_between_its_lines() {
+    let list = list_of(&view_with("most-tabs"), 320);
 
     assert_eq!(list.rows.len(), 64);
-    assert_eq!(list.region.area, area((0.0, 0.0), (240.0, 276.0)));
-    assert_eq!(list.button.area, area((8.0, 284.0), (56.0, 28.0)));
+    assert_eq!(list.region.area, area((0.0, 48.0), (240.0, 224.0)));
+    let under_the_rows = list.line_of_the_settings.area;
+    assert_eq!(under_the_rows, area((8.0, 280.0), (224.0, 32.0)));
     let targets = targets_after(&list.plan, &Scrolls::default());
     let heights = targets.iter().map(|placed| {
         let seen = placed.seen.map(|seen| seen.height);
         seen.unwrap_or_default()
     });
     let heights: Vec<f32> = heights.collect();
-    let wanted = [vec![46.0; 5], vec![28.0], vec![0.0; 58], vec![28.0; 2]].concat();
-    assert_eq!(heights, wanted);
+    let wanted = [
+        vec![32.0; 2],
+        vec![46.0; 4],
+        vec![24.0],
+        vec![0.0; 59],
+        vec![32.0],
+    ];
+    assert_eq!(heights, wanted.concat());
 }
 
 #[test]
-fn the_rows_scroll_to_the_last_and_the_button_stays() {
-    let list = list_of("most-tabs", 320);
+fn the_rows_scroll_to_the_last_and_the_lines_stay() {
+    let list = list_of(&view_with("most-tabs"), 320);
     let mut scrolls = Scrolls::default();
     let on_the_rows = Point { x: 100.0, y: 100.0 };
 
@@ -118,20 +147,50 @@ fn the_rows_scroll_to_the_last_and_the_button_stays() {
     assert!(scrolls.turn(&layout, (on_the_rows, PAST_THE_LAST_ROW)));
 
     let targets = targets_after(&list.plan, &scrolls);
-    let last_row = targets[63];
+    let [line_of_a_new_tab, _, rows @ .., line_of_the_settings] = targets.as_slice() else {
+        panic!("{targets:?}");
+    };
+    let last_row = rows.last().unwrap();
     assert_eq!(last_row.seen, Some(last_row.area));
-    assert!(last_row.area.y + last_row.area.height <= 276.0);
-    assert_eq!(targets[64].area, list.button.area);
+    assert!(last_row.area.y + last_row.area.height <= 272.0);
+    assert_eq!(line_of_a_new_tab.area, list.line_of_a_new_tab.area);
+    assert_eq!(line_of_the_settings.area, list.line_of_the_settings.area);
 }
 
 #[test]
-fn a_list_without_a_tab_holds_its_two_buttons_and_no_row() {
-    let list = list_of("'()", 800);
+fn a_list_without_a_tab_holds_its_lines_and_its_button_and_no_row() {
+    let list = list_of(&view_with("'()"), 800);
 
     assert_eq!(list.rows, []);
-    let clicks = [list.button, list.second_button].map(|button| button.node.on_click);
+    let clicks = [
+        list.line_of_a_new_tab,
+        list.small_button,
+        list.line_of_the_settings,
+    ]
+    .map(|target| target.node.on_click);
     assert_eq!(
         clicks,
-        ["new-tab", "open-folders"].map(|command| Some(order(command, None)))
+        ["new-tab", "open-folders", "open-settings"].map(|command| Some(order(command, None)))
     );
+}
+
+#[test]
+fn the_line_of_open_settings_is_marked_and_no_row_is() {
+    let view = format!("(with-open-settings (view-of {TWO_TABS} 2 appearance))");
+    let list = list_of(&view, 800);
+
+    let drawn = drawn_in(&list.plan);
+    let is_bold = |name: &str| {
+        let texts = drawn.iter();
+        let mut texts = texts.filter(|drawn| matches!(drawn.node.kind, NodeKind::Text(_)));
+        let named = texts.find(|drawn| drawn.text().text == name);
+        named.unwrap().text().is_bold
+    };
+    let marked = list.line_of_the_settings.node.style.background;
+    assert_eq!(marked, Some(color(0xcf_cfd8)));
+    assert!(is_bold("설정"));
+    for (row, name) in list.rows.iter().zip(["로그인", "결제"]) {
+        assert_eq!(row.node.style.background, Some(color(0xf3_f3f5)), "{name}");
+        assert!(!is_bold(name), "{name}");
+    }
 }

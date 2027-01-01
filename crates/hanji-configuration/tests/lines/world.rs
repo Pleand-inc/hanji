@@ -11,28 +11,39 @@ use hanji_lisp::{Argument, Data, Kind, Span};
 pub const FILE: &str = "hanjirc";
 pub const LOOK: &str = "looks/paper";
 
-const COLORS_OF_THE_WINDOW: [&str; 10] = [
+const COLORS_OF_THE_WINDOW: [&str; 15] = [
     "color-text-primary",
     "color-text-quiet",
     "color-text-waiting",
     "color-text-error",
     "color-text-done",
+    "color-text-on-accent",
     "color-background-panel",
     "color-background-raised",
     "color-background-shown",
     "color-background-hover",
+    "color-background-accent",
+    "color-background-accent-hover",
+    "color-background-accent-pressed",
     "color-border-edge",
+    "color-border-accent",
 ];
-const SIZES_OF_TEXT: [&str; 2] = ["text-name", "text-small"];
-const SIZES: [&str; 6] = [
+const SIZES_OF_TEXT: [&str; 4] = ["text-title", "text-body", "text-name", "text-small"];
+const SIZES: [&str; 10] = [
     "size-list",
+    "size-start",
     "size-row",
+    "size-folder",
+    "size-line",
+    "size-main-button",
     "size-mark",
     "size-control",
     "size-button",
     "size-choice",
 ];
-const GAPS_AND_CORNERS: [&str; 12] = [
+const GAPS_AND_CORNERS: [&str; 14] = [
+    "spacing-page",
+    "spacing-folder",
     "spacing-list",
     "spacing-rows",
     "spacing-groups",

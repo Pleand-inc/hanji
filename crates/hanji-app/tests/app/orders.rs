@@ -209,11 +209,60 @@ fn the_options_of_the_quick_terminal_are_written_with_a_number_for_the_edge() {
     }
 }
 
+fn hangul() -> String {
+    "한".to_owned()
+}
+
+#[test]
+fn a_menu_and_a_panel_to_choose_from_are_written() {
+    let orders: [(Order, &[&[u8]]); 3] = [
+        (
+            Order::OpenAMenu {
+                number: 7,
+                point: Point { x: 0.5, y: 2.0 },
+                lines: vec![
+                    LineToChoose::Title(hangul()),
+                    LineToChoose::Item(hangul()),
+                    LineToChoose::Separator,
+                ],
+            },
+            &[
+                &[14],
+                &SEVEN,
+                &HALF,
+                &TWO,
+                &[3, 0, 3],
+                &HANGUL,
+                &[2],
+                &HANGUL,
+                &[1],
+            ],
+        ),
+        (
+            Order::OpenTheFolderPanel(FolderPanel {
+                number: 7,
+                text: hangul(),
+                button: "c".to_owned(),
+                begins_at: "/".to_owned(),
+            }),
+            &[
+                &[15],
+                &SEVEN,
+                &HANGUL,
+                &[1, 0, 0, 0, 0x63, 1, 0, 0, 0, 0x2F],
+            ],
+        ),
+        (Order::CloseWhatIsOpen { number: 7 }, &[&[16], &SEVEN]),
+    ];
+    for (order, bytes) in orders {
+        assert_eq!(kind_and_body(&order), bytes.concat());
+    }
+}
+
 #[test]
 fn the_other_orders_are_written() {
-    let hangul = || "한".to_owned();
     let opening = |fills_its_screen| Order::OpenTheWindow(OpeningOfTheWindow { fills_its_screen });
-    let orders: [(Order, &[&[u8]]); 30] = [
+    let orders: [(Order, &[&[u8]]); 27] = [
         (Order::ShowTheMouseAs(ShapeOfTheMouse::Arrow), &[&[28, 1]]),
         (Order::ShowTheMouseAs(ShapeOfTheMouse::Hand), &[&[28, 2]]),
         (Order::ShowTheMouseAs(ShapeOfTheMouse::Text), &[&[28, 3]]),
@@ -249,29 +298,6 @@ fn the_other_orders_are_written() {
         (Order::Act(Act::BringQuestionsToTheFront), &[&[12, 6]]),
         (Order::Act(Act::LeaveQuestionsWhereTheyAre), &[&[12, 7]]),
         (Order::End, &[&[13]]),
-        (
-            Order::OpenAMenu {
-                number: 7,
-                point: Point { x: 0.5, y: 2.0 },
-                lines: vec![LineToChoose::Item(hangul()), LineToChoose::Separator],
-            },
-            &[&[14], &SEVEN, &HALF, &TWO, &[2, 0, 1], &HANGUL, &[0]],
-        ),
-        (
-            Order::OpenTheFolderPanel(FolderPanel {
-                number: 7,
-                text: hangul(),
-                button: "c".to_owned(),
-                begins_at: "/".to_owned(),
-            }),
-            &[
-                &[15],
-                &SEVEN,
-                &HANGUL,
-                &[1, 0, 0, 0, 0x63, 1, 0, 0, 0, 0x2F],
-            ],
-        ),
-        (Order::CloseWhatIsOpen { number: 7 }, &[&[16], &SEVEN]),
         (Order::AskWhatMacosAllows, &[&[17]]),
         (Order::AskForThePermission, &[&[18]]),
         (

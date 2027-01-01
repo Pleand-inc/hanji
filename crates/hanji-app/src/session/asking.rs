@@ -142,9 +142,11 @@ impl Session {
             NUMBER_OF_THE_CONFIRMATION => self.answer_the_question(true),
             NUMBER_OF_THE_CANCELLATION => self.answer_the_question(false),
             NUMBER_OF_THE_BUTTON_FOR_A_NEW_TAB
-                if !self.has_a_question() && !self.elsewhere.has_an_open_panel() =>
+                if !self.has_a_question()
+                    && !self.elsewhere.has_an_open_panel()
+                    && !self.the_first_start_stands() =>
             {
-                self.open_a_tab(false);
+                self.open_a_tab(None, false);
             }
             _ => {}
         }
@@ -174,7 +176,7 @@ impl Session {
         let Some(line) = self.app.fonts.height_of_a_line_of_macos(1.0) else {
             return Vec::new();
         };
-        if self.the_settings_cover_the_terminals() {
+        if self.are_the_terminals_covered() {
             return Vec::new();
         }
         if self.shown.is_none() && !self.is_the_quick_terminal() {

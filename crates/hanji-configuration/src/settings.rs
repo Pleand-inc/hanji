@@ -11,6 +11,7 @@ use crate::options::{OptionKey, Options, ResumeCommand, StartAgents};
 use crate::terminal::colors::{Colors, Rgb};
 use crate::view::{or_false, table, text, word};
 
+pub const NEW_TAB_FOLDER: &str = ":new-tab-folder";
 pub const NOTIFICATIONS: &str = ":notifications";
 pub const FONT_SIZE: &str = ":font-size";
 const BY_THE_DEFAULT_CONFIGURATION: &str = ":default-configuration";
@@ -73,6 +74,14 @@ impl Settings {
 
 impl Layers {
     #[must_use]
+    pub fn a_file_sets(&self, option: &str) -> bool {
+        self.user.as_ref().is_some_and(|user| {
+            user.definitions.place_of_the_option(option).is_some()
+                || self.file_of_the_line_that_sets(option).is_some()
+        })
+    }
+
+    #[must_use]
     pub fn file_of_the_person_that_sets(&self, option: &str) -> Option<String> {
         let user = self.user.as_ref()?;
         let Some(set_at) = user.definitions.place_of_the_option(option) else {
@@ -118,7 +127,7 @@ pub(super) fn value_of(name: &str, options: &Options) -> Data {
     let description = options.description();
     let quick_terminal = options.of_the_quick_terminal();
     match name {
-        ":new-tab-folder" => or_false(options.new_tab_folder.as_deref().map(text)),
+        NEW_TAB_FOLDER => or_false(options.new_tab_folder.as_deref().map(text)),
         ":new-tab-command" => or_false(options.new_tab_command.clone().map(command)),
         ":new-tab-resume-command" => {
             let resume = options.new_tab_resume_command.as_ref();

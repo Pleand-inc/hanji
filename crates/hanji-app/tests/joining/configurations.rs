@@ -220,6 +220,7 @@ fn a_reload_leaves_the_shown_tab_its_drawer_the_keys_and_the_scrolling() {
     world.forget();
     assert_shows_the_second_tab_with_the_keys_in_its_drawer(&mut world);
 
+    world.take_the_chosen_folder_away();
     save(&mut world, "(set-options! :new-tab-folder \"~/b\")");
 
     assert_eq!(changes(&world), NO_CHANGE);

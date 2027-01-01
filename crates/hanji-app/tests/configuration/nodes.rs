@@ -194,6 +194,9 @@ fn each_other_property_refuses_a_value_that_it_does_not_take() {
         ("(row :width -1)", "0 to 10,000"),
         ("(row :height 10001)", "0 to 10,000"),
         ("(percent 101)", "0 to 100"),
+        ("(at-most 10001)", "0 to 10000"),
+        ("(at-most -1)", "0 to 10000"),
+        ("(row :width -1)", "(at-most n)"),
         ("(row :grow 101)", "0 to 100"),
         ("(row :padding 1001)", "0 to 1000"),
         ("(row :gap -1)", "0 to 1000"),
@@ -203,6 +206,7 @@ fn each_other_property_refuses_a_value_that_it_does_not_take() {
         ("(text :font :serif \"a\")", ":terminal"),
         ("(text :text-align :middle \"a\")", ":start"),
         ("(text :text-align :middle \"a\")", ":center"),
+        ("(text :text-align :middle \"a\")", ":end"),
         ("(row :moves-tab \"결제\")", "the `:id` of a tab"),
         ("(text :find-field 1 \"a\")", "#t or #f"),
     ] {

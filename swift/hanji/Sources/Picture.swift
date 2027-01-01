@@ -144,6 +144,7 @@ struct LabelLook: Hashable {
 enum TextAlign: UInt8 {
   case start = 1
   case center
+  case end
 }
 
 struct Label {

@@ -150,6 +150,11 @@ impl WithoutAHolder {
     }
 
     #[must_use]
+    pub fn tells_why(&self) -> bool {
+        self.text != CONNECTS
+    }
+
+    #[must_use]
     pub fn takes_a_press_at(&self, point: Point, places: &Places) -> bool {
         self.state != State::Tries && places.button.holds(point)
     }

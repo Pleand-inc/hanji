@@ -328,6 +328,7 @@ extension Painter {
       switch label.align {
       case .start: 0
       case .center: drawn.spareWidth / 2
+      case .end: drawn.spareWidth
       }
     let context = surface.context
     let color = label.color.drawn

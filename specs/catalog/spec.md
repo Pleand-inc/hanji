@@ -103,13 +103,13 @@ The `standing` of an entry is `proposed` or `ready`. A pattern or a component th
 
 #### Scenario: A proposed component
 
-- **WHEN** the check reads a catalogue with a tenth component that is proposed, written in its eight faces, with the `function` `null`, no example and no token, which no other entry names
+- **WHEN** the check reads a catalogue with a fifteenth component that is proposed, written in its eight faces, with the `function` `null`, no example and no token, which no other entry names
 - **THEN** it returns no fault for it
 
 #### Scenario: A proposed component with code
 
-- **WHEN** the check reads catalogues in which that tenth component, one at a time, names a function, names an example, and names a token
-- **THEN** it returns a fault for each that names `C-10`
+- **WHEN** the check reads catalogues in which that fifteenth component, one at a time, names a function, names an example, and names a token
+- **THEN** it returns a fault for each that names `C-15`
 
 #### Scenario: A proposed pattern
 
@@ -123,12 +123,12 @@ The `standing` of an entry is `proposed` or `ready`. A pattern or a component th
 
 #### Scenario: A ready entry made of a proposed one
 
-- **WHEN** the check reads a catalogue in which the slot `foot` of the ready `C-4` holds the proposed `C-10`, and one in which a step of the ready `S-2` has `C-10` as its target
-- **THEN** it returns a fault that names `C-4` and `C-10`, and one that names `S-2` and `C-10`
+- **WHEN** the check reads a catalogue in which the slot `foot` of the ready `C-4` holds the proposed `C-15`, and one in which a step of the ready `S-2` has `C-15` as its target
+- **THEN** it returns a fault that names `C-4` and `C-15`, and one that names `S-2` and `C-15`
 
 #### Scenario: Each other field that names a proposed entry
 
-- **WHEN** the check reads catalogues in which, one at a time, the `screens` of the ready `G-1` hold the proposed `V-2`, the `patterns` of the ready `V-1` and those of the ready `S-1` the proposed `P-2`, the `joins` of the ready `J-1` the proposed `C-10`, and the `input` of a step of `S-1`, the `takes` of `C-3` and the `allows` of a slot of `C-4` the proposed `R-16`, which is about a meaning
+- **WHEN** the check reads catalogues in which, one at a time, the `screens` of the ready `G-1` hold the proposed `V-2`, the `patterns` of the ready `V-1` and those of the ready `S-1` the proposed `P-2`, the `joins` of the ready `J-1` the proposed `C-15`, and the `input` of a step of `S-1`, the `takes` of `C-3` and the `allows` of a slot of `C-4` the proposed `R-16`, which is about a meaning
 - **THEN** it returns a fault for each that names the ready entry and the proposed one
 
 ### Requirement: A field that says what an entry is made of names entries of its layer
@@ -173,8 +173,8 @@ A sentence is an object with a `text` that holds a letter and with `points`, the
 
 #### Scenario: A pointer without an entry
 
-- **WHEN** the check reads catalogues in which, one at a time, `C-12`, which is no entry, is among the points of a sentence of the face `use` of `C-3`, of a sentence of the part `alone` of its checks, of the summary of `P-1`, of the `who` of `G-1`, of the `where` of `V-1`, of the `wants` of `S-1`, of the `text` of `R-4` and of the `text` of `J-1`
-- **THEN** it returns a fault for each that names the entry and `C-12`
+- **WHEN** the check reads catalogues in which, one at a time, `C-99`, which is no entry, is among the points of a sentence of the face `use` of `C-3`, of a sentence of the part `alone` of its checks, of the summary of `P-1`, of the `who` of `G-1`, of the `where` of `V-1`, of the `wants` of `S-1`, of the `text` of `R-4` and of the `text` of `J-1`
+- **THEN** it returns a fault for each that names the entry and `C-99`
 
 #### Scenario: A number in a text that its points lack
 
@@ -212,7 +212,7 @@ The entry of a pattern and of a component holds a summary, which is one sentence
 
 #### Scenario: The entries as committed
 
-- **WHEN** the entries of the pattern and of the nine components are read
+- **WHEN** the entries of the pattern and of the 14 components are read
 - **THEN** each holds a summary of one sentence, and one sentence or more in each of the seven faces before the checks and in `alone` and `joined`
 
 #### Scenario: A face without a sentence
@@ -227,12 +227,12 @@ The entry of a pattern and of a component holds a summary, which is one sentence
 
 ### Requirement: A pattern and a component name their function
 
-The `function` of a ready pattern or component is the name of the function of the default configuration that builds it. The form that declares each example of a component holds a call of the function of that component. Each part that the default configuration sets is set to the function of an entry: `:window` to that of `P-1`, `:agent-list` to that of `C-4`, `:tab-bar` to that of `C-5`, `:find-bar` to that of `C-6` and `:settings` to that of `C-9`. The check of entries fails on a name that the default configuration does not define, when two entries name one function, on an example of a component that does not call its function, and on a default part whose function no entry names, and names the entries and the name.
+The `function` of a ready pattern or component is the name of the function of the default configuration that builds it. The form that declares each example of a component holds a call of the function of that component. Each part that the default configuration sets is set to the function of an entry: `:window` to that of `P-1`, `:agent-list` to that of `C-4`, `:tab-bar` to that of `C-5`, `:find-bar` to that of `C-6`, `:settings` to that of `C-9` and `:first-start` to that of `C-14`. The check of entries fails on a name that the default configuration does not define, when two entries name one function, on an example of a component that does not call its function, and on a default part whose function no entry names, and names the entries and the name.
 
 #### Scenario: The functions as committed
 
 - **WHEN** the check reads the catalogue with the default configuration
-- **THEN** the function of each of the ten entries is a name that the default configuration defines, no two are the same, each of the 42 examples of the components calls the function of its component, and the five default parts are set to the functions of `P-1`, `C-4`, `C-5`, `C-6` and `C-9`
+- **THEN** the function of each of the 15 entries is a name that the default configuration defines, no two are the same, each of the 56 examples of the components calls the function of its component, and the six default parts are set to the functions of `P-1`, `C-4`, `C-5`, `C-6`, `C-9` and `C-14`
 
 #### Scenario: A function that is not there, and one that is named twice
 
@@ -256,7 +256,7 @@ The `examples` of a pattern or a component are the states of its examples, in th
 #### Scenario: The examples as committed
 
 - **WHEN** the check reads the catalogue with the default configuration
-- **THEN** each of the 46 examples of the default configuration is named by one entry, in the order of their declaration, and no entry names another
+- **THEN** each of the 60 examples of the default configuration is named by one entry, in the order of their declaration, and no entry names another
 
 #### Scenario: An example without an entry, and an entry without its example
 
@@ -280,7 +280,7 @@ The `tokens` of a ready pattern or component are the tokens under which the chec
 #### Scenario: The tokens as committed
 
 - **WHEN** the check runs on the catalogue and the default configuration
-- **THEN** it passes: for the pattern and for each of the nine components the tokens that it names are those that change its examples
+- **THEN** it passes: for the pattern and for each of the 14 components the tokens that it names are those that change its examples
 
 #### Scenario: The tokens of the button and of the frame
 
@@ -289,13 +289,13 @@ The `tokens` of a ready pattern or component are the tokens under which the chec
 
 #### Scenario: The token of the gap between the lines of a row
 
-- **WHEN** the entries of the pattern and of the nine components are read
-- **THEN** `C-1`, `C-4`, `C-8`, `C-9` and `P-1` name `T-spacing-lines`, and `C-2`, `C-3`, `C-5`, `C-6` and `C-7` do not
+- **WHEN** the entries of the pattern and of the 14 components are read
+- **THEN** `C-1`, `C-4`, `C-8`, `C-9`, `C-12`, `C-14` and `P-1` name `T-spacing-lines`, and `C-2`, `C-3`, `C-5`, `C-6`, `C-7`, `C-10`, `C-11` and `C-13` do not
 
 #### Scenario: The tokens of the groups and of the choices
 
-- **WHEN** the entries of the pattern and of the nine components are read
-- **THEN** `C-9` alone names `T-spacing-groups` and `T-radius-group`, and `C-7`, `C-8` and `C-9` alone name `T-size-choice`, `T-spacing-track`, `T-radius-choice` and `T-color-background-raised`
+- **WHEN** the entries of the pattern and of the 14 components are read
+- **THEN** `C-9` alone names `T-spacing-groups`, `C-9`, `C-12`, `C-13` and `C-14` alone name `T-radius-group`, `C-7`, `C-8` and `C-9` alone name `T-size-choice`, `T-spacing-track` and `T-radius-choice`, and `C-7`, `C-8`, `C-9`, `C-12` and `C-14` alone name `T-color-background-raised`
 - **AND** `C-7` does not name `T-size-button`, and `C-9` does not name `T-spacing-rows`
 
 #### Scenario: A token that is named and not read, and one that is read and not named
@@ -319,8 +319,8 @@ A slot of a pattern or of a component has a name, the components that it holds, 
 
 #### Scenario: A component that leaves out what its slot takes
 
-- **WHEN** the check reads a catalogue in which the `takes` of `C-4` leave out `R-5`, while its slot `foot` holds `C-3`
-- **THEN** it returns a fault that names `C-4`, `foot`, `C-3` and `R-5`
+- **WHEN** the check reads a catalogue in which the `takes` of `C-4` leave out `R-5`, while its slot `head` holds `C-10` and `C-11` and its slot `foot` holds `C-10`
+- **THEN** it returns three faults that name `C-4` and `R-5`, one with `head` and `C-10`, one with `head` and `C-11`, and one with `foot` and `C-10`
 
 ### Requirement: The token layer is the tokens of `tokens.scm`
 
@@ -329,7 +329,7 @@ The list `tokens` holds one entry for each token of `tokens.scm` and no other, e
 #### Scenario: The tokens as committed
 
 - **WHEN** the check reads the catalogue with the default configuration
-- **THEN** the list holds the 31 tokens of `tokens.scm`, each with a text of its use, and the five colours of text with what they stand on
+- **THEN** the list holds the 44 tokens of `tokens.scm`, each with a text of its use, and the six colours of text with what they stand on
 
 #### Scenario: A token on one side alone
 
@@ -359,31 +359,37 @@ The lists `services`, `screens`, `scenarios`, `patterns`, `components` and `join
 | `G-1` | hanji (한지) | the screen `V-1` |
 | `V-1` | Window (창) | the pattern `P-1` |
 | `S-1` | Show another tab (다른 탭 보기) | a step on `C-1` with `R-4`, in `P-1` |
-| `S-2` | Open a tab (새 탭 열기) | a step on `C-3` with `R-5`, in `P-1` |
+| `S-2` | Open a tab (새 탭 열기) | a step on `C-10` with `R-5`, in `P-1` |
 | `S-3` | Rename a tab (탭 이름 바꾸기) | a step on `C-1` with `R-6`, in `P-1` |
-| `S-4` | Open a tab in another folder (다른 폴더에 탭 열기) | a step on `C-3` with `R-5`, in `P-1` |
+| `S-4` | Open a tab in another folder (다른 폴더에 탭 열기) | a step on `C-11` with `R-5`, in `P-1` |
 | `S-5` | Move a tab (탭 옮기기) | a step on `C-1` with `R-13`, in `P-1` |
 | `S-6` | Choose an act for a tab (탭에 할 일 고르기) | a step on `C-1` with `R-14`, in `P-1` |
 | `S-7` | Find a word (글 찾기) | a step on `C-6` with `R-15`, in `P-1` |
 | `S-8` | Change a setting (설정 바꾸기) | a step on `C-7` with `R-5`, in `P-1` |
+| `S-9` | Choose the folder of Claude (Claude 를 시작할 폴더 고르기) | a step on `C-12` and one on `C-13`, each with `R-5`, in `P-1` |
 | `P-1` | Window frame (창) | the slot `list`, which holds `C-4` and allows `R-4`, `R-5`, `R-6`, `R-13` and `R-14`, and the slots `terminal` and `drawer`, which hold no component and allow no meaning |
 | `C-1` | Row of the list (목록의 줄) | the slot `mark`, which holds `C-2` and allows no meaning. It takes `R-4`, `R-6`, `R-13` and `R-14` |
 | `C-2` | Mark of a state (상태의 표시) | no slot. It takes no meaning |
 | `C-3` | Button (단추) | no slot. It takes `R-5` |
-| `C-4` | Agent list (에이전트 목록) | the slot `rows`, which holds `C-1` and allows `R-4`, `R-6`, `R-13` and `R-14`, and the slot `foot`, which holds `C-3` and allows `R-5`. It takes `R-4`, `R-5`, `R-6`, `R-13` and `R-14` |
+| `C-4` | Agent list (에이전트 목록) | the slot `rows`, which holds `C-1` and allows `R-4`, `R-6`, `R-13` and `R-14`, the slot `head`, which holds `C-10` and `C-11` and allows `R-5`, and the slot `foot`, which holds `C-10` and allows `R-5`. It takes `R-4`, `R-5`, `R-6`, `R-13` and `R-14` |
 | `C-5` | Tab bar (탭 줄) | the slot `end`, which holds `C-3` and allows `R-5`. It takes `R-4` and `R-5` |
 | `C-6` | Find bar (찾기 줄) | no slot. It takes `R-15` |
 | `C-7` | Choice (고르는 칸) | no slot. It takes `R-5` |
 | `C-8` | Row of a setting (설정의 줄) | the slot `control`, which holds `C-3` and `C-7` and allows `R-5`. It takes `R-5` |
 | `C-9` | Settings (설정 화면) | the slot `head`, which holds `C-3` and allows `R-5`, and the slot `rows`, which holds `C-8` and allows `R-5`. It takes `R-5` |
-| `J-1` | Slot and meaning (자리와 입력의 뜻) | joins `P-1`, `C-1`, `C-4`, `C-5`, `C-8` and `C-9` |
+| `C-10` | Line of the list (목록의 단추) | no slot. It takes `R-5` |
+| `C-11` | Small button (작은 단추) | no slot. It takes `R-5` |
+| `C-12` | Row of a folder (폴더의 줄) | no slot. It takes `R-5` |
+| `C-13` | Main button (으뜸 단추) | no slot. It takes `R-5` |
+| `C-14` | First start (처음 화면) | the slot `folders`, which holds `C-12` and allows `R-5`, the slot `other`, which holds `C-12` and allows `R-5`, and the slot `foot`, which holds `C-13` and allows `R-5`. It takes `R-5` |
+| `J-1` | Slot and meaning (자리와 입력의 뜻) | joins `P-1`, `C-1`, `C-4`, `C-5`, `C-8`, `C-9` and `C-14` |
 
-The face on behavior of `P-1` says that the keys and the clicks in the regions of its slots `terminal` and `drawer` go to the program of that terminal, as the spec `window` says, because what is drawn there is no component, and that the app lays `C-6` over a terminal and `C-9` in the place of the terminals. The face on use of `C-5` says that the default window does not place it. The face on states of `C-1` names the row whose name is being edited and the row that is dragged and says that no example shows them. The face on content of `C-1` says that the row shows the name and the place text and no words of the state, and its face on accessibility that the row is read with the name of the tab, its place text and the name of its state, in that order. The face on what the user of the part must keep of `C-2` says that the thing that holds the mark has the words of the state in its own name, because the mark shows none and the four kinds of waiting share one sign. The face on what the user of the part must keep of `C-3` and of `C-7` says that its words have to fit its width. The text of `J-1` says that a component goes into a slot only when the slot allows each meaning that the component takes.
+The face on behavior of `P-1` says that the keys and the clicks in the regions of its slots `terminal` and `drawer` go to the program of that terminal, as the spec `window` says, because what is drawn there is no component, and that the app lays `C-6` over a terminal, `C-9` in the place of the terminals and `C-14` over the whole window. The face on use of `C-5` says that the default window does not place it. The face on states of `C-1` names the row whose name is being edited and the row that is dragged and says that no example shows them. The face on content of `C-1` says that the row shows the name and the place text and no words of the state, and its face on accessibility that the row is read with the name of the tab, its place text and the name of its state, in that order. The face on what the user of the part must keep of `C-2` says that the thing that holds the mark has the words of the state in its own name, because the mark shows none and the four kinds of waiting share one sign. The face on what the user of the part must keep of `C-3` and of `C-7` says that its words have to fit its width, and that of `C-13` that a screen holds one at most. The text of `J-1` says that a component goes into a slot only when the slot allows each meaning that the component takes.
 
 #### Scenario: The entries as committed
 
 - **WHEN** the six lists are read
-- **THEN** they hold the 21 entries of the table and no other, each ready, with its two names and what the table says it is made of
+- **THEN** they hold the 27 entries of the table and no other, each ready, with its two names and what the table says it is made of
 
 #### Scenario: What the faces and the joining rule say
 
@@ -393,7 +399,12 @@ The face on behavior of `P-1` says that the keys and the clicks in the regions o
 #### Scenario: What the frame says of what the app lays over it
 
 - **WHEN** the face on behavior of `P-1` is read
-- **THEN** it points to `C-6` and says that the app lays it over a terminal, and to `C-9` and says that the app lays it in the place of the terminals
+- **THEN** it points to `C-6` and says that the app lays it over a terminal, to `C-9` and says that the app lays it in the place of the terminals, and to `C-14` and says that the app lays it over the whole window
+
+#### Scenario: What the main button says
+
+- **WHEN** the face on what the user must keep of `C-13` is read
+- **THEN** it says that a screen holds one at most
 
 #### Scenario: What the faces of the row and of the mark say
 
@@ -433,5 +444,5 @@ The check of entries returns one fault for each thing that a requirement of this
 
 #### Scenario: Two faults in one catalogue
 
-- **WHEN** the check reads a catalogue in which `C-2` has no Korean name and `C-3` points to `C-12`
-- **THEN** it returns two faults, one that names `C-2` and one that names `C-3` and `C-12`
+- **WHEN** the check reads a catalogue in which `C-2` has no Korean name and `C-3` points to `C-99`
+- **THEN** it returns two faults, one that names `C-2` and one that names `C-3` and `C-99`

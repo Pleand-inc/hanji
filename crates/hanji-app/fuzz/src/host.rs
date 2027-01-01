@@ -1,4 +1,4 @@
-use hanji_configuration::offers::{self, NODE, PERCENTAGE};
+use hanji_configuration::offers::{self, GREATEST_LENGTH, NODE, PERCENTAGE};
 use hanji_lisp::{Call, Data, Function, Kind, Object, Objection, Reply};
 use hanji_lisp_rules::Purpose;
 
@@ -48,6 +48,7 @@ impl Host {
             "value" => self.value_named(arguments.next()),
             "view" => Reply::Value(view()),
             "percent" => self.object(PERCENTAGE),
+            "at-most" => self.object(GREATEST_LENGTH),
             _ if self.names_of_the_nodes.contains(&name) => self.object(NODE),
             _ => match self.choices.below(4) {
                 1 => Reply::Refusal("no-such-tab".to_owned()),

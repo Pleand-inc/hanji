@@ -28,9 +28,9 @@ fn the_committed_file_holds_three_tables_of_written_values() {
         });
         let (count, count_of_colors) = (tokens.count(), colors.count());
         let wanted = if table == TableName::Sizes {
-            (21, 0)
+            (29, 0)
         } else {
-            (10, 10)
+            (15, 15)
         };
         assert_eq!((count, count_of_colors), wanted, "{table:?}");
     }
@@ -53,14 +53,14 @@ fn a_computed_value_is_named_with_its_line() {
 
         assert_eq!(
             faults,
-            ["tokens.scm:32:14: the value of `size-row` is not written"]
+            ["tokens.scm:45:14: the value of `size-row` is not written"]
         );
     }
 
     let copied = "\n   :color-text-done (get light-colors :color-text-done)";
     assert_eq!(
         faults_with(DONE_IN_THE_DARK, copied),
-        ["tokens.scm:20:21: the value of `color-text-done` is not written"]
+        ["tokens.scm:25:21: the value of `color-text-done` is not written"]
     );
 }
 
@@ -71,7 +71,7 @@ fn a_value_of_another_table_is_named_with_its_line() {
 
     assert_eq!(
         color_among_the_sizes,
-        ["tokens.scm:32:14: the value of `size-row` is none of its table"]
+        ["tokens.scm:45:14: the value of `size-row` is none of its table"]
     );
     assert_eq!(
         size_among_the_colors,
@@ -103,7 +103,7 @@ fn a_form_beside_the_three_tables_is_named_with_its_place() {
         let [TokenFault::OutsideTheTables(place)] = faults.as_slice() else {
             panic!("{faults:?}");
         };
-        assert_eq!((place.file.as_str(), place.line), ("tokens.scm", 51));
+        assert_eq!((place.file.as_str(), place.line), ("tokens.scm", 69));
     }
 }
 

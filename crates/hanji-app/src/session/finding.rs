@@ -149,8 +149,10 @@ impl FindBar {
 
 impl Session {
     pub(super) fn open_the_find_bar(&mut self) {
-        let is_taken =
-            self.has_a_question() || self.opened.is_some() || self.elsewhere.has_an_open_panel();
+        let is_taken = self.has_a_question()
+            || self.opened.is_some()
+            || self.elsewhere.has_an_open_panel()
+            || self.the_first_start_stands();
         let Some(terminal) = self.focused_terminal().filter(|_| !is_taken) else {
             return;
         };

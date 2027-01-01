@@ -10,6 +10,9 @@ use crate::world::shipped;
 
 pub const SHOWN: &str = "the background of the shown tab";
 pub const TURNING: &str = "the sign that turns";
+pub const LONG_FOLDER: &str =
+    "~/work/reconcile-the-payments-of-last-month-and-send-the-settlement-report-to-us";
+pub const WIDTH_OF_THE_LONG_FOLDER: f32 = 487.44;
 const BACKGROUND_OF_THE_SHOWN: &str = "#cfcfd8";
 const HOME_WITHOUT_A_CONFIGURATION: &str = "/no-such-home";
 const RULE_THAT_ENDS_A_TEXT: &str = ".text{overflow:hidden;white-space:pre;text-overflow:ellipsis;";

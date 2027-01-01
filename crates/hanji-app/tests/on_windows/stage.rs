@@ -21,6 +21,7 @@ pub const FILES_OF_THE_CONSOLE_HOST: [&str; 2] = ["conpty.dll", "OpenConsole.exe
 pub const PATIENCE: Duration = Duration::from_secs(60);
 const PAUSE: Duration = Duration::from_millis(20);
 const RUNS_CMD: &str = "set new-tab-command cmd.exe";
+const FILE_OF_THE_SETTINGS: &str = "settings.scm";
 const COMMAND_INTERPRETER: &str = r"C:\Windows\System32\cmd.exe";
 const STOPS_AT_AN_ERROR: &str = "$ErrorActionPreference = 'Stop';";
 
@@ -90,6 +91,7 @@ impl Stage {
             room,
         };
         stage.configures("hanjirc", RUNS_CMD);
+        stage.starts_its_tabs_in("~/");
         stage
     }
 
@@ -102,10 +104,24 @@ impl Stage {
         }
     }
 
+    fn folder_of_the_configuration(&self) -> PathBuf {
+        self.room.at("roaming").join("hanji")
+    }
+
     pub fn configures(&self, file: &str, text: &str) {
-        let folder = self.room.at("roaming").join("hanji");
+        let folder = self.folder_of_the_configuration();
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join(file), text).unwrap();
+    }
+
+    pub fn starts_its_tabs_in(&self, folder: &str) {
+        let chosen = format!("(set-options! :new-tab-folder \"{folder}\")");
+        self.configures(FILE_OF_THE_SETTINGS, &chosen);
+    }
+
+    pub fn has_no_folder_for_its_tabs(&self) {
+        let folder = self.folder_of_the_configuration();
+        fs::remove_file(folder.join(FILE_OF_THE_SETTINGS)).unwrap();
     }
 
     pub fn runs_cmd_with_the_lines(&self, lines: &str) {

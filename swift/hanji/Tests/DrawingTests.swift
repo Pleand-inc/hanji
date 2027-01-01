@@ -400,13 +400,26 @@ let testsOfThePicture = [
       try onAButton("닫기", .start).columnsWithInk().first, "the words at the left")
     try expect((start..<start + 6).contains(atTheLeft), "\(atTheLeft) is at the left edge")
   },
-  Test("Centred words that do not fit") { () throws(TestFailure) in
-    let centred = try onAButton("다시 시작하기", .center)
-    try expect(
-      centred.pixels == (try onAButton("다시 시작하기", .start)).pixels, "both are drawn alike")
-    let place = Int(placeOfAButton.minX) * 2..<Int(placeOfAButton.maxX) * 2
-    let ink = centred.columnsWithInk()
-    try expect(!ink.isEmpty && ink.allSatisfy { place.contains($0) }, "no letter is outside")
+  Test("Words that fit at the right") { () throws(TestFailure) in
+    let ink = try onAButton("⌘T", .end).columnsWithInk()
+    let first = try present(ink.first, "the words")
+    let last = try present(ink.last, "the words")
+    let start = Int(placeOfAButton.minX) * 2
+    let end = Int(placeOfAButton.maxX) * 2
+    try expect((end - 2..<end).contains(last), "\(last) is at the right edge")
+    try expect(first > start + 6, "\(first) leaves room before the words")
+  },
+  Test("Words that do not fit") { () throws(TestFailure) in
+    for words in ["다시 시작하기", "Ctrl+Shift+T"] {
+      let atTheLeft = try onAButton(words, .start)
+      for align in [TextAlign.center, .end] {
+        try expect(
+          atTheLeft.pixels == (try onAButton(words, align)).pixels, "both are drawn alike")
+      }
+      let place = Int(placeOfAButton.minX) * 2..<Int(placeOfAButton.maxX) * 2
+      let ink = atTheLeft.columnsWithInk()
+      try expect(!ink.isEmpty && ink.allSatisfy { place.contains($0) }, "no letter is outside")
+    }
   },
   Test("The words of a field") { () throws(TestFailure) in
     let picture = try field("결제", "")

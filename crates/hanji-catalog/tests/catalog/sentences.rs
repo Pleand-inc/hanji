@@ -17,13 +17,13 @@ fn a_pointer_without_an_entry_is_named_with_its_entry() {
     ] {
         let faults = faults_after(|catalogue| {
             let points = catalogue.at(&format!("{path}/points")).items();
-            points.push(Json::Text("C-12".to_owned()));
+            points.push(Json::Text("C-99".to_owned()));
         });
 
         assert_eq!(
             faults,
             [format!(
-                "{entry}: a sentence points to C-12, which is no entry"
+                "{entry}: a sentence points to C-99, which is no entry"
             )]
         );
     }

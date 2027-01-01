@@ -3,6 +3,9 @@
 (define (is-shown tab view)
   (equal? (get tab :id) (get view :selected)))
 
+(define (is-marked tab view)
+  (and (not (get view :settings)) (is-shown tab view)))
+
 (define (shown-tab view)
   (find (lambda (tab) (is-shown tab view)) (get view :tabs)))
 
@@ -61,18 +64,16 @@
    ((eq? (get view :focus) :drawer) :drawer)
    (else :tab)))
 
-(define entries-of-another-folder
-  (list (list "폴더 고르기…" 'choose-tab-folder)))
-
 (define (entry-of-folder folder)
-  (list folder 'open-tab-in folder))
+  (list (string-append (name-of-folder folder) "  " folder)
+        'open-tab-in
+        folder))
 
 (define (entries-of-folders folders)
-  (if (null? folders)
-      entries-of-another-folder
-      (append (map entry-of-folder folders)
-              (list :line)
-              entries-of-another-folder)))
+  (append (list (list :title "다른 폴더에서 새 탭"))
+          (map entry-of-folder folders)
+          (if (null? folders) '() (list :line))
+          (list (list "폴더 고르기…" 'choose-tab-folder))))
 
 (define (entries-of-tab id)
   (list

@@ -152,14 +152,13 @@ test("of two examples that fail the first is told", () => {
 test("lists of another length are refused, also when a name is left over", () => {
   const names = FILES_OF_THE_REPOSITORY.map(({ name }) => name);
   const texts = FILES_OF_THE_REPOSITORY.map(({ text }) => text);
-  assert.equal(names.length, 16);
   assert.equal(
-    failureOf(() => drawingsFrom(names, texts.slice(1))),
-    "the lists differ in their length: 16 names and 15 texts",
+    failureOf(() => drawingsFrom(names.slice(0, 15), texts.slice(0, 14))),
+    "the lists differ in their length: 15 names and 14 texts",
   );
   assert.equal(
-    failureOf(() => drawingsFrom(names.slice(1), texts)),
-    "the lists differ in their length: 15 names and 16 texts",
+    failureOf(() => drawingsFrom(names.slice(0, 14), texts.slice(0, 15))),
+    "the lists differ in their length: 14 names and 15 texts",
   );
 });
 

@@ -1,6 +1,5 @@
 #![cfg(test)]
 
-use std::fs;
 use std::time::{Duration, Instant};
 
 use hanji_app::others::why_not::WhyNot;
@@ -111,7 +110,7 @@ fn the_same_relay_and_the_default_configuration_keep_the_channel() {
     others.chooses_the_default_configuration();
     others.steps(100);
     others.chooses_the_default_configuration();
-    fs::remove_file(others.world.folder.join(".config/hanji/hanjirc")).unwrap();
+    others.removes_the_files_of_the_person();
     others.steps(500);
     assert!(!is_lost(&others));
     assert_eq!(others.relay.count_of_the_guests, 1);

@@ -226,7 +226,8 @@ impl Session {
         let are_the_keys_taken = self.has_a_question()
             || self.elsewhere.has_an_open_panel()
             || self.opened.is_some()
-            || self.field.is_some();
+            || self.field.is_some()
+            || self.the_first_start_stands();
         let there_is = if are_the_keys_taken {
             WhatIsThere::NothingForAKey
         } else if !self.is_the_window_visible() {
@@ -251,11 +252,13 @@ impl Session {
             layers,
         );
         let has_a_panel = self.elsewhere.has_an_open_panel();
+        let stands_the_first_start = self.the_first_start_stands();
         let takes_every_key = self.has_a_question()
+            || stands_the_first_start
             || has_a_panel && !self.elsewhere.has_a_field()
             || self.are_the_settings_open && !has_a_panel && self.field.is_none();
         let option_is_alt = layers.options.option_key != Some(OptionKey::Characters);
-        let mut bound = if self.field.is_some() || has_a_panel {
+        let mut bound = if self.field.is_some() || has_a_panel || stands_the_first_start {
             Vec::new()
         } else {
             layers.keys_for_the_window()

@@ -61,6 +61,7 @@ impl Session {
                     self.go_over_the_relay_of_the_person();
                 }
                 self.close_what_is_open();
+                self.ask_by_the_configuration_in_force();
                 let options = &self.configuration.runtime.layers().options;
                 let opening = OpeningOfTheWindow {
                     fills_its_screen: options.start_maximised == Some(true),
@@ -85,7 +86,7 @@ impl Session {
         if shows_no_tab {
             self.why_no_tab_was_opened = Some(why.clone());
         }
-        if !shows_no_tab || self.the_settings_cover_the_terminals() {
+        if !shows_no_tab || self.are_the_terminals_covered() {
             self.app.notices.tell_what_happened(why, self.now);
         }
     }
@@ -149,7 +150,8 @@ impl Session {
     fn act(&mut self, act: Act) {
         match act {
             Act::ShowTheTab(tab) => self.go_to_the_tab(tab),
-            Act::ShowTheNewTab(tab) => self.show_the_new_tab(tab),
+            Act::ShowTheNewTab(tab) => self.show_the_tab_that_the_person_opened(tab),
+            Act::StartIn { folder, is_kept } => self.start_in(folder, is_kept),
             Act::GiveTheKeysTo(which) => self.give_the_keys_to(which),
             Act::Copy => self.copy(),
             Act::Paste => self.paste(),
@@ -180,7 +182,7 @@ impl Session {
     fn scroll(&mut self, scroll: impl FnOnce(&mut Contents) -> bool) {
         let focused = self
             .focused_terminal()
-            .filter(|_| !self.are_the_settings_open);
+            .filter(|_| !self.are_the_settings_open && !self.the_first_start_stands());
         if let Some(known) = focused.and_then(|number| self.computer.terminal_mut(number)) {
             scroll(&mut known.contents);
         }

@@ -19,8 +19,11 @@ const TOKENS_OF_THE_BUTTON: [&str; 10] = [
     "T-color-background-shown",
     "T-color-background-panel",
 ];
-const TOKENS_OF_THE_FRAME_ALONE: [&str; 2] = ["T-size-list", "T-size-drawer"];
+const TOKENS_OF_THE_FRAME_ALONE: [&str; 3] =
+    ["T-size-list", "T-size-drawer", "T-color-border-edge"];
 const HOLDERS_OF_THE_GROUPS: &[&str] = &["C-9"];
+const HOLDERS_OF_THE_ROUND_CORNERS_OF_A_GROUP: &[&str] = &["C-9", "C-12", "C-13", "C-14"];
+const HOLDERS_OF_THE_RAISED_SURFACE: &[&str] = &["C-7", "C-8", "C-9", "C-12", "C-14"];
 const HOLDERS_OF_THE_CHOICES: &[&str] = &["C-7", "C-8", "C-9"];
 
 fn tokens_of(catalogue: &Catalogue, number: &str) -> Vec<String> {
@@ -80,14 +83,14 @@ fn the_button_and_the_frame_name_their_tokens() {
     let mut held: Vec<&str> = of_the_frame.iter().map(String::as_str).collect();
     held.sort_unstable();
     assert_eq!(held, wanted);
-    assert!(held.contains(&"T-color-border-edge"));
     assert!(!held.contains(&"T-spacing-bar"));
 }
 
 fn entries_that_name(token: &str) -> Vec<&'static str> {
     let catalogue = committed();
     let numbers = [
-        "P-1", "C-1", "C-2", "C-3", "C-4", "C-5", "C-6", "C-7", "C-8", "C-9",
+        "P-1", "C-1", "C-2", "C-3", "C-4", "C-5", "C-6", "C-7", "C-8", "C-9", "C-10", "C-11",
+        "C-12", "C-13", "C-14",
     ];
     let numbers = numbers.into_iter();
     numbers
@@ -102,7 +105,7 @@ fn entries_that_name(token: &str) -> Vec<&'static str> {
 fn the_space_between_the_lines_is_named_by_the_row_and_by_what_holds_it() {
     assert_eq!(
         entries_that_name("T-spacing-lines"),
-        ["P-1", "C-1", "C-4", "C-8", "C-9"]
+        ["P-1", "C-1", "C-4", "C-8", "C-9", "C-12", "C-14"]
     );
 }
 
@@ -110,11 +113,11 @@ fn the_space_between_the_lines_is_named_by_the_row_and_by_what_holds_it() {
 fn the_tokens_of_the_groups_and_of_the_choices_are_named_by_what_holds_them_alone() {
     for (token, wanted) in [
         ("T-spacing-groups", HOLDERS_OF_THE_GROUPS),
-        ("T-radius-group", HOLDERS_OF_THE_GROUPS),
+        ("T-radius-group", HOLDERS_OF_THE_ROUND_CORNERS_OF_A_GROUP),
         ("T-size-choice", HOLDERS_OF_THE_CHOICES),
         ("T-spacing-track", HOLDERS_OF_THE_CHOICES),
         ("T-radius-choice", HOLDERS_OF_THE_CHOICES),
-        ("T-color-background-raised", HOLDERS_OF_THE_CHOICES),
+        ("T-color-background-raised", HOLDERS_OF_THE_RAISED_SURFACE),
     ] {
         assert_eq!(entries_that_name(token), wanted, "{token}");
     }

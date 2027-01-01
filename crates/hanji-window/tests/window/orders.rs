@@ -45,6 +45,8 @@ const KIND_OF_THE_QUICK_TERMINAL_OPTIONS: u8 = 27;
 const KIND_OF_THE_SHAPE_OF_THE_MOUSE: u8 = 28;
 const ITEMS_OF_AN_UNKNOWN_KIND: [u8; 2] = [0, 12];
 const KIND_OF_A_LABEL: u8 = 5;
+const KIND_OF_AN_OPENING_MENU: u8 = 14;
+const BYTES_BEFORE_THE_LINES_OF_A_MENU: usize = 12;
 const BYTES_OF_AN_AREA: usize = 16;
 const BYTES_OF_A_LOOK: usize = 6;
 
@@ -137,6 +139,7 @@ fn every_item_of_a_picture_is_read() {
         Item::EndOfTheClip,
         label(TextAlign::Start),
         label(TextAlign::Center),
+        label(TextAlign::End),
         Item::Field(Field {
             area: AREA,
             look: LOOK,
@@ -207,6 +210,7 @@ fn the_menus_and_what_is_chosen_from_are_read() {
         point: POINT,
         lines: vec![
             LineToChoose::Separator,
+            LineToChoose::Title("탭".to_owned()),
             LineToChoose::Item("닫기".to_owned()),
         ],
     });
@@ -387,8 +391,19 @@ fn a_shape_of_the_mouse_without_a_meaning_is_refused() {
 }
 
 #[test]
+fn a_line_of_a_menu_of_an_unknown_kind_is_refused() {
+    for kind in [0, 4] {
+        let menu = [&[0; BYTES_BEFORE_THE_LINES_OF_A_MENU][..], &[1, 0], &[kind]].concat();
+        assert_eq!(
+            read(&framed(KIND_OF_AN_OPENING_MENU, &menu).unwrap()),
+            Err(Misread::Field(Fault::NotAValue(kind)))
+        );
+    }
+}
+
+#[test]
 fn a_label_whose_words_stand_nowhere_is_refused() {
-    for number in [0, 3] {
+    for number in [0, 4] {
         let label = [
             &[KIND_OF_A_LABEL][..],
             &[0; BYTES_OF_AN_AREA],

@@ -149,6 +149,40 @@ fn a_percentage_is_of_the_space_inside_the_padding() {
 }
 
 #[test]
+fn a_greatest_width_is_the_whole_place_up_to_its_points() {
+    let column = "(column :padding 10 :align :center (row :width (at-most 440) :height 20))";
+    for (width, (x, width_of_the_row)) in [(960.0, (260.0, 440.0)), (300.0, (10.0, 280.0))] {
+        let laid = Laid::out(column, (width, 100.0));
+
+        assert_eq!(
+            laid.at(&[0]),
+            area((x, 10.0), (width_of_the_row, 20.0)),
+            "{width}"
+        );
+    }
+}
+
+#[test]
+fn a_greatest_height_is_the_whole_place_up_to_its_points() {
+    let row =
+        "(row (column :width 10 :height (at-most 40)) (column :width 10 :height (at-most 400)))";
+    let laid = Laid::out(row, (100.0, 100.0));
+
+    assert_eq!(laid.at(&[0]), area((0.0, 0.0), (10.0, 40.0)));
+    assert_eq!(laid.at(&[1]), area((10.0, 0.0), (10.0, 100.0)));
+}
+
+#[test]
+fn a_greatest_width_in_a_node_that_is_as_large_as_its_children_is_its_points() {
+    let row = "(row (row (column :width (at-most 50))))";
+    let laid = Laid::out(row, (1_000.0, 20.0));
+
+    for way in [&[0][..], &[0, 0]] {
+        assert_eq!(laid.at(way), area((0.0, 0.0), (50.0, 20.0)), "{way:?}");
+    }
+}
+
+#[test]
 fn a_line_takes_no_room() {
     for line in [":border", ":border-left"] {
         let row = format!("(row {line} \"#ff0000\" (row :grow 1))");
@@ -412,10 +446,11 @@ fn a_text_is_drawn_with_its_look() {
 fn a_text_fills_its_width_wherever_its_words_stand_in_it() {
     let column = "(column
       (text :text-align :center \"닫기\")
+      (text :text-align :end \"닫기\")
       (text :text-align :start \"닫기\")
       (text \"닫기\"))";
 
-    let laid = Laid::out(column, (100.0, 90.0));
+    let laid = Laid::out(column, (100.0, 120.0));
 
     let drawn: Vec<(f32, f32, TextAlign)> = laid
         .shapes()
@@ -431,6 +466,7 @@ fn a_text_fills_its_width_wherever_its_words_stand_in_it() {
         drawn,
         [
             (0.0, 100.0, TextAlign::Center),
+            (0.0, 100.0, TextAlign::End),
             (0.0, 100.0, TextAlign::Start),
             (0.0, 100.0, TextAlign::Start),
         ]

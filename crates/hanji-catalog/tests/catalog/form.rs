@@ -100,7 +100,7 @@ const OBJECTS: [Object; 19] = [
     ),
     (
         "components/C-4/structure/slots/foot",
-        "structure.slots[1].",
+        "structure.slots[2].",
         &["name", "holds", "allows"],
     ),
     (

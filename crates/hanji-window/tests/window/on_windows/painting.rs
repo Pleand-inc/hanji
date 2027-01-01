@@ -30,6 +30,8 @@ const PLACE_OF_A_BUTTON: Area = Area {
 };
 const WORDS_THAT_FIT: &str = "닫기";
 const WORDS_THAT_DO_NOT_FIT: &str = "다시 시작하기";
+const KEY_THAT_FITS: &str = "Ctrl+T";
+const KEY_THAT_DOES_NOT_FIT: &str = "Ctrl+Shift+T";
 
 fn fill(area: Area) -> Item {
     Item::Fill {
@@ -304,13 +306,33 @@ fn centred_words_that_fit_stand_in_the_middle_of_their_place_at_each_scale() {
 }
 
 #[test]
-fn centred_words_that_do_not_fit_are_drawn_as_those_that_are_not_centred() {
-    let [centred, at_the_left] = [TextAlign::Center, TextAlign::Start]
-        .map(|align| on_a_button((WORDS_THAT_DO_NOT_FIT, align), 1.0));
-    assert_eq!(centred, at_the_left);
-    assert!(are_in(&centred, PLACE_OF_A_BUTTON));
-    let (first, _) = first_and_last_column(&centred);
-    assert!(first < PLACE_OF_A_BUTTON.x + 3.0, "{first}");
+fn words_at_the_right_that_fit_end_at_the_right_edge_of_their_place_at_each_scale() {
+    let right_edge = PLACE_OF_A_BUTTON.x + PLACE_OF_A_BUTTON.width;
+    for scale in [1.0, 1.5] {
+        let (first, last) =
+            first_and_last_column(&on_a_button((KEY_THAT_FITS, TextAlign::End), scale));
+
+        let last = last / scale;
+        assert!(
+            (right_edge - 1.0..=right_edge).contains(&last),
+            "{last} at {scale}"
+        );
+        assert!(first / scale > PLACE_OF_A_BUTTON.x + 3.0, "{first}");
+    }
+}
+
+#[test]
+fn words_that_do_not_fit_are_drawn_as_those_at_the_left_wherever_they_would_stand() {
+    for words in [WORDS_THAT_DO_NOT_FIT, KEY_THAT_DOES_NOT_FIT] {
+        let [centred, at_the_right, at_the_left] =
+            [TextAlign::Center, TextAlign::End, TextAlign::Start]
+                .map(|align| on_a_button((words, align), 1.0));
+        assert_eq!(centred, at_the_left);
+        assert_eq!(at_the_right, at_the_left);
+        assert!(are_in(&at_the_left, PLACE_OF_A_BUTTON));
+        let (first, _) = first_and_last_column(&at_the_left);
+        assert!(first < PLACE_OF_A_BUTTON.x + 3.0, "{first}");
+    }
 }
 
 #[test]

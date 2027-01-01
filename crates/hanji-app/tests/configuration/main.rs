@@ -13,6 +13,7 @@ mod examples_in_the_check;
 mod failing;
 mod files_of_lines;
 mod find_bar;
+mod first_start;
 #[cfg(unix)]
 mod formatting_on_unix;
 mod frames;
@@ -49,6 +50,7 @@ mod relay_on_disk;
 mod reloading;
 mod saving;
 mod settings;
+mod shown_keys;
 mod tools;
 mod values;
 mod views;

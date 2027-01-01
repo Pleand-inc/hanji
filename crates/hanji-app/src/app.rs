@@ -51,7 +51,7 @@ pub struct App {
     pub address_under_the_pointer: Option<PointedAddress>,
     pub touched: Option<(ReachedInTheApp, Touch)>,
     pub side_of_every_notice: Option<Side>,
-    pub the_settings_cover_the_terminals: bool,
+    pub are_the_terminals_covered: bool,
     pub holds_its_picture: bool,
     margin_of_a_terminal: f32,
     appearances: Appearances,
@@ -76,7 +76,7 @@ impl App {
             address_under_the_pointer: None,
             touched: None,
             side_of_every_notice: None,
-            the_settings_cover_the_terminals: false,
+            are_the_terminals_covered: false,
             holds_its_picture: false,
             margin_of_a_terminal: 0.0,
             appearances: Appearances::default(),
@@ -114,6 +114,12 @@ impl App {
     #[must_use]
     pub fn shows_why_it_has_no_holder(&self) -> bool {
         self.without_a_holder.is_some()
+    }
+
+    #[must_use]
+    pub fn tells_why_it_has_no_holder(&self) -> bool {
+        self.without_a_holder
+            .is_some_and(|without| without.tells_why())
     }
 
     #[must_use]
@@ -331,7 +337,7 @@ impl App {
 
     fn what_stands_without_a_holder(&self) -> Option<WithoutAHolder> {
         self.without_a_holder
-            .filter(|_| !self.the_settings_cover_the_terminals)
+            .filter(|_| !self.are_the_terminals_covered)
     }
 
     fn places_without_a_holder(&self) -> Option<Places> {

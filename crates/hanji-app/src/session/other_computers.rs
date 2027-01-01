@@ -51,7 +51,6 @@ pub(super) struct OtherComputers {
     pub(super) input: InputOfTheCut,
     is_closed: bool,
     asks_the_person: bool,
-    pub(super) waits_for_the_trees: bool,
 }
 
 impl OtherComputers {
@@ -64,7 +63,6 @@ impl OtherComputers {
             input: InputOfTheCut::default(),
             is_closed: false,
             asks_the_person: false,
-            waits_for_the_trees: false,
         }
     }
 
@@ -560,7 +558,7 @@ impl Session {
         self.keep_a_tab_shown();
         let view = self.view();
         self.configuration.runtime.window_changed_the_computer(view);
-        self.elsewhere.waits_for_the_trees = true;
+        self.laid_out.waits_for_the_trees = true;
         for told in arriving.told_beside {
             self.take_what_happened(Happened::Told(told));
         }

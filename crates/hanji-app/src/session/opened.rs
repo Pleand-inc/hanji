@@ -1,4 +1,5 @@
 use hanji_configuration::definitions::Order as Command;
+use hanji_configuration::folders::THE_HOME;
 use hanji_configuration::menu::MenuEntry;
 use hanji_configuration::pipe::order::{FolderPanel, LineToChoose, Order};
 use hanji_configuration::pipe::shape::{Area, Point};
@@ -11,7 +12,6 @@ use crate::session::Session;
 use crate::used_folders::{named_from_the_home, path_of};
 
 const OPEN: &str = "열기";
-const THE_HOME: &str = "~/";
 
 #[derive(Clone, PartialEq, Debug)]
 enum WhatIsOpen {
@@ -35,6 +35,7 @@ pub(super) struct WaitsForTheFonts {
 fn line_of(entry: &MenuEntry) -> LineToChoose {
     match entry {
         MenuEntry::Item { text, .. } => LineToChoose::Item(text.clone()),
+        MenuEntry::Title(text) => LineToChoose::Title(text.clone()),
         MenuEntry::Line => LineToChoose::Separator,
     }
 }

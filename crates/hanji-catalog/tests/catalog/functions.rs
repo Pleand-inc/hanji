@@ -37,9 +37,9 @@ fn the_committed_functions_are_defined_and_called_and_set_the_parts() {
         let owner = owners.find(|(_, function)| part.functions.contains(function));
         owner.unwrap().0.as_str()
     };
-    assert_eq!(functions.len(), 10);
-    assert_eq!(count_of_examples, 42);
-    assert_eq!(default.parts.len(), 5);
+    assert_eq!(functions.len(), 15);
+    assert_eq!(count_of_examples, 56);
+    assert_eq!(default.parts.len(), 6);
     assert_eq!(
         [
             PartName::Window,
@@ -47,9 +47,10 @@ fn the_committed_functions_are_defined_and_called_and_set_the_parts() {
             PartName::TabBar,
             PartName::FindBar,
             PartName::Settings,
+            PartName::FirstStart,
         ]
         .map(set_to),
-        ["P-1", "C-4", "C-5", "C-6", "C-9"]
+        ["P-1", "C-4", "C-5", "C-6", "C-9", "C-14"]
     );
 }
 

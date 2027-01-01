@@ -62,6 +62,12 @@ struct Saved {
     a_size: bool,
 }
 
+#[derive(Debug, Default)]
+struct FailureAtTheStart {
+    has_happened: bool,
+    untold: Option<Failure>,
+}
+
 #[derive(Debug)]
 pub struct Runtime {
     pub(super) layers: Layers,
@@ -69,6 +75,7 @@ pub struct Runtime {
     pub(super) view: View,
     search: Option<Search>,
     settings: Option<Notifications>,
+    folders_to_start_in: Option<Vec<String>>,
     saved: Saved,
     pub(super) commands: Commands,
     pub(super) effects: Vec<Effect>,
@@ -79,7 +86,7 @@ pub struct Runtime {
     attempts: VecDeque<Attempt>,
     candidate: Option<(Box<Candidate>, bool)>,
     settled: Option<Settled>,
-    failure_at_the_start: Option<Failure>,
+    failure_at_the_start: FailureAtTheStart,
     is_the_default_chosen: bool,
     are_the_parts_out_of_date: bool,
     turns: Turns,
@@ -133,6 +140,7 @@ impl Runtime {
             view,
             search: None,
             settings: None,
+            folders_to_start_in: None,
             saved: Saved::default(),
             commands: Commands::default(),
             effects: Vec::new(),
@@ -143,12 +151,17 @@ impl Runtime {
             attempts,
             candidate: None,
             settled: None,
-            failure_at_the_start: None,
+            failure_at_the_start: FailureAtTheStart::default(),
             is_the_default_chosen,
             are_the_parts_out_of_date: false,
             turns: Turns::CommandsFirst,
             is_inside_an_evaluation: false,
         }
+    }
+
+    #[must_use]
+    pub fn did_the_files_fail_at_the_start(&self) -> bool {
+        self.failure_at_the_start.has_happened
     }
 
     #[must_use]
@@ -206,6 +219,14 @@ impl Runtime {
         }
         self.are_the_parts_out_of_date |= settings.is_some() && settings != self.settings;
         self.settings = settings;
+    }
+
+    pub fn set_the_folders_to_start_in(&mut self, folders: Option<Vec<String>>) {
+        if folders.is_none() {
+            self.trees.first_start = None;
+        }
+        self.are_the_parts_out_of_date |= folders.is_some() && folders != self.folders_to_start_in;
+        self.folders_to_start_in = folders;
     }
 
     fn settings(&self) -> Option<Settings> {
@@ -283,7 +304,7 @@ impl Runtime {
             self.attempts.clear();
             self.candidate = None;
             self.settled = None;
-            self.failure_at_the_start = None;
+            self.failure_at_the_start.untold = None;
             self.try_only((Origin::Default, None));
         } else {
             self.effects.push(Effect::ReadTheConfigurationAgain);
@@ -331,6 +352,7 @@ impl Runtime {
             let beside = Beside {
                 search: self.search.clone(),
                 settings: self.settings(),
+                folders_to_start_in: self.folders_to_start_in.clone(),
             };
             let shown = (self.view.clone(), beside);
             self.drawing = Some(Drawing::for_a_frame(shown, self.broken.clone()));
@@ -432,6 +454,9 @@ impl Runtime {
         self.trees = Trees {
             find_bar: trees.find_bar.filter(|_| self.search.is_some()),
             settings: trees.settings.filter(|_| self.settings.is_some()),
+            first_start: trees
+                .first_start
+                .filter(|_| self.folders_to_start_in.is_some()),
             ..trees
         };
     }
@@ -494,9 +519,13 @@ impl Runtime {
             }
             return;
         }
-        self.failure_at_the_start = self.failure_at_the_start.take().or(first);
+        let untold = self.failure_at_the_start.untold.take().or(first);
+        self.failure_at_the_start = FailureAtTheStart {
+            has_happened: true,
+            untold,
+        };
         let is_another_to_try = self.attempts.iter().any(|attempt| attempt.is_of_the_start);
-        if !is_another_to_try && let Some(failure) = self.failure_at_the_start.take() {
+        if !is_another_to_try && let Some(failure) = self.failure_at_the_start.untold.take() {
             self.tell_of_the_configuration(Failed::AtTheStartWithTheDefault, &failure);
         }
     }
@@ -536,6 +565,8 @@ impl Runtime {
         self.are_the_parts_out_of_date = layers.values != values_of_the_trial
             || drawing.view.data() != self.view.data()
             || self.search.is_some() && self.search != drawing.beside.search
+            || self.folders_to_start_in.is_some()
+                && self.folders_to_start_in != drawing.beside.folders_to_start_in
             || self.settings.is_some();
         self.layers = *layers;
         self.show(drawing.trees);
@@ -546,7 +577,7 @@ impl Runtime {
         self.tell(Notice::Ended(LastingNotice::LinesLeftOut));
         self.log(sentence_on_what_is_in_force(origin, &held));
         self.tell_of_the_lines_left_out();
-        if let Some(failure) = self.failure_at_the_start.take() {
+        if let Some(failure) = self.failure_at_the_start.untold.take() {
             let failed = match origin {
                 Origin::User | Origin::Copy => Failed::AtTheStartWithTheCopy,
                 Origin::Default => Failed::AtTheStartWithTheDefault,

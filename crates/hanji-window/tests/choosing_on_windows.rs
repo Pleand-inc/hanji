@@ -185,6 +185,51 @@ fn a_menu_stands_at_its_point_with_its_items_and_the_keys_choose_a_line_of_it() 
     });
 }
 
+fn menu_with_a_title(number: u32) -> Order {
+    Order::OpenAMenu {
+        number,
+        point: POINT_OF_THE_PLACE,
+        lines: vec![
+            LineToChoose::Title("다른 폴더에서 새 탭".to_owned()),
+            item("~/결제"),
+        ],
+    }
+}
+
+fn with_a_title_open(stage: &Stage, number: u32) -> HWND {
+    send(stage, &menu_with_a_title(number));
+    window_that_opened(stage, CLASS_OF_A_MENU)
+}
+
+#[test]
+fn a_title_is_grey_and_neither_a_click_nor_a_key_chooses_it() {
+    alone_at_the_keyboard("menu-with-a-title", |stage| {
+        let picture = PictureOnTheScreen::of_the_window_moved_to(stage, CORNER, SIZE_OF_THE_WINDOW);
+        let opened = with_a_title_open(stage, 7);
+        assert_eq!(
+            lines_of_the_menu(&opened),
+            [(GREY, "다른 폴더에서 새 탭"), (PLAIN, "~/결제")]
+                .map(|(state, text)| (state, text.to_owned()))
+        );
+        picture.point_at(PLACE_IN_THE_FIRST_ITEM);
+        click(Button::Left);
+        strike(ESCAPE);
+        assert_eq!(end_of_the_menu(stage, 7), None);
+
+        with_a_title_open(stage, 8);
+        strike_the_extended(DOWN_ARROW);
+        strike(ENTER);
+        strike(ESCAPE);
+        assert_eq!(end_of_the_menu(stage, 8), None);
+
+        with_a_title_open(stage, 9);
+        strike_the_extended(DOWN_ARROW);
+        strike_the_extended(DOWN_ARROW);
+        strike(ENTER);
+        assert_eq!(end_of_the_menu(stage, 9), Some(1));
+    });
+}
+
 fn modifiers_after_the_last_key_of_one(stage: &Stage) -> Option<Modifiers> {
     let told = stage.told();
     told.into_iter().rev().find_map(|told| {

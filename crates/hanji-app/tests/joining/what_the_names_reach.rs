@@ -404,8 +404,12 @@ fn each_name_reaches_the_files_of_the_configuration_and_the_holder_alone() {
         .lines()
         .filter(|line| line.contains("refused"))
         .collect();
-    assert_eq!(refused.len(), 1, "{refused:?}");
+    assert_eq!(refused.len(), 2, "{refused:?}");
     assert!(refused[0].contains("select-tab"), "{refused:?}");
+    assert!(
+        refused[1].contains("start-in was refused: set-in-a-file"),
+        "{refused:?}"
+    );
     let folders = fs::read_to_string(home.path.join("holder/folders"));
     assert_eq!(folders.unwrap(), r#"["~/.config/hanji","~/work"]"#);
     assert_eq!(
