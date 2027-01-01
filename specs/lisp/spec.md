@@ -2994,7 +2994,7 @@ The default configuration sets every default key, command, part and option in th
 
 ### Requirement: The default window has the agent list at the left
 
-The part `:window` of the default configuration places the agent list at the left of the terminals of the shown tab, and no tab bar. The default agent list holds at its top the line `새 탭`, which opens a tab, and beside it the button `▾`, which opens the menu of the folders, then the rows of the tabs, as the spec `tabs` says, and at its foot the line `설정`, which opens the settings, and closes them when they are open. Each line shows the key that does the same. The rows scroll between the two lines, which stay in view. The default tab bar holds one button for each tab, with the name of the tab, in the order of the tabs and without a heading, and after them the button `새 탭`. The button of a tab shows that tab and is marked while the window shows it. It is shown in a window of the user that places `(tab-bar)`.
+The part `:window` of the default configuration places the agent list at the left of the terminals of the shown tab, and no tab bar. The default agent list holds at its top the line `새 탭`, which opens a tab, and beside it the button `▾`, which opens the menu of the folders, then the rows of the tabs, as the spec `tabs` says, and at its foot the line `설정`, which opens the settings, and closes them when they are open, and over that line, while another tab asks for the person and at no other time, the line that counts those tabs, with its key, as the spec `tabs` says, in a place that is kept without it, as the spec `components` says. The lines `새 탭` and `설정` each show the key that does the same. The rows scroll between the two lines, which stay in view. The default tab bar holds one button for each tab, with the name of the tab, in the order of the tabs and without a heading, and after them the button `새 탭`. The button of a tab shows that tab and is marked while the window shows it. It is shown in a window of the user that places `(tab-bar)`.
 
 #### Scenario: The window without a configuration of the user
 
@@ -3020,6 +3020,16 @@ The part `:window` of the default configuration places the agent list at the lef
 
 - **WHEN** the app runs without a configuration of the user, and the user clicks `설정` at the foot of the agent list, and clicks it again
 - **THEN** the settings stand in the place of the terminals and `설정` is the marked line after the first click, and the terminals are shown after the second
+
+#### Scenario: The line over the settings
+
+- **WHEN** the app runs without a configuration of the user with four tabs, of which the first, the third and the fourth show `◆` and the second is shown, and the user clicks the line over `설정`
+- **THEN** that line reads `확인할 탭 3개` before the click, and the window shows the third tab after it
+
+#### Scenario: The place of the line over the settings
+
+- **WHEN** the default agent list is built in a place of 240 by 320 points with 64 tabs, of which none asks for the person; and in another run with the 60th `blocked`
+- **THEN** the first list holds no line and no word between its rows and the line `설정`, the second holds the line `확인할 탭 1개` there, and each row stands at the same place in both
 
 #### Scenario: The keys of the lines
 
