@@ -1,6 +1,23 @@
 import AppKit
 
 private let widthForALongComposition: CGFloat = 2000
+private let trial = UserDefaults.standard.string(forKey: "trial") ?? "plain"
+
+private func write(_ line: String) {
+  let data = Data("\(line)\n".utf8)
+  let file = "/tmp/hanji-input.log"
+  if let handle = FileHandle(forWritingAtPath: file) {
+    handle.seekToEndOfFile()
+    handle.write(data)
+    try? handle.close()
+  } else {
+    FileManager.default.createFile(atPath: file, contents: data)
+  }
+}
+
+private func shown(_ range: NSRange) -> String {
+  range.location == NSNotFound ? "none" : "\(range.location)+\(range.length)"
+}
 
 final class Input: NSTextView {
   private var talk: Talk?
@@ -16,7 +33,7 @@ final class Input: NSTextView {
   func join(_ talk: Talk) {
     self.talk = talk
     delegate = self
-    alphaValue = 0
+    alphaValue = trial == "opaque" ? 1 : 0
     drawsBackground = false
     isRichText = false
     importsGraphics = false
@@ -94,6 +111,30 @@ final class Input: NSTextView {
     }
   }
 
+  override func setMarkedText(_ text: Any, selectedRange: NSRange, replacementRange: NSRange) {
+    write("  setMarkedText \(text) replaces \(shown(replacementRange))")
+    super.setMarkedText(text, selectedRange: selectedRange, replacementRange: replacementRange)
+  }
+
+  override func insertText(_ text: Any, replacementRange: NSRange) {
+    write("  insertText \(text) replaces \(shown(replacementRange))")
+    super.insertText(text, replacementRange: replacementRange)
+  }
+
+  override func unmarkText() {
+    write("  unmarkText")
+    super.unmarkText()
+  }
+
+  override func selectedRange() -> NSRange {
+    let isHidden = trial == "no-selection" && isVisitedByAKey && !super.hasMarkedText()
+    let range = isHidden ? NSRange(location: NSNotFound, length: 0) : super.selectedRange()
+    if isVisitedByAKey {
+      write("  selectedRange -> \(shown(range))")
+    }
+    return range
+  }
+
   override func keyUp(with event: NSEvent) {
     talk?.tell(.key(KeyFacts(event, .release, text: "")))
   }
@@ -115,8 +156,10 @@ final class Input: NSTextView {
     let wasComposing = hasMarkedText()
     isVisitedByAKey = true
     isLeftToTheProgram = false
+    write("key \(event.characters ?? "-") before: '\(string)'")
     super.keyDown(with: event)
     isVisitedByAKey = false
+    write("  after: '\(string)' marked \(shown(super.markedRange()))")
     let typed = takeWhatWasTyped()
     let answer = KeyAnswer(
       KeyVisit(
@@ -159,7 +202,9 @@ final class Input: NSTextView {
     let confirmed =
       end > sentLetters
       ? all.substring(with: NSRange(location: sentLetters, length: end - sentLetters)) : ""
-    if composition.isEmpty {
+    if composition.isEmpty && trial == "keeps" {
+      sentLetters = all.length
+    } else if composition.isEmpty {
       empty()
     } else {
       sentLetters = end
