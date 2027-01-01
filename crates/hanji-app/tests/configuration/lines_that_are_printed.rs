@@ -10,7 +10,7 @@ const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
 const OPTIONS: usize = 18;
 #[cfg(not(windows))]
 const OPTIONS: usize = 19;
-const TOKENS: usize = 63;
+const TOKENS: usize = 66;
 const COLOURS_OF_THE_TERMINALS: usize = 23;
 
 fn run(home: &Home, arguments: &[&str]) -> Output {

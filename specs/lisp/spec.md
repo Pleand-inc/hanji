@@ -1448,12 +1448,32 @@ These operations change what this window shows, the last two also the quick term
 
 ### Requirement: A command is a function with a name
 
-`(define-command 'name function)` makes a command. A key or a click runs it with the arguments that they carry.
+`(define-command 'name function)` makes a command. A key or a click runs it with the arguments that they carry. `:title` and a string between the name and the function give it a title, which the command palette of the spec `command-palette` shows. A title has 1 to 80 characters, one of them no space at least, and no control character; another string is an error of the kind `value`, and another value one of the kind `type`.
 
 #### Scenario: A command of the user
 
 - **WHEN** a file defines the command `review` that opens a tab in another folder, and binds `cmd+r` to it
 - **THEN** the key opens that tab
+
+#### Scenario: A command with a title
+
+- **WHEN** a file holds `(define-command 'review :title "리뷰 탭 열기" (lambda () (open-tab :folder "~/review")))` and binds `cmd+r` to it
+- **THEN** the key opens that tab, and the command palette shows `리뷰 탭 열기`
+
+#### Scenario: The shortest and the longest title
+
+- **WHEN** a file gives one command the title `a`, and another one of 80 characters
+- **THEN** the command palette shows both
+
+#### Scenario: A title that is none
+
+- **WHEN** files give a command the title `""`, `"  "`, one of 81 characters, one with a line end, and `'review`, one in each file
+- **THEN** loading ends with an error of the kind `value` for the first four and of the kind `type` for the last, each at the title
+
+#### Scenario: A command that is no function, and another property
+
+- **WHEN** one file holds `(define-command 'review :title "리뷰")`, and another `(define-command 'review :name "리뷰" (lambda () #t))`
+- **THEN** loading ends with an error at each of the two forms, and the second names `:name`
 
 #### Scenario: A key and a click with an argument
 
@@ -1843,9 +1863,9 @@ A name in `:font-families` that is not installed is no error. The spec `window` 
 - **WHEN** a configuration names a font that this computer does not have
 - **THEN** the keys and the parts of the configuration are in force, and `hanji check` ends with 0
 
-### Requirement: Six parts describe the window
+### Requirement: Seven parts describe the window
 
-`(define-part name function)` sets the part `:window`, `:tab-bar`, `:agent-list`, `:find-bar`, `:settings` or `:first-start`. The function takes the view, and that of the last three a second argument, and returns one node. The part `:window` places the tab bar and the agent list with `(tab-bar)` and `(agent-list)`, and a part of these two that it does not place is not shown and, once the configuration is in force, not built. So a part `:tab-bar` of the user is shown only with a part `:window` of the user that places `(tab-bar)`, because the default window places none. The app itself places the last three, as the requirements `The app places the find bar and the settings` and `The app places the first start` say. Another name is an error of the kind `value`.
+`(define-part name function)` sets the part `:window`, `:tab-bar`, `:agent-list`, `:find-bar`, `:settings`, `:first-start` or `:command-palette`. The function takes the view, and that of the last four a second argument, and returns one node. The part `:window` places the tab bar and the agent list with `(tab-bar)` and `(agent-list)`, and a part of these two that it does not place is not shown and, once the configuration is in force, not built. So a part `:tab-bar` of the user is shown only with a part `:window` of the user that places `(tab-bar)`, because the default window places none. The app itself places the last four, as the requirements `The app places the find bar and the settings`, `The app places the first start` and `The app places the command palette` say. Another name is an error of the kind `value`.
 
 #### Scenario: The user writes the agent list alone
 
@@ -1924,7 +1944,7 @@ The properties come first, each a name and a value:
 | `:font` | `:interface`, the font of macOS, or `:terminal` | `text` |
 | `:text-align` | `:start`, `:center` or `:end`, whether the words begin at the left edge of the text, stand in the middle of its width or end at its right edge, as the spec `window` says | `text` |
 | `:name-of` | the `:id` of the tab whose name the text shows | `text` |
-| `:find-field` | `#t` for the text in whose place the field of the find bar stands, or `#f` | `text` |
+| `:find-field` | `#t` for the text in whose place the field of the find bar or of the command palette stands, or `#f` | `text` |
 
 A `(percent n)` in a node that has the size of its children in that direction counts as no size, as the spec `window` says, and an `(at-most n)` there as `n` points. A `(terminal-sample)` without a size in the direction of the node around it takes a share of the space that is left over, with a `:grow` of 1, and without `:background` what lies under it is seen where the background of the terminal lets through. A text without `:color` has the `:foreground` of the present appearance, without `:size` 13 points, without `:weight` and `:font` the regular font of macOS, and without `:text-align` its words at the left edge.
 
@@ -2135,7 +2155,7 @@ A `(percent n)` in a node that has the size of its children in that direction co
 
 #### Scenario: A sample in another part than the settings
 
-- **WHEN** the part `:window`, `:tab-bar`, `:agent-list`, `:find-bar` or `:first-start` calls `(terminal-sample)`
+- **WHEN** the part `:window`, `:tab-bar`, `:agent-list`, `:find-bar`, `:first-start` or `:command-palette` calls `(terminal-sample)`
 - **THEN** its building ends with an error of the kind `not-allowed-here` that names the part `:settings`
 
 #### Scenario: A property that a sample does not take
@@ -3028,7 +3048,7 @@ The part `:window` of the default configuration places the agent list at the lef
 #### Scenario: The written files are used as a configuration
 
 - **WHEN** `hanji write-default ~/.config/hanji` wrote the files and the app reads them
-- **THEN** the configuration works, and the keys, the commands, the options and the names of the examples are the same as without them, and so is the tree that each of the six parts builds from one view, `:settings` from one list of the options as well, and `:first-start` from one list of folders
+- **THEN** the configuration works, and the keys, the commands, the options and the names of the examples are the same as without them, and so is the tree that each of the seven parts builds from one view, `:settings` from one list of the options as well, `:first-start` from one list of folders, and `:command-palette` from the list of its commands, which is the same too
 
 ### Requirement: Without a setting of the user a new tab runs Claude Code in the home folder
 
@@ -3947,7 +3967,7 @@ The function of the part `:settings` takes the view and a list with a table for 
 
 ### Requirement: The find bar holds the place of its field once
 
-The tree of the part `:find-bar` holds one text with `:find-field #t`, in whose rectangle the app draws the field with the size and the colour of that text. Another count is an error of the kind `value`. In another part and in the function of an example such a text shows its string.
+The tree of the part `:find-bar` holds one text with `:find-field #t`, in whose rectangle the app draws the field with the size and the colour of that text. Another count is an error of the kind `value`. The requirement `The command palette holds the place of its field once` says the same of the part `:command-palette`. In another part and in the function of an example such a text shows its string.
 
 #### Scenario: A find bar without the place
 
@@ -3971,17 +3991,32 @@ The tree of the part `:find-bar` holds one text with `:find-field #t`, in whose 
 
 ### Requirement: A configuration is checked with the parts over the window as they open
 
-Before a configuration comes into force, the part `:find-bar` is built with an empty field, the part `:settings` with the settings that the configuration gives, and the part `:first-start` with the home folder alone.
+Before a configuration comes into force, the part `:find-bar` is built with an empty field, the part `:settings` with the settings that the configuration gives, the part `:first-start` with the home folder alone, and the part `:command-palette` with an empty field and the commands that the configuration gives.
 
 #### Scenario: A part that fails keeps the configuration out
 
-- **WHEN** a file with a part `:settings` or `:first-start` that fails with every argument, or with a part `:find-bar` that fails with an empty field, is saved while none of the three is shown
+- **WHEN** a file with a part `:settings`, `:first-start` or `:command-palette` that fails with every argument, or with a part `:find-bar` that fails with an empty field, is saved while none of the four is shown
 - **THEN** the configuration does not come into force, and the notice gives the place
 
 #### Scenario: Settings that fail with an option of the same configuration
 
 - **WHEN** 14 is the size in force, and the saved files set `:font-size` to 24 and a part `:settings` that fails with a size over 20 alone
 - **THEN** the configuration does not come into force, and the notice gives the place
+
+#### Scenario: A command palette that fails with a command of the same configuration
+
+- **WHEN** the saved files define a command with the title `리뷰 탭 열기`, and a part `:command-palette` that fails with that title alone
+- **THEN** the configuration does not come into force, and the notice gives the place
+
+#### Scenario: A command palette that fails with the empty field alone
+
+- **WHEN** the part `:command-palette` of the saved files fails while its `:text` is empty
+- **THEN** the configuration does not come into force, and the notice gives the place
+
+#### Scenario: A command palette that would fail with another list
+
+- **WHEN** the part `:command-palette` of the saved files fails with an empty list alone
+- **THEN** the configuration comes into force
 
 #### Scenario: A find bar that would fail with another search
 
@@ -3995,7 +4030,7 @@ Before a configuration comes into force, the part `:find-bar` is built with an e
 
 ### Requirement: `hanji check` builds the parts over the window with what they may get
 
-`hanji check` builds the part `:find-bar` with each view and an empty field, and with one tab and the text `error` with a count that is not known yet, with no match, with the second of three matches, and with more matches than are counted. It builds the part `:settings` with each view and with every option free, and with one tab and every option set in `init.scm`, every option under `:default-configuration`, and the notifications refused. It builds the part `:first-start` with each view and the home folder alone, and with one tab and three folders used before with the home folder after them. The error names the first of these with which the part fails.
+`hanji check` builds the part `:find-bar` with each view and an empty field, and with one tab and the text `error` with a count that is not known yet, with no match, with the second of three matches, and with more matches than are counted. It builds the part `:settings` with each view and with every option free, and with one tab and every option set in `init.scm`, every option under `:default-configuration`, and the notifications refused. It builds the part `:first-start` with each view and the home folder alone, and with one tab and three folders used before with the home folder after them. It builds the part `:command-palette` with each view and an empty field with every command of its list, and with one tab and the text `zzz` with an empty list, with one command that is chosen, and with 64 commands with titles of 80 characters of which the last is chosen. The error names the first of these with which the part fails.
 
 #### Scenario: A find bar that fails without a match
 
@@ -4009,12 +4044,12 @@ Before a configuration comes into force, the part `:find-bar` is built with an e
 
 #### Scenario: A part that fails with one of the other arguments
 
-- **WHEN** a part `:find-bar` fails only with the text `error` and a count that is not known yet, only without a match, only with the second of three matches or only with more matches than are counted, or a part `:settings` fails only with every option free, only with every option under `:default-configuration` or only with the notifications refused, or a part `:first-start` fails only with one folder or only with four, and `hanji check` runs
+- **WHEN** a part `:find-bar` fails only with the text `error` and a count that is not known yet, only without a match, only with the second of three matches or only with more matches than are counted, or a part `:settings` fails only with every option free, only with every option under `:default-configuration` or only with the notifications refused, or a part `:first-start` fails only with one folder or only with four, or a part `:command-palette` fails only with an empty field, only with the text `zzz`, only with one command that is chosen or only when the last of 64 commands is chosen, and `hanji check` runs
 - **THEN** the check ends with 1, and the error names that argument
 
 #### Scenario: A find bar or settings that fail with one view
 
-- **WHEN** a part `:find-bar`, and in two other configurations a part `:settings` and a part `:first-start`, fails with one alone of the views that the requirement `The check draws views that the user may not have yet` names, each of them in turn, and `hanji check` runs
+- **WHEN** a part `:find-bar`, and in three other configurations a part `:settings`, a part `:first-start` and a part `:command-palette`, fails with one alone of the views that the requirement `The check draws views that the user may not have yet` names, each of them in turn, and `hanji check` runs
 - **THEN** the check ends with 1 each time, and the error names that view
 
 ### Requirement: A secondary click names a command as a click does
@@ -4564,3 +4599,89 @@ The tree of the part `:settings`, and that of an example, holds `(terminal-sampl
 - **WHEN** a file of the person sets the part `:settings` to a function that returns a text alone, and the settings are opened
 - **THEN** the settings show the text, no sample is drawn, and no notice is shown
 - **AND** an example that holds no sample is built without an error
+
+### Requirement: The part `:command-palette` gets a table of the commands
+
+The function of the part `:command-palette` takes the view and a table with `:text`, the text of the field with what is being composed in it, a string, and `:commands`, a list with one table for each command of the list of the spec `command-palette`, in its order.
+
+| Name in the table of a command | Value |
+| --- | --- |
+| `:name` | the name of the command, a symbol |
+| `:title` | its title, or its name when it has none, a string |
+| `:chosen` | `#t` for the chosen one, `#f` for each other |
+
+#### Scenario: The table of an open palette
+
+- **WHEN** the user opens the palette without a configuration, and then types `글자`, whose second syllable is still composed, and presses the arrow down
+- **THEN** the function gets a table with `:text` `""` and 19 commands, the first with `:name` `new-tab`, `:title` `"새 탭"` and `:chosen` `#t`, and at the end one with `:text` `"글자"` and two commands, `make-font-smaller` with `:chosen` `#f` and `make-font-larger` with `#t`
+
+#### Scenario: A command without a title, and no command
+
+- **WHEN** a file of the user defines `tidy` without a title, and the user types `tidy`, and then `zzz`
+- **THEN** the function gets a list of one table with `:name` `tidy` and `:title` `"tidy"`, and then an empty list
+
+### Requirement: The app places the command palette
+
+The app shows the part `:command-palette` at the place that the spec `command-palette` gives while the palette is open. Apart from the check of a configuration it builds the part only while it is shown. A click on a node of the part closes the palette and then runs the command of the node with its values.
+
+#### Scenario: The user writes a palette
+
+- **WHEN** the files of the user define the part `:command-palette` with one that returns a column of 300 points with the place of the field and under it the text `명령`, and the user opens the palette
+- **THEN** it stands 300 points wide in the middle of the width of the window, 72 points under its upper edge and as high as that column
+
+#### Scenario: A click with a value
+
+- **WHEN** a node of the part `:command-palette` of the user has `:on-click '(select-tab-at 2)`, and the user clicks it with two tabs
+- **THEN** the palette is gone, and the second tab is shown
+
+#### Scenario: The palette is not open
+
+- **WHEN** the name of a tab changes while the palette is not open
+- **THEN** the part `:command-palette` is not built
+
+### Requirement: The command palette holds the place of its field once
+
+The tree of the part `:command-palette` holds one text with `:find-field #t`, in whose rectangle the app draws the field with the size and the colour of that text. Another count is an error of the kind `value`.
+
+#### Scenario: A palette without the place
+
+- **WHEN** the part `:command-palette` of the user returns a column without such a text, and in another case one with two
+- **THEN** its building ends with an error of the kind `value` that names `:find-field`
+
+#### Scenario: The look of the field of a palette
+
+- **WHEN** the part `:command-palette` of the user holds `(text :find-field #t :size 20 :color "#ff0000" "")`, and the user opens the palette and types `a`
+- **THEN** the field shows `a` at 20 points in red
+
+### Requirement: An empty field shows the string of its text
+
+While the field of the command palette or of the find bar holds nothing, not even a letter that is being composed, the app draws the string of the text with `:find-field #t` in its place, with the cursor before it.
+
+#### Scenario: The words of an empty field
+
+- **WHEN** the part `:command-palette` of the user, and in another case the part `:find-bar`, gives that text the string `무엇을 할까요?`, and the user opens it, types `a` and deletes it
+- **THEN** the place shows those words with the cursor before them, then `a` alone, and then those words again
+
+#### Scenario: A letter that is being composed
+
+- **WHEN** the user opens the palette without a configuration and types `ㅇ` with the Korean input method
+- **THEN** the place shows `ㅇ` alone, without `명령 이름`
+
+### Requirement: `open-command-palette` opens the command palette
+
+`(open-command-palette)` opens the command palette and gives `#t`. When the palette is open, or the key, the click or the item of the menu that ran the command has just closed it, the call leaves it closed and gives `#t`. Where the spec `command-palette` says that the palette does not open, the call gives `#f`. In a command that a key in the quick terminal runs it is refused with the reason `quick-terminal`. The command `open-command-palette` of the default configuration calls it and has no title.
+
+#### Scenario: A command of the user opens the palette
+
+- **WHEN** a command calls `(open-command-palette)`, and a later one calls it again
+- **THEN** each call gives `#t`, and the palette is open after the first and gone after the second
+
+#### Scenario: The palette does not open
+
+- **WHEN** a command calls `show-menu` with an entry and then `(open-command-palette)`, and in other cases a command calls it while a folder panel, a question, the panel of the computers or the first start stands
+- **THEN** the call gives `#f`, what stands there stays, and no palette is open
+
+#### Scenario: The quick terminal
+
+- **WHEN** a command that a key in the quick terminal runs calls `(open-command-palette)`
+- **THEN** the call gives a refusal with the reason `quick-terminal`

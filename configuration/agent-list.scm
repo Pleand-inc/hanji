@@ -1,5 +1,6 @@
 (define (agent-list-of view)
-  (let ((look (look-in (get view :appearance))))
+  (let ((look (look-in (get view :appearance)))
+        (marked (id-of-marked view)))
     (column
      :grow 1
      (row
@@ -11,7 +12,7 @@
       :grow 1
       :padding (get sizes :spacing-list)
       :gap (get sizes :spacing-rows)
-      (map (lambda (tab) (row-of tab (is-marked tab view) look))
+      (map (lambda (tab) (row-of tab (equal? (get tab :id) marked) look))
            (get view :tabs)))
      (row
       :padding (get sizes :spacing-list)

@@ -8,6 +8,7 @@ use hanji_protocol::tabs::Command;
 use crate::building::value_named_in;
 use crate::chosen_options::check_that_the_options_take;
 use crate::command::{Running, Waiting};
+use crate::command_palette::PaletteOfTheWindow;
 use crate::complaint::Complaint;
 use crate::definitions::Order;
 use crate::loading::{Said, list_of, text_said_in};
@@ -34,7 +35,7 @@ const THAT_ONLY_READ: [&str; 5] = [
     "claude-command",
     "claude-resume-command",
 ];
-const THAT_NEED_THE_MAIN_WINDOW: [&str; 20] = [
+const THAT_NEED_THE_MAIN_WINDOW: [&str; 21] = [
     "open-tab",
     "close-tab",
     "move-tab",
@@ -47,6 +48,7 @@ const THAT_NEED_THE_MAIN_WINDOW: [&str; 20] = [
     "edit-name",
     "open-settings",
     "close-settings",
+    "open-command-palette",
     "show-menu",
     "used-folders",
     "choose-folder",
@@ -238,6 +240,7 @@ impl Runtime {
                 Ok(Answer::Refuses(OTHER_COMPUTER.to_owned()))
             }
             "used-folders" => Ok(Answer::Gives(list_of(&self.view.used_folders))),
+            "open-command-palette" => Ok(self.open_the_command_palette(running.closed_the_palette)),
             "choose-folder" => self.let_a_folder_be_chosen(call),
             "choose-font" => self.let_a_font_be_chosen(call, running.came_from),
             "save-option" => self.save_an_option(call),
@@ -272,6 +275,20 @@ impl Runtime {
             self.note_a_change();
         }
         Ok(accepted())
+    }
+
+    fn open_the_command_palette(&mut self, was_just_closed: bool) -> Answer {
+        let something_waits = self.palette == PaletteOfTheWindow::CannotOpen
+            || self.effects.iter().any(Effect::waits_for_the_person);
+        if was_just_closed {
+            return accepted();
+        }
+        if something_waits {
+            return Answer::Gives(Data::Boolean(false));
+        }
+        let act = Act::OpenOrCloseTheCommandPalette;
+        self.effects.push(Effect::Do(act));
+        accepted()
     }
 
     fn show_a_menu(&mut self, call: &Call, came_from: CameFrom) -> Result<Answer, Complaint> {

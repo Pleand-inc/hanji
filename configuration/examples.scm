@@ -616,6 +616,67 @@
  (lambda (appearance)
    (first-start-of (view-of '() #f appearance) folders-with-home)))
 
+(define-example
+ "명령의 줄/키 있음"
+ :width 552
+ :height (get sizes :size-command)
+ (lambda (appearance)
+   (on-raised
+    (row-of-command command-for-a-new-tab (look-in appearance))
+    appearance)))
+
+(define-example
+ "명령의 줄/키 없음"
+ :width 552
+ :height (get sizes :size-command)
+ (lambda (appearance)
+   (on-raised
+    (row-of-command
+     (command-with-title 'make-font-larger "글자 크게")
+     (look-in appearance))
+    appearance)))
+
+(define-example
+ "명령의 줄/고른 명령"
+ :width 552
+ :height (get sizes :size-command)
+ (lambda (appearance)
+   (on-raised
+    (row-of-command (as-chosen command-for-a-new-tab) (look-in appearance))
+    appearance)))
+
+(define-example
+ "명령의 줄/긴 제목"
+ :width 552
+ :height (get sizes :size-command)
+ (lambda (appearance)
+   (on-raised
+    (row-of-command command-with-a-long-title (look-in appearance))
+    appearance)))
+
+(define-example
+ "명령 찾기/모든 명령"
+ :width (get sizes :size-command-palette)
+ :height 344
+ (lambda (appearance)
+   (command-palette-of (view-of '() #f appearance) palette-with-every-command)))
+
+(define-example
+ "명령 찾기/찾은 명령"
+ :width (get sizes :size-command-palette)
+ :height 164
+ (lambda (appearance)
+   (command-palette-of
+    (view-of '() #f appearance)
+    palette-with-found-commands)))
+
+(define-example
+ "명령 찾기/없음"
+ :width (get sizes :size-command-palette)
+ :height 92
+ (lambda (appearance)
+   (command-palette-of (view-of '() #f appearance) palette-without-a-command)))
+
 (define-window-example
  "창/탭 여럿"
  (table :tabs several-tabs :selected (id-of-second several-tabs)))

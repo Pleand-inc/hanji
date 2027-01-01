@@ -222,6 +222,16 @@ fn on_the_window() -> Vec<Offer> {
             },
         ),
         offer(
+            ("open-command-palette", Group::Running),
+            Shape::default(),
+            &Texts {
+                gives: "#t, #f while something else waits for the person, or a refusal",
+                sentence: "Opens the command palette over the window, or closes it when it is \
+                           open.",
+                example: "(open-command-palette)",
+            },
+        ),
+        offer(
             ("open-settings", Group::Running),
             Shape::default(),
             &Texts {

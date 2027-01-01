@@ -44,6 +44,46 @@
 (define options-of-the-default
   (map (option-set-in :default-configuration) free-options))
 
+(define (command-with-title name title)
+  (table :name name :title title :chosen #f))
+
+(define (as-chosen command)
+  (put command :chosen #t))
+
+(define command-for-a-new-tab (command-with-title 'new-tab "새 탭"))
+
+(define command-with-a-long-title
+  (put command-for-a-new-tab
+       :title
+       "지난달의 결제 내역을 다시 맞추고 환불 요청을 하나씩 확인한 뒤 정산 보고서를 만들어 재무팀에게 보내는 에이전트를 새 탭에서 시작하기"))
+
+(define several-commands
+  (list
+   (as-chosen command-for-a-new-tab)
+   (command-with-title 'open-folders "다른 폴더에서 새 탭…")
+   (command-with-title 'select-tab-before "이전 탭")
+   (command-with-title 'select-tab-after "다음 탭")
+   (command-with-title 'select-tab-to-check "확인할 다음 탭")
+   (command-with-title 'move-tab-up "탭을 위로")
+   (command-with-title 'move-tab-down "탭을 아래로")
+   (command-with-title 'rename-tab "탭 이름 바꾸기")
+   (command-with-title 'toggle-drawer "서랍 열고 닫기")
+   (command-with-title 'move-keyboard "에이전트와 서랍 오가기")))
+
+(define palette-with-every-command
+  (table :text "" :commands several-commands))
+
+(define palette-with-found-commands
+  (table
+   :text "서랍"
+   :commands
+   (list
+    (as-chosen (command-with-title 'toggle-drawer "서랍 열고 닫기"))
+    (command-with-title 'move-keyboard "에이전트와 서랍 오가기")
+    (command-with-title 'close-tab "탭이나 서랍 닫기"))))
+
+(define palette-without-a-command (table :text "zzz" :commands '()))
+
 (define search-without-a-text
   (table :text "" :count #f :place #f :more #f))
 

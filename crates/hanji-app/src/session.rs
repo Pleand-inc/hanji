@@ -2,6 +2,7 @@ mod acting;
 mod arriving;
 mod asking;
 mod attention;
+mod command_palette;
 mod finding;
 mod first_start;
 mod from_every_app;
@@ -43,6 +44,7 @@ use crate::last_tab::LastTab;
 use crate::menus::MenuItem;
 use crate::name_field::NameField;
 use crate::selecting::Selected;
+use crate::session::command_palette::OpenPalette;
 use crate::session::finding::FindBar;
 use crate::session::first_start::FirstStart;
 use crate::session::from_every_app::KeysFromEveryApp;
@@ -102,6 +104,7 @@ pub struct Session {
     pointing: Pointing,
     field: Option<NameField>,
     find_bar: Option<FindBar>,
+    command_palette: Option<OpenPalette>,
     are_the_settings_open: bool,
     reached_by_the_keys: Option<ReachedPlace>,
     opened: Option<Opened>,
@@ -153,6 +156,7 @@ impl Session {
             pointing: Pointing::default(),
             field: None,
             find_bar: None,
+            command_palette: None,
             are_the_settings_open: false,
             reached_by_the_keys: None,
             opened: None,
@@ -190,9 +194,10 @@ impl Session {
     pub fn take(&mut self, told: Told, now: Instant) {
         self.now = now;
         let took_input = self.app.takes_input();
-        let is_for_the_panel = matches!(
+        let is_kept_from_the_app = matches!(
             &told,
-            Told::Mouse(mouse) if self.is_for_the_panel_beside_no_holder(mouse.point)
+            Told::Mouse(mouse) if self.is_over_why_it_has_no_holder(mouse.point)
+                || self.pointing.goes_on_with_what_closed_the_palette(*mouse)
         );
         let mut pressed_in_the_app = None;
         if let Told::Mouse(mouse) = &told {
@@ -207,7 +212,7 @@ impl Session {
                 pressed_in_the_app = Some(reached);
             }
         }
-        let deeds = if is_for_the_panel {
+        let deeds = if is_kept_from_the_app {
             Vec::new()
         } else {
             self.app.take(told.clone(), now)
@@ -279,6 +284,9 @@ impl Session {
             | Told::Drawn(_)
             | Told::Metrics(_) => {}
         }
+        if self.command_palette.is_none() {
+            self.show_the_palette_to_the_configuration();
+        }
     }
 
     pub fn advance(&mut self, now: Instant) {
@@ -328,6 +336,7 @@ impl Session {
         }
         let search = self.search();
         self.configuration.runtime.set_the_search(search);
+        self.show_the_palette_to_the_configuration();
         let notifications = self.notifications_for_the_settings();
         self.configuration.runtime.set_the_settings(notifications);
         let folders = self.folders_of_the_first_start();
@@ -370,6 +379,7 @@ impl Session {
     fn settle(&mut self) {
         self.keep_a_tab_shown();
         self.follow_the_first_start();
+        self.close_the_palette_for_what_waits();
         self.close_the_find_bar_of_another_terminal();
         self.advance_the_finding();
         self.show_the_view_to_the_configuration();

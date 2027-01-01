@@ -38,7 +38,14 @@ fn small_button(width: f32, height: f32) -> ComponentFault {
     }
 }
 
+fn is_a_row_of_a_command(example: &str) -> bool {
+    example.starts_with("명령의 줄/") || example.starts_with("명령 찾기/")
+}
+
 fn sizes_of_its_component(target: &Target) -> &'static [(f32, f32)] {
+    if is_a_row_of_a_command(&target.example) {
+        return &[(552.0, 36.0)];
+    }
     let is_a_button = target.example.starts_with("단추/") || target.example.starts_with("탭 줄/");
     match target.command.as_str() {
         "save-setting" => &[(44.0, 24.0), (64.0, 24.0), (40.0, 24.0)],
@@ -72,7 +79,7 @@ fn each_committed_target_has_the_size_of_its_component() {
 
     let targets = targets_in(&examples);
 
-    assert_eq!(targets.len(), 464);
+    assert_eq!(targets.len(), 498);
     for target in &targets {
         assert!(has_the_size_of_its_component(target), "{target:?}");
     }
@@ -158,7 +165,10 @@ fn each_committed_target_has_a_name() {
     assert_eq!(faults_in_the_names(&examples(&shipped())), []);
 }
 
-fn background_of_a_press_on(target: &Node) -> &'static str {
+fn background_of_a_press_on(example: &str, target: &Node) -> &'static str {
+    if is_a_row_of_a_command(example) {
+        return "color-background-shown";
+    }
     let label = target.label.as_deref().unwrap_or_default();
     let command = target.on_click.as_ref().map(|order| order.command.as_str());
     match command {
@@ -180,7 +190,7 @@ fn each_committed_target_has_the_background_of_what_it_becomes_while_it_is_press
         let placed = built.plan.layout(&Scrolls::default()).placed.into_iter();
         let nodes = placed.map(|placed| built.plan.node(placed.node).unwrap());
         for target in nodes.filter(|node| node.on_click.is_some()) {
-            let token = background_of_a_press_on(target);
+            let token = background_of_a_press_on(&built.name, target);
             assert_eq!(
                 target.style.pressed_background,
                 written.color(token, built.appearance),

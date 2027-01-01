@@ -41,7 +41,7 @@ const FILE_OF_THE_SYSTEM: &str = include_str!("../../../configuration/windows/sy
 #[cfg(not(windows))]
 const FILE_OF_THE_SYSTEM: &str = include_str!("../../../configuration/system.scm");
 
-const FILES_OF_THE_DEFAULT: [(&str, &str); 18] = [
+const FILES_OF_THE_DEFAULT: [(&str, &str); 19] = [
     ("init.scm", include_str!("../../../configuration/init.scm")),
     (
         "options.scm",
@@ -89,6 +89,10 @@ const FILES_OF_THE_DEFAULT: [(&str, &str); 18] = [
     (
         "first-start.scm",
         include_str!("../../../configuration/first-start.scm"),
+    ),
+    (
+        "command-palette.scm",
+        include_str!("../../../configuration/command-palette.scm"),
     ),
     (
         "agent-list.scm",

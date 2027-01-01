@@ -23,7 +23,7 @@ fn the_program_gives_each_name_with_the_form_and_the_range_that_a_line_may_set()
 
     assert_eq!(names_of_the_program, names());
     assert_eq!(names_of_the_program.options.len(), 19);
-    assert_eq!(names_of_the_program.tokens.len(), 63);
+    assert_eq!(names_of_the_program.tokens.len(), 66);
     assert_eq!(names_of_the_program.colors.len(), 23);
 }
 

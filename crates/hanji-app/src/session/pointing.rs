@@ -15,6 +15,7 @@ use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_configuration::pipe::told::{
     Button, Modifier, Modifiers, Mouse, MousePhase, Wheel, WheelUnit,
 };
+use hanji_configuration::tree::Node;
 use hanji_configuration::view::TerminalOfATab;
 use hanji_configuration::whole_numbers::whole_part_of;
 use hanji_protocol::numbers::TerminalNumber;
@@ -32,18 +33,22 @@ use crate::drawing::address::PointedAddress;
 use crate::keys::bytes_of_a_cursor_key;
 use crate::menus::MenuItem;
 use crate::mouse::{Happened, MouseEvent};
+use crate::name_field::NameField;
 use crate::selecting::Selecting;
 use crate::session::Session;
 use crate::session::asking::NUMBER_OF_THE_BUTTON_FOR_A_NEW_TAB;
+use crate::session::command_palette::OpenPalette;
+use crate::session::finding::FindBar;
 use crate::session::pointing::dragging::ListInMotion;
 use crate::session::pointing::reaching::{
-    DoesInATerminal, Reached, ReachedTerminal, ShapeOfAPress,
+    DoesInATerminal, PlaceInThePalette, Reached, ReachedTerminal, ShapeOfAPress,
 };
 use crate::session::pointing::waiting::WaitForRows;
 
 const TIME_BETWEEN_TWO_ROWS_OF_A_HELD_DRAG: Duration = Duration::from_millis(50);
 const OPENS_THE_FILE_OF_THE_CONFIGURATION: &str = "open-settings-file";
 const ASKS_AN_AGENT_FOR_THE_SETTINGS: &str = "open-settings-agent";
+const OPENS_THE_COMMAND_PALETTE: &str = "open-command-palette";
 const UP: char = 'A';
 const DOWN: char = 'B';
 
@@ -80,6 +85,7 @@ pub(super) struct Pointing {
     list_in_motion: Option<ListInMotion>,
     link: Option<(TerminalNumber, Link)>,
     terminal_for_a_menu: Option<TerminalNumber>,
+    closed_the_palette: bool,
     shape_of_a_press: Option<ShapeOfAPress>,
     shown_shape: ShapeOfTheMouse,
 }
@@ -337,6 +343,10 @@ impl Session {
     }
 
     fn press_the_mouse(&mut self, mouse: Mouse) -> HeldBy {
+        if self.pointing.goes_on_with_what_closed_the_palette(mouse) {
+            return HeldBy::App;
+        }
+        self.pointing.closed_the_palette = false;
         let is_left = mouse.button == Button::Left;
         match self.reached_below_the_app_at((mouse.point, mouse.modifiers)) {
             Reached::Question(Some(number)) if is_left => HeldBy::Button(number),
@@ -345,7 +355,18 @@ impl Session {
             | Reached::Question(_)
             | Reached::Panel(_)
             | Reached::FieldOfThePanel
+            | Reached::InThePalette(PlaceInThePalette::Field | PlaceInThePalette::Nothing)
             | Reached::NameField => HeldBy::App,
+            Reached::InThePalette(PlaceInThePalette::Command) => {
+                self.click_the_nodes(mouse);
+                self.click_the_nodes_secondarily(mouse);
+                HeldBy::Node(None)
+            }
+            Reached::BesideThePalette => {
+                self.close_the_command_palette();
+                self.pointing.closed_the_palette = true;
+                HeldBy::App
+            }
             Reached::ButtonOfAText(number) if is_left => {
                 self.close_the_field();
                 HeldBy::Button(number)
@@ -370,19 +391,35 @@ impl Session {
         let longest = window.milliseconds_of_a_double_click;
         let shown = (plan, &self.laid_out.layout);
         if let Some(order) = self.pointing.clicks.take((mouse, longest), shown) {
+            self.run_what_was_clicked(order);
+        }
+    }
+
+    fn run_what_was_clicked(&mut self, order: Command) {
+        let is_of_the_palette = self.command_palette.is_some();
+        if is_of_the_palette {
+            self.close_the_command_palette();
+            self.pointing.closed_the_palette = true;
+        }
+        if !(is_of_the_palette && self.closes_the_settings_by(&order)) {
             self.configuration.runtime.run_a_click(order);
         }
     }
 
     fn click_the_nodes_secondarily(&mut self, mouse: Mouse) {
-        let order = self
-            .laid_out
-            .plan
-            .as_ref()
+        let Some(plan) = &self.laid_out.plan else {
+            return;
+        };
+        let takes_it = |node: &Node| node.on_secondary_click.is_some();
+        let order = plan
+            .innermost_at((&self.laid_out.layout, mouse.point), takes_it)
             .filter(|_| mouse.asks_for_a_menu())
-            .and_then(|plan| plan.takes_the_secondary_click_at(&self.laid_out.layout, mouse.point));
+            .filter(|placed| {
+                self.command_palette.is_none() || placed.node.part == PartName::CommandPalette
+            })
+            .and_then(|placed| plan.node(placed.node)?.on_secondary_click.clone());
         if let Some(order) = order {
-            self.configuration.runtime.run_a_click(order.clone());
+            self.run_what_was_clicked(order);
         }
     }
 
@@ -656,6 +693,13 @@ impl Session {
             self.scroll_the_panel(-down);
             return;
         }
+        let palette = (self.laid_out.layout).area_of_the_part(PartName::CommandPalette);
+        if palette.is_some_and(|area| area.holds(wheel.point)) {
+            let turned = (wheel.point, -down);
+            self.laid_out
+                .turn_the_part(PartName::CommandPalette, turned);
+            return;
+        }
         let Some((_, terminal)) = self.terminal_under(wheel.point) else {
             self.laid_out.turn(wheel.point, -down);
             return;
@@ -667,7 +711,11 @@ impl Session {
     }
 
     fn turn_the_rows(&mut self, terminal: TerminalNumber, (back, wheel): (i64, Wheel)) {
+        let may_tell_the_program = self.command_palette.is_none();
         if self.has_the_mouse(terminal, wheel.modifiers) {
+            if !may_tell_the_program {
+                return;
+            }
             let Some(place) = self.cell_nearest_to(wheel.point, terminal) else {
                 return;
             };
@@ -692,7 +740,7 @@ impl Session {
         };
         if known.contents.is_the_main_screen() {
             known.contents.scroll_by(-back);
-        } else if modes.set.hold(Mode::WheelSendsCursorKeys) {
+        } else if may_tell_the_program && modes.set.hold(Mode::WheelSendsCursorKeys) {
             let letter = if back > 0 { UP } else { DOWN };
             for _ in 0..back.unsigned_abs() {
                 let bytes = bytes_of_a_cursor_key(letter, modes);
@@ -705,6 +753,7 @@ impl Session {
         let is_of_the_shown_computer = self.app.told_elements_show(self.link.chosen());
         if number == NUMBER_OF_THE_BUTTON_FOR_A_NEW_TAB {
             if is_of_the_shown_computer {
+                self.close_the_command_palette();
                 self.press_the_button(number);
             }
             return;
@@ -724,10 +773,19 @@ impl Session {
                     && asked.is_none()
                     && !self.elsewhere.has_an_open_panel() =>
             {
-                self.configuration.runtime.run(command);
+                self.press_what_runs(command);
             }
             Some(ActOfAPress::Answers(..) | ActOfAPress::InThePanel(_) | ActOfAPress::Runs(_))
             | None => {}
+        }
+    }
+
+    fn press_what_runs(&mut self, command: Command) {
+        if self.command_palette.is_some() {
+            self.close_the_command_palette();
+            self.run_as_a_key_does(command);
+        } else {
+            self.configuration.runtime.run(command);
         }
     }
 
@@ -741,6 +799,9 @@ impl Session {
         {
             return;
         }
+        if !item.acts_on_a_field() {
+            self.close_the_command_palette();
+        }
         let is_out_of_sight = !self.is_the_window_visible();
         if is_out_of_sight && item.puts_something_into_the_window() {
             self.orders.push(Order::Act(Act::ShowTheWindow));
@@ -752,6 +813,9 @@ impl Session {
         };
         match item {
             MenuItem::ForTabs(command) => self.run_as_a_key_does(of_the_app(command.name())),
+            MenuItem::FindACommand => {
+                self.run_as_a_key_does(of_the_app(OPENS_THE_COMMAND_PALETTE));
+            }
             MenuItem::OpenTheSettings if is_out_of_sight => self.open_the_settings(),
             MenuItem::OpenTheSettings => self.open_or_close_the_settings(),
             MenuItem::OpenTheFileOfTheConfiguration => {
@@ -778,17 +842,25 @@ impl Session {
         }
     }
 
+    fn text_selected_in_a_field(&self) -> Option<&str> {
+        let of_the_name = self.field.as_ref().map(NameField::selected_text);
+        let of_the_palette = || {
+            self.command_palette
+                .as_ref()
+                .map(OpenPalette::selected_text)
+        };
+        let of_the_find_bar = || self.find_bar.as_ref().map(FindBar::selected_text);
+        of_the_name.or_else(of_the_palette).or_else(of_the_find_bar)
+    }
+
     pub(super) fn copy(&mut self) {
         self.pointing.drop_what_waits();
-        let selected = match (&self.field, &self.find_bar) {
-            (Some(field), _) => field.selected_text(),
-            (None, Some(bar)) => bar.selected_text(),
-            (None, None) if self.are_the_settings_open || self.the_first_start_stands() => return,
-            (None, None) => return self.copy_the_selection(),
-        };
-        let text = selected.to_owned();
-        if !text.is_empty() {
-            self.write_the_clipboard(text);
+        if let Some(text) = self.text_selected_in_a_field().map(str::to_owned) {
+            if !text.is_empty() {
+                self.write_the_clipboard(text);
+            }
+        } else if !self.are_the_settings_open && !self.the_first_start_stands() {
+            self.copy_the_selection();
         }
     }
 

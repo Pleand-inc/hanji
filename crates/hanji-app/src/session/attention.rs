@@ -42,6 +42,7 @@ impl Session {
         };
         self.close_what_is_open();
         self.close_the_field();
+        self.close_the_command_palette();
         self.close_the_find_bar();
         if let Some(others) = self.elsewhere.others_mut() {
             others.close();

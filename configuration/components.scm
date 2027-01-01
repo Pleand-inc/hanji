@@ -137,17 +137,18 @@
        :color (get look :color-text-quiet)
        (get tab :place))))))
 
+(define (key-at-the-edge command look)
+  (text
+   :grow 1
+   :size (get sizes :text-small)
+   :color (get look :color-text-quiet)
+   :text-align :end
+   (key-of command)))
+
 (define (key-at-the-end command look)
-  (let ((key (key-of command)))
-    (if (is-not-empty key)
-        (list
-         (text
-          :grow 1
-          :size (get sizes :text-small)
-          :color (get look :color-text-quiet)
-          :text-align :end
-          key))
-        '())))
+  (if (is-not-empty (key-of command))
+      (list (key-at-the-edge command look))
+      '()))
 
 (define (line-of-list sign words command)
   (lambda (is-marked look)
@@ -462,6 +463,33 @@
    "다른 폴더 고르기…"
    ""
    (list 'choose-other-start-folder)))
+
+(define (row-of-command command look)
+  (let ((title (get command :title))
+        (name (get command :name))
+        (is-chosen (get command :chosen))
+        (shown (get look :color-background-shown)))
+    (apply
+     row
+     :height (get sizes :size-command)
+     :padding (get sizes :spacing-list)
+     :gap (get sizes :spacing-in-row)
+     :radius (get sizes :radius-control)
+     :align :center
+     :hover-background (hover-background-of is-chosen look)
+     :pressed-background shown
+     :label (accessible-name-of-chosen (list title) is-chosen)
+     :on-click (list name)
+     (append
+      (if is-chosen (list :background shown) '())
+      (list
+       (text
+        :grow 2
+        :size (get sizes :text-name)
+        :weight (name-weight is-chosen)
+        :color (get look :color-text-primary)
+        title)
+       (key-at-the-edge name look))))))
 
 (define (main-button words command look)
   (row

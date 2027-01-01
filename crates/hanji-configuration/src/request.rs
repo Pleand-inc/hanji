@@ -126,6 +126,7 @@ pub enum Act {
     GoBackToTheDescribedSize,
     EditTheNameOf(TabNumber),
     OpenTheFindBar,
+    OpenOrCloseTheCommandPalette,
     OpenOrCloseTheSettings,
     CloseTheSettings,
     OpenTheFirstFile,
@@ -200,4 +201,23 @@ pub enum Effect {
         origin: Origin,
         files: Vec<(String, Vec<u8>)>,
     },
+}
+
+impl Effect {
+    #[must_use]
+    pub const fn waits_for_the_person(&self) -> bool {
+        match self {
+            Self::OpenAMenu { .. }
+            | Self::OpenTheFolderPanel { .. }
+            | Self::OpenTheMenuOfTheFonts { .. } => true,
+            Self::Ask { .. }
+            | Self::AskTheFolder { .. }
+            | Self::Do(_)
+            | Self::Tell(_)
+            | Self::Log(_)
+            | Self::ReadTheConfigurationAgain
+            | Self::LetTheOtherWindowReadIt
+            | Self::CameIntoForce { .. } => false,
+        }
+    }
 }

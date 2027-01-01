@@ -2,6 +2,7 @@
 
 mod asking;
 mod clicks;
+mod command_palette;
 mod commands;
 mod disk;
 mod documents;

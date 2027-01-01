@@ -1,3 +1,5 @@
+use std::mem;
+
 use hanji_configuration::layout::{Layout, LinesOfOnePoint, NodePlace, Placed, Plan, Scrolls};
 use hanji_configuration::names::PartName;
 use hanji_configuration::pipe::picture::{Field, TextLook};
@@ -8,6 +10,8 @@ use hanji_protocol::numbers::{Room, TabNumber, TerminalNumber};
 
 use crate::rooms::{RoomOfATerminal, room_told};
 use crate::session::Session;
+use crate::session::command_palette::OpenPalette;
+use crate::session::finding::FindBar;
 
 pub(super) const EACH_TERMINAL_OF_A_TAB: [TerminalOfATab; 2] =
     [TerminalOfATab::Agent, TerminalOfATab::Drawer];
@@ -17,7 +21,7 @@ pub(super) struct LaidOut {
     pub(super) plan: Option<Plan>,
     pub(super) layout: Layout,
     cell: Option<Size>,
-    over_the_window: Option<(PartName, Area)>,
+    over_the_window: Vec<(PartName, Area)>,
     scrolls: Scrolls,
     follows: Option<TabNumber>,
     follows_the_field: bool,
@@ -77,6 +81,17 @@ impl LaidOut {
         }
     }
 
+    pub(super) fn turn_the_part(&mut self, part: PartName, (point, down): (Point, f32)) {
+        self.has_scrolled |= self
+            .scrolls
+            .turn_in_the_part(&self.layout, (part, point, down));
+    }
+
+    pub(super) fn go_to_the_start_of(&mut self, part: PartName) {
+        self.scrolls.go_to_the_start_of(part);
+        self.has_scrolled = true;
+    }
+
     pub(super) fn area_of(&self, which: TerminalOfATab) -> Option<Area> {
         self.plan
             .as_ref()?
@@ -97,7 +112,7 @@ impl LaidOut {
     fn lay_out_the_window(&mut self) {
         if let Some(plan) = &self.plan {
             self.layout = plan.layout_with_the_cells(&self.scrolls, self.cell);
-            self.over_the_window = None;
+            self.over_the_window.clear();
         }
     }
 
@@ -130,20 +145,28 @@ impl LaidOut {
         }
     }
 
-    fn put_over_the_window(&mut self, wanted: Option<(PartName, Area)>) {
+    fn put_over_the_window(&mut self, wanted: Vec<(PartName, Area)>) {
         if self.over_the_window == wanted {
             return;
         }
-        if self.over_the_window.is_some() {
+        if !self.over_the_window.is_empty() {
             self.lay_out_the_window();
         }
-        if let (Some(plan), Some((part, area))) = (&self.plan, wanted) {
-            if part == PartName::FirstStart {
-                self.layout.hide_every_node();
+        if let Some(plan) = &self.plan {
+            for (part, area) in &wanted {
+                if *part == PartName::FirstStart {
+                    self.layout.hide_every_node();
+                }
+                plan.lay_out_over_the_window((&mut self.layout, *part), (&self.scrolls, *area));
             }
-            plan.lay_out_over_the_window((&mut self.layout, part), (&self.scrolls, area));
         }
         self.over_the_window = wanted;
+    }
+
+    fn lay_out_anew(&mut self) {
+        let over_the_window = mem::take(&mut self.over_the_window);
+        self.lay_out_the_window();
+        self.put_over_the_window(over_the_window);
     }
 
     pub(super) fn scroll_over_the_window_to(&mut self, placed: &Placed) {
@@ -152,9 +175,13 @@ impl LaidOut {
             .as_ref()
             .is_some_and(|plan| plan.scroll_to_the_line((&self.layout, &mut self.scrolls), placed));
         if is_scrolled {
-            let over_the_window = self.over_the_window;
-            self.lay_out_the_window();
-            self.put_over_the_window(over_the_window);
+            self.lay_out_anew();
+        }
+    }
+
+    pub(super) fn show_over_the_window(&mut self, placed: &Placed) {
+        if self.scrolls.show(&self.layout, placed) {
+            self.lay_out_anew();
         }
     }
 
@@ -219,18 +246,30 @@ impl Session {
             .app
             .place_of_the_terminals
             .map(|place| find_bar.map_or(place, |bar| without_the_find_bar(place, bar)));
-        let find_bar = find_bar.map(|area| (PartName::FindBar, area));
-        let settings = self
-            .area_of_the_settings()
-            .map(|area| (PartName::Settings, area));
-        let first_start = self
-            .area_of_the_first_start()
-            .map(|area| (PartName::FirstStart, area));
-        if first_start.is_some() {
+        if self.area_of_the_first_start().is_some() {
             self.app.place_of_the_notices = None;
         }
         self.laid_out
-            .put_over_the_window(first_start.or(find_bar).or(settings));
+            .put_over_the_window(self.parts_over_the_window());
+        self.show_the_row_of_the_chosen_command();
+    }
+
+    fn parts_over_the_window(&self) -> Vec<(PartName, Area)> {
+        let named = |part: PartName| move |area: Area| (part, area);
+        let first_start = self
+            .area_of_the_first_start()
+            .map(named(PartName::FirstStart));
+        let find_bar = self.area_of_the_find_bar().map(named(PartName::FindBar));
+        let settings = self.area_of_the_settings().map(named(PartName::Settings));
+        let command_palette = self
+            .area_of_the_command_palette()
+            .map(named(PartName::CommandPalette));
+        first_start
+            .or(find_bar)
+            .or(settings)
+            .into_iter()
+            .chain(command_palette)
+            .collect()
     }
 
     pub(super) fn keep_the_field(&mut self) {
@@ -245,10 +284,12 @@ impl Session {
     }
 
     pub(super) fn field_in_its_place(&self) -> Option<(NodePlace, Field)> {
-        let (placed, parts) = match (&self.field, &self.find_bar) {
-            (Some(field), _) => (self.laid_out.text_of_the_field(field.tab)?, field.parts()),
-            (None, Some(bar)) => (self.laid_out.find_field()?, bar.parts()),
-            (None, None) => return None,
+        let (placed, parts) = if let Some(field) = &self.field {
+            (self.laid_out.text_of_the_field(field.tab)?, field.parts())
+        } else {
+            let of_the_palette = self.command_palette.as_ref().map(OpenPalette::parts);
+            let parts = of_the_palette.or_else(|| self.find_bar.as_ref().map(FindBar::parts))?;
+            (self.laid_out.find_field()?, parts)
         };
         let node = self.laid_out.plan.as_ref()?.node(placed.node)?;
         let NodeKind::Text(text) = &node.kind else {

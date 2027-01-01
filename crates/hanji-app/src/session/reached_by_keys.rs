@@ -115,7 +115,10 @@ impl Session {
     }
 
     pub(super) fn line_around_the_reached_place(&self, color: Color) -> Option<Shape> {
-        if self.has_a_question() || self.elsewhere.has_an_open_panel() {
+        let is_covered = self.has_a_question()
+            || self.elsewhere.has_an_open_panel()
+            || self.command_palette.is_some();
+        if is_covered {
             return None;
         }
         let placed = self.place_reached_by_the_keys()?;

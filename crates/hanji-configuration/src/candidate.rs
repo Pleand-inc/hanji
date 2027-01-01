@@ -61,9 +61,10 @@ impl Source {
         let mut layers = Layers::with_the_lines(layers, self.claude.clone(), &self.lines)
             .map_err(|failure| vec![*failure])?;
         layers.values.keep_what_was_set_in(values);
+        let drawing = Drawing::on_trial(view.clone(), &layers);
         Ok(Stage::Draws {
             layers: Box::new(layers),
-            drawing: Box::new(Drawing::on_trial(view.clone())),
+            drawing: Box::new(drawing),
         })
     }
 }

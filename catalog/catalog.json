@@ -186,6 +186,27 @@
         }
       ],
       "patterns": ["P-1"]
+    },
+    {
+      "number": "S-10",
+      "name": "Find a command",
+      "koreanName": "명령 찾기",
+      "standing": "ready",
+      "wants": {
+        "text": "The person wants to do something whose key and place they do not know, and knows a word of what it is called.",
+        "points": []
+      },
+      "steps": [
+        {
+          "target": "C-20",
+          "input": "R-15"
+        },
+        {
+          "target": "C-19",
+          "input": "R-5"
+        }
+      ],
+      "patterns": ["P-1"]
     }
   ],
   "patterns": [
@@ -294,6 +315,10 @@
           {
             "text": "While the person has not chosen the folder in which Claude starts, the app lays the first start over the whole window.",
             "points": ["C-14"]
+          },
+          {
+            "text": "While the person finds a command, the app lays the command palette over the upper half of the window, and moves nothing that lies under it.",
+            "points": ["C-20"]
           },
           {
             "text": "A change of the width of the window changes the width of the terminal region alone, and a change of its height changes the height of the agent list and of the terminal region.",
@@ -2204,6 +2229,213 @@
           }
         ]
       }
+    },
+    {
+      "number": "C-19",
+      "name": "Row of a command",
+      "koreanName": "명령의 줄",
+      "standing": "ready",
+      "function": "row-of-command",
+      "examples": ["키 있음", "키 없음", "고른 명령", "긴 제목"],
+      "summary": {
+        "text": "One command that the person can run, with the key that runs it without the palette.",
+        "points": []
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A row of a fixed height with round corners that holds the title, which takes two parts of the width, and the key, which takes the third and ends at the right edge.",
+            "points": []
+          }
+        ],
+        "tokens": [
+          "T-size-command",
+          "T-spacing-list",
+          "T-spacing-in-row",
+          "T-radius-control",
+          "T-text-name",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-text-quiet",
+          "T-color-background-raised",
+          "T-color-background-shown",
+          "T-color-background-hover"
+        ],
+        "slots": []
+      },
+      "use": [
+        {
+          "text": "One row for each command that the text in the field leaves, under each other.",
+          "points": ["C-20"]
+        }
+      ],
+      "content": [
+        {
+          "text": "The title says in Korean what the command does, and ends with three dots when the command asks for something first. A command of a person without a title shows its name.",
+          "points": ["R-11"]
+        },
+        {
+          "text": "The key stands in the form of the menus of the system.",
+          "points": []
+        }
+      ],
+      "states": [
+        {
+          "text": "The chosen one has the background of the shown tab, under the pointer too, and a bold title. Another has no background of its own, and under the pointer the background for that. While it is pressed each has the background of the shown tab.",
+          "points": ["R-8", "R-2"]
+        },
+        {
+          "text": "Without a key the place of the key stays empty, and a title that does not fit is cut before it.",
+          "points": ["R-12"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "A click closes the palette and runs the command, and Return does it for the chosen one.",
+            "points": ["R-5"]
+          }
+        ],
+        "takes": ["R-5"]
+      },
+      "accessibility": [
+        {
+          "text": "The row is read with its title and, when it is the chosen one, the Korean word for that after a comma.",
+          "points": ["R-10", "R-11"]
+        },
+        {
+          "text": "It is higher than the least size of a target, and its title and its key reach the contrast on each of its backgrounds.",
+          "points": ["R-9", "R-7"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "Of the rows that stand together one is the chosen one.",
+          "points": []
+        },
+        {
+          "text": "The thing that holds the rows gives each the whole width of its column.",
+          "points": []
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each two of its examples differ in more than colour, each is a target of the least size or more with a name, and a title of 80 characters moves nothing.",
+            "points": ["R-8", "R-9", "R-10", "R-12"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "It is compared with the first row of the command palette.",
+            "points": ["C-20"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-20",
+      "name": "Command palette",
+      "koreanName": "명령 찾기",
+      "standing": "ready",
+      "function": "command-palette-of",
+      "examples": ["모든 명령", "찾은 명령", "없음"],
+      "summary": {
+        "text": "The field in which the person writes a part of what they want to do, and the commands that hold it.",
+        "points": ["C-19"]
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A column of a fixed width with round corners and a line around it: the row of the field with a line under it, and the list of the commands, which scrolls.",
+            "points": ["C-19"]
+          }
+        ],
+        "tokens": [
+          "T-size-command-palette",
+          "T-size-command-field",
+          "T-size-command",
+          "T-spacing-setting",
+          "T-spacing-control",
+          "T-spacing-list",
+          "T-spacing-in-row",
+          "T-radius-group",
+          "T-radius-control",
+          "T-text-body",
+          "T-text-name",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-text-quiet",
+          "T-color-background-raised",
+          "T-color-background-shown",
+          "T-color-background-hover",
+          "T-color-border-edge"
+        ],
+        "slots": [
+          {
+            "name": "rows",
+            "holds": ["C-19"],
+            "allows": ["R-5"]
+          }
+        ]
+      },
+      "use": [
+        {
+          "text": "Over the upper half of the window, while the person looks for a command. It is not used for a choice among values, which a menu offers.",
+          "points": ["P-1"]
+        }
+      ],
+      "content": [
+        {
+          "text": "The empty field says what is written into it. Without a command that holds the text the list says so in one sentence.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "It is as high as its rows, up to a greatest height, from which on the list scrolls. Its upper edge and its width stay when the text changes.",
+          "points": ["R-12"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "The field takes the keys that write in it. The arrows choose another command, Return runs the chosen one, and Escape closes the palette.",
+            "points": ["R-15", "R-3"]
+          },
+          {
+            "text": "The pointer chooses the command that it moves onto, and a click runs it. A press beside the palette closes it and does nothing else.",
+            "points": ["R-5", "R-2"]
+          }
+        ],
+        "takes": ["R-5", "R-15"]
+      },
+      "accessibility": [
+        {
+          "text": "The field is read with a Korean name of its own, and each row as a button. The title of a command that becomes the chosen one is said.",
+          "points": ["R-10", "R-11"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "A part of a user that draws the palette in its place holds the field once.",
+          "points": []
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each example is built in both appearances, each two differ in more than colour, the field has the same place in each, and each target in them has the least size or more and a name.",
+            "points": ["R-8", "R-9", "R-10", "R-12"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "The first row is the chosen row of its own example, apart from its place. Each further row has the sizes of the first.",
+            "points": ["C-19", "J-1"]
+          }
+        ]
+      }
     }
   ],
   "sharedRules": [
@@ -2380,7 +2612,7 @@
   "tokens": [
     {
       "name": "color-text-primary",
-      "use": "The names of the tabs, of the folders and of the settings, the titles of the settings and of the first start, the words of a button, of a line of the list and of a choice, the signs and the size of the steps of a size, the sign of the chosen folder, and the text of the field of the find bar.",
+      "use": "The names of the tabs, of the folders and of the settings, the titles of the settings and of the first start, the words of a button, of a line of the list and of a choice, the signs and the size of the steps of a size, the sign of the chosen folder, the title of a command, and the text of the field of the find bar and of the command palette.",
       "standsOn": [
         "color-background-panel",
         "color-background-raised",
@@ -2393,7 +2625,7 @@
     },
     {
       "name": "color-text-quiet",
-      "use": "The place text of a tab, the path of a folder, the second line of a setting, the value and the arrow of a row that opens something, the sentence of the first start, the sign and the key of a line of the list, the sign of a small button, the count of the find bar, and the mark of a state that asks nothing of the person: working, resting, off and ended.",
+      "use": "The place text of a tab, the path of a folder, the second line of a setting, the value and the arrow of a row that opens something, the sentence of the first start, the sign and the key of a line of the list, the sign of a small button, the count of the find bar, the key of a command, the words of the empty field and of the empty list of the command palette, and the mark of a state that asks nothing of the person: working, resting, off and ended.",
       "standsOn": [
         "color-background-panel",
         "color-background-raised",
@@ -2444,11 +2676,11 @@
     },
     {
       "name": "color-background-raised",
-      "use": "The surface of a group of the settings and of the chosen folder."
+      "use": "The surface of a group of the settings, of the chosen folder and of the command palette."
     },
     {
       "name": "color-background-shown",
-      "use": "The background of the row and of the box of the shown tab, of the line for the open settings, of the box around the field of the find bar, of a row, a line, a box or a button while it is pressed, and of a choice or a step of a size under the pointer."
+      "use": "The background of the row and of the box of the shown tab, of the line for the open settings, of the chosen command, of the box around the field of the find bar, of a row, a line, a box or a button while it is pressed, and of a choice or a step of a size under the pointer."
     },
     {
       "name": "color-background-hover",
@@ -2492,7 +2724,7 @@
     },
     {
       "name": "color-border-edge",
-      "use": "The line between the agent list and the terminals, the line above the drawer, the line between two settings of a group, and the lines around a button, around a group of the settings, around the sample of the terminal and around the find bar."
+      "use": "The line between the agent list and the terminals, the line above the drawer, the line between two settings of a group, the line under the field of the command palette, and the lines around a button, around a group of the settings, around the sample of the terminal, around the find bar and around the command palette."
     },
     {
       "name": "color-border-accent",
@@ -2508,15 +2740,15 @@
     },
     {
       "name": "text-body",
-      "use": "The size of the sentence and the folder names of the first start, of the words of the main button, of the name of a setting, of the signs of the steps of a size and of the arrow of a row that opens something."
+      "use": "The size of the sentence and the folder names of the first start, of the words of the main button, of the name of a setting, of the field of the command palette, of the signs of the steps of a size and of the arrow of a row that opens something."
     },
     {
       "name": "text-name",
-      "use": "The size of the name of a tab in its row, of the words of a line of the list, of the title of a group of the settings and of the value of a row that opens something."
+      "use": "The size of the name of a tab in its row, of the words of a line of the list, of the title of a group of the settings, of the title of a command, of the sentence of an empty list of commands and of the value of a row that opens something."
     },
     {
       "name": "text-small",
-      "use": "The size of a mark, of a place text, of the path of a folder, of the second line of a setting, of a size between its steps, of the key of a line of the list, of the words of a button and of a choice, of a name in the tab bar and of the words of the find bar."
+      "use": "The size of a mark, of a place text, of the path of a folder, of the second line of a setting, of a size between its steps, of the key of a line of the list and of a command, of the words of a button and of a choice, of a name in the tab bar and of the words of the find bar."
     },
     {
       "name": "size-list",
@@ -2587,6 +2819,18 @@
       "use": "The width and the height of the knob of a switch."
     },
     {
+      "name": "size-command-palette",
+      "use": "The width of the command palette."
+    },
+    {
+      "name": "size-command-field",
+      "use": "The height of the row of the field in the command palette."
+    },
+    {
+      "name": "size-command",
+      "use": "The height of the row of a command."
+    },
+    {
       "name": "size-drawer",
       "use": "The share of the height of the terminals that an open drawer takes."
     },
@@ -2600,7 +2844,7 @@
     },
     {
       "name": "spacing-list",
-      "use": "The space around the rows of the list and around its lines."
+      "use": "The space around the rows of the list and around its lines, and inside the row of a command."
     },
     {
       "name": "spacing-rows",
@@ -2616,7 +2860,7 @@
     },
     {
       "name": "spacing-setting",
-      "use": "The space before, between and after what stands in a row of a setting and in a row that opens something."
+      "use": "The space before, between and after what stands in a row of a setting and in a row that opens something, and inside the row of the field of the command palette."
     },
     {
       "name": "spacing-sample",
@@ -2628,7 +2872,7 @@
     },
     {
       "name": "spacing-in-row",
-      "use": "The space between the mark of a row and its two lines, between the sign, the words and the key of a line of the list, between the value and the arrow of a row that opens something, between the title of the first start and its sentence, and between the box and the count of the find bar."
+      "use": "The space between the mark of a row and its two lines, between the sign, the words and the key of a line of the list, between the value and the arrow of a row that opens something, between the title of the first start and its sentence, between the title and the key of a command, and between the box and the count of the find bar."
     },
     {
       "name": "spacing-lines",
@@ -2636,7 +2880,7 @@
     },
     {
       "name": "spacing-control",
-      "use": "The space inside a button, inside a choice, between the line for a new tab and the small button, inside a box of the tab bar, inside the find bar and inside its box."
+      "use": "The space inside a button, inside a choice, between the line for a new tab and the small button, inside a box of the tab bar, inside the find bar and inside its box, and around the rows of the command palette."
     },
     {
       "name": "spacing-track",
@@ -2648,7 +2892,7 @@
     },
     {
       "name": "radius-control",
-      "use": "The round corners of a row and of a line of the list, of a button, of a small button, of the track under the choices of a setting, of a box of the tab bar and of the box around the field of the find bar."
+      "use": "The round corners of a row and of a line of the list, of the row of a command, of a button, of a small button, of the track under the choices of a setting, of a box of the tab bar and of the box around the field of the find bar."
     },
     {
       "name": "radius-choice",
@@ -2664,7 +2908,7 @@
     },
     {
       "name": "radius-group",
-      "use": "The round corners of a group of the settings, of the sample of the terminal, of a row that opens something, of the row of a folder and of the main button."
+      "use": "The round corners of a group of the settings, of the sample of the terminal, of a row that opens something, of the row of a folder, of the main button and of the command palette."
     }
   ],
   "joiningRules": [
@@ -2677,7 +2921,7 @@
         "text": "A component goes into a slot only when the slot allows each meaning that the component takes.",
         "points": []
       },
-      "joins": ["P-1", "C-1", "C-4", "C-5", "C-8", "C-9", "C-14"]
+      "joins": ["P-1", "C-1", "C-4", "C-5", "C-8", "C-9", "C-14", "C-20"]
     }
   ]
 }

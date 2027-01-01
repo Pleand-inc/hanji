@@ -16,13 +16,14 @@
     (get tab :name))))
 
 (define (tab-bar-of view)
-  (let ((look (look-in (get view :appearance))))
+  (let ((look (look-in (get view :appearance)))
+        (marked (id-of-marked view)))
     (row
      :grow 1
      :padding (get sizes :spacing-bar)
      :gap (get sizes :spacing-bar)
      :align :center
-     (map (lambda (tab) (tab-in-bar tab (is-marked tab view) look))
+     (map (lambda (tab) (tab-in-bar tab (equal? (get tab :id) marked) look))
           (get view :tabs))
      (button-of "새 탭" 'new-tab look))))
 

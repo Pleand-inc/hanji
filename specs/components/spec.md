@@ -40,6 +40,8 @@ The default configuration declares these examples in `examples.scm`, in the orde
 | `폴더의 줄` | 440 by 56 | `고른 폴더`, `shop` in `~/shop`, which is chosen, `고르지 않은 폴더`, the same that is not, `긴 경로`, a chosen folder with a path of 80 characters, and `다른 폴더 고르기`, the row under the folders of the first start |
 | `으뜸 단추` | 440 by 40 | `시작` |
 | `처음 화면` | 960 by 800, and 480 by 320 for `낮은 창` | `쓰던 폴더`, three folders used before and the home folder, `홈 폴더만`, and `낮은 창`, the folders of the first |
+| `명령의 줄` | 552 by 36 | `키 있음`, the row `새 탭` of another command than the chosen one, `키 없음`, the row `글자 크게`, `고른 명령`, the row `새 탭` of the chosen one, and `긴 제목`, a title of 80 characters with a key |
+| `명령 찾기` | 560 by 344, 560 by 164 for `찾은 명령`, and 560 by 92 for `없음` | `모든 명령`, an empty field over ten commands of which the first is chosen, `찾은 명령`, `서랍` over three, and `없음`, `zzz` without a command |
 | `창` | that of its view | `탭 여럿`, five tabs, each with a place text: one that works, one that waits for a permission and is shown, one that is done and not seen, one that is idle, and one whose agent ended; `탭 없음`; `서랍 열림`, two tabs, the first with a place text and the second without one, with the drawer of the shown one open; and `좁은 창`, the tabs of `탭 여럿` in a window of 480 by 320 points |
 
 Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `창` has a place text, but for that of `목록의 줄/일하는 곳 없음` and the second of `창/서랍 열림`. The examples of `창` are declared with `define-window-example`, and the others with `define-example`. An example of the mark, of the button, of the small button, of the agent list, of the tab bar and of the main button, none of which fills its place with a background of its own, stands on `color-background-panel`, and one of the row of a setting, of the row that opens something, of the choice, of the switch and of the steps of a size on `color-background-raised`, the surface of a group of the settings. The four kinds of waiting look the same, so one example shows them. The row whose name is being edited and the row that is dragged have no example: the app draws that field and the line of a drag outside the tree of the part, as the spec `window` says. What macOS draws has none either: the menus, the folder panel and the notifications.
@@ -47,12 +49,12 @@ Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `�
 #### Scenario: The examples of the default configuration
 
 - **WHEN** `hanji draw --list` runs without a configuration of the user
-- **THEN** the list holds the 11 names of `목록의 줄`, the 8 of `상태의 표시`, `단추/새 탭`, the 4 of `목록의 단추`, the 2 of `작은 단추`, the 4 of `에이전트 목록`, `탭 줄/탭 셋`, the 4 of `찾기 줄`, the 2 of `고르는 칸`, the 2 of `스위치`, `크기 조절/14`, the 5 of `설정의 줄`, the 2 of `여는 줄`, `터미널 견본/빈 자리`, the 4 of `설정 화면`, the 4 of `폴더의 줄`, `으뜸 단추/시작`, the 3 of `처음 화면` and the 4 of `창`, in the order of the table, and no other
+- **THEN** the list holds the 11 names of `목록의 줄`, the 8 of `상태의 표시`, `단추/새 탭`, the 4 of `목록의 단추`, the 2 of `작은 단추`, the 4 of `에이전트 목록`, `탭 줄/탭 셋`, the 4 of `찾기 줄`, the 2 of `고르는 칸`, the 2 of `스위치`, `크기 조절/14`, the 5 of `설정의 줄`, the 2 of `여는 줄`, `터미널 견본/빈 자리`, the 4 of `설정 화면`, the 4 of `폴더의 줄`, `으뜸 단추/시작`, the 3 of `처음 화면`, the 4 of `명령의 줄`, the 3 of `명령 찾기` and the 4 of `창`, in the order of the table, and no other
 
 #### Scenario: The forms and the sizes of the examples
 
 - **WHEN** the forms of `examples.scm` are read
-- **THEN** the four examples of `창` are declared with `define-window-example` and the 60 others with `define-example`, with the sizes of the table
+- **THEN** the four examples of `창` are declared with `define-window-example` and the 67 others with `define-example`, with the sizes of the table
 
 #### Scenario: The rows of the other examples have place texts
 
@@ -235,6 +237,7 @@ For each slot of a ready entry of the catalogue that holds a component, the chec
 | `folders` of `C-14` | the first folder of `처음 화면/쓰던 폴더` | `폴더의 줄/고른 폴더` |
 | `other` of `C-14` | the row under the folders of `처음 화면/쓰던 폴더` | `폴더의 줄/다른 폴더 고르기` |
 | `foot` of `C-14` | the button of `처음 화면/쓰던 폴더` | `으뜸 단추/시작` |
+| `rows` of `C-20` | the first row of `명령 찾기/모든 명령` | `명령의 줄/고른 명령` |
 | `list` of `P-1` | the agent list of `창/탭 여럿` | `에이전트 목록/탭 여럿` |
 
 The check fails on a difference and names the two examples and the appearance, and it fails on a component that a slot of a ready entry holds and that has no pair, and names the entry and the slot. A proposed entry has no example to compare.
@@ -242,7 +245,7 @@ The check fails on a difference and names the two examples and the appearance, a
 #### Scenario: The joined components as committed
 
 - **WHEN** the check of joined components runs on the default configuration and the catalogue
-- **THEN** it passes for the 17 pairs, and each component that a slot of the catalogue holds has its pair
+- **THEN** it passes for the 18 pairs, and each component that a slot of the catalogue holds has its pair
 
 #### Scenario: A list that draws its rows by itself
 
@@ -276,7 +279,7 @@ The check fails on a difference and names the two examples and the appearance, a
 
 #### Scenario: Each other pair
 
-- **WHEN** the check runs on a default configuration in which, one at a time, the row puts a button into the place of its mark, the agent list writes a line `새 탭`, a button `▾` and a line `설정` of its own with another padding, the tab bar writes a `새 탭` of its own with another padding, the row of a setting writes a choice, a switch and steps of its own with another radius, the settings write a `✕`, a sample, a first row and a second row of their own with another radius, padding or gap, the first start writes a folder, a row under the folders and a `시작` of its own with another padding, and the window draws a list without the lines
+- **WHEN** the check runs on a default configuration in which, one at a time, the row puts a button into the place of its mark, the agent list writes a line `새 탭`, a button `▾` and a line `설정` of its own with another padding, the tab bar writes a `새 탭` of its own with another padding, the row of a setting writes a choice, a switch and steps of its own with another radius, the settings write a `✕`, a sample, a first row and a second row of their own with another radius, padding or gap, the first start writes a folder, a row under the folders and a `시작` of its own with another padding, the command palette writes a row of its own with another padding, and the window draws a list without the lines
 - **THEN** it fails on each and names the two examples of the pair
 
 #### Scenario: A difference in one appearance alone
@@ -672,7 +675,7 @@ The second line of the row of an option shows the first of these that holds: for
 
 ### Requirement: An example takes its side from the token that gives it in the window
 
-The height of each example of `목록의 줄` is the value of the token `size-row`, that of each example of `설정의 줄` and of `여는 줄` the value of `size-setting`, that of the example of `터미널 견본` the value of `size-sample`, that of each example of `목록의 단추`, of `폴더의 줄` and of `으뜸 단추` the value of `size-line`, of `size-folder` and of `size-main-button`, the width of each example of the last two that of `size-start`, and the width of each example of `에이전트 목록` the value of `size-list`. A change of one of these tokens changes these sides as it changes the window. Each other side stays as the table of "Each component has an example of each of its states" gives it, the width of an example of `목록의 줄` among them, also when the list is wider.
+The height of each example of `목록의 줄` is the value of the token `size-row`, that of each example of `설정의 줄` and of `여는 줄` the value of `size-setting`, that of the example of `터미널 견본` the value of `size-sample`, that of each example of `명령의 줄` the value of `size-command`, the width of each example of `명령 찾기` that of `size-command-palette`, that of each example of `목록의 단추`, of `폴더의 줄` and of `으뜸 단추` the value of `size-line`, of `size-folder` and of `size-main-button`, the width of each example of the last two that of `size-start`, and the width of each example of `에이전트 목록` the value of `size-list`. A change of one of these tokens changes these sides as it changes the window. Each other side stays as the table of "Each component has an example of each of its states" gives it, the width of an example of `목록의 줄` among them, also when the list is wider.
 
 #### Scenario: A higher row and a wider list
 
@@ -688,6 +691,11 @@ The height of each example of `목록의 줄` is the value of the token `size-ro
 
 - **WHEN** the default configuration is read with a `size-sample` of 150
 - **THEN** `터미널 견본/빈 자리` is 464 by 150, and so high is the sample of `설정 화면/고를 수 있음`
+
+#### Scenario: Higher rows of the commands and a wider palette
+
+- **WHEN** the default configuration is read with a `size-command` of 50 and a `size-command-palette` of 700
+- **THEN** the four examples of `명령의 줄` are 552 by 50, and the three of `명령 찾기` are 700 wide
 
 #### Scenario: Other sizes of the lines and of the first start
 
@@ -994,3 +1002,44 @@ The sample of the terminal is the place `terminal-sample` of the spec `lisp`, as
 
 - **WHEN** VoiceOver reads the elements of the settings
 - **THEN** none of them is the sample, and between the title `모양` and the row `글꼴` nothing is read
+
+### Requirement: The row of a command shows its title and its key
+
+The row of a command takes the table of the command that the spec `lisp` gives, and the look. It is `size-command` high, with a padding of `spacing-list`, corners of `radius-control` and `spacing-in-row` between its two texts, which are centred in its height. It holds the title at `text-name` in `color-text-primary`, which takes two parts of the width, and at its right edge, in the third part, at `text-small` in `color-text-quiet`, the key that `key-of` gives for the command, or nothing. A title or a key that is wider than its part is cut, and does not move the other. The row of the chosen command has `color-background-shown`, under the pointer too, and a bold title. Each other row has no background, and `color-background-hover` under the pointer. A click on it runs the command. Its label is the title, with `, 고름` after it for the chosen one.
+
+#### Scenario: The row of a command with a key
+
+- **WHEN** the row is built 552 points wide on macOS for `새 탭` and `new-tab`, which is not chosen, in the light appearance
+- **THEN** it is 36 high with corners of 6, shows `새 탭` 8 points from the left edge at 13 points in `#1d1d1f` and of regular weight, and `⌘T`, which ends 8 points from the right edge, at 12 points in `#55555c`, both in the middle of its height
+- **AND** the title has a place of 352 points and the key one of 176, with 8 between them
+- **AND** it has no background, `#dedee4` under the pointer and `#cfcfd8` while it is pressed, is read as `새 탭`, and its click names `new-tab`
+
+#### Scenario: The chosen row
+
+- **WHEN** the row is built for the same command as the chosen one
+- **THEN** it has `#cfcfd8`, under the pointer and while it is pressed too, its title is bold, and it is read as `새 탭, 고름`
+
+#### Scenario: A command without a key, and a long title
+
+- **WHEN** the row is built for `글자 크게`, which no key runs, and in another case for a title of 80 characters with a key
+- **THEN** the title starts at the same place in both, nothing stands at the right edge of the first, and the title of the second is cut before the place of the key, which it does not move
+
+### Requirement: The command palette holds a field over a list of commands
+
+The command palette takes the view and the table of the commands that the spec `lisp` gives. It is `size-command-palette` wide on `color-background-raised`, with corners of `radius-group` and `color-border-edge` on each side. It holds from the top the row of the field and the list. The row of the field is `size-command-field` high with a padding of `spacing-setting` and `color-border-edge` under it, and the field stands in it at `text-body`, centred in its height, in `color-text-primary`, or as `명령 이름` in `color-text-quiet` while it is empty. The field is read as `명령 이름`. The list scrolls, has a padding of `spacing-control`, and holds the row of each command without room between two rows, or, without a command, `맞는 명령이 없어요` at `text-name` in `color-text-quiet` in a row of `size-command` with a padding of `spacing-list`.
+
+#### Scenario: The palette with every command
+
+- **WHEN** the palette is built with an empty field and ten commands in a place of 560 by 344 points, in the light appearance
+- **THEN** it asks for a width of 560, is `#f6f6f8` with corners of 10 and a line of `#cfcfd6` on each side, and holds a row of 48 points with a line of `#cfcfd6` under it, in whose middle `명령 이름` stands 12 points from its left edge at 14 points in `#55555c`
+- **AND** eight whole rows stand under it, whose titles start 12 points from its left edge too, and the list scrolls to the other two
+
+#### Scenario: The palette with a text
+
+- **WHEN** it is built with `서랍` and three commands, as high as it is by itself
+- **THEN** it is 164 high, shows `서랍` in `#1d1d1f`, and the field is read as `명령 이름`
+
+#### Scenario: The palette without a command
+
+- **WHEN** it is built with `zzz` and no command, as high as it is by itself
+- **THEN** it is 92 high, and shows `맞는 명령이 없어요` at 13 points in `#55555c` where the title of the first row stands, which is no target

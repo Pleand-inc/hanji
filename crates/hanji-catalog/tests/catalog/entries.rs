@@ -91,6 +91,7 @@ fn the_committed_lists_hold_the_service_the_screen_and_the_scenarios() {
                 "S-9 / Choose the folder of Claude / Claude 를 시작할 폴더 고르기",
                 "C-12 R-5, C-13 R-5",
             ),
+            ("S-10 / Find a command / 명령 찾기", "C-20 R-15, C-19 R-5"),
         ]
         .map(|(head, steps)| (head.into(), steps.into(), "P-1".into()))
     );
@@ -109,7 +110,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         .map(|rule| (told(&rule.head), rule.joins.items().join(" ")))
         .collect();
 
-    let wanted: [(&str, &[&str], &str); 19] = [
+    let wanted: [(&str, &[&str], &str); 21] = [
         (
             "P-1 / Window frame / 창",
             &[
@@ -169,6 +170,12 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         ("C-16 / Steps of a size / 크기 조절", &[], "R-5"),
         ("C-17 / Row that opens something / 여는 줄", &[], "R-5"),
         ("C-18 / Sample of the terminal / 터미널 견본", &[], ""),
+        ("C-19 / Row of a command / 명령의 줄", &[], "R-5"),
+        (
+            "C-20 / Command palette / 명령 찾기",
+            &["rows: [C-19] [R-5]"],
+            "R-5 R-15",
+        ),
     ];
     let wanted = wanted.map(|(head, slots, takes)| {
         let slots = slots.iter().map(|slot| (*slot).to_owned()).collect();
@@ -179,7 +186,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         joining,
         [(
             "J-1 / Slot and meaning / 자리와 입력의 뜻".into(),
-            "P-1 C-1 C-4 C-5 C-8 C-9 C-14".into()
+            "P-1 C-1 C-4 C-5 C-8 C-9 C-14 C-20".into()
         )]
     );
 }
@@ -266,6 +273,10 @@ fn the_frame_points_to_what_the_app_lays_over_it() {
         ("C-6", "the app lays the find bar over the terminal"),
         ("C-9", "the app lays them in the place of the terminals"),
         ("C-14", "the app lays the first start over the whole window"),
+        (
+            "C-20",
+            "the app lays the command palette over the upper half of the window",
+        ),
     ] {
         let mut sentences = behavior.items().iter();
         let of_the_component = sentences.find(|sentence| {

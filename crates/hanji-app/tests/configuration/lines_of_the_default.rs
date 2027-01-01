@@ -48,10 +48,10 @@ fn there_is_a_line_for_each_option_token_colour_and_default_key() {
         .definitions
         .bindings
         .len();
-    assert_eq!((set.len() - tokens - colors, tokens, colors), (19, 63, 23));
+    assert_eq!((set.len() - tokens - colors, tokens, colors), (19, 66, 23));
     assert_eq!(names("bind ").len(), keys);
     assert_eq!(names("bind global:"), [""; 0]);
-    assert_eq!(lines.len(), 105 + keys);
+    assert_eq!(lines.len(), 108 + keys);
     for line in [
         "set start-maximised off",
         "set font-size 14",
@@ -78,14 +78,21 @@ fn there_is_a_line_for_each_option_token_colour_and_default_key() {
 }
 
 #[test]
-fn the_families_have_no_line_where_the_default_describes_none() {
-    let is_of_the_families = |line: &String| line.starts_with("set font-families");
-    let mut of_macos = lines_of(&shipped_with_the_file(OF_MACOS));
+fn the_two_systems_differ_in_the_families_and_in_the_key_of_the_palette() {
+    let is_of_one_system = |line: &String| {
+        line.starts_with("set font-families") || line.ends_with(" open-command-palette")
+    };
+    let of_each = [OF_MACOS, OF_WINDOWS].map(|file| {
+        let lines = lines_of(&shipped_with_the_file(file)).into_iter();
+        lines.partition::<Vec<_>, _>(is_of_one_system)
+    });
 
-    let of_windows = lines_of(&shipped_with_the_file(OF_WINDOWS));
-
-    of_macos.retain(|line| !is_of_the_families(line));
+    let [(of_macos_alone, of_macos), (of_windows_alone, of_windows)] = of_each;
     assert_eq!(of_windows, of_macos);
+    let families = "set font-families Menlo \"Apple SD Gothic Neo\"";
+    let keys = ["cmd+shift+p", "cmd+p"].map(|key| format!("bind {key} open-command-palette"));
+    assert_eq!(of_macos_alone, [families, keys[0].as_str()]);
+    assert_eq!(of_windows_alone, [keys[1].as_str()]);
 }
 
 #[test]
