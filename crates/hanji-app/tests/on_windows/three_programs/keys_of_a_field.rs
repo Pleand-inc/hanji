@@ -101,12 +101,13 @@ fn holds_the_left_arrow_with_control(person: &Person) {
 
 #[test]
 fn control_selects_copies_cuts_and_takes_back_in_each_field_that_a_key_opens() {
+    let fields: [Keys; 3] = [
+        opens_the_field_of_the_name,
+        opens_the_find_bar,
+        opens_the_palette,
+    ];
     over_a_program_that_reads("control-in-each-field", |person, tab| {
-        for opens in [
-            opens_the_field_of_the_name as Keys,
-            opens_the_find_bar,
-            opens_the_palette,
-        ] {
+        for opens in fields {
             opens(person);
             person.types("1234");
             person.strikes_with(&[CONTROL], A);
