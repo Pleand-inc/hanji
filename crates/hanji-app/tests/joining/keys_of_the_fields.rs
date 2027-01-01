@@ -22,7 +22,9 @@ const END: u16 = 0x77;
 const INSERT: u16 = 0x72;
 const EACH_KEY_BOUND: &str = r#"
 (for-each (lambda (key) (bind-key key 'new-tab))
-  (list "cmd+a" "cmd+c" "cmd+x" "cmd+v" "cmd+z" "cmd+shift+z" "opt+left" "opt+backspace"))"#;
+  (list "cmd+a" "cmd+c" "cmd+x" "cmd+v" "cmd+z" "cmd+shift+z"
+        "opt+left" "opt+right" "opt+shift+right" "opt+backspace" "opt+delete"
+        "cmd+left" "cmd+right" "cmd+backspace" "cmd+delete"))"#;
 
 fn select_a_word(world: &mut World) {
     world.show(10, &["ls"]);
@@ -193,6 +195,48 @@ fn each_field_takes_its_keys_before_a_binding_of_the_configuration() {
 }
 
 #[test]
+fn each_field_takes_the_other_moves_and_deletions_before_a_binding() {
+    let with_opt = |code| with(named(code), &[Modifier::Option]);
+    let with_cmd = |code| with(named(code), &[Modifier::Command]);
+    let with_shift = |code| with(named(code), &[Modifier::Shift]);
+    in_each_field(EACH_KEY_BOUND, |name, world| {
+        write(world, "12 34 56");
+        for (key, shown_then) in [
+            (with_cmd(LEFT), "[]12 34 56"),
+            (with_opt(RIGHT), "12[] 34 56"),
+            (with_opt(DELETE), "12[] 56"),
+            (
+                with(named(RIGHT), &[Modifier::Option, Modifier::Shift]),
+                "12[ 56]",
+            ),
+            (named(LEFT), "12[] 56"),
+            (named(END), "12 56[]"),
+            (with_shift(LEFT), "12 5[6]"),
+            (with_shift(HOME), "[12 56]"),
+            (named(RIGHT), "12 56[]"),
+            (with_opt(LEFT), "12 []56"),
+            (with_cmd(BACKSPACE), "[]56"),
+            (with_cmd(DELETE), "[]"),
+        ] {
+            assert_eq!(press(world, key), shown_then, "{name}");
+        }
+        assert_eq!(changes(world), NO_CHANGE, "{name}");
+        assert_eq!(world.typed(10), "", "{name}");
+    });
+}
+
+#[test]
+fn a_field_keeps_its_selected_part_where_nothing_is_pasted() {
+    in_each_field("", |name, world| {
+        write(world, "1234");
+        world.press_and_let_go(command("a"));
+        world.press_and_let_go(command("v"));
+        world.give_the_clipboard(Clipboard::NeitherTextNorFiles);
+        assert_eq!(shown(world), "[1234]", "{name}");
+    });
+}
+
+#[test]
 fn a_field_without_a_selected_part_copies_and_cuts_nothing() {
     in_each_field("", |name, world| {
         write(world, "1234");
@@ -203,18 +247,28 @@ fn a_field_without_a_selected_part_copies_and_cuts_nothing() {
     });
 }
 
+fn keys_of_windows() -> impl Iterator<Item = Key> {
+    let codes = [LEFT, RIGHT, HOME, END, BACKSPACE, DELETE, INSERT];
+    let named_keys = codes.map(|code| with(named(code), &[Modifier::Control]));
+    let letters = ["a", "c", "x", "v", "z", "y"].map(control);
+    let insert_with_shift = with(named(INSERT), &[Modifier::Shift]);
+    letters
+        .into_iter()
+        .chain(named_keys)
+        .chain([insert_with_shift])
+}
+
 #[test]
 fn no_field_takes_the_keys_of_windows_on_macos() {
     in_each_field("", |name, world| {
         write(world, "12 34");
-        let codes = [LEFT, RIGHT, HOME, END, BACKSPACE, DELETE, INSERT];
-        let named_keys = codes.map(|code| with(named(code), &[Modifier::Control]));
-        let letters = ["a", "c", "x", "v", "z", "y"].map(control);
-        for key in letters.into_iter().chain(named_keys) {
-            assert_eq!(press(world, key), "12 34[]", "{name}");
+        world.press_and_let_go(named(BACKSPACE));
+        for (key, shown_then) in [(command("z"), "12 34[]"), (command("a"), "[12 34]")] {
+            assert_eq!(press(world, key), shown_then, "{name}");
+            for key in keys_of_windows() {
+                assert_eq!(press(world, key), shown_then, "{name}");
+            }
         }
-        let insert_with_shift = with(named(INSERT), &[Modifier::Shift]);
-        assert_eq!(press(world, insert_with_shift), "12 34[]", "{name}");
         assert_eq!(world.copied(), [""; 0], "{name}");
     });
 }

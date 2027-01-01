@@ -305,6 +305,39 @@ fn a_selection_parts_the_changes_and_comes_back_with_the_text() {
 }
 
 #[test]
+fn a_selection_parts_the_deletions_before_it_from_those_behind_it() {
+    let mut field = field_with("login");
+    for pressed in [(BACKSPACE, ALONE), (HOME, SHIFT), (DELETE, ALONE)] {
+        press(&mut field, pressed);
+    }
+    press_cmd_and(&mut field, "z");
+    assert_eq!(shown(&field), "[logi]");
+}
+
+#[test]
+fn what_is_typed_after_a_change_was_taken_back_is_a_change_of_its_own() {
+    let mut field = field_with("");
+    field.insert("ab");
+    press(&mut field, (BACKSPACE, ALONE));
+    press_cmd_and(&mut field, "z");
+    field.insert("c");
+    assert_eq!(shown(&field), "abc[]");
+    press_cmd_and(&mut field, "z");
+    assert_eq!(shown(&field), "ab[]");
+}
+
+#[test]
+fn words_that_are_deleted_one_after_another_are_one_change() {
+    let mut field = field_with("fix the login");
+    for _ in 0..2 {
+        press(&mut field, (BACKSPACE, OPT));
+    }
+    assert_eq!(shown(&field), "fix []");
+    press_cmd_and(&mut field, "z");
+    assert_eq!(shown(&field), "fix the login[]");
+}
+
+#[test]
 fn a_cut_and_a_paste_are_a_change_each() {
     let mut field = field_with("login");
     press_cmd_and(&mut field, "a");
@@ -378,6 +411,18 @@ fn what_is_typed_after_a_change_was_done_again_is_a_change_of_its_own() {
     field.insert("b");
     press_cmd_and(&mut field, "z");
     assert_eq!(shown(&field), "a[]");
+}
+
+#[test]
+fn what_is_deleted_after_a_change_was_done_again_is_a_change_of_its_own() {
+    let mut field = field_with("login");
+    press(&mut field, (BACKSPACE, ALONE));
+    press_cmd_and(&mut field, "z");
+    does_again(&mut field);
+    press(&mut field, (BACKSPACE, ALONE));
+    assert_eq!(shown(&field), "log[]");
+    press_cmd_and(&mut field, "z");
+    assert_eq!(shown(&field), "logi[]");
 }
 
 #[test]
@@ -536,6 +581,15 @@ fn insert_with_other_modifiers_does_nothing() {
         let does = DoesInAField::on_windows(&key((INSERT, ""), held));
         assert_eq!(does, None, "{held:?}");
     }
+}
+
+#[test]
+fn delete_with_shift_deletes_as_delete_does() {
+    let keys = [(LEFT, CONTROL_AND_SHIFT_ON_WINDOWS), (DELETE, SHIFT)];
+    assert_eq!(
+        after_each_on_windows("fix the login", &keys)[1],
+        "fix the []"
+    );
 }
 
 #[test]

@@ -232,6 +232,7 @@ fn control_with_the_keys_of_a_field_goes_to_the_program_where_no_field_is_open()
         for scan_code in [A, C, V, X, Z, Y] {
             person.strikes_with(&[CONTROL], scan_code);
         }
+        person.strikes_with(CMD, Z);
         tab.until_the_row_of_the_prompt("six bytes", |row| row == "<1><3><22><24><26><25>");
 
         strikes_the_extended_with(person, &[CONTROL], LEFT_ARROW);

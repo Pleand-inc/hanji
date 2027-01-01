@@ -38,7 +38,7 @@ The field takes each key that writes, deletes, moves its cursor to a side, selec
 
 #### Scenario: The configuration binds the other keys of the field
 
-- **WHEN** `init.scm` binds `cmd+c`, `cmd+x`, `cmd+v`, `cmd+z`, `cmd+shift+z` and the left arrow with `opt` to `new-tab`, and the person presses each of them in a field with `12 34`
+- **WHEN** `init.scm` binds `cmd+c`, `cmd+x`, `cmd+v`, `cmd+z`, `cmd+shift+z`, and the arrows to a side, Backspace and Delete with `opt` and with `cmd` to `new-tab`, and the person presses each of them in a field with `12 34`
 - **THEN** each does in the field what it does without the binding, and no tab is opened
 
 #### Scenario: Nothing is selected in the field

@@ -15,7 +15,7 @@ While a text field of hanji has the keyboard on Windows, a key of the table does
 | Control with Home, Control with End | moves the cursor to that side of the text |
 | Control and Shift with an arrow to a side, Home or End | moves the cursor as Control with that key, and selects what it passes |
 
-Control and Shift with A, C, X or V are `cmd` with that letter, and with Backspace or Delete `cmd` with that key. A syllable that is being composed is finished before one of these keys acts.
+Control and Shift with A, C, X or V are `cmd` with that letter, and with Backspace or Delete `cmd` with that key. Delete with Shift does what Delete does, and the clipboard stays as it is. A syllable that is being composed is finished before one of these keys acts.
 
 #### Scenario: The whole text is selected and written over
 
@@ -65,7 +65,7 @@ Control and Shift with A, C, X or V are `cmd` with that letter, and with Backspa
 
 #### Scenario: A terminal has the keyboard
 
-- **WHEN** the tab runs a program that prints each byte that it reads, no text field is open, and the person presses with Control A, C, V, X, Z, Y, both arrows to a side, Backspace, Delete, Home, End and Insert, and Insert with Shift
+- **WHEN** the tab runs a program that prints each byte that it reads, no text field is open, and the person presses with Control A, C, V, X, Z, Y, both arrows to a side, Backspace, Delete, Home, End and Insert, Insert with Shift, and with Control and Shift Z, both arrows to a side, Home and End
 - **THEN** the program prints what it printed for each before this requirement, the bytes 1, 3, 22, 24, 26 and 25 for the letters among it
 
 #### Scenario: A letter of AltGr
@@ -78,6 +78,12 @@ Control and Shift with A, C, X or V are `cmd` with that letter, and with Backspa
 - **GIVEN** each of the five fields in turn, with `1234` in it, and a terminal behind it whose program prints each byte that it reads
 - **WHEN** the person presses with Control A, C, X, Z, Y, Z and X, and then V
 - **THEN** the clipboard holds `1234`, the field is empty after the third, the fifth and the seventh key, it holds `1234` after the fourth, the sixth and the last, and the program prints nothing
+
+#### Scenario: The other keys and the program behind the field
+
+- **GIVEN** the name of a tab that is being edited, with `fix the login` in it, and a terminal behind it whose program prints each byte that it reads
+- **WHEN** the person presses with Control both arrows to a side, Backspace, Delete, Home, End and Insert, Insert with Shift, and with Control and Shift both arrows to a side, Home and End
+- **THEN** the program prints nothing
 
 #### Scenario: A move ends the selection
 
@@ -106,8 +112,14 @@ Control and Shift with A, C, X or V are `cmd` with that letter, and with Backspa
 #### Scenario: Control and Shift go on being cmd
 
 - **GIVEN** a field that holds `fix the login` with the cursor at its end
-- **WHEN** the person presses with Control and Shift A, C, X and V, then Backspace, then Z with Control alone, and then Home and Delete with Control and Shift
-- **THEN** the clipboard holds `fix the login`, and the field is empty after X, after Backspace and after Delete
+- **WHEN** the person presses with Control and Shift A, C, X and V, then Backspace, then Z and Home with Control alone, and then Delete with Control and Shift
+- **THEN** the clipboard holds `fix the login`, and the field is empty after X, holds `fix the login` after V, is empty after Backspace, and is empty after Delete
+
+#### Scenario: Delete with Shift
+
+- **GIVEN** a clipboard with `ls`, and a field that holds `fix the login`, with `login` selected
+- **WHEN** the person presses Delete with Shift
+- **THEN** the field holds `fix the `, and the clipboard holds `ls`
 
 #### Scenario: What was taken back is done again
 
@@ -128,8 +140,8 @@ Control and Shift with A, C, X or V are `cmd` with that letter, and with Backspa
 
 #### Scenario: The keys on macOS
 
-- **WHEN** the person presses on macOS with Control each key of the table, and Insert with Shift, while the find bar holds `서랍`
-- **THEN** the field holds `서랍` with the cursor where it was and nothing selected, and the clipboard holds what it held
+- **WHEN** the person presses on macOS with Control each key of the table, and Insert with Shift, while the find bar holds `서랍` after a Backspace that was taken back, and in another case with the whole text selected
+- **THEN** the field holds `서랍` with the cursor where it was and what was selected, and the clipboard holds what it held
 
 ### Requirement: A sign that Unicode shows as text is drawn as text on Windows
 
