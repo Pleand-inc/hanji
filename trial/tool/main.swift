@@ -81,7 +81,8 @@ case "cursor":
   let shown = NSCursor.currentSystem
   let known: [(String, NSCursor)] = [("arrow", .arrow), ("hand", .pointingHand), ("text", .iBeam)]
   let name = known.first { $0.1.image.size == shown?.image.size && $0.1.hotSpot == shown?.hotSpot }?.0
-  print("\(name ?? "another") at \(Int(NSEvent.mouseLocation.x)) \(Int(NSEvent.mouseLocation.y))")
+  let facts = shown.map { "\($0.image.size.width)x\($0.image.size.height) at \($0.hotSpot)" } ?? "none"
+  print("\(name ?? "another (\(facts))") at \(Int(NSEvent.mouseLocation.x)) \(Int(NSEvent.mouseLocation.y))")
 case "register":
   let place = URL(filePath: words[2])
   let begun = Date()

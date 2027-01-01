@@ -96,8 +96,11 @@ function writeAStandInForClaude() {
 async function openHanji() {
   writeAStandInForClaude();
   execFileSync("ditto", ["target/bundle/Hanji.app", APP]);
+  useKorean();
+  await waitFor(1500);
   execFileSync("open", ["-a", APP]);
   await waitFor(7000);
+  programs();
   console.log(tool("resize", HANJI, "1000", "720"));
   await waitFor(1500);
   await press("enter", "-");
@@ -113,13 +116,31 @@ async function lookAtTextEditAlone() {
   programs();
   await waitFor(5000);
   await words(TEXT_EDIT, "5 s later");
+  await press("f", "m");
+  await press("escape", "-");
+  await words(TEXT_EDIT, "after the find bar");
+  tool("click", "60", "12");
+  await waitFor(800);
+  picture("menu-of-the-system");
+  await press("escape", "-");
+  await words(TEXT_EDIT, "after a menu");
   picture("text-edit");
+
+  say("TextEdit opened anew after the source was chosen");
+  spawnSync("pkill", ["-x", "TextEdit"]);
+  await waitFor(1500);
+  await openTextEdit();
+  await words(TEXT_EDIT, "opened anew");
+  programs();
+  useLatin();
+  await words(TEXT_EDIT, "in Latin");
+  useKorean();
+  await words(TEXT_EDIT, "in Korean again");
+  picture("text-edit-anew");
 }
 
 async function lookAtTheLetters() {
-  say("hanji, the source chosen just before the first letter");
-  programs();
-  useKorean();
+  say("hanji, opened after the source was chosen");
   await words(HANJI, "at once");
   programs();
   picture("first-letters");
