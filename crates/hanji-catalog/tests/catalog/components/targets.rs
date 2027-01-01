@@ -21,7 +21,7 @@ const LABEL_OF_THE_BUTTON: &str = "\n   :label words";
 const CLICK_OF_THE_BUTTON: &str = "\n   :on-click (list command)";
 const WORDS_OF_THE_BUTTON: &str = "\n   (text
     :grow 1
-    :size (get sizes :text-small)
+    :size text-small
     :color (get look :color-text-primary)
     :text-align :center
     words)";
@@ -58,6 +58,7 @@ fn sizes_of_its_component(target: &Target) -> &'static [(f32, f32)] {
         "new-tab" if !is_a_button => &[(192.0, 32.0), (184.0, 32.0)],
         "choose-tab-folder" => &[(184.0, 32.0)],
         "open-settings" => &[(224.0, 32.0), (184.0, 32.0)],
+        "select-tab-to-check" => &[(224.0, 32.0)],
         "open-folders" | "close-settings" => &[(28.0, 32.0)],
         "choose-start-folder" | "choose-other-start-folder" => &[(440.0, 56.0), (432.0, 56.0)],
         "start-in-chosen-folder" => &[(440.0, 40.0), (432.0, 40.0)],
@@ -79,7 +80,7 @@ fn each_committed_target_has_the_size_of_its_component() {
 
     let targets = targets_in(&examples);
 
-    assert_eq!(targets.len(), 498);
+    assert_eq!(targets.len(), 506);
     for target in &targets {
         assert!(has_the_size_of_its_component(target), "{target:?}");
     }
@@ -150,13 +151,13 @@ fn a_row_that_the_list_cuts_counts_by_its_whole_box() {
         let node = plan.node(placed.node).unwrap();
         node.on_double_click.is_some()
     });
-    let fifth = rows.nth(4).unwrap();
-    assert_near(fifth.seen.unwrap().height, 8.0);
+    let fourth = rows.nth(3).unwrap();
+    assert_near(fourth.seen.unwrap().height, 22.0);
 
     let targets = targets_in(&examples).into_iter();
     let rows = targets.filter(|target| target.example == name && target.command == "select-tab");
-    let fifth = rows.into_iter().nth(4).unwrap();
-    assert_eq!((fifth.size.width, fifth.size.height), (224.0, 46.0));
+    let fourth = rows.into_iter().nth(3).unwrap();
+    assert_eq!((fourth.size.width, fourth.size.height), (224.0, 46.0));
     assert_eq!(faults_in_the_sizes(&examples), []);
 }
 

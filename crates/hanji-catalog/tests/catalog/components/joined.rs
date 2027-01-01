@@ -18,24 +18,24 @@ const IS_NOT_THE_LAST: &str = "(not (equal? (get tab :id) (id-at 5 (get view :ta
 const CALL_OF_THE_BUTTON: &str = "(button-of \"새 탭\" 'new-tab look)";
 const NO_ROW: &str = "#f";
 const IS_OF_THE_FIRST_GROUP: &str = "(memq setting settings-of-the-start)";
-const ANOTHER_HEIGHT: (&str, &str) = (":size-setting)", ":size-row)");
-const ANOTHER_GAP: (&str, &str) = (":spacing-setting)", ":spacing-control)");
+const ANOTHER_HEIGHT: (&str, &str) = (":height size-setting", ":height size-row");
+const ANOTHER_GAP: (&str, &str) = (":gap spacing-setting", ":gap spacing-control");
 const ANOTHER_ALIGNMENT: (&str, &str) = (":align :center", ":align :start");
 const LIST_IN_THE_WINDOW: &str = "(agent-list
-      :width (get sizes :size-list)
+      :width size-list
       :background (get look :color-background-panel)
       :border-right (get look :color-border-edge))";
 const LIST_WITHOUT_ITS_LINES: &str = "(column
-      :width (get sizes :size-list)
+      :width size-list
       :background (get look :color-background-panel)
       :border-right (get look :color-border-edge)
       (scroll
        :grow 1
-       :padding (get sizes :spacing-list)
-       :gap (get sizes :spacing-rows)
+       :padding spacing-list
+       :gap spacing-rows
        (map (lambda (tab) (row-of tab (is-shown tab view) look))
             (get view :tabs))))";
-const A_PADDING_OF_ITS_OWN: &str = ":padding (get sizes :spacing-track)\n     ";
+const A_PADDING_OF_ITS_OWN: &str = ":padding spacing-track\n     ";
 
 fn faults(catalogue: &Catalogue, shipped: &Shipped) -> Vec<ComponentFault> {
     faults_of(catalogue, &BuiltExamples::of(shipped).unwrap())
@@ -137,24 +137,16 @@ fn a_list_that_draws_the_same_rows_by_itself_has_no_fault() {
 #[test]
 fn a_list_that_draws_other_rows_by_itself_is_named_with_the_row() {
     for (before, after, property) in [
-        (
-            ":size (get sizes :text-name)",
-            ":size (get sizes :text-small)",
-            Property::Size,
-        ),
+        (":size text-name", ":size text-small", Property::Size),
         (
             ":weight (name-weight shown)",
             ":weight (name-weight #t)",
             Property::Weight,
         ),
+        (":height size-row", ":height size-control", Property::Height),
         (
-            ":height (get sizes :size-row)",
-            ":height (get sizes :size-control)",
-            Property::Height,
-        ),
-        (
-            ":radius (get sizes :radius-control)",
-            ":radius (get sizes :spacing-control)",
+            ":radius radius-control",
+            ":radius spacing-control",
             Property::Radius,
         ),
         (
@@ -167,11 +159,7 @@ fn a_list_that_draws_other_rows_by_itself_is_named_with_the_row() {
             "\n           (get tab :name)",
             Property::Text,
         ),
-        (
-            ":gap (get sizes :spacing-lines)",
-            ":gap (get sizes :spacing-in-row)",
-            Property::Gap,
-        ),
+        (":gap spacing-lines", ":gap spacing-in-row", Property::Gap),
         ("(mark-of state", "(mark-of :done", Property::Kind),
         (
             ":color (color-of-state state look)",
@@ -211,7 +199,7 @@ fn a_list_whose_rows_differ_in_any_other_property_is_named_with_the_row() {
     for (before, after, property) in [
         (
             place_in_the_row,
-            ":moves-tab id :width (get sizes :size-list)",
+            ":moves-tab id :width size-list",
             Property::Width,
         ),
         (":align :center", ":align :start", Property::Align),
@@ -274,13 +262,10 @@ fn a_list_whose_rows_differ_in_any_other_property_is_named_with_the_row() {
 
 #[test]
 fn a_further_row_of_another_size_is_named_with_the_list() {
-    let height = (
-        ":height (get sizes :size-row)",
-        ":height (get sizes :size-control)",
-    );
+    let height = (":height size-row", ":height size-control");
     let second_line = "
       (text
-       :size (get sizes :text-small)
+       :size text-small
        :color (color-of-state state look)
        (if (memq state states-that-ask)
            (string-join (reverse place-and-state) \" · \")
@@ -290,42 +275,30 @@ fn a_further_row_of_another_size_is_named_with_the_list() {
         (IS_NOT_THE_LAST, height, Property::Height),
         (
             IS_THE_FIRST,
-            (
-                ":size (get sizes :text-name)",
-                ":size (get sizes :text-small)",
-            ),
+            (":size text-name", ":size text-small"),
             Property::Size,
         ),
         (
             IS_THE_FIRST,
             (
                 "\n     :align :center",
-                "\n     :align :center\n     :width (get sizes :size-list)",
+                "\n     :align :center\n     :width size-list",
             ),
             Property::Width,
         ),
         (
             IS_THE_FIRST,
-            (
-                ":padding (get sizes :spacing-row)",
-                ":padding (get sizes :spacing-control)",
-            ),
+            (":padding spacing-row", ":padding spacing-control"),
             Property::Padding,
         ),
         (
             IS_THE_FIRST,
-            (
-                ":gap (get sizes :spacing-in-row)",
-                ":gap (get sizes :spacing-control)",
-            ),
+            (":gap spacing-in-row", ":gap spacing-control"),
             Property::Gap,
         ),
         (
             IS_THE_FIRST,
-            (
-                ":radius (get sizes :radius-control)",
-                ":radius (get sizes :spacing-control)",
-            ),
+            (":radius radius-control", ":radius spacing-control"),
             Property::Radius,
         ),
         (IS_THE_FIRST, (second_line, ""), Property::Children),
@@ -398,7 +371,7 @@ fn with_a_line_of_its_own(call: &str) -> Shipped {
     with_a_function_of_its_own(
         ("agent-list.scm", call),
         ("line-of-list", &own_call),
-        (":spacing-row)", ":spacing-control)"),
+        (":padding spacing-row", ":padding spacing-control"),
     )
 }
 
@@ -429,7 +402,7 @@ fn each_pair_of_the_list_and_of_the_first_start_is_compared() {
                     "small-button",
                     &small_button.replace("small-button", "own-one"),
                 ),
-                ":radius (get sizes :radius-control)",
+                ":radius radius-control",
             ),
             ["에이전트 목록/탭 없음", "작은 단추/다른 폴더"],
         ),
@@ -471,7 +444,7 @@ fn each_pair_of_the_list_and_of_the_first_start_is_compared() {
                     "main-button",
                     "(own-one \"시작\" 'start-in-chosen-folder look)",
                 ),
-                ":radius (get sizes :radius-group)",
+                ":radius radius-group",
             ),
             ["처음 화면/쓰던 폴더", "으뜸 단추/시작"],
         ),
@@ -494,7 +467,7 @@ fn assert_told_of_the_pair(shipped: &Shipped, pair: [&str; 2]) {
 
 #[test]
 fn each_other_pair_is_compared() {
-    let another_padding = (":spacing-control", ":spacing-row");
+    let another_padding = (":padding spacing-control", ":padding spacing-row");
     let in_the_settings = |call: &str, own: (&str, &str), change: (&str, &str)| {
         with_a_function_of_its_own(("settings-part.scm", call), own, change)
     };
@@ -516,7 +489,7 @@ fn each_other_pair_is_compared() {
             in_the_settings(
                 "(choice-of-setting",
                 ("choice-of-setting", "(own-one"),
-                (":radius-choice", ":radius-control"),
+                (":radius radius-choice", ":radius radius-control"),
             ),
             ["설정의 줄/여럿 중 하나", "고르는 칸/고른 것"],
         ),
@@ -524,7 +497,7 @@ fn each_other_pair_is_compared() {
             in_the_settings(
                 "(switch-of-setting",
                 ("switch-of-setting", "(own-one"),
-                (":radius-switch", ":radius-control"),
+                (":radius radius-switch", ":radius radius-control"),
             ),
             ["설정의 줄/켜고 끔", "스위치/켬"],
         ),
@@ -533,8 +506,8 @@ fn each_other_pair_is_compared() {
                 "(steps-of-size",
                 ("steps-of-size", "(own-one"),
                 (
-                    ":width (get sizes :size-number)",
-                    ":width (get sizes :size-number) :radius (get sizes :radius-choice)",
+                    ":width size-number",
+                    ":width size-number :radius radius-choice",
                 ),
             ),
             ["설정의 줄/올리고 내림", "크기 조절/14"],
@@ -543,7 +516,7 @@ fn each_other_pair_is_compared() {
             in_the_settings(
                 "(small-button",
                 ("small-button", "(own-one"),
-                (":radius-control", ":radius-choice"),
+                (":radius radius-control", ":radius radius-choice"),
             ),
             ["설정 화면/고를 수 있음", "작은 단추/닫기"],
         ),
@@ -551,7 +524,7 @@ fn each_other_pair_is_compared() {
             in_the_settings(
                 "(sample-of-terminal",
                 ("sample-of-terminal", "(own-one"),
-                (":spacing-sample", ":spacing-setting"),
+                (":padding spacing-sample", ":padding spacing-setting"),
             ),
             ["설정 화면/고를 수 있음", "터미널 견본/빈 자리"],
         ),
@@ -567,7 +540,7 @@ fn each_other_pair_is_compared() {
             with_a_function_of_its_own(
                 ("command-palette.scm", "(row-of-command command look)"),
                 ("row-of-command", "(own-one command look)"),
-                (":spacing-list)", ":spacing-control)"),
+                (":padding spacing-list", ":padding spacing-control"),
             ),
             ["명령 찾기/모든 명령", "명령의 줄/고른 명령"],
         ),
@@ -609,7 +582,7 @@ fn a_component_that_is_not_in_its_place_is_named() {
     let shipped = changed(
         shipped(),
         ("window.scm", LIST_IN_THE_WINDOW),
-        "(column :width (get sizes :size-list))",
+        "(column :width size-list)",
     );
 
     let faults = faults(&committed(), &shipped);

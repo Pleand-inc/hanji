@@ -5,8 +5,8 @@ use hanji_configuration::shipped::Shipped;
 
 use crate::world::{shipped, shipped_with, shipped_with_more, text_of};
 
-const PADDING_OF_THE_ROW: &str = ":height (get sizes :size-row)\n     :padding (get sizes :spacing-row)\n     \
-     :gap (get sizes :spacing-in-row)\n     :radius";
+const PADDING_OF_THE_ROW: &str =
+    ":height size-row\n     :padding spacing-row\n     :gap spacing-in-row\n     :radius";
 const COLOR_OF_THE_NAME: &str = ":color (get look :color-text-primary)\n       :name-of id";
 const FILES_THAT_BUILD_NODES: [&str; 7] = [
     "components.scm",
@@ -58,8 +58,7 @@ fn a_written_value_in_a_file_that_builds_nodes_is_named_with_its_line() {
         (
             ("components.scm", PADDING_OF_THE_ROW),
             (
-                ":height (get sizes :size-row)\n     :padding 6\n     \
-                 :gap (get sizes :spacing-in-row)\n     :radius",
+                ":height size-row\n     :padding 6\n     :gap spacing-in-row\n     :radius",
                 ":padding 6",
             ),
             "a number",
@@ -73,23 +72,17 @@ fn a_written_value_in_a_file_that_builds_nodes_is_named_with_its_line() {
             "the colour `#1d1d1f`",
         ),
         (
-            (
-                "window.scm",
-                "(apply percent (cdr (get sizes :size-drawer)))",
-            ),
+            ("window.scm", "(apply percent (cdr size-drawer))"),
             ("(percent 40)", "(percent 40)"),
             "a number",
         ),
         (
-            (
-                "window.scm",
-                "(apply percent (cdr (get sizes :size-drawer)))",
-            ),
+            ("window.scm", "(apply percent (cdr size-drawer))"),
             ("(percent 40.5)", "(percent 40.5)"),
             "a number",
         ),
         (
-            ("tab-bar.scm", ":gap (get sizes :spacing-bar)"),
+            ("tab-bar.scm", ":gap spacing-bar"),
             (":gap 4", ":gap 4"),
             "a number",
         ),
@@ -128,8 +121,8 @@ fn each_function_of_arithmetic_is_named_with_its_line() {
         "truncate",
     ] {
         let computed = format!("({function} (get sizes :spacing-row) (get sizes :spacing-in-row))");
-        let gap_of_the_rows = ("agent-list.scm", "(get sizes :spacing-rows)");
-        let shipped = shipped_with(gap_of_the_rows, &computed);
+        let gap_beside_the_button = ("agent-list.scm", "spacing-control");
+        let shipped = shipped_with(gap_beside_the_button, &computed);
 
         let stray = format!("the arithmetic of `{function}`");
         assert_one_fault(&shipped, ("agent-list.scm", &computed), &stray);

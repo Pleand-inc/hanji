@@ -44,6 +44,10 @@
                 (append from-shown tabs))))
     (and found (get found :id))))
 
+(define (count-to-check view)
+  (length
+   (filter (lambda (tab) (is-to-check tab view)) (get view :tabs))))
+
 (define (id-in-or-shown ids view)
   (if (null? ids)
       (get view :selected)

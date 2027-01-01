@@ -16,7 +16,7 @@
    :control control
    :words ""
    :values '()
-   :width :size-choice))
+   :width size-choice))
 
 (define on-and-off
   (list
@@ -46,7 +46,7 @@
             :words
             "hanji를 다시 켰을 때")
        :width
-       :size-wide-choice))
+       size-wide-choice))
 
 (define setting-of-notifications
   (switch-of :notifications "알림"))

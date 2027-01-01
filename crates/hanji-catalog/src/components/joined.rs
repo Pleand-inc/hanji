@@ -116,7 +116,7 @@ const PAIRS: [Pair; 18] = [
         left_out_of_further_ones: &[],
         in_the_slot: Drawn {
             example: "에이전트 목록/탭 없음",
-            at: &[Step::First, Step::Last, Step::First],
+            at: &[Step::First, Step::Last, Step::Last],
         },
         alone: Drawn {
             example: "목록의 단추/설정",

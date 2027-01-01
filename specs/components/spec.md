@@ -87,6 +87,7 @@ Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `�
 
 - **WHEN** the four examples of `에이전트 목록` are built and their documents written
 - **THEN** `탭 여럿` shows the five rows of `창/탭 여럿` between the line `새 탭` with the button `▾` and the line `설정`, the second row with `color-background-shown` and the mark `◆`; `탭 없음` shows the two lines and the button and no row; the tree of `넘치는 목록` holds 64 rows, of which its document shows those that fit between the lines in 320 points; and in `설정이 열림` the line `설정` alone has `color-background-shown`
+- **AND** `탭 여럿` and `설정이 열림`, in which the third tab is done and not seen, show the line `확인할 탭 1개` over the line `설정`, and `탭 없음` and `넘치는 목록` show no such line
 
 #### Scenario: The example of the tab bar
 
@@ -96,7 +97,7 @@ Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `�
 #### Scenario: The examples of the window
 
 - **WHEN** the documents of the four examples of `창` are written
-- **THEN** `탭 여럿` shows five rows, each with a place text, the first with a turning sign, the second with `◆` and `color-background-shown`, the third with `✓`, the fourth with `○` and the fifth with `■`; `탭 없음` shows no row; `서랍 열림` shows two rows, the first with a place text and the second without, and the region of the drawer below that of the agent terminal; and `좁은 창` is 480 by 320 points with the first four rows whole
+- **THEN** `탭 여럿` shows five rows, each with a place text, the first with a turning sign, the second with `◆` and `color-background-shown`, the third with `✓`, the fourth with `○` and the fifth with `■`; `탭 없음` shows no row; `서랍 열림` shows two rows, the first with a place text and the second without, and the region of the drawer below that of the agent terminal; and `좁은 창` is 480 by 320 points with the first three rows whole; and `탭 여럿` and `좁은 창`, in which the third tab is done and not seen, show the line `확인할 탭 1개` over the line `설정`
 
 #### Scenario: The examples of the button, of the find bar and of the choice
 
@@ -199,7 +200,7 @@ In each example, each target has a box of 24 points or more in its width and in 
 
 #### Scenario: A row that the list cuts
 
-- **WHEN** the check runs on a default configuration in which `spacing-rows` is 6, so that the region of the rows of `에이전트 목록/넘치는 목록` cuts the sixth row after 8 of its 46 points
+- **WHEN** the check runs on a default configuration in which `spacing-rows` is 6, so that the region of the rows of `에이전트 목록/넘치는 목록` cuts the fourth row after 22 of its 46 points
 - **THEN** it does not fail on that row
 
 ### Requirement: Each target has a name
@@ -435,7 +436,7 @@ The button takes its words, the command that it runs and the look. It is `size-b
 
 ### Requirement: The agent list holds one row a tab between its two lines
 
-The agent list takes the view. It is a column as high and as wide as its place. At its top stands a row with a padding of `spacing-list`, which holds the line of the list with the sign `+`, the words `새 탭` and the command `new-tab`, and `spacing-control` at its right the small button with the sign `▾` and the command `open-folders`, which is read as `다른 폴더에서 새 탭 열기`. Under it the rows stand in a region that scrolls, with a padding of `spacing-list` and `spacing-rows` between them, one row of the list for each tab in the order of the tabs, each as wide as the region less the padding. At the foot stands, in a row with a padding of `spacing-list`, the line of the list with the sign `⚙︎`, the words `설정` and the command `open-settings`, which is the marked one while the settings are open. The region of the rows takes the height that the two lines leave.
+The agent list takes the view. It is a column as high and as wide as its place. At its top stands a row with a padding of `spacing-list`, which holds the line of the list with the sign `+`, the words `새 탭` and the command `new-tab`, and `spacing-control` at its right the small button with the sign `▾` and the command `open-folders`, which is read as `다른 폴더에서 새 탭 열기`. Under it the rows stand in a region that scrolls, with a padding of `spacing-list` and `spacing-rows` between them, one row of the list for each tab in the order of the tabs, each as wide as the region less the padding. At the foot stands, with a padding of `spacing-list`, the line of the list with the sign `⚙︎`, the words `설정` and the command `open-settings`, which is the marked one while the settings are open, and `spacing-rows` over it a place that is `size-line` high and as wide as that line. While the spec `tabs` has the list count the other tabs that ask for the person, that place holds the line of the list with the sign, the words and the command that the spec `tabs` gives it, which is never the marked one, and otherwise it holds nothing and takes no click. The region of the rows takes the height that the top and the foot leave, which is the same with that line and without it.
 
 #### Scenario: A list with two tabs
 
@@ -451,7 +452,7 @@ The agent list takes the view. It is a column as high and as wide as its place. 
 #### Scenario: A list with more rows than fit
 
 - **WHEN** the agent list is built in a place of 240 by 320 points with 64 tabs
-- **THEN** its tree holds 64 rows in a `scroll`, the region of the rows is 224 points high and cuts the rows that do not fit, and the line `설정` stands under it at 8 points from the left and from the lower edge
+- **THEN** its tree holds 64 rows in a `scroll`, the region of the rows is 190 points high and cuts the rows that do not fit, and the line `설정` stands under it at 8 points from the left and from the lower edge
 
 #### Scenario: The rows scroll under the pointer
 
@@ -467,6 +468,16 @@ The agent list takes the view. It is a column as high and as wide as its place. 
 
 - **WHEN** the agent list is built with the tabs `로그인` and `결제`, of which the second is shown, while the settings are open
 - **THEN** the line `설정` has `color-background-shown` and bold words, and neither row has them
+
+#### Scenario: A list with a tab to check
+
+- **WHEN** the agent list is built in a place of 240 by 800 points with the tabs `로그인`, which is shown, and `결제`, which is `blocked`; and in another run while the settings are open
+- **THEN** the line `확인할 탭 1개` is 224 by 32 with its left edge at 8 and its lower edge at 758, shows `→` before its words, and its click names `select-tab-to-check`; in the other run the line `설정` has `color-background-shown`; and in neither run has the line `확인할 탭 1개` that background or bold words
+
+#### Scenario: The place of the line with and without a tab to check
+
+- **WHEN** the agent list is built in a place of 240 by 320 points with 64 tabs, of which none is `blocked`; and in another run with the 60th `blocked`
+- **THEN** in both runs the region of the rows is 190 points high, each row and the lines `새 탭` and `설정` stand at the same places, and in the first run nothing between the region of the rows and the line `설정` shows a sign or a word or takes a click
 
 ### Requirement: The tab bar holds one tab for each tab and the button after them
 

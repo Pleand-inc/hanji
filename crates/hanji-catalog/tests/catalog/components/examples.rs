@@ -13,7 +13,8 @@ use crate::components::document::{
     Document, LONG_FOLDER, SHOWN, TURNING, WIDTH_OF_THE_LONG_FOLDER, printed,
 };
 use crate::components::drawn::{
-    KEY_OF_A_NEW_TAB, KEY_OF_THE_SETTINGS, assert_near, color, drawn_in, plan_in,
+    KEY_OF_A_NEW_TAB, KEY_OF_THE_NEXT_TO_CHECK, KEY_OF_THE_SETTINGS, assert_near, color, drawn_in,
+    plan_in,
 };
 use crate::world::{changed, default_configuration, shipped, shipped_with};
 
@@ -50,6 +51,7 @@ const STATES_OF_A_ROW_OF_A_SETTING: [&str; 5] = [
 const STATES_OF_A_ROW_THAT_OPENS: [&str; 2] = ["시작 폴더", "긴 값"];
 const WIDTH_OF_THE_BOLD_WORDS_OF_THE_BUTTON: f32 = 23.86;
 const LINES_OVER_THE_ROWS: [&str; 4] = ["+", "새 탭", KEY_OF_A_NEW_TAB, "▾"];
+const LINE_TO_CHECK: [&str; 3] = ["→", "확인할 탭 1개", KEY_OF_THE_NEXT_TO_CHECK];
 const LINE_UNDER_THE_ROWS: [&str; 3] = ["⚙︎", "설정", KEY_OF_THE_SETTINGS];
 const STATES_OF_A_LINE: [&str; 4] = ["새 탭", "설정", "보이는 설정", "키 없음"];
 const STATES_OF_A_FOLDER: [&str; 4] = [
@@ -83,6 +85,10 @@ type ListedExample = (String, KindOfExample, (f32, f32));
 fn between_the_lines(rows: &[&str]) -> Vec<String> {
     let told = [&LINES_OVER_THE_ROWS, rows, &LINE_UNDER_THE_ROWS].concat();
     told.into_iter().map(str::to_owned).collect()
+}
+
+fn over_the_line_to_check(rows: &[&str]) -> Vec<String> {
+    between_the_lines(&[rows, &LINE_TO_CHECK].concat())
 }
 
 fn named(entry: &str, states: &[&str], size: (f32, f32)) -> Vec<ListedExample> {
@@ -411,7 +417,7 @@ fn each_example_of_a_mark_shows_its_sign() {
 fn the_examples_of_the_list_show_the_rows_that_fit_between_the_lines() {
     assert_eq!(
         Document::of("에이전트 목록/탭 여럿").tells(),
-        between_the_lines(&SEVERAL_TABS)
+        over_the_line_to_check(&SEVERAL_TABS)
     );
     assert_eq!(
         Document::of("에이전트 목록/탭 없음").tells(),
@@ -433,7 +439,6 @@ fn the_examples_of_the_list_show_the_rows_that_fit_between_the_lines() {
         "fix-login",
         "탭 4",
         "fix-login",
-        "탭 5",
     ];
     assert_eq!(
         Document::of(name).tells(),
@@ -450,6 +455,7 @@ fn the_list_with_open_settings_marks_its_last_line_alone_and_holds_the_same_tabs
     let wanted = [
         &LINES_OVER_THE_ROWS,
         rows.as_slice(),
+        &LINE_TO_CHECK,
         &[SHOWN],
         &LINE_UNDER_THE_ROWS,
     ]
@@ -751,7 +757,7 @@ fn the_narrow_settings_show_the_head_and_the_rows_that_fit_under_it() {
 fn the_examples_of_the_window_show_their_tabs_and_regions() {
     assert_eq!(
         Document::of("창/탭 여럿").tells(),
-        between_the_lines(&SEVERAL_TABS)
+        over_the_line_to_check(&SEVERAL_TABS)
     );
     assert_eq!(Document::of("창/탭 없음").tells(), between_the_lines(&[]));
     assert_eq!(
@@ -759,16 +765,13 @@ fn the_examples_of_the_window_show_their_tabs_and_regions() {
         between_the_lines(&[SHOWN, "로그인", "fix-login", "결제"])
     );
     let narrow = Document::of("창/좁은 창");
-    let (_, without_the_last_place_text) = SEVERAL_TABS.split_last().unwrap();
-    assert_eq!(
-        narrow.tells(),
-        between_the_lines(without_the_last_place_text)
-    );
+    let (without_the_last_tab, [_, _, _]) = SEVERAL_TABS.split_last_chunk().unwrap();
+    assert_eq!(narrow.tells(), over_the_line_to_check(without_the_last_tab));
     assert!(narrow.has_the_size((480, 320)), "{}", narrow.whole);
 }
 
 #[test]
-fn the_narrow_window_shows_the_first_four_of_its_five_rows_whole() {
+fn the_narrow_window_shows_the_first_three_of_its_five_rows_whole() {
     let plan = plan_in(&shipped(), "창/좁은 창", Appearance::Light);
 
     let placed = plan.layout(&Scrolls::default()).placed.into_iter();
@@ -780,7 +783,7 @@ fn the_narrow_window_shows_the_first_four_of_its_five_rows_whole() {
         .map(|row| row.seen.is_some_and(|seen| seen == row.area))
         .collect();
 
-    assert_eq!(are_whole, [true, true, true, true, false]);
+    assert_eq!(are_whole, [true, true, true, false, false]);
 }
 
 #[test]

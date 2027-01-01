@@ -32,6 +32,7 @@ mod keys_of_the_fields;
 mod large_copies;
 mod layout;
 mod letters_of_a_composition;
+mod line_to_check;
 mod lines_beyond_the_kept_rows;
 mod lines_of_the_user;
 mod links;

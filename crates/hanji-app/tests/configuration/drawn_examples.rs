@@ -83,14 +83,21 @@ fn a_window_example_shows_the_rows_of_its_tabs_in_the_default_list() {
     );
     assert_eq!(document.ruled("body", "background"), "#ffffff");
     let texts = document.texts();
-    let [key_of_a_tab, key_of_the_settings] = if cfg!(windows) {
-        ["Ctrl+Shift+T", "Ctrl+Shift+,"]
+    let [key_of_a_tab, key_of_the_next_to_check, key_of_the_settings] = if cfg!(windows) {
+        ["Ctrl+Shift+T", "Ctrl+Alt+Shift+U", "Ctrl+Shift+,"]
     } else {
-        ["⌘T", "⌘,"]
+        ["⌘T", "⇧⌘U", "⌘,"]
     };
     let over_the_rows = ["+", "새 탭", key_of_a_tab, "▾"];
     let of_the_rows = ["로그인", "fix-login", "◆", "결제", "허락 필요", "정산"];
-    let under_the_rows = ["⚙︎", "설정", key_of_the_settings];
+    let under_the_rows = [
+        "→",
+        "확인할 탭 1개",
+        key_of_the_next_to_check,
+        "⚙︎",
+        "설정",
+        key_of_the_settings,
+    ];
     assert_eq!(
         texts,
         [&over_the_rows[..], &of_the_rows, &under_the_rows].concat()

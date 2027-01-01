@@ -1,5 +1,5 @@
 (define (height-of-drawer)
-  (apply percent (cdr (get sizes :size-drawer))))
+  (apply percent (cdr size-drawer)))
 
 (define (terminals look)
   (column
@@ -13,7 +13,7 @@
   (let ((look (look-in (get view :appearance))))
     (row
      (agent-list
-      :width (get sizes :size-list)
+      :width size-list
       :background (get look :color-background-panel)
       :border-right (get look :color-border-edge))
      (terminals look))))
