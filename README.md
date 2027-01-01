@@ -109,6 +109,23 @@ pnpm run bundle
 
 The last command writes `Hanji.app` into `target/bundle`. The one bundle runs on macOS 14 and later, on Macs with an Apple processor and on Macs with an Intel processor.
 
+## The list of the agents
+
+The list at the left has one row for each tab, with the name of the tab and a mark for what its agent does. A row whose agent waits for you says so in words under its name, in the color of its mark, and every other row shows no words of its state. So the rows with words are the ones to go to.
+
+| Mark | Words under the name | The agent |
+| --- | --- | --- |
+| `◆` | `허락 필요` | waits for a permission |
+| `◆` | `답변 필요` | waits for an answer to a question |
+| `◆` | `로그인 필요` | waits for a sign-in |
+| `◆` | `확인 필요` | waits, and does not say for what |
+| `✕` | `오류` | stopped at an error |
+| `✓` | `완료` | is done, and you have not looked at its tab yet |
+| a sign that turns | none | works |
+| `○` | none | rests, or is done and you looked at its tab |
+
+`cmd+shift+u` shows the next tab whose row has `◆`, `✕` or `✓`, from the shown tab down and then from the first one on. The command palette has it as `확인할 다음 탭`.
+
 ## Shaping hanji with lines
 
 The folder of the configuration is `~/.config/hanji` on macOS and `%APPDATA%\hanji` on Windows. Its file `hanjirc` holds one thing a line. A saved file is in force within 2 seconds.
