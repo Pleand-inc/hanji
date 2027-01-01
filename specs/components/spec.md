@@ -41,7 +41,7 @@ The default configuration declares these examples in `examples.scm`, in the orde
 | `으뜸 단추` | 440 by 40 | `시작` |
 | `처음 화면` | 960 by 800, and 480 by 320 for `낮은 창` | `쓰던 폴더`, three folders used before and the home folder, `홈 폴더만`, and `낮은 창`, the folders of the first |
 | `명령의 줄` | 552 by 36 | `키 있음`, the row `새 탭` of another command than the chosen one, `키 없음`, the row `글자 크게`, `고른 명령`, the row `새 탭` of the chosen one, and `긴 제목`, a title of 80 characters with a key |
-| `명령 찾기` | 560 by 344, 560 by 164 for `찾은 명령`, and 560 by 92 for `없음` | `모든 명령`, an empty field over ten commands of which the first is chosen, `찾은 명령`, `서랍` over three, and `없음`, `zzz` without a command |
+| `명령 찾기` | 560 by 344, 560 by 164 for `찾은 명령`, 560 by 92 for `없음`, 560 by 48 for `식`, 560 by 100 for `식의 값`, and 560 by 134 for `식의 오류` | `모든 명령`, an empty field over ten commands of which the first is chosen, `찾은 명령`, `서랍` over three, `없음`, `zzz` without a command, `식`, `(iota 40)` without an answer, `식의 값`, the same with its value in two lines, and `식의 오류`, `(length 3)` with its sentence and three lines |
 | `창` | that of its view | `탭 여럿`, five tabs, each with a place text: one that works, one that waits for a permission and is shown, one that is done and not seen, one that is idle, and one whose agent ended; `탭 없음`; `서랍 열림`, two tabs, the first with a place text and the second without one, with the drawer of the shown one open; and `좁은 창`, the tabs of `탭 여럿` in a window of 480 by 320 points |
 
 Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `창` has a place text, but for that of `목록의 줄/일하는 곳 없음` and the second of `창/서랍 열림`. The examples of `창` are declared with `define-window-example`, and the others with `define-example`. An example of the mark, of the button, of the small button, of the agent list, of the tab bar and of the main button, none of which fills its place with a background of its own, stands on `color-background-panel`, and one of the row of a setting, of the row that opens something, of the choice, of the switch and of the steps of a size on `color-background-raised`, the surface of a group of the settings. The four kinds of waiting look the same, so one example shows them. The row whose name is being edited and the row that is dragged have no example: the app draws that field and the line of a drag outside the tree of the part, as the spec `window` says. What macOS draws has none either: the menus, the folder panel and the notifications.
@@ -49,12 +49,12 @@ Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `�
 #### Scenario: The examples of the default configuration
 
 - **WHEN** `hanji draw --list` runs without a configuration of the user
-- **THEN** the list holds the 11 names of `목록의 줄`, the 8 of `상태의 표시`, `단추/새 탭`, the 4 of `목록의 단추`, the 2 of `작은 단추`, the 4 of `에이전트 목록`, `탭 줄/탭 셋`, the 4 of `찾기 줄`, the 2 of `고르는 칸`, the 2 of `스위치`, `크기 조절/14`, the 5 of `설정의 줄`, the 2 of `여는 줄`, `터미널 견본/빈 자리`, the 4 of `설정 화면`, the 4 of `폴더의 줄`, `으뜸 단추/시작`, the 3 of `처음 화면`, the 4 of `명령의 줄`, the 3 of `명령 찾기` and the 4 of `창`, in the order of the table, and no other
+- **THEN** the list holds the 11 names of `목록의 줄`, the 8 of `상태의 표시`, `단추/새 탭`, the 4 of `목록의 단추`, the 2 of `작은 단추`, the 4 of `에이전트 목록`, `탭 줄/탭 셋`, the 4 of `찾기 줄`, the 2 of `고르는 칸`, the 2 of `스위치`, `크기 조절/14`, the 5 of `설정의 줄`, the 2 of `여는 줄`, `터미널 견본/빈 자리`, the 4 of `설정 화면`, the 4 of `폴더의 줄`, `으뜸 단추/시작`, the 3 of `처음 화면`, the 4 of `명령의 줄`, the 6 of `명령 찾기` and the 4 of `창`, in the order of the table, and no other
 
 #### Scenario: The forms and the sizes of the examples
 
 - **WHEN** the forms of `examples.scm` are read
-- **THEN** the four examples of `창` are declared with `define-window-example` and the 67 others with `define-example`, with the sizes of the table
+- **THEN** the four examples of `창` are declared with `define-window-example` and the 70 others with `define-example`, with the sizes of the table
 
 #### Scenario: The rows of the other examples have place texts
 
@@ -112,6 +112,11 @@ Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `�
 
 - **WHEN** the documents of the examples of `목록의 단추`, `작은 단추`, `폴더의 줄`, `으뜸 단추` and `처음 화면` are written
 - **THEN** `새 탭` and `설정` show their sign, their words and their key, `보이는 설정` bold words on `color-background-shown`, `키 없음` `+` and `새 탭` and no key, `다른 폴더` `▾` alone and `닫기` `✕` alone; `고른 폴더` shows `✓` and `고르지 않은 폴더` none, `긴 경로` a path that ends with an ellipsis, and `다른 폴더 고르기` its words alone; `으뜸 단추/시작` shows `시작` whole; and of `처음 화면`, `쓰던 폴더` shows four folders, the last of them `~/`, `홈 폴더만` `~/` alone, and `낮은 창` the two lines of the title
+
+#### Scenario: The examples of an expression
+
+- **WHEN** the documents of `식`, `식의 값` and `식의 오류` of `명령 찾기` are written
+- **THEN** `식` shows `(iota 40)` and nothing under it, `식의 값` the same text over two lines that start with `(0 1 2` and end with `39)`, and `식의 오류` `(length 3)` over `1번째 글자: 값의 종류가 맞지 않아요` and three lines, of which the last names the integer 3
 
 #### Scenario: The examples that share what they hold
 
@@ -695,7 +700,7 @@ The height of each example of `목록의 줄` is the value of the token `size-ro
 #### Scenario: Higher rows of the commands and a wider palette
 
 - **WHEN** the default configuration is read with a `size-command` of 50 and a `size-command-palette` of 700
-- **THEN** the four examples of `명령의 줄` are 552 by 50, and the three of `명령 찾기` are 700 wide
+- **THEN** the four examples of `명령의 줄` are 552 by 50, and the six of `명령 찾기` are 700 wide
 
 #### Scenario: Other sizes of the lines and of the first start
 
@@ -1026,20 +1031,35 @@ The row of a command takes the table of the command that the spec `lisp` gives, 
 
 ### Requirement: The command palette holds a field over a list of commands
 
-The command palette takes the view and the table of the commands that the spec `lisp` gives. It is `size-command-palette` wide on `color-background-raised`, with corners of `radius-group` and `color-border-edge` on each side. It holds from the top the row of the field and the list. The row of the field is `size-command-field` high with a padding of `spacing-setting` and `color-border-edge` under it, and the field stands in it at `text-body`, centred in its height, in `color-text-primary`, or as `명령 이름` in `color-text-quiet` while it is empty. The field is read as `명령 이름`. The list scrolls, has a padding of `spacing-control`, and holds the row of each command without room between two rows, or, without a command, `맞는 명령이 없어요` at `text-name` in `color-text-quiet` in a row of `size-command` with a padding of `spacing-list`.
+The command palette takes the view and the table of the commands that the spec `lisp` gives. It is `size-command-palette` wide on `color-background-raised`, with corners of `radius-group` and `color-border-edge` on each side. It holds from the top the row of the field and the list. The row of the field is `size-command-field` high with a padding of `spacing-setting` and `color-border-edge` under it, and the field stands in it at `text-body`, centred in its height, in `color-text-primary`, or as `명령 이름이나 (식)` in `color-text-quiet` while it is empty. The field is read as `명령 이름이나 (식)`. The list scrolls, has a padding of `spacing-control`, and holds the row of each command without room between two rows, or, without a command, `맞는 명령이 없어요` at `text-name` in `color-text-quiet` in a row of `size-command` with a padding of `spacing-list`. While the field holds an expression it stands in the font of the terminals, no command and no such words stand under it, and the answer stands there: a place that scrolls, with a padding of `spacing-setting`, that holds the sentence of an error or of a refusal at `text-name` in `color-text-error`, and under it, `spacing-control` apart, each line at `text-small` in the font of the terminals, in `color-text-primary` for a value and in `color-text-quiet` for what the Lisp says of an error. Without an answer the row of the field stands alone, without the line under it.
 
 #### Scenario: The palette with every command
 
 - **WHEN** the palette is built with an empty field and ten commands in a place of 560 by 344 points, in the light appearance
-- **THEN** it asks for a width of 560, is `#f6f6f8` with corners of 10 and a line of `#cfcfd6` on each side, and holds a row of 48 points with a line of `#cfcfd6` under it, in whose middle `명령 이름` stands 12 points from its left edge at 14 points in `#55555c`
+- **THEN** it asks for a width of 560, is `#f6f6f8` with corners of 10 and a line of `#cfcfd6` on each side, and holds a row of 48 points with a line of `#cfcfd6` under it, in whose middle `명령 이름이나 (식)` stands 12 points from its left edge at 14 points in `#55555c`
 - **AND** eight whole rows stand under it, whose titles start 12 points from its left edge too, and the list scrolls to the other two
 
 #### Scenario: The palette with a text
 
 - **WHEN** it is built with `서랍` and three commands, as high as it is by itself
-- **THEN** it is 164 high, shows `서랍` in `#1d1d1f`, and the field is read as `명령 이름`
+- **THEN** it is 164 high, shows `서랍` in `#1d1d1f`, and the field is read as `명령 이름이나 (식)`
 
 #### Scenario: The palette without a command
 
 - **WHEN** it is built with `zzz` and no command, as high as it is by itself
 - **THEN** it is 92 high, and shows `맞는 명령이 없어요` at 13 points in `#55555c` where the title of the first row stands, which is no target
+
+#### Scenario: The palette with an expression
+
+- **WHEN** it is built with the expression `(length (get (view) :tabs))` without an answer, as high as it is by itself, in the light appearance
+- **THEN** it is 48 high, shows the expression in the font of the terminals at 14 points in `#1d1d1f`, and has no line under the field
+
+#### Scenario: The palette with a value and with an error
+
+- **WHEN** it is built with an expression and a value of two lines, in another case with the sentence `1번째 글자: 값의 종류가 맞지 않아요` and three lines, and in a third with the sentence `1번째 글자: 파일에서만 쓸 수 있어요. init.scm에 적어 주세요` alone
+- **THEN** two lines stand 12 points from its left edge at 12 points in `#1d1d1f` in the font of the terminals, in the other case the sentence at 13 points in `#a8221b` with the three lines 4 points under it at 12 points in `#55555c` in the font of the terminals, in the third the sentence alone, and nothing under the field is a target
+
+#### Scenario: The palette with more lines than fit
+
+- **WHEN** it is built with an expression and a value of 130 lines, and is 344 high
+- **THEN** the field stands where it stood, and the lines scroll under it

@@ -232,7 +232,7 @@ The `function` of a ready pattern or component is the name of the function of th
 #### Scenario: The functions as committed
 
 - **WHEN** the check reads the catalogue with the default configuration
-- **THEN** the function of each of the 21 entries is a name that the default configuration defines, no two are the same, each of the 67 examples of the components calls the function of its component, and the seven default parts are set to the functions of `P-1`, `C-4`, `C-5`, `C-6`, `C-9`, `C-14` and `C-20`
+- **THEN** the function of each of the 21 entries is a name that the default configuration defines, no two are the same, each of the 70 examples of the components calls the function of its component, and the seven default parts are set to the functions of `P-1`, `C-4`, `C-5`, `C-6`, `C-9`, `C-14` and `C-20`
 
 #### Scenario: A function that is not there, and one that is named twice
 
@@ -256,7 +256,7 @@ The `examples` of a pattern or a component are the states of its examples, in th
 #### Scenario: The examples as committed
 
 - **WHEN** the check reads the catalogue with the default configuration
-- **THEN** each of the 71 examples of the default configuration is named by one entry, in the order of their declaration, and no entry names another
+- **THEN** each of the 74 examples of the default configuration is named by one entry, in the order of their declaration, and no entry names another
 
 #### Scenario: An example without an entry, and an entry without its example
 

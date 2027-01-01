@@ -284,7 +284,7 @@ For each token of `color-text-`, each background that its entry names and each a
 #### Scenario: Each pair as committed
 
 - **WHEN** the contrast of each of the six colours of text against each background that it names is computed for each appearance
-- **THEN** each of the 48 ratios is 4.5 or more
+- **THEN** each of the 50 ratios is 4.5 or more
 
 #### Scenario: A ratio that is too low
 
