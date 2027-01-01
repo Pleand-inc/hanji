@@ -156,12 +156,17 @@ What an expression defines inside itself is gone when it ended. Running it adds 
 
 ### Requirement: The value stands under the field as the Lisp writes it
 
-The value is written as the form that the Lisp would read, a string between its quotes, a list in parentheses, a table as `(table :name value)`, a function of the language as its name, another function as `a function`, and a refusal inside a list or a table as `a refusal with the reason <reason>`. It stands in the font of the terminals, in lines of at most 56 columns, where a letter of Hangul takes two, broken at a space where there is one. Of a value whose text is longer than 4 KiB the first 4 KiB stand there with `…` after them. Lines that do not fit into the palette scroll by the wheel. A change of the text in the field and the closing of the palette take the answer away. After a further Return on the same text the answer before it stands until the new one comes, and for 200 ms at most.
+The value is written as the form that the Lisp would read, a string between its quotes, a list in parentheses, a table as `(table :name value)`, a function of the language as its name, another function as `a function`, an error that the expression caught as `an error of the kind <kind>`, and a refusal inside a list or a table as `a refusal with the reason <reason>`. It stands in the font of the terminals, in lines of at most 56 columns, where a letter takes as many as in a terminal and one of Hangul two, broken at a space where there is one. Of a value whose text is longer than 4 KiB the first 4 KiB stand there with `…` after them. Lines that do not fit into the palette scroll by the wheel. A change of the text in the field takes the value away, and the closing of the palette takes each answer away. After a further Return the answer before it stands until the new one comes, and for 200 ms at most.
 
 #### Scenario: Each kind of value
 
 - **WHEN** the person runs `(+ 1 0.5)`, `(string-append "결" "제")`, `(list 1 'a "b")`, `(table :a #t)`, `(list)`, `(begin car)` and `(lambda (a) a)`, one after the other
 - **THEN** the answers are `1.5`, `"결제"`, `(1 a "b")`, `(table :a #t)`, `()`, `car` and `a function`
+
+#### Scenario: A value that is written in a form of its own
+
+- **WHEN** the person runs `(begin "a\"b")`, `(cons 1 2)`, `(begin 2.0)` and `(guard (e (#t e)) (car 1))`, one after the other
+- **THEN** the answers are `"a\"b"`, `(1 . 2)`, `2.0` and `an error of the kind type`
 
 #### Scenario: A value of several lines
 
@@ -175,8 +180,8 @@ The value is written as the form that the Lisp would read, a string between its 
 
 #### Scenario: A word that is longer than a line
 
-- **WHEN** the person runs an expression whose value is a string of 100 letters without a space, and in another case one of 100 syllables of Hangul
-- **THEN** the lines hold 56 columns each but the last, and in the other case 28 syllables each at most
+- **WHEN** the person runs an expression whose value is a string of 100 letters without a space, and in other cases one of 100 syllables of Hangul and one of 60 emoji
+- **THEN** the lines hold 56 columns each but the last, and in the other cases 28 syllables and 28 emoji each at most
 
 #### Scenario: A value that is very long
 
@@ -186,11 +191,11 @@ The value is written as the form that the Lisp would read, a string between its 
 #### Scenario: The text changes
 
 - **WHEN** the person runs `(+ 1 2)` and types a letter
-- **THEN** the answer is gone
+- **THEN** the value is gone
 
 #### Scenario: The palette closes
 
-- **WHEN** the person runs `(+ 1 2)`, closes the palette and opens it again
+- **WHEN** the person runs `(+ 1 2)`, and in another case `(length 3)`, closes the palette and opens it again
 - **THEN** the field is empty, and every command stands under it
 
 #### Scenario: It runs again and waits
@@ -206,8 +211,8 @@ The value is written as the form that the Lisp would read, a string between its 
 
 #### Scenario: A refusal in a list
 
-- **WHEN** the person runs `(list (close-tab 99))`
-- **THEN** the answer is `(a refusal with the reason no-such-tab)`
+- **WHEN** the person runs `(list (close-tab 99))`, and in another case `(table :a (close-tab 99))`
+- **THEN** the answer is `(a refusal with the reason no-such-tab)`, and in the other case `(table :a a refusal with the reason no-such-tab)`
 
 ### Requirement: An error stands in the place of the value
 
@@ -220,12 +225,22 @@ An expression that fails gives a sentence for a person in the place of the value
 | A call in the text that is allowed only while the files are loaded, and a `define` in the text where the Lisp allows none | `파일에서만 쓸 수 있어요. init.scm에 적어 주세요` | nothing |
 | More than one form | `식은 하나만 돌릴 수 있어요`, without a place | nothing |
 
-No notice comes for an error that stands in the palette, and the log holds it as it holds the failure of a command.
+An error stands while the person corrects the text, and is gone when the text is no expression any more. What the Lisp says of the end of the field is `the end of the text`, as it says it of a file. No notice comes for an error that stands in the palette, and the log holds it as it holds the failure of a command, with `/expression:1:<n>` as the place of an error in the text, and with the calls of the text that led to an error in a file.
 
 #### Scenario: A misspelled name
 
 - **WHEN** the person runs `(slect-tab 2)`
 - **THEN** the answer is `2번째 글자: 모르는 이름이에요: slect-tab`, under it stands `비슷한 이름: select-tab` alone, no notice comes, and the log holds a line with `slect-tab`
+
+#### Scenario: The text is corrected
+
+- **WHEN** the person runs `(slect-tab 2)`, writes the missing letter and presses Return
+- **THEN** the sentence and the nearest name stand there until the Return, and then the answer is `#t` and the second tab is shown
+
+#### Scenario: The parenthesis of a wrong text is deleted
+
+- **WHEN** the person runs `(slect-tab 2)`, deletes the text, and writes `(slect-tab 2)` again without a Return
+- **THEN** the commands stand under the empty field, and no answer stands under the written text
 
 #### Scenario: A name that is near no other, and one of another Lisp
 
@@ -246,12 +261,28 @@ No notice comes for an error that stands in the palette, and the log holds it as
 
 - **GIVEN** an `init.scm` whose function `count-of` calls `(length 3)` on line 4, column 3
 - **WHEN** the person runs `(count-of)`
-- **THEN** the answer starts with `init.scm:4:3: 값의 종류가 맞지 않아요`
+- **THEN** the answer starts with `init.scm:4:3: 값의 종류가 맞지 않아요`, and the line of the log names `count-of` and `/expression:1:1`
+
+#### Scenario: Spaces before the expression
+
+- **WHEN** the person runs two spaces and `(length 3)`
+- **THEN** the answer starts with `3번째 글자`, and the log holds a line with the place `/expression:1:3`
+
+#### Scenario: A function of the person that binds a key
+
+- **GIVEN** an `init.scm` whose function `binds` calls `bind-key` on line 1, column 17
+- **WHEN** the person runs `(binds)`
+- **THEN** the answer starts with `init.scm:1:17: 여기에서는 쓸 수 없어요`
+
+#### Scenario: A define at the start of a body
+
+- **WHEN** the person runs `(let () (define width 3) (* width 2))`
+- **THEN** the answer is `6`
 
 #### Scenario: A parenthesis is missing, and one is too many
 
 - **WHEN** the person runs `(select-tab 2`, and in another case `(select-tab 2))`
-- **THEN** the answer starts with `1번째 글자: 쓰는 법에 맞지 않아요`, and in the other case with `15번째 글자: 쓰는 법에 맞지 않아요`, and the same tab is shown
+- **THEN** the answer starts with `1번째 글자: 쓰는 법에 맞지 않아요`, under it stands that `)` is missing before the end of the text, and in the other case the answer starts with `15번째 글자: 쓰는 법에 맞지 않아요`, and the same tab is shown
 
 #### Scenario: What holds only in a file
 

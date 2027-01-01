@@ -46,6 +46,7 @@ The sentence of an error is the first text in `color-text-error` on `color-backg
 | The files are read again for each expression | The names of a file are made while it is read, and the language has no reading into a configuration that stands. Reading again costs at most the limits of a loading, in slices | A change of the language by which a text is read into the configuration in force, where a definition would stay |
 | The files in force, and not those on disk | A file with an error is not in force, and the person tries expressions just then | Reading the disk, which fails with the file |
 | The palette stays open | A person changes the text and runs it again, as the value or the error says | Closing it, as a command does |
+| An error stands while the text is corrected, and a value does not | The nearest name is read while the word is being changed. A value under a changed text would look like the value of that text | Both gone at the first letter; both standing until the next Return |
 | A Return on the same text does nothing until the answer came | A person who presses twice means one tab | Two tabs |
 | A Return on a changed text asks for that too | The person sees the new text, and a Return without any effect would look like a fault | Silence until the first one ended |
 | Errors in the sentences of the notices, with the English of the Lisp under them | The sentences are there for each kind of error and say what is wrong to everyone. The English names what was expected, which the sentence does not | The English alone; a sentence of its own for each error |
@@ -58,6 +59,10 @@ The sentence of an error is the first text in `color-text-error` on `color-backg
 21 requirements were searched. The run returned 79 clauses, 19 of them not shown in whole or in part, 11 behaviors, and two places where the specs contradicted themselves.
 
 Ended: 2027-01-01T11:02:30Z
+
+The look as a user changed two requirements, `The value stands under the field as the Lisp writes it` and `An error stands in the place of the value`, and they were searched again. The run returned 38 clauses, 5 of them not shown in part, and 4 behaviors.
+
+Ended: 2027-01-01T13:32:13Z
 
 Cut:
 
@@ -92,6 +97,15 @@ Added:
 | The answer scrolls, and the distance and the font of the lines | | `The palette with more lines than fit`, `The palette with a value and with an error` |
 | A line of 64 columns is cut in a narrow window | "in lines of at most 56 columns" | `The narrowest window` |
 | The nearest name is cut with a long sentence | The nearest name stands under the sentence, by the table of the errors | `A misspelled name` |
+| How a string with a quote, a pair with a dot and a decimal without a fraction are written | The sentence was there | `A value that is written in a form of its own` |
+| A refusal in a table | The sentence was there | `A refusal in a list` |
+| The closing of the palette takes an error away | The sentence was there | `The palette closes` |
+| The number of the character counts the spaces before the expression | The sentence was there | `Spaces before the expression` |
+| The two limits of what holds only in a file: a function of a file that binds a key, and a `define` that the Lisp allows | The sentence was there | `A function of the person that binds a key` and `A define at the start of a body` |
+| An emoji counts as one column | A letter takes as many columns as in a terminal, by the proposal, which says that a value can be read | `A word that is longer than a line` |
+| An error that the expression caught is written as `a function` | It is written as the Lisp writes it, `an error of the kind <kind>`, by the proposal | `A value that is written in a form of its own` |
+| An error in a function of a file does not say which call of the text led there | The line of the log names the calls of the text. In the palette the place in the file stands, where the error is mended, and the text that was run stands above it | `A wrong value in a function of the person` |
+| The log gives the place of an error in the text as one of a file | The log has `/expression:1:<n>` as the place, which is no file of the person | `Spaces before the expression` |
 
 Asked:
 
@@ -103,3 +117,35 @@ Dropped:
 - "or the expression that the field holds" of `command-palette`, and that a Return evaluates the field, of `lisp`: `The count of the tabs` of `expressions` shows both.
 
 Not searched: what the rows above added, and the words `명령 이름이나 (식)` of the empty field, which the approved drawing holds.
+
+## Use as the user
+
+### The look before the build
+
+No run looked. The way of working that asks for it came while the unit was being built.
+
+### The look after the build
+
+The product is an app with a window, and a run that starts it takes the screen and the keyboard of the person who works at the computer. So the run did not use it. It was handed 23 pictures of the built app on a Mac of GitHub with the texts that a program typed there, the user, and what they came for. It was not recorded which tool the user has for the same today; they named Emacs. The run judged the pictures and not the product.
+
+| What the run met | What was done |
+| --- | --- |
+| Nothing shows that an expression can be run | The empty field says `명령 이름이나 (식)`, and the item `명령 찾기` of the menu opens it. No picture showed the empty field |
+| The list shows the titles of the commands, and not the names of the functions that an expression calls | Left. The list is that of the spec `command-palette`, and `hanji names` prints the names |
+| `define` is refused | Left. The spec `lisp` lets `define` stand at the start of a body alone, and what a command defines is gone with it. The sentence says where it is written |
+| The Lisp speaks of "the end of the file" for a text in a field | Mended: it says "the end of the text", for a file too |
+| The first line of an error is Korean and the lines under it are English | Left. The spec `lisp` has the sentences in Korean and what the error says beyond them in the English of the log. It is told with the unit as a difference from the drawing |
+| The place is a number, and the field marks nothing there | Left. No tool that the user named marks it, and the sentence names the wrong word for a name |
+| A refusal ends with its reason as a word, such as `no-such-tab` | Left. It is the sentence that the spec `lisp` has for a refused command |
+| Two forms are refused | Left. `M-:` of Emacs takes one too, and the proposal names it as a limit |
+| A value breaks at two thirds of a wide palette, and a long string breaks inside | Left. The 56 columns are seen whole in the narrowest window, and lie in the 45 to 75 characters that books on type give for a line. A string without a space that is longer than a line has no other place to break |
+| An Escape reaches the program in the terminal at each closing | Not so. The program that typed pressed Escape twice, which the run was not told. The first closes the palette and reaches no terminal, as `escape_and_the_key_that_opened_it_close_the_palette_and_run_nothing` shows, and the second is one for the terminal |
+| The palette stands over the tab that `(open-tab)` or `(select-tab 1)` showed | Left. The approved drawing keeps the field open, so that the next expression can be typed |
+| The answer goes at the first letter, and with it the nearest name while the word is being corrected | Mended: an error stands until the next Return. A value still goes, because it is not the value of the changed text |
+| After the closing nothing shows the value any more | Left, and named in the limits of the proposal |
+| `select-tab` takes a number that the list does not show | Left. The number is the `:id` of `(view)`, as the spec `lisp` has it for commands |
+| A value of many lines covers the second tab in the smallest window | Left. The palette takes the height that its lines need, as for commands |
+
+No run looked at the mends. Not shown to the run: a long value that is scrolled, a correction that is run again, a configuration that was changed for `define`. A user meets what the run did not use, which is the key, the typing and the time that an answer takes, in an installed hanji with ⇧⌘P.
+
+Ended: 2027-01-01T13:25:53Z

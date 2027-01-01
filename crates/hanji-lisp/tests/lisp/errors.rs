@@ -177,14 +177,14 @@ fn a_form_that_is_not_closed_gives_its_start_and_the_next_form() {
 }
 
 #[test]
-fn the_last_form_that_is_not_closed_gives_the_end_of_the_file() {
+fn the_last_form_that_is_not_closed_gives_the_end_of_the_text() {
     let failure =
         failure_of("(define a 1)\n\n\n(define (f)\n  (list a\n    1)\n\n\n  (define b 2)");
 
     assert_eq!(failure.place.to_string(), "init.scm:4:1");
     assert!(failure.message.contains("line 4"), "{failure}");
     assert!(
-        failure.message.contains("before the end of the file"),
+        failure.message.contains("before the end of the text"),
         "{failure}"
     );
 }

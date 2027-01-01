@@ -37,6 +37,16 @@ impl AnswerToTheField {
         self.shown.clone().filter(|_| !is_too_old)
     }
 
+    pub(super) fn after_a_change_to(&self, text: &str) -> Self {
+        let is_an_error = |answer: &&AnswerInThePalette| answer.sentence.is_some();
+        let shown = self.shown.as_ref().filter(is_an_error);
+        let is_being_corrected = self.awaited.is_none() && is_an_expression(text);
+        Self {
+            awaited: None,
+            shown: shown.filter(|_| is_being_corrected).cloned(),
+        }
+    }
+
     fn next_change(&self, now: Instant) -> Option<Instant> {
         self.shown.as_ref()?;
         let end = self.awaited?.answer_before_ends_at();

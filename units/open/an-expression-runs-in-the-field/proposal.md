@@ -9,7 +9,7 @@ A person who writes `init.scm` learns what a function gives only by saving a fil
 - A text in the field of the command palette that starts with `(` is an expression. The list of commands gives way while it stands there.
 - Return runs the expression. The palette stays open, the text stays in the field, and the value stands under it, written as the Lisp writes it. Return runs it again.
 - An expression may call what a command may call, and the functions, the values and the names of the files of the person that are in force. `(length (get (view) :tabs))` gives the count of the tabs, and `(select-tab 2)` shows the second tab.
-- An error stands in the same place in a sentence for a person: what is wrong, where in the text, the word that is wrong, and under it the nearest name when there is one.
+- An error stands in the same place in a sentence for a person: what is wrong, where in the text or in which file, the word that is wrong, and under it the nearest name when there is one.
 - What holds only in a file, such as `define` and `bind-key`, is answered with the sentence that it is to be written into `init.scm`.
 - The part `:command-palette` gets the value or the error in its table, so a person who writes the part anew can show them in another way.
 

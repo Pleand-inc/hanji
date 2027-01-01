@@ -78,8 +78,8 @@ impl OpenPalette {
         let text = self.field.text_with_the_composition();
         let is_new = text != self.text;
         if is_new {
+            self.answer = self.answer.after_a_change_to(&text);
             self.text = text;
-            self.answer = AnswerToTheField::default();
             self.chosen = 0;
             self.scrolls_to_the_chosen = false;
         }

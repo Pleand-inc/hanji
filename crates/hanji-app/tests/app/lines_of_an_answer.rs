@@ -24,11 +24,13 @@ fn a_line_is_broken_at_the_last_space_that_fits() {
 fn a_word_that_is_longer_than_a_line_is_broken_between_its_letters() {
     let of_latin = lines_of(&"a".repeat(100));
     let of_hangul = lines_of(&"가".repeat(100));
+    let of_pictures = lines_of(&"🙂".repeat(60));
     let after_a_word = lines_of(&format!("b {}", "a".repeat(60)));
 
     assert_eq!(of_latin, ["a".repeat(COLUMNS), "a".repeat(44)]);
     let counts: Vec<_> = of_hangul.iter().map(|line| line.chars().count()).collect();
     assert_eq!(counts, [28, 28, 28, 16]);
+    assert_eq!(of_pictures, [28, 28, 4].map(|count| "🙂".repeat(count)));
     assert_eq!(
         after_a_word,
         ["b".to_owned(), "a".repeat(COLUMNS), "a".repeat(4)]

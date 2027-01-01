@@ -79,6 +79,10 @@ fn each_kind_of_value_is_written_as_the_lisp_writes_it() {
         ("(list 1 'a \"b\")", "(1 a \"b\")"),
         ("(table :a #t)", "(table :a #t)"),
         ("(list)", "()"),
+        ("(cons 1 2)", "(1 . 2)"),
+        ("(begin 2.0)", "2.0"),
+        (r#"(begin "a\"b")"#, r#""a\"b""#),
+        ("(guard (e (#t e)) (car 1))", "an error of the kind type"),
         ("(begin car)", "car"),
         ("(lambda (a) a)", "a function"),
         ("(length (get (view) :tabs))", "3"),
@@ -182,12 +186,43 @@ fn a_wrong_value_gives_the_message_what_was_expected_and_what_was_found() {
 }
 
 #[test]
+fn spaces_before_the_parenthesis_count_and_the_log_tells_the_field_from_a_file() {
+    let mut world = World::with("");
+
+    let sentence = sentence_to(&mut world, "  (length 3)");
+
+    assert_eq!(sentence, "3번째 글자: 값의 종류가 맞지 않아요");
+    assert_eq!(world.count_in_the_log("/expression:1:3: type"), 1);
+}
+
+#[test]
 fn an_error_in_a_function_of_the_user_names_the_file() {
     let mut world = World::with("\n(define (count-of)\n\n  (length 3))");
 
     let sentence = sentence_to(&mut world, "(count-of)");
 
     assert_eq!(sentence, "init.scm:4:3: 값의 종류가 맞지 않아요");
+    assert_eq!(world.count_in_the_log("init.scm:4:3: type: "), 1);
+    assert_eq!(world.count_in_the_log("in count-of at /expression:1:1"), 1);
+}
+
+#[test]
+fn a_function_of_the_user_that_binds_a_key_is_an_error_of_its_file() {
+    let mut world = World::with("(define (binds) (bind-key \"cmd+e\" 'new-tab))");
+
+    let sentence = sentence_to(&mut world, "(binds)");
+
+    assert_eq!(sentence, "init.scm:1:17: 여기에서는 쓸 수 없어요");
+    assert!(!world.press("cmd+e"));
+}
+
+#[test]
+fn a_define_where_the_lisp_allows_one_runs() {
+    let mut world = World::with("");
+
+    let answer = answer_to(&mut world, "(let () (define width 3) (* width 2))");
+
+    assert_eq!(answer, value("6"));
 }
 
 #[test]
@@ -200,6 +235,17 @@ fn a_parenthesis_that_is_missing_or_too_many_is_an_error_at_its_place() {
         let wanted = format!("{place}번째 글자: 쓰는 법에 맞지 않아요");
         assert_eq!(sentence, wanted, "{text}");
         assert_eq!(world.acts(), [], "{text}");
+    }
+}
+
+#[test]
+fn the_end_of_the_field_is_the_end_of_the_text_in_the_words_of_the_lisp() {
+    let mut world = World::with("");
+
+    for text in ["(length (list 1 2)", "(string-length \"a)"] {
+        let lines = answer_to(&mut world, text).lines.join("\n");
+        assert!(lines.contains("the end of the text"), "{lines}");
+        assert!(!lines.contains("file"), "{lines}");
     }
 }
 
@@ -280,13 +326,22 @@ fn a_refusal_gives_the_sentence_of_the_notice_that_a_command_would_show() {
 }
 
 #[test]
-fn a_refusal_in_a_list_is_a_part_of_the_value() {
+fn a_refusal_in_a_list_or_a_table_is_a_part_of_the_value() {
     let mut world = World::with("");
-    world.answers.push_back(Answer::Refuses(Refusal::NoSuchTab));
+    for (text, wanted) in [
+        (
+            "(list (close-tab 99))",
+            "(a refusal with the reason no-such-tab)",
+        ),
+        (
+            "(table :a (close-tab 99))",
+            "(table :a a refusal with the reason no-such-tab)",
+        ),
+    ] {
+        world.answers.push_back(Answer::Refuses(Refusal::NoSuchTab));
 
-    let answer = answer_to(&mut world, "(list (close-tab 99))");
-
-    assert_eq!(answer, value("(a refusal with the reason no-such-tab)"));
+        assert_eq!(answer_to(&mut world, text), value(wanted));
+    }
 }
 
 #[test]
