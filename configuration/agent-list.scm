@@ -2,16 +2,19 @@
   (let ((look (look-in (get view :appearance))))
     (column
      :grow 1
+     (row
+      :padding (get sizes :spacing-list)
+      :gap (get sizes :spacing-control)
+      ((line-of-list "+" "새 탭" 'new-tab) #f look)
+      ((small-button "▾" "다른 폴더에서 새 탭 열기" 'open-folders) look))
      (scroll
       :grow 1
       :padding (get sizes :spacing-list)
       :gap (get sizes :spacing-rows)
-      (map (lambda (tab) (row-of tab (is-shown tab view) look))
+      (map (lambda (tab) (row-of tab (is-marked tab view) look))
            (get view :tabs)))
      (row
       :padding (get sizes :spacing-list)
-      :gap (get sizes :spacing-in-row)
-      (button-of "새 탭" 'new-tab look)
-      (button-of "폴더…" 'open-folders look)))))
+      ((line-of-list "⚙︎" "설정" 'open-settings) (get view :settings) look)))))
 
 (define-part :agent-list agent-list-of)

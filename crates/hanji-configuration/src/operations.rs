@@ -20,14 +20,21 @@ use crate::request::{
 };
 use crate::runtime::Runtime;
 use crate::sentences::{self, DISCONNECTED, OTHER_COMPUTER, QUICK_TERMINAL};
+use crate::settings::NEW_TAB_FOLDER;
 use crate::view::{Condition, Connection, TerminalOfATab};
 
 const DRAWER_CLOSED: &str = "drawer-closed";
 const NO_NAME_SHOWN: &str = "no-name-shown";
 const NO_TAB_SHOWN: &str = "no-tab-shown";
 
-const THAT_ONLY_READ: [&str; 4] = ["view", "value", "claude-command", "claude-resume-command"];
-const THAT_NEED_THE_MAIN_WINDOW: [&str; 19] = [
+const THAT_ONLY_READ: [&str; 5] = [
+    "view",
+    "value",
+    "key-of",
+    "claude-command",
+    "claude-resume-command",
+];
+const THAT_NEED_THE_MAIN_WINDOW: [&str; 20] = [
     "open-tab",
     "close-tab",
     "move-tab",
@@ -45,6 +52,7 @@ const THAT_NEED_THE_MAIN_WINDOW: [&str; 19] = [
     "choose-folder",
     "choose-font",
     "save-option",
+    "start-in",
     "edit-configuration",
     "open-tab-in-configuration",
 ];
@@ -196,6 +204,7 @@ impl Runtime {
             }
             "view" => Ok(Answer::Gives(self.view.data())),
             "value" => value_named_in(call, &self.layers).map(Answer::Gives),
+            "key-of" => (self.layers.text_of_the_key_named_in(call)).map(Answer::Gives),
             "set-value!" => self.set_a_value(call),
             "claude-command" => Ok(Answer::Gives(list_of(&self.layers.claude.start))),
             "claude-resume-command" => Ok(Answer::Gives(list_of(&self.layers.claude.resume))),
@@ -232,6 +241,7 @@ impl Runtime {
             "choose-folder" => self.let_a_folder_be_chosen(call),
             "choose-font" => self.let_a_font_be_chosen(call, running.came_from),
             "save-option" => self.save_an_option(call),
+            "start-in" => self.start_in(call),
             "edit-configuration" => Ok(Answer::AsksTheFolder(FolderRequest::MakeReady(
                 OnceTheFolderIsReady::OpensTheFirstFile,
             ))),
@@ -269,7 +279,7 @@ impl Runtime {
         for entry in &entries {
             match entry {
                 MenuEntry::Item { order, .. } => self.layers.check_an_order(order)?,
-                MenuEntry::Line => {}
+                MenuEntry::Title(_) | MenuEntry::Line => {}
             }
         }
         self.effects.push(Effect::OpenAMenu { entries, came_from });
@@ -316,13 +326,38 @@ impl Runtime {
         let value = data_at(call, 1).cloned().unwrap_or(Data::Boolean(false));
         let around = (self.language(), &self.layers.claude);
         check_that_the_options_take((&option, &value), around)?;
+        Ok(match self.why_it_cannot_be_kept(&option) {
+            Some(reason) => Answer::Refuses(reason.to_owned()),
+            None => Answer::AsksTheFolder(FolderRequest::Keep { option, value }),
+        })
+    }
+
+    fn why_it_cannot_be_kept(&self, option: &str) -> Option<&'static str> {
         if self.is_the_default_chosen() {
-            return Ok(Answer::Refuses(DEFAULT_CONFIGURATION.to_owned()));
+            return Some(DEFAULT_CONFIGURATION);
         }
-        if self.layers.file_of_the_person_that_sets(&option).is_some() {
-            return Ok(Answer::Refuses(SET_IN_A_FILE.to_owned()));
-        }
-        Ok(Answer::AsksTheFolder(FolderRequest::Keep { option, value }))
+        self.layers
+            .file_of_the_person_that_sets(option)
+            .map(|_| SET_IN_A_FILE)
+    }
+
+    fn start_in(&mut self, call: &Call) -> Result<Answer, Complaint> {
+        let value = data_at(call, 0).cloned().unwrap_or(Data::Boolean(false));
+        let around = (self.language(), &self.layers.claude);
+        check_that_the_options_take((NEW_TAB_FOLDER, &value), around)?;
+        let folder = text_at(call, 0);
+        Ok(match self.why_it_cannot_be_kept(NEW_TAB_FOLDER) {
+            Some(reason) => {
+                self.start_the_first_tab_in(folder, false);
+                Answer::Refuses(reason.to_owned())
+            }
+            None => Answer::AsksTheFolder(FolderRequest::StartIn(folder)),
+        })
+    }
+
+    fn start_the_first_tab_in(&mut self, folder: String, is_kept: bool) {
+        self.effects
+            .push(Effect::Do(Act::StartIn { folder, is_kept }));
     }
 
     fn commands_of_a_new_tab(
@@ -519,7 +554,10 @@ impl Runtime {
     ) {
         let Waiting { request, place, .. } = waiting;
         let reply = match (done, request) {
-            (Err(not_kept), _) => {
+            (Err(not_kept), request) => {
+                if let Request::OfTheFolder(FolderRequest::StartIn(folder)) = request {
+                    self.start_the_first_tab_in(folder, false);
+                }
                 let reason = not_kept.word();
                 self.log(format!(
                     "{place}: the folder of the configuration was not written: {reason}"
@@ -529,6 +567,11 @@ impl Runtime {
             }
             (Ok(()), Request::OfTheFolder(FolderRequest::Keep { option, .. })) => {
                 self.an_option_was_saved(&option);
+                Reply::Value(Data::Boolean(true))
+            }
+            (Ok(()), Request::OfTheFolder(FolderRequest::StartIn(folder))) => {
+                self.an_option_was_saved(NEW_TAB_FOLDER);
+                self.start_the_first_tab_in(folder, true);
                 Reply::Value(Data::Boolean(true))
             }
             (

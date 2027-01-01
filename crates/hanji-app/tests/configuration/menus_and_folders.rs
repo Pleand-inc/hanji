@@ -72,8 +72,26 @@ fn a_menu_opens_with_its_items_and_the_command_goes_on_at_once() {
 }
 
 #[test]
+fn a_menu_holds_a_title_over_its_items() {
+    let world = after("(show-menu (list (list :title \"탭\") (list \"탭 닫기\" 'close-tab 3)))");
+
+    let entries = vec![
+        MenuEntry::Title("탭".to_owned()),
+        item("탭 닫기", ("close-tab", 3)),
+    ];
+    let came_from = CameFrom::Elsewhere;
+    assert_eq!(
+        what_opened(&world),
+        [&Effect::OpenAMenu { entries, came_from }]
+    );
+}
+
+#[test]
 fn entries_that_are_not_so_open_no_menu() {
     for (entries, words) in [
+        ("(list (list :title))", ": type: "),
+        ("(list (list :title 3))", ": type: "),
+        ("(list (list :title \"탭\" 'close-tab))", ": type: "),
         ("(list \"탭 닫기\")", ": type: "),
         ("(list (list \"탭 닫기\" 'clsoe-tab 3))", "`close-tab`"),
         ("(list (list \"탭 닫기\" 'close-tab))", ": arguments: "),

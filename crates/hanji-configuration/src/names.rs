@@ -7,15 +7,17 @@ pub enum PartName {
     AgentList,
     FindBar,
     Settings,
+    FirstStart,
 }
 
 impl PartName {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Window,
         Self::TabBar,
         Self::AgentList,
         Self::FindBar,
         Self::Settings,
+        Self::FirstStart,
     ];
 
     #[must_use]
@@ -26,6 +28,7 @@ impl PartName {
             Self::AgentList => ":agent-list",
             Self::FindBar => ":find-bar",
             Self::Settings => ":settings",
+            Self::FirstStart => ":first-start",
         }
     }
 

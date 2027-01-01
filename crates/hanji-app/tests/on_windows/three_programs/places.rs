@@ -5,7 +5,7 @@ use std::ops::Range;
 use super::colors::ColorsOfTheWindow;
 use super::picture::{Picture, Rgb};
 
-const BLANK_OVER_THE_LIST: usize = 8;
+const START_OF_THE_FIRST_TAB: usize = 56;
 const FROM_ONE_TAB_TO_THE_NEXT: usize = 48;
 const HEIGHT_OVER_THE_NAME_IN_A_ROW: usize = 3;
 const MIDDLE_OF_A_ROW: usize = 23;
@@ -38,12 +38,12 @@ fn start_of(column: usize) -> usize {
 }
 
 pub fn point_on_the_tab(place: usize) -> Point {
-    let start = BLANK_OVER_THE_LIST + place * FROM_ONE_TAB_TO_THE_NEXT;
+    let start = START_OF_THE_FIRST_TAB + place * FROM_ONE_TAB_TO_THE_NEXT;
     point(PLACE_IN_THE_LIST, start + MIDDLE_OF_A_ROW)
 }
 
 pub fn color_of_the_tab(picture: &Picture, place: usize) -> Rgb {
-    let start = BLANK_OVER_THE_LIST + place * FROM_ONE_TAB_TO_THE_NEXT;
+    let start = START_OF_THE_FIRST_TAB + place * FROM_ONE_TAB_TO_THE_NEXT;
     picture.at(PLACE_IN_THE_LIST, start + HEIGHT_OVER_THE_NAME_IN_A_ROW)
 }
 

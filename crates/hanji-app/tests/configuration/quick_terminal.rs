@@ -6,7 +6,7 @@ use hanji_configuration::view::View;
 use crate::world::{World, command_with, is_true, view_of, word};
 
 const NOT_HERE: &str = "빠른 터미널에서는 할 수 없어요. 탭이 있는 창에서 해 주세요";
-const THAT_NEED_THE_MAIN_WINDOW: [&str; 19] = [
+const THAT_NEED_THE_MAIN_WINDOW: [&str; 20] = [
     "(open-tab)",
     "(close-tab 1)",
     "(move-tab 1 2)",
@@ -24,6 +24,7 @@ const THAT_NEED_THE_MAIN_WINDOW: [&str; 19] = [
     "(choose-folder \"폴더를 골라 주세요\" 'open-tab-in)",
     "(choose-font 'use-font-family)",
     "(save-option :font-size 16)",
+    "(start-in \"~/\")",
     "(edit-configuration)",
     "(open-tab-in-configuration)",
 ];

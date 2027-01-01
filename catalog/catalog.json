@@ -39,7 +39,12 @@
         "text": "The person wants the terminal of another agent in front of them.",
         "points": []
       },
-      "steps": [{ "target": "C-1", "input": "R-4" }],
+      "steps": [
+        {
+          "target": "C-1",
+          "input": "R-4"
+        }
+      ],
       "patterns": ["P-1"]
     },
     {
@@ -51,7 +56,12 @@
         "text": "The person wants one more agent, in a tab of its own.",
         "points": []
       },
-      "steps": [{ "target": "C-3", "input": "R-5" }],
+      "steps": [
+        {
+          "target": "C-10",
+          "input": "R-5"
+        }
+      ],
       "patterns": ["P-1"]
     },
     {
@@ -63,7 +73,12 @@
         "text": "The person wants a tab to carry a name that tells them what its agent is doing.",
         "points": []
       },
-      "steps": [{ "target": "C-1", "input": "R-6" }],
+      "steps": [
+        {
+          "target": "C-1",
+          "input": "R-6"
+        }
+      ],
       "patterns": ["P-1"]
     },
     {
@@ -75,7 +90,12 @@
         "text": "The person wants one more agent, in a folder that is not the one of the configuration.",
         "points": []
       },
-      "steps": [{ "target": "C-3", "input": "R-5" }],
+      "steps": [
+        {
+          "target": "C-11",
+          "input": "R-5"
+        }
+      ],
       "patterns": ["P-1"]
     },
     {
@@ -87,7 +107,12 @@
         "text": "The person wants the tabs in the order in which they look at them.",
         "points": []
       },
-      "steps": [{ "target": "C-1", "input": "R-13" }],
+      "steps": [
+        {
+          "target": "C-1",
+          "input": "R-13"
+        }
+      ],
       "patterns": ["P-1"]
     },
     {
@@ -99,7 +124,12 @@
         "text": "The person wants to rename or to close a tab without showing it and without knowing the keys for it.",
         "points": []
       },
-      "steps": [{ "target": "C-1", "input": "R-14" }],
+      "steps": [
+        {
+          "target": "C-1",
+          "input": "R-14"
+        }
+      ],
       "patterns": ["P-1"]
     },
     {
@@ -111,7 +141,12 @@
         "text": "The person wants to see where a word stands in the output of a terminal, also far back in its history.",
         "points": []
       },
-      "steps": [{ "target": "C-6", "input": "R-15" }],
+      "steps": [
+        {
+          "target": "C-6",
+          "input": "R-15"
+        }
+      ],
       "patterns": ["P-1"]
     },
     {
@@ -123,7 +158,33 @@
         "text": "The person wants to change how hanji looks and works without writing a file.",
         "points": []
       },
-      "steps": [{ "target": "C-7", "input": "R-5" }],
+      "steps": [
+        {
+          "target": "C-7",
+          "input": "R-5"
+        }
+      ],
+      "patterns": ["P-1"]
+    },
+    {
+      "number": "S-9",
+      "name": "Choose the folder of Claude",
+      "koreanName": "Claude 를 시작할 폴더 고르기",
+      "standing": "ready",
+      "wants": {
+        "text": "The person starts hanji for the first time and wants Claude to start in the folder of their work, without being asked again.",
+        "points": []
+      },
+      "steps": [
+        {
+          "target": "C-12",
+          "input": "R-5"
+        },
+        {
+          "target": "C-13",
+          "input": "R-5"
+        }
+      ],
       "patterns": ["P-1"]
     }
   ],
@@ -164,9 +225,9 @@
           "T-text-name",
           "T-text-small",
           "T-size-row",
+          "T-size-line",
           "T-size-mark",
           "T-size-control",
-          "T-size-button",
           "T-spacing-list",
           "T-spacing-rows",
           "T-spacing-row",
@@ -181,8 +242,16 @@
             "holds": ["C-4"],
             "allows": ["R-4", "R-5", "R-6", "R-13", "R-14"]
           },
-          { "name": "terminal", "holds": [], "allows": [] },
-          { "name": "drawer", "holds": [], "allows": [] }
+          {
+            "name": "terminal",
+            "holds": [],
+            "allows": []
+          },
+          {
+            "name": "drawer",
+            "holds": [],
+            "allows": []
+          }
         ]
       },
       "use": [
@@ -199,7 +268,7 @@
       ],
       "states": [
         {
-          "text": "With tabs, the terminal region shows the agent of the shown tab. Without a tab, the list holds its buttons alone and the terminal region is empty.",
+          "text": "With tabs, the terminal region shows the agent of the shown tab. Without a tab, the list holds its two lines and its small button alone and the terminal region is empty.",
           "points": []
         },
         {
@@ -220,6 +289,10 @@
           {
             "text": "While the settings are open, the app lays them in the place of the terminals, whose regions keep their sizes.",
             "points": ["C-9"]
+          },
+          {
+            "text": "While the person has not chosen the folder in which Claude starts, the app lays the first start over the whole window.",
+            "points": ["C-14"]
           },
           {
             "text": "A change of the width of the window changes the width of the terminal region alone, and a change of its height changes the height of the agent list and of the terminal region.",
@@ -304,7 +377,13 @@
           "T-color-background-shown",
           "T-color-background-hover"
         ],
-        "slots": [{ "name": "mark", "holds": ["C-2"], "allows": [] }]
+        "slots": [
+          {
+            "name": "mark",
+            "holds": ["C-2"],
+            "allows": []
+          }
+        ]
       },
       "use": [
         {
@@ -386,7 +465,16 @@
       "koreanName": "상태의 표시",
       "standing": "ready",
       "function": "mark-of",
-      "examples": ["없음", "기다림", "오류", "완료", "쉬는 중", "작업 중", "꺼짐", "끝남"],
+      "examples": [
+        "없음",
+        "기다림",
+        "오류",
+        "완료",
+        "쉬는 중",
+        "작업 중",
+        "꺼짐",
+        "끝남"
+      ],
       "summary": {
         "text": "One sign that tells the state of an agent by its shape.",
         "points": []
@@ -497,8 +585,8 @@
       },
       "use": [
         {
-          "text": "For a command that changes more than what the window shows, such as opening a tab. A thing that only changes the view is a row or a tab, and one of a few values is chosen with a choice.",
-          "points": ["R-5", "R-4", "C-7"]
+          "text": "For a command that changes more than what the window shows, such as closing the settings. A thing that only changes the view is a row or a tab, one of a few values is chosen with a choice, and in the agent list a command has a line of the list.",
+          "points": ["R-5", "R-4", "C-7", "C-10"]
         }
       ],
       "content": [
@@ -524,7 +612,7 @@
       },
       "accessibility": [
         {
-          "text": "The button is read with its words as its name, as a button and in the agent list as an entry of the list, and it is a target of the least size or more.",
+          "text": "The button is read with its words as its name, and it is a target of the least size or more.",
           "points": ["R-10", "R-9"]
         },
         {
@@ -551,8 +639,8 @@
         ],
         "joined": [
           {
-            "text": "It is compared with the first button at the foot of the agent list, with the one at the end of the tab bar, with the one in the row of a setting and with the one at the top of the settings.",
-            "points": ["C-4", "C-5", "C-8", "C-9"]
+            "text": "It is compared with the one at the end of the tab bar, with the one in the row of a setting and with the one at the top of the settings.",
+            "points": ["C-5", "C-8", "C-9"]
           }
         ]
       }
@@ -563,25 +651,25 @@
       "koreanName": "에이전트 목록",
       "standing": "ready",
       "function": "agent-list-of",
-      "examples": ["탭 여럿", "탭 없음", "넘치는 목록"],
+      "examples": ["탭 여럿", "탭 없음", "넘치는 목록", "설정이 열림"],
       "summary": {
-        "text": "Every tab of the window as one row each, above the two buttons that open a tab.",
-        "points": ["C-1", "C-3"]
+        "text": "Every tab of the window as one row each, under the line that opens a tab and above the line that opens the settings.",
+        "points": ["C-1", "C-10", "C-11"]
       },
       "structure": {
         "sentences": [
           {
-            "text": "A column: a region that scrolls and holds one row for each tab, in the order of the tabs, and under it a row of the two buttons, which does not scroll.",
-            "points": ["C-1", "C-3"]
+            "text": "A column: at its top the line for a new tab with the small button for another folder beside it, under them a region that scrolls and holds one row for each tab, in the order of the tabs, and at its foot the line for the settings. The two lines do not scroll.",
+            "points": ["C-1", "C-10", "C-11"]
           }
         ],
         "tokens": [
           "T-spacing-list",
           "T-spacing-rows",
           "T-size-row",
+          "T-size-line",
           "T-size-mark",
           "T-size-control",
-          "T-size-button",
           "T-spacing-row",
           "T-spacing-in-row",
           "T-spacing-lines",
@@ -595,12 +683,24 @@
           "T-color-text-done",
           "T-color-background-panel",
           "T-color-background-shown",
-          "T-color-background-hover",
-          "T-color-border-edge"
+          "T-color-background-hover"
         ],
         "slots": [
-          { "name": "rows", "holds": ["C-1"], "allows": ["R-4", "R-6", "R-13", "R-14"] },
-          { "name": "foot", "holds": ["C-3"], "allows": ["R-5"] }
+          {
+            "name": "rows",
+            "holds": ["C-1"],
+            "allows": ["R-4", "R-6", "R-13", "R-14"]
+          },
+          {
+            "name": "head",
+            "holds": ["C-10", "C-11"],
+            "allows": ["R-5"]
+          },
+          {
+            "name": "foot",
+            "holds": ["C-10"],
+            "allows": ["R-5"]
+          }
         ]
       },
       "use": [
@@ -611,14 +711,18 @@
       ],
       "content": [
         {
-          "text": "The rows stand in the order of the tabs. The first button carries the words for a new tab, and the second those for opening one in a folder.",
-          "points": ["R-11"]
+          "text": "The rows stand in the order of the tabs. Each line shows the words of its command and the key that does the same, and the small button a sign alone.",
+          "points": ["C-10", "C-11", "R-11"]
         }
       ],
       "states": [
         {
-          "text": "Without a tab the list holds its buttons alone. With more rows than fit, the rows scroll and the buttons stay in view.",
+          "text": "Without a tab the list holds its two lines and its small button alone. With more rows than fit, the rows scroll and the lines stay in view.",
           "points": ["R-12"]
+        },
+        {
+          "text": "While the settings are open, the line for the settings is the marked one, and no row is the shown one.",
+          "points": ["C-9", "C-10"]
         }
       ],
       "behavior": {
@@ -628,15 +732,15 @@
             "points": ["R-4", "R-6", "R-13", "R-14", "R-1"]
           },
           {
-            "text": "A click on the first button opens a tab, and one on the second opens a menu of folders, each of which opens a tab there.",
-            "points": ["R-5"]
+            "text": "A click on the line at the top opens a tab, one on the small button opens a menu of folders, each of which opens a tab there, and one on the line at the foot opens or closes the settings.",
+            "points": ["R-5", "C-10", "C-11"]
           }
         ],
         "takes": ["R-4", "R-5", "R-6", "R-13", "R-14"]
       },
       "accessibility": [
         {
-          "text": "The list is read as a list whose entries are its rows and its buttons, and the row of the shown tab as the chosen entry.",
+          "text": "The list is read as a list whose entries are its rows, its lines and its small button, and the row of the shown tab as the chosen entry.",
           "points": ["R-10"]
         }
       ],
@@ -655,8 +759,8 @@
         ],
         "joined": [
           {
-            "text": "The first row of the list is the row of its own example, and the first button at its foot is the button of its own example, apart from their places.",
-            "points": ["C-1", "C-3", "J-1"]
+            "text": "The first row of the list is the row of its own example, its two lines and its small button are those of theirs, apart from their places.",
+            "points": ["C-1", "C-10", "C-11", "J-1"]
           }
         ]
       }
@@ -692,7 +796,13 @@
           "T-color-background-hover",
           "T-color-border-edge"
         ],
-        "slots": [{ "name": "end", "holds": ["C-3"], "allows": ["R-5"] }]
+        "slots": [
+          {
+            "name": "end",
+            "holds": ["C-3"],
+            "allows": ["R-5"]
+          }
+        ]
       },
       "use": [
         {
@@ -976,7 +1086,13 @@
           "T-color-background-hover",
           "T-color-border-edge"
         ],
-        "slots": [{ "name": "control", "holds": ["C-3", "C-7"], "allows": ["R-5"] }]
+        "slots": [
+          {
+            "name": "control",
+            "holds": ["C-3", "C-7"],
+            "allows": ["R-5"]
+          }
+        ]
       },
       "use": [
         {
@@ -1054,7 +1170,12 @@
       "koreanName": "설정 화면",
       "standing": "ready",
       "function": "settings-of",
-      "examples": ["고를 수 있음", "파일이 정한 값", "기본 설정을 쓰는 중", "좁은 화면"],
+      "examples": [
+        "고를 수 있음",
+        "파일이 정한 값",
+        "기본 설정을 쓰는 중",
+        "좁은 화면"
+      ],
       "summary": {
         "text": "Every setting that can be chosen in the window as one row each, in groups under a head that closes them.",
         "points": ["C-8", "C-3"]
@@ -1096,8 +1217,16 @@
           "T-color-border-edge"
         ],
         "slots": [
-          { "name": "head", "holds": ["C-3"], "allows": ["R-5"] },
-          { "name": "rows", "holds": ["C-8"], "allows": ["R-5"] }
+          {
+            "name": "head",
+            "holds": ["C-3"],
+            "allows": ["R-5"]
+          },
+          {
+            "name": "rows",
+            "holds": ["C-8"],
+            "allows": ["R-5"]
+          }
         ]
       },
       "use": [
@@ -1158,6 +1287,505 @@
           {
             "text": "The first row is the row of its own example, and the button of the head is the button of its own example, apart from their places. Each further row of each group has the sizes of the first, apart from its second line and what can be pressed in it.",
             "points": ["C-8", "C-3", "J-1"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-10",
+      "name": "Line of the list",
+      "koreanName": "목록의 단추",
+      "standing": "ready",
+      "function": "line-of-list",
+      "examples": ["새 탭", "설정", "보이는 설정", "키 없음"],
+      "summary": {
+        "text": "One command of the agent list: its sign, its words and the key that does the same.",
+        "points": []
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A row of a fixed height with round corners that holds, from the left, the sign in a place of the width of a mark, the words, and at the right edge the key.",
+            "points": []
+          }
+        ],
+        "tokens": [
+          "T-size-line",
+          "T-size-mark",
+          "T-spacing-row",
+          "T-spacing-in-row",
+          "T-radius-control",
+          "T-text-name",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-text-quiet",
+          "T-color-background-panel",
+          "T-color-background-shown",
+          "T-color-background-hover"
+        ],
+        "slots": []
+      },
+      "use": [
+        {
+          "text": "For a command of the list that a person looks for by its words, over or under the rows of the tabs. A tab has a row of its own.",
+          "points": ["C-4", "C-1"]
+        }
+      ],
+      "content": [
+        {
+          "text": "Its words are Korean and name what the press does or what it opens.",
+          "points": ["R-11"]
+        },
+        {
+          "text": "The key is the one that the menu of the app shows for the command. Without a key the line ends with its words.",
+          "points": ["R-1"]
+        }
+      ],
+      "states": [
+        {
+          "text": "The marked one, which opened what stands in the place of the terminals, has the background of the shown tab and bold words. Another has the background of the panel, under the pointer the background for that, and while it is pressed the background of the shown tab.",
+          "points": ["R-8", "R-2"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "A click runs the command of the line, and the key that it shows does the same.",
+            "points": ["R-5", "R-1"]
+          }
+        ],
+        "takes": ["R-5"]
+      },
+      "accessibility": [
+        {
+          "text": "The line is read with its words, without its sign and its key.",
+          "points": ["R-10"]
+        },
+        {
+          "text": "It is higher than the least size of a target, and its words, its sign and its key reach the contrast on each of its three backgrounds.",
+          "points": ["R-9", "R-7"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "The thing that holds the line gives it the width that is left, so that the sign stands under the marks of the rows.",
+          "points": ["C-4"]
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each two of its examples differ in more than colour, and the line is a target of the least size or more with a name.",
+            "points": ["R-8", "R-9", "R-10"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "It is compared with the line at the top and with the one at the foot of the agent list.",
+            "points": ["C-4"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-11",
+      "name": "Small button",
+      "koreanName": "작은 단추",
+      "standing": "ready",
+      "function": "small-button",
+      "examples": ["다른 폴더"],
+      "summary": {
+        "text": "One sign that runs a command beside the line whose act it varies.",
+        "points": ["C-10"]
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A box as high as a line of the list, with round corners and one sign in its middle. It has no background and no line of its own.",
+            "points": ["C-10"]
+          }
+        ],
+        "tokens": [
+          "T-size-control",
+          "T-size-line",
+          "T-radius-control",
+          "T-text-small",
+          "T-color-text-quiet",
+          "T-color-background-panel",
+          "T-color-background-shown",
+          "T-color-background-hover"
+        ],
+        "slots": []
+      },
+      "use": [
+        {
+          "text": "Beside a line of the list, for the same act in another way, such as a new tab in another folder. A command that stands alone has words.",
+          "points": ["C-10", "C-3"]
+        }
+      ],
+      "content": [
+        {
+          "text": "It shows a sign alone. The words that it is read by say what the press does.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "Under the pointer it has the background for that, and while it is pressed the background of the shown tab. It has no other state.",
+          "points": ["R-2"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "A click runs its command. A key that is bound to it does the same.",
+            "points": ["R-5", "R-1"]
+          }
+        ],
+        "takes": ["R-5"]
+      },
+      "accessibility": [
+        {
+          "text": "It is read with its words, which no one sees, and it is a target of the least size or more.",
+          "points": ["R-10", "R-9"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "It stands on the background of the panel, on which its sign reaches the contrast.",
+          "points": ["R-7"]
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "It is a target of the least size or more with a name, and its sign reaches the contrast on the panel, under the pointer and while it is pressed.",
+            "points": ["R-9", "R-10", "R-7"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "It is compared with the one at the top of the agent list.",
+            "points": ["C-4"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-12",
+      "name": "Row of a folder",
+      "koreanName": "폴더의 줄",
+      "standing": "ready",
+      "function": "row-among-folders",
+      "examples": [
+        "고른 폴더",
+        "고르지 않은 폴더",
+        "긴 경로",
+        "다른 폴더 고르기"
+      ],
+      "summary": {
+        "text": "One folder in which Claude can start, which shows whether it is the chosen one, or the way to a folder that is not offered.",
+        "points": []
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A row of a fixed height with round corners that holds, from the left, a column of its lines, which takes the width that is left, and a place of the width of a mark for the sign of the chosen one. The lines are the name and under it the path, and without a path the name is the only line.",
+            "points": []
+          }
+        ],
+        "tokens": [
+          "T-size-folder",
+          "T-size-mark",
+          "T-spacing-folder",
+          "T-spacing-lines",
+          "T-radius-group",
+          "T-text-body",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-text-quiet",
+          "T-color-background-panel",
+          "T-color-background-raised",
+          "T-color-background-shown",
+          "T-color-background-hover",
+          "T-color-border-accent"
+        ],
+        "slots": []
+      },
+      "use": [
+        {
+          "text": "One row for each folder that is offered, under each other, and one under them that opens the folder panel.",
+          "points": ["C-14"]
+        }
+      ],
+      "content": [
+        {
+          "text": "The name is the last part of the path, and for the home folder the Korean words for it. The row that opens the folder panel has its words alone.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "The chosen one has the raised surface, under the pointer too, a line around it, a bold name and the sign of a check. Another has the background of the panel, and under the pointer the background for that. While it is pressed each has the background of the shown tab.",
+          "points": ["R-8", "R-2"]
+        },
+        {
+          "text": "A name or a path that does not fit is cut at the end of its line.",
+          "points": ["R-12"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "A click makes the folder the chosen one and starts nothing. A click on the last row opens the folder panel.",
+            "points": ["R-5"]
+          }
+        ],
+        "takes": ["R-5"]
+      },
+      "accessibility": [
+        {
+          "text": "The row is read with its name, its path and, when it is the chosen one, the Korean word for that, with a comma between two of them.",
+          "points": ["R-10", "R-11"]
+        },
+        {
+          "text": "It is higher than the least size of a target, and its lines reach the contrast on each of its backgrounds.",
+          "points": ["R-9", "R-7"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "Of the rows that stand together one is the chosen one.",
+          "points": []
+        },
+        {
+          "text": "The thing that holds the rows gives each the whole width of its column.",
+          "points": []
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each two of its examples differ in more than colour, each is a target of the least size or more with a name, and a path of 80 characters moves nothing.",
+            "points": ["R-8", "R-9", "R-10", "R-12"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "It is compared with the first folder of the first start and with the row under the folders.",
+            "points": ["C-14"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-13",
+      "name": "Main button",
+      "koreanName": "으뜸 단추",
+      "standing": "ready",
+      "function": "main-button",
+      "examples": ["시작"],
+      "summary": {
+        "text": "The words of the one act that a screen asks for, in the colour of the accent.",
+        "points": []
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "A box as wide as its place, of a fixed height, with round corners and its words in the middle.",
+            "points": []
+          }
+        ],
+        "tokens": [
+          "T-size-main-button",
+          "T-radius-group",
+          "T-text-body",
+          "T-color-text-on-accent",
+          "T-color-background-panel",
+          "T-color-background-accent",
+          "T-color-background-accent-hover",
+          "T-color-background-accent-pressed"
+        ],
+        "slots": []
+      },
+      "use": [
+        {
+          "text": "For the act that ends a screen on which the person chose something. Each other command has a button or a line.",
+          "points": ["C-3", "C-10"]
+        }
+      ],
+      "content": [
+        {
+          "text": "Its words are Korean, bold, and name the act.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "Under the pointer and while it is pressed it has a darker accent each. It is never off, because something is always chosen.",
+          "points": ["R-2"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "A click runs its command, and so does Enter on its screen.",
+            "points": ["R-5", "R-1"]
+          }
+        ],
+        "takes": ["R-5"]
+      },
+      "accessibility": [
+        {
+          "text": "It is read with its words as a button, it is higher than the least size of a target, and its words reach the contrast on each of its three backgrounds.",
+          "points": ["R-10", "R-9", "R-7"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "A screen holds one at most, so that the accent names the one act of the screen.",
+          "points": []
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "It is a target of the least size or more with a name, and its words reach the contrast at rest, under the pointer and while it is pressed.",
+            "points": ["R-9", "R-10", "R-7"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "It is compared with the button at the foot of the first start.",
+            "points": ["C-14"]
+          }
+        ]
+      }
+    },
+    {
+      "number": "C-14",
+      "name": "First start",
+      "koreanName": "처음 화면",
+      "standing": "ready",
+      "function": "first-start-of",
+      "examples": ["쓰던 폴더", "홈 폴더만", "낮은 창"],
+      "summary": {
+        "text": "The one question that hanji asks when it is started for the first time: the folder in which Claude starts.",
+        "points": ["C-12", "C-13"]
+      },
+      "structure": {
+        "sentences": [
+          {
+            "text": "One column in the middle of the window, of a width that it does not exceed, in a region that scrolls: the title on two lines with a sentence under it, the rows of the folders with the row that opens the folder panel under them, and the main button.",
+            "points": ["C-12", "C-13"]
+          }
+        ],
+        "tokens": [
+          "T-size-start",
+          "T-size-folder",
+          "T-size-main-button",
+          "T-size-mark",
+          "T-spacing-page",
+          "T-spacing-folder",
+          "T-spacing-rows",
+          "T-spacing-in-row",
+          "T-spacing-lines",
+          "T-radius-group",
+          "T-text-title",
+          "T-text-body",
+          "T-text-small",
+          "T-color-text-primary",
+          "T-color-text-quiet",
+          "T-color-text-on-accent",
+          "T-color-background-panel",
+          "T-color-background-raised",
+          "T-color-background-shown",
+          "T-color-background-hover",
+          "T-color-background-accent",
+          "T-color-background-accent-hover",
+          "T-color-background-accent-pressed",
+          "T-color-border-accent"
+        ],
+        "slots": [
+          {
+            "name": "folders",
+            "holds": ["C-12"],
+            "allows": ["R-5"]
+          },
+          {
+            "name": "other",
+            "holds": ["C-12"],
+            "allows": ["R-5"]
+          },
+          {
+            "name": "foot",
+            "holds": ["C-13"],
+            "allows": ["R-5"]
+          }
+        ]
+      },
+      "use": [
+        {
+          "text": "Over the whole window, until the folder is chosen. It asks for nothing else, and it does not come back after that.",
+          "points": ["P-1"]
+        }
+      ],
+      "content": [
+        {
+          "text": "The folders that were used before stand first, the last one on top, and the home folder after them. A folder that was chosen in the folder panel and is not among them stands over them.",
+          "points": ["C-12"]
+        },
+        {
+          "text": "The sentence under the title says that the choice is made once and holds for each new tab.",
+          "points": ["R-11"]
+        }
+      ],
+      "states": [
+        {
+          "text": "One folder is the chosen one from the start, so that the main button always does something. Another choice moves no row.",
+          "points": ["C-13", "R-12"]
+        },
+        {
+          "text": "In a low window the column starts at the top and scrolls.",
+          "points": ["R-12"]
+        }
+      ],
+      "behavior": {
+        "sentences": [
+          {
+            "text": "A click on a folder chooses it. The main button and Enter keep it and open the first tab there.",
+            "points": ["R-5", "C-13"]
+          },
+          {
+            "text": "No key reaches a terminal or a command of the configuration while it stands.",
+            "points": ["R-3"]
+          }
+        ],
+        "takes": ["R-5"]
+      },
+      "accessibility": [
+        {
+          "text": "The title and the sentence are read as texts, and each row and the main button as a button. Nothing that lies under it is read.",
+          "points": ["R-10"]
+        }
+      ],
+      "userMustKeep": [
+        {
+          "text": "A part of a user that draws the first start in its place keeps a way to start in view.",
+          "points": ["C-13"]
+        }
+      ],
+      "checks": {
+        "alone": [
+          {
+            "text": "Each example is built in both appearances, each two differ in more than colour, and each target in them has the least size or more and a name.",
+            "points": ["R-8", "R-9", "R-10"]
+          }
+        ],
+        "joined": [
+          {
+            "text": "The first folder, the row under the folders and the main button are those of their own examples, apart from their places. Each further folder has the sizes of the first.",
+            "points": ["C-12", "C-13", "J-1"]
           }
         ]
       }
@@ -1337,7 +1965,7 @@
   "tokens": [
     {
       "name": "color-text-primary",
-      "use": "The names of the tabs and of the settings, the title of the settings, the words of a button and of a choice, and the text of the field of the find bar.",
+      "use": "The names of the tabs, of the folders and of the settings, the titles of the settings and of the first start, the words of a button, of a line of the list and of a choice, the sign of the chosen folder, and the text of the field of the find bar.",
       "standsOn": [
         "color-background-panel",
         "color-background-raised",
@@ -1347,7 +1975,7 @@
     },
     {
       "name": "color-text-quiet",
-      "use": "The place text of a tab, the second line of a setting, the count of the find bar, and the mark of a state that asks nothing of the person: working, resting, off and ended.",
+      "use": "The place text of a tab, the path of a folder, the second line of a setting, the sentence of the first start, the sign and the key of a line of the list, the sign of a small button, the count of the find bar, and the mark of a state that asks nothing of the person: working, resting, off and ended.",
       "standsOn": [
         "color-background-panel",
         "color-background-raised",
@@ -1358,83 +1986,191 @@
     {
       "name": "color-text-waiting",
       "use": "The mark of an agent that waits for the person.",
-      "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
+      "standsOn": [
+        "color-background-panel",
+        "color-background-shown",
+        "color-background-hover"
+      ]
     },
     {
       "name": "color-text-error",
       "use": "The mark of an agent that failed.",
-      "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
+      "standsOn": [
+        "color-background-panel",
+        "color-background-shown",
+        "color-background-hover"
+      ]
     },
     {
       "name": "color-text-done",
       "use": "The mark of an agent that finished its turn.",
-      "standsOn": ["color-background-panel", "color-background-shown", "color-background-hover"]
+      "standsOn": [
+        "color-background-panel",
+        "color-background-shown",
+        "color-background-hover"
+      ]
+    },
+    {
+      "name": "color-text-on-accent",
+      "use": "The words of the main button.",
+      "standsOn": [
+        "color-background-accent",
+        "color-background-accent-hover",
+        "color-background-accent-pressed"
+      ]
     },
     {
       "name": "color-background-panel",
-      "use": "The background of the agent list, of the tab bar, of the find bar and of the settings, and of the row and of the box of a tab that is not shown."
+      "use": "The background of the agent list, of the tab bar, of the find bar, of the settings and of the first start, and of each row, line and box of a tab that is not the shown or the chosen one."
     },
-    { "name": "color-background-raised", "use": "The surface of a group of the settings." },
+    {
+      "name": "color-background-raised",
+      "use": "The surface of a group of the settings and of the chosen folder."
+    },
     {
       "name": "color-background-shown",
-      "use": "The background of the row and of the box of the shown tab, of the chosen choice of a setting, of the box around the field of the find bar, and of a row, a box, a button or a choice while it is pressed."
+      "use": "The background of the row and of the box of the shown tab, of the line for the open settings, of the chosen choice of a setting, of the box around the field of the find bar, and of a row, a line, a box, a button or a choice while it is pressed."
     },
     {
       "name": "color-background-hover",
-      "use": "The background of a row, a box, a button or a choice under the pointer."
+      "use": "The background of a row, a line, a box, a button or a choice under the pointer."
+    },
+    {
+      "name": "color-background-accent",
+      "use": "The background of the main button."
+    },
+    {
+      "name": "color-background-accent-hover",
+      "use": "The background of the main button under the pointer."
+    },
+    {
+      "name": "color-background-accent-pressed",
+      "use": "The background of the main button while it is pressed."
     },
     {
       "name": "color-border-edge",
       "use": "The line between the agent list and the terminals, the line above the drawer, the line between two settings of a group, and the lines around a button, around the choices of a setting and around the find bar."
     },
     {
+      "name": "color-border-accent",
+      "use": "The line around the chosen folder."
+    },
+    {
+      "name": "text-title",
+      "use": "The size of the title of the first start."
+    },
+    {
+      "name": "text-body",
+      "use": "The size of the sentence of the first start, of the name of a folder and of the words of the main button."
+    },
+    {
       "name": "text-name",
-      "use": "The size of the name of a tab in its row, of the name of a setting and of the title of the settings."
+      "use": "The size of the name of a tab in its row, of the words of a line of the list, of the name of a setting and of the title of the settings."
     },
     {
       "name": "text-small",
-      "use": "The size of a mark, of a place text, of the second line of a setting, of the words of a button and of a choice, of a name in the tab bar and of the words of the find bar."
+      "use": "The size of a mark, of a place text, of the path of a folder, of the second line of a setting, of the sign and the key of a line of the list, of the sign of a small button, of the words of a button and of a choice, of a name in the tab bar and of the words of the find bar."
     },
-    { "name": "size-list", "use": "The width of the agent list in the window." },
-    { "name": "size-row", "use": "The height of a row of the list and of a row of a setting." },
-    { "name": "size-mark", "use": "The width of the place of a mark." },
+    {
+      "name": "size-list",
+      "use": "The width of the agent list in the window."
+    },
+    {
+      "name": "size-start",
+      "use": "The width that the column of the first start takes at most."
+    },
+    {
+      "name": "size-row",
+      "use": "The height of a row of the list and of a row of a setting."
+    },
+    {
+      "name": "size-folder",
+      "use": "The height of the row of a folder."
+    },
+    {
+      "name": "size-line",
+      "use": "The height of a line of the list and of a small button."
+    },
+    {
+      "name": "size-main-button",
+      "use": "The height of the main button."
+    },
+    {
+      "name": "size-mark",
+      "use": "The width of the place of a mark, of the sign of a line of the list and of the sign of the chosen folder."
+    },
     {
       "name": "size-control",
-      "use": "The height of a button, of the frame around the choices of a setting, of a box of the tab bar and of the box around the field of the find bar."
+      "use": "The height of a button, of the frame around the choices of a setting, of a box of the tab bar and of the box around the field of the find bar, and the width of a small button."
     },
-    { "name": "size-button", "use": "The width of a button." },
-    { "name": "size-choice", "use": "The width of a choice." },
-    { "name": "size-drawer", "use": "The share of the height of the terminals that an open drawer takes." },
+    {
+      "name": "size-button",
+      "use": "The width of a button."
+    },
+    {
+      "name": "size-choice",
+      "use": "The width of a choice."
+    },
+    {
+      "name": "size-drawer",
+      "use": "The share of the height of the terminals that an open drawer takes."
+    },
+    {
+      "name": "spacing-page",
+      "use": "The space around the column of the first start, and between its title, its folders and its main button."
+    },
+    {
+      "name": "spacing-folder",
+      "use": "The space at the left and at the right of what the row of a folder holds, and between its lines and its sign."
+    },
     {
       "name": "spacing-list",
-      "use": "The space around the rows of the list and around its buttons, and around the head and the groups of the settings."
+      "use": "The space around the rows of the list and around its lines, and around the head and the groups of the settings."
     },
-    { "name": "spacing-rows", "use": "The space between two rows of the list." },
-    { "name": "spacing-groups", "use": "The space between two groups of the settings." },
+    {
+      "name": "spacing-rows",
+      "use": "The space between two rows of the list and between two folders of the first start."
+    },
+    {
+      "name": "spacing-groups",
+      "use": "The space between two groups of the settings."
+    },
     {
       "name": "spacing-row",
-      "use": "The space inside a row of the list, inside a row of a setting and inside a group of the settings, around what it holds."
+      "use": "The space inside a row of the list, inside a line of the list, inside a row of a setting and inside a group of the settings, around what it holds."
     },
     {
       "name": "spacing-in-row",
-      "use": "The space between the mark of a row and its two lines, between the lines of a setting and what can be pressed, between the two buttons of the list, and between the box and the count of the find bar."
+      "use": "The space between the mark of a row and its two lines, between the sign, the words and the key of a line of the list, between the lines of a setting and what can be pressed, between the title of the first start and its sentence, and between the box and the count of the find bar."
     },
     {
       "name": "spacing-lines",
-      "use": "The space between the name and the place text of a row, and between the two lines of a setting."
+      "use": "The space between the name and the place text of a row, between the name and the path of a folder, and between the two lines of a setting."
     },
     {
       "name": "spacing-control",
-      "use": "The space inside a button, inside a choice, between two buttons in the row of a setting, inside a box of the tab bar, inside the find bar and inside its box."
+      "use": "The space inside a button, inside a choice, between two buttons in the row of a setting, between the line for a new tab and the small button, inside a box of the tab bar, inside the find bar and inside its box."
     },
-    { "name": "spacing-track", "use": "The space inside the frame around the choices of a setting." },
-    { "name": "spacing-bar", "use": "The space around and between the boxes of the tab bar." },
+    {
+      "name": "spacing-track",
+      "use": "The space inside the frame around the choices of a setting."
+    },
+    {
+      "name": "spacing-bar",
+      "use": "The space around and between the boxes of the tab bar."
+    },
     {
       "name": "radius-control",
-      "use": "The round corners of a row of the list, of a button, of the frame around the choices of a setting, of a box of the tab bar and of the box around the field of the find bar."
+      "use": "The round corners of a row and of a line of the list, of a button, of a small button, of the frame around the choices of a setting, of a box of the tab bar and of the box around the field of the find bar."
     },
-    { "name": "radius-choice", "use": "The round corners of a choice." },
-    { "name": "radius-group", "use": "The round corners of a group of the settings." }
+    {
+      "name": "radius-choice",
+      "use": "The round corners of a choice."
+    },
+    {
+      "name": "radius-group",
+      "use": "The round corners of a group of the settings, of the row of a folder and of the main button."
+    }
   ],
   "joiningRules": [
     {
@@ -1446,7 +2182,7 @@
         "text": "A component goes into a slot only when the slot allows each meaning that the component takes.",
         "points": []
       },
-      "joins": ["P-1", "C-1", "C-4", "C-5", "C-8", "C-9"]
+      "joins": ["P-1", "C-1", "C-4", "C-5", "C-8", "C-9", "C-14"]
     }
   ]
 }

@@ -14,7 +14,7 @@ use hanji_protocol::holder::FromHolder;
 use hanji_protocol::terminal::{BlockedBy, State, Status, StatusRecord, Terminal};
 
 use crate::holder_of_a_test::{HolderOfATest, terminal};
-use crate::world::{World, tabs};
+use crate::world::{CHOSEN_FOLDER, World, tabs};
 
 const PATIENCE: Duration = Duration::from_secs(20);
 const PAUSE: Duration = Duration::from_millis(5);
@@ -95,6 +95,9 @@ pub fn holds(message: &[u8], text: &str) -> bool {
 impl AppOnAnEnglishSystem {
     fn in_the_home(name: &str) -> Self {
         let home = temp_dir().join(format!("he-{name}-{}", process::id()));
+        let of_hanji = home.join(".config/hanji");
+        fs::create_dir_all(&of_hanji).unwrap();
+        fs::write(of_hanji.join("settings.scm"), CHOSEN_FOLDER).unwrap();
         Self::started_from(Path::new(env!("CARGO_BIN_EXE_hanji-app")), home)
     }
 

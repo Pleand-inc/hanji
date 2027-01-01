@@ -8,9 +8,10 @@ use hanji_configuration::loading::{FIRST_FILE, ReadFiles};
 use hanji_configuration::offers;
 use hanji_configuration::request::{Effect, FolderRequest, NotKept, Origin};
 use hanji_configuration::runtime::{Runtime, Start};
+use hanji_configuration::settings::NEW_TAB_FOLDER;
 use hanji_configuration::shipped::Shipped;
 use hanji_configuration::view::View;
-use hanji_lisp::NotALanguage;
+use hanji_lisp::{Data, NotALanguage};
 use hanji_protocol::relay::RelayHost;
 
 use crate::configuration::copy::KeptCopy;
@@ -175,6 +176,10 @@ impl ConfigurationOnDisk {
     fn answer_of_the_folder(&mut self, request: &FolderRequest) -> Result<(), NotKept> {
         match request {
             FolderRequest::Keep { option, value } => self.folder.keep_an_option((option, value)),
+            FolderRequest::StartIn(folder) => {
+                let value = Data::Text(folder.clone());
+                self.folder.keep_an_option((NEW_TAB_FOLDER, &value))
+            }
             FolderRequest::MakeReady(_) => env::current_exe()
                 .and_then(|program| self.folder.make_ready_for(&program))
                 .map_err(|cause| {

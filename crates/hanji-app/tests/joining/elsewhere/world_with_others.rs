@@ -6,7 +6,6 @@ use std::os::unix::net::UnixDatagram;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use hanji_app::configuration::copy::KeptCopy;
 use hanji_app::menus::MenuItem;
 use hanji_app::others::Others;
 use hanji_app::others::panel::FIRST_NUMBER_OF_THE_PANEL;
@@ -33,6 +32,7 @@ use super::named_relays::{NAME_OF_THE_OTHER_RELAY, NAME_OF_THE_RELAY, NamedRelay
 use super::relay_of_a_test::RelayOfATest;
 use super::tampering::{Direction, Tampering};
 use super::trust_of_a_test::TrustOfATest;
+use crate::first_start::shown::stands;
 use crate::holder_of_a_test::HolderOfATest;
 use crate::world::{LONGEST_WAIT_FOR_THE_ELEMENTS, NAME_OF_THIS_COMPUTER, World, tabs};
 
@@ -86,6 +86,12 @@ fn reaches_others(world: &mut World, (name, reach): (&str, &Reach)) -> UnixDatag
     network
 }
 
+fn write_the_lines(world: &World, lines: &str) {
+    let folder = world.folder.join(".config/hanji");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("hanjirc"), lines).unwrap();
+}
+
 pub fn record_founded_by(founder: &Device, (kind, others): (GroupKind, &[&Person])) -> Record {
     let at = seconds() - SECONDS_SINCE_THE_FOUNDING;
     let mut record = founder.founds(kind, at);
@@ -114,6 +120,12 @@ impl WorldWithOthers {
 
     pub fn as_shipped(names: &[&str]) -> Self {
         let world = World::unattached_as_shipped(HolderOfATest::with(tabs(2)));
+        Self::around(world, (names, Some(NAME_OF_THE_RELAY)))
+    }
+
+    pub fn that_asks_for_the_folder(names: &[&str]) -> Self {
+        let world = World::unattached_as_shipped(HolderOfATest::with(tabs(2)));
+        world.take_the_chosen_folder_away();
         Self::around(world, (names, Some(NAME_OF_THE_RELAY)))
     }
 
@@ -155,9 +167,9 @@ impl WorldWithOthers {
             ],
         };
         named_relays.are_verified_by(&certificates.authority);
-        KeptCopy::in_the_home(&folder)
-            .keep_the_relay(name_of_the_relay.and_then(RelayHost::named_by).as_ref())
-            .unwrap();
+        if let Some(name) = name_of_the_relay {
+            write_the_lines(&world, &format!("set relay {name}"));
+        }
         world.begin_the_session_again();
         let reach = Reach {
             enclave: reached,
@@ -192,6 +204,7 @@ impl WorldWithOthers {
             late_to_the_app: LateFrames::default(),
         };
         others.begins();
+        others.trust.heard.clear();
         others
     }
 
@@ -246,9 +259,11 @@ impl WorldWithOthers {
     }
 
     pub fn write_the_lines_of_the_user(&self, lines: &str) {
-        let folder = self.world.folder.join(".config/hanji");
-        fs::create_dir_all(&folder).unwrap();
-        fs::write(folder.join("hanjirc"), lines).unwrap();
+        write_the_lines(&self.world, lines);
+    }
+
+    pub fn removes_the_files_of_the_person(&mut self) {
+        fs::remove_dir_all(self.world.folder.join(".config/hanji")).unwrap();
     }
 
     fn every_told_relay(&self) -> Vec<Option<RelayHost>> {
@@ -304,12 +319,14 @@ impl WorldWithOthers {
         self.world.show_the_window();
         self.world.show(10, &[OF_THIS_COMPUTER]);
         self.wait_until("the holder of this computer", |others| {
-            others.trust.is_reached()
-                && others
-                    .world
+            let world = &others.world;
+            let shows_its_rows = || {
+                world
                     .rows_shown(0)
                     .iter()
                     .any(|row| row == OF_THIS_COMPUTER)
+            };
+            others.trust.is_reached() && (stands(world) || shows_its_rows())
         });
         self.steps(2);
     }

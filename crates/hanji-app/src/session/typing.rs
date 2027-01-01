@@ -112,7 +112,7 @@ fn has_no_modifier(key: &Key) -> bool {
         .any(|modifier| key.modifiers.hold(*modifier))
 }
 
-fn is_a_plain_enter(key: &Key) -> bool {
+pub(super) fn is_a_plain_enter(key: &Key) -> bool {
     [CODE_OF_ENTER, CODE_OF_THE_ENTER_OF_THE_KEYPAD].contains(&key.code) && has_no_modifier(key)
 }
 
@@ -263,6 +263,10 @@ impl Session {
             self.show_or_hide_the_quick_terminal();
             return Taker::Nobody;
         }
+        if self.the_first_start_stands() {
+            self.press_in_the_first_start(key);
+            return Taker::Nobody;
+        }
         if let Some(order) = self.configuration.runtime.order_of(key) {
             self.run_as_a_key_does(order);
             return Taker::Nobody;
@@ -375,8 +379,7 @@ impl Session {
             || self.opened.is_some()
             || self.field.is_some()
             || self.find_bar.is_some()
-            || self.are_the_settings_open
-            || self.elsewhere.has_an_open_panel();
+            || self.has_an_open_panel();
         let taker = self
             .focused_terminal()
             .filter(|_| !is_taken_by_the_app)
@@ -399,7 +402,7 @@ impl Session {
             Taker::Field
         } else if self.find_bar.is_some() {
             Taker::FindBar
-        } else if self.are_the_settings_open {
+        } else if self.are_the_settings_open || self.the_first_start_stands() {
             Taker::Nobody
         } else {
             self.focused_terminal()

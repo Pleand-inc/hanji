@@ -7,6 +7,21 @@ use hanji_protocol::viewer::{FromViewer, Start};
 use crate::computer::KnownTerminal;
 use crate::session::{Asked, Session};
 
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub(super) enum FirstTab {
+    InTheFolderOfTheOptions,
+    In(String),
+}
+
+impl FirstTab {
+    fn folder(self) -> Option<String> {
+        match self {
+            Self::InTheFolderOfTheOptions => None,
+            Self::In(folder) => Some(folder),
+        }
+    }
+}
+
 impl Session {
     pub(super) fn keep_a_tab_shown(&mut self) {
         if !self.computer.has_told_its_tabs() {
@@ -87,6 +102,13 @@ impl Session {
         self.go_to_the_tab(tab);
     }
 
+    pub(super) fn show_the_tab_that_the_person_opened(&mut self, tab: TabNumber) {
+        self.show_the_new_tab(tab);
+        if self.shows_this_computer() {
+            self.ask_no_more_for_the_folder();
+        }
+    }
+
     pub(super) fn give_the_keys_to(&mut self, which: TerminalOfATab) {
         let Some(tab) = self.shown.filter(|_| which != self.focus()) else {
             return;
@@ -112,10 +134,12 @@ impl Session {
             return;
         }
         let agent = self.shown_agent_to_start();
-        let left = self.left_to_begin;
-        let opens_the_first_tab = left.opens_the_first_tab && self.shows_this_computer();
-        let is_nothing_due = !opens_the_first_tab && !left.starts_every_agent && agent.is_none();
+        let starts_every_agent = self.left_to_begin.starts_every_agent;
+        let opens_the_first_tab =
+            self.left_to_begin.first_tab.is_some() && self.shows_this_computer();
+        let is_nothing_due = !opens_the_first_tab && !starts_every_agent && agent.is_none();
         if is_nothing_due
+            || self.has_to_ask_for_the_folder()
             || !self.link.is_attached()
             || !self.computer.has_told_its_tabs()
             || !self.has_a_configuration
@@ -123,13 +147,13 @@ impl Session {
         {
             return;
         }
-        if opens_the_first_tab {
-            self.left_to_begin.opens_the_first_tab = false;
-            if self.computer.tabs().is_empty() {
-                self.open_a_tab(true);
-            }
+        if opens_the_first_tab
+            && let Some(first_tab) = self.left_to_begin.first_tab.take()
+            && self.computer.tabs().is_empty()
+        {
+            self.open_a_tab(first_tab.folder(), true);
         }
-        if left.starts_every_agent && self.knows_every_agent() {
+        if starts_every_agent && self.knows_every_agent() {
             self.left_to_begin.starts_every_agent = false;
             let options = &self.configuration.runtime.layers().options;
             if options.start_agents == Some(StartAgents::AtOnce) {
@@ -212,10 +236,10 @@ impl Session {
         }));
     }
 
-    pub(super) fn open_a_tab(&mut self, only_when_there_is_none: bool) {
+    pub(super) fn open_a_tab(&mut self, folder: Option<String>, only_when_there_is_none: bool) {
         let options = &self.configuration.runtime.layers().options;
         let (Some(folder), Some(start)) = (
-            options.new_tab_folder.clone(),
+            folder.or_else(|| options.new_tab_folder.clone()),
             options.new_tab_command.clone(),
         ) else {
             eprintln!("hanji-app: the configuration names no folder and command of a new tab");
@@ -235,7 +259,12 @@ impl Session {
             room,
             only_when_there_is_none,
         });
-        self.ask_for_a_change(change, Asked::ForANewTab(folder));
+        let asked = if only_when_there_is_none {
+            Asked::ForTheFirstTab(folder)
+        } else {
+            Asked::ForANewTab(folder)
+        };
+        self.ask_for_a_change(change, asked);
     }
 
     pub(super) fn ask_for_a_change(&mut self, change: TabChange, asked: Asked) {

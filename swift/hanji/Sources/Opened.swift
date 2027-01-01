@@ -3,9 +3,16 @@ import AppKit
 enum LineToChoose: Equatable {
   case separator
   case item(String)
+  case title(String)
 
   init(from reader: inout Reader) throws(Malformed) {
-    self = try reader.flag() ? .item(try reader.text()) : .separator
+    let kind = try reader.number(UInt8.self)
+    switch kind {
+    case 1: self = .separator
+    case 2: self = .item(try reader.text())
+    case 3: self = .title(try reader.text())
+    default: throw .value(kind)
+    }
   }
 }
 
@@ -145,6 +152,7 @@ final class Opened: NSObject {
     for (place, line) in lines.enumerated() {
       switch line {
       case .separator: menu.addItem(.separator())
+      case .title(let text): menu.addItem(.sectionHeader(title: text))
       case .item(let text):
         let item = NSMenuItem(title: text, action: #selector(choose(_:)), keyEquivalent: "")
         item.target = self

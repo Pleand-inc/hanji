@@ -13,10 +13,11 @@ use hanji_configuration::pipe::told::Appearance;
 use hanji_configuration::shipped::Shipped;
 
 use crate::components::drawn::{assert_near, shipped_with_the_node};
-use crate::world::{changed, shipped, shipped_with};
+use crate::world::{shipped, shipped_with};
 
 const BUTTON: &str = "단추/새 탭";
 const LABEL_OF_THE_BUTTON: &str = "\n     :label label";
+const CLICK_OF_THE_BUTTON: &str = "\n     :on-click (list command)";
 const WORDS_OF_THE_BUTTON: &str = "\n     (text
       :grow 1
       :size (get sizes :text-small)
@@ -36,17 +37,27 @@ fn small_button(width: f32, height: f32) -> ComponentFault {
     }
 }
 
+fn sizes_of_its_component(target: &Target) -> &'static [(f32, f32)] {
+    let is_a_button = target.example.starts_with("단추/") || target.example.starts_with("탭 줄/");
+    match target.command.as_str() {
+        "save-setting" => &[(44.0, 24.0)],
+        "select-tab" => &[(224.0, 46.0)],
+        "new-tab" if !is_a_button => &[(192.0, 32.0), (184.0, 32.0)],
+        "choose-tab-folder" => &[(184.0, 32.0)],
+        "open-settings" => &[(224.0, 32.0), (184.0, 32.0)],
+        "open-folders" => &[(28.0, 32.0)],
+        "choose-start-folder" | "choose-other-start-folder" => &[(440.0, 56.0), (432.0, 56.0)],
+        "start-in-chosen-folder" => &[(440.0, 40.0), (432.0, 40.0)],
+        _ => &[(56.0, 28.0)],
+    }
+}
+
 fn has_the_size_of_its_component(target: &Target) -> bool {
     let Size { width, height } = target.size;
-    if target.command == "save-setting" {
-        (width, height) == (44.0, 24.0)
-    } else if target.command != "select-tab" {
-        (width, height) == (56.0, 28.0)
-    } else if target.example.starts_with("탭 줄/") {
-        width > 24.0 && (height - 28.0).abs() < f32::EPSILON
-    } else {
-        (width, height) == (224.0, 46.0)
+    if target.command == "select-tab" && target.example.starts_with("탭 줄/") {
+        return width > 24.0 && (height - 28.0).abs() < f32::EPSILON;
     }
+    sizes_of_its_component(target).contains(&(width, height))
 }
 
 #[test]
@@ -55,7 +66,7 @@ fn each_committed_target_has_the_size_of_its_component() {
 
     let targets = targets_in(&examples);
 
-    assert_eq!(targets.len(), 408);
+    assert_eq!(targets.len(), 488);
     for target in &targets {
         assert!(has_the_size_of_its_component(target), "{target:?}");
     }
@@ -109,13 +120,13 @@ fn a_row_that_the_list_cuts_counts_by_its_whole_box() {
         let node = plan.node(placed.node).unwrap();
         node.on_double_click.is_some()
     });
-    let sixth = rows.nth(5).unwrap();
-    assert_near(sixth.seen.unwrap().height, 8.0);
+    let fifth = rows.nth(4).unwrap();
+    assert_near(fifth.seen.unwrap().height, 8.0);
 
     let targets = targets_in(&examples).into_iter();
     let rows = targets.filter(|target| target.example == name && target.command == "select-tab");
-    let sixth = rows.into_iter().nth(5).unwrap();
-    assert_eq!((sixth.size.width, sixth.size.height), (224.0, 46.0));
+    let fifth = rows.into_iter().nth(4).unwrap();
+    assert_eq!((fifth.size.width, fifth.size.height), (224.0, 46.0));
     assert_eq!(faults_in_the_sizes(&examples), []);
 }
 
@@ -125,17 +136,20 @@ fn each_committed_target_has_a_name() {
 }
 
 #[test]
-fn each_committed_target_has_the_background_of_the_shown_while_it_is_pressed() {
+fn each_committed_target_but_the_main_button_has_the_background_of_the_shown_while_it_is_pressed() {
     let shipped = shipped();
     let written = WrittenTokens::of(&shipped).unwrap();
     let examples = examples(&shipped);
 
     for built in &examples.all {
-        let shown = written.color("color-background-shown", built.appearance);
+        let [shown, accent] = ["color-background-shown", "color-background-accent-pressed"]
+            .map(|name| written.color(name, built.appearance));
         let placed = built.plan.layout(&Scrolls::default()).placed.into_iter();
         let nodes = placed.map(|placed| built.plan.node(placed.node).unwrap());
         for target in nodes.filter(|node| node.on_click.is_some()) {
-            assert_eq!(target.style.pressed_background, shown, "{}", built.name);
+            let is_the_main_button = target.label.as_deref() == Some("시작");
+            let wanted = if is_the_main_button { accent } else { shown };
+            assert_eq!(target.style.pressed_background, wanted, "{}", built.name);
         }
     }
     assert_eq!(faults_in_the_backgrounds(&examples), []);
@@ -200,9 +214,12 @@ fn a_button_that_the_app_reads_without_a_name_is_named() {
         (an_empty_label, ""),
         (an_empty_label, WORDS_OF_THE_BUTTON),
     ] {
-        let with_the_label = shipped_with(("components.scm", LABEL_OF_THE_BUTTON), label);
-        let place_of_the_words = ("components.scm", WORDS_OF_THE_BUTTON);
-        let shipped = changed(with_the_label, place_of_the_words, words);
+        let button_with = |label: &str, words: &str| format!("{label}{CLICK_OF_THE_BUTTON}{words}");
+        let as_committed = button_with(LABEL_OF_THE_BUTTON, WORDS_OF_THE_BUTTON);
+        let shipped = shipped_with(
+            ("components.scm", &as_committed),
+            &button_with(label, words),
+        );
 
         let faults = faults_in_the_names(&examples(&shipped));
 

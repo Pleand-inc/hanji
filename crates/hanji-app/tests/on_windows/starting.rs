@@ -3,7 +3,7 @@
 use std::fs;
 
 use crate::stage::{FILES_OF_THE_CONSOLE_HOST, HOLDER, Stage};
-use crate::window::Window;
+use crate::window::{ENTER, Window};
 
 fn types_before_the_close(window: &mut Window) {
     window.until_it_shows_a_prompt();
@@ -31,6 +31,27 @@ fn the_first_start_starts_the_holder_beside_the_app_and_none_of_the_path() {
         fs::canonicalize(stage.programs.join(HOLDER)).unwrap()
     );
     assert!(!stage.room.at("local").join("hanji").exists());
+}
+
+#[test]
+fn a_start_without_a_chosen_folder_asks_once_and_enter_starts_the_tab_in_the_folder_of_the_user() {
+    let mut stage = Stage::named("asks-for-the-folder");
+    let home = stage.room.at("home");
+    fs::create_dir(&home).unwrap();
+    stage.environment.push(("USERPROFILE", home.into()));
+    stage.has_no_folder_for_its_tabs();
+    let mut window = stage.opens_a_window();
+    window.until_it_shows_the_label("시작할까요?");
+
+    window.strikes(ENTER, &[]);
+
+    window.until_it_shows_a_prompt();
+    window.types_the_line("for %i in (\"%cd%\") do @echo in-%~nxi");
+    window.until_it_shows_the_line("in-home");
+    assert!(window.closes().unwrap().success());
+    stage.ends_the_holder();
+    let mut window = stage.opens_a_window();
+    window.until_it_shows_a_prompt();
 }
 
 #[test]

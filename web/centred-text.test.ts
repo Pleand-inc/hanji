@@ -16,6 +16,7 @@ const MEASURE = `(() => {
   return {
     isInAPlaceOf48Points: width === 48,
     beginsAtTheLeft: words.left === left,
+    endsAtTheRight: Math.abs(words.right - right) <= 1,
     isInTheMiddle: Math.abs(fromTheMiddle) <= 1,
     isCut: place.scrollWidth > place.clientWidth,
     overflow: getComputedStyle(place).textOverflow,
@@ -25,6 +26,7 @@ const MEASURE = `(() => {
 const MEASURED = z.object({
   isInAPlaceOf48Points: z.boolean(),
   beginsAtTheLeft: z.boolean(),
+  endsAtTheRight: z.boolean(),
   isInTheMiddle: z.boolean(),
   isCut: z.boolean(),
   overflow: z.string(),
@@ -33,6 +35,7 @@ const MEASURED = z.object({
 const WORDS_AT_THE_LEFT = {
   isInAPlaceOf48Points: true,
   beginsAtTheLeft: true,
+  endsAtTheRight: false,
   isInTheMiddle: false,
   isCut: false,
   overflow: "ellipsis",
@@ -84,6 +87,15 @@ test("centred words that fit stand in the middle of their place", async () => {
     ...WORDS_AT_THE_LEFT,
     beginsAtTheLeft: false,
     isInTheMiddle: true,
+  });
+});
+
+test("words at the end are at the right edge of their place", async () => {
+  const { measured } = await shown(":text-align :end", "닫기");
+  assert.deepEqual(measured, {
+    ...WORDS_AT_THE_LEFT,
+    beginsAtTheLeft: false,
+    endsAtTheRight: true,
   });
 });
 

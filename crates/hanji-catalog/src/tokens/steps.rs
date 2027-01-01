@@ -9,15 +9,25 @@ const PANEL: &str = "color-background-panel";
 const RAISED: &str = "color-background-raised";
 const HOVER: &str = "color-background-hover";
 const SHOWN: &str = "color-background-shown";
+const ACCENT: &str = "color-background-accent";
+const ACCENT_HOVER: &str = "color-background-accent-hover";
+const ACCENT_PRESSED: &str = "color-background-accent-pressed";
+const LINE_OF_THE_CHOSEN: &str = "color-border-accent";
 
 const LEAST_CONTRAST_OF_A_BACKGROUND: f64 = 1.15;
-const BACKGROUNDS_WITH_WHAT_IS_AROUND: [[&str; 2]; 5] = [
+const LEAST_CONTRAST_OF_A_LINE: f64 = 3.0;
+const BACKGROUNDS_WITH_WHAT_IS_AROUND: [[&str; 2]; 8] = [
     [HOVER, PANEL],
     [HOVER, RAISED],
     [SHOWN, PANEL],
     [SHOWN, RAISED],
     [SHOWN, HOVER],
+    [ACCENT_HOVER, ACCENT],
+    [ACCENT_PRESSED, ACCENT],
+    [ACCENT_PRESSED, ACCENT_HOVER],
 ];
+const LINES_WITH_WHAT_IS_AROUND: [[&str; 2]; 2] =
+    [[LINE_OF_THE_CHOSEN, RAISED], [LINE_OF_THE_CHOSEN, PANEL]];
 
 fn ratio_between(
     [one, other]: [&str; 2],
@@ -29,11 +39,14 @@ fn ratio_between(
 }
 
 fn faint_ones(written: &WrittenTokens, appearance: Appearance) -> Vec<TokenFault> {
-    let pairs = BACKGROUNDS_WITH_WHAT_IS_AROUND.into_iter();
+    let backgrounds =
+        BACKGROUNDS_WITH_WHAT_IS_AROUND.map(|pair| (pair, LEAST_CONTRAST_OF_A_BACKGROUND));
+    let lines = LINES_WITH_WHAT_IS_AROUND.map(|pair| (pair, LEAST_CONTRAST_OF_A_LINE));
+    let pairs = backgrounds.into_iter().chain(lines);
     pairs
-        .filter_map(|tokens| {
+        .filter_map(|(tokens, least)| {
             let ratio = ratio_between(tokens, (written, appearance))?;
-            (ratio < LEAST_CONTRAST_OF_A_BACKGROUND).then(|| TokenFault::HardToTellApart {
+            (ratio < least).then(|| TokenFault::HardToTellApart {
                 tokens: tokens.map(str::to_owned),
                 appearance,
                 ratio,

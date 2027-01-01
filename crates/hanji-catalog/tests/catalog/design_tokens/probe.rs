@@ -16,9 +16,10 @@ use hanji_configuration::tree::{Length, Node, NodeKind, Tree};
 use crate::world::{shipped, shipped_with};
 
 const LAST_SIZE: &str = ":radius-group 10";
-const CLICK_OF_THE_BUTTON: &str = ":on-click (list command)";
-const PRESS_OF_THE_BUTTON: &str =
-    ":pressed-background (get look :color-background-shown)\n     :label label";
+const BORDER_OF_THE_BUTTON: &str = ":align :center\n     :border (get look :color-border-edge)";
+const BACKGROUNDS_OF_THE_BUTTON: &str = ":border (get look :color-border-edge)
+     :hover-background (get look :color-background-hover)
+     :pressed-background (get look :color-background-shown)";
 const SIZES_OF_THE_BUTTON: &str = "(lambda (words command look)
     (row
      :width (get sizes :size-button)
@@ -101,7 +102,7 @@ fn changes_the_button(token: &str, appearance: Appearance, property: Property) -
 fn each_committed_token_changes_an_example_and_properties_of_its_kind_alone() {
     let probe = Probe::of(&shipped()).unwrap();
 
-    assert_eq!(probe.all.len(), 31);
+    assert_eq!(probe.all.len(), 44);
     for probed in &probe.all {
         assert!(!probed.changes.is_empty(), "{}", probed.token);
     }
@@ -126,7 +127,14 @@ fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
     let text_with = |size: &str, color: &str| {
         format!(":size (get sizes :{size})\n      :color (get look :{color})\n      :text-align")
     };
-    let before_the_click = |added: &str| format!("{added}\n   {CLICK_OF_THE_BUTTON}");
+    let beside_the_border = |added: &str| format!("{added}\n     {BORDER_OF_THE_BUTTON}");
+    let with_the_background = |before: &str, after: &str| {
+        let (before, after) = (
+            format!("-background (get look :{before})"),
+            format!("-background (get look :{after})"),
+        );
+        BACKGROUNDS_OF_THE_BUTTON.replace(&before, &after)
+    };
     for (before, after, (token, property)) in [
         (
             TEXT_OF_THE_BUTTON,
@@ -139,8 +147,8 @@ fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
             ("color-text-primary", Property::Border),
         ),
         (
-            CLICK_OF_THE_BUTTON,
-            before_the_click(":background (get look :color-border-edge)"),
+            BORDER_OF_THE_BUTTON,
+            beside_the_border(":background (get look :color-border-edge)"),
             ("color-border-edge", Property::Background),
         ),
         (
@@ -159,8 +167,8 @@ fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
             ("spacing-row", Property::Width),
         ),
         (
-            CLICK_OF_THE_BUTTON,
-            before_the_click(":gap (get sizes :radius-control)"),
+            BORDER_OF_THE_BUTTON,
+            beside_the_border(":gap (get sizes :radius-control)"),
             ("radius-control", Property::Gap),
         ),
         (
@@ -174,18 +182,18 @@ fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
             ("radius-control", Property::Height),
         ),
         (
-            ":hover-background (get look :color-background-hover)",
-            ":hover-background (get look :color-text-quiet)".to_owned(),
+            BACKGROUNDS_OF_THE_BUTTON,
+            with_the_background("color-background-hover", "color-text-quiet"),
             ("color-text-quiet", Property::HoverBackground),
         ),
         (
-            ":hover-background (get look :color-background-hover)",
-            ":hover-background (get look :color-border-edge)".to_owned(),
+            BACKGROUNDS_OF_THE_BUTTON,
+            with_the_background("color-background-hover", "color-border-edge"),
             ("color-border-edge", Property::HoverBackground),
         ),
         (
-            PRESS_OF_THE_BUTTON,
-            PRESS_OF_THE_BUTTON.replace("color-background-shown", "color-text-primary"),
+            BACKGROUNDS_OF_THE_BUTTON,
+            with_the_background("color-background-shown", "color-text-primary"),
             ("color-text-primary", Property::PressedBackground),
         ),
         (
@@ -214,8 +222,8 @@ fn each_side_with_a_border_is_a_property_of_its_own() {
         (":border-right", Property::BorderRight),
     ] {
         let border = |token: &str| {
-            let after = format!("{word} (get look :{token})\n   {CLICK_OF_THE_BUTTON}");
-            shipped_with(("components.scm", CLICK_OF_THE_BUTTON), &after)
+            let after = format!("{word} (get look :{token})\n     {BORDER_OF_THE_BUTTON}");
+            shipped_with(("components.scm", BORDER_OF_THE_BUTTON), &after)
         };
 
         for token in ["color-text-done", "color-background-panel"] {
@@ -296,6 +304,14 @@ fn is_a_row_of_a_setting(node: &Node) -> bool {
     node.style.height == Some(Length::Points(46.0)) && !is_a_row_of_the_list(node)
 }
 
+fn is_a_line_of_the_list(node: &Node) -> bool {
+    node.style.height == Some(Length::Points(32.0)) && node.children.len() > 1
+}
+
+fn is_a_row_of_a_folder(node: &Node) -> bool {
+    node.style.height == Some(Length::Points(56.0))
+}
+
 fn is_a_group_of_settings(node: &Node) -> bool {
     node.kind == NodeKind::Column && node.style.radius > 0.0
 }
@@ -305,21 +321,26 @@ fn column_of_the_lines(node: &Node) -> Option<usize> {
         node.children.last().copied()
     } else if is_a_row_of_a_setting(node) {
         node.children.first().copied()
+    } else if is_a_row_of_a_folder(node) {
+        node.children.get(1).copied()
     } else {
         None
     }
 }
 
 #[test]
-fn a_padding_changes_the_rows_and_the_groups_and_no_other_property() {
+fn a_padding_changes_the_rows_the_lines_and_the_groups_and_no_other_property() {
     let changes = changes_with("spacing-row", "9");
 
     let mut properties = changes.iter().map(|change| change.property);
     assert!(properties.all(|property| property == Property::Padding));
-    let rows_and_groups = places_where(|node| {
-        is_a_row_of_the_list(node) || is_a_row_of_a_setting(node) || is_a_group_of_settings(node)
+    let rows_lines_and_groups = places_where(|node| {
+        is_a_row_of_the_list(node)
+            || is_a_line_of_the_list(node)
+            || is_a_row_of_a_setting(node)
+            || is_a_group_of_settings(node)
     });
-    assert_eq!(places_of(&changes), rows_and_groups);
+    assert_eq!(places_of(&changes), rows_lines_and_groups);
 }
 
 #[test]

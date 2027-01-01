@@ -5,7 +5,7 @@ use crate::session::Session;
 
 impl Session {
     pub(super) fn may_look_at_the_shown_tab(&self) -> bool {
-        self.app.takes_input() && !self.are_the_settings_open
+        self.app.takes_input() && !self.are_the_settings_open && !self.the_first_start_stands()
     }
 
     pub(super) fn call_for_the_person(&mut self) {

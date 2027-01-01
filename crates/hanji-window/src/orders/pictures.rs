@@ -146,6 +146,7 @@ fn text_align(rest: &mut &[u8]) -> Result<TextAlign, Fault> {
     match byte(rest)? {
         1 => Ok(TextAlign::Start),
         2 => Ok(TextAlign::Center),
+        3 => Ok(TextAlign::End),
         other => Err(Fault::NotAValue(other)),
     }
 }

@@ -79,12 +79,12 @@ test("a window that shows no shell of the trial is told with its parts", () => {
   );
 });
 
-test("the configuration of the trial has a new tab name its shell", (context) => {
+test("the configuration of the trial has a new tab name its shell and sets its folder", (context) => {
   const home = folderOf(context);
   writeTheConfigurationOfTheTrialIn(home);
   const file = join(home, ".config", "hanji", "hanjirc");
   assert.equal(
     readFileSync(file, "utf8"),
-    'set new-tab-command /bin/sh -c "echo hanji-shell-$$; exec /bin/sh"\n',
+    'set new-tab-command /bin/sh -c "echo hanji-shell-$$; exec /bin/sh"\nset new-tab-folder ~/\n',
   );
 });

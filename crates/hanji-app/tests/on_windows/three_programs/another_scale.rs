@@ -12,7 +12,7 @@ use crate::stage::wait_until;
 const WIDTH_THAT_THE_SCREEN_HOLDS_AT_150_PERCENT: i32 = 620;
 const HEIGHT_THAT_THE_SCREEN_HOLDS_AT_150_PERCENT: i32 = 420;
 const PLACE_IN_THE_LIST: usize = 150;
-const HEIGHT_OVER_THE_NAME_OF_THE_FIRST_TAB: usize = 17;
+const HEIGHT_OVER_THE_NAME_OF_THE_FIRST_TAB: usize = 89;
 
 fn gives_a_width_and_height_for_150_percent(person: &Person) {
     person.gives_the_window(

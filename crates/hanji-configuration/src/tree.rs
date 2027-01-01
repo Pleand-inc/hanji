@@ -9,6 +9,7 @@ use crate::pipe::shape::Color;
 pub enum Length {
     Points(f32),
     Percent(f32),
+    AtMost(f32),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -265,6 +266,7 @@ pub struct Trees {
     pub agent_list: Option<Tree>,
     pub find_bar: Option<Tree>,
     pub settings: Option<Tree>,
+    pub first_start: Option<Tree>,
 }
 
 impl Default for Trees {
@@ -275,6 +277,7 @@ impl Default for Trees {
             agent_list: None,
             find_bar: None,
             settings: None,
+            first_start: None,
         }
     }
 }
@@ -288,6 +291,7 @@ impl Trees {
             PartName::AgentList => self.agent_list.as_ref(),
             PartName::FindBar => self.find_bar.as_ref(),
             PartName::Settings => self.settings.as_ref(),
+            PartName::FirstStart => self.first_start.as_ref(),
         }
     }
 
@@ -298,6 +302,7 @@ impl Trees {
             PartName::AgentList => self.agent_list = tree,
             PartName::FindBar => self.find_bar = tree,
             PartName::Settings => self.settings = tree,
+            PartName::FirstStart => self.first_start = tree,
         }
     }
 
@@ -309,6 +314,7 @@ impl Trees {
             PartName::AgentList => self.window.count_of(PlaceName::AgentList) > 0,
             PartName::FindBar => self.find_bar.is_some(),
             PartName::Settings => self.settings.is_some(),
+            PartName::FirstStart => self.first_start.is_some(),
         }
     }
 

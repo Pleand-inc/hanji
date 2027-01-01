@@ -86,7 +86,7 @@ fn the_default_configuration_tells_no_relay_however_it_came_into_force() {
         others.start_the_app_again();
     };
     let without_a_file: fn(&mut WorldWithOthers) = |others| {
-        fs::remove_dir_all(others.world.folder.join(".config/hanji")).unwrap();
+        others.removes_the_files_of_the_person();
         others.start_the_app_again();
     };
     for comes_into_force in [chosen, by_the_argument, without_a_copy, without_a_file] {

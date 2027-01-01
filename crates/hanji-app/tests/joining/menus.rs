@@ -156,7 +156,7 @@ fn the_items_for_the_settings_finding_and_the_size_leave_their_keys_to_the_bindi
         assert_eq!(shown_taken, (String::new(), Modifiers::default()));
         assert_eq!(taken.shown_tab(), Some(2), "{title}");
         assert_eq!(field(&taken), None);
-        assert!(!taken.session.app.the_settings_cover_the_terminals);
+        assert!(!taken.session.app.are_the_terminals_covered);
         assert!((taken.session.app.fonts.size() - size).abs() < f32::EPSILON);
     }
 }

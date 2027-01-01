@@ -286,6 +286,7 @@ fn sizes_that_the_person_sets_do_not_reach_what_the_app_draws() {
     let tokens = files.find(|file| file.name == "tokens.scm").unwrap();
     for (committed, set) in [
         ("size-control 28", "size-control 36"),
+        ("size-line 32", "size-line 36"),
         ("size-button 56", "size-button 70"),
         ("size-row 46", "size-row 60"),
         ("text-name 13", "text-name 15"),

@@ -3,6 +3,7 @@ mod arriving;
 mod asking;
 mod attention;
 mod finding;
+mod first_start;
 mod from_every_app;
 mod hearing;
 mod laying_out;
@@ -25,7 +26,7 @@ use hanji_configuration::pipe::order::Order;
 use hanji_configuration::pipe::told::{Answer, MousePhase, Told};
 use hanji_configuration::quick_terminal::QuickTerminalOptions;
 use hanji_configuration::request::{QuestionNumber, TabRequest};
-use hanji_configuration::view::{Connection, TerminalOfATab, View};
+use hanji_configuration::view::{Connection, Shown, TerminalOfATab, View};
 use hanji_protocol::numbers::{RequestNumber, TabNumber, TerminalNumber};
 use hanji_system::Interests;
 
@@ -42,6 +43,7 @@ use crate::menus::MenuItem;
 use crate::name_field::NameField;
 use crate::selecting::Selected;
 use crate::session::finding::FindBar;
+use crate::session::first_start::FirstStart;
 use crate::session::from_every_app::KeysFromEveryApp;
 use crate::session::laying_out::LaidOut;
 use crate::session::opened::{Opened, WaitsForTheFonts};
@@ -50,6 +52,7 @@ use crate::session::pointing::Pointing;
 use crate::session::pointing::reaching::Reached;
 use crate::session::quick::QuickTerminal;
 use crate::session::reporting::Reported;
+use crate::session::showing::FirstTab;
 use crate::session::typing::Typing;
 use crate::used_folders::UsedFolders;
 
@@ -58,6 +61,7 @@ const MOST_SLICES_OF_A_TURN: usize = 20;
 #[derive(Clone, PartialEq, Debug)]
 enum Asked {
     ByACommand(QuestionNumber, TabRequest),
+    ForTheFirstTab(String),
     ForANewTab(String),
     ToStart(TerminalNumber),
     ForAName,
@@ -66,9 +70,9 @@ enum Asked {
     ToShow,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 struct LeftToBegin {
-    opens_the_first_tab: bool,
+    first_tab: Option<FirstTab>,
     starts_every_agent: bool,
 }
 
@@ -108,6 +112,7 @@ pub struct Session {
     is_lost: bool,
     has_a_configuration: bool,
     left_to_begin: LeftToBegin,
+    first_start: FirstStart,
     quick: Option<QuickTerminal>,
     options_of_the_quick_terminal: Option<QuickTerminalOptions>,
     keys_from_every_app: KeysFromEveryApp,
@@ -157,9 +162,10 @@ impl Session {
             is_lost: false,
             has_a_configuration: false,
             left_to_begin: LeftToBegin {
-                opens_the_first_tab: true,
+                first_tab: Some(FirstTab::InTheFolderOfTheOptions),
                 starts_every_agent: true,
             },
+            first_start: FirstStart::default(),
             quick: None,
             options_of_the_quick_terminal: None,
             keys_from_every_app: KeysFromEveryApp::default(),
@@ -286,7 +292,7 @@ impl Session {
     }
 
     fn may_draw_a_frame(&self) -> bool {
-        self.app.takes_a_picture() || self.elsewhere.waits_for_the_trees
+        self.app.takes_a_picture() || self.laid_out.waits_for_the_trees
     }
 
     fn advance_the_configuration(&mut self) {
@@ -317,6 +323,10 @@ impl Session {
         self.configuration.runtime.set_the_search(search);
         let notifications = self.notifications_for_the_settings();
         self.configuration.runtime.set_the_settings(notifications);
+        let folders = self.folders_of_the_first_start();
+        self.configuration
+            .runtime
+            .set_the_folders_to_start_in(folders);
     }
 
     #[must_use]
@@ -342,11 +352,17 @@ impl Session {
             folder_of_the_configuration: before.folder_of_the_configuration.clone(),
             first_file: before.first_file.clone(),
             is_the_quick_terminal: self.is_the_quick_terminal(),
+            shown: if self.are_the_settings_open {
+                Shown::Settings
+            } else {
+                Shown::Terminals
+            },
         }
     }
 
     fn settle(&mut self) {
         self.keep_a_tab_shown();
+        self.follow_the_first_start();
         self.close_the_find_bar_of_another_terminal();
         self.advance_the_finding();
         self.show_the_view_to_the_configuration();

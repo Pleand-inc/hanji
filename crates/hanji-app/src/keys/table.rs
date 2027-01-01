@@ -27,7 +27,6 @@ pub const ESCAPE: u8 = 0x1B;
 pub const CODE_OF_ENTER: u16 = 0x24;
 pub const CODE_OF_ESCAPE: u16 = 0x35;
 pub const CODE_OF_THE_ENTER_OF_THE_KEYPAD: u16 = 0x4C;
-pub const CODE_OF_THE_SPACE_BAR: u16 = 0x31;
 pub const CODE_OF_BACKSPACE: u16 = 0x33;
 pub const CODE_OF_DELETE: u16 = 0x75;
 pub const CODE_OF_THE_LEFT_ARROW: u16 = 0x7B;

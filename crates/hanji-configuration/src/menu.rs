@@ -7,13 +7,27 @@ use crate::sheet::order_in;
 
 pub const MOST_ENTRIES: usize = 64;
 const LINE: &str = ":line";
-const AN_ENTRY: &str = "`:line`, or a list of the text of an item, the name of a command and its \
-                        arguments, such as `(list \"탭 닫기\" 'close-tab 1)`";
+const TITLE: &str = ":title";
+const AN_ENTRY: &str = "`:line`, a title such as `(list :title \"탭\")`, or a list of the text of an \
+                        item, the name of a command and its arguments, such as \
+                        `(list \"탭 닫기\" 'close-tab 1)`";
 
 #[derive(Clone, PartialEq, Debug)]
 pub enum MenuEntry {
     Item { text: String, order: Order },
+    Title(String),
     Line,
+}
+
+fn short(text: &str) -> Result<String, Complaint> {
+    if text.len() > MOST_BYTES_OF_A_TEXT_IN_A_TREE {
+        return Err(
+            Complaint::new(Kind::Value, "the text of an item of a menu is too long")
+                .expecting("a string of at most 4 KiB")
+                .finding("a longer one"),
+        );
+    }
+    Ok(text.to_owned())
 }
 
 impl MenuEntry {
@@ -29,23 +43,16 @@ impl MenuEntry {
         let Data::List(items) = data else {
             return Err(wrong());
         };
-        let Some((Data::Text(text), order)) = items.split_first() else {
-            return Err(wrong());
-        };
-        if !matches!(order.first(), Some(Data::Symbol(_))) {
-            return Err(wrong());
+        match items.as_slice() {
+            [Data::Symbol(word), Data::Text(text)] if word == TITLE => short(text).map(Self::Title),
+            [Data::Text(text), order @ ..] if matches!(order.first(), Some(Data::Symbol(_))) => {
+                Ok(Self::Item {
+                    text: short(text)?,
+                    order: order_in(&Data::List(order.to_vec()))?,
+                })
+            }
+            _ => Err(wrong()),
         }
-        if text.len() > MOST_BYTES_OF_A_TEXT_IN_A_TREE {
-            return Err(
-                Complaint::new(Kind::Value, "the text of an item of a menu is too long")
-                    .expecting("a string of at most 4 KiB")
-                    .finding("a longer one"),
-            );
-        }
-        Ok(Self::Item {
-            text: text.clone(),
-            order: order_in(&Data::List(order.to_vec()))?,
-        })
     }
 }
 

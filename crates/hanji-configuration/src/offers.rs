@@ -6,13 +6,14 @@ use hanji_lisp::{Group, Language, NotALanguage, Offer, Parameter, Shape, Takes};
 
 pub const NODE: u16 = 0;
 pub const PERCENTAGE: u16 = 1;
+pub const GREATEST_LENGTH: u16 = 2;
 pub const KIBIBYTE: usize = 1_024;
 pub const MOST_BYTES_OF_DATA: usize = 64 * KIBIBYTE;
 pub const MOST_BYTES_OF_A_TEXT_IN_A_TREE: usize = 4 * KIBIBYTE;
 
 pub fn language() -> Result<Language, NotALanguage> {
-    let objects = vec!["a node".to_owned(), "a percentage".to_owned()];
-    Language::with(all(), objects)
+    let objects = ["a node", "a percentage", "a greatest length"];
+    Language::with(all(), objects.map(str::to_owned).to_vec())
 }
 
 #[must_use]

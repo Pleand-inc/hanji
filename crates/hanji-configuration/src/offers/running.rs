@@ -339,6 +339,17 @@ fn on_the_files_of_the_user() -> Vec<Offer> {
             },
         ),
         offer(
+            ("start-in", Group::Running),
+            needing(vec![Parameter::new("folder", data())]),
+            &Texts {
+                gives: ANSWER,
+                sentence: "Keeps the folder of `:new-tab-folder` as `save-option` does, and ends the \
+                           first start. The first tab opens in the folder, also when it was not \
+                           kept.",
+                example: "(start-in \"~/work\")",
+            },
+        ),
+        offer(
             ("edit-configuration", Group::Running),
             Shape::default(),
             &Texts {

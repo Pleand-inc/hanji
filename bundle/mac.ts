@@ -30,7 +30,7 @@ const MILLISECONDS_BETWEEN_TWO_QUESTIONS = 500;
 const NAME_OF_THE_SHELL = "hanji-shell-";
 
 const CONFIGURATION =
-  `set new-tab-command /bin/sh -c "echo ${NAME_OF_THE_SHELL}$$; exec /bin/sh"\n` as const;
+  `set new-tab-command /bin/sh -c "echo ${NAME_OF_THE_SHELL}$$; exec /bin/sh"\nset new-tab-folder ~/\n` as const;
 
 const PROCESS = /^\s*(\d+) (\w+ +\w+ +\d+ [\d:]+ \d+) +(.+)$/gm;
 

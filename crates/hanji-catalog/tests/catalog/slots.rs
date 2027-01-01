@@ -27,12 +27,17 @@ fn each_committed_slot_allows_what_its_components_take() {
             "list C-4",
             "mark C-2",
             "rows C-1",
-            "foot C-3",
+            "head C-10",
+            "head C-11",
+            "foot C-10",
             "end C-3",
             "control C-3",
             "control C-7",
             "head C-3",
             "rows C-8",
+            "folders C-12",
+            "other C-12",
+            "foot C-13",
         ]
     );
 }
@@ -59,11 +64,11 @@ fn a_component_that_leaves_out_what_its_slot_takes_is_named_with_the_slot_and_th
         r#"["R-4", "R-6", "R-13", "R-14"]"#,
     );
 
-    assert_eq!(
-        faults,
-        [
-            "C-4 (Agent list): the slot `foot` holds C-3, which takes R-5, which the entry does \
-             not take"
-        ]
-    );
+    let wanted = [("head", "C-10"), ("head", "C-11"), ("foot", "C-10")].map(|(slot, held)| {
+        format!(
+            "C-4 (Agent list): the slot `{slot}` holds {held}, which takes R-5, which the entry \
+             does not take"
+        )
+    });
+    assert_eq!(faults, wanted);
 }

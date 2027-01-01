@@ -22,7 +22,7 @@
      :padding (get sizes :spacing-bar)
      :gap (get sizes :spacing-bar)
      :align :center
-     (map (lambda (tab) (tab-in-bar tab (is-shown tab view) look))
+     (map (lambda (tab) (tab-in-bar tab (is-marked tab view) look))
           (get view :tabs))
      (button-of "새 탭" 'new-tab look))))
 

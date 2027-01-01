@@ -6,10 +6,15 @@ use hanji_configuration::layout::Scrolls;
 use hanji_configuration::pipe::told::Appearance;
 use hanji_configuration::shipped::Shipped;
 use hanji_configuration::tree::{Length, PlaceName};
+use hanji_lisp::Data;
 
-use crate::components::document::{Document, SHOWN, TURNING, printed};
-use crate::components::drawn::{assert_near, drawn_in, plan_in};
-use crate::world::{default_configuration, shipped, shipped_with};
+use crate::components::document::{
+    Document, LONG_FOLDER, SHOWN, TURNING, WIDTH_OF_THE_LONG_FOLDER, printed,
+};
+use crate::components::drawn::{
+    KEY_OF_A_NEW_TAB, KEY_OF_THE_SETTINGS, assert_near, drawn_in, plan_in,
+};
+use crate::world::{changed, default_configuration, shipped, shipped_with};
 
 const STATES_OF_A_ROW: [&str; 11] = [
     "상태 없음",
@@ -42,12 +47,18 @@ const STATES_OF_A_ROW_OF_A_SETTING: [&str; 6] = [
     "macOS가 막은 알림",
     "긴 값",
 ];
-const LONG_FOLDER: &str =
-    "~/work/reconcile-the-payments-of-last-month-and-send-the-settlement-report-to-us";
-const WIDTH_OF_THE_LONG_FOLDER: f32 = 487.44;
 const BUTTONS_AND_THEIR_BOLD_WIDTHS: [(&str, f32); 3] =
     [("새 탭", 23.86), ("고르기", 31.14), ("닫기", 20.76)];
-const SEVERAL_TABS: [&str; 18] = [
+const LINES_OVER_THE_ROWS: [&str; 4] = ["+", "새 탭", KEY_OF_A_NEW_TAB, "▾"];
+const LINE_UNDER_THE_ROWS: [&str; 3] = ["⚙︎", "설정", KEY_OF_THE_SETTINGS];
+const STATES_OF_A_LINE: [&str; 4] = ["새 탭", "설정", "보이는 설정", "키 없음"];
+const STATES_OF_A_FOLDER: [&str; 4] = [
+    "고른 폴더",
+    "고르지 않은 폴더",
+    "긴 경로",
+    "다른 폴더 고르기",
+];
+const SEVERAL_TABS: [&str; 16] = [
     TURNING,
     "로그인",
     "fix-login",
@@ -64,11 +75,14 @@ const SEVERAL_TABS: [&str; 18] = [
     "■",
     "문서",
     "write-docs",
-    "새 탭",
-    "폴더…",
 ];
 
 type ListedExample = (String, KindOfExample, (f32, f32));
+
+fn between_the_lines(rows: &[&str]) -> Vec<String> {
+    let told = [&LINES_OVER_THE_ROWS, rows, &LINE_UNDER_THE_ROWS].concat();
+    told.into_iter().map(str::to_owned).collect()
+}
 
 fn named(entry: &str, states: &[&str], size: (f32, f32)) -> Vec<ListedExample> {
     let kind = if entry == "창" {
@@ -87,8 +101,11 @@ fn wanted_examples() -> Vec<ListedExample> {
         named("목록의 줄", &STATES_OF_A_ROW, (224.0, 46.0)),
         named("상태의 표시", &STATES_OF_A_MARK, (30.0, 30.0)),
         named("단추", &["새 탭", "고르기", "닫기"], (60.0, 40.0)),
+        named("목록의 단추", &STATES_OF_A_LINE, (184.0, 32.0)),
+        named("작은 단추", &["다른 폴더"], (40.0, 40.0)),
         named("에이전트 목록", &["탭 여럿", "탭 없음"], (240.0, 480.0)),
         named("에이전트 목록", &["넘치는 목록"], (240.0, 320.0)),
+        named("에이전트 목록", &["설정이 열림"], (240.0, 480.0)),
         named("탭 줄", &["탭 셋"], (480.0, 36.0)),
         named(
             "찾기 줄",
@@ -103,6 +120,10 @@ fn wanted_examples() -> Vec<ListedExample> {
             (960.0, 800.0),
         ),
         named("설정 화면", &["좁은 화면"], (240.0, 320.0)),
+        named("폴더의 줄", &STATES_OF_A_FOLDER, (440.0, 56.0)),
+        named("으뜸 단추", &["시작"], (440.0, 40.0)),
+        named("처음 화면", &["쓰던 폴더", "홈 폴더만"], (960.0, 800.0)),
+        named("처음 화면", &["낮은 창"], (480.0, 320.0)),
         named("창", &["탭 여럿", "탭 없음", "서랍 열림"], (1_200.0, 800.0)),
         named("창", &["좁은 창"], (480.0, 320.0)),
     ]
@@ -110,12 +131,12 @@ fn wanted_examples() -> Vec<ListedExample> {
 }
 
 #[test]
-fn the_list_of_hanji_draw_holds_the_46_examples_in_their_order() {
+fn the_list_of_hanji_draw_holds_the_60_examples_in_their_order() {
     let list = printed(&shipped(), &["--list"]);
 
     let wanted = wanted_examples().into_iter();
     let wanted: Vec<String> = wanted.map(|(name, _, _)| name).collect();
-    assert_eq!(wanted.len(), 46);
+    assert_eq!(wanted.len(), 60);
     assert_eq!(list.lines().collect::<Vec<_>>(), wanted);
 }
 
@@ -171,9 +192,33 @@ fn a_wider_list_of_the_window_is_as_wide_in_its_examples_and_leaves_those_of_a_r
     );
     assert_eq!(
         sizes_of("에이전트 목록", &shipped),
-        [(300.0, 480.0), (300.0, 480.0), (300.0, 320.0)]
+        [
+            (300.0, 480.0),
+            (300.0, 480.0),
+            (300.0, 320.0),
+            (300.0, 480.0)
+        ]
     );
     assert_eq!(sizes_of("목록의 줄", &shipped), [(224.0, 46.0); 11]);
+}
+
+#[test]
+fn a_higher_line_a_higher_folder_and_a_wider_first_start_change_the_sides_of_their_examples() {
+    let changes = [
+        (":size-line 32", ":size-line 40"),
+        (":size-folder 56", ":size-folder 70"),
+        (":size-main-button 40", ":size-main-button 50"),
+        (":size-start 440", ":size-start 500"),
+    ];
+    let shipped = changes
+        .into_iter()
+        .fold(shipped(), |shipped, (before, after)| {
+            changed(shipped, ("tokens.scm", before), after)
+        });
+
+    assert_eq!(sizes_of("목록의 단추", &shipped), [(184.0, 40.0); 4]);
+    assert_eq!(sizes_of("폴더의 줄", &shipped), [(500.0, 70.0); 4]);
+    assert_eq!(sizes_of("으뜸 단추", &shipped), [(500.0, 50.0)]);
 }
 
 fn rows_and_texts_under_their_names(name: &str) -> (usize, Vec<String>) {
@@ -295,11 +340,14 @@ fn each_example_of_a_mark_shows_its_sign() {
 }
 
 #[test]
-fn the_examples_of_the_list_show_the_rows_that_fit_above_the_buttons() {
-    assert_eq!(Document::of("에이전트 목록/탭 여럿").tells(), SEVERAL_TABS);
+fn the_examples_of_the_list_show_the_rows_that_fit_between_the_lines() {
+    assert_eq!(
+        Document::of("에이전트 목록/탭 여럿").tells(),
+        between_the_lines(&SEVERAL_TABS)
+    );
     assert_eq!(
         Document::of("에이전트 목록/탭 없음").tells(),
-        ["새 탭", "폴더…"]
+        between_the_lines(&[])
     );
 
     let name = "에이전트 목록/넘치는 목록";
@@ -307,13 +355,115 @@ fn the_examples_of_the_list_show_the_rows_that_fit_above_the_buttons() {
     let rows = rows.iter();
     let rows = rows.filter(|drawn| drawn.node.on_double_click.is_some());
     assert_eq!(rows.count(), 64);
-    let those_that_fit = (1..=6).flat_map(|place| [format!("탭 {place}"), "fix-login".to_owned()]);
-    let wanted: Vec<String> = [SHOWN.to_owned()]
-        .into_iter()
-        .chain(those_that_fit)
-        .chain(["새 탭", "폴더…"].map(str::to_owned))
-        .collect();
-    assert_eq!(Document::of(name).tells(), wanted);
+    let those_that_fit = [
+        SHOWN,
+        "탭 1",
+        "fix-login",
+        "탭 2",
+        "fix-login",
+        "탭 3",
+        "fix-login",
+        "탭 4",
+        "fix-login",
+        "탭 5",
+    ];
+    assert_eq!(
+        Document::of(name).tells(),
+        between_the_lines(&those_that_fit)
+    );
+}
+
+#[test]
+fn the_list_with_open_settings_marks_its_last_line_alone_and_holds_the_same_tabs() {
+    let told = Document::of("에이전트 목록/설정이 열림").tells();
+
+    let rows = SEVERAL_TABS.into_iter().filter(|words| *words != SHOWN);
+    let rows: Vec<&str> = rows.collect();
+    let wanted = [
+        &LINES_OVER_THE_ROWS,
+        rows.as_slice(),
+        &[SHOWN],
+        &LINE_UNDER_THE_ROWS,
+    ]
+    .concat();
+    assert_eq!(told, wanted);
+}
+
+#[test]
+fn the_examples_of_the_lines_show_their_sign_their_words_and_their_key() {
+    let wanted: [&[&str]; 4] = [
+        &["+", "새 탭", KEY_OF_A_NEW_TAB],
+        &["⚙︎", "설정", KEY_OF_THE_SETTINGS],
+        &[SHOWN, "⚙︎", "설정", KEY_OF_THE_SETTINGS],
+        &["+", "새 탭"],
+    ];
+    for (state, wanted) in STATES_OF_A_LINE.into_iter().zip(wanted) {
+        let told = Document::of(&format!("목록의 단추/{state}")).tells();
+        assert_eq!(told, wanted, "{state}");
+    }
+    let open = Document::of("목록의 단추/보이는 설정");
+    let mut elements = open.elements.iter();
+    let words = elements.find(|element| element.text == "설정").unwrap();
+    assert_eq!(words.styled("font-weight"), "700");
+    assert_eq!(Document::of("작은 단추/다른 폴더").tells(), ["▾"]);
+}
+
+#[test]
+fn the_examples_of_the_folders_show_the_chosen_one_and_end_a_long_path() {
+    let wanted: [&[&str]; 4] = [
+        &["shop", "~/shop", "✓"],
+        &["shop", "~/shop"],
+        &[
+            "reconcile-the-payments-of-last-month-and-send-the-settlement-report-to-us",
+            LONG_FOLDER,
+            "✓",
+        ],
+        &["다른 폴더 고르기…"],
+    ];
+    for (state, wanted) in STATES_OF_A_FOLDER.into_iter().zip(wanted) {
+        let told = Document::of(&format!("폴더의 줄/{state}")).tells();
+        assert_eq!(told, wanted, "{state}");
+    }
+    let long = Document::of("폴더의 줄/긴 경로");
+    assert!(long.cuts_with_an_ellipsis((LONG_FOLDER, WIDTH_OF_THE_LONG_FOLDER)));
+    let button = Document::of("으뜸 단추/시작");
+    assert_eq!(button.tells(), ["시작"]);
+    assert!(button.shows_whole("시작"));
+}
+
+fn paths_in_the_first_start(state: &str) -> Vec<String> {
+    let plan = plan_in(&shipped(), &format!("처음 화면/{state}"), Appearance::Light);
+    let folders = drawn_in(&plan).into_iter();
+    let orders = folders.filter_map(|drawn| drawn.node.on_click);
+    let chosen = orders.filter(|order| order.command == "choose-start-folder");
+    chosen.map(|order| told_path(&order.arguments)).collect()
+}
+
+fn told_path(arguments: &[Data]) -> String {
+    let [Data::Text(path)] = arguments else {
+        panic!("{arguments:?}");
+    };
+    path.clone()
+}
+
+#[test]
+fn the_examples_of_the_first_start_show_their_folders_and_the_low_one_its_title() {
+    let used_before = ["~/shop", "~/work/blog", "/usr/share", "~/"];
+    for (state, wanted) in [
+        ("쓰던 폴더", used_before.as_slice()),
+        ("홈 폴더만", &["~/"]),
+        ("낮은 창", &used_before),
+    ] {
+        assert_eq!(paths_in_the_first_start(state), wanted, "{state}");
+    }
+    for state in ["쓰던 폴더", "홈 폴더만"] {
+        let told = Document::of(&format!("처음 화면/{state}")).tells();
+        for path in paths_in_the_first_start(state) {
+            assert!(told.contains(&path), "{state}: {told:?}");
+        }
+    }
+    let low = Document::of("처음 화면/낮은 창").tells();
+    assert_eq!(low[..2], ["Claude를 어느 폴더에서", "시작할까요?"]);
 }
 
 #[test]
@@ -449,19 +599,26 @@ fn the_narrow_settings_show_the_head_and_the_rows_that_fit_under_it() {
 
 #[test]
 fn the_examples_of_the_window_show_their_tabs_and_regions() {
-    assert_eq!(Document::of("창/탭 여럿").tells(), SEVERAL_TABS);
-    assert_eq!(Document::of("창/탭 없음").tells(), ["새 탭", "폴더…"]);
+    assert_eq!(
+        Document::of("창/탭 여럿").tells(),
+        between_the_lines(&SEVERAL_TABS)
+    );
+    assert_eq!(Document::of("창/탭 없음").tells(), between_the_lines(&[]));
     assert_eq!(
         Document::of("창/서랍 열림").tells(),
-        [SHOWN, "로그인", "fix-login", "결제", "새 탭", "폴더…"]
+        between_the_lines(&[SHOWN, "로그인", "fix-login", "결제"])
     );
     let narrow = Document::of("창/좁은 창");
-    assert_eq!(narrow.tells(), SEVERAL_TABS);
+    let (_, without_the_last_place_text) = SEVERAL_TABS.split_last().unwrap();
+    assert_eq!(
+        narrow.tells(),
+        between_the_lines(without_the_last_place_text)
+    );
     assert!(narrow.has_the_size((480, 320)), "{}", narrow.whole);
 }
 
 #[test]
-fn the_narrow_window_shows_each_of_its_five_rows_whole() {
+fn the_narrow_window_shows_the_first_four_of_its_five_rows_whole() {
     let plan = plan_in(&shipped(), "창/좁은 창", Appearance::Light);
 
     let placed = plan.layout(&Scrolls::default()).placed.into_iter();
@@ -473,7 +630,7 @@ fn the_narrow_window_shows_each_of_its_five_rows_whole() {
         .map(|row| row.seen.is_some_and(|seen| seen == row.area))
         .collect();
 
-    assert_eq!(are_whole, [true; 5]);
+    assert_eq!(are_whole, [true, true, true, true, false]);
 }
 
 #[test]
@@ -504,6 +661,8 @@ fn an_example_without_a_background_of_its_own_stands_on_that_of_what_holds_it() 
     for (name, (width, height), background) in [
         ("상태의 표시/오류", (30, 30), panel),
         ("단추/새 탭", (60, 40), panel),
+        ("작은 단추/다른 폴더", (40, 40), panel),
+        ("으뜸 단추/시작", (440, 40), panel),
         ("에이전트 목록/탭 없음", (240, 480), panel),
         ("탭 줄/탭 셋", (480, 36), panel),
         ("고르는 칸/고른 것", (60, 40), raised_surface),

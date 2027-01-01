@@ -13,8 +13,8 @@ use crate::holder_of_a_test::terminal;
 use crate::world::World;
 
 const CHOSEN: u8 = 9;
-const CONFIGURATION_OF_THE_USER: &str =
-    "(define-part :agent-list (lambda (view) (row (text \"내 설정\"))))";
+const CONFIGURATION_OF_THE_USER: &str = "(set-options! :new-tab-folder \"~/\")
+     (define-part :agent-list (lambda (view) (row (text \"내 설정\"))))";
 const CONFIGURATION_OF_THE_NEW_BUILD: &str =
     "(define-part :agent-list (lambda (view) (row (text \"새 기본값\"))))";
 

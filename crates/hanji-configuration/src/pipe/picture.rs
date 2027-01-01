@@ -112,6 +112,7 @@ impl TextLook {
 pub enum TextAlign {
     Start,
     Center,
+    End,
 }
 
 impl TextAlign {
@@ -119,6 +120,7 @@ impl TextAlign {
         match self {
             Self::Start => 1,
             Self::Center => 2,
+            Self::End => 3,
         }
     }
 }

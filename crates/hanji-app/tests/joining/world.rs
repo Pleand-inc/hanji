@@ -107,6 +107,8 @@ const WINDOW: &str = r"
           (drawer :height (percent 40)))))))
 ";
 
+pub const CHOSEN_FOLDER: &str = "(set-options! :new-tab-folder \"~/\")\n";
+
 #[derive(Debug)]
 pub struct World {
     pub folder: PathBuf,
@@ -378,6 +380,10 @@ impl World {
         self.put_the_program("hanji-holder");
     }
 
+    pub fn take_the_chosen_folder_away(&self) {
+        fs::remove_file(self.folder.join(".config/hanji/settings.scm")).unwrap();
+    }
+
     pub fn write_the_configuration_of_the_user(&self, text: &str) {
         let folder = self.folder.join(".config/hanji");
         fs::create_dir_all(&folder).unwrap();
@@ -395,6 +401,13 @@ impl World {
 
     pub fn described_by(holder: HolderOfATest, configuration: String) -> Self {
         let folder = new_folder();
+        let of_hanji = folder.join(".config/hanji");
+        fs::create_dir_all(&of_hanji).unwrap();
+        fs::write(of_hanji.join("settings.scm"), CHOSEN_FOLDER).unwrap();
+        Self::in_the_folder(folder, (holder, configuration))
+    }
+
+    fn in_the_folder(folder: PathBuf, (holder, configuration): (HolderOfATest, String)) -> Self {
         let now = Instant::now();
         for name in ["h", "programs"] {
             fs::create_dir_all(folder.join(name)).unwrap();
@@ -461,6 +474,7 @@ impl World {
     }
 
     pub fn show_the_window(&mut self) {
+        self.settle();
         self.tell(Told::Window(self.window));
     }
 

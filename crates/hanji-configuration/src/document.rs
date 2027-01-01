@@ -101,6 +101,7 @@ fn text_drawn(
     let align = match align {
         TextAlign::Start => "",
         TextAlign::Center => ";text-align:center",
+        TextAlign::End => ";text-align:end",
     };
     format!(
         "<div class=\"{class}\" style=\"{place};font-size:{}px;font-weight:{weight};\

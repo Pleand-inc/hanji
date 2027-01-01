@@ -16,7 +16,6 @@ use crate::pressed_keys::command;
 use crate::world::{row_of_the_list, tabs};
 
 const COMMANDS: &str = r#"
-(set-options! :relay "relay.example.org")
 (define-command 'close (lambda (id) (close-tab id)))
 (define-command 'open-in (lambda (folder) (open-tab :folder folder)))
 (define-command 'folders

@@ -74,6 +74,7 @@ fn beside_a_holder_of_the_version_before_each_such_press_says_so_and_does_nothin
 #[test]
 fn a_computer_on_which_hanji_was_just_installed_shows_how_to_name_a_relay() {
     let mut others = WorldWithOthers::without_a_relay(&[]);
+    others.removes_the_files_of_the_person();
     let kept = KeptCopy::in_the_home(&others.world.folder).folder;
     fs::remove_file(kept.with_added_extension("relay")).unwrap();
     others.trust.keys = OwnKeys::NotMade;

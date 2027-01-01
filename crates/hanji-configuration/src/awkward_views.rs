@@ -4,7 +4,7 @@ use hanji_protocol::terminal::{BlockedBy, Status};
 
 use crate::pipe::shape::Size;
 use crate::pipe::told::Appearance;
-use crate::view::{Condition, Connection, StatusOfATab, TerminalOfATab, View, ViewedTab};
+use crate::view::{Condition, Connection, Shown, StatusOfATab, TerminalOfATab, View, ViewedTab};
 
 const MOST_TABS: u64 = 64;
 const BYTES_OF_THE_LONG_NAME: usize = 1_024;
@@ -129,7 +129,7 @@ pub fn view_with_one_tab() -> View {
 }
 
 #[must_use]
-pub fn awkward_views() -> [AwkwardView; 8] {
+pub fn awkward_views() -> [AwkwardView; 9] {
     let with_one_tab = view_with_one_tab();
     [
         AwkwardView {
@@ -169,6 +169,13 @@ pub fn awkward_views() -> [AwkwardView; 8] {
             name: "the view in the dark appearance",
             view: View {
                 appearance: Appearance::Dark,
+                ..with_one_tab.clone()
+            },
+        },
+        AwkwardView {
+            name: "the view with open settings",
+            view: View {
+                shown: Shown::Settings,
                 ..with_one_tab.clone()
             },
         },

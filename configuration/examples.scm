@@ -63,7 +63,19 @@
    :tabs tabs
    :selected selected
    :appearance appearance
-   :first-file "~/.config/hanji/init.scm"))
+   :first-file "~/.config/hanji/init.scm"
+   :settings #f))
+
+(define (with-open-settings view)
+  (put view :settings #t))
+
+(define folders-used-before '("~/shop" "~/work/blog" "/usr/share"))
+
+(define folders-with-home
+  (append folders-used-before (list home-folder)))
+
+(define folder-with-a-long-path
+  "~/work/reconcile-the-payments-of-last-month-and-send-the-settlement-report-to-us")
 
 (define (on-panel child appearance)
   (column
@@ -252,6 +264,44 @@
       look))))
 
 (define-example
+ "목록의 단추/새 탭"
+ :width 184
+ :height (get sizes :size-line)
+ (lambda (appearance)
+   ((line-of-list "+" "새 탭" 'new-tab) #f (look-in appearance))))
+
+(define-example
+ "목록의 단추/설정"
+ :width 184
+ :height (get sizes :size-line)
+ (lambda (appearance)
+   ((line-of-list "⚙︎" "설정" 'open-settings) #f (look-in appearance))))
+
+(define-example
+ "목록의 단추/보이는 설정"
+ :width 184
+ :height (get sizes :size-line)
+ (lambda (appearance)
+   ((line-of-list "⚙︎" "설정" 'open-settings) #t (look-in appearance))))
+
+(define-example
+ "목록의 단추/키 없음"
+ :width 184
+ :height (get sizes :size-line)
+ (lambda (appearance)
+   ((line-of-list "+" "새 탭" 'choose-tab-folder) #f (look-in appearance))))
+
+(define-example
+ "작은 단추/다른 폴더"
+ :width 40
+ :height 40
+ (lambda (appearance)
+   (let ((look (look-in appearance)))
+     (centred-on-panel
+      ((small-button "▾" "다른 폴더에서 새 탭 열기" 'open-folders) look)
+      look))))
+
+(define-example
  "에이전트 목록/탭 여럿"
  :width (get sizes :size-list)
  :height 480
@@ -276,6 +326,17 @@
    (on-panel
     (agent-list-of
      (view-of most-tabs (get (car most-tabs) :id) appearance))
+    appearance)))
+
+(define-example
+ "에이전트 목록/설정이 열림"
+ :width (get sizes :size-list)
+ :height 480
+ (lambda (appearance)
+   (on-panel
+    (agent-list-of
+     (with-open-settings
+      (view-of several-tabs (id-of-second several-tabs) appearance)))
     appearance)))
 
 (define-example
@@ -446,6 +507,76 @@
  :height 320
  (lambda (appearance)
    (settings-of (view-of '() #f appearance) free-options)))
+
+(define-example
+ "폴더의 줄/고른 폴더"
+ :width (get sizes :size-start)
+ :height (get sizes :size-folder)
+ (lambda (appearance)
+   ((row-among-folders #t (look-in appearance))
+    "shop"
+    "~/shop"
+    (list 'choose-start-folder "~/shop"))))
+
+(define-example
+ "폴더의 줄/고르지 않은 폴더"
+ :width (get sizes :size-start)
+ :height (get sizes :size-folder)
+ (lambda (appearance)
+   ((row-among-folders #f (look-in appearance))
+    "shop"
+    "~/shop"
+    (list 'choose-start-folder "~/shop"))))
+
+(define-example
+ "폴더의 줄/긴 경로"
+ :width (get sizes :size-start)
+ :height (get sizes :size-folder)
+ (lambda (appearance)
+   ((row-among-folders #t (look-in appearance))
+    (name-of-folder folder-with-a-long-path)
+    folder-with-a-long-path
+    (list 'choose-start-folder folder-with-a-long-path))))
+
+(define-example
+ "폴더의 줄/다른 폴더 고르기"
+ :width (get sizes :size-start)
+ :height (get sizes :size-folder)
+ (lambda (appearance)
+   ((row-among-folders #f (look-in appearance))
+    "다른 폴더 고르기…"
+    ""
+    (list 'choose-other-start-folder))))
+
+(define-example
+ "으뜸 단추/시작"
+ :width (get sizes :size-start)
+ :height (get sizes :size-main-button)
+ (lambda (appearance)
+   (on-panel
+    (main-button "시작" 'start-in-chosen-folder (look-in appearance))
+    appearance)))
+
+(define-example
+ "처음 화면/쓰던 폴더"
+ :width 960
+ :height 800
+ (lambda (appearance)
+   (first-start-of (view-of '() #f appearance) folders-with-home)))
+
+(define-example
+ "처음 화면/홈 폴더만"
+ :width 960
+ :height 800
+ (lambda (appearance)
+   (first-start-of (view-of '() #f appearance) (list home-folder))))
+
+(define-example
+ "처음 화면/낮은 창"
+ :width 480
+ :height 320
+ (lambda (appearance)
+   (first-start-of (view-of '() #f appearance) folders-with-home)))
 
 (define-window-example
  "창/탭 여럿"

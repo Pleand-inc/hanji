@@ -74,11 +74,11 @@ fn the_committed_lists_hold_the_service_the_screen_and_the_scenarios() {
         scenarios,
         [
             ("S-1 / Show another tab / 다른 탭 보기", "C-1 R-4"),
-            ("S-2 / Open a tab / 새 탭 열기", "C-3 R-5"),
+            ("S-2 / Open a tab / 새 탭 열기", "C-10 R-5"),
             ("S-3 / Rename a tab / 탭 이름 바꾸기", "C-1 R-6"),
             (
                 "S-4 / Open a tab in another folder / 다른 폴더에 탭 열기",
-                "C-3 R-5",
+                "C-11 R-5",
             ),
             ("S-5 / Move a tab / 탭 옮기기", "C-1 R-13"),
             (
@@ -87,6 +87,10 @@ fn the_committed_lists_hold_the_service_the_screen_and_the_scenarios() {
             ),
             ("S-7 / Find a word / 글 찾기", "C-6 R-15"),
             ("S-8 / Change a setting / 설정 바꾸기", "C-7 R-5"),
+            (
+                "S-9 / Choose the folder of Claude / Claude 를 시작할 폴더 고르기",
+                "C-12 R-5, C-13 R-5",
+            ),
         ]
         .map(|(head, steps)| (head.into(), steps.into(), "P-1".into()))
     );
@@ -105,7 +109,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         .map(|rule| (told(&rule.head), rule.joins.items().join(" ")))
         .collect();
 
-    let wanted: [(&str, &[&str], &str); 10] = [
+    let wanted: [(&str, &[&str], &str); 15] = [
         (
             "P-1 / Window frame / 창",
             &[
@@ -124,7 +128,11 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         ("C-3 / Button / 단추", &[], "R-5"),
         (
             "C-4 / Agent list / 에이전트 목록",
-            &["rows: [C-1] [R-4 R-6 R-13 R-14]", "foot: [C-3] [R-5]"],
+            &[
+                "rows: [C-1] [R-4 R-6 R-13 R-14]",
+                "head: [C-10 C-11] [R-5]",
+                "foot: [C-10] [R-5]",
+            ],
             "R-4 R-5 R-6 R-13 R-14",
         ),
         ("C-5 / Tab bar / 탭 줄", &["end: [C-3] [R-5]"], "R-4 R-5"),
@@ -140,6 +148,19 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
             &["head: [C-3] [R-5]", "rows: [C-8] [R-5]"],
             "R-5",
         ),
+        ("C-10 / Line of the list / 목록의 단추", &[], "R-5"),
+        ("C-11 / Small button / 작은 단추", &[], "R-5"),
+        ("C-12 / Row of a folder / 폴더의 줄", &[], "R-5"),
+        ("C-13 / Main button / 으뜸 단추", &[], "R-5"),
+        (
+            "C-14 / First start / 처음 화면",
+            &[
+                "folders: [C-12] [R-5]",
+                "other: [C-12] [R-5]",
+                "foot: [C-13] [R-5]",
+            ],
+            "R-5",
+        ),
     ];
     let wanted = wanted.map(|(head, slots, takes)| {
         let slots = slots.iter().map(|slot| (*slot).to_owned()).collect();
@@ -150,7 +171,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         joining,
         [(
             "J-1 / Slot and meaning / 자리와 입력의 뜻".into(),
-            "P-1 C-1 C-4 C-5 C-8 C-9".into()
+            "P-1 C-1 C-4 C-5 C-8 C-9 C-14".into()
         )]
     );
 }
@@ -198,6 +219,10 @@ fn the_faces_and_the_joining_rule_say_what_the_requirement_asks() {
             &["words", "have to fit its width"],
         );
     }
+    assert_a_text_says(
+        &component("C-13").user_must_keep,
+        &["a screen holds one at most"],
+    );
     assert_eq!(
         joining.text.value().unwrap().text.value().unwrap(),
         "A component goes into a slot only when the slot allows each meaning that the component \
@@ -214,6 +239,7 @@ fn the_frame_points_to_what_the_app_lays_over_it() {
     for (number, words) in [
         ("C-6", "the app lays the find bar over the terminal"),
         ("C-9", "the app lays them in the place of the terminals"),
+        ("C-14", "the app lays the first start over the whole window"),
     ] {
         let mut sentences = behavior.items().iter();
         let of_the_component = sentences.find(|sentence| {

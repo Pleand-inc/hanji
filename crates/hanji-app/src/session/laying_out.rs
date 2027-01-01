@@ -17,10 +17,12 @@ pub(super) struct LaidOut {
     pub(super) plan: Option<Plan>,
     pub(super) layout: Layout,
     cell: Option<Size>,
+    over_the_window: Option<(PartName, Area)>,
     scrolls: Scrolls,
     follows: Option<TabNumber>,
     follows_the_field: bool,
     has_scrolled: bool,
+    pub(super) waits_for_the_trees: bool,
 }
 
 fn place_name_of(which: TerminalOfATab) -> PlaceName {
@@ -86,10 +88,17 @@ impl LaidOut {
         if is_as_before && !self.has_scrolled {
             return;
         }
-        self.layout = plan.layout_with_the_cells(&self.scrolls, cell);
         self.plan = Some(plan);
         self.cell = cell;
         self.has_scrolled = false;
+        self.lay_out_the_window();
+    }
+
+    fn lay_out_the_window(&mut self) {
+        if let Some(plan) = &self.plan {
+            self.layout = plan.layout_with_the_cells(&self.scrolls, self.cell);
+            self.over_the_window = None;
+        }
     }
 
     fn scroll_to(&mut self, find: impl Fn(&Plan, &Layout) -> Option<Placed>) -> bool {
@@ -100,7 +109,7 @@ impl LaidOut {
             return false;
         };
         if self.scrolls.show(&self.layout, &placed) {
-            self.layout = plan.layout_with_the_cells(&self.scrolls, self.cell);
+            self.lay_out_the_window();
         }
         true
     }
@@ -122,18 +131,19 @@ impl LaidOut {
     }
 
     fn put_over_the_window(&mut self, wanted: Option<(PartName, Area)>) {
-        let held = [PartName::FindBar, PartName::Settings]
-            .into_iter()
-            .find_map(|part| Some((part, self.layout.area_of_the_part(part)?)));
-        let Some(plan) = self.plan.as_ref().filter(|_| held != wanted) else {
+        if self.over_the_window == wanted {
             return;
-        };
-        if held.is_some() {
-            self.layout = plan.layout_with_the_cells(&self.scrolls, self.cell);
         }
-        if let Some((part, area)) = wanted {
+        if self.over_the_window.is_some() {
+            self.lay_out_the_window();
+        }
+        if let (Some(plan), Some((part, area))) = (&self.plan, wanted) {
+            if part == PartName::FirstStart {
+                self.layout.hide_every_node();
+            }
             plan.lay_out_over_the_window((&mut self.layout, part), (&self.scrolls, area));
         }
+        self.over_the_window = wanted;
     }
 
     pub(super) fn find_field(&self) -> Option<Placed> {
@@ -201,7 +211,14 @@ impl Session {
         let settings = self
             .area_of_the_settings()
             .map(|area| (PartName::Settings, area));
-        self.laid_out.put_over_the_window(find_bar.or(settings));
+        let first_start = self
+            .area_of_the_first_start()
+            .map(|area| (PartName::FirstStart, area));
+        if first_start.is_some() {
+            self.app.place_of_the_notices = None;
+        }
+        self.laid_out
+            .put_over_the_window(first_start.or(find_bar).or(settings));
     }
 
     pub(super) fn keep_the_field(&mut self) {

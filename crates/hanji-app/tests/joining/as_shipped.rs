@@ -34,7 +34,8 @@ const DIGITS: [(u16, &str); 9] = [
 ];
 const EVERY_FLAG_OF_THE_KITTY_PROTOCOL: u8 = 31;
 const NEW_TAB: &str = "새 탭";
-const FOLDERS: &str = "폴더…";
+pub const FOLDERS: &str = "다른 폴더에서 새 탭 열기";
+const SETTINGS: &str = "설정";
 const MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW: u64 = 6_000;
 const WINDOW_WITH_THE_TAB_BAR: &str = "
 (define-part :window
@@ -55,7 +56,7 @@ fn entries(world: &World) -> Vec<(&str, Area)> {
 fn rows(world: &World) -> Vec<(&str, Area)> {
     let entries = entries(world).into_iter();
     entries
-        .filter(|(label, _)| ![NEW_TAB, FOLDERS].contains(label))
+        .filter(|(label, _)| ![NEW_TAB, FOLDERS, SETTINGS].contains(label))
         .collect()
 }
 
@@ -70,7 +71,7 @@ fn asks_for_a_new_tab_alone(world: &World) -> bool {
     matches!(changes(world)[..], [TabChange::Open(_)])
 }
 
-fn area_of_the_row(world: &World, label: &str) -> Area {
+pub fn area_of_the_row(world: &World, label: &str) -> Area {
     let mut rows = rows(world).into_iter();
     rows.find(|(held, _)| *held == label).unwrap().1
 }
@@ -295,12 +296,12 @@ fn a_click_on_the_third_row_shows_its_tab_and_gives_it_the_keyboard() {
 }
 
 #[test]
-fn the_button_at_the_foot_of_the_list_opens_a_tab() {
+fn the_line_at_the_head_of_the_list_opens_a_tab() {
     let mut world = World::as_shipped(HolderOfATest::with(tabs(2)));
     let labels = entries(&world).into_iter().map(|(label, _)| label);
     assert_eq!(
         labels.collect::<Vec<_>>(),
-        ["탭 1", "탭 2", NEW_TAB, FOLDERS]
+        [NEW_TAB, FOLDERS, "탭 1", "탭 2", SETTINGS]
     );
     world.wait(MILLISECONDS_THAT_THE_NOTICE_OF_A_FONT_COVERS_THE_LOWEST_ROW);
     world.forget();
@@ -310,23 +311,26 @@ fn the_button_at_the_foot_of_the_list_opens_a_tab() {
     assert_eq!(rows_of_the_list(&world), ["탭 1", "탭 2", "탭 3"]);
 }
 
-fn area_of_the_button(world: &World) -> Area {
-    let mut entries = entries(world).into_iter();
-    entries.find(|(label, _)| *label == NEW_TAB).unwrap().1
+fn areas_of_the_lines(world: &World) -> [Area; 2] {
+    let entries = entries(world);
+    [NEW_TAB, SETTINGS].map(|line| {
+        let mut entries = entries.iter();
+        entries.find(|(label, _)| *label == line).unwrap().1
+    })
 }
 
 #[test]
-fn the_rows_of_64_tabs_scroll_to_the_last_above_the_button_which_stays() {
+fn the_rows_of_64_tabs_scroll_to_the_last_between_the_lines_which_stay() {
     let mut world = World::as_shipped(HolderOfATest::with(tabs(64)));
-    let button = area_of_the_button(&world);
+    let lines = areas_of_the_lines(&world);
     let over_the_rows = middle_of(rows(&world)[0].1);
 
     world.turn_the_wheel(-200.0, (over_the_rows, &[]));
 
     let (label, last) = *rows(&world).last().unwrap();
     assert_eq!(label, "탭 64");
-    assert!(last.y + last.height <= button.y, "{last:?} {button:?}");
-    assert_eq!(area_of_the_button(&world), button);
+    assert!(last.y + last.height <= lines[1].y, "{last:?} {lines:?}");
+    assert_eq!(areas_of_the_lines(&world), lines);
 }
 
 #[test]

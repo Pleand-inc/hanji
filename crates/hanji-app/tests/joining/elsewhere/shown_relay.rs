@@ -1,6 +1,5 @@
 #![cfg(test)]
 
-use std::fs;
 use std::time::Duration;
 
 use hanji_app::others::press::Chosen;
@@ -70,9 +69,8 @@ fn is_the_default_in_force(others: &WorldWithOthers) -> bool {
 #[test]
 fn the_default_configuration_shows_the_relay_that_the_person_named_last() {
     let chosen: fn(&mut WorldWithOthers) = WorldWithOthers::chooses_the_default_configuration;
-    let without_a_file: fn(&mut WorldWithOthers) = |others| {
-        fs::remove_file(others.world.folder.join(".config/hanji/hanjirc")).unwrap();
-    };
+    let without_a_file: fn(&mut WorldWithOthers) =
+        |others| others.removes_the_files_of_the_person();
     let by_the_argument: fn(&mut WorldWithOthers) =
         WorldWithOthers::start_the_app_again_with_the_default_configuration;
     for comes_into_force in [chosen, without_a_file, by_the_argument] {

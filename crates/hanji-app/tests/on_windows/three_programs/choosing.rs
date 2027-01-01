@@ -16,6 +16,7 @@ const UP_ARROW: u16 = 0x48;
 const DOWN_ARROW: u16 = 0x50;
 const CLASS_OF_A_MENU: &str = "#32768";
 const CLASS_OF_A_DIALOG: &str = "#32770";
+const FROM_ABOVE_TO_THE_SECOND_FOLDER: usize = 3;
 
 fn has_a_window_of(person: &Person, class: &str) -> bool {
     let is_of_the_class = |window: &HWND| window.GetClassName().is_ok_and(|name| name == class);
@@ -47,14 +48,14 @@ fn a_folder_of_the_menu_and_one_of_the_panel_open_a_tab_there() {
     let home_in_long_names = GetLongPathName(home.to_str().unwrap()).unwrap();
     let variable = ("USERPROFILE", home_in_long_names.into());
     person.stage.environment.push(variable);
-    let line = r#"set new-tab-folder "~\\work""#;
-    person.stage.runs_cmd_with_the_lines(line);
+    person.stage.starts_its_tabs_in(r"~\\work");
     let mut first = person.opens_hanji();
     first.until_it_shows_a_prompt();
 
     opens_the_menu_of_folders(&person);
-    person.strikes(|| strike_the_extended(DOWN_ARROW));
-    person.strikes(|| strike_the_extended(DOWN_ARROW));
+    for _ in 0..FROM_ABOVE_TO_THE_SECOND_FOLDER {
+        person.strikes(|| strike_the_extended(DOWN_ARROW));
+    }
     person.strikes(|| strike(ENTER));
     is_in_the_other_folder(&person, 1);
 

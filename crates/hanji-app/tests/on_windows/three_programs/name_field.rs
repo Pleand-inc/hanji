@@ -19,11 +19,11 @@ const E: u16 = 0x12;
 const R: u16 = 0x13;
 const ESCAPE: u16 = 0x01;
 const COLUMNS_OF_THE_NAME: RangeInclusive<usize> = 36..=230;
-const HEIGHTS_OF_THE_FIRST_NAME: RangeInclusive<usize> = 16..=27;
-const HEIGHTS_UNDER_THE_FIRST_NAME: RangeInclusive<usize> = 29..=31;
+const HEIGHTS_OF_THE_FIRST_NAME: RangeInclusive<usize> = 64..=75;
+const HEIGHTS_UNDER_THE_FIRST_NAME: RangeInclusive<usize> = 77..=79;
 const COLUMNS_OF_THE_FIRST_SYLLABLE: RangeInclusive<usize> = 37..=46;
 const COLUMNS_BELOW_THE_FIRST_TAB: Range<usize> = 36..160;
-const HEIGHTS_BELOW_THE_FIRST_TAB: Range<usize> = 60..160;
+const HEIGHTS_BELOW_THE_FIRST_TAB: Range<usize> = 108..208;
 const NARROWEST_NAME: usize = 10;
 const MORE_THAN_A_DOUBLE_CLICK: Duration = Duration::from_millis(200);
 const START_AND_END_OF_A_CENTRED_NAME: usize = 36 + 225;
@@ -33,12 +33,14 @@ const LIST_WITH_CENTRED_NAMES: &str = "
 (bind-key \"cmd+e\" 'name-in-korean)
 (define-part :agent-list
   (lambda (view)
-    (scroll :padding 15
-      (map (lambda (tab)
-             (row :height 20
-               (row :width 21)
-               (text :grow 1 :name-of (get tab :id) :text-align :center (get tab :name))))
-           (get view :tabs)))))";
+    (column
+      (row :height 48)
+      (scroll :padding 15
+        (map (lambda (tab)
+               (row :height 20
+                 (row :width 21)
+                 (text :grow 1 :name-of (get tab :id) :text-align :center (get tab :name))))
+             (get view :tabs))))))";
 
 fn place_of_the_cursor_in_the_first_name(picture: &Picture) -> Option<usize> {
     let text = ColorsOfTheWindow::of(picture)?.text;

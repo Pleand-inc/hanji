@@ -9,9 +9,19 @@ use hanji_configuration::shipped::Shipped;
 use hanji_configuration::tree::{Node, NodeKind, TextOfANode};
 use hanji_lisp::Data;
 
-use crate::world::shipped_with_more;
+use crate::world::{shipped, with_more};
 
 pub const NAME_OF_THE_EXAMPLE: &str = "시험";
+pub const KEY_OF_A_NEW_TAB: &str = if cfg!(windows) {
+    "Ctrl+Shift+T"
+} else {
+    "⌘T"
+};
+pub const KEY_OF_THE_SETTINGS: &str = if cfg!(windows) {
+    "Ctrl+Shift+,"
+} else {
+    "⌘,"
+};
 const MOST_POINTS_LOST_BY_ROUNDING: f32 = 0.01;
 
 #[derive(Clone, PartialEq, Debug)]
@@ -33,12 +43,16 @@ impl Drawn {
     }
 }
 
-pub fn shipped_with_the_node(node: &str, (width, height): (u16, u16)) -> Shipped {
+pub fn with_the_node(shipped: Shipped, node: &str, (width, height): (u16, u16)) -> Shipped {
     let example = format!(
         "(define-example \"{NAME_OF_THE_EXAMPLE}\" :width {width} :height {height}
            (lambda (appearance) (let ((look (look-in appearance))) {node})))"
     );
-    shipped_with_more("examples.scm", &example)
+    with_more(shipped, "examples.scm", &example)
+}
+
+pub fn shipped_with_the_node(node: &str, size: (u16, u16)) -> Shipped {
+    with_the_node(shipped(), node, size)
 }
 
 pub fn plan_in(shipped: &Shipped, name: &str, appearance: Appearance) -> Plan {

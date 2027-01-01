@@ -215,6 +215,13 @@ pub(super) fn or_false(data: Option<Data>) -> Data {
     data.unwrap_or(Data::Boolean(false))
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Shown {
+    #[default]
+    Terminals,
+    Settings,
+}
+
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct View {
     pub tabs: Vec<ViewedTab>,
@@ -231,6 +238,7 @@ pub struct View {
     pub folder_of_the_configuration: String,
     pub first_file: String,
     pub is_the_quick_terminal: bool,
+    pub shown: Shown,
 }
 
 impl View {
@@ -271,6 +279,7 @@ impl View {
             (":device", text(&self.device)),
             (":font-size", data_of(self.font_size)),
             (":first-file", text(&self.first_file)),
+            (":settings", Data::Boolean(self.shown == Shown::Settings)),
         ])
     }
 }

@@ -5,11 +5,13 @@ private func menuOfFolders() throws(TestFailure) -> MenuToOpen {
     writer.put(UInt32(7))
     writer.put(CGFloat(12))
     writer.put(CGFloat(34))
-    writer.put(UInt16(3))
-    writer.put(true)
+    writer.put(UInt16(4))
+    writer.put(UInt8(3))
+    writer.put("다른 폴더에서 새 탭")
+    writer.put(UInt8(2))
     writer.put("~/결제")
-    writer.put(false)
-    writer.put(true)
+    writer.put(UInt8(1))
+    writer.put(UInt8(2))
     writer.put("다른 폴더…")
   }
   guard case .openMenu(let menu) = opening else {
@@ -38,11 +40,15 @@ let testsOfWhatOpens = [
     try expect(facts.place, is: CGPoint(x: 12, y: 34))
     let opened = try present(try OtherSide().desk.opened, "what opens menus")
     let menu = opened.menuOfTheLines(facts.lines)
-    try expect(menu.items.map(\.isSeparatorItem), is: [false, true, false])
-    try expect([menu.items[0].title, menu.items[2].title], is: ["~/결제", "다른 폴더…"])
-    try expect(menu.items[0].isEnabled && menu.items[2].isEnabled, "its items are enabled")
-    menu.performActionForItem(at: 2)
-    try expect(opened.chosenLine, is: 2)
+    try expect(menu.items.map(\.isSeparatorItem), is: [false, false, true, false])
+    try expect(menu.items.map(\.isSectionHeader), is: [true, false, false, false])
+    try expect(
+      [0, 1, 3].map { menu.items[$0].title }, is: ["다른 폴더에서 새 탭", "~/결제", "다른 폴더…"])
+    try expect(menu.items[1].isEnabled && menu.items[3].isEnabled, "its items are enabled")
+    menu.performActionForItem(at: 0)
+    try expect(opened.chosenLine, is: nil)
+    menu.performActionForItem(at: 3)
+    try expect(opened.chosenLine, is: 3)
   },
   Test("The folder panel") { () throws(TestFailure) in
     let panel = folderPanel(try panelOfAFolder())

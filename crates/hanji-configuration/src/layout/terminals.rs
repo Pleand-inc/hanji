@@ -25,7 +25,7 @@ fn rows_of_the_drawer((described, height): (Option<Length>, f32), cell: Size) ->
     let rows = rows_in(height, cell);
     let wanted = match described {
         None => return rows_beside_an_open_drawer(rows).of_the_drawer,
-        Some(Length::Points(points)) => rows_in(points, cell),
+        Some(Length::Points(points) | Length::AtMost(points)) => rows_in(points, cell),
         Some(Length::Percent(percent)) => {
             whole_part_of(f32::from(rows) * percent / 100.0 + PART_OF_A_ROW_LOST_BY_ROUNDING)
         }

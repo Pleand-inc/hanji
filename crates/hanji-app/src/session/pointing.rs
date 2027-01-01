@@ -216,7 +216,8 @@ fn way_beyond(area: Area, point: Point) -> i64 {
 impl Session {
     fn terminal_under(&self, point: Point) -> Option<(TerminalOfATab, TerminalNumber)> {
         let find_bar = self.laid_out.layout.area_of_the_part(PartName::FindBar);
-        if self.are_the_settings_open || find_bar.is_some_and(|area| area.holds(point)) {
+        let is_covered = self.are_the_settings_open || self.the_first_start_stands();
+        if is_covered || find_bar.is_some_and(|area| area.holds(point)) {
             return None;
         }
         self.terminals_in_the_window()
@@ -782,7 +783,7 @@ impl Session {
         let selected = match (&self.field, &self.find_bar) {
             (Some(field), _) => field.selected_text(),
             (None, Some(bar)) => bar.selected_text(),
-            (None, None) if self.are_the_settings_open => return,
+            (None, None) if self.are_the_settings_open || self.the_first_start_stands() => return,
             (None, None) => return self.copy_the_selection(),
         };
         let text = selected.to_owned();

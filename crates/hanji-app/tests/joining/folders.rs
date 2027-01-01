@@ -5,7 +5,7 @@ use std::path::Path;
 use hanji_protocol::answer::Refusal;
 use hanji_protocol::tabs::{Opening, Tab, TabChange};
 
-use crate::as_shipped::click_the_button;
+use crate::as_shipped::{FOLDERS, click_the_button};
 use crate::holder_of_a_test::HolderOfATest;
 use crate::menus_of_commands::{
     SEPARATOR, choose, end_the_panel, last_menu, last_panel, leave_the_menu,
@@ -14,6 +14,7 @@ use crate::pressed_keys::command;
 use crate::typing::{NO_CHANGE, changes};
 use crate::world::{World, tab, tabs};
 
+const TITLE: &str = "다른 폴더에서 새 탭";
 const ANOTHER: &str = "폴더 고르기…";
 const TEXT: &str = "새 탭을 열 폴더를 골라 주세요";
 const MILLISECONDS_THAT_A_NOTICE_COVERS_THE_BUTTONS: u64 = 6_000;
@@ -26,11 +27,16 @@ fn folders_in_the_menu(world: &mut World) -> Vec<String> {
     world.press_and_let_go(command("o"));
     let menu = last_menu(world).unwrap().into_iter();
     let folders = menu
-        .filter(|line| ![SEPARATOR, ANOTHER].contains(line))
-        .map(str::to_owned)
+        .filter_map(|line| line.split_once("  "))
+        .map(|(_, folder)| folder.to_owned())
         .collect();
     leave_the_menu(world);
     folders
+}
+
+fn line_of(folder: &str) -> String {
+    let (_, name) = folder.rsplit_once('/').unwrap();
+    format!("{name}  {folder}")
 }
 
 fn opens_the_panel(world: &mut World) {
@@ -47,7 +53,7 @@ fn asks_for_a_tab_in(world: &mut World, folder: &str) {
     end_the_panel(world, path.to_str());
 }
 
-fn is_accepted(world: &mut World) {
+pub fn is_accepted(world: &mut World) {
     let folder = opening(world).folder;
     let mut tabs = world.holder.tabs.clone();
     let number = u64::try_from(tabs.len()).unwrap() + 1;
@@ -80,7 +86,7 @@ fn opening(world: &World) -> Opening {
 
 fn is_refused_after_the_choice_of(world: &mut World, folder: &str, refusal: Refusal) {
     world.press_and_let_go(command("o"));
-    choose(world, folder);
+    choose(world, &line_of(folder));
     assert_eq!(opening(world).folder, folder);
     world.holder.refuse_the_last(refusal);
     world.settle();
@@ -90,16 +96,16 @@ fn is_refused_after_the_choice_of(world: &mut World, folder: &str, refusal: Refu
 #[test]
 fn the_button_opens_a_menu_of_the_folders_with_the_last_one_first() {
     for (folders, menu) in [
-        (vec![], vec![ANOTHER]),
+        (vec![], vec![TITLE, ANOTHER]),
         (
             vec!["~/shop", "~/blog"],
-            vec!["~/blog", "~/shop", SEPARATOR, ANOTHER],
+            vec![TITLE, "blog  ~/blog", "shop  ~/shop", SEPARATOR, ANOTHER],
         ),
     ] {
         let mut world = with_tabs_opened_in(&folders);
         world.wait(MILLISECONDS_THAT_A_NOTICE_COVERS_THE_BUTTONS);
         world.forget();
-        click_the_button(&mut world, "폴더…");
+        click_the_button(&mut world, FOLDERS);
         assert_eq!(last_menu(&world), Some(menu));
         assert_eq!(changes(&world), NO_CHANGE);
     }
@@ -117,7 +123,7 @@ fn a_tab_in_a_folder_of_the_menu_has_the_commands_of_one_that_the_key_opens() {
     is_accepted(&mut world);
 
     world.press_and_let_go(command("o"));
-    choose(&mut world, "~/shop");
+    choose(&mut world, &line_of("~/shop"));
     let of_the_menu = opening(&world);
     is_accepted(&mut world);
 

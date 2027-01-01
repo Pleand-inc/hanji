@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use hanji_lisp::Failure;
 
 use crate::building::Building;
+use crate::folders::THE_HOME;
 use crate::layers::Layers;
 use crate::loading::Said;
 use crate::names::{LayerName, PartName};
@@ -35,6 +36,7 @@ pub struct Fault {
 pub struct Beside {
     pub search: Option<Search>,
     pub settings: Option<Settings>,
+    pub folders_to_start_in: Option<Vec<String>>,
 }
 
 #[derive(Debug)]
@@ -55,6 +57,7 @@ impl Drawing {
         let beside = Beside {
             search: Some(Search::default()),
             settings: Some(Settings::default()),
+            folders_to_start_in: Some(vec![THE_HOME.to_owned()]),
         };
         Self {
             is_a_trial: true,
@@ -113,6 +116,7 @@ impl Drawing {
             }
             PartName::FindBar => self.beside.search.is_some(),
             PartName::Settings => self.beside.settings.is_some(),
+            PartName::FirstStart => self.beside.folders_to_start_in.is_some(),
         }
     }
 

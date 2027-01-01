@@ -157,6 +157,11 @@ fn fill(menu: &HMENU, lines: &[LineToChoose]) -> SysResult<()> {
                 IdMenu::Id(number),
                 BmpPtrStr::from_str(&text_of_an_item(text)),
             )?,
+            (LineToChoose::Title(text), _) => menu.AppendMenu(
+                co::MF::STRING | co::MF::GRAYED,
+                IdMenu::None,
+                BmpPtrStr::from_str(&text_of_an_item(text)),
+            )?,
             (LineToChoose::Separator, _) => {
                 menu.AppendMenu(co::MF::SEPARATOR, IdMenu::None, BmpPtrStr::None)?;
             }

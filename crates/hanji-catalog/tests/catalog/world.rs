@@ -42,10 +42,13 @@ pub fn shipped_with((file, before): (&str, &str), after: &str) -> Shipped {
     changed(shipped(), (file, before), after)
 }
 
-pub fn shipped_with_more(file: &str, added: &str) -> Shipped {
-    let shipped = shipped();
+pub fn with_more(shipped: Shipped, file: &str, added: &str) -> Shipped {
     let text = format!("{}\n{added}\n", text_of(&shipped, file));
     shipped.with_the_text(file, &text).unwrap()
+}
+
+pub fn shipped_with_more(file: &str, added: &str) -> Shipped {
+    with_more(shipped(), file, added)
 }
 
 pub fn catalogue_after(change: impl FnOnce(&mut Json)) -> Catalogue {
