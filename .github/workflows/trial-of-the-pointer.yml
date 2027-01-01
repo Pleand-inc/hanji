@@ -40,7 +40,7 @@ jobs:
           find swift/hanji/Sources -name "*.swift" -print0 | xargs -0 swiftc -O -swift-version 6 -warnings-as-errors -strict-memory-safety -o target/window/hanji &
           find swift/hanji/Sources swift/hanji/Tests -name "*.swift" ! -path "swift/hanji/Sources/main.swift" -print0 | xargs -0 swiftc -swift-version 6 -warnings-as-errors -strict-memory-safety -o target/window/without
           wait
-          perl -0pi -e "s/(    window.contentView = content\\n)/    window.acceptsMouseMovedEvents = true\\n\\$1/" swift/hanji/Sources/Desk.swift
+          perl -0pi -e "s/(    window.contentView = content\n)/    window.acceptsMouseMovedEvents = true\n\$1/" swift/hanji/Sources/Desk.swift
           git diff
           find swift/hanji/Sources swift/hanji/Tests -name "*.swift" ! -path "swift/hanji/Sources/main.swift" -print0 | xargs -0 swiftc -swift-version 6 -warnings-as-errors -strict-memory-safety -o target/window/with
       - name: The shape alone, without the line
@@ -57,4 +57,4 @@ jobs:
         name: The reports of the programs that crashed
         run: |
           sleep 20
-          for report in ~/Library/Logs/DiagnosticReports/*.ips; do echo "== $report"; head -c 12000 "$report"; done
+          for report in ~/Library/Logs/DiagnosticReports/*.ips; do echo "== $report"; head -c 12000 "$report" || true; done
