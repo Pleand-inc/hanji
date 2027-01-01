@@ -227,6 +227,12 @@ pub struct TextField {
     before_the_changes: Vec<Written>,
     taken_back: Vec<Written>,
     run: Option<Run>,
+    question: Option<u32>,
+}
+
+#[must_use]
+pub fn first_line_of(text: &str) -> &str {
+    text.split(['\n', '\r']).next().unwrap_or_default()
 }
 
 impl TextField {
@@ -243,6 +249,7 @@ impl TextField {
             before_the_changes: Vec::new(),
             taken_back: Vec::new(),
             run: None,
+            question: None,
         }
     }
 
@@ -366,9 +373,17 @@ impl TextField {
         self.put_the_cursor_at(before.len());
     }
 
+    pub const fn wait_for_the_answer_to(&mut self, question: u32) {
+        self.question = Some(question);
+    }
+
+    #[must_use]
+    pub const fn question(&self) -> Option<u32> {
+        self.question
+    }
+
     pub fn paste(&mut self, text: &str) {
-        let first_line = text.split(['\n', '\r']).next().unwrap_or_default();
-        self.change(None, |field| field.put_in(first_line));
+        self.change(None, |field| field.put_in(first_line_of(text)));
     }
 
     fn place_after(&self, reach: Reach) -> usize {

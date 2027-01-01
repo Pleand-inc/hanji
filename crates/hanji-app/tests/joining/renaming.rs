@@ -26,7 +26,7 @@ fn named_tab(number: u64, name: &str) -> Tab {
     }
 }
 
-fn double_click_at(world: &mut World, point: Point) {
+pub fn double_click_at(world: &mut World, point: Point) {
     click_at(world, (point, 1_000));
     click_at(world, (point, 1_200));
 }

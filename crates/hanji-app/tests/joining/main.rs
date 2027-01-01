@@ -80,6 +80,7 @@ mod touched_buttons;
 mod typing;
 mod typing_during_work;
 mod typing_while_the_lisp_runs;
+mod what_follows_a_paste;
 mod what_the_names_reach;
 mod whole_results;
 mod world;

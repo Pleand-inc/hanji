@@ -10,7 +10,7 @@ mod matching;
 mod opening;
 pub mod palette;
 mod placing;
-mod pressing;
+pub mod pressing;
 mod running;
 mod turning_the_wheel;
 mod writing;

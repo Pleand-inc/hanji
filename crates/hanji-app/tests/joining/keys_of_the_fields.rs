@@ -67,7 +67,7 @@ fn with_a_page_of_the_panel(forms: &str, button: &str) -> WorldWithOthers {
     others
 }
 
-fn in_each_field(forms: &str, does: impl Fn(&str, &mut World)) {
+pub fn in_each_field(forms: &str, does: impl Fn(&str, &mut World)) {
     does("the name of a tab", &mut that_names_a_tab(forms));
     does("the find bar", &mut that_finds(forms));
     does("the command palette", &mut with_the_palette(forms));
@@ -76,12 +76,12 @@ fn in_each_field(forms: &str, does: impl Fn(&str, &mut World)) {
     }
 }
 
-fn shown(world: &World) -> String {
+pub fn shown(world: &World) -> String {
     let field = field(world).unwrap();
     format!("{}[{}]{}", field.before, field.selected, field.after)
 }
 
-fn write(world: &mut World, text: &str) {
+pub fn write(world: &mut World, text: &str) {
     world.press_and_let_go(command("a"));
     world.press_and_let_go(named(BACKSPACE));
     world.confirm(text);
