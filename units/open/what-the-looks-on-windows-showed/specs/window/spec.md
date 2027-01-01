@@ -158,6 +158,27 @@ While a part of the text is selected, the cursor is drawn at the end of that par
 - **WHEN** the person types `12` and presses `shift` with the left arrow in the field for the name of a tab, and in other cases in the find bar, in the command palette, and in the fields of the panel for the name of an organization and for a code
 - **THEN** the cursor is drawn each time between `1` and `2`
 
+### Requirement: The cursor of a text field covers no stroke of a letter
+
+The cursor of a text field begins on the pixel in which the letter before it ends, and is one point wide. Where a point is no whole number of pixels, the cursor is as wide as the whole pixels in it, and at least one.
+
+#### Scenario: A thin letter behind the cursor
+
+- **GIVEN** a field that holds `fix the login` with the cursor at its end
+- **WHEN** the person presses `shift` with `opt` and the left arrow
+- **THEN** the whole stroke of the `l` is seen behind the cursor
+
+#### Scenario: The start of the text
+
+- **GIVEN** a field that holds `login` with the cursor at its end
+- **WHEN** the person presses `home`
+- **THEN** the cursor stands at the left edge of the field, and the whole stroke of the `l` is seen behind it
+
+#### Scenario: A screen at 150 percent
+
+- **WHEN** a field is drawn on a screen of Windows at 150 percent
+- **THEN** its cursor is one pixel wide
+
 ### Requirement: The selected part of a text field has the colour of the selection
 
 The selected part of each text field of hanji stands on the colour that the look gives the selection in a terminal. That holds for the two fields of the panel in which a computer is chosen too, whose other colours are mixed from the text and the background.

@@ -4,6 +4,7 @@ private let mostBytesOfCellTexts = 8_000_000
 private let mostBytesOfLabels = 8_000_000
 private let slant = CGAffineTransform(a: 1, b: 0, c: 0.21, d: 1, tx: 0, ty: 0)
 private let pointsOfAThinCursor: CGFloat = 2
+private let pointsOfTheCursorOfAField: CGFloat = 1
 private let stepsOfATurn = 8.0
 
 struct Surface {
@@ -13,6 +14,10 @@ struct Surface {
 
   func snapped(_ length: CGFloat) -> CGFloat {
     (length * scale).rounded() / scale
+  }
+
+  func snappedToTheLeft(_ length: CGFloat) -> CGFloat {
+    (length * scale).rounded(.down) / scale
   }
 
   func placed(_ box: CGRect) -> CGRect {
@@ -395,30 +400,38 @@ extension Painter {
     let endOfTheComposition = widthOf(Painter.line(shown, look, fonts: fonts))
     let cursor = field.hasTheCursorBeforeTheSelection ? start : endOfTheComposition
     let box = field.box
-    let left = box.minX - max(0, cursor + pointsOfAThinCursor - box.width)
+    let hidden = max(0, cursor + pointsOfTheCursorOfAField - box.width)
+    let left = surface.snapped(box.minX) - surface.snappedToTheLeft(hidden)
+    let startOfTheSelection = surface.snappedToTheLeft(left + start)
+    let endOfTheSelection = surface.snappedToTheLeft(left + end)
     context.saveGState()
     context.clip(to: surface.placed(box))
     context.setFillColor(field.selectionColor.drawn)
     context.fill(
       surface.placed(
-        CGRect(x: left + start, y: box.minY, width: end - start, height: box.height)))
+        CGRect(
+          x: startOfTheSelection, y: box.minY, width: endOfTheSelection - startOfTheSelection,
+          height: box.height)))
     let color = field.color.drawn
     context.setFillColor(color)
     context.setStrokeColor(color)
     let baseline = baseline(of: look, in: box, on: surface)
     context.textMatrix = .identity
-    InkedLine(line).draw(at: CGPoint(x: surface.snapped(left), y: baseline), on: context)
+    InkedLine(line).draw(at: CGPoint(x: left, y: baseline), on: context)
     let underline = CGRect(
-      x: left + end, y: surface.size.height - baseline + 1, width: endOfTheComposition - end,
-      height: 1)
+      x: endOfTheSelection, y: surface.size.height - baseline + 1,
+      width: surface.snappedToTheLeft(left + endOfTheComposition) - endOfTheSelection, height: 1)
     context.fill(surface.placed(underline))
     context.setFillColor(field.cursorColor.drawn)
     context.fill(
       surface.placed(
-        CGRect(x: left + cursor, y: box.minY, width: pointsOfAThinCursor, height: box.height)))
+        CGRect(
+          x: surface.snappedToTheLeft(left + cursor), y: box.minY,
+          width: pointsOfTheCursorOfAField, height: box.height)))
     context.restoreGState()
     inputPlace = CGRect(
-      x: left + min(end, cursor), y: box.minY, width: pointsOfAThinCursor, height: box.height)
+      x: surface.snappedToTheLeft(left + min(end, cursor)), y: box.minY,
+      width: pointsOfTheCursorOfAField, height: box.height)
   }
 
   private func draw(_ sign: Sign, on surface: Surface) {

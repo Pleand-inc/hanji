@@ -5,12 +5,12 @@ use windows_text::Trimming;
 
 use super::super::faces::{Faces, Lettering};
 use super::{drawn, placed_in_pixels};
-use crate::lines::POINTS_OF_A_THIN_CURSOR;
 use crate::lines::field::{EndsOfTheParts, PlacesInAField};
-use crate::scale::{area_on_whole_pixels, whole_pixels_of};
+use crate::scale::{area_on_whole_pixels, whole_pixels_in, whole_pixels_of};
 
 const WIDER_THAN_ANY_FIELD: f32 = 10_000.0;
 const POINTS_OF_A_LINE: f32 = 1.0;
+const POINTS_OF_THE_CURSOR: f32 = 1.0;
 
 pub fn draw_a_field(
     field: &Field,
@@ -46,7 +46,7 @@ pub fn draw_a_field(
                 end_before_the_text_after
             },
         },
-        whole_pixels_of(POINTS_OF_A_THIN_CURSOR, faces.scale),
+        whole_pixels_in(POINTS_OF_THE_CURSOR, faces.scale),
     );
     let line = places.line_under_the_composition(whole_pixels_of(POINTS_OF_A_LINE, faces.scale));
     let whole = laid(&[until_the_text_after.as_str(), &field.after].concat());
@@ -54,7 +54,7 @@ pub fn draw_a_field(
         brush.set_color(drawn(field.color_of_the_selection));
         session.fill_rect(&placed_in_pixels(places.selection), brush);
         brush.set_color(drawn(field.color));
-        let corner = Vector2::new(places.start_of_the_text.round(), room.top);
+        let corner = Vector2::new(places.start_of_the_text, room.top);
         session.draw_text_layout(corner, &whole, brush);
         session.fill_rect(&placed_in_pixels(line), brush);
         brush.set_color(drawn(field.color_of_the_cursor));

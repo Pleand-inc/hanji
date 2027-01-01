@@ -21,29 +21,24 @@ impl PlacesInAField {
     #[must_use]
     pub fn of(area: Area, ends: EndsOfTheParts, width_of_the_cursor: f32) -> Self {
         let end_of_the_cursor = ends.cursor + width_of_the_cursor;
-        let start_of_the_text = area.x - (end_of_the_cursor - area.width).max(0.0);
+        let start_of_the_text = area.x - (end_of_the_cursor - area.width).max(0.0).floor();
+        let pixel_of = |end: f32| (start_of_the_text + end).floor();
+        let between = |start: f32, end: f32| Area {
+            x: pixel_of(start),
+            width: pixel_of(end) - pixel_of(start),
+            ..area
+        };
+        let thin_at = |end: f32| Area {
+            x: pixel_of(end),
+            width: width_of_the_cursor,
+            ..area
+        };
         Self {
             start_of_the_text,
-            selection: Area {
-                x: start_of_the_text + ends.before,
-                width: ends.selected - ends.before,
-                ..area
-            },
-            composition: Area {
-                x: start_of_the_text + ends.selected,
-                width: ends.composition - ends.selected,
-                ..area
-            },
-            input: Area {
-                x: start_of_the_text + ends.selected.min(ends.cursor),
-                width: width_of_the_cursor,
-                ..area
-            },
-            cursor: Area {
-                x: start_of_the_text + ends.cursor,
-                width: width_of_the_cursor,
-                ..area
-            },
+            selection: between(ends.before, ends.selected),
+            composition: between(ends.selected, ends.composition),
+            input: thin_at(ends.selected.min(ends.cursor)),
+            cursor: thin_at(ends.cursor),
         }
     }
 

@@ -468,6 +468,21 @@ let testsOfThePicture = [
       try expect(columns.first == 0, is: isBefore)
     }
   },
+  Test("A thin letter behind the cursor of a field") { () throws(TestFailure) in
+    for before in ["", "i", "a "] {
+      let parts = [before, "l", "", ""]
+      let covered = try field(parts, true)
+      let uncovered = try field(parts, false)
+      let cursor = Pixel(red: 255, green: 0, blue: 0, alpha: 255)
+      let columns = (0..<covered.width).filter { covered.at($0, 2) == cursor }
+      let last = try present(columns.last, "the cursor")
+      let hasAStroke = { (x: Int) in
+        (0..<uncovered.height).contains { uncovered.at(x, $0).green > 128 }
+      }
+      try expect(!columns.contains(where: hasAStroke), "no stroke is under the cursor")
+      try expect((last + 1..<last + 5).contains(where: hasAStroke), "the letter is beside it")
+    }
+  },
   Test("A syllable grows in the field") { () throws(TestFailure) in
     let pictures = [try field("결", "ㅈ"), try field("결", "제"), try field("결제", "")]
     try expect(Set(pictures.map(\.pixels)).count, is: 3)

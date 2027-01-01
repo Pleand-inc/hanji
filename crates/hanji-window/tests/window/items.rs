@@ -105,6 +105,18 @@ fn a_text_moves_to_the_left_from_the_width_at_which_the_cursor_would_leave_the_f
 }
 
 #[test]
+fn each_part_of_a_field_begins_on_the_pixel_in_which_the_text_before_it_ends() {
+    let short = places(20.7, 35.6, 40.5);
+    assert_eq!(short.selection, part_of_the_area(120.0, 15.0));
+    assert_eq!(short.composition, part_of_the_area(135.0, 5.0));
+    assert_eq!(short.input, part_of_the_area(135.0, 2.0));
+    assert_eq!(short.cursor, part_of_the_area(140.0, 2.0));
+    let long = places(200.6, 200.6, 200.6);
+    assert_eq!(long.start_of_the_text, -42.0);
+    assert_eq!(long.cursor, part_of_the_area(158.0, 2.0));
+}
+
+#[test]
 fn a_selection_moves_with_a_text_that_is_longer_than_its_field() {
     let places = places(180.0, 200.0, 200.0);
     assert_eq!(places.selection, part_of_the_area(138.0, 20.0));
