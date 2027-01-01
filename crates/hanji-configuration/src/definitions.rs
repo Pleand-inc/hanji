@@ -2,6 +2,7 @@ use hanji_lisp::{Call, Data, Function, Kind, Place, Span};
 
 use crate::complaint::Complaint;
 use crate::declared_example::DeclaredExample;
+use crate::defined_command::DefinedCommand;
 use crate::keys::{Combination, Reach, WrittenKey};
 use crate::names::PartName;
 use crate::options::Options;
@@ -17,6 +18,11 @@ pub struct Order {
 }
 
 impl Order {
+    #[must_use]
+    pub fn runs_without_a_value(&self, command: &str) -> bool {
+        self.command == command && self.arguments.is_empty()
+    }
+
     #[must_use]
     pub fn with(self, last: Data) -> Self {
         let arguments = self.arguments.into_iter().chain([last]).collect();
@@ -67,7 +73,7 @@ impl Binding {
 
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct Definitions {
-    pub commands: Vec<(String, Defined)>,
+    pub commands: Vec<DefinedCommand>,
     pub parts: Vec<(PartName, Defined)>,
     pub values: Vec<DeclaredValue>,
     pub bindings: Vec<Binding>,
@@ -141,11 +147,13 @@ fn function_in(call: &Call) -> Result<Defined, Complaint> {
 
 impl Definitions {
     #[must_use]
+    pub fn defined_command(&self, name: &str) -> Option<&DefinedCommand> {
+        self.commands.iter().find(|held| held.name == name)
+    }
+
+    #[must_use]
     pub fn command(&self, name: &str) -> Option<Defined> {
-        self.commands
-            .iter()
-            .find(|(held, _)| held == name)
-            .map(|(_, defined)| *defined)
+        self.defined_command(name).map(|held| held.defined)
     }
 
     #[must_use]
@@ -178,7 +186,7 @@ impl Definitions {
                     let what = format!("the command `{name}`");
                     return Err(duplicate(&what, both(first.span)).at(at));
                 }
-                self.commands.push((name.to_owned(), function_in(call)?));
+                self.commands.push(DefinedCommand::of(call)?);
             }
             "define-part" => {
                 let (word, at) = word_in(call)?;

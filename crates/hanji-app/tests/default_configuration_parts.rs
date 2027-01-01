@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 use std::time::Instant;
 
+use hanji_configuration::command_palette::awkward_palettes;
 use hanji_configuration::definitions::Order;
 use hanji_configuration::layers::Layers;
 use hanji_configuration::layout::{LinesOfOnePoint, NodePlace, Plan, Scrolls};
@@ -327,6 +328,10 @@ fn spent_on(part: PartName, view: &View) -> (Spent, Tree) {
         PartName::FirstStart => {
             let folders = ["~/shop", "~/work/blog", "/usr/share", "~/"].map(str::to_owned);
             vec![view.data(), list_of(&folders)]
+        }
+        PartName::CommandPalette => {
+            let with_64_commands = awkward_palettes(&layers).pop().unwrap();
+            vec![view.data(), with_64_commands.palette.data()]
         }
     };
     let mut evaluation = Evaluation::of(function, Purpose::Building, arguments);

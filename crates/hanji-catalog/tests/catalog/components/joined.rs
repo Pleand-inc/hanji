@@ -12,7 +12,7 @@ use crate::json::Json;
 use crate::world::{catalogue_after, changed, committed, shipped, shipped_with, text_of};
 
 const ROWS_OF_THE_LIST: [&str; 2] = ["에이전트 목록/탭 여럿", "목록의 줄/작업 중"];
-const CALL_OF_A_ROW: &str = "(row-of tab (is-marked tab view) look)";
+const CALL_OF_A_ROW: &str = "(row-of tab (equal? (get tab :id) marked) look)";
 const IS_THE_FIRST: &str = "(equal? (get tab :id) (id-at 1 (get view :tabs)))";
 const IS_NOT_THE_LAST: &str = "(not (equal? (get tab :id) (id-at 5 (get view :tabs))))";
 const CALL_OF_THE_BUTTON: &str = "(button-of \"새 탭\" 'new-tab look)";
@@ -33,7 +33,7 @@ const LIST_WITHOUT_ITS_LINES: &str = "(column
        :grow 1
        :padding (get sizes :spacing-list)
        :gap (get sizes :spacing-rows)
-       (map (lambda (tab) (row-of tab (is-marked tab view) look))
+       (map (lambda (tab) (row-of tab (is-shown tab view) look))
             (get view :tabs))))";
 const A_PADDING_OF_ITS_OWN: &str = ":padding (get sizes :spacing-track)\n     ";
 
@@ -123,7 +123,7 @@ fn each_committed_component_in_a_slot_is_that_of_its_example() {
         slots.map(|slot| slot.holds.items().len())
     });
 
-    assert_eq!(held.sum::<usize>(), 17);
+    assert_eq!(held.sum::<usize>(), 18);
     assert_eq!(faults(&catalogue, &shipped()), []);
 }
 
@@ -560,6 +560,14 @@ fn each_other_pair_is_compared() {
         (
             settings_with_rows_of_their_own("row-of-setting", NO_ROW, ANOTHER_ALIGNMENT),
             ["설정 화면/고를 수 있음", "설정의 줄/여럿 중 하나"],
+        ),
+        (
+            with_a_function_of_its_own(
+                ("command-palette.scm", "(row-of-command command look)"),
+                ("row-of-command", "(own-one command look)"),
+                (":spacing-list)", ":spacing-control)"),
+            ),
+            ["명령 찾기/모든 명령", "명령의 줄/고른 명령"],
         ),
         (
             shipped_with(("window.scm", LIST_IN_THE_WINDOW), LIST_WITHOUT_ITS_LINES),

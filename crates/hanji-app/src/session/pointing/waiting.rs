@@ -97,6 +97,9 @@ impl Session {
         if mouse.phase == MousePhase::Press {
             self.pointing.drop_what_waits();
         }
+        if mouse.phase == MousePhase::Motion && self.pointing.point != Some(mouse.point) {
+            self.choose_the_command_under(mouse);
+        }
         self.pointing.follow(mouse);
         self.pointing.waiting.push_back(mouse);
         self.act_on_the_mouse_that_waits();
@@ -193,7 +196,9 @@ impl Session {
     }
 
     fn reach_of_a_press(&self, mouse: Mouse) -> Reach {
-        let may_look_for_rows = self.app.takes_input() && mouse.button == Button::Left;
+        let may_look_for_rows = self.app.takes_input()
+            && mouse.button == Button::Left
+            && !self.pointing.goes_on_with_what_closed_the_palette(mouse);
         let under = self
             .reached_below_the_app_at((mouse.point, mouse.modifiers))
             .terminal()

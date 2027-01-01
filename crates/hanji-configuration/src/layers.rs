@@ -1,6 +1,8 @@
 use hanji_lisp::{Configuration, Evaluation, Failure, Kind, Span, Turn};
 
+use crate::command_palette::ListedCommand;
 use crate::complaint::{Complaint, unknown};
+use crate::defined_command::DefinedCommand;
 use crate::definitions::{Binding, Defined, Definitions, Does, Order};
 use crate::keys::{Combination, Reach};
 use crate::lines::application::LinesTogether;
@@ -28,7 +30,7 @@ impl Layer {
         self.definitions
             .commands
             .iter()
-            .map(|(name, _)| name.clone())
+            .map(|held| held.name.clone())
     }
 }
 
@@ -228,6 +230,43 @@ impl Layers {
         layers
             .filter_map(|(_, held)| held)
             .flat_map(Layer::names_of_the_commands)
+            .collect()
+    }
+
+    fn runs_without_a_value(&self, command: &str) -> bool {
+        let order = Order {
+            command: command.to_owned(),
+            arguments: Vec::new(),
+        };
+        self.takes(&order) == Some(true)
+    }
+
+    #[must_use]
+    pub fn commands_to_find(&self) -> Vec<ListedCommand> {
+        let of_the_user = self.user.as_ref().map(|user| &user.definitions);
+        let shipped = self.default.definitions.commands.iter();
+        let shipped = shipped.filter_map(|shipped| {
+            let anew = of_the_user.and_then(|user| user.defined_command(&shipped.name));
+            let title = anew
+                .and_then(|anew| anew.title.as_ref())
+                .or(shipped.title.as_ref())?;
+            Some(ListedCommand {
+                name: shipped.name.clone(),
+                title: title.clone(),
+            })
+        });
+        let is_new = |held: &&DefinedCommand| {
+            let shipped = &self.default.definitions;
+            shipped.defined_command(&held.name).is_none()
+        };
+        let own = of_the_user.into_iter().flat_map(|user| &user.commands);
+        let own = own.filter(is_new).map(|held| ListedCommand {
+            name: held.name.clone(),
+            title: held.title_or_name().to_owned(),
+        });
+        shipped
+            .chain(own)
+            .filter(|listed| self.runs_without_a_value(&listed.name))
             .collect()
     }
 

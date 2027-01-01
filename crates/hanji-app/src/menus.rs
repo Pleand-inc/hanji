@@ -5,6 +5,7 @@ use hanji_configuration::pipe::told::{Key, Modifiers};
 use hanji_configuration::shown_keys::{KEY_OF_THE_ITEM_FOR_THE_SETTINGS, ShownKey};
 
 const NAME_OF_THE_APP: &str = "hanji";
+pub const NAME_OF_THE_COMMAND_FOR_THE_PALETTE: &str = "open-command-palette";
 const NAME_OF_THE_MENU_FOR_TABS: &str = "탭";
 const NAME_OF_THE_MENU_FOR_EDITING: &str = "편집";
 const NAME_OF_THE_MENU_FOR_THE_VIEW: &str = "보기";
@@ -119,6 +120,7 @@ pub enum MenuItem {
     Copy,
     Paste,
     Find,
+    FindACommand,
     ListTheEmoji,
     MakeTheTextLarger,
     MakeTheTextSmaller,
@@ -129,7 +131,7 @@ pub enum MenuItem {
 
 pub const ITEMS_FOR_THE_TEXT: [MenuItem; 3] = [MenuItem::Copy, MenuItem::Paste, MenuItem::Find];
 
-const ALL: [MenuItem; 15] = [
+const ALL: [MenuItem; 16] = [
     MenuItem::OpenTheSettings,
     MenuItem::OpenTheFileOfTheConfiguration,
     MenuItem::AskAnAgentForTheSettings,
@@ -139,6 +141,7 @@ const ALL: [MenuItem; 15] = [
     MenuItem::Copy,
     MenuItem::Paste,
     MenuItem::Find,
+    MenuItem::FindACommand,
     MenuItem::ListTheEmoji,
     MenuItem::MakeTheTextLarger,
     MenuItem::MakeTheTextSmaller,
@@ -167,6 +170,7 @@ impl MenuItem {
             Self::OpenTheSettings => 13,
             Self::OpenTheFileOfTheConfiguration => 14,
             Self::AskAnAgentForTheSettings => 15,
+            Self::FindACommand => 24,
         }
     }
 
@@ -191,6 +195,7 @@ impl MenuItem {
             Self::Copy => "복사",
             Self::Paste => "붙여넣기",
             Self::Find => "찾기",
+            Self::FindACommand => "명령 찾기",
             Self::ListTheEmoji => "이모지 및 기호",
             Self::MakeTheTextLarger => "글자 크게",
             Self::MakeTheTextSmaller => "글자 작게",
@@ -207,6 +212,7 @@ impl MenuItem {
             | Self::AskAnAgentForTheSettings
             | Self::UseTheDefaultConfiguration
             | Self::ChooseTheComputer
+            | Self::FindACommand
             | Self::Quit
             | Self::CloseTheWindow => None,
             Self::OpenTheSettings => Some(KEY_OF_THE_ITEM_FOR_THE_SETTINGS),
@@ -218,6 +224,49 @@ impl MenuItem {
             Self::MakeTheTextSmaller => Some("cmd+-"),
             Self::GoBackToTheDescribedSize => Some("cmd+0"),
             Self::MinimiseTheWindow => Some("cmd+m"),
+        }
+    }
+
+    fn command_whose_key_it_shows(self) -> Option<&'static str> {
+        match self {
+            Self::ForTabs(command) => Some(command.name()),
+            Self::FindACommand => Some(NAME_OF_THE_COMMAND_FOR_THE_PALETTE),
+            Self::OpenTheSettings
+            | Self::OpenTheFileOfTheConfiguration
+            | Self::AskAnAgentForTheSettings
+            | Self::UseTheDefaultConfiguration
+            | Self::ChooseTheComputer
+            | Self::Quit
+            | Self::Copy
+            | Self::Paste
+            | Self::Find
+            | Self::ListTheEmoji
+            | Self::MakeTheTextLarger
+            | Self::MakeTheTextSmaller
+            | Self::GoBackToTheDescribedSize
+            | Self::MinimiseTheWindow
+            | Self::CloseTheWindow => None,
+        }
+    }
+
+    #[must_use]
+    pub fn acts_on_a_field(self) -> bool {
+        match self {
+            Self::Copy | Self::Paste | Self::ListTheEmoji => true,
+            Self::ForTabs(_)
+            | Self::OpenTheSettings
+            | Self::OpenTheFileOfTheConfiguration
+            | Self::AskAnAgentForTheSettings
+            | Self::UseTheDefaultConfiguration
+            | Self::ChooseTheComputer
+            | Self::Quit
+            | Self::Find
+            | Self::FindACommand
+            | Self::MakeTheTextLarger
+            | Self::MakeTheTextSmaller
+            | Self::GoBackToTheDescribedSize
+            | Self::MinimiseTheWindow
+            | Self::CloseTheWindow => false,
         }
     }
 
@@ -236,6 +285,7 @@ impl MenuItem {
             | Self::OpenTheFileOfTheConfiguration
             | Self::AskAnAgentForTheSettings
             | Self::ChooseTheComputer
+            | Self::FindACommand
             | Self::MinimiseTheWindow => true,
             Self::ForTabs(_)
             | Self::UseTheDefaultConfiguration
@@ -259,7 +309,8 @@ impl MenuItem {
             | Self::AskAnAgentForTheSettings
             | Self::ChooseTheComputer
             | Self::Paste
-            | Self::Find => true,
+            | Self::Find
+            | Self::FindACommand => true,
             Self::OpenTheFileOfTheConfiguration
             | Self::UseTheDefaultConfiguration
             | Self::Quit
@@ -281,10 +332,9 @@ impl MenuItem {
 }
 
 fn shown_key_of(item: MenuItem, layers: &Layers) -> (String, Modifiers) {
-    let key = if let MenuItem::ForTabs(command) = item {
-        layers.key_shown_for(command.name())
-    } else {
-        item.key().and_then(|key| layers.key_of_an_item(key))
+    let key = match item.command_whose_key_it_shows() {
+        Some(command) => layers.key_shown_for(command),
+        None => item.key().and_then(|key| layers.key_of_an_item(key)),
     };
     key.map_or_default(|ShownKey { sign, held }| (sign, held))
 }
@@ -355,6 +405,8 @@ pub fn menus(is_the_default_chosen: bool, tabs: TabsForTheMenu, layers: &Layers)
         menu(
             NAME_OF_THE_MENU_FOR_THE_VIEW,
             vec![
+                entry(MenuItem::FindACommand),
+                MenuLine::Separator,
                 entry(MenuItem::MakeTheTextLarger),
                 entry(MenuItem::MakeTheTextSmaller),
                 entry(MenuItem::GoBackToTheDescribedSize),

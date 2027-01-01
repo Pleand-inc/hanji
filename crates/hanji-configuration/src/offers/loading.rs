@@ -24,11 +24,16 @@ fn definitions() -> Vec<Offer> {
     vec![
         offer(
             ("define-command", Group::Loading),
-            at_the_argument(vec![name(), function()]),
+            Shape {
+                rest: Some(Parameter::new(":title title function", Takes::Anything)),
+                ..at_the_argument(vec![name()])
+            },
             &Texts {
                 gives: "#t",
-                sentence: "Makes a command that a key or a click runs by its name.",
-                example: "(define-command 'review (lambda () (open-tab :folder \"~/review\")))",
+                sentence: "Makes a command that a key or a click runs by its name. The command \
+                           palette shows its title, which can be left out.",
+                example: "(define-command 'review :title \"리뷰 탭 열기\" \
+                          (lambda () (open-tab :folder \"~/review\")))",
             },
         ),
         offer(
@@ -40,11 +45,12 @@ fn definitions() -> Vec<Offer> {
             &Texts {
                 gives: "#t",
                 sentence: "Sets the part `:window`, `:tab-bar`, `:agent-list`, `:find-bar`, \
-                           `:settings` or `:first-start` to a function that returns one node. It \
-                           takes the view, that of `:find-bar` the view and the table of the \
-                           search, that of `:settings` the view and a list with a table for each \
-                           option, and that of `:first-start` the view and a list of the folders \
-                           that it offers.",
+                           `:settings`, `:first-start` or `:command-palette` to a function that \
+                           returns one node. It takes the view, that of `:find-bar` the view and \
+                           the table of the search, that of `:settings` the view and a list with a \
+                           table for each option, that of `:first-start` the view and a list of the \
+                           folders that it offers, and that of `:command-palette` the view and the \
+                           table of the commands.",
                 example: "(define-part :tab-bar (lambda (view) (text (get view :device))))",
             },
         ),

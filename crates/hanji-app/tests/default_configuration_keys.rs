@@ -36,6 +36,11 @@ const KEYS_THAT_ACT_ON_THE_SHOWN_TAB: [&str; 9] = [
     "cmd+j",
     "cmd+shift+j",
 ];
+const KEY_OF_THE_COMMAND_PALETTE: &str = if cfg!(windows) {
+    "cmd+p"
+} else {
+    "cmd+shift+p"
+};
 
 fn at_place(place: u64) -> TabNumber {
     TabNumber(NUMBER_BEFORE_THE_FIRST + place)
@@ -230,7 +235,9 @@ fn after(view: View, key: &str) -> World {
 fn each_key_of_the_table_is_bound_and_no_other() {
     let world = World::seeing(view_without_a_tab());
 
-    let mut wanted = ["cmd+t", "cmd+o", "cmd+w"].map(str::to_owned).to_vec();
+    let mut wanted = ["cmd+t", "cmd+o", "cmd+w", KEY_OF_THE_COMMAND_PALETTE]
+        .map(str::to_owned)
+        .to_vec();
     wanted.extend(KEYS_THAT_ACT_ON_THE_SHOWN_TAB.map(str::to_owned));
     wanted.extend((2..=9).map(|place| format!("cmd+{place}")));
     let bindings = &world.runtime.layers().default.definitions.bindings;

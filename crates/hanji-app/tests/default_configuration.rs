@@ -169,7 +169,7 @@ fn deepest_nesting_in(text: &str) -> usize {
 
 fn names_of_the_commands(layer: &Layer) -> Vec<String> {
     let commands = &layer.definitions.commands;
-    commands.iter().map(|(name, _)| name.clone()).collect()
+    commands.iter().map(|held| held.name.clone()).collect()
 }
 
 fn names_of_the_examples(layers: &Layers) -> Vec<String> {
@@ -192,7 +192,7 @@ struct Written {
 fn trees_of_every_part(user: Option<ReadFiles>) -> Trees {
     let mut said = Vec::new();
     let mut layers = layers_of(user, (&language(), &shipped()), &mut said).unwrap();
-    let mut drawing = Drawing::on_trial(view_with_two_tabs());
+    let mut drawing = Drawing::on_trial(view_with_two_tabs(), &layers);
     drawing.beside.settings = Some(Settings {
         options_are_set: OptionsAreSet::InNoFile,
         ..Settings::default()

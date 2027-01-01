@@ -33,7 +33,7 @@ pub fn blocked_by(kind: BlockedBy) -> StatusRecord {
     }
 }
 
-fn permission() -> StatusRecord {
+pub fn permission() -> StatusRecord {
     blocked_by(BlockedBy::Permission)
 }
 
@@ -64,7 +64,7 @@ fn the_person_answers(world: &mut World, allows: Allowed) {
     world.tell(Told::WhatMacosAllows(allows));
 }
 
-fn click_the_notification(world: &mut World) {
+pub fn click_the_notification(world: &mut World) {
     let number = world.macos.notifications[0].number;
     world.tell(Told::TheNotificationWasClicked(number));
 }

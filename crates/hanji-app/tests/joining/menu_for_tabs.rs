@@ -282,6 +282,7 @@ fn an_item_that_puts_something_into_the_window_brings_it_back() {
         (MenuItem::ChooseTheComputer, true),
         (MenuItem::Paste, true),
         (MenuItem::Find, true),
+        (MenuItem::FindACommand, true),
         (MenuItem::OpenTheFileOfTheConfiguration, false),
         (MenuItem::UseTheDefaultConfiguration, false),
         (MenuItem::Quit, false),

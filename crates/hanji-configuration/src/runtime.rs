@@ -7,7 +7,8 @@ use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::TabNumber;
 
 use crate::candidate::{Candidate, CandidateStep, Settled};
-use crate::command::{Commands, OpenQuestion, Running};
+use crate::command::{Commands, Given, OpenQuestion, Running};
+use crate::command_palette::PaletteOfTheWindow;
 use crate::definitions::Order;
 use crate::drawing::{Beside, Broken, Drawing, Fault};
 use crate::keys::Combination;
@@ -76,6 +77,7 @@ pub struct Runtime {
     search: Option<Search>,
     settings: Option<Notifications>,
     folders_to_start_in: Option<Vec<String>>,
+    pub(super) palette: PaletteOfTheWindow,
     saved: Saved,
     pub(super) commands: Commands,
     pub(super) effects: Vec<Effect>,
@@ -141,6 +143,7 @@ impl Runtime {
             search: None,
             settings: None,
             folders_to_start_in: None,
+            palette: PaletteOfTheWindow::default(),
             saved: Saved::default(),
             commands: Commands::default(),
             effects: Vec::new(),
@@ -227,6 +230,15 @@ impl Runtime {
         }
         self.are_the_parts_out_of_date |= folders.is_some() && folders != self.folders_to_start_in;
         self.folders_to_start_in = folders;
+    }
+
+    pub fn set_the_command_palette(&mut self, palette: PaletteOfTheWindow) {
+        if palette.open().is_none() {
+            self.trees.command_palette = None;
+        }
+        self.are_the_parts_out_of_date |=
+            palette.open().is_some() && palette.open() != self.palette.open();
+        self.palette = palette;
     }
 
     fn settings(&self) -> Option<Settings> {
@@ -341,7 +353,12 @@ impl Runtime {
     }
 
     fn run_what_came_from(&mut self, came_from: CameFrom, order: Order) {
-        if !self.commands.add(order, came_from) {
+        let given = Given {
+            order,
+            came_from,
+            closed_the_palette: self.palette.open().is_some(),
+        };
+        if !self.commands.add(given) {
             self.tell(Notice::Happened(sentences::TOO_MANY_WAIT.to_owned()));
         }
     }
@@ -353,6 +370,7 @@ impl Runtime {
                 search: self.search.clone(),
                 settings: self.settings(),
                 folders_to_start_in: self.folders_to_start_in.clone(),
+                command_palette: self.palette.open().cloned(),
             };
             let shown = (self.view.clone(), beside);
             self.drawing = Some(Drawing::for_a_frame(shown, self.broken.clone()));
@@ -457,6 +475,9 @@ impl Runtime {
             first_start: trees
                 .first_start
                 .filter(|_| self.folders_to_start_in.is_some()),
+            command_palette: trees
+                .command_palette
+                .filter(|_| self.palette.open().is_some()),
             ..trees
         };
     }
@@ -567,6 +588,8 @@ impl Runtime {
             || self.search.is_some() && self.search != drawing.beside.search
             || self.folders_to_start_in.is_some()
                 && self.folders_to_start_in != drawing.beside.folders_to_start_in
+            || self.palette.open().is_some()
+                && self.palette.open() != drawing.beside.command_palette.as_ref()
             || self.settings.is_some();
         self.layers = *layers;
         self.show(drawing.trees);
@@ -601,7 +624,7 @@ impl Runtime {
             return self.commands.running.take();
         }
         let next = self.commands.take_the_next()?;
-        let command = next.0.command.clone();
+        let command = next.order.command.clone();
         let running = Running::of(next, &self.layers);
         if running.is_none() {
             self.log(format!(

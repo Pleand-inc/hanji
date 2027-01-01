@@ -256,14 +256,18 @@ impl Session {
         let takes_every_key = self.has_a_question()
             || stands_the_first_start
             || has_a_panel && !self.elsewhere.has_a_field()
-            || self.are_the_settings_open && !has_a_panel && self.field.is_none();
+            || self.are_the_settings_open
+                && !has_a_panel
+                && self.field.is_none()
+                && self.command_palette.is_none();
         let option_is_alt = layers.options.option_key != Some(OptionKey::Characters);
         let mut bound = if self.field.is_some() || has_a_panel || stands_the_first_start {
             Vec::new()
         } else {
             layers.keys_for_the_window()
         };
-        if self.find_bar.is_some() && !option_is_alt {
+        let writes_in_a_field = self.find_bar.is_some() || self.command_palette.is_some();
+        if writes_in_a_field && !option_is_alt {
             bound.retain(|key| !(key.is_with_option && matches!(key.key, BoundTo::Sign(_))));
         }
         let rules = KeyRules {

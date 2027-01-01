@@ -20,6 +20,7 @@ use crate::pasting::{
     SENTENCE_ABOUT_A_LARGE_PASTE, paths_for_the_distribution, paths_for_this_system,
 };
 use crate::session::{Asked, Session};
+use crate::text_field::{DoesInAField, TextField};
 
 const CODES_OF_SHIFT: [u16; 2] = [56, 60];
 const CODES_OF_CONTROL: [u16; 2] = [59, 62];
@@ -36,6 +37,7 @@ enum Taker {
     Terminal(TerminalNumber),
     Field,
     FindBar,
+    CommandPalette,
     Panel,
     PlacesToPress,
     Nobody,
@@ -44,7 +46,11 @@ enum Taker {
 fn without_a_terminal(taker: Taker) -> Taker {
     match taker {
         Taker::Terminal(_) | Taker::Nobody => Taker::Nobody,
-        Taker::Field | Taker::FindBar | Taker::Panel | Taker::PlacesToPress => taker,
+        Taker::Field
+        | Taker::FindBar
+        | Taker::CommandPalette
+        | Taker::Panel
+        | Taker::PlacesToPress => taker,
     }
 }
 
@@ -257,6 +263,9 @@ impl Session {
             self.press_in_the_field(key);
             return Taker::Field;
         }
+        if self.press_in_the_command_palette(key) {
+            return Taker::CommandPalette;
+        }
         if self.press_in_the_find_bar(key) {
             return Taker::FindBar;
         }
@@ -339,6 +348,12 @@ impl Session {
                     self.press_in_the_find_bar(key);
                 }
             }
+            Taker::CommandPalette => {
+                let is_covered = self.has_a_question() || self.opened.is_some();
+                if !is_covered && !ends_what_is_typed(key) {
+                    self.press_in_the_command_palette(key);
+                }
+            }
             Taker::Panel => {
                 if self.elsewhere.has_a_field()
                     && !self.has_a_question()
@@ -396,11 +411,8 @@ impl Session {
         if !key.modifiers_after_it.hold(modifier) || !self.app.takes_input() {
             return;
         }
-        let is_taken_by_the_app = self.has_a_question()
-            || self.opened.is_some()
-            || self.field.is_some()
-            || self.find_bar.is_some()
-            || self.has_an_open_panel();
+        let is_taken_by_the_app =
+            self.a_question_or_field_takes_the_keys() || self.opened.is_some();
         let taker = self
             .focused_terminal()
             .filter(|_| !is_taken_by_the_app)
@@ -414,6 +426,55 @@ impl Session {
         self.typing.pressed.insert(key.code, (taker, pressed));
     }
 
+    pub(super) fn a_question_or_field_takes_the_keys(&self) -> bool {
+        self.has_a_question()
+            || self.field.is_some()
+            || self.find_bar.is_some()
+            || self.command_palette.is_some()
+            || self.has_an_open_panel()
+    }
+
+    fn field_of(&mut self, taker: Taker) -> Option<&mut TextField> {
+        match taker {
+            Taker::FindBar => self.find_bar.as_mut().map(|bar| &mut bar.field),
+            Taker::CommandPalette => {
+                let palette = self.command_palette.as_mut();
+                palette.map(|palette| &mut palette.field)
+            }
+            Taker::Terminal(_)
+            | Taker::Field
+            | Taker::Panel
+            | Taker::PlacesToPress
+            | Taker::Nobody => None,
+        }
+    }
+
+    pub(super) fn write_in_the_find_bar(&mut self, does: DoesInAField, key: &Key) {
+        self.write_in_the_field_of(Taker::FindBar, (does, key));
+    }
+
+    pub(super) fn write_in_the_command_palette(&mut self, does: DoesInAField, key: &Key) {
+        self.write_in_the_field_of(Taker::CommandPalette, (does, key));
+    }
+
+    fn write_in_the_field_of(&mut self, taker: Taker, (does, key): (DoesInAField, &Key)) {
+        let Some(field) = self.field_of(taker) else {
+            return;
+        };
+        match does {
+            DoesInAField::Pastes => self.paste(),
+            DoesInAField::Copies => self.copy(),
+            DoesInAField::Cuts => {
+                let cut = field.cut();
+                if !cut.is_empty() {
+                    self.write_the_clipboard(cut);
+                }
+            }
+            DoesInAField::SelectsAll => field.select_all(),
+            DoesInAField::Edits => field.press(key),
+        }
+    }
+
     fn taker_of_new_text(&self) -> Taker {
         if self.has_a_question() || self.opened.is_some() || !self.app.takes_input() {
             Taker::Nobody
@@ -421,6 +482,8 @@ impl Session {
             Taker::Panel
         } else if self.field.is_some() {
             Taker::Field
+        } else if self.command_palette.is_some() {
+            Taker::CommandPalette
         } else if self.find_bar.is_some() {
             Taker::FindBar
         } else if self.are_the_settings_open || self.the_first_start_stands() {
@@ -453,9 +516,9 @@ impl Session {
                     field.insert(text);
                 }
             }
-            Taker::FindBar => {
-                if let Some(bar) = &mut self.find_bar {
-                    bar.insert(text);
+            Taker::FindBar | Taker::CommandPalette => {
+                if let Some(field) = self.field_of(taker) {
+                    field.insert(text);
                 }
             }
             Taker::Panel => self.elsewhere.insert(text),
@@ -478,9 +541,9 @@ impl Session {
                     field.compose(&text);
                 }
             }
-            Taker::FindBar => {
-                if let Some(bar) = &mut self.find_bar {
-                    bar.compose(&text);
+            Taker::FindBar | Taker::CommandPalette => {
+                if let Some(field) = self.field_of(taker) {
+                    field.compose(&text);
                 }
             }
             Taker::Panel => self.elsewhere.compose(&text),
@@ -520,7 +583,7 @@ impl Session {
         let writes_elsewhere = of_the_composition
             .or(self.typing.taker_of_the_open_word)
             .is_some_and(|taker| match taker {
-                Taker::Field | Taker::FindBar | Taker::Panel => false,
+                Taker::Field | Taker::FindBar | Taker::CommandPalette | Taker::Panel => false,
                 Taker::Terminal(_) | Taker::PlacesToPress | Taker::Nobody => Some(taker) != focused,
             });
         if writes_elsewhere {
@@ -531,9 +594,12 @@ impl Session {
             Taker::Terminal(terminal) => {
                 self.computer.holds_the_terminal(terminal) || quick_terminal == Some(terminal)
             }
-            Taker::Field | Taker::FindBar | Taker::Panel | Taker::PlacesToPress | Taker::Nobody => {
-                true
-            }
+            Taker::Field
+            | Taker::FindBar
+            | Taker::CommandPalette
+            | Taker::Panel
+            | Taker::PlacesToPress
+            | Taker::Nobody => true,
         };
         let typing = &mut self.typing;
         typing.pastes.retain(|paste| is_there(paste.taker));
@@ -560,10 +626,16 @@ impl Session {
     }
 
     pub(super) fn drop_the_input_of_the_find_bar(&mut self) {
-        self.drop_the_composition_of(Taker::FindBar);
-        self.typing
-            .pastes
-            .retain(|paste| paste.taker != Taker::FindBar);
+        self.drop_the_input_of(Taker::FindBar);
+    }
+
+    pub(super) fn drop_the_input_of_the_command_palette(&mut self) {
+        self.drop_the_input_of(Taker::CommandPalette);
+    }
+
+    fn drop_the_input_of(&mut self, taker: Taker) {
+        self.drop_the_composition_of(taker);
+        self.typing.pastes.retain(|paste| paste.taker != taker);
     }
 
     fn drop_the_composition_of(&mut self, taker: Taker) {
@@ -606,7 +678,7 @@ impl Session {
                 self.runs(terminal) && self.link.takes_input()
             }
             Taker::Panel => self.elsewhere.has_a_field(),
-            Taker::Field | Taker::FindBar => true,
+            Taker::Field | Taker::FindBar | Taker::CommandPalette => true,
             Taker::PlacesToPress | Taker::Nobody => false,
         };
         if !can_take_it {
@@ -627,9 +699,12 @@ impl Session {
     fn paths_for(&self, taker: Taker, files: &[String]) -> String {
         let terminal = match taker {
             Taker::Terminal(terminal) => self.computer.terminal(terminal),
-            Taker::Field | Taker::FindBar | Taker::Panel | Taker::PlacesToPress | Taker::Nobody => {
-                None
-            }
+            Taker::Field
+            | Taker::FindBar
+            | Taker::CommandPalette
+            | Taker::Panel
+            | Taker::PlacesToPress
+            | Taker::Nobody => None,
         };
         terminal.and_then(KnownTerminal::distribution).map_or_else(
             || paths_for_this_system(files),
@@ -676,13 +751,13 @@ impl Session {
                     field.insert(&text);
                 }
             }
-            (Taker::FindBar, Some(text)) => {
-                if let Some(bar) = &mut self.find_bar {
-                    bar.paste(&text);
+            (taker @ (Taker::FindBar | Taker::CommandPalette), Some(text)) => {
+                if let Some(field) = self.field_of(taker) {
+                    field.insert_the_first_line_of(&text);
                 }
             }
             (Taker::Panel, Some(text)) => self.elsewhere.insert(&text),
-            (Taker::Field | Taker::FindBar | Taker::Panel, None)
+            (Taker::Field | Taker::FindBar | Taker::CommandPalette | Taker::Panel, None)
             | (Taker::PlacesToPress | Taker::Nobody, _) => {}
         }
     }

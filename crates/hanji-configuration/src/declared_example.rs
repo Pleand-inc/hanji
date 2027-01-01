@@ -2,7 +2,7 @@ use std::ops::RangeInclusive;
 
 use hanji_lisp::{Argument, Call, Data, Function, Kind, Span};
 
-use crate::complaint::{Complaint, found, unknown};
+use crate::complaint::{Complaint, found, given_twice, unknown, without_a_value};
 use crate::definitions::lost;
 use crate::numbers::{data_of, length_in};
 use crate::pipe::shape::Size;
@@ -33,7 +33,7 @@ struct Sides {
     height: Option<f32>,
 }
 
-fn property_in(argument: &Argument) -> Option<&str> {
+pub(super) fn property_in(argument: &Argument) -> Option<&str> {
     if let Data::Symbol(word) = &argument.data {
         Some(word.as_str()).filter(|word| word.starts_with(':'))
     } else {
@@ -82,19 +82,9 @@ impl Sides {
             }
         };
         if side.is_some() {
-            return Err(
-                Complaint::new(Kind::Arguments, format!("`{word}` is given twice"))
-                    .expecting(format!("`{word}` once"))
-                    .finding("a second one")
-                    .at(name.span),
-            );
+            return Err(given_twice(word).at(name.span));
         }
-        let value = value.ok_or_else(|| {
-            Complaint::new(Kind::Arguments, format!("`{word}` has no value"))
-                .expecting(format!("a value after `{word}`"))
-                .finding("the end of the call")
-                .at(name.span)
-        })?;
+        let value = value.ok_or_else(|| without_a_value(word).at(name.span))?;
         let points = length_in(&value.data).filter(|points| POINTS_OF_A_SIDE.contains(points));
         if points.is_none() {
             return Err(Complaint::new(

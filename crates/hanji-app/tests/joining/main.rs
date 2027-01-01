@@ -19,6 +19,7 @@ mod elsewhere;
 mod english_system;
 mod failed_starts;
 mod finding;
+mod finding_commands;
 mod first_start;
 mod folders;
 mod frames;

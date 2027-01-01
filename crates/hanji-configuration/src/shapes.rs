@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use hanji_protocol::numbers::TabNumber;
 
 use crate::definitions::Order;
@@ -7,7 +9,7 @@ use crate::names::PartName;
 use crate::pipe::elements::{Element, ElementKind};
 use crate::pipe::picture::{Field, TextLook};
 use crate::pipe::shape::{Area, Color, Point};
-use crate::tree::{Borders, Node, NodeKind, PlaceName, Style};
+use crate::tree::{Borders, Node, NodeKind, PlaceName, Style, TextOfANode};
 
 const THICKNESS_OF_A_BORDER: f32 = 1.0;
 const SQUARE_CORNERS: f32 = 0.0;
@@ -109,21 +111,43 @@ fn shapes_of(node: &Node, area: Area, (touch, color): (Touch, Color)) -> Vec<Sha
         .collect()
 }
 
+fn shape_of_a_text(text: &TextOfANode, area: Area, color: Color) -> Shape {
+    Shape::Text {
+        area,
+        look: TextLook {
+            is_in_the_font_of_the_terminal: text.is_in_the_font_of_the_terminal,
+            is_bold: text.is_bold,
+            size: text.size,
+        },
+        align: text.align,
+        color: text.color.unwrap_or(color),
+        text: text.text.clone(),
+    }
+}
+
+fn shapes_of_the_field(node: &Node, field: &Field) -> Vec<Shape> {
+    let words_of_an_empty_field = match &node.kind {
+        NodeKind::Text(text) if field.holds_nothing() && !text.text.is_empty() => {
+            Some(shape_of_a_text(text, field.area, field.color))
+        }
+        NodeKind::Text(_)
+        | NodeKind::Row
+        | NodeKind::Column
+        | NodeKind::Scroll
+        | NodeKind::TurningSign { .. }
+        | NodeKind::Place(_) => None,
+    };
+    words_of_an_empty_field
+        .into_iter()
+        .chain([Shape::Field(field.clone())])
+        .collect()
+}
+
 pub(super) fn shapes_on_the_ground(node: &Node, area: Area, color: Color) -> Vec<Shape> {
     let style = &node.style;
     let mut shapes = Vec::new();
     match &node.kind {
-        NodeKind::Text(text) => shapes.push(Shape::Text {
-            area,
-            look: TextLook {
-                is_in_the_font_of_the_terminal: text.is_in_the_font_of_the_terminal,
-                is_bold: text.is_bold,
-                size: text.size,
-            },
-            align: text.align,
-            color: text.color.unwrap_or(color),
-            text: text.text.clone(),
-        }),
+        NodeKind::Text(text) => shapes.push(shape_of_a_text(text, area, color)),
         NodeKind::TurningSign { color: own, .. } => shapes.push(Shape::TurningSign {
             area,
             color: own.unwrap_or(color),
@@ -166,7 +190,7 @@ impl Plan {
             };
             let touch = pointed_at.touch_of((placed.node, seen));
             let shapes = match field {
-                Some((place, field)) if *place == placed.node => vec![Shape::Field(field.clone())],
+                Some((place, field)) if *place == placed.node => shapes_of_the_field(node, field),
                 Some(_) | None => shapes_of(node, placed.area, (touch, color)),
             };
             if seen == placed.area {
@@ -230,7 +254,7 @@ impl Plan {
         (first_number, selected): (u32, Option<TabNumber>),
     ) -> Vec<ReadAloud> {
         let mut all = Vec::new();
-        let mut covered: [Vec<usize>; 6] = Default::default();
+        let mut covered: BTreeMap<PartName, Vec<usize>> = BTreeMap::new();
         let mut list = None;
         for (number, placed) in (first_number..).zip(&layout.placed) {
             let (Some(area), Some(node)) = (placed.seen, self.node(placed.node)) else {
@@ -253,22 +277,7 @@ impl Plan {
                 });
                 continue;
             }
-            let [
-                of_the_window,
-                of_the_tab_bar,
-                of_the_list,
-                of_the_find_bar,
-                of_the_settings,
-                of_the_first_start,
-            ] = &mut covered;
-            let covered = match place.part {
-                PartName::Window => of_the_window,
-                PartName::TabBar => of_the_tab_bar,
-                PartName::AgentList => of_the_list,
-                PartName::FindBar => of_the_find_bar,
-                PartName::Settings => of_the_settings,
-                PartName::FirstStart => of_the_first_start,
-            };
+            let covered = covered.entry(place.part).or_default();
             let is_covered = covered.binary_search(&place.number).is_ok();
             if !Self::is_read(node) || (is_covered && !Self::runs_a_command(node)) {
                 continue;

@@ -2,6 +2,7 @@ use std::path::Path;
 
 use hanji_configuration::awkward_views::{AwkwardView, awkward_views, view_with_one_tab};
 use hanji_configuration::building::Building;
+use hanji_configuration::command_palette::{AwkwardPalette, CommandPalette, awkward_palettes};
 use hanji_configuration::drawing::{Beside, Fault};
 use hanji_configuration::drawn_example::APPEARANCES;
 use hanji_configuration::examples::Example;
@@ -101,7 +102,8 @@ impl Checked {
     fn build_the_parts(&mut self, layers: &mut Layers) {
         for part in PartName::ALL {
             if let Some(layer) = layers.layer_of_the_part(part) {
-                let first = shown_in_the_check(part).into_iter().find_map(|shown| {
+                let all_shown = shown_in_the_check(part, layers);
+                let first = all_shown.into_iter().find_map(|shown| {
                     let shows = (&shown.view, &shown.beside);
                     let building = Building::of((part, layer), layers, shows)?;
                     let fault = building.to_its_end(layers, &mut self.said).err()?;
@@ -156,7 +158,7 @@ fn with_one_tab_and(name: &str, beside: Beside) -> ShownInTheCheck {
     }
 }
 
-fn shown_in_the_check(part: PartName) -> Vec<ShownInTheCheck> {
+fn shown_in_the_check(part: PartName, layers: &Layers) -> Vec<ShownInTheCheck> {
     let with_each_view = |ending: &str| {
         let views = awkward_views().into_iter();
         let shown = views.map(|AwkwardView { name, view }| ShownInTheCheck {
@@ -168,6 +170,7 @@ fn shown_in_the_check(part: PartName) -> Vec<ShownInTheCheck> {
                     ..Settings::default()
                 }),
                 folders_to_start_in: Some(vec![THE_HOME.to_owned()]),
+                command_palette: Some(CommandPalette::of(layers)),
                 ..Beside::default()
             },
         });
@@ -212,6 +215,20 @@ fn shown_in_the_check(part: PartName) -> Vec<ShownInTheCheck> {
             with_each_view(" and the home folder alone")
                 .into_iter()
                 .chain([with_one_tab_and("three folders used before", beside)])
+                .collect()
+        }
+        PartName::CommandPalette => {
+            let palettes = awkward_palettes(layers).into_iter();
+            let with_other_commands = palettes.map(|AwkwardPalette { name, palette }| {
+                let beside = Beside {
+                    command_palette: Some(palette),
+                    ..Beside::default()
+                };
+                with_one_tab_and(name, beside)
+            });
+            with_each_view(" and the empty field")
+                .into_iter()
+                .chain(with_other_commands)
                 .collect()
         }
     }

@@ -113,6 +113,20 @@ pub fn unknown(what: &str, (name, known): (&str, &[String])) -> Complaint {
 }
 
 #[must_use]
+pub fn given_twice(property: &str) -> Complaint {
+    Complaint::new(Kind::Arguments, format!("`{property}` is given twice"))
+        .expecting(format!("`{property}` once"))
+        .finding("a second one")
+}
+
+#[must_use]
+pub fn without_a_value(property: &str) -> Complaint {
+    Complaint::new(Kind::Arguments, format!("`{property}` has no value"))
+        .expecting(format!("a value after `{property}`"))
+        .finding("the end of the call")
+}
+
+#[must_use]
 pub fn found(data: &Data) -> String {
     match data {
         Data::Boolean(true) => "#t".to_owned(),

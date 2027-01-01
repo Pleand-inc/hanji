@@ -285,6 +285,7 @@ pub struct Trees {
     pub find_bar: Option<Tree>,
     pub settings: Option<Tree>,
     pub first_start: Option<Tree>,
+    pub command_palette: Option<Tree>,
 }
 
 impl Default for Trees {
@@ -296,6 +297,7 @@ impl Default for Trees {
             find_bar: None,
             settings: None,
             first_start: None,
+            command_palette: None,
         }
     }
 }
@@ -310,6 +312,7 @@ impl Trees {
             PartName::FindBar => self.find_bar.as_ref(),
             PartName::Settings => self.settings.as_ref(),
             PartName::FirstStart => self.first_start.as_ref(),
+            PartName::CommandPalette => self.command_palette.as_ref(),
         }
     }
 
@@ -321,6 +324,7 @@ impl Trees {
             PartName::FindBar => self.find_bar = tree,
             PartName::Settings => self.settings = tree,
             PartName::FirstStart => self.first_start = tree,
+            PartName::CommandPalette => self.command_palette = tree,
         }
     }
 
@@ -333,6 +337,7 @@ impl Trees {
             PartName::FindBar => self.find_bar.is_some(),
             PartName::Settings => self.settings.is_some(),
             PartName::FirstStart => self.first_start.is_some(),
+            PartName::CommandPalette => self.command_palette.is_some(),
         }
     }
 
