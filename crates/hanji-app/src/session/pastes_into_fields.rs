@@ -4,6 +4,7 @@ use hanji_configuration::pipe::told::{Key, KeyPhase, Told};
 
 use crate::keys::table::{CODE_OF_ENTER, CODE_OF_THE_ENTER_OF_THE_KEYPAD};
 use crate::menus::MenuItem;
+use crate::pasting::SENTENCE_ABOUT_A_PASTE_WITHOUT_A_TEXT;
 use crate::session::Session;
 use crate::session::typing::Taker;
 use crate::text_field::first_line_of;
@@ -142,14 +143,17 @@ impl Session {
             return;
         };
         let mut waited = paste.given_after_it;
-        if text
+        let begins_with_a_line_end = text
             .as_ref()
-            .is_none_or(|text| first_line_of(text).is_empty())
-        {
+            .is_some_and(|text| first_line_of(text).is_empty());
+        if text.is_none() || begins_with_a_line_end {
             waited.retain(|told| !key_in(told).is_some_and(|key| is_pressed(key) && is_enter(key)));
         }
         if let Some(text) = text {
             field.paste(&text);
+        }
+        if begins_with_a_line_end {
+            self.tell_why_nothing_was_pasted(SENTENCE_ABOUT_A_PASTE_WITHOUT_A_TEXT);
         }
         waited.append(&mut self.typing.what_waited);
         self.typing.what_waited = waited;

@@ -812,7 +812,7 @@ impl Session {
         }
     }
 
-    fn tell_why_nothing_was_pasted(&mut self, sentence: &str) {
+    pub(super) fn tell_why_nothing_was_pasted(&mut self, sentence: &str) {
         self.app
             .notices
             .tell_what_happened(sentence.to_owned(), self.now);

@@ -198,16 +198,19 @@ fn enter_does_nothing_behind_a_paste_that_brought_no_text() {
 #[test]
 fn a_notice_says_that_the_clipboard_gave_no_text() {
     let in_a_terminal: fn() -> World = || World::of(tabs(1));
-    for opened in [in_a_terminal, || opened_over(tabs(1))] {
+    let in_a_field = || opened_over(tabs(1));
+    for (opened, holds) in [
+        (in_a_terminal, Clipboard::NeitherTextNorFiles),
+        (in_a_field, Clipboard::NeitherTextNorFiles),
+        (in_a_field, text("\nls")),
+    ] {
         let mut world = opened();
         world.press_and_let_go(command("v"));
         assert_eq!(world.notice(), None);
-        world.give_the_clipboard(Clipboard::NeitherTextNorFiles);
+        world.give_the_clipboard(holds);
         assert_eq!(
             world.notice(),
-            Some(
-                "클립보드에서 글을 읽지 못해서 붙여넣지 못했어요. 글을 복사하고 다시 붙여넣어 주세요"
-            )
+            Some("클립보드에서 붙여넣을 글을 찾지 못했어요. 글을 복사하고 다시 붙여넣어 주세요")
         );
     }
 }

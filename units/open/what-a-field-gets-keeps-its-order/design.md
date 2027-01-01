@@ -27,6 +27,7 @@ The specs promised the order for a terminal alone, and no test gave a field a ke
 - **A key that waited does not answer a question, and is dropped while one stands.** Enter would otherwise close a tab whose question the person had not seen. A text is dropped with it. Rejected: to keep them until the question was answered, because they would then act long after they were typed.
 - **A release waits only behind its own press.** A key that was pressed before the paste is let go at once, so that no program goes on holding it.
 - **At another computer the paste and what waited are dropped.** A command that was meant for the tabs of one computer would otherwise run at another. A question of hanji ends there too.
+- **A paste without a text is told, in a terminal too.** The person pasted and pressed Enter, and neither did anything. One sentence serves an image, a clipboard that could not be read and an empty first line: it says what was not found and not why, as the window does not tell the app which of them it met. Rejected: a notice for fields alone, because the same key would then speak in one place and not in the other.
 - **Nothing says that the field waits.** macOS reads the clipboard when it gets the order, and on Windows the window gives up after 200 ms.
 
 ## The other places
@@ -49,8 +50,11 @@ One run searched the 2 requirements with their 12 scenarios. It returned 14 clau
 
 A second run searched the first requirement alone, "What is typed into a text field after a paste comes after it", after the build had changed two of its sentences: what comes after a key goes into a field that this key opened, and what waited does nothing while a question stands. It returned 15 clauses, 2 of them shown in part, and 2 behaviors.
 
+A third run searched "A notice says that the clipboard gave no text" alone, which the look after the build brought. It returned 4 clauses, each shown, and 1 behavior.
+
 Ended: 2027-01-01T19:50:49Z
 Ended: 2027-01-01T19:57:19Z
+Ended: 2027-01-01T20:10:56Z
 
 Cut:
 
@@ -73,6 +77,7 @@ Added:
 | A text whose turn comes while a question stands does nothing | | "A question stands when the clipboard is told" chooses `c` in the list of characters |
 | An Enter acts behind a paste that is refused for its size | "does nothing when the paste put no text into the field" | "The clipboard holds no text for the field", its third case |
 | A key that is pressed at a question waits, and acts in the field after the question is gone | "What the person types at a question does not wait: it goes to the question" | "A key at a question" |
+| A paste into a field whose first line is empty brings nothing and no notice | "it says the same when the first line of the text in the clipboard is empty" | "A line end alone in a field" |
 | An Enter that was given at one computer runs a command at another | "the text and what waited go nowhere" | "The window goes to another computer" |
 
 Asked:
@@ -83,7 +88,7 @@ Dropped:
 
 - none
 
-Not searched: what the second run added.
+Not searched: what the second and the third run added.
 
 ## Use as the user
 
@@ -115,9 +120,23 @@ Ended: 2027-01-01T19:50:49Z
 
 ### The look after the build
 
-Not yet made.
+The run was handed the same developer on Windows 11, the section on the keys of a field of the README, and nine pictures of the built app on a computer with Windows 11. In six of them another program held the clipboard open for 123 to 140 ms, and in one for 464 ms, while the keys came one right after the other. Not recorded were the same two things as before.
+
+| What the run met | What was done |
+| --- | --- |
+| A paste that the window could not read and the Enter behind it left no trace, and the letter after them went into the field of the palette (heaviest) | The notice of "A notice says that the clipboard gave no text". The letter goes where the keys are, and the palette is open |
+| The README does not say whether `Ctrl+Shift+V` pastes in a field, nor what Enter and Escape do there | The README says both |
+| The README does not say that a paste can bring nothing | The notice says it at the moment of the paste |
+| A name that is being written looks as a finished one does | Not of this unit: a finding of the spec `tabs` has it |
+| The list matches `새 탭` for the letter `a`, and does not show that it goes on | Not of this unit: two findings of the spec `command-palette` have them |
+| The words `명령 이름이나 (식)` do not say what an expression is | Left. The approved drawing of the palette holds them |
+| The find bar covers the first two rows of the output | Left. The spec `finding` has it: the bar goes to the last rows when it would cover the current match |
+
+No run looked at the mends, and no picture shows the notice for a paste without a text. There were no pictures of a Mac, where the window reads the clipboard at the order and the wait is not met at the keyboard; the two fields of `컴퓨터 선택` and a find with a match were in no picture either. The run could not try how long a wait is felt.
+
+Ended: 2027-01-01T20:10:56Z
 
 ## The questions of the design levels
 
-- Screens: no text, colour or size changes.
+- Screens: one notice is new, in the place and the form of the notice about a large paste. No colour and no size changes.
 - Data, calls and services: none is touched.
