@@ -42,6 +42,7 @@ mod menus;
 mod menus_of_commands;
 mod menus_of_terminals;
 mod model_of_keys;
+mod moments;
 mod names;
 mod newer_holders;
 mod opening_of_the_window;

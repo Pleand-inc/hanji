@@ -9,6 +9,8 @@ pub const DISCONNECTED: &str = "disconnected";
 const NEEDS_CONFIRMATION: &str = "needs-confirmation";
 pub const OTHER_COMPUTER: &str = "other-computer";
 pub const QUICK_TERMINAL: &str = "quick-terminal";
+pub const NO_PERSON: &str = "no-person";
+pub const PERSON_BUSY: &str = "person-busy";
 pub const NOT_IN_THE_QUICK_TERMINAL: &str =
     "빠른 터미널에서는 할 수 없어요. 탭이 있는 창에서 해 주세요";
 const THE_HOME_FOLDER_IS_MISSING: &str =
@@ -22,6 +24,9 @@ const THE_SETTINGS_WERE_NOT_SAVED: &str =
     "설정을 저장하지 못했어요. 디스크의 빈 공간과 폴더의 권한을 확인해 주세요";
 const THE_FILE_OF_THE_SETTINGS_WAS_NOT_READ: &str =
     "settings.scm을 읽지 못해서 저장하지 못했어요. 파일을 지우고 다시 시도해 주세요";
+const ONLY_BY_A_PERSON: &str = "사람이 누른 명령에서만 할 수 있어요";
+const A_LINE_STANDS_IN_THE_DRAWER: &str = "서랍에 치던 줄이 있어서 글을 보내지 않았어요";
+const THE_TAB_STAYS_AS_ITS_PROGRAMS_RUN: &str = "실행 중인 작업이 있어서 탭을 닫지 않았어요";
 pub const TOO_MANY_WAIT: &str = "앞의 명령이 끝나지 않았어요. 잠시 뒤에 다시 눌러 주세요";
 pub const ONE_EXPRESSION_AT_A_TIME: &str = "식은 하나만 돌릴 수 있어요";
 pub const ONLY_IN_A_FILE: &str = "파일에서만 쓸 수 있어요. init.scm에 적어 주세요";
@@ -178,6 +183,9 @@ pub fn of_a_refusal(reason: &str) -> Option<String> {
 pub fn of_a_refused_call(operation: &str, reason: &str) -> Option<String> {
     match operation {
         _ if reason == QUICK_TERMINAL => Some(NOT_IN_THE_QUICK_TERMINAL.to_owned()),
+        _ if reason == NO_PERSON => Some(format!("{ONLY_BY_A_PERSON}: {operation}")),
+        "send-text" if reason == PERSON_BUSY => Some(A_LINE_STANDS_IN_THE_DRAWER.to_owned()),
+        _ if reason == PERSON_BUSY => None,
         "used-folders" | "choose-folder" if reason == OTHER_COMPUTER => {
             Some(FOLDERS_ARE_OF_THIS_COMPUTER.to_owned())
         }
@@ -186,6 +194,12 @@ pub fn of_a_refused_call(operation: &str, reason: &str) -> Option<String> {
         }
         _ => of_a_refusal(reason),
     }
+}
+
+#[must_use]
+pub fn of_a_closing_without_a_person(refusal: &Refusal) -> Option<String> {
+    matches!(refusal, Refusal::NeedsConfirmation(_))
+        .then(|| THE_TAB_STAYS_AS_ITS_PROGRAMS_RUN.to_owned())
 }
 
 #[must_use]

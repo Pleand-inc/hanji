@@ -148,16 +148,9 @@ fn the_holder_learns_the_colours_of_a_new_configuration() {
     assert_eq!(background, Some(grey(0x30)));
 }
 
-#[test]
-fn the_holder_learns_which_tab_the_user_looks_at() {
-    let mut world = World::of(tabs(2));
-    world.press_and_let_go(command("2"));
-    world.change_the_window(|window| window.is_active = false);
-    world.change_the_window(|window| window.is_active = true);
-    let looked: Vec<Looking> = world
-        .holder
-        .heard
-        .iter()
+pub fn places_that_were_looked_at(world: &World) -> Vec<Looking> {
+    let heard = world.holder.heard.iter();
+    heard
         .filter_map(|message| {
             if let FromViewer::Looking(looking) = message {
                 Some(*looking)
@@ -165,10 +158,18 @@ fn the_holder_learns_which_tab_the_user_looks_at() {
                 None
             }
         })
-        .collect();
+        .collect()
+}
+
+#[test]
+fn the_holder_learns_which_tab_the_user_looks_at() {
+    let mut world = World::of(tabs(2));
+    world.press_and_let_go(command("2"));
+    world.change_the_window(|window| window.is_active = false);
+    world.change_the_window(|window| window.is_active = true);
     let wanted = [(1, true), (2, true), (2, false), (2, true)].map(|(tab, is_in_front)| Looking {
         tab: Some(TabNumber(tab)),
         is_in_front,
     });
-    assert_eq!(looked, wanted);
+    assert_eq!(places_that_were_looked_at(&world), wanted);
 }

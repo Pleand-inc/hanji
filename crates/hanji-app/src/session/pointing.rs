@@ -164,6 +164,10 @@ impl Pointing {
         Some(self.held.remove(place).1)
     }
 
+    pub(super) fn holds_a_button(&self) -> bool {
+        !self.held.is_empty()
+    }
+
     fn held_by(&self, button: Button) -> Option<&HeldBy> {
         self.held
             .iter()

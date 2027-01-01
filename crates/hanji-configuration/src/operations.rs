@@ -127,7 +127,7 @@ fn tab_in_a(
     }
 }
 
-fn terminal_at(call: &Call, place: usize) -> TerminalOfATab {
+pub(super) fn terminal_at(call: &Call, place: usize) -> TerminalOfATab {
     let drawer = TerminalOfATab::Drawer;
     if is_the_word_at(call, place, drawer.word()) {
         drawer
@@ -136,7 +136,7 @@ fn terminal_at(call: &Call, place: usize) -> TerminalOfATab {
     }
 }
 
-fn tab_in(call: &Call) -> Option<TabNumber> {
+pub(super) fn tab_in(call: &Call) -> Option<TabNumber> {
     u64::try_from(integer_at(call, 0)?).ok().map(TabNumber)
 }
 
@@ -158,7 +158,12 @@ impl Runtime {
     pub(super) fn operate(&mut self, running: &mut Running, (call, now): (&Call, Instant)) {
         let place = running.place_of(&self.layers, call.span);
         running.has_acted |= !THAT_ONLY_READ.contains(&call.name.as_str());
-        let reply = match self.answer_to(call, (running, &place)) {
+        let kept_back = running.moment.and(self.what_keeps_a_moment_from(call));
+        let answer = match kept_back {
+            Some(reason) => Ok(Answer::Refuses(reason.to_owned())),
+            None => self.answer_to(call, (running, &place)),
+        };
+        let reply = match answer {
             Err(complaint) => Reply::Fails(complaint.into()),
             Ok(Answer::Gives(data)) => Reply::Value(data),
             Ok(Answer::Refuses(reason)) => {
@@ -257,7 +262,7 @@ impl Runtime {
                     OnceTheFolderIsReady::AsksForATab(request),
                 )))
             }
-            _ => Ok(self.act_on_the_window(call)),
+            _ => Ok(self.act_on_the_window(call, running)),
         }
     }
 
@@ -443,15 +448,15 @@ impl Runtime {
         accepted()
     }
 
-    fn act_on_the_window(&mut self, call: &Call) -> Answer {
+    fn act_on_the_window(&mut self, call: &Call, running: &Running) -> Answer {
         let shows_no_terminal = self.view.shown_tab().is_none() && !self.view.is_the_quick_terminal;
         let act = match call.name.as_str() {
             "select-tab" => {
                 let Some(tab) = tab_in(call).filter(|tab| self.view.tab(*tab).is_some()) else {
                     return no_such_tab();
                 };
-                self.show_the_tab(tab, Act::ShowTheTab(tab));
-                return accepted();
+                self.select_the_tab(tab);
+                Act::ShowTheTab(tab)
             }
             "edit-name" => {
                 let Some(tab) = tab_in(call).filter(|tab| self.view.tab(*tab).is_some()) else {
@@ -497,7 +502,7 @@ impl Runtime {
             _ if is_the_word_at(call, 0, ":start") => Act::ScrollTo(EndOfTheRows::Start),
             _ => Act::ScrollTo(EndOfTheRows::End),
         };
-        self.effects.push(Effect::Do(act));
+        self.act_for(running, act);
         accepted()
     }
 
@@ -521,8 +526,12 @@ impl Runtime {
                 Reply::Value(Data::Boolean(true))
             }
             Outcome::AcceptedWithTab(tab) => {
-                self.view.focus = TerminalOfATab::Agent;
-                self.show_the_tab(tab, Act::ShowTheNewTab(tab));
+                let is_left_in_the_list = running.moment.is_some() && self.person.is_busy;
+                if !is_left_in_the_list {
+                    self.view.focus = TerminalOfATab::Agent;
+                    self.select_the_tab(tab);
+                    self.act_for(running, Act::ShowTheNewTab(tab));
+                }
                 Reply::Value(Data::Integer(i64::try_from(tab.0).unwrap_or(i64::MAX)))
             }
             Outcome::Refused(refusal) => {
@@ -534,6 +543,9 @@ impl Runtime {
                     }
                     Request::OfTheHolder(TabRequest::OpenDrawer(_)) => {
                         sentences::of_a_drawer(&refusal)
+                    }
+                    Request::OfTheHolder(TabRequest::Close { .. }) if running.moment.is_some() => {
+                        sentences::of_a_closing_without_a_person(&refusal)
                     }
                     Request::OfTheHolder(TabRequest::Close { tab, .. }) => {
                         self.ask_before_closing(*tab, &refusal);

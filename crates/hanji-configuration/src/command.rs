@@ -9,9 +9,11 @@ use crate::complaint::Complaint;
 use crate::definitions::Order;
 use crate::expression::{Expression, ExpressionBeingRead, ReadExpression};
 use crate::layers::Layers;
+use crate::moments::{FunctionOfAMoment, Moment};
 use crate::names::LayerName;
-use crate::request::{CameFrom, Notice, QuestionNumber, Request};
+use crate::request::{CameFrom, Notice, QuestionNumber, Request, TabRequest};
 use crate::sentences::QUICK_TERMINAL;
+use crate::view::TerminalOfATab;
 
 const MOST_THAT_WAIT: usize = 64;
 const LONGEST_WAIT: Duration = Duration::from_secs(15);
@@ -54,6 +56,7 @@ pub struct Running {
     pub name: String,
     pub runs_in: RunsIn,
     pub came_from: CameFrom,
+    pub moment: Option<Moment>,
     pub closed_the_palette: bool,
     pub evaluation: Evaluation,
     pub refused: Vec<Refused>,
@@ -98,11 +101,28 @@ impl Running {
         )
     }
 
+    #[must_use]
+    pub fn of_a_moment(run: FunctionOfAMoment, tab: TabNumber) -> Self {
+        let FunctionOfAMoment {
+            moment,
+            layer,
+            function,
+        } = run;
+        let tab = Data::Integer(i64::try_from(tab.0).unwrap_or(i64::MAX));
+        let evaluation = Evaluation::of(function, Purpose::Running, vec![tab]);
+        let word = moment.word().to_owned();
+        Self {
+            moment: Some(moment),
+            ..Self::starting(word, (RunsIn::ALayer(layer), evaluation))
+        }
+    }
+
     fn starting(name: String, (runs_in, evaluation): (RunsIn, Evaluation)) -> Self {
         Self {
             name,
             runs_in,
             came_from: CameFrom::Elsewhere,
+            moment: None,
             closed_the_palette: false,
             evaluation,
             refused: Vec::new(),
@@ -137,6 +157,31 @@ impl Running {
     #[must_use]
     pub fn waits(&self) -> bool {
         self.waiting.is_some()
+    }
+
+    #[must_use]
+    pub fn waits_for(&self, question: QuestionNumber) -> bool {
+        let waiting = self.waiting.as_ref();
+        waiting.is_some_and(|waiting| waiting.question == question)
+    }
+
+    #[must_use]
+    pub fn closes(&self, tab: TabNumber, which: TerminalOfATab) -> bool {
+        let Some(Waiting {
+            request: Request::OfTheHolder(request),
+            ..
+        }) = &self.waiting
+        else {
+            return false;
+        };
+        match request {
+            TabRequest::Close { tab: closed, .. } => *closed == tab,
+            TabRequest::CloseDrawer(closed) => *closed == tab && which == TerminalOfATab::Drawer,
+            TabRequest::Open { .. }
+            | TabRequest::Move { .. }
+            | TabRequest::Name { .. }
+            | TabRequest::OpenDrawer(_) => false,
+        }
     }
 
     pub fn wait_for(
@@ -248,6 +293,11 @@ impl Commands {
         self.running
             .as_ref()
             .map_or(has_a_next, |running| !running.waits())
+    }
+
+    #[must_use]
+    pub fn have_all_ended(&self) -> bool {
+        self.running.is_none() && self.being_read.is_none() && self.waiting.is_empty()
     }
 
     pub fn next_question(&mut self) -> QuestionNumber {

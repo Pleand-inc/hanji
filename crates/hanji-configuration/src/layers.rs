@@ -302,6 +302,9 @@ impl Layers {
             for binding in &layer.definitions.bindings {
                 self.check_a_binding(name, (layer, binding))?;
             }
+            layer
+                .check_the_added_functions()
+                .map_err(|complaint| Box::new(layer.failure(complaint)))?;
             self.check_the_names_of_values(layer)?;
         }
         Ok(())

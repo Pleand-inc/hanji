@@ -1,5 +1,6 @@
 use hanji_lisp::{FaultsStand, Group, Offer, Parameter, Shape, Takes};
 
+use crate::moments::Moment;
 use crate::names::PartName;
 use crate::offers::{
     KIBIBYTE, MOST_BYTES_OF_DATA, Texts, data, needing, number, offer, one_of, text,
@@ -128,6 +129,23 @@ fn keys() -> Vec<Offer> {
     ]
 }
 
+fn moments() -> Offer {
+    offer(
+        ("add-hook", Group::Loading),
+        at_the_argument(vec![
+            Parameter::new("moment", one_of(&Moment::ALL.map(Moment::word))),
+            Parameter::new("function", Takes::Function),
+        ]),
+        &Texts {
+            gives: "#t",
+            sentence: "Adds a function that runs with the number of a tab when that tab begins to \
+                       wait for the person, is done or reports an error. It waits while the \
+                       person types, and gives an agent no text.",
+            example: "(add-hook :tab-done (lambda (id) (open-drawer id)))",
+        },
+    )
+}
+
 pub(super) fn properties_of_the_options() -> [(&'static str, Takes); 21] {
     [
         (":new-tab-folder", Takes::Anything),
@@ -181,6 +199,7 @@ pub fn offers() -> Vec<Offer> {
     let mut offers = definitions();
     offers.extend(examples());
     offers.extend(keys());
+    offers.push(moments());
     offers.push(options());
     offers.extend([
         offer(

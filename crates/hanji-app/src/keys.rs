@@ -62,6 +62,11 @@ fn is_typed(letter: char) -> bool {
     !letter.is_control() && !SIGNS_OF_KEYS_WITHOUT_A_TEXT.contains(&letter)
 }
 
+#[must_use]
+pub fn gives_a_text(key: &Key, forms: Forms) -> bool {
+    !Struck::of(key, forms).text.is_empty()
+}
+
 fn shifted_letter_of(key: &Key) -> Option<char> {
     let letter = letter_of(key)?;
     if letter.is_ascii_alphabetic() {

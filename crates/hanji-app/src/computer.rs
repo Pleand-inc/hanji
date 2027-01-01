@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 
 use hanji_configuration::view::{Condition, TerminalOfATab, ViewedTab};
@@ -166,6 +166,7 @@ pub struct Computer {
     tabs: Vec<Tab>,
     terminals: BTreeMap<TerminalNumber, KnownTerminal>,
     has_told_its_tabs: bool,
+    told_since_the_tabs_were_awaited: BTreeSet<TerminalNumber>,
 }
 
 impl Computer {
@@ -179,13 +180,20 @@ impl Computer {
         self.has_told_its_tabs
     }
 
+    #[must_use]
+    pub fn has_told_every_agent(&self) -> bool {
+        let told = &self.told_since_the_tabs_were_awaited;
+        self.has_told_its_tabs && self.tabs.iter().all(|tab| told.contains(&tab.agent))
+    }
+
     pub fn waits_for_its_tabs(&mut self) {
         self.has_told_its_tabs = false;
+        self.told_since_the_tabs_were_awaited.clear();
     }
 
     pub fn is_another_one(&mut self) {
         self.terminals.clear();
-        self.has_told_its_tabs = false;
+        self.waits_for_its_tabs();
     }
 
     pub fn take_the_tabs(&mut self, tabs: Vec<Tab>) {
@@ -204,6 +212,7 @@ impl Computer {
     }
 
     pub fn take_the_terminal(&mut self, told: Terminal, distribution: Option<String>) {
+        self.told_since_the_tabs_were_awaited.insert(told.number);
         let known = self.terminals.entry(told.number).or_default();
         known.distribution = distribution;
         known.take(told);

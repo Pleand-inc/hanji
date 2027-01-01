@@ -4,6 +4,7 @@ use crate::complaint::Complaint;
 use crate::declared_example::DeclaredExample;
 use crate::defined_command::DefinedCommand;
 use crate::keys::{Combination, Reach, WrittenKey};
+use crate::moments::AddedFunction;
 use crate::names::PartName;
 use crate::options::Options;
 use crate::pipe::order::KeyFromEveryApp;
@@ -78,6 +79,7 @@ pub struct Definitions {
     pub values: Vec<DeclaredValue>,
     pub bindings: Vec<Binding>,
     pub examples: Vec<DeclaredExample>,
+    pub added_functions: Vec<AddedFunction>,
     pub options: Options,
     options_at: Vec<(String, Span)>,
 }
@@ -114,7 +116,7 @@ pub(super) fn lost(call: &Call) -> Complaint {
     )
 }
 
-fn word_in(call: &Call) -> Result<(&str, Span), Complaint> {
+pub(super) fn word_in(call: &Call) -> Result<(&str, Span), Complaint> {
     match call.arguments.first() {
         Some(argument) => match &argument.data {
             Data::Symbol(word) | Data::Text(word) => Ok((word, argument.span)),
@@ -132,7 +134,7 @@ fn word_in(call: &Call) -> Result<(&str, Span), Complaint> {
     }
 }
 
-fn function_in(call: &Call) -> Result<Defined, Complaint> {
+pub(super) fn function_in(call: &Call) -> Result<Defined, Complaint> {
     if let Some(argument) = call.arguments.get(1)
         && let Data::Function(function) = argument.data
     {
@@ -203,6 +205,10 @@ impl Definitions {
                 self.keep_an_example(DeclaredExample::of_the_window(call)?, both)?;
             }
             "bind-key" | "unbind-key" => self.bind(call, both)?,
+            "add-hook" => {
+                let added = AddedFunction::after(self.added_functions.len(), call)?;
+                self.added_functions.push(added);
+            }
             "set-options!" => self.set_options(call, both)?,
             _ => return Err(lost(call)),
         }

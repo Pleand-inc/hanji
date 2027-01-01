@@ -192,6 +192,7 @@ pub enum Effect {
         request: FolderRequest,
     },
     Do(Act),
+    DoInAMoment(Act),
     OpenAMenu {
         entries: Vec<MenuEntry>,
         came_from: CameFrom,
@@ -225,6 +226,7 @@ impl Effect {
             Self::Ask { .. }
             | Self::AskTheFolder { .. }
             | Self::Do(_)
+            | Self::DoInAMoment(_)
             | Self::Tell(_)
             | Self::TheExpressionEnded(_)
             | Self::Log(_)

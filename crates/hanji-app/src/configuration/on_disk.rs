@@ -242,6 +242,7 @@ impl ConfigurationOnDisk {
                 }
                 Effect::Ask { .. }
                 | Effect::Do(_)
+                | Effect::DoInAMoment(_)
                 | Effect::OpenAMenu { .. }
                 | Effect::OpenTheFolderPanel { .. }
                 | Effect::OpenTheMenuOfTheFonts { .. }

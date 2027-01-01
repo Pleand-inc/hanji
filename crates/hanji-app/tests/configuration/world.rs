@@ -557,7 +557,7 @@ impl World {
         self.effects
             .iter()
             .filter_map(|effect| {
-                if let Effect::Do(act) = effect {
+                if let Effect::Do(act) | Effect::DoInAMoment(act) = effect {
                     Some(act.clone())
                 } else {
                     None

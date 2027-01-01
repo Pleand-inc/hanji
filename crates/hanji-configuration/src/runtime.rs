@@ -18,6 +18,7 @@ use crate::keys::Combination;
 use crate::layers::Layers;
 use crate::lines::left_out::{MOST_LISTED, told_of_those_not_listed};
 use crate::loading::{ReadFiles, Said};
+use crate::moments::PersonAtTheWindow;
 use crate::names::LayerName;
 use crate::pipe::told::Key;
 use crate::request::{
@@ -81,6 +82,7 @@ pub struct Runtime {
     settings: Option<Notifications>,
     folders_to_start_in: Option<Vec<String>>,
     pub(super) palette: PaletteOfTheWindow,
+    pub(super) person: PersonAtTheWindow,
     saved: Saved,
     pub(super) commands: Commands,
     pub(super) effects: Vec<Effect>,
@@ -148,6 +150,7 @@ impl Runtime {
             settings: None,
             folders_to_start_in: None,
             palette: PaletteOfTheWindow::default(),
+            person: PersonAtTheWindow::default(),
             saved: Saved::default(),
             commands: Commands::default(),
             effects: Vec::new(),
@@ -406,8 +409,12 @@ impl Runtime {
         self.candidate.is_some() || !self.attempts.is_empty()
     }
 
+    pub(super) fn has_settled_files(&self) -> bool {
+        self.settled.is_some()
+    }
+
     fn can_change_the_configuration(&self) -> bool {
-        self.settled.is_some() && self.commands.running.is_none()
+        self.has_settled_files() && self.commands.running.is_none()
     }
 
     #[must_use]
@@ -770,7 +777,8 @@ impl Runtime {
                 }
             }
             Err(failure) => {
-                self.log(failure.to_string());
+                let moment = running.moment.map(|moment| format!("{}: ", moment.word()));
+                self.log(format!("{}{failure}", moment.unwrap_or_default()));
                 self.tell(Notice::Happened(Failed::Command.because_of(&failure)));
             }
         }
@@ -830,12 +838,18 @@ impl Runtime {
         }
     }
 
-    pub(super) fn show_the_tab(&mut self, tab: TabNumber, act: Act) {
+    pub(super) fn select_the_tab(&mut self, tab: TabNumber) {
         if self.view.selected != Some(tab) {
             self.view.selected = Some(tab);
             self.are_the_parts_out_of_date = true;
         }
-        self.effects.push(Effect::Do(act));
+    }
+
+    pub(super) fn act_for(&mut self, running: &Running, act: Act) {
+        self.effects.push(match running.moment {
+            Some(_) => Effect::DoInAMoment(act),
+            None => Effect::Do(act),
+        });
     }
 
     pub(super) fn note_a_change(&mut self) {

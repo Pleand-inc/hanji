@@ -50,6 +50,11 @@ impl Session {
         match effect {
             Effect::Ask { question, request } => self.ask_the_holder(question, request),
             Effect::Do(act) => self.act(act),
+            Effect::DoInAMoment(act) => {
+                let before = self.has_the_keys();
+                self.act(act);
+                self.note_what_a_moment_changed(before);
+            }
             Effect::OpenAMenu { entries, came_from } => self.open_a_menu(entries, came_from),
             Effect::OpenTheFolderPanel { text, order } => self.open_the_folder_panel(text, order),
             Effect::OpenTheMenuOfTheFonts { order, came_from } => {
@@ -62,6 +67,7 @@ impl Session {
                     self.go_over_the_relay_of_the_person();
                 }
                 self.close_what_is_open();
+                self.moments.drop_what_waits();
                 self.ask_by_the_configuration_in_force();
                 let options = &self.configuration.runtime.layers().options;
                 let opening = OpeningOfTheWindow {

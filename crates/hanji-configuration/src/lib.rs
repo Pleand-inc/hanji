@@ -29,6 +29,7 @@ pub mod lines;
 pub mod loaded;
 pub mod loading;
 pub mod menu;
+pub mod moments;
 pub mod names;
 pub mod numbers;
 pub mod offers;
