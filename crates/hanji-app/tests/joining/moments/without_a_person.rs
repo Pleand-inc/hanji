@@ -19,8 +19,8 @@ const ANSWERS: &str = "
 (bind-key \"cmd+e\" 'answer-the-shown)
 (add-hook :tab-blocked (lambda (id) (answer id)))";
 
-fn notice_about(function: &str) -> String {
-    format!("사람이 누른 명령에서만 할 수 있어요: {function}")
+fn notice_about(moment: &str, function: &str) -> String {
+    format!("{moment} 함수: 사람이 누른 명령에서만 할 수 있어요: {function}")
 }
 
 #[test]
@@ -28,7 +28,8 @@ fn an_agent_gets_no_answer_that_no_person_gave_and_gets_the_same_by_a_key() {
     let mut world = that_adds(ANSWERS, tabs(2));
     is_blocked(&mut world, 2);
     assert_eq!(world.holder.typed_into(20), b"");
-    assert_eq!(world.notice(), Some(notice_about("send-text").as_str()));
+    let notice = notice_about(":tab-blocked", "send-text");
+    assert_eq!(world.notice(), Some(notice.as_str()));
 
     world.press_and_let_go(command("2"));
     world.press_and_let_go(command("e"));
@@ -48,7 +49,8 @@ fn an_agent_gets_nothing_from_the_clipboard() {
             .any(|order| matches!(order, Order::ReadTheClipboard { .. }))
     );
     assert_eq!(world.typed(20), "");
-    assert_eq!(world.notice(), Some(notice_about("paste").as_str()));
+    let notice = notice_about(":tab-blocked", "paste");
+    assert_eq!(world.notice(), Some(notice.as_str()));
 }
 
 #[test]
@@ -57,7 +59,7 @@ fn the_quick_terminal_is_neither_shown_nor_hidden() {
     let mut world = that_adds(toggles, tabs(1));
     is_done(&mut world, 1);
     assert!(!world.has_told(&Order::Act(Act::ShowOrHideTheQuickTerminal)));
-    let notice = notice_about("toggle-quick-terminal");
+    let notice = notice_about(":tab-done", "toggle-quick-terminal");
     assert_eq!(world.notice(), Some(notice.as_str()));
 }
 
@@ -77,7 +79,8 @@ fn nothing_opens_in_which_a_person_types_or_chooses() {
         let init = format!("(add-hook :tab-done (lambda (id) {call}))");
         let mut world = started_with(tabs(2), &[("init.scm", &init)]);
         is_done(&mut world, 2);
-        assert_eq!(world.notice(), Some(notice_about(name).as_str()));
+        let notice = notice_about(":tab-done", name);
+        assert_eq!(world.notice(), Some(notice.as_str()));
         assert!(field(&world).is_none());
         assert!(!are_open(&world));
         assert!(last_menu(&world).is_none());
@@ -99,7 +102,7 @@ fn a_tab_whose_programs_run_stays_and_no_question_opens() {
     assert!(!world.labels().contains(&"취소"));
     assert_eq!(
         world.notice(),
-        Some("실행 중인 작업이 있어서 탭을 닫지 않았어요")
+        Some(":tab-blocked 함수: 실행 중인 작업이 있어서 탭을 닫지 않았어요")
     );
     world.type_text("l");
     assert_eq!(world.typed(10), "l");

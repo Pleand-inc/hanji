@@ -48,7 +48,7 @@ A function that is handed to the row of the commands starts when its turn comes.
 
 ## The questions of the design levels
 
-- Screens: nothing new is drawn. The notice of a failing function is that of a command.
+- Screens: nothing new is drawn. The notices of a function are those of a command, and begin with the word of the moment.
 - Data and services: none is touched. Nothing is kept on the disk.
 
 ## Scenario review
@@ -188,3 +188,35 @@ The run was handed the two users, what each came for, and the sections on what c
 | Which version has it, and what becomes of the running agents at an update | Not of this unit: the specs `releases` and `update-command` are the place for it |
 
 No run looked at the mends.
+
+### The look after the build
+
+The run was handed the two users, what each came for, 12 pictures of the window on a Mac of GitHub in which another program typed, and what `hanji names` and `hanji check` printed with the guide of the folder. Not recorded was what each user uses today for a function that runs by itself. The built product was not started for it, as hanji for macOS takes the screen and the keyboard of the person at the computer.
+
+| What the run met | What was done |
+| --- | --- |
+| The entry of `add-hook` in `hanji names` names `:tab-done` alone, and does not say which calls such a function may make | Mended. The entry names the three moments and what the function calls |
+| The notice of a failed function speaks of a command that nobody gave, and the notice of a refused call does not say that a function made it | Mended. Both begin with the word of the moment: `:tab-error 함수를 끝내지 못했어요. init.scm:5:5 …` and `:tab-blocked 함수: 사람이 누른 명령에서만 …` |
+| `hanji check` takes a function that answers an agent for good, and the entry of `send-text` does not say that it is refused | The entry says it now. That the check runs no command is the spec `lisp` |
+| `open-drawer` gives the drawer the keys, and its entry does not say so | The entry says it now. That the drawer has the keyboard when it has opened is the spec `tabs` |
+| The notice of a refused call has no file and no line | Left, as with a refused call of a command. The moment and the name of the call stand there |
+| The notice of a failed function does not say what was expected and what was found | Left. The spec `lisp` has the log hold it |
+| The guide of the folder does not name functions that run by themselves | Left. It names `hanji names` as the place of every name, as the spec `settings` says |
+| The notice on a wrong word does not name the word and the three that stand for it | Left. The spec `lisp` has the log hold it, and `hanji check` prints it |
+| `hanji check` prints the name of a good file alone | Left. The spec `lisp` has its status say it |
+| A notice lies over lines of the terminal | Left. The spec `window` gives its place |
+| Nothing says that a function changed the window, also after work in another app | Left. The approved drawing shows the change alone |
+| Nothing shows that a function waits | Left, and named in the limits |
+| The window leaves the first tab two seconds after a line was sent | Left. The approved drawing changes the window at once |
+| A notification is in no picture | Left. The spec `attention` has it, and whether the Mac of the trial allowed one was not looked at |
+| No entry of `hanji names` says what `(view)` holds, so a function for a permission alone cannot be written from it | Left as a finding of `lisp` |
+| Neither the guide nor `hanji names` says where the log is | Left as a finding of `settings` |
+| The way to the function in the window is in no picture | Left. It is written in a file |
+
+Not tried by the run: several functions for one moment, several tabs that ask at once, the check of the function that failed, the window after a good file was saved, and the item that opens an agent in the folder. Tests hold the first two.
+
+No run looked at the mends.
+
+No look after the build was at the window of Windows 11. A user needs a PC with this version, and a function in `init.scm`.
+
+Ended: 2027-01-01T15:05:29Z

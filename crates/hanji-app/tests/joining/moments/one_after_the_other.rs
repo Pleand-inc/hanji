@@ -149,8 +149,8 @@ fn a_function_that_fails_ends_alone_and_runs_again_at_the_next_moment() {
         open_the_drawer_that_was_asked_for(&mut world, tabs(1));
         assert_eq!(world.session.app.scene.terminals.len(), 2);
         let notice = world.notice().unwrap();
-        assert!(notice.contains("init.scm"), "{notice}");
-        assert!(notice.contains('8'), "{notice}");
+        let failed = ":tab-blocked 함수를 끝내지 못했어요. init.scm:8:";
+        assert!(notice.starts_with(failed), "{notice}");
         let log = world.log_of_the_configuration();
         assert_eq!(log.matches(":tab-blocked: ").count(), count, "{log}");
         assert_eq!(noted(&world), vec!["blocked 1"; count]);
@@ -159,13 +159,13 @@ fn a_function_that_fails_ends_alone_and_runs_again_at_the_next_moment() {
 }
 
 #[test]
-fn a_refusal_that_a_function_ends_with_is_shown_as_that_of_a_command() {
+fn a_refusal_that_a_function_ends_with_is_shown_with_its_moment() {
     let mut world = that_adds("(add-hook :tab-done (lambda (id) (open-tab)))", tabs(1));
     is_done(&mut world, 1);
     world.holder.refuse_the_last(Refusal::TooManyTabs);
     world.settle();
     assert_eq!(
         world.notice(),
-        Some("탭은 64개까지 열 수 있어요. 탭을 닫고 다시 시도해 주세요")
+        Some(":tab-done 함수: 탭은 64개까지 열 수 있어요. 탭을 닫고 다시 시도해 주세요")
     );
 }

@@ -256,6 +256,10 @@ impl Running {
             .iter()
             .rfind(|refused| refused.reason == *reason)
             .and_then(|refused| refused.notice.clone())
+            .map(|notice| match self.moment {
+                Some(of) => notice.of_a_function(of.moment),
+                None => notice,
+            })
     }
 }
 

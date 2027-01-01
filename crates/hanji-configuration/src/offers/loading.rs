@@ -138,9 +138,11 @@ fn moments() -> Offer {
         ]),
         &Texts {
             gives: "#t",
-            sentence: "Adds a function that runs with the number of a tab when that tab begins to \
-                       wait for the person, is done or reports an error. It waits while the \
-                       person types, and gives an agent no text.",
+            sentence: "Adds a function that runs with the number of a tab when its agent begins to \
+                       wait for the person, which is :tab-blocked, is done, which is :tab-done, or \
+                       reports an error, which is :tab-error. It waits while the person types. It \
+                       calls what a command calls, but gives an agent no text and opens nothing \
+                       in which a person types or chooses.",
             example: "(add-hook :tab-done (lambda (id) (open-drawer id)))",
         },
     )

@@ -102,7 +102,7 @@ fn on_tabs() -> Vec<Offer> {
             needing(vec![id()]),
             &Texts {
                 gives: ANSWER,
-                sentence: "Opens the drawer of a tab.",
+                sentence: "Opens the drawer of a tab, which then has the keys.",
                 example: "(open-drawer 1)",
             },
         ),
@@ -124,7 +124,8 @@ fn on_tabs() -> Vec<Offer> {
             ]),
             &Texts {
                 gives: ANSWER,
-                sentence: "Types text into a terminal of a tab. A line end is the key Enter.",
+                sentence: "Types text into a terminal of a tab. A line end is the key Enter. A \
+                           function of add-hook types into the drawer alone.",
                 example: "(send-text 1 :agent \"ls\\n\")",
             },
         ),

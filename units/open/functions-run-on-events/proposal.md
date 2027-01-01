@@ -19,7 +19,7 @@ A person with several agents presses a key or a row each time an agent waits for
 - A key that the person presses within a second after a function showed another tab brings their own tab back and goes there.
 - When the tab does not ask any more by the time its function can start, the function does not run.
 - Several functions may be added to one moment. They run one after the other, in the order in which the files add them. A saved file takes the place of what it held before, its functions too.
-- A function that fails shows the notice of a failing command, with the file and the line. The others run, and it runs again at the next moment.
+- A function that fails shows a notice with the word of its moment, the file and the line. The others run, and it runs again at the next moment.
 
 ## What stays
 

@@ -3,6 +3,7 @@ use hanji_protocol::answer::{Refusal, WouldStop};
 
 use crate::expression::FILE_OF_AN_EXPRESSION;
 use crate::lines::left_out::LeftOut;
+use crate::moments::Moment;
 use crate::request::{FolderSource, NotKept};
 
 pub const DISCONNECTED: &str = "disconnected";
@@ -63,6 +64,17 @@ impl Failed {
     pub fn because_of(self, failure: &Failure) -> String {
         format!("{}. {}", self.sentence(), places_and_words_of(failure))
     }
+}
+
+#[must_use]
+pub fn on_a_failed_function(moment: Moment, failure: &Failure) -> String {
+    let what_is_wrong = places_and_words_of(failure);
+    format!("{} 함수를 끝내지 못했어요. {what_is_wrong}", moment.word())
+}
+
+#[must_use]
+pub fn told_by_a_function(moment: Moment, text: &str) -> String {
+    format!("{} 함수: {text}", moment.word())
 }
 
 const fn words_of(kind: Kind) -> &'static str {

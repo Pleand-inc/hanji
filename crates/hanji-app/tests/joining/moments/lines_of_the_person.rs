@@ -6,7 +6,7 @@ use crate::world::{World, cell, tab, with_a_drawer};
 const SENDS_A_COMMAND: &str =
     "(add-hook :tab-done (lambda (id) (send-text id :drawer \"git status\\n\")))";
 const SENT: &str = "git status\r";
-const NOT_SENT: &str = "서랍에 치던 줄이 있어서 글을 보내지 않았어요";
+const NOT_SENT: &str = ":tab-done 함수: 서랍에 치던 줄이 있어서 글을 보내지 않았어요";
 
 fn with_a_line_in_the_drawer() -> World {
     let mut world = that_adds(SENDS_A_COMMAND, vec![with_a_drawer(tab(1))]);

@@ -298,13 +298,13 @@ When the person is busy in the window, as `A function of a moment waits while th
 
 ### Requirement: A function of a moment adds nothing to a line of the person
 
-While a line stands in the drawer of a tab, `(send-text id :drawer text)` in a function of a moment sends nothing and gives a refusal with the reason `person-busy`. Its notice is `서랍에 치던 줄이 있어서 글을 보내지 않았어요`.
+While a line stands in the drawer of a tab, `(send-text id :drawer text)` in a function of a moment sends nothing and gives a refusal with the reason `person-busy`. The text of its refusal is `서랍에 치던 줄이 있어서 글을 보내지 않았어요`.
 
 #### Scenario: A command that was not sent
 
 - **GIVEN** `(add-hook :tab-done (lambda (id) (send-text id :drawer "git status\n")))`, and a person who typed `rm -rf build` into the drawer of the tab 1 and then clicked into its agent terminal
 - **WHEN** the tab 1 reports `done` 10 seconds after the last letter
-- **THEN** the shell gets nothing, and a notice shows `서랍에 치던 줄이 있어서 글을 보내지 않았어요`
+- **THEN** the shell gets nothing, and a notice shows `:tab-done 함수: 서랍에 치던 줄이 있어서 글을 보내지 않았어요`
 
 #### Scenario: The line was sent, or left
 
@@ -474,28 +474,28 @@ The functions that are added to one moment run in the order in which the files a
 
 ### Requirement: A function that fails ends alone
 
-An error in a function of a moment ends that function and shows the notice of a command that fails, with the place of the error. What it did before stays, the other functions run, and the function runs again when a tab begins to ask anew. A refusal that it ends with is shown as that of a command is, where this spec says nothing else. The log names the moment.
+An error in a function of a moment ends that function and shows a notice. What it did before stays, the other functions run, and the function runs again when a tab begins to ask anew. The notice is the word of the moment, `함수를 끝내지 못했어요`, and the place and the words that the notice of a command that fails has. A refusal that the function ends with shows a notice where that of a command does: the word of the moment, `함수:`, and the text of the refusal. The log names the moment.
 
 #### Scenario: An error in the first of two
 
 - **GIVEN** two functions of `:tab-blocked`, of which the first opens the drawer and then divides by zero, and the second logs its argument
 - **WHEN** a tab reports `blocked`, then `working`, and then `blocked`
-- **THEN** the drawer is open, and each time a notice gives the file and the line of the division, the log names `:tab-blocked`, and the second function logs its line
+- **THEN** the drawer is open, and each time a notice begins with `:tab-blocked 함수를 끝내지 못했어요.` and gives the file and the line of the division, the log names `:tab-blocked`, and the second function logs its line
 
 #### Scenario: A refusal
 
 - **WHEN** the last form of a function of `:tab-done` is `(open-tab)`, and the holder answers `too-many-tabs`
-- **THEN** a notice shows the text that the spec `tabs` has for `too-many-tabs`
+- **THEN** a notice shows `:tab-done 함수:` and the text that the spec `tabs` has for `too-many-tabs`
 
 ### Requirement: A function of a moment does nothing that asks for a person
 
-In a function of a moment, and in each function that it calls, a call that gives an agent text, or that opens something in which a person types or chooses, gives a refusal with the reason `no-person` and does nothing else. These calls are `(send-text id :agent text)`, `paste`, `open-find`, `open-command-palette`, `open-settings`, `edit-name`, `show-menu`, `choose-folder`, `choose-font`, `edit-configuration` and `toggle-quick-terminal`. Text for the drawer is sent as the spec `lisp` says. A tab whose programs still run is not closed: `close-tab` gives the refusal `needs-confirmation`, no question opens, and the notice is `실행 중인 작업이 있어서 탭을 닫지 않았어요`. The notice of the reason `no-person` is `사람이 누른 명령에서만 할 수 있어요`, with the name of the function after a colon.
+In a function of a moment, and in each function that it calls, a call that gives an agent text, or that opens something in which a person types or chooses, gives a refusal with the reason `no-person` and does nothing else. These calls are `(send-text id :agent text)`, `paste`, `open-find`, `open-command-palette`, `open-settings`, `edit-name`, `show-menu`, `choose-folder`, `choose-font`, `edit-configuration` and `toggle-quick-terminal`. Text for the drawer is sent as the spec `lisp` says. A tab whose programs still run is not closed: `close-tab` gives the refusal `needs-confirmation`, no question opens, and the text of the refusal is `실행 중인 작업이 있어서 탭을 닫지 않았어요`. The text of the reason `no-person` is `사람이 누른 명령에서만 할 수 있어요`, with the name of the function after a colon.
 
 #### Scenario: An answer that no person gave
 
 - **GIVEN** `(define (answer id) (send-text id :agent "1\n"))` and `(add-hook :tab-blocked (lambda (id) (answer id)))`
 - **WHEN** an agent reports `blocked` with the kind `permission`
-- **THEN** the agent gets no input, and a notice shows `사람이 누른 명령에서만 할 수 있어요: send-text`
+- **THEN** the agent gets no input, and a notice shows `:tab-blocked 함수: 사람이 누른 명령에서만 할 수 있어요: send-text`
 
 #### Scenario: An answer from the clipboard
 
@@ -507,7 +507,7 @@ In a function of a moment, and in each function that it calls, a call that gives
 
 - **GIVEN** a person who types into the quick terminal, and a function of `:tab-done` that calls `(toggle-quick-terminal)`
 - **WHEN** a tab of the main window reports `done`
-- **THEN** the quick terminal stays shown, its program gets each letter, and a notice of the main window shows `사람이 누른 명령에서만 할 수 있어요: toggle-quick-terminal`
+- **THEN** the quick terminal stays shown, its program gets each letter, and a notice of the main window shows `:tab-done 함수: 사람이 누른 명령에서만 할 수 있어요: toggle-quick-terminal`
 
 #### Scenario: The quick terminal is hidden
 
@@ -525,7 +525,7 @@ In a function of a moment, and in each function that it calls, a call that gives
 
 - **GIVEN** `(add-hook :tab-blocked (lambda (id) (close-tab id)))`
 - **WHEN** the agent of a tab reports `blocked`
-- **THEN** the tab stays, no question opens, and a notice shows `실행 중인 작업이 있어서 탭을 닫지 않았어요`
+- **THEN** the tab stays, no question opens, and a notice shows `:tab-blocked 함수: 실행 중인 작업이 있어서 탭을 닫지 않았어요`
 
 #### Scenario: A tab whose agent has ended
 

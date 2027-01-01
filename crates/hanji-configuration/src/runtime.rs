@@ -18,7 +18,7 @@ use crate::keys::Combination;
 use crate::layers::Layers;
 use crate::lines::left_out::{MOST_LISTED, told_of_those_not_listed};
 use crate::loading::{ReadFiles, Said};
-use crate::moments::PersonAtTheWindow;
+use crate::moments::{MomentOfATab, PersonAtTheWindow};
 use crate::names::LayerName;
 use crate::pipe::told::Key;
 use crate::request::{
@@ -777,9 +777,15 @@ impl Runtime {
                 }
             }
             Err(failure) => {
-                let moment = running.moment.map(|of| format!("{}: ", of.moment.word()));
-                self.log(format!("{}{failure}", moment.unwrap_or_default()));
-                self.tell(Notice::Happened(Failed::Command.because_of(&failure)));
+                let (line, text) = running.moment.map_or_else(
+                    || (failure.to_string(), Failed::Command.because_of(&failure)),
+                    |MomentOfATab { moment, .. }| {
+                        let line = format!("{}: {failure}", moment.word());
+                        (line, sentences::on_a_failed_function(moment, &failure))
+                    },
+                );
+                self.log(line);
+                self.tell(Notice::Happened(text));
             }
         }
     }
