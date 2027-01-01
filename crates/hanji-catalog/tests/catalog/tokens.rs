@@ -30,6 +30,12 @@ const BACKGROUNDS_OF_THE_MAIN_BUTTON: [&str; 3] = [
     "color-background-accent-hover",
     "color-background-accent-pressed",
 ];
+const BACKGROUNDS_OF_THE_ERRORS: [&str; 4] = [
+    "color-background-panel",
+    "color-background-raised",
+    "color-background-shown",
+    "color-background-hover",
+];
 const BACKGROUNDS_OF_THE_MARKS: [&str; 3] = [
     "color-background-panel",
     "color-background-shown",
@@ -41,6 +47,7 @@ fn backgrounds_of(text: &str) -> &'static [&'static str] {
         "color-text-primary" => &BACKGROUNDS_OF_THE_NAMES,
         "color-text-quiet" => &BACKGROUNDS_OF_THE_QUIET_TEXTS,
         "color-text-on-accent" => &BACKGROUNDS_OF_THE_MAIN_BUTTON,
+        "color-text-error" => &BACKGROUNDS_OF_THE_ERRORS,
         _ => &BACKGROUNDS_OF_THE_MARKS,
     }
 }

@@ -2339,15 +2339,15 @@
       "koreanName": "명령 찾기",
       "standing": "ready",
       "function": "command-palette-of",
-      "examples": ["모든 명령", "찾은 명령", "없음"],
+      "examples": ["모든 명령", "찾은 명령", "없음", "식", "식의 값", "식의 오류"],
       "summary": {
-        "text": "The field in which the person writes a part of what they want to do, and the commands that hold it.",
+        "text": "The field in which the person writes a part of what they want to do, and the commands that hold it, or an expression, and its answer.",
         "points": ["C-19"]
       },
       "structure": {
         "sentences": [
           {
-            "text": "A column of a fixed width with round corners and a line around it: the row of the field with a line under it, and the list of the commands, which scrolls.",
+            "text": "A column of a fixed width with round corners and a line around it: the row of the field with a line under it, and the list of the commands or the answer to an expression, which scrolls. Under an expression without an answer there is nothing.",
             "points": ["C-19"]
           }
         ],
@@ -2366,6 +2366,7 @@
           "T-text-small",
           "T-color-text-primary",
           "T-color-text-quiet",
+          "T-color-text-error",
           "T-color-background-raised",
           "T-color-background-shown",
           "T-color-background-hover",
@@ -2381,13 +2382,13 @@
       },
       "use": [
         {
-          "text": "Over the upper half of the window, while the person looks for a command. It is not used for a choice among values, which a menu offers.",
+          "text": "Over the upper half of the window, while the person looks for a command or runs an expression. It is not used for a choice among values, which a menu offers.",
           "points": ["P-1"]
         }
       ],
       "content": [
         {
-          "text": "The empty field says what is written into it. Without a command that holds the text the list says so in one sentence.",
+          "text": "The empty field says what is written into it. Without a command that holds the text the list says so in one sentence. An expression, its value and what the Lisp says of an error stand in the font of the terminals, and the sentence of an error in that of the window.",
           "points": ["R-11"]
         }
       ],
@@ -2400,7 +2401,7 @@
       "behavior": {
         "sentences": [
           {
-            "text": "The field takes the keys that write in it. The arrows choose another command, Return runs the chosen one, and Escape closes the palette.",
+            "text": "The field takes the keys that write in it. The arrows choose another command, Return runs the chosen one or the expression, and Escape closes the palette.",
             "points": ["R-15", "R-3"]
           },
           {
@@ -2412,7 +2413,7 @@
       },
       "accessibility": [
         {
-          "text": "The field is read with a Korean name of its own, and each row as a button. The title of a command that becomes the chosen one is said.",
+          "text": "The field is read with a Korean name of its own, and each row as a button. The title of a command that becomes the chosen one is said, and so is an answer.",
           "points": ["R-10", "R-11"]
         }
       ],
@@ -2645,9 +2646,10 @@
     },
     {
       "name": "color-text-error",
-      "use": "The mark of an agent that failed.",
+      "use": "The mark of an agent that failed, and the sentence of an expression that did not end with a value.",
       "standsOn": [
         "color-background-panel",
+        "color-background-raised",
         "color-background-shown",
         "color-background-hover"
       ]

@@ -171,7 +171,7 @@ fn string_from(text: &str, from: Cursor) -> Result<Token, Misread> {
     }
     let fault = Fault::new(Kind::Read, "a string is not closed")
         .expecting("`\"` at the end of the string")
-        .finding("the end of the file");
+        .finding("the end of the text");
     Err(Misread::between(from, from.after('"'), fault))
 }
 

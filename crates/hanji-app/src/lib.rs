@@ -14,6 +14,7 @@ pub mod frames;
 pub mod holder;
 pub mod keys;
 pub mod last_tab;
+pub mod lines_of_an_answer;
 pub mod menus;
 pub mod motion;
 pub mod mouse;

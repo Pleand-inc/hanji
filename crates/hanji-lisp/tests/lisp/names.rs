@@ -9,6 +9,7 @@ fn a_misspelled_name_in_a_function_that_is_not_called_gives_the_nearest_name() {
     assert_eq!(failure.kind, Kind::UnknownName);
     assert_eq!(failure.place.to_string(), "init.scm:1:16");
     assert!(failure.message.contains("`open-tab`"), "{failure}");
+    assert_eq!(failure.nearest.as_deref(), Some("open-tab"));
 }
 
 #[test]
@@ -36,6 +37,7 @@ fn a_name_that_is_near_no_other_gives_none() {
     assert_eq!(failure.kind, Kind::UnknownName);
     assert_eq!(failure.place.column, 2);
     assert_eq!(failure.message, "no name `frobnicate` is known");
+    assert_eq!(failure.nearest, None);
 }
 
 #[test]

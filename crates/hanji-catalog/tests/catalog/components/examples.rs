@@ -133,6 +133,9 @@ fn wanted_examples() -> Vec<ListedExample> {
         named("명령 찾기", &["모든 명령"], (560.0, 344.0)),
         named("명령 찾기", &["찾은 명령"], (560.0, 164.0)),
         named("명령 찾기", &["없음"], (560.0, 92.0)),
+        named("명령 찾기", &["식"], (560.0, 48.0)),
+        named("명령 찾기", &["식의 값"], (560.0, 100.0)),
+        named("명령 찾기", &["식의 오류"], (560.0, 134.0)),
         named("창", &["탭 여럿", "탭 없음", "서랍 열림"], (1_200.0, 800.0)),
         named("창", &["좁은 창"], (480.0, 320.0)),
     ]
@@ -140,12 +143,12 @@ fn wanted_examples() -> Vec<ListedExample> {
 }
 
 #[test]
-fn the_list_of_hanji_draw_holds_the_71_examples_in_their_order() {
+fn the_list_of_hanji_draw_holds_the_74_examples_in_their_order() {
     let list = printed(&shipped(), &["--list"]);
 
     let wanted = wanted_examples().into_iter();
     let wanted: Vec<String> = wanted.map(|(name, _, _)| name).collect();
-    assert_eq!(wanted.len(), 71);
+    assert_eq!(wanted.len(), 74);
     assert_eq!(list.lines().collect::<Vec<_>>(), wanted);
 }
 
@@ -267,7 +270,7 @@ fn higher_rows_of_the_commands_and_a_wider_palette_change_the_sides_of_their_exa
     assert_eq!(sizes_of("명령의 줄", &shipped), [(552.0, 50.0); 4]);
     assert_eq!(
         sizes_of("명령 찾기", &shipped),
-        [(700.0, 344.0), (700.0, 164.0), (700.0, 92.0)]
+        [344.0, 164.0, 92.0, 48.0, 100.0, 134.0].map(|height| (700.0, height))
     );
 }
 
@@ -544,6 +547,25 @@ fn the_examples_of_the_find_bar_show_the_word_and_its_count() {
     assert_eq!(words_of("맞은 곳"), ["error", "2/3"]);
     assert_eq!(words_of("없음"), ["zzz", "없음"]);
     assert_eq!(words_of("너무 많음"), ["e", "1/10000+"]);
+}
+
+#[test]
+fn the_examples_of_an_expression_show_it_over_its_value_or_its_error() {
+    let words_of = |state: &str| words_in(&format!("명령 찾기/{state}"));
+
+    assert_eq!(words_of("식"), ["(iota 40)"]);
+    let value = words_of("식의 값");
+    assert_eq!(value.len(), 3, "{value:?}");
+    assert_eq!(value[0], "(iota 40)");
+    assert!(value[1].starts_with("(0 1 2"), "{value:?}");
+    assert!(value[2].ends_with("39)"), "{value:?}");
+    let error = words_of("식의 오류");
+    assert_eq!(error.len(), 5, "{error:?}");
+    assert_eq!(
+        error[..2],
+        ["(length 3)", "1번째 글자: 값의 종류가 맞지 않아요"]
+    );
+    assert!(error[4].contains("the integer 3"), "{error:?}");
 }
 
 #[test]

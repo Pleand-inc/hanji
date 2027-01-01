@@ -70,19 +70,46 @@
    (command-with-title 'toggle-drawer "서랍 열고 닫기")
    (command-with-title 'move-keyboard "에이전트와 서랍 오가기")))
 
-(define palette-with-every-command
-  (table :text "" :commands several-commands))
+(define (palette-with-commands typed commands)
+  (table :text typed :commands commands :expression #f :answer #f))
+
+(define palette-with-every-command (palette-with-commands "" several-commands))
 
 (define palette-with-found-commands
-  (table
-   :text "서랍"
-   :commands
+  (palette-with-commands
+   "서랍"
    (list
     (as-chosen (command-with-title 'toggle-drawer "서랍 열고 닫기"))
     (command-with-title 'move-keyboard "에이전트와 서랍 오가기")
     (command-with-title 'close-tab "탭이나 서랍 닫기"))))
 
-(define palette-without-a-command (table :text "zzz" :commands '()))
+(define palette-without-a-command (palette-with-commands "zzz" '()))
+
+(define (palette-with-answer typed answer)
+  (table :text typed :commands '() :expression #t :answer answer))
+
+(define palette-with-an-expression (palette-with-answer "(iota 40)" #f))
+
+(define palette-with-a-value
+  (palette-with-answer
+   "(iota 40)"
+   (table
+    :sentence #f
+    :lines
+    (list
+     "(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21"
+     "22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39)"))))
+
+(define palette-with-an-error
+  (palette-with-answer
+   "(length 3)"
+   (table
+    :sentence "1번째 글자: 값의 종류가 맞지 않아요"
+    :lines
+    (list
+     "the first argument has another kind than expected"
+     "expected a list"
+     "found the integer 3"))))
 
 (define search-without-a-text
   (table :text "" :count #f :place #f :more #f))

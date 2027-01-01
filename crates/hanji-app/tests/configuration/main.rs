@@ -11,6 +11,7 @@ mod drawn_examples;
 mod evaluations;
 mod examples;
 mod examples_in_the_check;
+mod expressions;
 mod failing;
 mod files_of_lines;
 mod find_bar;

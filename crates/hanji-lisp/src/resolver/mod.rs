@@ -365,7 +365,9 @@ impl Resolver {
                 .into_iter()
                 .map(|name| self.word(name)),
         );
-        let (message, expected) = match self.memory.language.hint_among(word, known) {
+        let hint = self.memory.language.hint_among(word, known);
+        let nearest = hint.nearest();
+        let (message, expected) = match hint {
             Hint::Nearest(name) => (
                 format!("no name `{word}` is known; the nearest one is `{name}`"),
                 format!("a known name such as `{name}`"),
@@ -386,6 +388,7 @@ impl Resolver {
             .expecting(expected)
             .finding(format!("`{word}`"))
             .at(self.span(task.form))
+            .nearest_to(nearest)
     }
 
     fn found(&self, symbol: Symbol, view: Option<View>) -> Found {

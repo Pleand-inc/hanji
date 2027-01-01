@@ -1,7 +1,10 @@
 #![cfg(test)]
 
+mod answers;
+mod answers_elsewhere;
 mod choosing;
 mod closing;
+mod expressions;
 mod listing;
 mod matching;
 mod opening;

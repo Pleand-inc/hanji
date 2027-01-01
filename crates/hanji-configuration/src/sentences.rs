@@ -1,6 +1,7 @@
-use hanji_lisp::{Failure, Kind};
+use hanji_lisp::{Failure, Kind, Place};
 use hanji_protocol::answer::{Refusal, WouldStop};
 
+use crate::expression::FILE_OF_AN_EXPRESSION;
 use crate::lines::left_out::LeftOut;
 use crate::request::{FolderSource, NotKept};
 
@@ -22,6 +23,8 @@ const THE_SETTINGS_WERE_NOT_SAVED: &str =
 const THE_FILE_OF_THE_SETTINGS_WAS_NOT_READ: &str =
     "settings.scm을 읽지 못해서 저장하지 못했어요. 파일을 지우고 다시 시도해 주세요";
 pub const TOO_MANY_WAIT: &str = "앞의 명령이 끝나지 않았어요. 잠시 뒤에 다시 눌러 주세요";
+pub const ONE_EXPRESSION_AT_A_TIME: &str = "식은 하나만 돌릴 수 있어요";
+pub const ONLY_IN_A_FILE: &str = "파일에서만 쓸 수 있어요. init.scm에 적어 주세요";
 pub const GONE_AFTER_A_RELOAD: &str = "설정이 바뀌어서 명령을 실행하지 못했어요";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -80,22 +83,47 @@ const fn words_of(kind: Kind) -> &'static str {
 
 fn places_and_words_of(failure: &Failure) -> String {
     let first = failure.first_set_at.iter();
-    let places: Vec<String> = first
-        .chain([&failure.place])
-        .map(ToString::to_string)
-        .collect();
+    let places: Vec<String> = first.chain([&failure.place]).map(place_in_words).collect();
     format!("{} {}", places.join(", "), words_of(failure.kind))
 }
 
 #[must_use]
+pub fn on_what_is_wrong(failure: &Failure) -> String {
+    let words = words_of(failure.kind);
+    if failure.kind != Kind::UnknownName {
+        return words.to_owned();
+    }
+    let name = failure.found.trim_matches('`');
+    format!("{words}: {name}")
+}
+
+#[must_use]
+pub fn of_the_nearest(name: &str) -> String {
+    format!("비슷한 이름: {name}")
+}
+
+#[must_use]
+pub fn place_in_words(place: &Place) -> String {
+    if place.file == FILE_OF_AN_EXPRESSION {
+        format!("{}번째 글자", place.column)
+    } else {
+        place.to_string()
+    }
+}
+
+#[must_use]
+pub fn of_a_refusal_without_a_notice(reason: &str) -> String {
+    format!("{REFUSED}: {reason}")
+}
+
+#[must_use]
 pub fn of_the_lines_left_out(count: usize, first: &LeftOut) -> String {
-    let nearest = first
-        .nearest
-        .as_ref()
-        .map_or_else(String::new, |name| format!(". 비슷한 이름: {name}"));
+    let nearest = first.nearest.as_ref();
+    let nearest = nearest.map(|name| format!(". {}", of_the_nearest(name)));
     format!(
-        "설정의 {count}줄을 빼고 적용했어요. {}{nearest}",
-        places_and_words_of(&first.failure)
+        "설정의 {count}줄을 빼고 적용했어요. {}{}",
+        places_and_words_of(&first.failure),
+        nearest.unwrap_or_default()
     )
 }
 

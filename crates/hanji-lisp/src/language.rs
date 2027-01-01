@@ -49,6 +49,15 @@ pub enum Hint {
     None,
 }
 
+impl Hint {
+    pub(crate) fn nearest(&self) -> Option<Box<str>> {
+        match self {
+            Self::Nearest(name) => Some(name.as_str().into()),
+            Self::InsteadOfAnotherLisp(_) | Self::ToldOfAnotherLisp(_) | Self::None => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Counted {
     pub native: Native,

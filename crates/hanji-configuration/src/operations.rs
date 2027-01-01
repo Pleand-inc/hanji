@@ -156,12 +156,7 @@ fn not_set(option: &str) -> Complaint {
 
 impl Runtime {
     pub(super) fn operate(&mut self, running: &mut Running, (call, now): (&Call, Instant)) {
-        let place = self
-            .layers
-            .layer(running.layer)
-            .unwrap_or(&self.layers.default)
-            .configuration
-            .place_of(call.span);
+        let place = running.place_of(&self.layers, call.span);
         running.has_acted |= !THAT_ONLY_READ.contains(&call.name.as_str());
         let reply = match self.answer_to(call, (running, &place)) {
             Err(complaint) => Reply::Fails(complaint.into()),

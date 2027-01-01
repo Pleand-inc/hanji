@@ -235,14 +235,18 @@ impl Memory {
         })
     }
 
-    pub fn described(&self, value: Value) -> Result<String, Fault> {
+    pub fn written_up_to(&self, value: Value, bytes: usize) -> Result<String, Fault> {
         let bounds = Bounds {
-            bytes: BYTES_IN_A_DESCRIPTION,
+            bytes,
             nesting: usize::MAX,
         };
         let written = self.written(value, bounds)?;
         let ending = if written.passed.is_some() { "…" } else { "" };
-        let text = format!("{}{ending}", written.text);
+        Ok(format!("{}{ending}", written.text))
+    }
+
+    pub fn described(&self, value: Value) -> Result<String, Fault> {
+        let text = self.written_up_to(value, BYTES_IN_A_DESCRIPTION)?;
         Ok(match value {
             Value::Integer(_) => format!("the integer {text}"),
             Value::Decimal(_) => format!("the decimal {text}"),

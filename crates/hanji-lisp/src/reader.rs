@@ -330,8 +330,8 @@ fn not_closed(text: &str, open: &Open) -> Misread {
     let (place, found) = next_form_on_a_line(text, open.from).map_or_else(
         || {
             (
-                "the end of the file".to_owned(),
-                "the end of the file".to_owned(),
+                "the end of the text".to_owned(),
+                "the end of the text".to_owned(),
             )
         },
         |next| {

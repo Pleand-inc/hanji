@@ -7,10 +7,13 @@ use hanji_protocol::answer::{Outcome, Refusal};
 use hanji_protocol::numbers::TabNumber;
 
 use crate::candidate::{Candidate, CandidateStep, Settled};
-use crate::command::{Commands, Given, OpenQuestion, Running};
-use crate::command_palette::PaletteOfTheWindow;
+use crate::command::{Commands, Given, OpenQuestion, Running, RunsIn, Wanted};
+use crate::command_palette::{AnswerInThePalette, PaletteOfTheWindow};
 use crate::definitions::Order;
 use crate::drawing::{Beside, Broken, Drawing, Fault};
+use crate::expression::{
+    EndedExpression, Expression, ExpressionBeingRead, NotRun, ReadExpression, StepOfReading,
+};
 use crate::keys::Combination;
 use crate::layers::Layers;
 use crate::lines::left_out::{MOST_LISTED, told_of_those_not_listed};
@@ -83,6 +86,7 @@ pub struct Runtime {
     pub(super) effects: Vec<Effect>,
     language: Language,
     shipped: Shipped,
+    files_in_force: Vec<(String, Vec<u8>)>,
     broken: Broken,
     drawing: Option<Drawing>,
     attempts: VecDeque<Attempt>,
@@ -149,6 +153,7 @@ impl Runtime {
             effects: Vec::new(),
             language,
             shipped,
+            files_in_force: Vec::new(),
             broken: Broken::default(),
             drawing: None,
             attempts,
@@ -353,14 +358,24 @@ impl Runtime {
     }
 
     fn run_what_came_from(&mut self, came_from: CameFrom, order: Order) {
-        let given = Given {
+        let closed_the_palette = self.palette.open().is_some();
+        self.want(Wanted::Command(Given {
             order,
             came_from,
-            closed_the_palette: self.palette.open().is_some(),
-        };
-        if !self.commands.add(given) {
+            closed_the_palette,
+        }));
+    }
+
+    pub fn run_an_expression(&mut self, expression: Expression) -> bool {
+        self.want(Wanted::Expression(expression))
+    }
+
+    fn want(&mut self, wanted: Wanted) -> bool {
+        let is_room_left = self.commands.add(wanted);
+        if !is_room_left {
             self.tell(Notice::Happened(sentences::TOO_MANY_WAIT.to_owned()));
         }
+        is_room_left
     }
 
     pub fn a_frame_is_due(&mut self) {
@@ -592,6 +607,7 @@ impl Runtime {
                 && self.palette.open() != drawing.beside.command_palette.as_ref()
             || self.settings.is_some();
         self.layers = *layers;
+        self.files_in_force.clone_from(&held);
         self.show(drawing.trees);
         self.broken = drawing.broken;
         self.drawing = None;
@@ -623,9 +639,38 @@ impl Runtime {
         if self.commands.running.is_some() {
             return self.commands.running.take();
         }
-        let next = self.commands.take_the_next()?;
-        let command = next.order.command.clone();
-        let running = Running::of(next, &self.layers);
+        if let Some(being_read) = self.commands.being_read.take() {
+            let step = being_read.advance(STEPS_OF_A_SLICE, &self.language);
+            return self.go_on_with_the_reading(step);
+        }
+        match self.commands.take_the_next()? {
+            Wanted::Command(given) => self.running_command(given),
+            Wanted::Expression(expression) => {
+                let around = (&self.language, &self.shipped.claude);
+                let step = ExpressionBeingRead::of(expression, &self.files_in_force, around);
+                self.go_on_with_the_reading(step)
+            }
+        }
+    }
+
+    fn go_on_with_the_reading(&mut self, step: StepOfReading) -> Option<Running> {
+        match step {
+            StepOfReading::GoesOn(being_read) => {
+                self.is_inside_an_evaluation = being_read.has_begun();
+                self.commands.being_read = Some(being_read);
+                None
+            }
+            StepOfReading::Read(read) => Some(Running::of_an_expression(*read)),
+            StepOfReading::Ended(expression, not_run) => {
+                self.answer_with_an_error(&expression, &not_run);
+                None
+            }
+        }
+    }
+
+    fn running_command(&mut self, given: Given) -> Option<Running> {
+        let command = given.order.command.clone();
+        let running = Running::of(given, &self.layers);
         if running.is_none() {
             self.log(format!(
                 "the command {command} waited and is gone after a reload"
@@ -645,19 +690,68 @@ impl Runtime {
             if left == 0 {
                 break;
             }
-            let command = (running.layer, &mut running.evaluation);
-            match self.layers.advance(command, left) {
+            match running.advance(&mut self.layers, left) {
                 None => return,
                 Some(Turn::Paused) => break,
                 Some(Turn::Asked(call)) => self.operate(&mut running, (&call, now)),
                 Some(Turn::Ended(result)) => {
-                    self.end_a_command(&running, result);
+                    self.end_what_ran(&running, result);
                     return;
                 }
             }
         }
         self.is_inside_an_evaluation = !running.waits();
         self.commands.running = Some(running);
+    }
+
+    fn end_what_ran(&mut self, running: &Running, result: Result<Data, Failure>) {
+        match &running.runs_in {
+            RunsIn::ALayer(_) => self.end_a_command(running, result),
+            RunsIn::TheConfigurationOf(read) => self.end_an_expression(read, (running, result)),
+        }
+        if running.reads_the_files_after_it && !self.is_the_default_chosen {
+            self.effects.push(Effect::ReadTheConfigurationAgain);
+            self.effects.push(Effect::LetTheOtherWindowReadIt);
+        }
+    }
+
+    fn end_an_expression(
+        &mut self,
+        read: &ReadExpression,
+        (running, result): (&Running, Result<Data, Failure>),
+    ) {
+        match result {
+            Ok(data) => {
+                let notice = running.notice_of(&data);
+                let answer = AnswerInThePalette::of_the_result(&data, notice.as_ref());
+                self.answer(&read.expression, (answer, notice));
+            }
+            Err(failure) => {
+                let not_run = NotRun::of(failure, (&read.form, &self.language));
+                self.answer_with_an_error(&read.expression, &not_run);
+            }
+        }
+    }
+
+    fn answer_with_an_error(&mut self, expression: &Expression, not_run: &NotRun) {
+        let failure = not_run.failure();
+        self.log(failure.to_string());
+        let notice = Notice::Happened(Failed::Command.because_of(failure));
+        self.answer(expression, (not_run.answer(), Some(notice)));
+    }
+
+    fn answer(
+        &mut self,
+        expression: &Expression,
+        (answer, notice_elsewhere): (AnswerInThePalette, Option<Notice>),
+    ) {
+        let ended = EndedExpression {
+            number: expression.number,
+            answer,
+            notice_elsewhere,
+        };
+        self.effects
+            .push(Effect::TheExpressionEnded(Box::new(ended)));
     }
 
     fn end_a_command(&mut self, running: &Running, result: Result<Data, Failure>) {
@@ -679,10 +773,6 @@ impl Runtime {
                 self.log(failure.to_string());
                 self.tell(Notice::Happened(Failed::Command.because_of(&failure)));
             }
-        }
-        if running.reads_the_files_after_it && !self.is_the_default_chosen {
-            self.effects.push(Effect::ReadTheConfigurationAgain);
-            self.effects.push(Effect::LetTheOtherWindowReadIt);
         }
     }
 

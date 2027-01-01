@@ -15,7 +15,7 @@ const NAME_THE_THIRD: &str = "(define-command 'review (lambda () (name-tab 3 \"r
      (bind-key \"cmd+g\" 'review)
      (set-options! :relay \"relay.example.org\")";
 
-fn changes_in(heard: &[FromViewer]) -> Vec<&TabChange> {
+pub fn changes_in(heard: &[FromViewer]) -> Vec<&TabChange> {
     heard
         .iter()
         .filter_map(|message| {

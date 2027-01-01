@@ -330,8 +330,9 @@ fn spent_on(part: PartName, view: &View) -> (Spent, Tree) {
             vec![view.data(), list_of(&folders)]
         }
         PartName::CommandPalette => {
-            let with_64_commands = awkward_palettes(&layers).pop().unwrap();
-            vec![view.data(), with_64_commands.palette.data()]
+            let palettes = awkward_palettes(&layers).into_iter();
+            let with_64_commands = palettes.max_by_key(|held| held.palette.commands.len());
+            vec![view.data(), with_64_commands.unwrap().palette.data()]
         }
     };
     let mut evaluation = Evaluation::of(function, Purpose::Building, arguments);

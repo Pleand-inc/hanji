@@ -7,7 +7,6 @@ use super::palette::{
     opened_over, opened_with_the_init, paste, rows, text_of_the_field, write,
 };
 use crate::drawn::{labels, last_picture};
-use crate::pressed_keys::{ENTER, named};
 use crate::typing::{NO_CHANGE, changes};
 use crate::world::{World, tabs};
 
@@ -97,12 +96,12 @@ fn a_text_that_no_command_holds_leaves_a_sentence() {
 }
 
 #[test]
-fn a_form_in_the_field_is_a_text_and_closes_no_tab() {
-    let mut world = that_looks_for("(close-tab 1)");
+fn a_form_in_the_field_finds_no_command_and_runs_nothing_by_itself() {
+    for text in ["(close-tab 1)", "  (close-tab 1)"] {
+        let world = that_looks_for(text);
 
-    world.press_and_let_go(named(ENTER));
-
-    assert_eq!(changes(&world), NO_CHANGE);
-    assert!(is_open(&world));
-    assert_eq!(text_of_the_field(&world), "(close-tab 1)");
+        assert!(is_open(&world));
+        assert_eq!(rows(&world), [""; 0]);
+        assert_eq!(changes(&world), NO_CHANGE);
+    }
 }

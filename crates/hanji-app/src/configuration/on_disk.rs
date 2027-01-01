@@ -246,6 +246,7 @@ impl ConfigurationOnDisk {
                 | Effect::OpenTheFolderPanel { .. }
                 | Effect::OpenTheMenuOfTheFonts { .. }
                 | Effect::LetTheOtherWindowReadIt
+                | Effect::TheExpressionEnded(_)
                 | Effect::Tell(_) => for_the_window.push(effect),
             }
         }

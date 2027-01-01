@@ -88,6 +88,7 @@ pub struct Failure {
     pub message: String,
     pub expected: String,
     pub found: String,
+    pub nearest: Option<String>,
     pub calls: Vec<Caller>,
 }
 
@@ -185,6 +186,7 @@ impl Fault {
             message: self.message,
             expected: self.expected,
             found: self.found,
+            nearest: None,
         }
     }
 }
@@ -196,9 +198,14 @@ pub struct Problem {
     pub message: String,
     pub expected: String,
     pub found: String,
+    pub nearest: Option<Box<str>>,
 }
 
 impl Problem {
+    pub fn nearest_to(self, nearest: Option<Box<str>>) -> Self {
+        Self { nearest, ..self }
+    }
+
     pub fn in_one_of(self, files: &[String]) -> Failure {
         Failure {
             kind: self.kind,
@@ -207,6 +214,7 @@ impl Problem {
             message: self.message,
             expected: self.expected,
             found: self.found,
+            nearest: self.nearest.map(String::from),
             calls: Vec::new(),
         }
     }

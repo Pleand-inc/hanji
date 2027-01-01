@@ -1,12 +1,13 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use hanji_lisp::{Data, Evaluation, Kind, Place, Purpose, Reply};
+use hanji_lisp::{Data, Evaluation, Kind, Place, Purpose, Reply, Span, Turn};
 use hanji_protocol::answer::WouldStop;
 use hanji_protocol::numbers::TabNumber;
 
 use crate::complaint::Complaint;
 use crate::definitions::Order;
+use crate::expression::{Expression, ExpressionBeingRead, ReadExpression};
 use crate::layers::Layers;
 use crate::names::LayerName;
 use crate::request::{CameFrom, Notice, QuestionNumber, Request};
@@ -36,10 +37,22 @@ pub struct Given {
     pub closed_the_palette: bool,
 }
 
+#[derive(Clone, PartialEq, Debug)]
+pub enum Wanted {
+    Command(Given),
+    Expression(Expression),
+}
+
+#[derive(Debug)]
+pub enum RunsIn {
+    ALayer(LayerName),
+    TheConfigurationOf(Box<ReadExpression>),
+}
+
 #[derive(Debug)]
 pub struct Running {
     pub name: String,
-    pub layer: LayerName,
+    pub runs_in: RunsIn,
     pub came_from: CameFrom,
     pub closed_the_palette: bool,
     pub evaluation: Evaluation,
@@ -65,18 +78,60 @@ impl Running {
             }
             CameFrom::AClick | CameFrom::Elsewhere => layers.command(&order.command)?,
         };
+        let evaluation = Evaluation::of(defined.function, Purpose::Running, order.arguments);
         Some(Self {
-            name: order.command,
-            layer,
             came_from,
             closed_the_palette,
-            evaluation: Evaluation::of(defined.function, Purpose::Running, order.arguments),
+            ..Self::starting(order.command, (RunsIn::ALayer(layer), evaluation))
+        })
+    }
+
+    #[must_use]
+    pub fn of_an_expression(read: ReadExpression) -> Self {
+        let evaluation = Evaluation::of(read.function, Purpose::Running, Vec::new());
+        Self::starting(
+            read.expression.text.clone(),
+            (
+                RunsIn::TheConfigurationOf(Box::new(read)),
+                evaluation.writing_its_value(),
+            ),
+        )
+    }
+
+    fn starting(name: String, (runs_in, evaluation): (RunsIn, Evaluation)) -> Self {
+        Self {
+            name,
+            runs_in,
+            came_from: CameFrom::Elsewhere,
+            closed_the_palette: false,
+            evaluation,
             refused: Vec::new(),
             reads_the_files_after_it: false,
             has_acted: false,
             waiting: None,
             waited: Duration::ZERO,
-        })
+        }
+    }
+
+    pub fn advance(&mut self, layers: &mut Layers, steps: usize) -> Option<Turn> {
+        match &mut self.runs_in {
+            RunsIn::ALayer(layer) => layers.advance((*layer, &mut self.evaluation), steps),
+            RunsIn::TheConfigurationOf(read) => {
+                let configuration = &mut read.layer.configuration;
+                Some(self.evaluation.advance(configuration, steps))
+            }
+        }
+    }
+
+    #[must_use]
+    pub fn place_of(&self, layers: &Layers, span: Span) -> Place {
+        match &self.runs_in {
+            RunsIn::ALayer(layer) => {
+                let layer = layers.layer(*layer).unwrap_or(&layers.default);
+                layer.configuration.place_of(span)
+            }
+            RunsIn::TheConfigurationOf(read) => read.place_of(span),
+        }
     }
 
     #[must_use]
@@ -168,29 +223,31 @@ pub struct OpenQuestion {
 #[derive(Debug, Default)]
 pub struct Commands {
     pub running: Option<Running>,
+    pub being_read: Option<Box<ExpressionBeingRead>>,
     questions: VecDeque<OpenQuestion>,
-    waiting: VecDeque<Given>,
+    waiting: VecDeque<Wanted>,
     last_question: u64,
 }
 
 impl Commands {
-    pub fn add(&mut self, given: Given) -> bool {
+    pub fn add(&mut self, wanted: Wanted) -> bool {
         let is_room_left = self.waiting.len() < MOST_THAT_WAIT;
         if is_room_left {
-            self.waiting.push_back(given);
+            self.waiting.push_back(wanted);
         }
         is_room_left
     }
 
-    pub fn take_the_next(&mut self) -> Option<Given> {
+    pub fn take_the_next(&mut self) -> Option<Wanted> {
         self.waiting.pop_front()
     }
 
     #[must_use]
     pub fn can_go_on(&self) -> bool {
+        let has_a_next = self.being_read.is_some() || !self.waiting.is_empty();
         self.running
             .as_ref()
-            .map_or(!self.waiting.is_empty(), |running| !running.waits())
+            .map_or(has_a_next, |running| !running.waits())
     }
 
     pub fn next_question(&mut self) -> QuestionNumber {
@@ -219,7 +276,15 @@ impl Commands {
     pub fn end_all(&mut self) -> Vec<String> {
         self.questions.clear();
         let running = self.running.take().map(|running| running.name);
-        let waiting = self.waiting.drain(..).map(|given| given.order.command);
-        running.into_iter().chain(waiting).collect()
+        let being_read = self.being_read.take().map(|read| read.expression.text);
+        let waiting = self.waiting.drain(..).map(|wanted| match wanted {
+            Wanted::Command(given) => given.order.command,
+            Wanted::Expression(expression) => expression.text,
+        });
+        running
+            .into_iter()
+            .chain(being_read)
+            .chain(waiting)
+            .collect()
     }
 }

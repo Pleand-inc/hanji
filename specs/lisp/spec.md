@@ -3418,7 +3418,7 @@ A file with an error of reading is left as it is. The formatter prints the error
 
 ### Requirement: No other program evaluates a form in the app
 
-The running app takes Lisp from the files of the configuration alone. A message of the holder, output of a terminal and the name of a tab are text to the Lisp and are never read as code.
+The running app takes Lisp from two places alone: the files of the configuration, and the field of the command palette, whose text it evaluates when a person presses Return there, as the spec `expressions` says. A text comes into that field by keys and by pasting alone. A message of the holder, output of a terminal and the name of a tab are text to the Lisp and are never read as code.
 
 #### Scenario: A name that looks like code
 
@@ -3434,6 +3434,17 @@ The running app takes Lisp from the files of the configuration alone. A message 
 
 - **WHEN** another program starts `hanji` with `(close-tab 1)` as its argument, or writes that text to the socket of the holder
 - **THEN** no form is evaluated, and no tab is closed
+
+#### Scenario: A form in the clipboard
+
+- **GIVEN** a clipboard that a program filled with `(close-tab 1)` and a line end
+- **WHEN** the user pastes it into a terminal, and in another case into the field of the command palette
+- **THEN** no form is evaluated, and no tab is closed
+
+#### Scenario: A form that is dragged onto the field
+
+- **WHEN** the user drags the text `(close-tab 1)` from another program onto the field of the command palette
+- **THEN** the field holds what it held
 
 ### Requirement: An example is a node with a name that no window shows
 
@@ -3967,7 +3978,7 @@ The function of the part `:settings` takes the view and a list with a table for 
 
 ### Requirement: The find bar holds the place of its field once
 
-The tree of the part `:find-bar` holds one text with `:find-field #t`, in whose rectangle the app draws the field with the size and the colour of that text. Another count is an error of the kind `value`. The requirement `The command palette holds the place of its field once` says the same of the part `:command-palette`. In another part and in the function of an example such a text shows its string.
+The tree of the part `:find-bar` holds one text with `:find-field #t`, in whose rectangle the app draws the field with the size, the colour and the font of that text. Another count is an error of the kind `value`. The requirement `The command palette holds the place of its field once` says the same of the part `:command-palette`. In another part and in the function of an example such a text shows its string.
 
 #### Scenario: A find bar without the place
 
@@ -3981,8 +3992,8 @@ The tree of the part `:find-bar` holds one text with `:find-field #t`, in whose 
 
 #### Scenario: The look of the field
 
-- **WHEN** the part `:find-bar` of the user holds `(text :find-field #t :size 20 :color "#ff0000" "")`, and the user opens the find bar and types `error`
-- **THEN** the field shows `error` at 20 points in red
+- **WHEN** the part `:find-bar` of the user holds `(text :find-field #t :size 20 :color "#ff0000" :font :terminal "")`, and the user opens the find bar and types `error`
+- **THEN** the field shows `error` at 20 points in red in the font of the terminals
 
 #### Scenario: The place in another part and in an example
 
@@ -4030,7 +4041,7 @@ Before a configuration comes into force, the part `:find-bar` is built with an e
 
 ### Requirement: `hanji check` builds the parts over the window with what they may get
 
-`hanji check` builds the part `:find-bar` with each view and an empty field, and with one tab and the text `error` with a count that is not known yet, with no match, with the second of three matches, and with more matches than are counted. It builds the part `:settings` with each view and with every option free, and with one tab and every option set in `init.scm`, every option under `:default-configuration`, and the notifications refused. It builds the part `:first-start` with each view and the home folder alone, and with one tab and three folders used before with the home folder after them. It builds the part `:command-palette` with each view and an empty field with every command of its list, and with one tab and the text `zzz` with an empty list, with one command that is chosen, and with 64 commands with titles of 80 characters of which the last is chosen. The error names the first of these with which the part fails.
+`hanji check` builds the part `:find-bar` with each view and an empty field, and with one tab and the text `error` with a count that is not known yet, with no match, with the second of three matches, and with more matches than are counted. It builds the part `:settings` with each view and with every option free, and with one tab and every option set in `init.scm`, every option under `:default-configuration`, and the notifications refused. It builds the part `:first-start` with each view and the home folder alone, and with one tab and three folders used before with the home folder after them. It builds the part `:command-palette` with each view and an empty field with every command of its list, and with one tab and the text `zzz` with an empty list, with one command that is chosen, with 64 commands with titles of 80 characters of which the last is chosen, and with the expression `(+ 1 2)` without an answer, with a value of one line, with a value of 130 lines, with an error and three lines, and with a refusal. The error names the first of these with which the part fails.
 
 #### Scenario: A find bar that fails without a match
 
@@ -4044,7 +4055,7 @@ Before a configuration comes into force, the part `:find-bar` is built with an e
 
 #### Scenario: A part that fails with one of the other arguments
 
-- **WHEN** a part `:find-bar` fails only with the text `error` and a count that is not known yet, only without a match, only with the second of three matches or only with more matches than are counted, or a part `:settings` fails only with every option free, only with every option under `:default-configuration` or only with the notifications refused, or a part `:first-start` fails only with one folder or only with four, or a part `:command-palette` fails only with an empty field, only with the text `zzz`, only with one command that is chosen or only when the last of 64 commands is chosen, and `hanji check` runs
+- **WHEN** a part `:find-bar` fails only with the text `error` and a count that is not known yet, only without a match, only with the second of three matches or only with more matches than are counted, or a part `:settings` fails only with every option free, only with every option under `:default-configuration` or only with the notifications refused, or a part `:first-start` fails only with one folder or only with four, or a part `:command-palette` fails only with an empty field, only with the text `zzz`, only with one command that is chosen, only when the last of 64 commands is chosen, only with an expression without an answer, only with a value of one line, only with a value of 130 lines, only with an error or only with a refusal, and `hanji check` runs
 - **THEN** the check ends with 1, and the error names that argument
 
 #### Scenario: A find bar or settings that fail with one view
@@ -4602,13 +4613,18 @@ The tree of the part `:settings`, and that of an example, holds `(terminal-sampl
 
 ### Requirement: The part `:command-palette` gets a table of the commands
 
-The function of the part `:command-palette` takes the view and a table with `:text`, the text of the field with what is being composed in it, a string, and `:commands`, a list with one table for each command of the list of the spec `command-palette`, in its order.
+The function of the part `:command-palette` takes the view and a table with `:text`, the text of the field with what is being composed in it, a string, `:commands`, a list with one table for each command of the list of the spec `command-palette`, in its order, `:expression`, which is `#t` while the field holds an expression of the spec `expressions` and else `#f`, and `:answer`, which is `#f` while no answer stands under the field. `:commands` is empty while the field holds an expression.
 
 | Name in the table of a command | Value |
 | --- | --- |
 | `:name` | the name of the command, a symbol |
 | `:title` | its title, or its name when it has none, a string |
 | `:chosen` | `#t` for the chosen one, `#f` for each other |
+
+| Name in the table of an answer | Value |
+| --- | --- |
+| `:sentence` | the sentence of an error or of a refusal, a string, or `#f` for a value |
+| `:lines` | a list of strings, the lines of the value, or those that stand under the sentence of an error, and an empty list where nothing stands under it |
 
 #### Scenario: The table of an open palette
 
@@ -4618,7 +4634,12 @@ The function of the part `:command-palette` takes the view and a table with `:te
 #### Scenario: A command without a title, and no command
 
 - **WHEN** a file of the user defines `tidy` without a title, and the user types `tidy`, and then `zzz`
-- **THEN** the function gets a list of one table with `:name` `tidy` and `:title` `"tidy"`, and then an empty list
+- **THEN** the function gets a list of one table with `:name` `tidy` and `:title` `"tidy"`, and then an empty list, each with `:expression` `#f` and `:answer` `#f`
+
+#### Scenario: An expression and its answers
+
+- **WHEN** the user types `(iota 40)`, presses Return, and then runs `(length 3)`, `(slect-tab 2)` and `(close-tab 99)`
+- **THEN** the function gets an empty `:commands` and `:expression` `#t` each time, with `:answer` `#f` before the first Return, then a table with `:sentence` `#f` and `:lines` with two strings, then one with the sentence of the error and three strings, then one with a sentence and one string, and then one with a sentence and an empty `:lines`
 
 ### Requirement: The app places the command palette
 
@@ -4641,7 +4662,7 @@ The app shows the part `:command-palette` at the place that the spec `command-pa
 
 ### Requirement: The command palette holds the place of its field once
 
-The tree of the part `:command-palette` holds one text with `:find-field #t`, in whose rectangle the app draws the field with the size and the colour of that text. Another count is an error of the kind `value`.
+The tree of the part `:command-palette` holds one text with `:find-field #t`, in whose rectangle the app draws the field with the size, the colour and the font of that text. Another count is an error of the kind `value`.
 
 #### Scenario: A palette without the place
 
@@ -4650,8 +4671,8 @@ The tree of the part `:command-palette` holds one text with `:find-field #t`, in
 
 #### Scenario: The look of the field of a palette
 
-- **WHEN** the part `:command-palette` of the user holds `(text :find-field #t :size 20 :color "#ff0000" "")`, and the user opens the palette and types `a`
-- **THEN** the field shows `a` at 20 points in red
+- **WHEN** the part `:command-palette` of the user holds `(text :find-field #t :size 20 :color "#ff0000" :font :terminal "")`, and the user opens the palette and types `a`
+- **THEN** the field shows `a` at 20 points in red in the font of the terminals
 
 ### Requirement: An empty field shows the string of its text
 
@@ -4665,7 +4686,7 @@ While the field of the command palette or of the find bar holds nothing, not eve
 #### Scenario: A letter that is being composed
 
 - **WHEN** the user opens the palette without a configuration and types `ㅇ` with the Korean input method
-- **THEN** the place shows `ㅇ` alone, without `명령 이름`
+- **THEN** the place shows `ㅇ` alone, without `명령 이름이나 (식)`
 
 ### Requirement: `open-command-palette` opens the command palette
 

@@ -3,6 +3,7 @@ mod arriving;
 mod asking;
 mod attention;
 mod command_palette;
+mod expressions;
 mod finding;
 mod first_start;
 mod from_every_app;
@@ -105,6 +106,7 @@ pub struct Session {
     field: Option<NameField>,
     find_bar: Option<FindBar>,
     command_palette: Option<OpenPalette>,
+    last_expression: u64,
     are_the_settings_open: bool,
     reached_by_the_keys: Option<ReachedPlace>,
     opened: Option<Opened>,
@@ -157,6 +159,7 @@ impl Session {
             field: None,
             find_bar: None,
             command_palette: None,
+            last_expression: 0,
             are_the_settings_open: false,
             reached_by_the_keys: None,
             opened: None,
@@ -464,6 +467,7 @@ impl Session {
             self.attention.next_change(),
             self.end_of_the_wait_for_the_first_rows(),
             self.end_of_the_wait_for_what_is_searched(),
+            self.end_of_the_answer_before(now),
         ]
         .into_iter()
         .flatten()

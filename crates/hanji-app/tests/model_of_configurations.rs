@@ -322,6 +322,7 @@ impl Replayed {
                 | Effect::OpenTheMenuOfTheFonts { .. }
                 | Effect::OpenTheFolderPanel { .. }
                 | Effect::Tell(_)
+                | Effect::TheExpressionEnded(_)
                 | Effect::LetTheOtherWindowReadIt
                 | Effect::Log(_) => {}
             }

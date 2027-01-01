@@ -121,7 +121,7 @@ A row shows the title of the command, or its name when it has none, and the key 
 
 ### Requirement: A typed text leaves the commands that hold it
 
-The list holds the commands whose title or name holds the text of the field, the text that is being composed included. Capital and small letters count as the same, and spaces and hyphens do not count. A syllable of Hangul is compared letter by letter, in the order in which the letters are typed, whether the text has it as one sign or as several. An empty text, and one of spaces and hyphens alone, leaves every command. What the field holds is not evaluated.
+The list holds the commands whose title or name holds the text of the field, the text that is being composed included. Capital and small letters count as the same, and spaces and hyphens do not count. A syllable of Hangul is compared letter by letter, in the order in which the letters are typed, whether the text has it as one sign or as several. An empty text, and one of spaces and hyphens alone, leaves every command. A text that starts with `(`, spaces before it not counted, is an expression, and the spec `expressions` says what the palette shows for it. Nothing that the field holds is evaluated before a Return.
 
 #### Scenario: A part of a title and a part of a name
 
@@ -165,8 +165,8 @@ The list holds the commands whose title or name holds the text of the field, the
 
 #### Scenario: A form in the field
 
-- **WHEN** the person types `(close-tab 1)` and presses Return
-- **THEN** no tab is closed, no form is evaluated, and the palette stays open
+- **WHEN** the person types `(close-tab 1)`, and in another case two spaces and the same
+- **THEN** no command is shown, no tab is closed, and the palette stays open
 
 ### Requirement: One command of the list is chosen
 
@@ -208,7 +208,7 @@ When another command becomes the chosen one, VoiceOver gets its title, or its na
 
 ### Requirement: Return and a click run a command
 
-Return, also that of the keypad, runs the chosen command, and a click on a row the command of that row. The palette closes first, and the command then does what it does when a key that is bound to it is pressed. A menu that a click opens in this way stands at the pointer. A Return that ends a composition runs the command too, with the text that it ended. Return with an empty list does nothing. No program gets the Return, also not while the person holds it.
+Return, also that of the keypad, runs the chosen command, or the expression that the field holds, as the spec `expressions` says. This requirement speaks of a command: a click on a row runs the command of that row. The palette closes first, and the command then does what it does when a key that is bound to it is pressed. A menu that a click opens in this way stands at the pointer. A Return that ends a composition runs the command too, with the text that it ended. Return with an empty list does nothing. No program gets the Return, also not while the person holds it.
 
 #### Scenario: Return
 
@@ -313,7 +313,7 @@ Escape and the key that runs `open-command-palette` close the palette. Each othe
 
 ### Requirement: The field of the palette takes the keys that write
 
-The field takes each key that writes, deletes, moves its cursor to a side or selects in it, `cmd+a`, `cmd+c`, `cmd+x` and `cmd+v` among them, also where the configuration binds one of them. Of a pasted text of several lines it takes the first line alone, and it holds at most 200 characters.
+The field takes each key that writes, deletes, moves its cursor to a side or selects in it, `cmd+a`, `cmd+c`, `cmd+x` and `cmd+v` among them, also where the configuration binds one of them. Of a pasted text of several lines it takes the first line alone, and it holds at most 1,000 characters.
 
 #### Scenario: The text is changed
 
@@ -338,8 +338,8 @@ The field takes each key that writes, deletes, moves its cursor to a side or sel
 
 #### Scenario: A longer text
 
-- **WHEN** the person pastes a line of 300 letters
-- **THEN** the field holds the first 200
+- **WHEN** the person pastes a line of 1,200 letters, and in another case one of 1,200 syllables of Hangul
+- **THEN** the field holds the first 1,000
 
 ### Requirement: The wheel scrolls what the pointer is over
 
