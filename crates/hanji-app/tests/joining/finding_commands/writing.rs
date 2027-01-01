@@ -5,7 +5,7 @@ use super::palette::{
     paste, rows, text_of_the_field, write,
 };
 use crate::names::field;
-use crate::pressed_keys::{BACKSPACE, LEFT, command, named};
+use crate::pressed_keys::{BACKSPACE, LEFT, command, command_and_shift, named};
 use crate::typing::{NO_CHANGE, changes};
 use crate::world::{World, tabs};
 
@@ -73,11 +73,15 @@ fn a_cut_that_is_taken_back_gives_the_list_of_the_text_again() {
 
     world.press_and_let_go(command("a"));
     world.press_and_let_go(command("x"));
-    assert_ne!(rows(&world).join("\n"), listed);
+    let of_an_empty_field = rows(&world).join("\n");
+    assert_ne!(of_an_empty_field, listed);
     world.press_and_let_go(command("z"));
 
     assert_eq!(text_of_the_field(&world), "탭");
     assert_eq!(rows(&world).join("\n"), listed);
+    world.press_and_let_go(command_and_shift("z"));
+    assert_eq!(text_of_the_field(&world), "");
+    assert_eq!(rows(&world).join("\n"), of_an_empty_field);
 }
 
 #[test]

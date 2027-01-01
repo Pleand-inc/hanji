@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use hanji_app::text_field::{DoesInAField, TextField};
+use hanji_app::text_field::{DoesInAField, Edit, TextField};
 use hanji_configuration::pipe::told::{Key, KeyPhase, Letters, Modifier, Modifiers};
 
 const BACKSPACE: u16 = 0x33;
@@ -64,6 +64,10 @@ fn press_on_windows(field: &mut TextField, (code, held): Pressed) {
 
 fn press_cmd_and(field: &mut TextField, text: &str) {
     edit(field, DoesInAField::on_macos, &letter(text, CMD));
+}
+
+fn does_again(field: &mut TextField) {
+    edit(field, DoesInAField::on_macos, &letter("z", CMD_AND_SHIFT));
 }
 
 fn shown(field: &TextField) -> String {
@@ -327,10 +331,67 @@ fn nothing_is_taken_back_where_no_change_is_left() {
 }
 
 #[test]
-fn shift_with_the_key_that_takes_back_does_nothing() {
-    for reading in [DoesInAField::on_macos, DoesInAField::on_windows] {
-        assert_eq!(reading(&letter("z", CMD_AND_SHIFT)), None);
+fn what_was_taken_back_is_done_again_step_by_step() {
+    let mut field = field_with("login");
+    press(&mut field, (BACKSPACE, ALONE));
+    press_cmd_and(&mut field, "a");
+    field.insert("ab");
+    for _ in 0..2 {
+        press_cmd_and(&mut field, "z");
     }
+    assert_eq!(shown(&field), "login[]");
+    for shown_then in ["[logi]", "ab[]", "ab[]"] {
+        does_again(&mut field);
+        assert_eq!(shown(&field), shown_then);
+    }
+    press_cmd_and(&mut field, "z");
+    assert_eq!(shown(&field), "[logi]");
+}
+
+#[test]
+fn a_new_change_leaves_nothing_to_do_again() {
+    let mut field = field_with("login");
+    press(&mut field, (BACKSPACE, ALONE));
+    press_cmd_and(&mut field, "z");
+    field.insert("s");
+    does_again(&mut field);
+    assert_eq!(shown(&field), "logins[]");
+}
+
+#[test]
+fn a_move_leaves_what_was_taken_back_to_be_done_again() {
+    let mut field = field_with("login");
+    press(&mut field, (BACKSPACE, ALONE));
+    press_cmd_and(&mut field, "z");
+    press(&mut field, (HOME, ALONE));
+    press(&mut field, (RIGHT, SHIFT));
+    does_again(&mut field);
+    assert_eq!(shown(&field), "logi[]");
+}
+
+#[test]
+fn what_is_typed_after_a_change_was_done_again_is_a_change_of_its_own() {
+    let mut field = field_with("");
+    field.insert("a");
+    press_cmd_and(&mut field, "z");
+    does_again(&mut field);
+    field.insert("b");
+    press_cmd_and(&mut field, "z");
+    assert_eq!(shown(&field), "a[]");
+}
+
+#[test]
+fn the_keys_that_do_again_are_those_of_each_system() {
+    let does_again = Some(DoesInAField::Edits(Edit::DoesAgain));
+    let keys: [(Reading, &str, &[Modifier]); 3] = [
+        (DoesInAField::on_macos, "z", CMD_AND_SHIFT),
+        (DoesInAField::on_windows, "y", CONTROL),
+        (DoesInAField::on_windows, "z", CONTROL_AND_SHIFT_ON_WINDOWS),
+    ];
+    for (reading, text, held) in keys {
+        assert_eq!(reading(&letter(text, held)), does_again, "{text} {held:?}");
+    }
+    assert_eq!(DoesInAField::on_macos(&letter("y", CMD)), None);
 }
 
 #[test]
@@ -350,10 +411,20 @@ fn control_with_a_letter_of_the_table_does_what_cmd_does_with_it() {
     for text in LETTERS_OF_THE_TABLE {
         let of_cmd = DoesInAField::on_macos(&letter(text, CMD));
         assert_ne!(of_cmd, None, "{text}");
-        for held in [CONTROL, CONTROL_AND_SHIFT_ON_WINDOWS] {
-            let on_windows = DoesInAField::on_windows(&letter(text, held));
-            assert_eq!(on_windows, of_cmd, "{text} {held:?}");
-        }
+        let on_windows = DoesInAField::on_windows(&letter(text, CONTROL));
+        assert_eq!(on_windows, of_cmd, "{text}");
+    }
+}
+
+#[test]
+fn control_and_shift_with_a_letter_are_cmd_with_it() {
+    for text in ["a", "c", "x", "v"] {
+        let pressed = letter(text, CONTROL_AND_SHIFT_ON_WINDOWS);
+        assert_eq!(
+            DoesInAField::on_windows(&pressed),
+            DoesInAField::on_macos(&pressed),
+            "{text}"
+        );
     }
 }
 
@@ -489,7 +560,7 @@ fn a_letter_that_altgr_writes_is_no_key_of_a_field() {
 
 #[test]
 fn on_macos_neither_control_nor_insert_does_anything_in_a_field() {
-    for text in LETTERS_OF_THE_TABLE {
+    for text in LETTERS_OF_THE_TABLE.into_iter().chain(["y"]) {
         let does = DoesInAField::on_macos(&letter(text, CONTROL));
         assert_eq!(does, None, "{text}");
     }

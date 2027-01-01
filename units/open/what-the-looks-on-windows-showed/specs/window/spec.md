@@ -11,6 +11,7 @@ A key of the table does the same in each text field: that of the name of a tab, 
 | `cmd+x` | copies the selected part and deletes it, and does nothing where no part is selected |
 | `cmd+v` | puts the first line of the text of the clipboard in the place of the selected part |
 | `cmd+z` | takes back the last change, by the requirement `A text field takes back its changes` |
+| `cmd+shift+z` | does again what was taken back, by the requirement `A text field does again what was taken back` |
 | the left and the right arrow | move the cursor by a character, with `opt` by a word, with `cmd` to that side of the text |
 | `home`, `end` | move the cursor to that side of the text |
 | `shift` with an arrow, `home` or `end` | moves the cursor as without `shift`, and selects what it passes |
@@ -33,8 +34,8 @@ A move without `shift` leaves nothing selected: an arrow alone then stands at th
 #### Scenario: Each field is selected, copied and pasted over
 
 - **GIVEN** each of the five fields in turn, with `1234` in it and `ls` selected in the terminal behind it
-- **WHEN** the person presses `cmd+a` and `cmd+c`, and with `56` and a second line in the clipboard `cmd+a`, `cmd+v`, `cmd+a`, `cmd+x` and `cmd+z`
-- **THEN** the clipboard holds `1234` after the second key and `56` after the sixth, the field holds `56` after the fourth, nothing after the sixth and `56` after the last, and no program got a byte
+- **WHEN** the person presses `cmd+a` and `cmd+c`, with `56` and a second line in the clipboard `cmd+a`, `cmd+v`, `cmd+a`, `cmd+x` and twice `cmd+z`, and then `cmd+shift+z`
+- **THEN** the clipboard holds `1234` after the second key and `56` after the sixth, the field holds `56` after the fourth, nothing after the sixth, `56` after the seventh, `1234` after the eighth and `56` after the last, and no program got a byte
 
 #### Scenario: Each field is moved through and deleted in
 
@@ -50,7 +51,7 @@ A move without `shift` leaves nothing selected: an arrow alone then stands at th
 
 #### Scenario: The configuration binds the key
 
-- **WHEN** `init.scm` binds `cmd+a`, `cmd+c`, `cmd+x`, `cmd+v`, `cmd+z`, `opt+left` and `opt+backspace` to `new-tab`, and the person presses each of them in each of the five fields in turn
+- **WHEN** `init.scm` binds `cmd+a`, `cmd+c`, `cmd+x`, `cmd+v`, `cmd+z`, `cmd+shift+z`, `opt+left` and `opt+backspace` to `new-tab`, and the person presses each of them in each of the five fields in turn
 - **THEN** each does in the field what the table says, and no tab opens
 
 #### Scenario: The cursor and the deleting by words and to the sides
@@ -112,6 +113,38 @@ A move without `shift` leaves nothing selected: an arrow alone then stands at th
 - **WHEN** the person presses Backspace with `opt`, and once more
 - **THEN** the field holds `src/` after the first and nothing after the second
 
+### Requirement: The cursor of a text field is drawn at the end of the selected part that moves
+
+While a part of the text is selected, the cursor is drawn at the end of that part which the next move with `shift` moves: before the part when the person selected it towards the start of the text, and behind it when they selected it towards the end, and after `cmd+a`. Of a text that is longer than its field the part with this end is shown.
+
+#### Scenario: A word is selected back
+
+- **GIVEN** a field that holds `fix the login` with the cursor at its end
+- **WHEN** the person presses `shift` with `opt` and the left arrow
+- **THEN** `login` is selected, and the cursor is drawn before its `l`
+
+#### Scenario: The other end is passed
+
+- **GIVEN** a field that holds `login` with the cursor behind `lo`
+- **WHEN** the person presses `shift` with the right arrow twice, and then `shift` with `home`
+- **THEN** the cursor is drawn behind `gi` after the second key, and before `lo` after the last
+
+#### Scenario: Everything is selected
+
+- **WHEN** the person presses `cmd+a` in a field that holds `login`, and then `shift` with the left arrow
+- **THEN** the cursor is drawn behind the `n` after the first, and behind the `i` after the second
+
+#### Scenario: A text that is longer than its field
+
+- **GIVEN** a field that holds a text of three times its width, with the cursor at its end
+- **WHEN** the person presses `shift` with `home`
+- **THEN** the field shows the start of the text, with the cursor before the first letter
+
+#### Scenario: The cursor of each field
+
+- **WHEN** the person types `12` and presses `shift` with the left arrow in the field for the name of a tab, and in other cases in the find bar, in the command palette, and in the fields of the panel for the name of an organization and for a code
+- **THEN** the cursor is drawn each time between `1` and `2`
+
 ### Requirement: The selected part of a text field has the colour of the selection
 
 The selected part of each text field of hanji stands on the colour that the look gives the selection in a terminal. That holds for the two fields of the panel in which a computer is chosen too, whose other colours are mixed from the text and the background.
@@ -128,7 +161,7 @@ The selected part of each text field of hanji stands on the colour that the look
 
 ### Requirement: A text field takes back its changes
 
-`cmd+z` in a text field gives back the text, the cursor and the selected part that the field had before its last change, and pressed again those before the change before it, up to the last 50 changes. A paste and a cut are a change each. Letters that are typed one after another are one change, and so are characters that are deleted one after another. A move of the cursor and a selection are no change, and what is typed or deleted after one is a change of its own. With no change left `cmd+z` does nothing. A field that opens has none, whatever was written in it before it closed, and neither has the find bar after `cmd+f` in it, which opens it anew. No key does again what was taken back.
+`cmd+z` in a text field gives back the text, the cursor and the selected part that the field had before its last change, and pressed again those before the change before it, up to the last 50 changes. A paste and a cut are a change each. Letters that are typed one after another are one change, and so are characters that are deleted one after another. A move of the cursor and a selection are no change, and what is typed or deleted after one is a change of its own. With no change left `cmd+z` does nothing. A field that opens has none, whatever was written in it before it closed, and neither has the find bar after `cmd+f` in it, which opens it anew.
 
 #### Scenario: A name was written over
 
@@ -166,12 +199,6 @@ The selected part of each text field of hanji stands on the colour that the look
 - **WHEN** the person presses Backspace, `home`, Delete and `cmd+z`
 - **THEN** the field holds `logi`
 
-#### Scenario: What was taken back stays so
-
-- **GIVEN** a field that holds `login` with the cursor at its end
-- **WHEN** the person presses Backspace, `cmd+z`, and `cmd+z` with `shift`
-- **THEN** the field holds `login`
-
 #### Scenario: The find bar is opened anew
 
 - **WHEN** the find bar holds `error`, and the person presses `cmd+f` and `cmd+z`
@@ -192,3 +219,41 @@ The selected part of each text field of hanji stands on the colour that the look
 - **GIVEN** an empty field of the command palette, and `a` in the clipboard
 - **WHEN** the person presses `cmd+v` 51 times, and `cmd+z` 51 times
 - **THEN** the field holds `a`
+
+### Requirement: A text field does again what was taken back
+
+`cmd+shift+z` in a text field gives back the text, the cursor and the selected part that the field had when `cmd+z` last took a change back, and pressed again those of the `cmd+z` before it, until nothing is left that was taken back. `cmd+z` takes back again what it did. Once the text changes in another way, nothing is left to do again; a move of the cursor and a selection leave it. What is typed or deleted after `cmd+shift+z` is a change of its own. With nothing to do again the key does nothing. A field that opens has nothing to do again, and neither has the find bar after `cmd+f` in it.
+
+#### Scenario: Two changes are done again
+
+- **GIVEN** a field that holds `login` with the cursor at its end
+- **WHEN** the person presses Backspace and `cmd+a`, types `ab`, and presses `cmd+z` twice, `cmd+shift+z` three times and `cmd+z`
+- **THEN** the field holds `login` after the second `cmd+z`, then `logi` with the whole text selected, then `ab` after the second and the third `cmd+shift+z`, and then `logi` with the whole text selected
+
+#### Scenario: The text changes in another way
+
+- **GIVEN** a field that holds `login` with the cursor at its end
+- **WHEN** the person presses Backspace and `cmd+z`, types `s`, and presses `cmd+shift+z`
+- **THEN** the field holds `logins`
+
+#### Scenario: The cursor moves in between
+
+- **GIVEN** a field that holds `login` with the cursor at its end
+- **WHEN** the person presses Backspace, `cmd+z`, `home` and `shift` with the right arrow, and `cmd+shift+z`
+- **THEN** the field holds `logi` with the cursor at its end and nothing selected
+
+#### Scenario: A letter after a change that was done again
+
+- **GIVEN** an empty field
+- **WHEN** the person types `a`, presses `cmd+z` and `cmd+shift+z`, types `b`, and presses `cmd+z`
+- **THEN** the field holds `a`
+
+#### Scenario: The field was closed after a change was taken back
+
+- **WHEN** the person edits the name of a tab `로그인`, types `결제` over it, presses `cmd+z` and Enter, edits the name again and presses `cmd+shift+z`
+- **THEN** the field holds `로그인`
+
+#### Scenario: The find bar is opened anew after a change was taken back
+
+- **WHEN** the person types `error` into the find bar, and presses `cmd+z`, `cmd+f` and `cmd+shift+z`
+- **THEN** the field is empty

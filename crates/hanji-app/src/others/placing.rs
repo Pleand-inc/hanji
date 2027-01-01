@@ -354,6 +354,7 @@ impl Placing {
             color: self.look.text,
             color_of_the_cursor: self.look.text,
             color_of_the_selection: self.look.selection,
+            has_the_cursor_before_the_selection: parts.has_the_cursor_before_the_selection,
             before: parts.before.clone(),
             selected: parts.selected.clone(),
             composition: parts.composition.clone(),

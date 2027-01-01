@@ -9,7 +9,9 @@ use crate::finding::searched::find;
 use crate::finding_commands::palette::press_the_key_of_the_palette;
 use crate::holder_of_a_test::HolderOfATest;
 use crate::names::field;
-use crate::pressed_keys::{BACKSPACE, ENTER, LEFT, RIGHT, command, control, letter, named, with};
+use crate::pressed_keys::{
+    BACKSPACE, ENTER, LEFT, RIGHT, command, command_and_shift, control, letter, named, with,
+};
 use crate::settings::shown::started_with;
 use crate::typing::{NO_CHANGE, changes};
 use crate::world::{World, cell, tab, tabs};
@@ -20,7 +22,7 @@ const END: u16 = 0x77;
 const INSERT: u16 = 0x72;
 const EACH_KEY_BOUND: &str = r#"
 (for-each (lambda (key) (bind-key key 'new-tab))
-  (list "cmd+a" "cmd+c" "cmd+x" "cmd+v" "cmd+z" "opt+left" "opt+backspace"))"#;
+  (list "cmd+a" "cmd+c" "cmd+x" "cmd+v" "cmd+z" "cmd+shift+z" "opt+left" "opt+backspace"))"#;
 
 fn select_a_word(world: &mut World) {
     world.show(10, &["ls"]);
@@ -109,6 +111,7 @@ fn each_field_is_copied_pasted_over_cut_and_given_back() {
         assert_eq!(world.copied(), ["1234", "56"], "{name}");
         assert_eq!(press(world, command("z")), "[56]", "{name}");
         assert_eq!(press(world, command("z")), "[1234]", "{name}");
+        assert_eq!(press(world, command_and_shift("z")), "[56]", "{name}");
         assert_eq!(world.typed(10), "", "{name}");
     });
 }
@@ -121,6 +124,28 @@ fn what_is_selected_has_the_color_of_the_selection_in_each_field() {
         let selection = world.session.app.colors().unwrap().selection.opaque();
         let shown = field(world).unwrap();
         assert_eq!(shown.color_of_the_selection, selection, "{name}");
+    });
+}
+
+#[test]
+fn the_cursor_stands_at_the_end_of_the_selection_that_shift_moves_in_each_field() {
+    let with_shift = |code| with(named(code), &[Modifier::Shift]);
+    in_each_field("", |name, world| {
+        write(world, "12");
+        for (key, shown_then, is_before) in [
+            (with_shift(LEFT), "1[2]", true),
+            (with_shift(HOME), "[12]", true),
+            (command("a"), "[12]", false),
+            (with_shift(LEFT), "[1]2", false),
+            (named(LEFT), "[]12", false),
+        ] {
+            assert_eq!(press(world, key), shown_then, "{name}");
+            let shown = field(world).unwrap();
+            assert_eq!(
+                shown.has_the_cursor_before_the_selection, is_before,
+                "{name}"
+            );
+        }
     });
 }
 
@@ -155,6 +180,8 @@ fn each_field_takes_its_keys_before_a_binding_of_the_configuration() {
         for (key, shown_then) in [
             (command("x"), "[]"),
             (command("z"), "[12 34]"),
+            (command_and_shift("z"), "[]"),
+            (command("z"), "[12 34]"),
             (with(named(LEFT), &[Modifier::Option]), "12 []34"),
             (with(named(BACKSPACE), &[Modifier::Option]), "[]34"),
         ] {
@@ -182,7 +209,7 @@ fn no_field_takes_the_keys_of_windows_on_macos() {
         write(world, "12 34");
         let codes = [LEFT, RIGHT, HOME, END, BACKSPACE, DELETE, INSERT];
         let named_keys = codes.map(|code| with(named(code), &[Modifier::Control]));
-        let letters = ["a", "c", "x", "v", "z"].map(control);
+        let letters = ["a", "c", "x", "v", "z", "y"].map(control);
         for key in letters.into_iter().chain(named_keys) {
             assert_eq!(press(world, key), "12 34[]", "{name}");
         }
@@ -233,6 +260,27 @@ fn a_field_that_opens_again_has_no_change_to_take_back() {
     world.press_and_let_go(command("r"));
 
     assert_eq!(press(&mut world, command("z")), "[ab]");
+}
+
+#[test]
+fn a_field_that_opens_again_has_nothing_to_do_again() {
+    let mut world = that_names_a_tab("");
+    world.type_text("ab");
+    assert_eq!(press(&mut world, command("z")), "[탭 1]");
+    world.press_and_let_go(named(ENTER));
+
+    world.press_and_let_go(command("r"));
+
+    assert_eq!(press(&mut world, command_and_shift("z")), "[탭 1]");
+}
+
+#[test]
+fn a_find_bar_that_is_opened_anew_has_nothing_to_do_again() {
+    let mut world = that_finds("");
+    world.confirm("error");
+    assert_eq!(press(&mut world, command("z")), "[]");
+    assert_eq!(press(&mut world, command("f")), "[]");
+    assert_eq!(press(&mut world, command_and_shift("z")), "[]");
 }
 
 #[test]

@@ -158,6 +158,7 @@ fn field(rest: &mut &[u8]) -> Result<Field, Fault> {
         color: color(rest)?,
         color_of_the_cursor: color(rest)?,
         color_of_the_selection: color(rest)?,
+        has_the_cursor_before_the_selection: flag(rest)?,
         before: text(rest)?,
         selected: text(rest)?,
         composition: text(rest)?,

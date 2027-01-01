@@ -20,6 +20,7 @@ const BACKSPACE: u16 = 0x0E;
 const P: u16 = 0x19;
 const F: u16 = 0x21;
 const Z: u16 = 0x2C;
+const Y: u16 = 0x15;
 const X: u16 = 0x2D;
 const V: u16 = 0x2F;
 const HOME: u16 = 0x47;
@@ -116,6 +117,8 @@ fn control_selects_copies_cuts_and_takes_back_in_each_field_that_a_key_opens() {
             person.strikes_with(&[CONTROL], X);
             until_the_clipboard_holds("1234");
             put_another_text();
+            person.strikes_with(&[CONTROL], Z);
+            person.strikes_with(&[CONTROL], Y);
             person.strikes_with(&[CONTROL], Z);
             person.strikes_with(&[CONTROL], X);
             until_the_clipboard_holds("1234");
@@ -226,10 +229,10 @@ fn control_and_shift_are_cmd_in_a_name() {
 #[test]
 fn control_with_the_keys_of_a_field_goes_to_the_program_where_no_field_is_open() {
     over_a_program_that_reads("control-in-a-terminal", |person, tab| {
-        for scan_code in [A, C, V, X, Z] {
+        for scan_code in [A, C, V, X, Z, Y] {
             person.strikes_with(&[CONTROL], scan_code);
         }
-        tab.until_the_row_of_the_prompt("five bytes", |row| row == "<1><3><22><24><26>");
+        tab.until_the_row_of_the_prompt("six bytes", |row| row == "<1><3><22><24><26><25>");
 
         strikes_the_extended_with(person, &[CONTROL], LEFT_ARROW);
 

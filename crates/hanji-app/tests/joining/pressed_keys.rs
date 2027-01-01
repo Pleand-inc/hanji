@@ -108,6 +108,10 @@ pub fn command(text: &str) -> Key {
     with(letter(text), &[Modifier::Command])
 }
 
+pub fn command_and_shift(text: &str) -> Key {
+    with(letter(text), &[Modifier::Command, Modifier::Shift])
+}
+
 pub fn control(text: &str) -> Key {
     with(letter(text), &[Modifier::Control])
 }

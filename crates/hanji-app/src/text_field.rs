@@ -1,3 +1,4 @@
+use std::mem::replace;
 use std::ops::Range;
 
 use hanji_configuration::keys::Combination;
@@ -16,20 +17,23 @@ const TO_THE_END: Reach = (Stride::Whole, Way::On);
 const TO_THE_START_OF_THE_WORD_BEFORE: Reach = (Stride::StartOfAWord, Way::Back);
 const TO_THE_START_OF_THE_NEXT_WORD: Reach = (Stride::StartOfAWord, Way::On);
 
-const COMBINATIONS_OF_EACH_SYSTEM: [(&str, DoesInAField); 5] = [
+const COMBINATIONS_OF_EACH_SYSTEM: [(&str, DoesInAField); 6] = [
     ("cmd+v", DoesInAField::Pastes),
     ("cmd+c", DoesInAField::Copies),
     ("cmd+x", DoesInAField::Cuts),
     ("cmd+a", DoesInAField::Edits(Edit::SelectsAll)),
     ("cmd+z", DoesInAField::Edits(Edit::TakesBack)),
+    ("cmd+shift+z", DoesInAField::Edits(Edit::DoesAgain)),
 ];
 
-const COMBINATIONS_OF_WINDOWS: [(&str, DoesInAField); 15] = [
+const COMBINATIONS_OF_WINDOWS: [(&str, DoesInAField); 17] = [
     ("ctrl+v", DoesInAField::Pastes),
     ("ctrl+c", DoesInAField::Copies),
     ("ctrl+x", DoesInAField::Cuts),
     ("ctrl+a", DoesInAField::Edits(Edit::SelectsAll)),
     ("ctrl+z", DoesInAField::Edits(Edit::TakesBack)),
+    ("ctrl+y", DoesInAField::Edits(Edit::DoesAgain)),
+    ("cmd+z", DoesInAField::Edits(Edit::DoesAgain)),
     (
         "ctrl+left",
         DoesInAField::Edits(Edit::Moves(TO_THE_START_OF_THE_WORD_BEFORE)),
@@ -95,6 +99,7 @@ pub enum DoesInAField {
 pub enum Edit {
     SelectsAll,
     TakesBack,
+    DoesAgain,
     Moves(Reach),
     Selects(Reach),
     Deletes(Reach),
@@ -207,6 +212,7 @@ pub struct Room {
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct PartsOfTheField {
+    pub has_the_cursor_before_the_selection: bool,
     pub before: String,
     pub selected: String,
     pub composition: String,
@@ -219,6 +225,7 @@ pub struct TextField {
     composition: String,
     written: Written,
     before_the_changes: Vec<Written>,
+    taken_back: Vec<Written>,
     run: Option<Run>,
 }
 
@@ -234,6 +241,7 @@ impl TextField {
                 cursor: text.len(),
             },
             before_the_changes: Vec::new(),
+            taken_back: Vec::new(),
             run: None,
         }
     }
@@ -266,6 +274,8 @@ impl TextField {
     pub fn parts(&self) -> PartsOfTheField {
         let selected = self.selected();
         PartsOfTheField {
+            has_the_cursor_before_the_selection: self.composition.is_empty()
+                && self.written.cursor < self.written.anchor,
             before: self.part(0..selected.start).to_owned(),
             selected: if self.composition.is_empty() {
                 self.part(selected.clone()).to_owned()
@@ -284,6 +294,7 @@ impl TextField {
             selected,
             composition,
             after,
+            ..
         } = self.parts();
         [before, selected, composition, after].concat()
     }
@@ -310,13 +321,22 @@ impl TextField {
         if self.before_the_changes.len() > MOST_CHANGES_TO_TAKE_BACK {
             self.before_the_changes.remove(0);
         }
+        self.taken_back.clear();
         self.run = run;
     }
 
     fn take_back(&mut self) {
         self.run = None;
         if let Some(before) = self.before_the_changes.pop() {
-            self.written = before;
+            self.taken_back.push(replace(&mut self.written, before));
+        }
+    }
+
+    fn do_again(&mut self) {
+        self.run = None;
+        if let Some(after) = self.taken_back.pop() {
+            self.before_the_changes
+                .push(replace(&mut self.written, after));
         }
     }
 
@@ -419,6 +439,7 @@ impl TextField {
         match edit {
             Edit::SelectsAll => self.select_all(),
             Edit::TakesBack => self.take_back(),
+            Edit::DoesAgain => self.do_again(),
             Edit::Moves(reach) => self.move_to(reach),
             Edit::Selects(reach) => self.select_to(reach),
             Edit::Deletes(reach) => self.delete(reach),

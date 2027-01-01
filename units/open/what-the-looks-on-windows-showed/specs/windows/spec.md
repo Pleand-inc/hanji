@@ -7,6 +7,7 @@ While a text field of hanji has the keyboard on Windows, a key of the table does
 | Pressed on Windows | Act in the field |
 | --- | --- |
 | Control with A, C, X, V or Z | that of `cmd` with the letter |
+| Control with Y, Control and Shift with Z | that of `cmd+shift+z` |
 | Control with Insert, Shift with Insert | that of `cmd+c`, and that of `cmd+v` |
 | Control with the left arrow | moves the cursor back to the start of a word |
 | Control with the right arrow | moves the cursor on to the start of the next word, and behind the last word to the end of the text |
@@ -14,7 +15,7 @@ While a text field of hanji has the keyboard on Windows, a key of the table does
 | Control with Home, Control with End | moves the cursor to that side of the text |
 | Control and Shift with an arrow to a side, Home or End | moves the cursor as Control with that key, and selects what it passes |
 
-Control and Shift with A, C, X, V or Z are `cmd` with that letter, and with Backspace or Delete `cmd` with that key. A syllable that is being composed is finished before one of these keys acts.
+Control and Shift with A, C, X or V are `cmd` with that letter, and with Backspace or Delete `cmd` with that key. A syllable that is being composed is finished before one of these keys acts.
 
 #### Scenario: The whole text is selected and written over
 
@@ -64,8 +65,8 @@ Control and Shift with A, C, X, V or Z are `cmd` with that letter, and with Back
 
 #### Scenario: A terminal has the keyboard
 
-- **WHEN** the tab runs a program that prints each byte that it reads, no text field is open, and the person presses with Control A, C, V, X, Z, both arrows to a side, Backspace, Delete, Home, End and Insert, and Insert with Shift
-- **THEN** the program prints what it printed for each before this requirement, the bytes 1, 3, 22, 24 and 26 for the letters among it
+- **WHEN** the tab runs a program that prints each byte that it reads, no text field is open, and the person presses with Control A, C, V, X, Z, Y, both arrows to a side, Backspace, Delete, Home, End and Insert, and Insert with Shift
+- **THEN** the program prints what it printed for each before this requirement, the bytes 1, 3, 22, 24, 26 and 25 for the letters among it
 
 #### Scenario: A letter of AltGr
 
@@ -75,8 +76,8 @@ Control and Shift with A, C, X, V or Z are `cmd` with that letter, and with Back
 #### Scenario: Each field
 
 - **GIVEN** each of the five fields in turn, with `1234` in it, and a terminal behind it whose program prints each byte that it reads
-- **WHEN** the person presses with Control A, C, X, Z and X, and then V
-- **THEN** the clipboard holds `1234`, the field is empty after the third and the fifth key, it holds `1234` after the fourth and the last, and the program prints nothing
+- **WHEN** the person presses with Control A, C, X, Z, Y, Z and X, and then V
+- **THEN** the clipboard holds `1234`, the field is empty after the third, the fifth and the seventh key, it holds `1234` after the fourth, the sixth and the last, and the program prints nothing
 
 #### Scenario: A move ends the selection
 
@@ -105,8 +106,14 @@ Control and Shift with A, C, X, V or Z are `cmd` with that letter, and with Back
 #### Scenario: Control and Shift go on being cmd
 
 - **GIVEN** a field that holds `fix the login` with the cursor at its end
-- **WHEN** the person presses with Control and Shift A, C, X, Z and V, then Backspace, Z and Home, and Delete
+- **WHEN** the person presses with Control and Shift A, C, X and V, then Backspace, then Z with Control alone, and then Home and Delete with Control and Shift
 - **THEN** the clipboard holds `fix the login`, and the field is empty after X, after Backspace and after Delete
+
+#### Scenario: What was taken back is done again
+
+- **GIVEN** a field that holds `login` with the cursor at its end
+- **WHEN** the person presses Backspace, Z with Control, and Y with Control, and in another case Z with Control and Shift in the place of Y
+- **THEN** the field holds `login` after the second key, and `logi` after the last in both cases
 
 #### Scenario: A key that the table does not hold
 

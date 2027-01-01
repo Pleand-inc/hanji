@@ -10,7 +10,9 @@ use super::searched::{
 };
 use crate::holder_of_a_test::HolderOfATest;
 use crate::names::field;
-use crate::pressed_keys::{BACKSPACE, ESCAPE, LEFT, command, control, named, with};
+use crate::pressed_keys::{
+    BACKSPACE, ESCAPE, LEFT, command, command_and_shift, control, named, with,
+};
 use crate::typing::{NO_CHANGE, changes};
 use crate::world::{World, cell, row_of, tabs};
 
@@ -97,6 +99,8 @@ fn a_word_that_is_deleted_and_taken_back_is_found_again() {
 
     assert_eq!(word(&world), "error 900");
     assert_eq!(count(&world), found);
+    world.press_and_let_go(command_and_shift("z"));
+    assert_eq!(word(&world), "error ");
     assert_eq!(world.typed(10), "");
 }
 

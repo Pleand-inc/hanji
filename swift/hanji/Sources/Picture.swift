@@ -173,6 +173,7 @@ struct Field {
   let color: Color
   let cursorColor: Color
   let selectionColor: Color
+  let hasTheCursorBeforeTheSelection: Bool
   let before: String
   let selected: String
   let composition: String
@@ -184,6 +185,7 @@ struct Field {
     color = try Color(from: &reader)
     cursorColor = try Color(from: &reader)
     selectionColor = try Color(from: &reader)
+    hasTheCursorBeforeTheSelection = try reader.flag()
     before = try reader.text()
     selected = try reader.text()
     composition = try reader.text()

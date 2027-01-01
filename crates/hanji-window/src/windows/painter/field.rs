@@ -31,18 +31,25 @@ pub fn draw_a_field(
     };
     let end_of = |text: &str| laid(text).metrics().width_including_trailing_whitespace;
     let until_the_composition = [field.before.as_str(), &field.selected].concat();
-    let until_the_cursor = [until_the_composition.as_str(), &field.composition].concat();
+    let until_the_text_after = [until_the_composition.as_str(), &field.composition].concat();
+    let end_before_the_text_after = end_of(&until_the_text_after);
+    let end_of_the_text_before = end_of(&field.before);
     let places = PlacesInAField::of(
         area,
         EndsOfTheParts {
-            before: end_of(&field.before),
+            before: end_of_the_text_before,
             selected: end_of(&until_the_composition),
-            composition: end_of(&until_the_cursor),
+            composition: end_before_the_text_after,
+            cursor: if field.has_the_cursor_before_the_selection {
+                end_of_the_text_before
+            } else {
+                end_before_the_text_after
+            },
         },
         whole_pixels_of(POINTS_OF_A_THIN_CURSOR, faces.scale),
     );
     let line = places.line_under_the_composition(whole_pixels_of(POINTS_OF_A_LINE, faces.scale));
-    let whole = laid(&[until_the_cursor.as_str(), &field.after].concat());
+    let whole = laid(&[until_the_text_after.as_str(), &field.after].concat());
     session.with_clip(&room, || {
         brush.set_color(drawn(field.color_of_the_selection));
         session.fill_rect(&placed_in_pixels(places.selection), brush);

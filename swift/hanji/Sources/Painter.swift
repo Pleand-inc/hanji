@@ -392,7 +392,8 @@ extension Painter {
     let start = widthOf(Painter.line(field.before, look, fonts: fonts))
     let end = widthOf(
       Painter.line(field.before + field.selected, look, fonts: fonts))
-    let cursor = widthOf(Painter.line(shown, look, fonts: fonts))
+    let endOfTheComposition = widthOf(Painter.line(shown, look, fonts: fonts))
+    let cursor = field.hasTheCursorBeforeTheSelection ? start : endOfTheComposition
     let box = field.box
     let left = box.minX - max(0, cursor + pointsOfAThinCursor - box.width)
     context.saveGState()
@@ -408,7 +409,8 @@ extension Painter {
     context.textMatrix = .identity
     InkedLine(line).draw(at: CGPoint(x: surface.snapped(left), y: baseline), on: context)
     let underline = CGRect(
-      x: left + end, y: surface.size.height - baseline + 1, width: cursor - end, height: 1)
+      x: left + end, y: surface.size.height - baseline + 1, width: endOfTheComposition - end,
+      height: 1)
     context.fill(surface.placed(underline))
     context.setFillColor(field.cursorColor.drawn)
     context.fill(
@@ -416,7 +418,7 @@ extension Painter {
         CGRect(x: left + cursor, y: box.minY, width: pointsOfAThinCursor, height: box.height)))
     context.restoreGState()
     inputPlace = CGRect(
-      x: left + end, y: box.minY, width: pointsOfAThinCursor, height: box.height)
+      x: left + min(end, cursor), y: box.minY, width: pointsOfAThinCursor, height: box.height)
   }
 
   private func draw(_ sign: Sign, on surface: Surface) {

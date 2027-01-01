@@ -38,6 +38,7 @@ fn field(before: &str) -> Field {
         color: RED,
         color_of_the_cursor: GREEN,
         color_of_the_selection: BLUE,
+        has_the_cursor_before_the_selection: false,
         before: before.to_owned(),
         selected: String::new(),
         composition: String::new(),
@@ -135,6 +136,25 @@ fn the_selected_part_of_a_field_is_drawn_on_its_color_right_of_the_text_before_i
     assert_eq!(columns_above_the_letters(&sheet, BLUE), selection);
     assert_eq!(cursor(&sheet)[0], end);
     assert!(has_letters_in(&sheet, start..end));
+}
+
+#[test]
+fn the_cursor_stands_before_a_selected_part_that_grew_to_the_left() {
+    let with_the_cursor = |has_the_cursor_before_the_selection| {
+        drawn(Field {
+            selected: "cd".to_owned(),
+            has_the_cursor_before_the_selection,
+            ..field("ab")
+        })
+    };
+    let [start, behind_it] = cursor(&with_the_cursor(true));
+    assert_eq!([start, behind_it], cursor(&drawn(field("ab"))));
+    let [end, _] = cursor(&with_the_cursor(false));
+    let selection: Vec<u16> = (behind_it + 1..end).collect();
+    assert_eq!(
+        columns_above_the_letters(&with_the_cursor(true), BLUE),
+        selection
+    );
 }
 
 #[test]

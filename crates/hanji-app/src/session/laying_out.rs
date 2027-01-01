@@ -306,6 +306,7 @@ impl Session {
             color: text.color.unwrap_or(colors.text.opaque()),
             color_of_the_cursor: colors.cursor.opaque(),
             color_of_the_selection: colors.selection.opaque(),
+            has_the_cursor_before_the_selection: parts.has_the_cursor_before_the_selection,
             before: parts.before,
             selected: parts.selected,
             composition: parts.composition,

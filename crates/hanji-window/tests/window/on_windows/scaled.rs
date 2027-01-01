@@ -92,6 +92,7 @@ fn field(area: Area, look: TextLook) -> Field {
         color: RED,
         color_of_the_cursor: RED,
         color_of_the_selection: BASE,
+        has_the_cursor_before_the_selection: false,
         before: "ab".to_owned(),
         selected: String::new(),
         composition: String::new(),

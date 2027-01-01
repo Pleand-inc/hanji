@@ -2,7 +2,7 @@
 
 ### Requirement: The field of the palette takes the keys that write
 
-The field takes each key that writes, deletes, moves its cursor to a side, selects or takes back a change in it, `cmd+a`, `cmd+c`, `cmd+x`, `cmd+v` and `cmd+z` among them, and on Windows those of the requirement `Control edits a text field on Windows` of the spec `windows`, also where the configuration binds one of them. What each does in the text of the field is in the requirements `Every text field of hanji takes the same keys` and `A text field takes back its changes` of the spec `window`. Of a pasted text of several lines it takes the first line alone, and it holds at most 1,000 characters.
+The field takes each key that writes, deletes, moves its cursor to a side, selects, takes back a change in it or does one again, `cmd+a`, `cmd+c`, `cmd+x`, `cmd+v`, `cmd+z` and `cmd+shift+z` among them, and on Windows those of the requirement `Control edits a text field on Windows` of the spec `windows`, also where the configuration binds one of them. What each does in the text of the field is in the requirements `Every text field of hanji takes the same keys`, `A text field takes back its changes` and `A text field does again what was taken back` of the spec `window`. Of a pasted text of several lines it takes the first line alone, and it holds at most 1,000 characters.
 
 #### Scenario: The text is changed
 
@@ -38,7 +38,7 @@ The field takes each key that writes, deletes, moves its cursor to a side, selec
 
 #### Scenario: The configuration binds the other keys of the field
 
-- **WHEN** `init.scm` binds `cmd+c`, `cmd+x`, `cmd+v`, `cmd+z` and the left arrow with `opt` to `new-tab`, and the person presses each of them in a field with `12 34`
+- **WHEN** `init.scm` binds `cmd+c`, `cmd+x`, `cmd+v`, `cmd+z`, `cmd+shift+z` and the left arrow with `opt` to `new-tab`, and the person presses each of them in a field with `12 34`
 - **THEN** each does in the field what it does without the binding, and no tab is opened
 
 #### Scenario: Nothing is selected in the field
@@ -50,15 +50,15 @@ The field takes each key that writes, deletes, moves its cursor to a side, selec
 #### Scenario: Two changes are taken back
 
 - **GIVEN** a field with `1234`
-- **WHEN** the person presses `cmd+a`, pastes `56`, presses `cmd+a` and `cmd+x`, and then `cmd+z` twice
-- **THEN** the field holds `56` after the first `cmd+z`, and `1234` after the second
+- **WHEN** the person presses `cmd+a`, pastes `56`, presses `cmd+a` and `cmd+x`, then `cmd+z` twice, and then `cmd+shift+z`
+- **THEN** the field holds `56` after the first `cmd+z`, `1234` after the second, and `56` after the last
 
 #### Scenario: A change is taken back
 
-- **WHEN** the person types `탭`, presses `cmd+a` and `cmd+x`, and then `cmd+z`
-- **THEN** the field holds `탭`, and the list is that of `탭`
+- **WHEN** the person types `탭`, presses `cmd+a` and `cmd+x`, then `cmd+z`, and then `cmd+shift+z`
+- **THEN** the field holds `탭` and the list is that of `탭` after the third key, and the field is empty and the list holds every command after the last
 
 #### Scenario: The keys of Windows in the palette
 
-- **WHEN** the person types on Windows `1234` into the palette, and presses with Control A, C, X and Z
-- **THEN** the clipboard holds `1234`, and the field is empty after X and holds `1234` after Z
+- **WHEN** the person types on Windows `1234` into the palette, and presses with Control A, C, X, Z and Y
+- **THEN** the clipboard holds `1234`, and the field is empty after X, holds `1234` after Z and is empty after Y

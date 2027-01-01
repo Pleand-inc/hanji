@@ -460,6 +460,14 @@ let testsOfThePicture = [
       differing.allSatisfy { (cursor - roomOfASyllable..<cursor).contains($0) },
       "it stands right before the cursor")
   },
+  Test("The end of the selection that shift moves") { () throws(TestFailure) in
+    for isBefore in [false, true] {
+      let picture = try field(["", "ab", "", ""], isBefore)
+      let cursor = Pixel(red: 255, green: 0, blue: 0, alpha: 255)
+      let columns = (0..<picture.width).filter { picture.at($0, 2) == cursor }
+      try expect(columns.first == 0, is: isBefore)
+    }
+  },
   Test("A syllable grows in the field") { () throws(TestFailure) in
     let pictures = [try field("결", "ㅈ"), try field("결", "제"), try field("결제", "")]
     try expect(Set(pictures.map(\.pixels)).count, is: 3)
@@ -511,6 +519,13 @@ private func onAButton(_ text: String, _ align: TextAlign) throws(TestFailure) -
 
 @MainActor
 private func field(_ before: String, _ composition: String) throws(TestFailure) -> Picked {
+  try field([before, "", composition, ""], false)
+}
+
+@MainActor
+private func field(_ parts: [String], _ hasTheCursorBeforeTheSelection: Bool)
+  throws(TestFailure) -> Picked
+{
   var sheet = Sheet(60, 20)
   sheet.item(6) { item in
     item.put(box: CGRect(x: 0, y: 0, width: 60, height: 20))
@@ -518,7 +533,8 @@ private func field(_ before: String, _ composition: String) throws(TestFailure) 
     item.put(color: white)
     item.put(color: red)
     item.put(color: navy)
-    for text in [before, "", composition, ""] {
+    item.put(hasTheCursorBeforeTheSelection)
+    for text in parts {
       item.put(text)
     }
   }

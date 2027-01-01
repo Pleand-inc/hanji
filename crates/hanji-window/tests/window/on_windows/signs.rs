@@ -72,6 +72,7 @@ fn field(text: &str) -> Item {
         color: RED,
         color_of_the_cursor: RED,
         color_of_the_selection: BASE,
+        has_the_cursor_before_the_selection: false,
         before: text.to_owned(),
         selected: String::new(),
         composition: String::new(),
