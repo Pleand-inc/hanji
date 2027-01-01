@@ -152,6 +152,7 @@ final class Canvas: NSView {
   }
 
   override func scrollWheel(with event: NSEvent) {
+    knowsThePointer = true
     talk?.tell(
       .wheel(
         WheelFacts(

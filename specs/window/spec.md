@@ -5626,6 +5626,12 @@ The window program of macOS tells the `hanji-app` of a window that the pointer l
 - **WHEN** the pointer moves to the desktop, and the user brings hanji forward with Command-Tab
 - **THEN** the `hanji-app` is told that the pointer left and no place after it, and the row has the background that it has without the pointer
 
+#### Scenario: The wheel over a window that is not active
+
+- **GIVEN** the main window behind another app, and a turn of the wheel over the row of a tab that is not shown, which leaves the other app in front
+- **WHEN** the pointer moves to the desktop, and the user brings hanji forward with Command-Tab
+- **THEN** the `hanji-app` is told that the pointer left and no place after it, and the row has the background that it has without the pointer
+
 #### Scenario: The pointer stays where the right button was pressed
 
 - **GIVEN** the main window behind another app, and a press of the right button on the row of a tab that is not shown, which leaves the other app in front
