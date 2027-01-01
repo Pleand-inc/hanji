@@ -116,7 +116,12 @@ A move without `shift` leaves nothing selected: an arrow alone then stands at th
 
 The selected part of each text field of hanji stands on the colour that the look gives the selection in a terminal. That holds for the two fields of the panel in which a computer is chosen too, whose other colours are mixed from the text and the background.
 
-#### Scenario: Each field
+#### Scenario: A part of the text
+
+- **WHEN** a field holds `12`, and the person presses the left arrow with `shift` at its end
+- **THEN** `2` stands on the colour of the selection, and `1` does not
+
+#### Scenario: Each field is shown alike
 
 - **WHEN** the person types `12` and presses `cmd+a` in the field for the name of a tab, and in other cases in the find bar, in the command palette, and in the fields of the panel for the name of an organization and for a code
 - **THEN** `12` stands each time on the colour that the look gives the selection

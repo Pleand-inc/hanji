@@ -14,13 +14,16 @@ const TRIANGLE: &str = "\u{25B6}";
 const LETTERS: &str = "a1#";
 const LETTERS_AS_A_TEXT: &str = "a\u{FE0E}1\u{FE0E}#\u{FE0E}";
 const SIGNS_OF_AN_AGENT: [&str; 5] = ["\u{23FA}", "\u{2733}", "\u{2714}", "\u{2139}", "\u{26A0}"];
+const SIGNS_WITHOUT_AN_EMOJI: [&str; 2] = ["\u{2717}", "\u{273B}"];
+const HEART: &str = "\u{2764}\u{FE0F}";
+const HEART_ON_FIRE: &str = "\u{2764}\u{FE0F}\u{200D}\u{1F525}";
 const EMOJI: [&str; 7] = [
     "\u{1F600}",
     STAR,
     GEAR_AS_AN_EMOJI,
     "\u{25B6}\u{FE0F}",
     "\u{261D}\u{1F3FD}",
-    "\u{2764}\u{FE0F}\u{200D}\u{1F525}",
+    HEART_ON_FIRE,
     "1\u{FE0F}\u{20E3}",
 ];
 const SIZE: f32 = 20.0;
@@ -113,7 +116,8 @@ fn families_that_draw((text, lettering): (&str, Lettering), families: &[&str]) -
 
 #[test]
 fn a_sign_of_an_agent_has_the_color_of_its_text_in_a_label_a_field_and_a_cell() {
-    for sign in SIGNS_OF_AN_AGENT.into_iter().chain([GEAR, STAR_AS_A_TEXT]) {
+    let signs = SIGNS_OF_AN_AGENT.into_iter().chain(SIGNS_WITHOUT_AN_EMOJI);
+    for sign in signs.chain([GEAR, STAR_AS_A_TEXT]) {
         for item in [label(sign), field(sign), cell(sign)] {
             assert!(has_the_one_color_of_its_text(item), "{sign}");
         }
@@ -133,11 +137,33 @@ fn an_emoji_has_its_own_colors_in_a_label_a_field_and_a_cell() {
     }
 }
 
+fn width_of(text: &str) -> u16 {
+    let ink = Sheet::with(vec![label(text)]).ink();
+    let first = ink.iter().map(|(column, _)| *column).min().unwrap();
+    let last = ink.iter().map(|(column, _)| *column).max().unwrap();
+    last - first
+}
+
+#[test]
+fn an_emoji_of_several_characters_is_as_wide_as_one() {
+    assert!(width_of(HEART_ON_FIRE) < width_of(&format!("{HEART}\u{1F525}")) * 3 / 4);
+}
+
 #[test]
 fn a_sign_is_drawn_by_the_first_described_family_that_has_it_or_by_that_of_the_signs() {
     for (sign, families, drawn_by) in [
         (TRIANGLE, &["Cascadia Mono"][..], "Cascadia Mono"),
         (TRIANGLE, &["Consolas", "Cascadia Mono"], "Cascadia Mono"),
+        (
+            TRIANGLE,
+            &["Cascadia Mono", "Segoe UI Symbol"],
+            "Cascadia Mono",
+        ),
+        (
+            TRIANGLE,
+            &["Segoe UI Symbol", "Cascadia Mono"],
+            "Segoe UI Symbol",
+        ),
         (GEAR, &["Consolas", "Cascadia Mono"], "Segoe UI Symbol"),
     ] {
         let found = families_that_draw((sign, Lettering::OfTheTerminal), families);

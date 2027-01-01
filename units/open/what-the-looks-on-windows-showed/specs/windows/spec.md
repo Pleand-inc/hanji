@@ -126,7 +126,7 @@ Control and Shift with A, C, X, V or Z are `cmd` with that letter, and with Back
 
 ### Requirement: A sign that Unicode shows as text is drawn as text on Windows
 
-Unicode gives some characters a form as text and one as an emoji. It names the form that such a character has by itself, and U+FE0E behind the character asks for the text and U+FE0F for the emoji. `hanji.exe` draws the form that is asked for, and the one that Unicode names where none is asked for: U+2699, U+2733 and U+23FA as text and U+2B50 as an emoji. It does so in a label, in a text field and in a cell.
+Unicode gives some characters a form as text and one as an emoji. It names the form that such a character has by itself, and U+FE0E behind the character asks for the text and U+FE0F for the emoji. `hanji.exe` draws the form that is asked for, and the one that Unicode names where none is asked for: U+2699, U+2733 and U+23FA as text and U+2B50 as an emoji. A sign that has no form as an emoji, such as U+2717, is drawn as text. It does so in a label, in a text field and in a cell.
 
 The form as text has the one colour of the text that it stands in. Its glyph is that of the family of the text, or of the first of the described families that has one, and where none of them has one that of Segoe UI Symbol. A character that is a part of an emoji of several, such as U+261D with a colour of the skin behind it, is drawn with the others as that emoji.
 
@@ -137,8 +137,8 @@ The form as text has the one colour of the text that it stands in. Its glyph is 
 
 #### Scenario: The signs of an agent
 
-- **WHEN** a program writes U+23FA, U+2733, U+2714, U+2139 and U+26A0 in red, and the tab gets the title `✳ login`
-- **THEN** each of the five is drawn in red in its one cell, and the sign in the row of the tab in the colour of its name
+- **WHEN** a program writes U+23FA, U+2733, U+2714, U+2139 and U+26A0 in red, then U+2717 and U+273B, which have no form as an emoji, in red too, and the tab gets the title `✳ login`
+- **THEN** each of the seven is drawn in red in its one cell, and the sign in the row of the tab in the colour of its name
 
 #### Scenario: A text field
 
@@ -148,7 +148,7 @@ The form as text has the one colour of the text that it stands in. Its glyph is 
 #### Scenario: An emoji
 
 - **WHEN** a picture holds U+1F600, U+2B50, U+2699 with U+FE0F, U+25B6 with U+FE0F, U+261D with U+1F3FD, U+2764 with U+FE0F, U+200D and U+1F525, and `1` with U+FE0F and U+20E3, each once in a label and once in cells
-- **THEN** each of them is drawn in the colours of its emoji
+- **THEN** each of them is drawn in the colours of its emoji, and U+2764 with the three characters behind it as one emoji and not as two beside each other
 
 #### Scenario: An emoji that is asked for as text
 
@@ -159,6 +159,11 @@ The form as text has the one colour of the text that it stands in. Its glyph is 
 
 - **WHEN** a cell holds U+25B6 in Cascadia Mono, which has a glyph for it, in another case the description names Consolas and then Cascadia Mono, of which only the second has one, and in a third case the cell holds U+2699, for which neither has one
 - **THEN** it is drawn with the glyph of Cascadia Mono in the first two cases, and with that of Segoe UI Symbol in the third
+
+#### Scenario: Two families have the sign
+
+- **WHEN** the description names Cascadia Mono and then Segoe UI Symbol, in another case these two in the other order, and a cell holds U+25B6, for which both have a glyph
+- **THEN** it is drawn with the glyph of the family that is named first, each time
 
 #### Scenario: A letter and a digit
 
