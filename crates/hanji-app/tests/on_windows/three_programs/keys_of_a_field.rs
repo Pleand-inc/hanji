@@ -35,6 +35,12 @@ fn strikes_the_extended_with(person: &Person, held: &[u16], scan_code: u16) {
     person.strikes_while_holding(held, || strike_the_extended(scan_code));
 }
 
+fn until_the_field_is_pasted_into(person: &Person, pastes: impl FnOnce()) {
+    let before = person.picture_at_rest();
+    pastes();
+    person.until_the_window_shows("the pasted text", |picture| *picture != before);
+}
+
 pub fn until_the_clipboard_holds(text: &str) {
     wait_until(text, || text_now().as_deref() == Some(text));
 }
@@ -113,7 +119,7 @@ fn control_selects_copies_cuts_and_takes_back_in_each_field_that_a_key_opens() {
             person.strikes_with(&[CONTROL], Z);
             person.strikes_with(&[CONTROL], X);
             until_the_clipboard_holds("1234");
-            person.strikes_with(&[CONTROL], V);
+            until_the_field_is_pasted_into(person, || person.strikes_with(&[CONTROL], V));
             put_another_text();
             person.strikes_with(&[CONTROL], A);
             person.strikes_with(&[CONTROL], C);
@@ -136,7 +142,7 @@ fn a_text_is_carried_from_the_palette_to_the_name_of_a_tab() {
         leaves_the_field(person);
 
         opens_the_field_of_the_name(person);
-        person.strikes_with(&[CONTROL], V);
+        until_the_field_is_pasted_into(person, || person.strikes_with(&[CONTROL], V));
         person.strikes(|| strike(ENTER));
 
         tab.until_its_name_is("drawer");
@@ -176,7 +182,9 @@ fn control_moves_selects_and_deletes_in_a_name() {
         person.strikes_with(&[CONTROL], A);
         strikes_the_extended_with(person, &[CONTROL], INSERT);
         person.strikes(|| strike_the_extended(END));
-        strikes_the_extended_with(person, &[SHIFT], INSERT);
+        until_the_field_is_pasted_into(person, || {
+            strikes_the_extended_with(person, &[SHIFT], INSERT);
+        });
     };
     over_a_program_that_reads("control-in-a-name", |person, tab| {
         for (keys, name) in [
@@ -203,10 +211,11 @@ fn control_and_shift_are_cmd_in_a_name() {
     over_a_program_that_reads("cmd-in-a-name", |person, tab| {
         opens_the_field_of_the_name(person);
         person.types("fix the login");
-        for scan_code in [A, C, X, V] {
+        for scan_code in [A, C, X] {
             person.strikes_with(CMD, scan_code);
         }
         until_the_clipboard_holds("fix the login");
+        until_the_field_is_pasted_into(person, || person.strikes_with(CMD, V));
         person.types("s");
         person.strikes(|| strike(ENTER));
         tab.until_its_name_is("fix the logins");

@@ -67,10 +67,26 @@ fn a_text_that_is_cut_leaves_an_empty_field_and_every_command() {
 }
 
 #[test]
+fn a_cut_that_is_taken_back_gives_the_list_of_the_text_again() {
+    let mut world = that_holds("탭");
+    let listed = rows(&world).join("\n");
+
+    world.press_and_let_go(command("a"));
+    world.press_and_let_go(command("x"));
+    assert_ne!(rows(&world).join("\n"), listed);
+    world.press_and_let_go(command("z"));
+
+    assert_eq!(text_of_the_field(&world), "탭");
+    assert_eq!(rows(&world).join("\n"), listed);
+}
+
+#[test]
 fn a_longer_text_is_cut_at_1_000_characters() {
     let mut world = that_holds("");
 
     paste(&mut world, &"a".repeat(1_100));
 
+    assert_eq!(text_of_the_field(&world), "a".repeat(MOST_CHARACTERS));
+    world.type_text("b");
     assert_eq!(text_of_the_field(&world), "a".repeat(MOST_CHARACTERS));
 }

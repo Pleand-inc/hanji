@@ -147,7 +147,7 @@ The form as text has the one colour of the text that it stands in. Its glyph is 
 
 #### Scenario: An emoji
 
-- **WHEN** a picture holds U+1F600, U+2B50, U+2699 with U+FE0F, U+25B6 with U+FE0F, and U+261D with U+1F3FD, each once in a label and once in cells
+- **WHEN** a picture holds U+1F600, U+2B50, U+2699 with U+FE0F, U+25B6 with U+FE0F, U+261D with U+1F3FD, U+2764 with U+FE0F, U+200D and U+1F525, and `1` with U+FE0F and U+20E3, each once in a label and once in cells
 - **THEN** each of them is drawn in the colours of its emoji
 
 #### Scenario: An emoji that is asked for as text

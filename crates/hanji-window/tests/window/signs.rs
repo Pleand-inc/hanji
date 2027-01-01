@@ -44,13 +44,13 @@ fn a_sign_keeps_the_character_that_its_glyph_is_looked_up_for() {
 }
 
 #[test]
-fn a_part_of_an_emoji_of_several_characters_is_no_sign() {
+fn an_emoji_of_several_characters_is_one_sign() {
     for text in [
         "\u{261D}\u{1F3FD}",
         "\u{2764}\u{FE0F}\u{200D}\u{1F525}",
         "1\u{FE0F}\u{20E3}",
     ] {
-        assert_eq!(forms_in(text), [], "{text}");
+        assert_eq!(forms_in(text), [(text, Form::Emoji)], "{text}");
     }
 }
 

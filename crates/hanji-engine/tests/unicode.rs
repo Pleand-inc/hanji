@@ -292,13 +292,28 @@ fn a_selector_sets_the_form_of_its_base() {
 }
 
 #[test]
-fn what_has_no_two_forms_or_is_an_emoji_of_several_characters_has_no_form() {
+fn a_base_is_an_emoji_in_an_emoji_of_several_characters() {
+    let colors_of_the_skin = '\u{1F3FB}'..='\u{1F3FF}';
+    for color in colors_of_the_skin {
+        assert_eq!(form_of(&['\u{261D}', color]), Some(Form::Emoji));
+    }
+    for cluster in [
+        &['\u{2764}', '\u{FE0F}', '\u{200D}', '\u{1F525}'][..],
+        &['\u{2764}', '\u{200D}', '\u{1F525}'],
+        &['1', '\u{FE0F}', '\u{20E3}'],
+    ] {
+        assert_eq!(form_of(cluster), Some(Form::Emoji), "{cluster:?}");
+    }
+}
+
+#[test]
+fn what_has_no_two_forms_or_a_mark_behind_it_has_no_form() {
     for cluster in [
         &[][..],
         &['x'],
         &['x', '\u{FE0E}'],
-        &['\u{261D}', '\u{1F3FD}'],
-        &['\u{2764}', '\u{FE0F}', '\u{200D}', '\u{1F525}'],
+        &['1', '\u{20E3}'],
+        &['\u{2764}', '\u{0301}'],
     ] {
         assert_eq!(form_of(cluster), None, "{cluster:?}");
     }

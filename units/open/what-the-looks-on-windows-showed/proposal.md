@@ -28,3 +28,4 @@ Reading the code for the first showed a third on both systems: in the field for 
 
 - `window`: the keys of every text field, and the way back.
 - `windows`: `Control` in a text field, and the signs that are text.
+- `finding` and `command-palette`: the field of each names `cmd+z` and the keys of Windows too.

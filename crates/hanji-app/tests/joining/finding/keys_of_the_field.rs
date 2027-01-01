@@ -1,12 +1,16 @@
 #![cfg(test)]
 
 use hanji_app::menus::MenuItem;
-use hanji_configuration::pipe::told::{Clipboard, Told};
+use hanji_configuration::pipe::told::{Clipboard, Modifier, Told};
 use hanji_protocol::tabs::TabChange;
 
-use super::searched::{bar, count, enter, enter_with_shift, find, word};
+use super::searched::{
+    ROWS_OF_THE_HISTORY, THREE_ERRORS, bar, count, enter, enter_with_shift, find, with_the_output,
+    word,
+};
 use crate::holder_of_a_test::HolderOfATest;
-use crate::pressed_keys::{BACKSPACE, ESCAPE, LEFT, command, control, named};
+use crate::names::field;
+use crate::pressed_keys::{BACKSPACE, ESCAPE, LEFT, command, control, named, with};
 use crate::typing::{NO_CHANGE, changes};
 use crate::world::{World, cell, row_of, tabs};
 
@@ -80,6 +84,23 @@ fn the_text_of_the_field_is_copied_and_stays() {
 }
 
 #[test]
+fn a_word_that_is_deleted_and_taken_back_is_found_again() {
+    let mut world = with_the_output(&THREE_ERRORS, ROWS_OF_THE_HISTORY);
+    find(&mut world, "error 900");
+    let found = count(&world);
+    assert_eq!(found, "1/1");
+    world.forget_the_messages();
+
+    world.press_and_let_go(with(named(BACKSPACE), &[Modifier::Option]));
+    assert_eq!(word(&world), "error ");
+    world.press_and_let_go(command("z"));
+
+    assert_eq!(word(&world), "error 900");
+    assert_eq!(count(&world), found);
+    assert_eq!(world.typed(10), "");
+}
+
+#[test]
 fn the_keys_of_the_bar_come_before_a_binding_of_the_configuration() {
     let bound = r#"(bind-key "cmd+f" 'new-tab)"#;
     let mut world = World::with(HolderOfATest::with(tabs(1)), bound);
@@ -122,13 +143,31 @@ fn a_key_that_the_field_does_not_use_goes_to_its_binding_or_its_item() {
 }
 
 #[test]
+fn a_binding_goes_before_the_item_of_the_menu_that_has_its_key() {
+    let bound = r#"(bind-key "cmd+=" 'new-tab)"#;
+    let mut world = World::with(HolderOfATest::with(tabs(1)), bound);
+    find(&mut world, "error");
+    world.forget_the_messages();
+    let before = world.session.app.fonts.size();
+
+    world.press_and_let_go(command("="));
+
+    assert!(asks_for_a_tab(&world), "{:?}", changes(&world));
+    assert!(world.session.app.fonts.size().total_cmp(&before).is_eq());
+}
+
+#[test]
 fn a_letter_goes_into_the_field_and_a_key_that_nothing_takes_nowhere() {
     let mut world = with_an_open_bar("");
 
     world.type_text("a");
-    world.press_and_let_go(control("c"));
+    for letter in ["c", "k"] {
+        world.press_and_let_go(control(letter));
+    }
 
-    assert_eq!(word(&world), "a");
+    assert_eq!(field(&world).unwrap().before, "a");
+    assert_eq!(field(&world).unwrap().selected, "");
+    assert_eq!(world.copied(), [""; 0]);
     assert_eq!(world.typed(10), "");
 }
 

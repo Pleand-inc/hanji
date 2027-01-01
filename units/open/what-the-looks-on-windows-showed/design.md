@@ -27,9 +27,11 @@
 
 ## Scenario review
 
-The first run searched 3 requirements with 22 scenarios, and returned 36 clauses, 23 of them not shown or shown in part, and 4 behaviors. After the look as its user and a look at the built app on Windows 11, the three requirements were changed and a fourth was added. The second run searched these 4 with 45 scenarios, and returned 55 clauses, 15 not shown or shown in part, and 5 behaviors.
+The first run searched 3 requirements with 22 scenarios, and returned 36 clauses, 23 of them not shown or shown in part, and 4 behaviors. After the look as its user and a look at the built app on Windows 11, the three requirements were changed and a fourth was added. The second run searched these 4 with 45 scenarios, and returned 55 clauses, 15 not shown or shown in part, and 5 behaviors. The fields of the find bar and of the palette have a requirement each that lists their keys, and both were changed to name the new ones. The third run searched these 2 with 17 scenarios, and returned 12 clauses, 7 not shown or shown in part, and 4 behaviors, which are the same two for each.
 
 Ended: 2027-01-01T17:14:18Z
+
+Ended: 2027-01-01T17:43:22Z
 
 Cut:
 
@@ -57,6 +59,11 @@ Added:
 | A syllable that is being composed is thrown away | "A syllable that is being composed is finished before one of these keys acts" | "A syllable is being composed" |
 | A sign with U+FE0E stays a coloured emoji where Segoe UI Symbol lacks it | The sentence that allowed it was taken out | "An emoji that is asked for as text" |
 | The other forms in a text field; the font of a sign that no described family has | | "A text field", "The family of the text has the sign" |
+| A typed letter, and that another key changes neither the text nor what is selected nor the clipboard, in the find bar | | "A key that nothing takes" names them, and a key that no field takes on Windows either |
+| Which goes first, a binding or an item of the menu with the same key, in the find bar | | "A binding and an item of the menu have one key" |
+| The other bound keys in the find bar and in the palette; a letter typed into a full field of the palette | | "The configuration binds the keys of the field", "The configuration binds the other keys of the field", "A letter is typed into a full field" |
+| `cmd+c` with nothing selected in the find bar or in the palette copies what is selected in the terminal behind | Both requirements point to those of `window` for what a key does | "Nothing is selected in the field", in both specs |
+| A second `cmd+z` there does again what the first took back | The same sentence | "Two changes are taken back", in both specs |
 
 Asked:
 
@@ -64,9 +71,9 @@ Asked:
 
 Dropped:
 
-- None.
+- The keys of Windows that the scenarios of the find bar and of the palette do not name. Both requirements take them from `Control edits a text field on Windows`, whose scenarios name each of them.
 
-Not searched: what these two rows of work added after each run.
+Not searched: what was added after each run.
 
 ## Use as the user
 
@@ -90,7 +97,9 @@ The run was handed a developer with agents on Windows 11 and the same one on a M
 | Selecting with the mouse | Left. The spec `command-palette` says that a press leaves the cursor of its field where it is, and this unit changes no press |
 | Whether hanji takes the place of herdr and Ghostty, how it is updated, whether the agents go on meanwhile, and what is new after an update | Not of this unit: the README and the specs `update-command` and `releases` are the place for it |
 
-No run looked at the mends.
+No run looked at the mends. Nothing was built at that time, so the run read the text of the proposal alone and tried no key.
+
+Ended: 2027-01-01T17:10:31Z
 
 ## The questions of the design levels
 

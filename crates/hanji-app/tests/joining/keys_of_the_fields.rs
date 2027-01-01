@@ -108,6 +108,7 @@ fn each_field_is_copied_pasted_over_cut_and_given_back() {
         assert_eq!(press(world, command("x")), "[]", "{name}");
         assert_eq!(world.copied(), ["1234", "56"], "{name}");
         assert_eq!(press(world, command("z")), "[56]", "{name}");
+        assert_eq!(press(world, command("z")), "[1234]", "{name}");
         assert_eq!(world.typed(10), "", "{name}");
     });
 }

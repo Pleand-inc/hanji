@@ -2,7 +2,7 @@
 
 ### Requirement: The field takes the keys that it uses and no other
 
-The field takes each key that writes, deletes, moves its cursor, selects or takes back a change in it, `cmd+a`, `cmd+c`, `cmd+x`, `cmd+v` and `cmd+z` among them, and on Windows those of the requirement `Control edits a text field on Windows` of the spec `windows`, and Enter, Shift with Enter, Escape and `cmd+f`. Of a pasted text of several lines it takes the first line alone. Another key that a binding of the configuration or an item of the menu has goes there, in the order of the requirement `A key goes to one place` of the spec `window`. Each other key does nothing.
+The field takes each key that writes, deletes, moves its cursor, selects or takes back a change in it, `cmd+a`, `cmd+c`, `cmd+x`, `cmd+v` and `cmd+z` among them, and on Windows those of the requirement `Control edits a text field on Windows` of the spec `windows`, and Enter, Shift with Enter, Escape and `cmd+f`. Of a pasted text of several lines it takes the first line alone. Another key that a binding of the configuration or an item of the menu has goes there, in the order of the requirement `A key goes to one place` of the spec `window`. Each other key does nothing. What a key does in the text of the field is in the requirements `Every text field of hanji takes the same keys` and `A text field takes back its changes` of the spec `window`.
 
 #### Scenario: A text is pasted into the field
 
@@ -48,5 +48,41 @@ The field takes each key that writes, deletes, moves its cursor, selects or take
 
 #### Scenario: A key that nothing takes
 
-- **WHEN** the person presses Control-C while the find bar is open
-- **THEN** no program gets a byte, and the find bar stays open
+- **WHEN** the person types `a` while the find bar is open, and presses Control-K
+- **THEN** the field holds `a` and nothing is selected in it, the clipboard stays as it was, no program gets a byte, and the find bar stays open
+
+#### Scenario: The configuration binds the keys of the field
+
+- **GIVEN** a configuration that binds `cmd+a`, `cmd+c`, `cmd+x`, `cmd+v` and `cmd+z` to a command that opens a tab, and `12 34` in the field
+- **WHEN** the person presses `cmd+a`, `cmd+c`, `cmd+x`, `cmd+z` and, with `5` in the clipboard, `cmd+v`
+- **THEN** the clipboard holds `12 34` after the second, the field is empty after the third, holds `12 34` after the fourth and `5` after the last, and no tab is opened
+
+#### Scenario: A binding and an item of the menu have one key
+
+- **GIVEN** a configuration that binds `cmd+=` to a command that opens a tab
+- **WHEN** the person presses `cmd+=` while the find bar is open
+- **THEN** a new tab opens, and the text of the terminals keeps its size
+
+#### Scenario: Nothing is selected in the field
+
+- **GIVEN** `error` selected in the terminal behind, a clipboard with `ls`, and a field with `1234` and nothing selected
+- **WHEN** the person presses `cmd+c`, and then `cmd+x`
+- **THEN** the field holds `1234`, and the clipboard holds `ls`
+
+#### Scenario: Two changes are taken back
+
+- **GIVEN** a field with `1234`
+- **WHEN** the person presses `cmd+a`, pastes `56`, presses `cmd+a` and `cmd+x`, and then `cmd+z` twice
+- **THEN** the field holds `56` after the first `cmd+z`, and `1234` after the second
+
+#### Scenario: A change is taken back
+
+- **GIVEN** an output that holds `error` once, and a field with `error` and its cursor at the end
+- **WHEN** the person presses Backspace with `opt`, and `cmd+z`
+- **THEN** the field holds `error` again and the count shows `1/1`, and no program gets a byte
+
+#### Scenario: The keys of Windows in the find bar
+
+- **GIVEN** a find bar on Windows with `error` in its field
+- **WHEN** the person presses with Control A, C, X and Z
+- **THEN** the clipboard holds `error`, the field is empty after X and holds `error` after Z, and no program gets a byte
