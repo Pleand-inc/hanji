@@ -29,10 +29,8 @@ fn shows_the_settings_in_the_place_of_the_terminal(picture: &Picture) -> bool {
     ColorsOfTheWindow::of(picture).is_some_and(|colors| {
         let of_the_terminals = picture.part(260..900, 60..600);
         let pixels = of_the_terminals.iter().flatten();
-        let of_the_settings = pixels
-            .filter(|color| [colors.list, colors.group].contains(*color))
-            .count();
-        of_the_settings > 640 * 540 / 2
+        let of_the_groups = pixels.filter(|color| **color == colors.group).count();
+        of_the_groups > 640 * 540 / 4
     })
 }
 
