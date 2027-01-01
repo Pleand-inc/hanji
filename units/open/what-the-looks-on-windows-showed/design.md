@@ -24,15 +24,18 @@
 - **A paste into the name of a tab and into a field of the panel takes the first line**, as the find bar and the palette do. Before, the line ends were left out and the lines stood behind one another as one word.
 - **The form of a sign is that which Unicode names, and not that of U+FE0E alone.** An agent writes `✳` and `⏺` without U+FE0E, and macOS draws them as text. Rejected: a list of the signs that agents use. The tables of Unicode are in the repository, and the window program takes them from `hanji-engine`, which depends on `hanji-engine-rules` alone.
 - **The glyph comes from Segoe UI Symbol.** On Windows 11 it has a glyph for each of the 371 characters that Unicode 18 lists with two forms. A family of the text that has a glyph goes first, as `▶` of Cascadia Mono, so that a sign looks like the letters beside it.
+- **What is selected in a field of the panel stands on the colour of the selection.** It stood on the grey of a chosen row, which on white is `#e5e5e5` and is hard to see behind a word. Rejected: a stronger grey. The three other fields have the colour of the selection.
 - **The README names the keys**, because no screen of hanji lists the keys of a field.
 
 ## Scenario review
 
-The first run searched 3 requirements with 22 scenarios, and returned 36 clauses, 23 of them not shown or shown in part, and 4 behaviors. After the look as its user and a look at the built app on Windows 11, the three requirements were changed and a fourth was added. The second run searched these 4 with 45 scenarios, and returned 55 clauses, 15 not shown or shown in part, and 5 behaviors. The fields of the find bar and of the palette have a requirement each that lists their keys, and both were changed to name the new ones. The third run searched these 2 with 17 scenarios, and returned 12 clauses, 7 not shown or shown in part, and 4 behaviors, which are the same two for each.
+The first run searched 3 requirements with 22 scenarios, and returned 36 clauses, 23 of them not shown or shown in part, and 4 behaviors. After the look as its user and a look at the built app on Windows 11, the three requirements were changed and a fourth was added. The second run searched these 4 with 45 scenarios, and returned 55 clauses, 15 not shown or shown in part, and 5 behaviors. The fields of the find bar and of the palette have a requirement each that lists their keys, and both were changed to name the new ones. The third run searched these 2 with 17 scenarios, and returned 12 clauses, 7 not shown or shown in part, and 4 behaviors, which are the same two for each. After the build a requirement on the colour of what is selected was added, and the scenario of the emoji was made wider. The fourth run searched that requirement and the one on the signs, and returned 11 clauses, 3 not shown or shown in part, and 3 behaviors.
 
 Ended: 2027-01-01T17:14:18Z
 
 Ended: 2027-01-01T17:43:22Z
+
+Ended: 2027-01-01T18:26:49Z
 
 Cut:
 
@@ -65,6 +68,10 @@ Added:
 | The other bound keys in the find bar and in the palette; a letter typed into a full field of the palette | | "The configuration binds the keys of the field", "The configuration binds the other keys of the field", "A letter is typed into a full field" |
 | `cmd+c` with nothing selected in the find bar or in the palette copies what is selected in the terminal behind | Both requirements point to those of `window` for what a key does | "Nothing is selected in the field", in both specs |
 | A second `cmd+z` there does again what the first took back | The same sentence | "Two changes are taken back", in both specs |
+| A field draws its whole text on the colour of the selection when a part is selected | "What is selected is seen alike in each field" of the proposal | "A part of the text" |
+| The first of two described families that both have the sign | | "Two families have the sign" |
+| A character that is a part of an emoji of several is drawn with the others as that emoji | | "An emoji" names that U+2764 with the three behind it is one |
+| A sign without a form as an emoji is drawn in the colours of an emoji | "A sign that has no form as an emoji, such as U+2717, is drawn as text" | "The signs of an agent" names two of them |
 
 Asked:
 
@@ -73,6 +80,8 @@ Asked:
 Dropped:
 
 - The keys of Windows that the scenarios of the find bar and of the palette do not name. Both requirements take them from `Control edits a text field on Windows`, whose scenarios name each of them.
+- That the other colours of the two fields of the panel are mixed from the text and the background. The requirement `The quiet colours of what the app draws are mixed from the text and the background` of `window` has it, and its scenario "The field of a name" shows it.
+- A sign for which neither the described families nor Segoe UI Symbol have a glyph is drawn as an empty box. On Windows 11 that font has a glyph for each character that Unicode lists with two forms, so no such sign is there to draw.
 
 Not searched: what was added after each run.
 
