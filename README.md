@@ -124,6 +124,8 @@ The list at the left has one row for each tab, with the name of the tab and a ma
 | a sign that turns | none | works |
 | `○` | none | rests, or is done and you looked at its tab |
 
+`cmd+shift+u` shows the next tab whose row has `◆`, `✕` or `✓`, from the shown tab down and then from the first one on. The command palette has it as `확인할 다음 탭`.
+
 ## Shaping hanji with lines
 
 The folder of the configuration is `~/.config/hanji` on macOS and `%APPDATA%\hanji` on Windows. Its file `hanjirc` holds one thing a line. A saved file is in force within 2 seconds.
