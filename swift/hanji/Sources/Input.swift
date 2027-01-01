@@ -11,6 +11,7 @@ private func words(of text: Any) -> String {
 }
 
 final class Input: NSView {
+  private var said = ""
   private var talk: Talk?
   private weak var shownIn: NSWindow?
   private var settings = KeySettings(everyKeyGoesToTheApp: false, optionIsAlt: true, bound: [])
@@ -22,6 +23,12 @@ final class Input: NSView {
   private var isVisitedByAKey = false
   private var isEndingAComposition = false
   private var isLeftToTheProgram = false
+  private var isABackspace = false
+
+  private func say(_ words: String) {
+    said += words + "\n"
+    try? said.write(toFile: "/tmp/view-\(ProcessInfo.processInfo.processIdentifier).log", atomically: false, encoding: .utf8)
+  }
 
   func join(_ talk: Talk, in window: NSWindow) {
     self.talk = talk
@@ -78,7 +85,9 @@ final class Input: NSView {
   }
 
   override func doCommand(by selector: Selector) {
+    say("  doCommand \(NSStringFromSelector(selector))")
     isLeftToTheProgram = true
+    isABackspace = selector == #selector(deleteBackward(_:))
   }
 
   private func isAltWithoutAComposition(_ event: NSEvent) -> Bool {
@@ -94,13 +103,15 @@ final class Input: NSView {
     let wasComposing = hasMarkedText()
     isVisitedByAKey = true
     isLeftToTheProgram = false
+    isABackspace = false
+    say("key \(event.keyCode) \(event.characters ?? "") by \(inputContext?.selectedKeyboardInputSource ?? "no source"), marked \(composition)")
     interpretKeyEvents([event])
     isVisitedByAKey = false
     let typed = takeWhatWasTyped()
     let answer = KeyAnswer(
       KeyVisit(
         own: event.characters ?? "", wasComposing: wasComposing,
-        isLeftToTheProgram: isLeftToTheProgram, typed: typed))
+        isLeftToTheProgram: isLeftToTheProgram, isABackspace: isABackspace, typed: typed))
     tell(TypedText(confirmed: answer.text, composition: typed.composition))
     if let text = answer.keyText {
       talk?.tell(.key(KeyFacts(event, event.isARepeat ? .again : .press, text: text)))
@@ -151,14 +162,17 @@ final class Input: NSView {
 
 extension Input: @MainActor NSTextInputClient {
   func insertText(_ text: Any, replacementRange: NSRange) {
+    say("  insertText \(words(of: text)) replaces \(replacementRange)")
     take(TypedText(confirmed: words(of: text), composition: ""), chosen: none)
   }
 
   func setMarkedText(_ text: Any, selectedRange: NSRange, replacementRange: NSRange) {
+    say("  setMarkedText \(words(of: text)) selected \(selectedRange) replaces \(replacementRange)")
     take(TypedText(confirmed: "", composition: words(of: text)), chosen: selectedRange)
   }
 
   func unmarkText() {
+    say("  unmarkText")
     take(TypedText(confirmed: composition, composition: ""), chosen: none)
   }
 

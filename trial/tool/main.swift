@@ -197,12 +197,19 @@ case "resize":
     print("resized \(AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, size).rawValue)")
   }
   print(windows())
+case "sources":
+  let all = TISCreateInputSourceList(nil, false)?.takeRetainedValue() as? [TISInputSource] ?? []
+  for one in all {
+    guard let held = TISGetInputSourceProperty(one, kTISPropertyInputSourceID) else { continue }
+    print(Unmanaged<CFString>.fromOpaque(held).takeUnretainedValue())
+  }
 case "source":
   func sources(_ key: CFString, _ value: String) -> [TISInputSource] {
     let filter = [key as String: value] as CFDictionary
     return TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [TISInputSource] ?? []
   }
-  let enabled = sources(kTISPropertyBundleID, words[2]).map { TISEnableInputSource($0) }
+  let enabled = (sources(kTISPropertyBundleID, words[2]) + sources(kTISPropertyInputSourceID, words[3]))
+    .map { TISEnableInputSource($0) }
   RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
   let selected = sources(kTISPropertyInputSourceID, words[3]).map { TISSelectInputSource($0) }
   print("enabled \(enabled), selected \(selected)")

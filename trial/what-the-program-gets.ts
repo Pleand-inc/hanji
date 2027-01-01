@@ -1,5 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as waitFor } from "node:timers/promises";
@@ -25,6 +27,7 @@ const CODES: Record<string, string> = {
   tab: "48", back: "51", escape: "53", left: "123",
 };
 const counts = { picture: 0, wrong: 0 };
+const marks: [number, string][] = [];
 
 function tool(...words: string[]) {
   return spawnSync(TOOL, words, { encoding: "utf8" }).stdout.trim();
@@ -51,7 +54,26 @@ function typed() {
   return existsSync(TYPED) ? readFileSync(TYPED, "utf8") : "";
 }
 
+function said() {
+  return readdirSync("/tmp")
+    .filter((name) => name.startsWith("view-"))
+    .map((name) => readFileSync(join("/tmp", name), "utf8"))
+    .join("");
+}
+
+function mark(what: string) {
+  marks.push([said().length, what]);
+}
+
+function printWhatTheViewSaid() {
+  const all = said();
+  marks.forEach(([from, what], index) => {
+    console.log(`== ${what}\n${all.slice(from, marks[index + 1]?.[0])}`);
+  });
+}
+
 async function gets(what: string, expected: string, act: () => Promise<void>) {
+  mark(what);
   const before = typed().length;
   await act();
   await waitFor(600);
@@ -64,6 +86,7 @@ async function gets(what: string, expected: string, act: () => Promise<void>) {
 
 function use([bundle, source]: string[]) {
   const answer = tool("source", bundle ?? "", source ?? "");
+  mark(`source ${source}`);
   console.log(`source ${source}: ${answer}`);
 }
 
@@ -92,6 +115,7 @@ async function open() {
   await press("enter");
   await waitFor(4000);
   console.log(tool("look"));
+  console.log(`sources that are on:\n${tool("sources")}`);
 }
 
 async function korean() {
@@ -180,6 +204,7 @@ async function choices() {
 
   use(JAPANESE);
   await waitFor(700);
+  mark("the letters of Japanese");
   await type("nihongo");
   picture("japanese-letters");
   await press(" ");
@@ -216,4 +241,5 @@ await switches();
 await choices();
 await shapes();
 picture("end");
+printWhatTheViewSaid();
 console.log(`wrong: ${counts.wrong}`);
