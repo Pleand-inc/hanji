@@ -45,9 +45,10 @@ fn a_shown_row_that_differs_in_its_background_alone_is_named() {
 fn two_marks_of_one_sign_in_two_colors_are_named() {
     let shipped = shipped_with(("components.scm", ":done \"✓\""), ":done \"✕\"");
 
-    let rows = in_both_appearances(["목록의 줄/오류", "목록의 줄/완료"]);
-    let marks = in_both_appearances(["상태의 표시/오류", "상태의 표시/완료"]);
-    assert_eq!(faults(&shipped), [rows, marks].concat());
+    assert_eq!(
+        faults(&shipped),
+        in_both_appearances(["상태의 표시/오류", "상태의 표시/완료"])
+    );
 }
 
 #[test]
@@ -61,22 +62,26 @@ fn a_state_that_differs_in_nothing_is_named() {
     );
 }
 
-#[test]
-fn two_kinds_of_waiting_as_two_examples_are_named() {
-    let of_a_question = "(define-example \"목록의 줄/답변 필요\" :width 224 :height 46
+fn faults_with_one_more_row_that_waits(kind: &str) -> Vec<ComponentFault> {
+    let one_more = format!(
+        "(define-example \"목록의 줄/하나 더\" :width 224 :height 46
   (lambda (appearance)
-    (row-of (tab-blocked-by :question) #f (look-in appearance))))";
-    let shipped = shipped_with_more("examples.scm", of_a_question);
+    (row-of (tab-blocked-by {kind}) #f (look-in appearance))))"
+    );
+    let shipped = shipped_with_more("examples.scm", &one_more);
     let catalogue = catalogue_after(|catalogue| {
         let states = catalogue.at("components/C-1/examples").items();
-        states.push(Json::Text("답변 필요".to_owned()));
+        states.push(Json::Text("하나 더".to_owned()));
     });
+    faults_of(&catalogue, &BuiltExamples::of(&shipped).unwrap())
+}
 
-    let faults = faults_of(&catalogue, &BuiltExamples::of(&shipped).unwrap());
-
+#[test]
+fn two_kinds_of_waiting_as_two_examples_differ_in_their_words_and_one_kind_twice_is_named() {
+    assert_eq!(faults_with_one_more_row_that_waits(":question"), []);
     assert_eq!(
-        faults,
-        in_both_appearances(["목록의 줄/기다림", "목록의 줄/답변 필요"])
+        faults_with_one_more_row_that_waits(":permission"),
+        in_both_appearances(["목록의 줄/기다림", "목록의 줄/하나 더"])
     );
 }
 

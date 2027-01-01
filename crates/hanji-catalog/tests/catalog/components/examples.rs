@@ -66,10 +66,10 @@ const SEVERAL_TABS: [&str; 16] = [
     SHOWN,
     "◆",
     "결제",
-    "payment",
+    "허락 필요 · payment",
     "✓",
     "정산",
-    "settle",
+    "완료 · settle",
     "○",
     "배포",
     "deploy",
@@ -310,20 +310,20 @@ fn each_row_of_the_other_examples_has_a_place_text_under_its_name() {
 }
 
 #[test]
-fn each_state_of_a_row_shows_its_mark_its_name_and_its_place_text_on_the_panel() {
-    for (state, mark) in [
-        ("상태 없음", None),
-        ("작업 중", Some(TURNING)),
-        ("쉬는 중", Some("○")),
-        ("기다림", Some("◆")),
-        ("오류", Some("✕")),
-        ("완료", Some("✓")),
-        ("꺼짐", Some("□")),
-        ("끝남", Some("■")),
+fn each_state_of_a_row_shows_its_mark_its_name_and_its_second_line_on_the_panel() {
+    for (state, mark, second_line) in [
+        ("상태 없음", None, "fix-login"),
+        ("작업 중", Some(TURNING), "fix-login"),
+        ("쉬는 중", Some("○"), "fix-login"),
+        ("기다림", Some("◆"), "허락 필요 · fix-login"),
+        ("오류", Some("✕"), "오류 · fix-login"),
+        ("완료", Some("✓"), "완료 · fix-login"),
+        ("꺼짐", Some("□"), "fix-login"),
+        ("끝남", Some("■"), "fix-login"),
     ] {
         let document = Document::of(&format!("목록의 줄/{state}"));
 
-        let wanted: Vec<&str> = [mark, Some("로그인"), Some("fix-login")]
+        let wanted: Vec<&str> = [mark, Some("로그인"), Some(second_line)]
             .into_iter()
             .flatten()
             .collect();
@@ -347,13 +347,16 @@ fn the_row_with_long_texts_ends_each_of_them_with_an_ellipsis() {
     let document = Document::of("목록의 줄/긴 이름");
 
     let told = document.tells();
-    let [mark, name, place_text] = told.as_slice() else {
+    let [mark, name, second_line] = told.as_slice() else {
         panic!("{told:?}");
     };
     assert_eq!(mark, "◆");
+    let place_text = second_line.strip_prefix("허락 필요 · ").unwrap();
     for text in [name, place_text] {
         assert_eq!(text.chars().count(), 80);
-        assert!(document.ends_with_an_ellipsis(text), "{text}");
+    }
+    for line in [name, second_line] {
+        assert!(document.ends_with_an_ellipsis(line), "{line}");
     }
 }
 

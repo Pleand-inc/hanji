@@ -31,6 +31,7 @@ const TEXT_OF_THE_BUTTON: &str =
     ":size (get sizes :text-small)\n    :color (get look :color-text-primary)\n    :text-align";
 const BACKGROUND_OF_THE_ROW: &str = ":background (background-of shown look)";
 const MARK_OF_A_TAB_THAT_WAITS: &str = "◆";
+const WORDS_OF_A_TAB_THAT_WAITS: &str = "허락 필요";
 
 type PlaceInAnExample = (String, bool, (PartName, usize));
 
@@ -73,7 +74,7 @@ fn places_where(is_wanted: impl Fn(&Node) -> bool) -> BTreeSet<PlaceInAnExample>
 
 fn shows_that_a_tab_waits(node: &Node) -> bool {
     if let NodeKind::Text(text) = &node.kind {
-        text.text == MARK_OF_A_TAB_THAT_WAITS
+        text.text == MARK_OF_A_TAB_THAT_WAITS || text.text.starts_with(WORDS_OF_A_TAB_THAT_WAITS)
     } else {
         false
     }

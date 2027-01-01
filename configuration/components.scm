@@ -13,6 +13,8 @@
    :error :color-text-error
    :done :color-text-done))
 
+(define states-that-ask '(:blocked :error :done))
+
 (define accessible-names-of-states
   (table
    :error "오류"
@@ -71,12 +73,6 @@
 (define (is-not-empty text)
   (not (string=? text "")))
 
-(define (accessible-name-of-row tab name-of-state)
-  (string-join
-   (cons (get tab :name)
-         (filter is-not-empty (list (get tab :place) name-of-state)))
-   ", "))
-
 (define (color-of-state state look)
   (get look (get colors-of-states state :color-text-quiet)))
 
@@ -107,7 +103,9 @@
 (define (row-of tab shown look)
   (let* ((id (get tab :id))
          (state (state-of tab))
-         (name-of-state (accessible-name-of-state state tab)))
+         (name-of-state (accessible-name-of-state state tab))
+         (place-and-state
+          (filter is-not-empty (list (get tab :place) name-of-state))))
     (row
      :height (get sizes :size-row)
      :padding (get sizes :spacing-row)
@@ -117,7 +115,7 @@
      :background (background-of shown look)
      :hover-background (hover-background-of shown look)
      :pressed-background (get look :color-background-shown)
-     :label (accessible-name-of-row tab name-of-state)
+     :label (string-join (cons (get tab :name) place-and-state) ", ")
      :on-click (list 'select-tab id)
      :on-double-click (list 'rename-tab id)
      :on-secondary-click (list 'open-tab-menu id)
@@ -134,8 +132,10 @@
        (get tab :name))
       (text
        :size (get sizes :text-small)
-       :color (get look :color-text-quiet)
-       (get tab :place))))))
+       :color (color-of-state state look)
+       (if (memq state states-that-ask)
+           (string-join (reverse place-and-state) " · ")
+           (get tab :place)))))))
 
 (define (key-at-the-edge command look)
   (text
