@@ -4,7 +4,7 @@
 
 From the moment in which a person pastes into a text field until the window has told what the clipboard holds, what they type waits: each key, also one that the field does not take, each text, each letter that is being composed, and `복사`, `붙여넣기` and `이모지 및 기호` of the menu. Then each acts in the order in which it was given, as if it had been given after the pasted text stood in the field, also when the person has gone to another app meanwhile. What comes after a key that closes the field goes where the keys go then, and so into a field that this key opened.
 
-An Enter that waited behind a paste does nothing when the clipboard held no text for the field. Nothing that waited reaches a question of the app, and a key or a text whose turn comes while one stands does nothing. A click of the mouse does not wait.
+An Enter that waited behind a paste does nothing when the paste put no text into the field. Nothing that waited reaches a question of the app, and a key or a text whose turn comes while one stands does nothing. What the person types at a question does not wait: it goes to the question. A click of the mouse does not wait either.
 
 #### Scenario: Letters and keys after a paste
 
@@ -48,10 +48,16 @@ An Enter that waited behind a paste does nothing when the clipboard held no text
 - **WHEN** the person presses `cmd+v`, `cmd+a`, `cmd+x` and `cmd+v`, and then the window tells for the first paste that the clipboard holds `a`
 - **THEN** the field is empty, the clipboard holds `1a`, and only then does the app ask for the clipboard of the second paste
 
+#### Scenario: The menu after a paste
+
+- **GIVEN** the find bar is open with `1` and the cursor at its end
+- **WHEN** the person presses `cmd+v` and `cmd+a` and chooses `복사` and `이모지 및 기호` in the menu `편집`, and then the window tells that the clipboard holds `a`
+- **THEN** the clipboard holds `1a`, and the list of characters of the system opens only after the window told it
+
 #### Scenario: The clipboard holds no text for the field
 
 - **GIVEN** the name of a tab is being edited and holds `a` with the cursor at its end, and in another case the command palette is open and empty
-- **WHEN** the person presses `cmd+v` and Enter and types `b`, and the window tells that the clipboard holds neither text nor files, and in another case that it holds a line end alone
+- **WHEN** the person presses `cmd+v` and Enter and types `b`, and the window tells that the clipboard holds neither text nor files, in another case that it holds a line end alone, and in a third that it holds more than a paste may hold
 - **THEN** the field stays open and holds `ab`, and `b` in the palette, the tab keeps its name, and no command runs
 
 #### Scenario: A syllable is composed after a paste
@@ -69,8 +75,14 @@ An Enter that waited behind a paste does nothing when the clipboard held no text
 #### Scenario: A question stands when the clipboard is told
 
 - **GIVEN** the find bar is open with `a` and the cursor at its end, and the person pressed the key of a command that closes a tab whose agent works
-- **WHEN** the person presses `cmd+v` and `cmd` with Enter, then the question whether to close the tab opens, and then the window tells that the clipboard holds `b`
+- **WHEN** the person presses `cmd+v` and `cmd` with Enter and chooses `c` in the list of characters of the system, then the question whether to close the tab opens, and then the window tells that the clipboard holds `b`
 - **THEN** the question stands without an answer, the tab stays, and the field of the find bar holds `ab`
+
+#### Scenario: A key at a question
+
+- **GIVEN** the find bar is open with `a` and the cursor at its end, and the person pressed `cmd+v`
+- **WHEN** a question of the app opens, the person presses `n` and Escape, and then the window tells that the clipboard holds `b`
+- **THEN** the question was closed by Escape before the window told it, and the find bar is open and holds `ab`
 
 #### Scenario: The person goes to another app before the clipboard is told
 

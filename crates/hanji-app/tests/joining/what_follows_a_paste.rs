@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use hanji_app::menus::MenuItem;
-use hanji_configuration::pipe::order::Order;
+use hanji_configuration::pipe::order::{Act, Order};
 use hanji_configuration::pipe::told::{Clipboard, Modifier, Told};
 use hanji_protocol::answer::{Refusal, WouldStop};
 use hanji_protocol::screen::Modes;
@@ -155,8 +155,30 @@ fn a_cut_between_two_pastes_gives_the_second_what_it_cut() {
 }
 
 #[test]
+fn what_is_chosen_in_the_menu_after_a_paste_waits_for_it() {
+    let mut world = World::of(tabs(1));
+    find(&mut world, "1");
+    world.forget();
+    for key in ["v", "a"] {
+        world.press_and_let_go(command(key));
+    }
+    for item in [MenuItem::Copy, MenuItem::ListTheEmoji] {
+        world.tell(Told::Chosen(item.number()));
+    }
+    let lists = Order::Act(Act::ListTheEmoji);
+    assert!(!world.has_told(&lists));
+    world.give_the_clipboard(text("a"));
+    assert_eq!(world.copied(), ["1a"]);
+    assert!(world.has_told(&lists));
+}
+
+#[test]
 fn enter_does_nothing_behind_a_paste_that_brought_no_text() {
-    for nothing in [Clipboard::NeitherTextNorFiles, text("\nls")] {
+    for nothing in [
+        Clipboard::NeitherTextNorFiles,
+        Clipboard::MoreThanAskedFor,
+        text("\nls"),
+    ] {
         let mut world = that_names_the_first_of(1, "a");
         paste_and_press_enter(&mut world);
         world.type_text("b");
@@ -200,40 +222,60 @@ fn a_syllable_goes_on_in_the_program_behind_a_key_that_closes_the_field() {
     assert_eq!(world.typed(10), "한");
 }
 
-#[test]
-fn a_question_that_opens_meanwhile_is_not_answered_by_a_key_that_waited() {
+fn that_finds_a_and_asks_after(keys: impl FnOnce(&mut World)) -> World {
     let closes = "(define-command 'close-the-tab-beside (lambda () (close-tab 2)))
 (bind-key \"cmd+e\" 'close-the-tab-beside)";
     let mut world = World::with(HolderOfATest::with(tabs(2)), closes);
     find(&mut world, "a");
     world.press_and_let_go(command("e"));
-    world.press_and_let_go(command("v"));
-    world.press_and_let_go(with(named(ENTER), &[Modifier::Command]));
+    keys(&mut world);
     let needs_an_answer = Refusal::NeedsConfirmation(WouldStop::TheAgent);
     world.holder.refuse_the_last(needs_an_answer);
     world.settle();
-    assert!(world.labels().contains(&"취소"));
     world.holder.heard.clear();
+    world
+}
+
+fn asks_a_question(world: &World) -> bool {
+    world.labels().contains(&"취소")
+}
+
+#[test]
+fn what_waited_does_nothing_where_a_question_stands_when_the_clipboard_is_told() {
+    let mut world = that_finds_a_and_asks_after(|world| {
+        world.press_and_let_go(command("v"));
+        world.press_and_let_go(with(named(ENTER), &[Modifier::Command]));
+        world.confirm("c");
+    });
+    assert!(asks_a_question(&world));
 
     world.give_the_clipboard(text("b"));
 
-    assert!(world.labels().contains(&"취소"));
+    assert!(asks_a_question(&world));
     assert_eq!(changes(&world), NO_CHANGE);
     assert_eq!(shown(&world), "ab[]");
 }
 
 #[test]
+fn a_key_that_is_pressed_at_a_question_goes_to_it_at_once() {
+    let mut world = that_finds_a_and_asks_after(|world| {
+        world.press_and_let_go(command("v"));
+    });
+    world.press_and_let_go(letter("n"));
+    world.press_and_let_go(named(ESCAPE));
+    assert!(!asks_a_question(&world));
+
+    world.give_the_clipboard(text("b"));
+
+    assert_eq!(shown(&world), "ab[]");
+}
+
+#[test]
 fn a_syllable_that_a_question_ended_behind_a_paste_keeps_nothing_from_the_next() {
-    let closes = "(define-command 'close-the-tab-beside (lambda () (close-tab 2)))
-(bind-key \"cmd+e\" 'close-the-tab-beside)";
-    let mut world = World::with(HolderOfATest::with(tabs(2)), closes);
-    find(&mut world, "a");
-    world.press_and_let_go(command("e"));
-    world.press_and_let_go(command("v"));
-    world.compose("하");
-    let needs_an_answer = Refusal::NeedsConfirmation(WouldStop::TheAgent);
-    world.holder.refuse_the_last(needs_an_answer);
-    world.settle();
+    let mut world = that_finds_a_and_asks_after(|world| {
+        world.press_and_let_go(command("v"));
+        world.compose("하");
+    });
     world.confirm("하");
     world.give_the_clipboard(text("b"));
     world.press_and_let_go(named(ESCAPE));

@@ -47,7 +47,10 @@ Each way in which a field gets something was read in the code for the sentence "
 
 One run searched the 2 requirements with their 11 scenarios. It returned 14 clauses, 7 of them not shown (2 without a scenario of their requirement and 5 in part), and 3 behaviors.
 
+A second run searched the first requirement alone, "What is typed into a text field after a paste comes after it", after the build had changed two of its sentences: what comes after a key goes into a field that this key opened, and what waited does nothing while a question stands. It returned 15 clauses, 2 of them shown in part, and 2 behaviors.
+
 Ended: 2027-01-01T19:50:49Z
+Ended: 2027-01-01T19:57:19Z
 
 Cut:
 
@@ -66,6 +69,10 @@ Added:
 | The text goes nowhere when the field was closed, also when it was opened again | | "Another name is edited by then", in two cases, and no program gets a byte |
 | What waited goes nowhere with it | | "Another name is edited by then", "The other field of the panel" and "The person types on after a click" |
 | The paste where the window goes to another computer and the field stays | | "The window goes to another computer" |
+| `복사` and `이모지 및 기호` of the menu wait | | "The menu after a paste" |
+| A text whose turn comes while a question stands does nothing | | "A question stands when the clipboard is told" chooses `c` in the list of characters |
+| An Enter acts behind a paste that is refused for its size | "does nothing when the paste put no text into the field" | "The clipboard holds no text for the field", its third case |
+| A key that is pressed at a question waits, and acts in the field after the question is gone | "What the person types at a question does not wait: it goes to the question" | "A key at a question" |
 | An Enter that was given at one computer runs a command at another | "the text and what waited go nowhere" | "The window goes to another computer" |
 
 Asked:
@@ -76,7 +83,7 @@ Dropped:
 
 - none
 
-Not searched: the scenarios and the sentences that the two looks at the proposal added, and "A pasted command opens another field", which a test met while the unit was built: its letters were lost when all that waited was taken at once.
+Not searched: what the second run added.
 
 ## Use as the user
 
