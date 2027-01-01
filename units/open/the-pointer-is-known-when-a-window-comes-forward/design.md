@@ -4,13 +4,16 @@
 
 `Canvas`, the view that draws the picture, has one tracking area for a window with the keyboard. AppKit calls `mouseMoved`, `mouseEntered` and `mouseExited` of the view for it. `Canvas` told its `hanji-app` the first and the last, and did nothing at the second. When the window lost the keyboard, `mouseExited` told that the pointer left. When the window got it back, or was shown for the first time, AppKit called `mouseEntered`, nothing was told, and the `hanji-app` knew of no pointer until the next move.
 
+A press reaches `Canvas` also while the window is not active, as that of the right button, which leaves the other app in front. The `hanji-app` takes the place of a press as the place of the pointer. AppKit calls no `mouseExited` after it, so that place stayed, and the row had its colour when the window became active with the pointer elsewhere.
+
 `hanji.exe` tells each move that Windows tells it, and Windows tells one when a window comes under the pointer.
 
 ## The change
 
 - `Canvas` tells a move at `mouseEntered` too. It is the same message as that of `mouseMoved`.
+- `Canvas` keeps whether the `hanji-app` knows a place of the pointer, and tells once that the pointer left: at `mouseExited`, and when `Desk` tells it that the window lost the keyboard or got it.
 
-Nothing else of the program changes, and nothing of `hanji-app`.
+Nothing of `hanji-app` changes.
 
 ## What AppKit tells
 
@@ -27,14 +30,27 @@ A program with windows of its own and the tracking area of `Canvas` ran on a Mac
 | A menu closes after the pointer moved | `mouseMoved`, twice |
 | A panel of the same app covers the place, and the window gets the keyboard | Nothing |
 | The active window gets another place or size, and the pointer is still inside | Nothing |
+| A press makes the window active, and another window gets the keyboard before the pointer moves | Nothing |
+| A press makes the window active, and the pointer is outside at its next move | Nothing |
+| A press makes the window active, the pointer moves inside by 3 points, and then leaves | `mouseEntered`, then `mouseExited` |
+
+The last three rows come from the window of hanji itself, in the run 53209314757.
 
 No `mouseEntered` came while a button was held. The covering window of another app is not settled: the window of the program had lost the keyboard to that app, and got it back in none of its looks.
 
 ## Decisions
 
 - **The move that is told is that of `mouseEntered`, and `Desk` tells nothing by itself when its window becomes active.** AppKit says whether the pointer stands on the picture, also when another window covers it. Rejected: a message from `Desk` with the place that the window gives for the pointer. It would have to find out by itself whether another window lies between, and would run for a window whose picture the pointer is not on.
+- **The window that loses the keyboard tells that the pointer left, also where AppKit does not.** After a press that made the window active AppKit calls `mouseExited` only when the pointer moved inside first.
+- **The window that gets the keyboard ends a place that was told before.** AppKit calls `mouseEntered` after `windowDidBecomeKey`, so the place of a pointer that stands on the picture comes after it. A press that makes the window active is told after it too. Rejected: not to tell a press while the window is not active. It would change what a press does, which this unit leaves as it is. Rejected for both: that the `hanji-app` forgets the pointer when the window is not active. The same code serves Windows, where the order of the messages was not looked at.
 - **A program in a terminal that asked for all moves is told of the pointer when the window becomes active**, as after a move. It is so on Windows. The press that makes the window active is told to no program, as before.
 - **A window that gets another place or size under a pointer that stands still stays as it is.** AppKit tells nothing of it. The next move tells the place. The finding of `window` holds it.
+
+## The tests
+
+The test program of the window does not become the active app by `activate()` on a Mac of GitHub, and macOS gives the main window another place when it is shown for the first time. The tests press in a window of their own first, ask whether the app is active, and give the main window its place before they put the pointer there.
+
+Of the nine tests, six fail with the code of `develop` and all pass with this unit, in the run 53212223925. The other three hold what was right before: no place is told beside the window or under another one. In the run of every test 7 of 250 fail, and the same 7 failed on a Mac of GitHub before this unit.
 
 ## The other places
 
@@ -44,9 +60,11 @@ The sentence that the fault breaks: the `hanji-app` knows at each moment whether
 | --- | --- |
 | A move, a drag, a press, a release, and the pointer leaving the picture | Yes, before this unit |
 | A window that becomes active or is shown, and a `hanji-app` that starts under a window that is shown | With this unit |
-| A window that is not active any more | Yes, before this unit |
+| A window that is not active any more | Yes, before this unit, but for the press that made it active with no move after it. That one holds with this unit |
+| A press while the window is not active, and the window that becomes active after it | With this unit |
 | A menu that closes after the pointer moved | Yes, before this unit |
 | An active window that gets another place or size | No. The finding holds it |
+| A pointer that leaves with its first move after the press that made the window active | No. The place of the press stays known until the pointer comes back or the window stops being active. A hand that moves a mouse gives moves inside the window first, so nothing was built for it |
 | Each of these on Windows | Yes for a window that comes forward and for the quick terminal, seen on a computer with Windows 11. The others were not looked at there |
 
 ## The questions of the design levels
@@ -82,7 +100,7 @@ Dropped:
 
 - none
 
-Not searched: the two sentences and the two scenarios that the search added, and the case of `The main window comes forward` in which hanji is started again, which the look before the build added.
+Not searched: the two sentences and the two scenarios that the search added, the case of `The main window comes forward` in which hanji is started again, which the look before the build added, and `The press that brought the window forward was the last of the pointer`, which the tests of the build added for a sentence that stood already.
 
 ## Use as the user
 
@@ -106,7 +124,7 @@ One run that had only the text of What Changes, the users and what they came for
 
 ### After the build
 
-No run looked. A run starts the built product from a folder on the computer of a person, and hanji for macOS takes the pointer, the keyboard and the screen of that person, and its identifier is the one of the hanji that they use. What the unit changes was looked at in the built app on a Mac of GitHub instead, in the run 53202908023, by a program that put the pointer in its place, brought the app forward and read the shape before it moved the pointer again.
+No run looked. A run starts the built product from a folder on the computer of a person, and hanji for macOS takes the pointer, the keyboard and the screen of that person, and its identifier is the one of the hanji that they use. What the unit changes was looked at in the built app on a Mac of GitHub instead, in the run 53212223966, by a program that put the pointer in its place, brought the app forward and read the shape before it moved the pointer again.
 
 | The pointer stood | The shape before | The shape after, without a move |
 | --- | --- | --- |
@@ -116,10 +134,13 @@ No run looked. A run starts the built product from a folder on the computer of a
 | On the terminal of the main window | The arrow | The text shape |
 | On the desktop beside the window | The arrow | The arrow |
 | Where the row of a tab stood once hanji was started again | The arrow | The hand, and the row had its colour |
+| On the desktop, after a press of the right button on the row of a tab while Finder was in front | The arrow | The arrow, and the row had no colour for the pointer |
 
-After a move of 3 points the shape was the same in each case. The app was brought forward by `open`, and not by Command-Tab.
+After a move of 3 points the shape was the same in each case. The app was brought forward by `open`, and not by Command-Tab. In the run 53210710063, before the window that gets the keyboard ended an earlier place, a press of the left button that left Finder in front gave the row its colour. The press of a program leaves Finder in front there also when it is in the title of TextEdit.
 
-Ended: 2027-01-01T21:50:16Z
+No run read or used the change for a press in a window that is not active: it was found after the look before the build.
+
+Ended: 2027-01-01T23:03:11Z
 
 ## Not verified
 

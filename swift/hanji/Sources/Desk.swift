@@ -535,6 +535,7 @@ extension Desk: NSWindowDelegate {
   }
 
   func windowDidBecomeKey(_ notification: Notification) {
+    canvas.forgetThePointer()
     tellTheState()
     if !keysForEveryApp.isEmpty {
       tellTheKeysWithoutUse()
@@ -542,6 +543,7 @@ extension Desk: NSWindowDelegate {
   }
 
   func windowDidResignKey(_ notification: Notification) {
+    canvas.forgetThePointer()
     tellTheState()
   }
 

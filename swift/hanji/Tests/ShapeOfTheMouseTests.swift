@@ -18,15 +18,22 @@ private func shapeOnTheScreen() -> ShapeOfTheMouse? {
 }
 
 @MainActor
-func move(to place: NSPoint, in window: NSWindow) throws(TestFailure) {
+func post(
+  _ type: CGEventType, at place: NSPoint, in window: NSWindow
+) throws(TestFailure) {
   let screen = try present(NSScreen.screens.first, "the first screen")
   let onTheScreen = window.convertPoint(toScreen: place)
   let event = CGEvent(
-    mouseEventSource: nil, mouseType: .mouseMoved,
+    mouseEventSource: nil, mouseType: type,
     mouseCursorPosition: CGPoint(x: onTheScreen.x, y: screen.frame.maxY - onTheScreen.y),
     mouseButton: .left)
   try present(event, "an event of the mouse").post(tap: .cghidEventTap)
   pass(secondsForTheShape)
+}
+
+@MainActor
+func move(to place: NSPoint, in window: NSWindow) throws(TestFailure) {
+  try post(.mouseMoved, at: place, in: window)
 }
 
 @MainActor
