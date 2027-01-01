@@ -1,5 +1,6 @@
 use crate::definitions::Order;
 use crate::layout::{Layout, NodePlace, Plan};
+use crate::pipe::shape::Point;
 use crate::pipe::told::{Button, Mouse, MousePhase};
 use crate::tree::Tree;
 
@@ -13,16 +14,20 @@ struct Target {
 }
 
 impl Target {
-    fn under(mouse: Mouse, (plan, layout): (&Plan, &Layout)) -> Option<Self> {
-        let place = plan.takes_the_click_at(layout, mouse.point)?.node;
+    fn under((point, pressed_at): (Point, u64), (plan, layout): (&Plan, &Layout)) -> Option<Self> {
+        let place = plan.takes_the_click_at(layout, point)?.node;
         let node = plan.node(place)?;
         Some(Self {
             place,
             tree: plan.tree(place.part)?.clone(),
             on_click: node.on_click.clone()?,
             on_double_click: node.on_double_click.clone(),
-            pressed_at: mouse.milliseconds,
+            pressed_at,
         })
+    }
+
+    fn ends_the_click_of(&self, pressed: &Self) -> bool {
+        self.is_where(pressed) && self.on_click == pressed.on_click
     }
 
     fn is_where(&self, other: &Self) -> bool {
@@ -50,15 +55,27 @@ impl Clicks {
         *self = Self::default();
     }
 
+    #[must_use]
+    pub fn node_that_a_release_clicks(
+        &self,
+        point: Point,
+        shown: (&Plan, &Layout),
+    ) -> Option<NodePlace> {
+        let pressed = self.pressed.as_ref()?;
+        let under = Target::under((point, pressed.pressed_at), shown)?;
+        under.ends_the_click_of(pressed).then_some(under.place)
+    }
+
     pub fn take(
         &mut self,
         (mouse, longest): (Mouse, u32),
         shown: (&Plan, &Layout),
     ) -> Option<Order> {
+        let at = (mouse.point, mouse.milliseconds);
         match mouse.phase {
             MousePhase::Press => {
                 self.pressed = if mouse.is_of_the_left_button_without_control() {
-                    Target::under(mouse, shown)
+                    Target::under(at, shown)
                 } else {
                     None
                 };
@@ -70,8 +87,8 @@ impl Clicks {
             MousePhase::Release if mouse.button == Button::Left => {
                 let pressed = self.pressed.take()?;
                 let first = self.clicked_once.take();
-                let under = Target::under(mouse, shown)?;
-                if !under.is_where(&pressed) || under.on_click != pressed.on_click {
+                let under = Target::under(at, shown)?;
+                if !under.ends_the_click_of(&pressed) {
                     return None;
                 }
                 if first.is_some_and(|first| pressed.is_double_after(&first, longest)) {

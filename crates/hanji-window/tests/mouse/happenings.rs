@@ -4,6 +4,7 @@ use hanji_configuration::pipe::told::Button;
 use hanji_window::happening::{Happening, Message, OfTheMouse};
 use hanji_window::pixel::Pixel;
 
+const WM_DESTROY: u32 = 0x0002;
 const WM_MOUSEACTIVATE: u32 = 0x0021;
 const WM_MOUSEMOVE: u32 = 0x0200;
 const WM_LBUTTONDOWN: u16 = 0x0201;
@@ -63,6 +64,19 @@ fn each_of_the_three_buttons_goes_down_a_second_time_as_the_first_and_comes_up()
             ]
         );
     }
+}
+
+#[test]
+fn the_message_that_a_window_is_destroyed_ends_it_and_a_move_does_not() {
+    let ends = [WM_DESTROY, WM_MOUSEMOVE].map(|number| {
+        let message = Message {
+            number,
+            first: 0,
+            second: 0,
+        };
+        message.ends_the_window()
+    });
+    assert_eq!(ends, [true, false]);
 }
 
 #[test]

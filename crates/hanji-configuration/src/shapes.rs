@@ -7,7 +7,7 @@ use crate::names::PartName;
 use crate::pipe::elements::{Element, ElementKind};
 use crate::pipe::picture::{Field, TextLook};
 use crate::pipe::shape::{Area, Color, Point};
-use crate::tree::{Borders, Node, NodeKind, PlaceName};
+use crate::tree::{Borders, Node, NodeKind, PlaceName, Style};
 
 const THICKNESS_OF_A_BORDER: f32 = 1.0;
 const SQUARE_CORNERS: f32 = 0.0;
@@ -23,16 +23,37 @@ pub struct ReadAloud {
 pub enum LooksPointedAt {
     Nothing,
     WhatIsAt(Point),
+    WhatIsAtWithAPressOn(Point, NodePlace),
     Alone(NodePlace),
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Touch {
+    AtRest,
+    UnderThePointer,
+    Pressed,
+}
+
 impl LooksPointedAt {
-    fn holds(self, (place, seen): (NodePlace, Area)) -> bool {
+    fn touch_of(self, (place, seen): (NodePlace, Area)) -> Touch {
         match self {
-            Self::Nothing => false,
-            Self::WhatIsAt(point) => seen.holds(point),
-            Self::Alone(node) => node == place,
+            Self::WhatIsAt(point) | Self::WhatIsAtWithAPressOn(point, _) if !seen.holds(point) => {
+                Touch::AtRest
+            }
+            Self::WhatIsAtWithAPressOn(_, pressed) if pressed == place => Touch::Pressed,
+            Self::WhatIsAt(_) | Self::WhatIsAtWithAPressOn(..) => Touch::UnderThePointer,
+            Self::Alone(node) if node == place => Touch::UnderThePointer,
+            Self::Alone(_) | Self::Nothing => Touch::AtRest,
         }
+    }
+}
+
+fn background_of(style: &Style, touch: Touch) -> Option<Color> {
+    let under_the_pointer = style.hover_background.or(style.background);
+    match touch {
+        Touch::AtRest => style.background,
+        Touch::UnderThePointer => under_the_pointer,
+        Touch::Pressed => style.pressed_background.or(under_the_pointer),
     }
 }
 
@@ -79,11 +100,9 @@ fn borders_of(area: Area, borders: &Borders, radius: f32) -> Vec<Shape> {
     around.into_iter().chain(lines).collect()
 }
 
-fn shapes_of(node: &Node, area: Area, (is_under_the_pointer, color): (bool, Color)) -> Vec<Shape> {
+fn shapes_of(node: &Node, area: Area, (touch, color): (Touch, Color)) -> Vec<Shape> {
     let style = &node.style;
-    let hovered = style.hover_background.filter(|_| is_under_the_pointer);
-    let background = hovered.or(style.background);
-    background
+    background_of(style, touch)
         .map(|color| fill(area, style.radius, color))
         .into_iter()
         .chain(shapes_on_the_ground(node, area, color))
@@ -133,10 +152,10 @@ impl Plan {
             let (Some(seen), Some(node)) = (placed.seen, self.node(placed.node)) else {
                 continue;
             };
-            let is_under_the_pointer = pointed_at.holds((placed.node, seen));
+            let touch = pointed_at.touch_of((placed.node, seen));
             let shapes = match field {
                 Some((place, field)) if *place == placed.node => vec![Shape::Field(field.clone())],
-                Some(_) | None => shapes_of(node, placed.area, (is_under_the_pointer, color)),
+                Some(_) | None => shapes_of(node, placed.area, (touch, color)),
             };
             if seen == placed.area {
                 all.extend(shapes);

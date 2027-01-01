@@ -5,6 +5,7 @@ use std::process::{self, Command};
 use hanji_app::drawing::notice::{PlacedNotice, Side};
 use hanji_app::drawing::scene::Scene;
 use hanji_app::fonts::Fonts;
+use hanji_app::own_look::Touch;
 use hanji_configuration::pipe::order::Order;
 use hanji_configuration::pipe::shape::Area;
 
@@ -20,9 +21,10 @@ fn the_built_window_program_draws_a_picture_of_a_terminal_with_a_notice() {
         terminals: vec![terminal_with_the_cursor("a한b", cursor_at(1))],
         ..Scene::default()
     };
+    let over_everything = notice.shapes(&situation().colors, Touch::AtRest);
     let picture = Order::Draw {
         number: 1,
-        picture: scene.picture(&situation(), &notice.shapes(&situation().colors)),
+        picture: scene.picture(&situation(), &over_everything),
     };
     let fonts = Fonts::default().order().unwrap();
     let messages = [fonts.message().unwrap(), picture.message().unwrap()].concat();

@@ -71,6 +71,16 @@ pub enum TokenFault {
         appearance: Appearance,
         ratio: f64,
     },
+    HardToTellApart {
+        tokens: [String; 2],
+        appearance: Appearance,
+        ratio: f64,
+    },
+    NotStronger {
+        tokens: [String; 2],
+        appearance: Appearance,
+        ratios: [f64; 2],
+    },
 }
 
 impl fmt::Display for TokenFault {
@@ -149,6 +159,25 @@ impl fmt::Display for TokenFault {
             } => write!(
                 formatter,
                 "`{token}` on `{background}` has the contrast {ratio} in the {} appearance",
+                told(*appearance)
+            ),
+            Self::HardToTellApart {
+                tokens: [one, other],
+                appearance,
+                ratio,
+            } => write!(
+                formatter,
+                "`{one}` against `{other}` has the contrast {ratio} in the {} appearance",
+                told(*appearance)
+            ),
+            Self::NotStronger {
+                tokens: [one, other],
+                appearance,
+                ratios: [of_the_one, of_the_other],
+            } => write!(
+                formatter,
+                "`{one}` is not stronger than `{other}` in the {} appearance: against the panel \
+                 they have the contrasts {of_the_one} and {of_the_other}",
                 told(*appearance)
             ),
         }

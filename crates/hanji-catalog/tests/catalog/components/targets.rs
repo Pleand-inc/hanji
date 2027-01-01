@@ -2,9 +2,11 @@
 
 use hanji_catalog::components::fault::ComponentFault;
 use hanji_catalog::components::targets::{
-    Target, faults_in_the_names, faults_in_the_sizes, targets_in,
+    Target, faults_in_the_backgrounds, faults_in_the_names, faults_in_the_sizes, targets_in,
 };
 use hanji_catalog::examples::BuiltExamples;
+use hanji_catalog::property::Property;
+use hanji_catalog::tokens::written::WrittenTokens;
 use hanji_configuration::layout::Scrolls;
 use hanji_configuration::pipe::shape::Size;
 use hanji_configuration::pipe::told::Appearance;
@@ -120,6 +122,48 @@ fn a_row_that_the_list_cuts_counts_by_its_whole_box() {
 #[test]
 fn each_committed_target_has_a_name() {
     assert_eq!(faults_in_the_names(&examples(&shipped())), []);
+}
+
+#[test]
+fn each_committed_target_has_the_background_of_the_shown_while_it_is_pressed() {
+    let shipped = shipped();
+    let written = WrittenTokens::of(&shipped).unwrap();
+    let examples = examples(&shipped);
+
+    for built in &examples.all {
+        let shown = written.color("color-background-shown", built.appearance);
+        let placed = built.plan.layout(&Scrolls::default()).placed.into_iter();
+        let nodes = placed.map(|placed| built.plan.node(placed.node).unwrap());
+        for target in nodes.filter(|node| node.on_click.is_some()) {
+            assert_eq!(target.style.pressed_background, shown, "{}", built.name);
+        }
+    }
+    assert_eq!(faults_in_the_backgrounds(&examples), []);
+}
+
+#[test]
+fn a_target_without_one_of_the_two_backgrounds_is_named_with_the_property() {
+    for (held, missing) in [
+        (":pressed-background", Property::HoverBackground),
+        (":hover-background", Property::PressedBackground),
+    ] {
+        let node = format!(
+            "(row :on-click (list 'new-tab) {held} (get look :color-background-shown)
+               (text \"닫기\"))"
+        );
+        let shipped = shipped_with_the_node(&node, (60, 40));
+
+        let faults = faults_in_the_backgrounds(&examples(&shipped));
+
+        assert_eq!(
+            faults,
+            [ComponentFault::TargetWithoutABackground {
+                example: "시험".to_owned(),
+                command: "new-tab".to_owned(),
+                property: missing,
+            }]
+        );
+    }
 }
 
 #[test]

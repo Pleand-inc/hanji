@@ -54,7 +54,11 @@ impl Kind {
     pub fn properties(self) -> &'static [Property] {
         match self {
             Self::TextColor => &[Property::Color],
-            Self::BackgroundColor => &[Property::Background, Property::HoverBackground],
+            Self::BackgroundColor => &[
+                Property::Background,
+                Property::HoverBackground,
+                Property::PressedBackground,
+            ],
             Self::BorderColor => &[
                 Property::Border,
                 Property::BorderTop,

@@ -30,6 +30,11 @@ pub enum ComponentFault {
         example: String,
         command: String,
     },
+    TargetWithoutABackground {
+        example: String,
+        command: String,
+        property: Property,
+    },
     AnotherInTheSlot {
         examples: [String; 2],
         appearance: Appearance,
@@ -83,6 +88,14 @@ impl fmt::Display for ComponentFault {
                     "the target of `{command}` in `{example}` has no name"
                 )
             }
+            Self::TargetWithoutABackground {
+                example,
+                command,
+                property,
+            } => write!(
+                formatter,
+                "the target of `{command}` in `{example}` has no {property}"
+            ),
             Self::AnotherInTheSlot {
                 examples: [one, other],
                 appearance,

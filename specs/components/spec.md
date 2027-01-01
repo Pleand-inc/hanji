@@ -217,7 +217,7 @@ The check fails on a difference and names the two examples and the appearance, a
 
 #### Scenario: The other properties of a row that the list draws by itself
 
-- **WHEN** the check runs on a default configuration in which the agent list writes its rows itself and they differ from the row of the list, one at a time, in the `:width`, `:align`, `:hover-background`, `:border`, `:border-top`, `:border-bottom`, `:border-left` and `:border-right` of the row, in the `:grow` of the column of its texts, and in the `:font`, `:text-align`, `:name-of` and `:find-field` of its name
+- **WHEN** the check runs on a default configuration in which the agent list writes its rows itself and they differ from the row of the list, one at a time, in the `:width`, `:align`, `:hover-background`, `:pressed-background`, `:border`, `:border-top`, `:border-bottom`, `:border-left` and `:border-right` of the row, in the `:grow` of the column of its texts, and in the `:font`, `:text-align`, `:name-of` and `:find-field` of its name
 - **THEN** it fails on each and names `에이전트 목록/탭 여럿` and `목록의 줄/작업 중`
 
 #### Scenario: A further row that is not the row of the list
@@ -267,7 +267,7 @@ The mark of a state takes a state, the name that is read for it, and the look. I
 #### Scenario: The four signs and the turning sign
 
 - **WHEN** the mark is built for waiting, for an error, for done, for idle and for working, in the light appearance
-- **THEN** it shows `◆` in `#8a4300`, `✕` in `#b3261e`, `✓` in `#1b642a`, `○` in `#55555c` and a turning sign in `#55555c`, each at 12 points in a place 14 points wide
+- **THEN** it shows `◆` in `#8a4300`, `✕` in `#a8221b`, `✓` in `#1b642a`, `○` in `#55555c` and a turning sign in `#55555c`, each at 12 points in a place 14 points wide
 
 #### Scenario: The signs of a tab whose agent does not run
 
@@ -327,12 +327,12 @@ The row of the list takes a tab, whether the window shows it, and the look. It i
 
 ### Requirement: The row of the shown tab is told by its background and by the weight of its name
 
-The row of the tab that the window shows has `color-background-shown`, under the pointer too, and its name is bold. Every other row has `color-background-panel`, `color-background-hover` under the pointer, and a name of regular weight.
+The row of the tab that the window shows has `color-background-shown`, under the pointer and while it is pressed too, and its name is bold. Every other row has `color-background-panel`, `color-background-hover` under the pointer, `color-background-shown` while it is pressed, and a name of regular weight.
 
 #### Scenario: The shown row and another row
 
 - **WHEN** the row is built for a shown tab and for another, in the dark appearance
-- **THEN** the first has `#3f3f46` as its background and as its background under the pointer and a bold name, and the second `#232326`, `#2e2e33` under the pointer and a regular name
+- **THEN** the first has `#3f3f46` as its background, under the pointer and while it is pressed, and a bold name, and the second `#232326`, `#34343a` under the pointer, `#3f3f46` while it is pressed and a regular name
 
 ### Requirement: A name that does not fit moves nothing in its row
 
@@ -350,12 +350,12 @@ The name and the place text of a row keep the width that is left for them, whate
 
 ### Requirement: The button runs one command and is named by its words
 
-The button takes its words, the command that it runs, the look, and in the row of a setting the name of that setting. It is `size-button` wide and `size-control` high, whatever its words, with a line of `color-border-edge` on each side, a padding of `spacing-control`, corners of `radius-control` and its words centred in its width and in its height at `text-small` in `color-text-primary`. Words that do not fit are cut with an ellipsis, as the spec `window` says of a text. It draws no background of its own, and `color-background-hover` under the pointer. A click on it runs the command. The `:label` of a button with the name of a setting is that name, a space and its words.
+The button takes its words, the command that it runs, the look, and in the row of a setting the name of that setting. It is `size-button` wide and `size-control` high, whatever its words, with a line of `color-border-edge` on each side, a padding of `spacing-control`, corners of `radius-control` and its words centred in its width and in its height at `text-small` in `color-text-primary`. Words that do not fit are cut with an ellipsis, as the spec `window` says of a text. It draws no background of its own, `color-background-hover` under the pointer, and `color-background-shown` while it is pressed. A click on it runs the command. The `:label` of a button with the name of a setting is that name, a space and its words.
 
 #### Scenario: The button `새 탭`
 
 - **WHEN** the button is built with the words `새 탭` and the command `new-tab`, in the light appearance
-- **THEN** it is 56 by 28 with corners of 6 and a line of `#cfcfd6` on each side, shows `새 탭` at 12 points in `#1d1d1f`, has no background and `#e8e8ec` under the pointer, and its click names `new-tab`
+- **THEN** it is 56 by 28 with corners of 6 and a line of `#cfcfd6` on each side, shows `새 탭` at 12 points in `#1d1d1f`, has no background, `#dedee4` under the pointer and `#cfcfd8` while it is pressed, and its click names `new-tab`
 - **AND** the place of its words starts 4 points from its left edge and ends 4 points from its right edge, with its middle at 14 points of the height, and the words are centred in it
 
 #### Scenario: A button with other words
@@ -412,7 +412,7 @@ The tab bar takes the view. It is a row with a padding of `spacing-bar` and `spa
 - **WHEN** the tab bar is built in a place of 480 by 40 points with the tabs `로그인`, `결제` and `정산`, in this order, of which the second is shown, in the light appearance
 - **THEN** it holds the tabs `로그인`, `결제` and `정산` in this order, of equal width and 28 points height with corners of 6, and after them the button `새 탭` of 56 by 28, each 4 points from its neighbour and from the left and the right edge of the bar, and each from 6 to 34 points of the height
 - **AND** the name of each tab starts 4 points from the left edge of its tab, at 12 points in `#1d1d1f`
-- **AND** the tab `결제` has `#dcdce2`, under the pointer too, and a bold name, and the other two `#f3f3f5`, `#e8e8ec` under the pointer, and a regular name
+- **AND** the tab `결제` has `#cfcfd8`, under the pointer and while it is pressed too, and a bold name, and the other two `#f3f3f5`, `#dedee4` under the pointer, `#cfcfd8` while they are pressed, and a regular name
 
 #### Scenario: The clicks of the bar
 
@@ -440,7 +440,7 @@ The find bar takes the view and the table of the search that the spec `lisp` giv
 #### Scenario: The bar with a match
 
 - **WHEN** the find bar is built in a place 480 points wide for `error` with the second of three matches, in the light appearance
-- **THEN** it is 480 by 36 on `#f3f3f5` with a line of `#cfcfd6` on each side, and shows `error` at 12 points in `#1d1d1f` in a box with `#dcdce2` and corners of 6, and `2/3` at 12 points in `#55555c`, in a place that ends 4 points from the right edge
+- **THEN** it is 480 by 36 on `#f3f3f5` with a line of `#cfcfd6` on each side, and shows `error` at 12 points in `#1d1d1f` in a box with `#cfcfd8` and corners of 6, and `2/3` at 12 points in `#55555c`, in a place that ends 4 points from the right edge
 
 #### Scenario: The shares of the box and of the count
 
@@ -479,12 +479,12 @@ The find bar takes the view and the table of the search that the spec `lisp` giv
 
 ### Requirement: The choice shows one value that can be chosen
 
-The choice takes the name of what is chosen, the words of its value, whether it is the chosen one, the command with its arguments, and the look. It is `size-choice` wide, whatever its words, and as high as the inside of the frame around it, with a padding of `spacing-control` and corners of `radius-choice`, and shows its words centred in its width and in its height at `text-small` in `color-text-primary`. The chosen one has `color-background-shown`, under the pointer too, and bold words, and each other no background, `color-background-hover` under the pointer and words of regular weight. Its `:label` is the name, the words and, for the chosen one, `고름`, with a comma between two of them. A click runs the command, also on the chosen one.
+The choice takes the name of what is chosen, the words of its value, whether it is the chosen one, the command with its arguments, and the look. It is `size-choice` wide, whatever its words, and as high as the inside of the frame around it, with a padding of `spacing-control` and corners of `radius-choice`, and shows its words centred in its width and in its height at `text-small` in `color-text-primary`. The chosen one has `color-background-shown`, under the pointer and while it is pressed too, and bold words, and each other no background, `color-background-hover` under the pointer, `color-background-shown` while it is pressed and words of regular weight. Its `:label` is the name, the words and, for the chosen one, `고름`, with a comma between two of them. A click runs the command, also on the chosen one.
 
 #### Scenario: A chosen value and another one
 
 - **WHEN** the choices `켬`, which is chosen, and `끔` are built for `알림` in their frame in the light appearance
-- **THEN** both are 44 by 24, the first has `#dcdce2`, under the pointer too, bold words and the label `알림, 켬, 고름`, and the second no background, `#e8e8ec` under the pointer, regular words and the label `알림, 끔`
+- **THEN** both are 44 by 24, the first has `#cfcfd8`, under the pointer and while it is pressed too, bold words and the label `알림, 켬, 고름`, and the second no background, `#dedee4` under the pointer, `#cfcfd8` while it is pressed, regular words and the label `알림, 끔`
 - **AND** both have corners of 4 and words at 12 points in `#1d1d1f`, centred in a place that starts 4 points from the left edge and ends 4 points from the right edge, with its middle at 12 points of the height
 
 #### Scenario: Words that are wider than a choice
@@ -700,3 +700,17 @@ A line of `color-border-edge` stands at the lower edge of each row of a group of
 
 - **WHEN** the settings are built on Windows with every option free
 - **THEN** the group of `선택하면 복사` is 58 points high and holds no line
+
+### Requirement: Each target has a background for the pointer and one for a press
+
+Each node of an example that names a command for a click has a `:hover-background` and a `:pressed-background`. In the components of the default configuration the second is `color-background-shown`, which is the background of a shown row and of a chosen choice, so that what is pressed looks as what is taken. The check of the targets fails on a node with such a command that lacks one of the two, and names the example, the command and the property.
+
+#### Scenario: The targets as committed
+
+- **WHEN** the check of the targets reads each example of the default configuration in both appearances
+- **THEN** it passes, and the `:pressed-background` of each target is the value of `color-background-shown` of that appearance
+
+#### Scenario: A target without one of the two
+
+- **WHEN** the check runs, one at a time, on an example of a row with a command for a click that has no `:hover-background`, and on one that has no `:pressed-background`
+- **THEN** it fails on each and names the example, the command and the property

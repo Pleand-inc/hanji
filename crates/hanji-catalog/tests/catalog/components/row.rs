@@ -175,7 +175,7 @@ fn the_clicks_of_a_row_name_its_tab() {
 #[test]
 fn the_row_of_the_shown_tab_differs_in_its_background_and_in_the_weight_of_its_name() {
     for (shown, background, under_the_pointer) in
-        [("#t", 0x3f_3f46, 0x3f_3f46), ("#f", 0x23_2326, 0x2e_2e33)]
+        [("#t", 0x3f_3f46, 0x3f_3f46), ("#f", 0x23_2326, 0x34_343a)]
     {
         let node = node_of("plain-tab", ("정산", "settle"), shown);
         let row = row(&node, Appearance::Dark);
@@ -183,6 +183,7 @@ fn the_row_of_the_shown_tab_differs_in_its_background_and_in_the_weight_of_its_n
         let style = row.whole.node.style.clone();
         assert_eq!(style.background, Some(color(background)));
         assert_eq!(style.hover_background, Some(color(under_the_pointer)));
+        assert_eq!(style.pressed_background, Some(color(0x3f_3f46)));
         assert_eq!(row.name.text().is_bold, shown == "#t");
     }
 }

@@ -13,6 +13,8 @@ use crate::tools::printed;
 use crate::world::{Home, window_with};
 
 const ELEMENTS_OF_A_DOCUMENT: [&str; 7] = ["html", "head", "meta", "title", "style", "body", "div"];
+const PRESSED_NODE: &str = ".takes-a-click:active:hover\
+                            :not(:has(.takes-a-click:active,.takes-a-click:hover))";
 const LINE_OF_THE_SYSTEM_FONT: f32 = 603.0 / 512.0;
 const LINE_OF_MENLO: f32 = 149.0 / 128.0;
 const BLACK: Color = Color {
@@ -254,7 +256,7 @@ fn a_node_shows_its_other_background_while_the_pointer_is_over_it() {
     assert_eq!(hovered.area, at_rest.area);
     assert_eq!(hovered.styled("border-radius"), "6px");
     for (selector, display) in [
-        (".under-the-pointer,.node:hover>.at-rest", "none"),
+        (".pressed,.under-the-pointer,.node:hover>.at-rest", "none"),
         (".node:hover>.under-the-pointer", "block"),
     ] {
         assert_eq!(document.ruled(selector, "display"), display, "{selector}");
@@ -268,6 +270,43 @@ fn a_node_without_a_background_shows_one_only_under_the_pointer() {
 
     let ground = the_only(document.of_the_class("ground"));
     assert!(ground.is("under-the-pointer"));
+}
+
+#[test]
+fn a_row_with_a_command_shows_its_background_of_a_press_alone_while_it_is_pressed() {
+    let document = node((
+        "document-press",
+        "(row :background \"#f3f3f5\" :hover-background \"#dedee4\"
+              :pressed-background \"#cfcfd8\" :radius 6 :on-click '(new-tab))",
+    ));
+
+    let grounds = document.of_the_class("ground").into_iter();
+    let grounds = grounds.map(|ground| (ground.styled("background"), ground.is("pressed")));
+    let wanted = [("#cfcfd8", true), ("#f3f3f5", false), ("#dedee4", false)];
+    assert_eq!(
+        grounds.collect::<Vec<_>>(),
+        wanted.map(|(color, is_pressed)| (color.to_owned(), is_pressed))
+    );
+    let pressed = the_only(document.of_the_class("pressed"));
+    assert_eq!(pressed.area, document.elements[0].area);
+    assert_eq!(pressed.styled("border-radius"), "6px");
+    assert!(document.elements[0].is("takes-a-click"));
+    let shown = format!("{PRESSED_NODE}>.pressed");
+    assert_eq!(document.ruled(&shown, "display"), "block");
+    assert_eq!(
+        document.ruled(&format!("{shown}~.ground"), "display"),
+        "none"
+    );
+}
+
+#[test]
+fn a_node_without_a_command_takes_no_press() {
+    let document = node((
+        "document-no-press",
+        "(row :hover-background \"#dedee4\" :pressed-background \"#cfcfd8\")",
+    ));
+
+    assert_eq!(document.of_the_class("takes-a-click").len(), 0);
 }
 
 #[test]
@@ -506,6 +545,7 @@ fn a_group_is_cut_at_its_area_and_a_field_is_not_shown() {
         node: Some(DrawnNode {
             area: whole,
             label: None,
+            takes_a_click: false,
             ground: Ground::default(),
             shapes: vec![
                 field,

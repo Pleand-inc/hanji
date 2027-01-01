@@ -136,7 +136,7 @@ impl LaidOut {
         }
     }
 
-    fn find_field(&self) -> Option<Placed> {
+    pub(super) fn find_field(&self) -> Option<Placed> {
         self.plan.as_ref()?.find_field(&self.layout)
     }
 

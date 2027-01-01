@@ -17,7 +17,7 @@ const STEP_BETWEEN_TWO_COLORS: u32 = 0x01_02_03;
 #[derive(Clone, PartialEq, Debug, Default)]
 struct Ground {
     at_rest: Option<Color>,
-    under_the_pointer: Vec<Color>,
+    under_the_pointer_or_pressed: Vec<Color>,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -28,10 +28,11 @@ struct ColoredText {
 
 impl Ground {
     fn inside(&self, node: &Node) -> Self {
-        let around = self.under_the_pointer.iter().copied();
+        let around = self.under_the_pointer_or_pressed.iter().copied();
+        let own = [node.style.hover_background, node.style.pressed_background];
         Self {
             at_rest: node.style.background.or(self.at_rest),
-            under_the_pointer: around.chain(node.style.hover_background).collect(),
+            under_the_pointer_or_pressed: around.chain(own.into_iter().flatten()).collect(),
         }
     }
 }
@@ -113,9 +114,9 @@ impl Colors {
             Some(color) => self.token_with(color),
             None => Some(BACKGROUND_WITHOUT_ONE_AROUND),
         };
-        let under_the_pointer = ground.under_the_pointer.iter();
-        let under_the_pointer = under_the_pointer.map(|color| self.token_with(*color));
-        [at_rest].into_iter().chain(under_the_pointer).collect()
+        let others = ground.under_the_pointer_or_pressed.iter();
+        let others = others.map(|color| self.token_with(*color));
+        [at_rest].into_iter().chain(others).collect()
     }
 }
 

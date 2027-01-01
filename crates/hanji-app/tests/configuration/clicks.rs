@@ -9,6 +9,7 @@ use hanji_configuration::names::PartName;
 use hanji_configuration::pipe::shape::{Color, Point};
 use hanji_configuration::pipe::told::MousePhase;
 use hanji_configuration::request::Act;
+use hanji_configuration::shapes::LooksPointedAt;
 use hanji_lisp::Data;
 use hanji_protocol::numbers::TabNumber;
 
@@ -18,6 +19,12 @@ const DARK: Color = Color {
     red: 0x22,
     green: 0x22,
     blue: 0x22,
+    alpha: 255,
+};
+const LESS_DARK: Color = Color {
+    red: 0x33,
+    green: 0x33,
+    blue: 0x33,
     alpha: 255,
 };
 const LONGEST: u32 = 500;
@@ -87,12 +94,8 @@ fn labels_read_aloud(world: &World) -> Vec<String> {
         .collect()
 }
 
-fn backgrounds_with(world: &World, pointer: Option<Point>) -> Vec<Color> {
-    let plan = world.plan();
-    let layout = plan.layout(&Scrolls::default());
-    let shapes = plan
-        .shapes(&layout, (pointer, Color::default()))
-        .into_iter();
+fn colors_filled_in(shapes: Vec<Shape>) -> Vec<Color> {
+    let shapes = shapes.into_iter();
     shapes
         .filter_map(|shape| {
             if let Shape::Fill { color, .. } = shape {
@@ -102,6 +105,21 @@ fn backgrounds_with(world: &World, pointer: Option<Point>) -> Vec<Color> {
             }
         })
         .collect()
+}
+
+fn backgrounds_with(world: &World, pointer: Option<Point>) -> Vec<Color> {
+    let plan = world.plan();
+    let layout = plan.layout(&Scrolls::default());
+    colors_filled_in(plan.shapes(&layout, (pointer, Color::default())))
+}
+
+fn backgrounds_during_a_press_in_the_list(world: &World, pointer: Point) -> Vec<Color> {
+    let plan = world.plan();
+    let layout = plan.layout(&Scrolls::default());
+    let pressed = plan.takes_the_click_at(&layout, IN_THE_LIST).unwrap().node;
+    let pointed_at = LooksPointedAt::WhatIsAtWithAPressOn(pointer, pressed);
+    let placed = (layout.placed.as_slice(), None);
+    colors_filled_in(plan.shapes_with_a_field(placed, (pointed_at, Color::default())))
 }
 
 #[test]
@@ -121,6 +139,50 @@ fn a_column_and_a_text_are_read_hovered_and_clicked_as_a_row_is() {
         assert_eq!(under_the_pointer, [DARK], "{kind}");
         let orders = orders_after_two_clicks_at_once(&world);
         assert_eq!(orders, [order("new-tab"), with_the_tab_3("rename-tab")]);
+    }
+}
+
+#[test]
+fn a_row_a_column_and_a_text_have_a_background_while_they_are_pressed() {
+    for (kind, string) in [("row", ""), ("column", ""), ("text", "\"a\"")] {
+        let world = World::with(&part_with(&format!(
+            "(column ({kind} :height 20 :hover-background \"#222222\"
+                             :pressed-background \"#333333\" :on-click '(new-tab) {string}))"
+        )));
+
+        let under_the_pointer = backgrounds_with(&world, Some(IN_THE_LIST));
+        assert_eq!(under_the_pointer, [DARK], "{kind}");
+        let pressed = backgrounds_during_a_press_in_the_list(&world, IN_THE_LIST);
+        assert_eq!(pressed, [LESS_DARK], "{kind}");
+    }
+}
+
+#[test]
+fn a_pressed_node_shows_it_only_under_the_pointer_and_alone() {
+    let world = World::with(&part_with(
+        "(column :hover-background \"#222222\" :pressed-background \"#333333\"
+                 :on-click '(show 3)
+           (text :height 20 :hover-background \"#222222\" :pressed-background \"#333333\"
+                 :on-click '(new-tab) \"새 탭\"))",
+    ));
+
+    let on_the_text = backgrounds_during_a_press_in_the_list(&world, IN_THE_LIST);
+    let on_the_column_alone = backgrounds_during_a_press_in_the_list(&world, UNDER_THE_SECOND_ROW);
+
+    assert_eq!(on_the_text, [DARK, LESS_DARK]);
+    assert_eq!(on_the_column_alone, [DARK]);
+}
+
+#[test]
+fn a_pressed_node_without_a_background_for_that_keeps_the_one_that_it_has() {
+    for background in [":hover-background", ":background"] {
+        let world = World::with(&part_with(&format!(
+            "(column (row :height 20 {background} \"#222222\" :on-click '(new-tab)))"
+        )));
+
+        let pressed = backgrounds_during_a_press_in_the_list(&world, IN_THE_LIST);
+
+        assert_eq!(pressed, [DARK], "{background}");
     }
 }
 

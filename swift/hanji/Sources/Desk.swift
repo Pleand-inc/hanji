@@ -345,6 +345,7 @@ final class Desk: NSObject {
     input.leave()
     opened?.closeEverything()
     frames?.end()
+    canvas.use(.arrow, in: window)
     elements = nil
     content.setAccessibilityChildren(nil)
     if let running {
@@ -441,6 +442,7 @@ extension Desk {
       keysForEveryApp = keys.map(\.written)
       tellTheKeysWithoutUse()
     case .useTheQuickTerminalOptions(let options): quickTerminal?.use(options)
+    case .shapeOfTheMouse(let shape): canvas.use(shape, in: window)
     }
   }
 

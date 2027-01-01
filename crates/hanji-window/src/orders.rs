@@ -10,7 +10,7 @@ use hanji_configuration::pipe::fields::{
 };
 use hanji_configuration::pipe::order::{
     Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyFromEveryApp, KeyRules, LineToChoose, Menu,
-    MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order,
+    MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order, ShapeOfTheMouse,
 };
 use hanji_configuration::pipe::told::Modifiers;
 use hanji_configuration::quick_terminal::{Edge, PlaceAtAnEdge, QuickTerminalOptions};
@@ -115,6 +115,7 @@ pub fn order_in(message: &[u8]) -> Result<Order, Misread> {
             },
             hides_without_the_keyboard: flag(rest)?,
         }),
+        28 => Order::ShowTheMouseAs(shape_of_the_mouse(rest)?),
         other => return Err(Fault::UnknownKind(other).into()),
     };
     if rest.is_empty() {
@@ -186,6 +187,15 @@ fn act(rest: &mut &[u8]) -> Result<Act, Fault> {
         5 => Ok(Act::ShowOrHideTheQuickTerminal),
         6 => Ok(Act::BringQuestionsToTheFront),
         7 => Ok(Act::LeaveQuestionsWhereTheyAre),
+        other => Err(Fault::NotAValue(other)),
+    }
+}
+
+fn shape_of_the_mouse(rest: &mut &[u8]) -> Result<ShapeOfTheMouse, Fault> {
+    match byte(rest)? {
+        1 => Ok(ShapeOfTheMouse::Arrow),
+        2 => Ok(ShapeOfTheMouse::Hand),
+        3 => Ok(ShapeOfTheMouse::Text),
         other => Err(Fault::NotAValue(other)),
     }
 }

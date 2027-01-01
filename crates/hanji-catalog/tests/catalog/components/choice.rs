@@ -56,14 +56,15 @@ fn the_chosen_value_differs_from_another_in_its_background_its_weight_and_its_la
     for ([choice, text], (words, background, under_the_pointer), label) in [
         (
             &built[0],
-            ("켬", Some(0xdc_dce2), 0xdc_dce2),
+            ("켬", Some(0xcf_cfd8), 0xcf_cfd8),
             "알림, 켬, 고름",
         ),
-        (&built[1], ("끔", None, 0xe8_e8ec), "알림, 끔"),
+        (&built[1], ("끔", None, 0xde_dee4), "알림, 끔"),
     ] {
         let style = &choice.node.style;
         assert_eq!(style.background, background.map(color), "{words}");
         assert_eq!(style.hover_background, Some(color(under_the_pointer)));
+        assert_eq!(style.pressed_background, Some(color(0xcf_cfd8)));
         assert_eq!(choice.node.label.as_deref(), Some(label));
         let shown = text.text();
         assert_eq!(shown.text, words);

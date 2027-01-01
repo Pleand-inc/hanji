@@ -128,6 +128,26 @@ fn a_property_that_the_node_does_not_have_fails_with_those_that_it_has() {
             [":gap", ":align"],
         ),
         ("(scroll :moves-tab 3)", ":moves-tab", [":gap", ":align"]),
+        (
+            "(scroll :hover-background \"#ffffff\")",
+            ":hover-background",
+            [":gap", ":align"],
+        ),
+        (
+            "(scroll :pressed-background \"#ffffff\")",
+            ":pressed-background",
+            [":gap", ":align"],
+        ),
+        (
+            "(turning-sign :hover-background \"#ffffff\")",
+            ":hover-background",
+            [":color", ":size"],
+        ),
+        (
+            "(turning-sign :pressed-background \"#ffffff\")",
+            ":pressed-background",
+            [":color", ":size"],
+        ),
         ("(row :find-field #t)", ":find-field", [":gap", ":radius"]),
         ("(row :color \"#ffffff\")", ":color", [":gap", ":radius"]),
         (
@@ -189,6 +209,51 @@ fn each_other_property_refuses_a_value_that_it_does_not_take() {
         let failure = fault_of(&format!("\n{call}"));
 
         assert_eq!(failure.kind, Kind::Value, "{call}");
+        assert_stands_at_the_call(&failure);
+        assert!(failure.expected.contains(expected), "{call}: {failure}");
+    }
+}
+
+#[test]
+fn a_value_that_is_no_colour_fails_at_the_value_with_the_two_forms() {
+    for (kind, property) in [
+        ("row", ":background"),
+        ("row", ":hover-background"),
+        ("row", ":pressed-background"),
+        ("row", ":border"),
+        ("row", ":border-top"),
+        ("row", ":border-bottom"),
+        ("row", ":border-left"),
+        ("row", ":border-right"),
+        ("turning-sign", ":color"),
+    ] {
+        let before_the_value = format!("({kind} {property} ");
+
+        let failure = fault_of(&format!("\n{before_the_value}\"#33669\")"));
+
+        let at_the_value = u32::try_from(before_the_value.len()).unwrap() + 1;
+        assert_eq!(
+            (failure.place.line, failure.place.column),
+            (2, at_the_value),
+            "{failure}"
+        );
+        for form in ["#rrggbb\"", "#rrggbbaa\""] {
+            assert!(failure.expected.contains(form), "{property}: {failure}");
+        }
+    }
+}
+
+#[test]
+fn a_value_that_is_no_command_no_text_and_no_tab_fails_with_what_the_property_takes() {
+    for (call, expected) in [
+        ("(row :on-click 3)", "the name of a command"),
+        ("(row :on-double-click 3)", "the name of a command"),
+        ("(row :on-secondary-click 3)", "the name of a command"),
+        ("(row :label 3)", "a string"),
+        ("(text :name-of \"결제\" \"a\")", "an integer"),
+    ] {
+        let failure = fault_of(&format!("\n{call}"));
+
         assert_stands_at_the_call(&failure);
         assert!(failure.expected.contains(expected), "{call}: {failure}");
     }

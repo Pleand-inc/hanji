@@ -51,13 +51,14 @@ fn the_shown_tab_of_the_bar_alone_has_the_look_of_a_shown_row() {
 
     for ([tab, name], is_shown) in targets.iter().zip([false, true, false]) {
         let (background, under_the_pointer) = if is_shown {
-            (0xdc_dce2, 0xdc_dce2)
+            (0xcf_cfd8, 0xcf_cfd8)
         } else {
-            (0xf3_f3f5, 0xe8_e8ec)
+            (0xf3_f3f5, 0xde_dee4)
         };
         let style = &tab.node.style;
         assert_eq!(style.background, Some(color(background)));
         assert_eq!(style.hover_background, Some(color(under_the_pointer)));
+        assert_eq!(style.pressed_background, Some(color(0xcf_cfd8)));
         assert_eq!(name.text().is_bold, is_shown);
     }
 }

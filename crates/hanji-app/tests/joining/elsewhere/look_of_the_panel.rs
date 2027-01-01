@@ -15,6 +15,7 @@ use super::pairing::shown_code;
 use super::renewing::administers_places_approved;
 use super::world_with_others::{AT_WORK, LAPTOP, WorldWithOthers, record_founded_by};
 use crate::drawn::{fills_of, labels, last_picture, opaque};
+use crate::names::field;
 use crate::pressed_keys::{ESCAPE, command, named};
 
 const OF_A_COLLEAGUE: &str = "지수의 맥";
@@ -37,7 +38,7 @@ const NAME_OF_THE_RELAY: &str = "relay.example.org";
 const LINE_OF_THE_RELAY: &str = "중계 서버 relay.example.org";
 const NOT_ADMITTED: &str = "중계 서버가 이 그룹을 받지 않아요.";
 const LEAST_CONTRAST: f64 = 4.5;
-const WINDOW: (f32, f32) = (900.0, 1_200.0);
+pub const WINDOW: (f32, f32) = (900.0, 1_200.0);
 const LOW_WINDOW: (f32, f32) = (900.0, 400.0);
 const HALF_A_POINT: f32 = 0.5;
 
@@ -50,7 +51,7 @@ fn is_shown_in(others: &mut WorldWithOthers, (width, height): (f32, f32)) {
     others.steps(2);
 }
 
-fn opened(names: &[&str], window: (f32, f32)) -> WorldWithOthers {
+pub fn opened(names: &[&str], window: (f32, f32)) -> WorldWithOthers {
     let mut others = WorldWithOthers::as_shipped(names);
     is_shown_in(&mut others, window);
     others
@@ -66,13 +67,13 @@ fn is_in_the_organization_of_a_colleague(others: &mut WorldWithOthers) {
     others.steps(2);
 }
 
-fn whole_panel(others: &WorldWithOthers) -> Area {
+pub fn whole_panel(others: &WorldWithOthers) -> Area {
     let mut elements = others.world.elements().iter();
     let panel = elements.find(|element| element.number == FIRST_NUMBER_OF_THE_PANEL);
     panel.unwrap().area
 }
 
-fn elements_of_the_panel(others: &WorldWithOthers) -> Vec<(String, Area)> {
+pub fn elements_of_the_panel(others: &WorldWithOthers) -> Vec<(String, Area)> {
     let elements = others.world.elements().iter();
     elements
         .filter(|element| element.number > FIRST_NUMBER_OF_THE_PANEL)
@@ -80,7 +81,7 @@ fn elements_of_the_panel(others: &WorldWithOthers) -> Vec<(String, Area)> {
         .collect()
 }
 
-fn after(others: &WorldWithOthers, (row, label): (&str, &str)) -> Area {
+pub fn after(others: &WorldWithOthers, (row, label): (&str, &str)) -> Area {
     let elements = elements_of_the_panel(others).into_iter();
     elements
         .skip_while(|(held, _)| !held.starts_with(row))
@@ -89,11 +90,11 @@ fn after(others: &WorldWithOthers, (row, label): (&str, &str)) -> Area {
         .1
 }
 
-fn place(others: &WorldWithOthers, label: &str) -> Area {
+pub fn place(others: &WorldWithOthers, label: &str) -> Area {
     after(others, ("", label))
 }
 
-fn row_in_the_settings(others: &WorldWithOthers, name: &str) -> (Area, Vec<String>) {
+pub fn row_in_the_settings(others: &WorldWithOthers, name: &str) -> (Area, Vec<String>) {
     let elements = elements_of_the_panel(others);
     let in_the_settings = elements
         .iter()
@@ -113,13 +114,13 @@ fn row_in_the_settings(others: &WorldWithOthers, name: &str) -> (Area, Vec<Strin
 }
 
 #[derive(Clone, PartialEq, Debug)]
-struct Words {
+pub struct Words {
     area: Area,
     look: TextLook,
-    color: Color,
+    pub color: Color,
 }
 
-fn words_of(others: &WorldWithOthers, wanted: &str) -> Words {
+pub fn words_of(others: &WorldWithOthers, wanted: &str) -> Words {
     let whole = whole_panel(others);
     let items = last_picture(&others.world).items.iter();
     let of_the_panel =
@@ -210,7 +211,7 @@ fn lines_on(others: &WorldWithOthers, surface: Area) -> Vec<Color> {
         .collect()
 }
 
-fn color_inside(others: &WorldWithOthers, row: Area) -> Option<Color> {
+pub fn color_inside(others: &WorldWithOthers, row: Area) -> Option<Color> {
     let mut inside = fills(others)
         .into_iter()
         .filter(|(area, ..)| area.height > 30.0 && *area != row && holds(row, *area));
@@ -228,7 +229,7 @@ fn middle_of(area: Area) -> Point {
     }
 }
 
-fn digits_of_this_computer(others: &WorldWithOthers) -> String {
+pub fn digits_of_this_computer(others: &WorldWithOthers) -> String {
     let elements = elements_of_the_panel(others).into_iter();
     let mut digits = elements.filter_map(|(label, _)| {
         let digits = label.strip_prefix("이 컴퓨터. ");
@@ -596,7 +597,7 @@ fn a_button_without_room_beside_the_others_begins_the_next_line() {
     assert!(buttons.iter().all(|button| holds(panel, *button)));
 }
 
-fn with_the_terminal_colors((text, background): (&str, &str)) -> WorldWithOthers {
+pub fn with_the_terminal_colors((text, background): (&str, &str)) -> WorldWithOthers {
     let mut others = opened(&[AT_WORK, LAPTOP], WINDOW);
     let lines = format!(
         "set relay {NAME_OF_THE_RELAY}\nset terminal-foreground {text}\n\
@@ -607,7 +608,7 @@ fn with_the_terminal_colors((text, background): (&str, &str)) -> WorldWithOthers
     others
 }
 
-const fn grey(level: u8) -> Color {
+pub const fn grey(level: u8) -> Color {
     opaque(level, level, level)
 }
 
@@ -633,6 +634,19 @@ fn the_colors_are_mixed_from_the_text_and_the_background_of_the_terminals() {
     others.steps(2);
     let field = elements_of_the_panel(&others)[2].1;
     assert_eq!(edge_at(&others, field).unwrap().1, grey(0xcc));
+}
+
+#[test]
+fn a_sentence_of_a_row_is_quiet_and_a_typed_code_is_not() {
+    let mut others = with_the_terminal_colors(("#000000", "#ffffff"));
+    administers_places_approved(&mut others, &[70]);
+    let sentence = "30일 안에 자리가 끝나는 기기가 1대 있어요";
+    assert_eq!(words_of(&others, sentence).color, grey(0x40));
+    others.press(ENTER_A_CODE);
+    others.world.type_text("123");
+    others.steps(2);
+    let typed = field(&others.world).unwrap();
+    assert_eq!((typed.before.as_str(), typed.color), ("123", grey(0)));
 }
 
 #[test]

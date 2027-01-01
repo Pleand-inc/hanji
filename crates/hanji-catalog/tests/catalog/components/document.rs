@@ -10,7 +10,7 @@ use crate::world::shipped;
 
 pub const SHOWN: &str = "the background of the shown tab";
 pub const TURNING: &str = "the sign that turns";
-const BACKGROUND_OF_THE_SHOWN: &str = "#dcdce2";
+const BACKGROUND_OF_THE_SHOWN: &str = "#cfcfd8";
 const HOME_WITHOUT_A_CONFIGURATION: &str = "/no-such-home";
 const RULE_THAT_ENDS_A_TEXT: &str = ".text{overflow:hidden;white-space:pre;text-overflow:ellipsis;";
 const PART_OF_ITS_SIZE_THAT_A_SYLLABLE_IS_WIDER_THAN: f32 = 0.8;
@@ -106,7 +106,8 @@ impl Document {
     pub fn grounds_at_rest(&self) -> Vec<&str> {
         let elements = self.elements.iter();
         elements
-            .filter(|element| element.is("ground") && !element.is("under-the-pointer"))
+            .filter(|element| element.is("ground"))
+            .filter(|element| !element.is("under-the-pointer") && !element.is("pressed"))
             .map(|element| element.styled("background"))
             .collect()
     }

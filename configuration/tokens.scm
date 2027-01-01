@@ -3,12 +3,12 @@
    :color-text-primary "#1d1d1f"
    :color-text-quiet "#55555c"
    :color-text-waiting "#8a4300"
-   :color-text-error "#b3261e"
+   :color-text-error "#a8221b"
    :color-text-done "#1b642a"
    :color-background-panel "#f3f3f5"
    :color-background-raised "#fbfbfc"
-   :color-background-shown "#dcdce2"
-   :color-background-hover "#e8e8ec"
+   :color-background-shown "#cfcfd8"
+   :color-background-hover "#dedee4"
    :color-border-edge "#cfcfd6"))
 
 (define dark-colors
@@ -21,7 +21,7 @@
    :color-background-panel "#232326"
    :color-background-raised "#2a2a2e"
    :color-background-shown "#3f3f46"
-   :color-background-hover "#2e2e33"
+   :color-background-hover "#34343a"
    :color-border-edge "#3f3f46"))
 
 (define sizes

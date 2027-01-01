@@ -8,7 +8,7 @@ use hanji_configuration::pipe::told::{Button, Mouse, MousePhase};
 use hanji_configuration::terminal::colors::Colors;
 
 use crate::own_look::{
-    Emphasis, HEIGHT_OF_A_BUTTON, OwnLook, POINTS_OF_A_TEXT, line_of_text, plain_text,
+    Emphasis, HEIGHT_OF_A_BUTTON, OwnLook, POINTS_OF_A_TEXT, Touch, line_of_text, plain_text,
 };
 
 const NAME_OF_THE_HOLDER: &str = "hanji-holder";
@@ -149,6 +149,11 @@ impl WithoutAHolder {
         }
     }
 
+    #[must_use]
+    pub fn takes_a_press_at(&self, point: Point, places: &Places) -> bool {
+        self.state != State::Tries && places.button.holds(point)
+    }
+
     pub fn begins_a_try_with(&mut self, mouse: Mouse, places: &Places) -> bool {
         let is_over_the_button = mouse.button == Button::Left && places.button.holds(mouse.point);
         match (self.state, mouse.phase) {
@@ -182,7 +187,7 @@ impl WithoutAHolder {
     }
 
     #[must_use]
-    pub fn shapes(&self, places: &Places, colors: &Colors) -> Vec<Shape> {
+    pub fn shapes(&self, places: &Places, (colors, touch): (&Colors, Touch)) -> Vec<Shape> {
         let look = OwnLook::of(colors);
         let (first, second) = sentences_of(self.text);
         let emphasis = match self.state {
@@ -194,7 +199,7 @@ impl WithoutAHolder {
             .map(|(place, line)| {
                 line_of_text((place, &line), (plain_text(POINTS_OF_A_TEXT), look.text))
             })
-            .chain(look.button((places.button, TRY_AGAIN), emphasis))
+            .chain(look.button((places.button, TRY_AGAIN), (emphasis, touch)))
             .collect()
     }
 

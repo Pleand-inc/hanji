@@ -116,6 +116,7 @@
      :align :center
      :background (background-of shown look)
      :hover-background (hover-background-of shown look)
+     :pressed-background (get look :color-background-shown)
      :label (accessible-name-of-row tab name-of-state)
      :on-click (list 'select-tab id)
      :on-double-click (list 'rename-tab id)
@@ -146,6 +147,7 @@
      :align :center
      :border (get look :color-border-edge)
      :hover-background (get look :color-background-hover)
+     :pressed-background (get look :color-background-shown)
      :label label
      :on-click (list command)
      (text
@@ -181,6 +183,7 @@
      :radius (get sizes :radius-choice)
      :align :center
      :hover-background (hover-background-of is-chosen look)
+     :pressed-background (get look :color-background-shown)
      :label (accessible-name-of-choice name words is-chosen)
      :on-click command
      (append

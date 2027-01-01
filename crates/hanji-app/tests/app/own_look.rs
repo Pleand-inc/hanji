@@ -4,6 +4,7 @@ use hanji_app::block::{Block, BlockButton, KeyOfAButton};
 use hanji_app::own_look::{
     BLANK_BETWEEN_THE_BUTTONS, HEIGHT_OF_A_BUTTON, LEAST_HEIGHT_OF_A_ROW, LEAST_WIDTH_OF_A_BUTTON,
     OwnLook, POINTS_OF_A_SMALL_TEXT, POINTS_OF_A_TEXT, RADIUS_OF_A_BUTTON, RADIUS_OF_A_SURFACE,
+    Touch,
 };
 use hanji_app::without_a_holder::{Places, Reason, WithoutAHolder};
 use hanji_configuration::drawn_shape::Shape;
@@ -64,7 +65,7 @@ fn question() -> Block {
 }
 
 fn shapes_of(block: Block, colors: &Colors) -> Vec<Shape> {
-    block.within(whole(), LINE).shapes(colors)
+    block.within(whole(), LINE).shapes(colors, None)
 }
 
 fn question_with_keys() -> Block {
@@ -94,12 +95,12 @@ fn names_of_the_keys() -> [&'static str; 2] {
 
 fn without_a_holder(colors: &Colors) -> Vec<Shape> {
     let places = Places::within(whole(), LINE);
-    WithoutAHolder::because_of(Reason::HolderNotStarted).shapes(&places, colors)
+    WithoutAHolder::because_of(Reason::HolderNotStarted).shapes(&places, (colors, Touch::AtRest))
 }
 
 fn during_a_try(colors: &Colors) -> Vec<Shape> {
     let places = Places::within(whole(), LINE);
-    WithoutAHolder::during_the_first_try().shapes(&places, colors)
+    WithoutAHolder::during_the_first_try().shapes(&places, (colors, Touch::AtRest))
 }
 
 #[derive(PartialEq, Debug)]
@@ -234,7 +235,8 @@ fn the_buttons_of_a_narrow_window_show_their_titles_alone() {
     let least = if cfg!(windows) { 320.0 } else { 240.0 };
     for (width, shows_the_keys) in [(least, true), (least - 1.0, false), (232.0, false)] {
         let window = Area { width, ..whole() };
-        let shapes = question_with_keys().within(window, LINE).shapes(&colors());
+        let question = question_with_keys().within(window, LINE);
+        let shapes = question.shapes(&colors(), None);
         let [_, cancels] = names_of_the_keys();
         let title = if shows_the_keys {
             format!("{CANCEL} {cancels}")

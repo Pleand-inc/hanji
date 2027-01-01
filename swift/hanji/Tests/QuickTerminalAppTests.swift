@@ -186,6 +186,29 @@ let testsOfTheAppOfTheQuickTerminal = [
       try scene.expectStarts(2)
     }
   },
+  Test("The quick terminal gets another app") { () throws(TestFailure) in
+    try inAScene { scene throws(TestFailure) in
+      scene.press()
+      try scene.expectStarts(1)
+      let desk = try scene.desk()
+      desk.carryOut(try order(28) { $0.put(ShapeOfTheMouse.hand.rawValue) })
+      desk.end(.appEnded)
+      try expect(desk.canvas.shape, is: .arrow)
+      scene.press()
+      try scene.expectStarts(2)
+      try expect(desk.canvas.shape, is: .arrow)
+    }
+  },
+  Test("Two windows with a shape each") { () throws(TestFailure) in
+    try betweenTwoApps { (scene, quick) throws(TestFailure) in
+      let desks = [scene.main.desk, quick.desk]
+      let shapes = [ShapeOfTheMouse.hand, .text]
+      for (desk, shape) in zip(desks, shapes) {
+        desk.carryOut(try order(28) { $0.put(shape.rawValue) })
+      }
+      try expect(desks.map(\.canvas.shape), is: shapes)
+    }
+  },
   Test("The program of the quick terminal tells what hanji does not understand") {
     () throws(TestFailure) in
     try inAScene { scene throws(TestFailure) in

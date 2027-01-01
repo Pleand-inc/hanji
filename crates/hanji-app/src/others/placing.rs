@@ -9,7 +9,7 @@ use crate::others::placed_panel::{PlacedPanel, PlacedPress};
 use crate::own_look::{
     BLANK_BETWEEN_THE_BUTTONS, Emphasis, HEIGHT_OF_A_BUTTON, LEAST_HEIGHT_OF_A_ROW,
     LEAST_WIDTH_OF_A_BUTTON, OwnLook, POINTS_OF_A_SMALL_TEXT, POINTS_OF_A_TEXT, POINTS_OF_A_TITLE,
-    RADIUS_OF_A_BUTTON, RADIUS_OF_A_SURFACE, THICKNESS_OF_AN_EDGE, bold_text, line_of_text,
+    RADIUS_OF_A_BUTTON, RADIUS_OF_A_SURFACE, THICKNESS_OF_AN_EDGE, Touch, bold_text, line_of_text,
     plain_text,
 };
 use crate::text_field::PartsOfTheField;
@@ -81,6 +81,7 @@ struct Words {
 struct Placing {
     look: OwnLook,
     line: f32,
+    touched: Option<(u32, Touch)>,
     placed: PlacedPanel,
     y: f32,
 }
@@ -153,10 +154,10 @@ impl Placing {
         } else {
             Emphasis::OtherChoice
         };
-        self.placed
-            .shapes
-            .extend(self.look.button((area, button.title), emphasis));
         let number = self.read_aloud((area, button.title.to_owned()), ElementKind::Button);
+        let touch = Touch::of(number, self.touched);
+        let shapes = self.look.button((area, button.title), (emphasis, touch));
+        self.placed.shapes.extend(shapes);
         self.placed.presses.push(PlacedPress {
             area,
             number,
@@ -266,23 +267,25 @@ impl Placing {
         }
         let inside = self.row_of(height);
         let area = wider(inside, BLANK_IN_A_SURFACE);
-        if row.is_selected {
-            self.placed.shapes.push(Shape::Fill {
-                area: inside_of(area, BLANK_AROUND_WHAT_IS_CHOSEN),
-                radius: RADIUS_OF_A_BUTTON,
-                color: self.look.chosen,
-            });
-        }
-        let of_what_supports = std::iter::repeat(self.look.quiet_text);
-        let colors = [self.look.text].into_iter().chain(of_what_supports);
-        for (one, color) in words.iter().zip(colors) {
-            self.draw(one, color);
-        }
         let label = [vec![row.text.clone()], row.notes.clone()].concat();
         let kind = ElementKind::EntryOfAList {
             is_selected: row.is_selected,
         };
         let number = self.read_aloud((area, label.join(". ")), kind);
+        let ground = self
+            .look
+            .ground_of(Touch::of(number, self.touched))
+            .or(row.is_selected.then_some(self.look.chosen));
+        self.placed.shapes.extend(ground.map(|color| Shape::Fill {
+            area: inside_of(area, BLANK_AROUND_WHAT_IS_CHOSEN),
+            radius: RADIUS_OF_A_BUTTON,
+            color,
+        }));
+        let of_what_supports = std::iter::repeat(self.look.quiet_text);
+        let colors = [self.look.text].into_iter().chain(of_what_supports);
+        for (one, color) in words.iter().zip(colors) {
+            self.draw(one, color);
+        }
         let of_the_texts = words.iter().skip(1 + row.notes.len());
         for (one, text) in of_the_texts.zip(&row.texts) {
             self.read_aloud((one.whole, text.clone()), ElementKind::Text);
@@ -364,6 +367,7 @@ impl Placing {
         ]
         .concat();
         self.read_aloud((area, text), ElementKind::Text);
+        self.placed.field = Some(area);
         self.y += HEIGHT_OF_A_BUTTON + BLANK_BETWEEN_THE_PARTS;
     }
 
@@ -402,7 +406,7 @@ impl Panel {
     pub fn within(
         &self,
         (window, scrolled): (Area, f32),
-        (line, colors): (f32, &Colors),
+        (line, colors, touched): (f32, &Colors, Option<(u32, Touch)>),
     ) -> PlacedPanel {
         let width =
             (window.width - 2.0 * BLANK_AROUND).clamp(0.0, WIDEST_PANEL + 2.0 * BLANK_AROUND);
@@ -420,6 +424,7 @@ impl Panel {
         let mut placing = Placing {
             look: OwnLook::of(colors),
             line,
+            touched,
             y: whole.y + BLANK_AROUND - scrolled,
             placed: PlacedPanel::empty((whole, inside)),
         };

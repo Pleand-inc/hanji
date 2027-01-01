@@ -5,6 +5,7 @@ use hanji_app::drawing::address::PointedAddress;
 use hanji_app::drawing::notice::{PlacedNotice, Side};
 use hanji_app::drawing::screen::Cursor;
 use hanji_app::notices::LastingState;
+use hanji_app::own_look::Touch;
 use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::pipe::elements::CellPlace;
 use hanji_configuration::pipe::picture::{TextAlign, TextLook};
@@ -37,7 +38,8 @@ fn end_beside(outer: Area, inner: Area) -> f32 {
 }
 
 fn words_of(notice: &PlacedNotice) -> Vec<(Area, String)> {
-    let texts = notice.shapes(&colors()).into_iter().filter_map(|shape| {
+    let shapes = notice.shapes(&colors(), Touch::AtRest).into_iter();
+    let texts = shapes.filter_map(|shape| {
         if let Shape::Text { area, text, .. } = shape {
             Some((area, text))
         } else {
@@ -116,7 +118,7 @@ fn a_short_sentence_stands_in_the_middle_of_its_box_in_the_colors_of_the_termina
         },
     ];
     assert_eq!(notice.area, area);
-    assert_eq!(notice.shapes(&colors()), shapes);
+    assert_eq!(notice.shapes(&colors(), Touch::AtRest), shapes);
 }
 
 #[test]

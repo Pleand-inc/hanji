@@ -5,7 +5,9 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
 use hanji_configuration::pipe::fault::NotWritten;
-use hanji_configuration::pipe::order::{Act, FolderPanel, Order};
+use hanji_configuration::pipe::order::{
+    Act, FolderPanel, Menu as MenuOfTheApp, Order, ShapeOfTheMouse,
+};
 use hanji_configuration::pipe::picture::Picture;
 use hanji_configuration::pipe::shape::Size;
 use hanji_configuration::pipe::told::{Answer, Button, WindowState};
@@ -17,6 +19,7 @@ use super::app_program::{AppProgram, Came};
 use super::canvas::Canvas;
 use super::chooser::{Asking, Chooser, chooser_over, quit_also_under_a_menu};
 use super::clipboard::ErrandsAtTheClipboard;
+use super::covers::{Covers, Heard};
 use super::faces::{Faces, families_of_one_width};
 use super::keyboard::{held_now, strike_the_keys_of_the_emoji_panel, struck_now};
 use super::menu_of_the_window::MenuOfTheWindow;
@@ -102,10 +105,12 @@ pub struct WindowToServe {
     pub own: WindowOfHanji,
     pub other: OtherWindow,
     pub to_the_quick_terminal: Sender<Asked>,
+    pub covers: Covers,
 }
 
 pub struct Desk {
     window: HWND,
+    covers: Covers,
     own: WindowOfHanji,
     other: OtherWindow,
     to_the_quick_terminal: Sender<Asked>,
@@ -159,10 +164,12 @@ impl Desk {
             own,
             other,
             to_the_quick_terminal,
+            covers,
         } = served;
         Self {
             menu_of_the_window: MenuOfTheWindow::of(&window),
             window,
+            covers,
             own,
             other,
             to_the_quick_terminal,
@@ -211,6 +218,7 @@ impl Desk {
         self.waits_for_an_answer = None;
         self.typing = Typing::default();
         self.pointer = Pointer::of_a_new_window();
+        self.covers.show(ShapeOfTheMouse::Arrow);
         self.clipboard = ErrandsAtTheClipboard::default();
         self.told = None;
         self.questions = None;
@@ -273,17 +281,38 @@ impl Desk {
         self.follow_the_state_in_windows()
     }
 
+    pub fn take_what_the_covers_heard(&mut self) -> Result<(), Failure> {
+        while let Some(Heard { happened, by }) = self.covers.next_heard() {
+            self.tell_what_the_input_method_typed()?;
+            self.take_the_mouse(happened, Some(by))?;
+            self.follow_the_state_in_windows()?;
+        }
+        Ok(())
+    }
+
+    pub fn give_the_covers_back(&self) {
+        self.covers.go_back();
+    }
+
+    fn take_the_mouse(
+        &mut self,
+        happened: OfTheMouse,
+        cover_that_heard: Option<HWND>,
+    ) -> Result<(), Failure> {
+        self.settle()?;
+        let said = self
+            .pointer
+            .take((happened, cover_that_heard), (&self.window, self.state));
+        if said.iter().any(Said::ends_a_word) {
+            self.end_the_composition()?;
+        }
+        self.tell_each(&said)
+    }
+
     fn answer_to(&mut self, happening: Happening) -> Result<(), Failure> {
         self.tell_what_the_input_method_typed()?;
         match happening {
-            Happening::Mouse(happened) => {
-                self.settle()?;
-                let said = self.pointer.take(happened, (&self.window, self.state));
-                if said.iter().any(Said::ends_a_word) {
-                    self.end_the_composition()?;
-                }
-                self.tell_each(&said)
-            }
+            Happening::Mouse(happened) => self.take_the_mouse(happened, None),
             Happening::Key(key) => {
                 let said = self.typing.strike(&struck_now(key));
                 if self.typing.waits_for_a_letter() {
@@ -648,9 +677,7 @@ impl Desk {
                 Ok(())
             }
             Order::ShowMenus(menus) => {
-                if self.own == WindowOfHanji::Main {
-                    self.menu_of_the_window.hold(menus, &self.window);
-                }
+                self.hold_the_menus(menus);
                 Ok(())
             }
             Order::TellTheOtherWindow(configuration) => {
@@ -659,6 +686,10 @@ impl Desk {
             }
             Order::UseTheQuickTerminalOptions(options) => {
                 self.ask_of_the_quick_terminal(Asked::UseTheOptions(options));
+                Ok(())
+            }
+            Order::ShowTheMouseAs(shape) => {
+                self.covers.show(shape);
                 Ok(())
             }
             Order::TakeTheKeysFromEveryApp(keys) => {
@@ -691,6 +722,12 @@ impl Desk {
             | Order::ShowElements(_)
             | Order::Announce(_)
             | Order::OpenTheWindow(_) => Ok(()),
+        }
+    }
+
+    fn hold_the_menus(&mut self, menus: Vec<MenuOfTheApp>) {
+        if self.own == WindowOfHanji::Main {
+            self.menu_of_the_window.hold(menus, &self.window);
         }
     }
 

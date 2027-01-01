@@ -44,7 +44,7 @@ impl Session {
         self.close_what_is_open();
         self.end_the_composition();
         self.release_every_key();
-        self.pointing.lose_the_releases();
+        self.pointing.lose_the_releases_to_what_opens();
         let number = self.next_number_for_the_window();
         self.opened = Some(Opened { number, what });
         number

@@ -4,7 +4,7 @@ use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_configuration::terminal::colors::Colors;
 
 use crate::own_look::{
-    BLANK_BETWEEN_THE_BUTTONS, Emphasis, HEIGHT_OF_A_BUTTON, OwnLook, POINTS_OF_A_TEXT,
+    BLANK_BETWEEN_THE_BUTTONS, Emphasis, HEIGHT_OF_A_BUTTON, OwnLook, POINTS_OF_A_TEXT, Touch,
     line_of_text, plain_text,
 };
 
@@ -214,7 +214,12 @@ impl PlacedBlock {
     }
 
     #[must_use]
-    pub fn shapes(&self, colors: &Colors) -> Vec<Shape> {
+    pub fn covers(&self, point: Point) -> bool {
+        self.block.covers_what_is_below && self.whole.holds(point)
+    }
+
+    #[must_use]
+    pub fn shapes(&self, colors: &Colors, touched: Option<(u32, Touch)>) -> Vec<Shape> {
         let look = OwnLook::of(colors);
         let mut shapes = Vec::new();
         if self.block.covers_what_is_below {
@@ -232,7 +237,8 @@ impl PlacedBlock {
             } else {
                 Emphasis::OtherChoice
             };
-            shapes.extend(look.button((*area, &button.words()), emphasis));
+            let touch = Touch::of(button.number, touched);
+            shapes.extend(look.button((*area, &button.words()), (emphasis, touch)));
         }
         shapes
     }

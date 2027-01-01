@@ -62,7 +62,7 @@ fn there_is_a_line_for_each_option_token_colour_and_default_key() {
         "set quick-terminal-autohide on",
         "set relay off",
         "set color-background-raised #fbfbfc #2a2a2e",
-        "set color-background-shown #dcdce2 #3f3f46",
+        "set color-background-shown #cfcfd8 #3f3f46",
         "set size-drawer 40%",
         "set terminal-bold off",
         "set terminal-cursor-text off",

@@ -81,7 +81,7 @@ fn a_ratio_that_is_too_low_names_the_pair_and_the_appearance() {
     });
     let (_, _, appearance, ratio) = on_the_shown.unwrap();
     assert_eq!(*appearance, Appearance::Light);
-    assert!((ratio - 2.513).abs() < 0.001, "{ratio}");
+    assert!((ratio - 2.218).abs() < 0.001, "{ratio}");
     assert!(
         too_low
             .iter()

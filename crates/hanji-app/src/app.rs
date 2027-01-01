@@ -5,7 +5,7 @@ use hanji_configuration::description::{CursorOptions, Description};
 use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::pipe::elements::{Element, ElementKind};
 use hanji_configuration::pipe::order::{Act, Order};
-use hanji_configuration::pipe::shape::Area;
+use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_configuration::pipe::told::{Answer, Button, Mouse, MousePhase, Told, WindowState};
 use hanji_configuration::terminal::colors::{Appearances, Colors};
 
@@ -19,6 +19,7 @@ use crate::frames::Frames;
 use crate::motion::Motion;
 use crate::notices::Notices;
 use crate::others::press::Chosen;
+use crate::own_look::Touch;
 use crate::without_a_holder::{NUMBER_OF_THE_BUTTON, Places, Reason, WithoutAHolder};
 
 const NUMBER_OF_THE_NOTICE: u32 = 3;
@@ -31,6 +32,13 @@ pub enum Deed {
     TryTheHolder,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ReachedInTheApp {
+    Notice,
+    TryAgain,
+    WhyItHasNoHolder,
+}
+
 #[derive(Debug)]
 pub struct App {
     pub scene: Scene,
@@ -41,6 +49,7 @@ pub struct App {
     pub place_of_the_terminals: Option<Area>,
     pub place_of_the_notices: Option<Area>,
     pub address_under_the_pointer: Option<PointedAddress>,
+    pub touched: Option<(ReachedInTheApp, Touch)>,
     pub side_of_every_notice: Option<Side>,
     pub the_settings_cover_the_terminals: bool,
     pub holds_its_picture: bool,
@@ -65,6 +74,7 @@ impl App {
             place_of_the_terminals: None,
             place_of_the_notices: None,
             address_under_the_pointer: None,
+            touched: None,
             side_of_every_notice: None,
             the_settings_cover_the_terminals: false,
             holds_its_picture: false,
@@ -127,12 +137,31 @@ impl App {
     }
 
     #[must_use]
-    pub fn takes_the_mouse(&self, mouse: Mouse, now: Instant) -> bool {
-        self.is_on_a_notice(mouse, now)
-            || self.what_stands_without_a_holder().is_some()
-                && self
-                    .place_of_the_terminals
-                    .is_none_or(|area| area.holds(mouse.point))
+    pub fn reached_by_a_press_at(&self, point: Point, now: Instant) -> Option<ReachedInTheApp> {
+        let is_on_a_notice = self
+            .area_of_the_notice(now)
+            .is_some_and(|area| area.holds(point));
+        if is_on_a_notice {
+            return Some(ReachedInTheApp::Notice);
+        }
+        let without = self.what_stands_without_a_holder().filter(|_| {
+            self.place_of_the_terminals
+                .is_none_or(|area| area.holds(point))
+        })?;
+        let is_on_the_button = self
+            .places_without_a_holder()
+            .is_some_and(|places| without.takes_a_press_at(point, &places));
+        Some(if is_on_the_button {
+            ReachedInTheApp::TryAgain
+        } else {
+            ReachedInTheApp::WhyItHasNoHolder
+        })
+    }
+
+    fn touch_of(&self, wanted: ReachedInTheApp) -> Touch {
+        self.touched
+            .filter(|(reached, _)| *reached == wanted)
+            .map_or(Touch::AtRest, |(_, touch)| touch)
     }
 
     #[must_use]
@@ -219,7 +248,10 @@ impl App {
         if is_a_press && !self.takes_input() {
             return Vec::new();
         }
-        if is_a_press && mouse.button == Button::Left && self.is_on_a_notice(mouse, now) {
+        if is_a_press
+            && mouse.button == Button::Left
+            && self.reached_by_a_press_at(mouse.point, now) == Some(ReachedInTheApp::Notice)
+        {
             self.notices.click_away(now);
             return Vec::new();
         }
@@ -231,11 +263,6 @@ impl App {
             .as_mut()
             .is_some_and(|without| without.begins_a_try_with(mouse, &places));
         begins.then_some(Deed::TryTheHolder).into_iter().collect()
-    }
-
-    fn is_on_a_notice(&self, mouse: Mouse, now: Instant) -> bool {
-        self.area_of_the_notice(now)
-            .is_some_and(|area| area.holds(mouse.point))
     }
 
     #[must_use]
@@ -291,9 +318,10 @@ impl App {
         let address = self
             .placed_address()
             .map(|(address, place)| address.shapes_in(place, situation));
+        let touch = self.touch_of(ReachedInTheApp::Notice);
         let notice = self
             .placed_notice(now)
-            .map(|notice| notice.shapes(&situation.colors));
+            .map(|notice| notice.shapes(&situation.colors, touch));
         address
             .into_iter()
             .flatten()
@@ -378,7 +406,8 @@ impl App {
         } else {
             &[]
         };
-        let why = without.shapes(&places, &situation.colors);
+        let touch = self.touch_of(ReachedInTheApp::TryAgain);
+        let why = without.shapes(&places, (&situation.colors, touch));
         Some(Scene {
             panels: beside.iter().cloned().chain(why).collect(),
             above_the_terminals: self.scene.above_the_terminals.clone(),

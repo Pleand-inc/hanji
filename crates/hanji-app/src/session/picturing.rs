@@ -19,6 +19,7 @@ use crate::drawing::terminal::ShownTerminal;
 use crate::others::placed_panel::PlacedPanel;
 use crate::selecting::in_view;
 use crate::session::Session;
+use crate::session::pointing::reaching::PointedAt;
 
 const NUMBER_OF_THE_AGENT_TERMINAL: u32 = 4;
 const NUMBER_OF_THE_DRAWER: u32 = 5;
@@ -138,6 +139,8 @@ impl Session {
         self.app.holds_its_picture = self.elsewhere.waits_for_the_trees
             || self.end_of_the_wait_for_the_first_rows().is_some()
             || self.quick_terminal_has_nothing_to_draw();
+        let pointed = self.what_is_pointed_at();
+        self.app.touched = pointed.as_ref().and_then(PointedAt::touched_in_the_app);
         if !self.app.takes_a_picture() {
             return;
         }
@@ -147,9 +150,9 @@ impl Session {
         let layout = &self.laid_out.layout;
         let field = self.field_in_its_place();
         let color = colors.text.opaque();
+        let look = (self.what_looks_pointed_at(pointed.as_ref()), color);
         let shapes_in = |is_wanted: fn(PartName) -> bool| {
             let placed = layout.placed_in(is_wanted);
-            let look = (self.what_looks_pointed_at(), color);
             plan.shapes_with_a_field((&placed, field.as_ref()), look)
         };
         let panels = if self.has_a_configuration {
@@ -162,7 +165,8 @@ impl Session {
         let over_the_window = shapes_in(stands_over_the_window);
         let read = plan.read_aloud(layout, (FIRST_NUMBER_OF_OTHER_ELEMENTS, self.shown));
         let question = self.placed_question();
-        let panel = self.placed_panel();
+        let touched = pointed.as_ref().and_then(PointedAt::touched_number);
+        let panel = self.panel_touched_at(touched);
         let blocks = if self.app.shows_why_it_has_no_holder() {
             Vec::new()
         } else {
@@ -176,11 +180,15 @@ impl Session {
         } else {
             Some(Side::Top)
         };
+        let shapes_of = |blocks: &[PlacedBlock]| -> Vec<Shape> {
+            let shapes = blocks.iter().map(|block| block.shapes(&colors, touched));
+            shapes.flatten().collect()
+        };
         let above_the_terminals: Vec<Shape> = over_the_window
             .into_iter()
-            .chain(blocks.iter().flat_map(|block| block.shapes(&colors)))
+            .chain(shapes_of(&blocks))
             .chain(panel.iter().flat_map(|panel| panel.shapes(&colors)))
-            .chain(question.iter().flat_map(|block| block.shapes(&colors)))
+            .chain(shapes_of(question.as_slice()))
             .collect();
         let elements_of_the_panels: Vec<Element> = read
             .iter()

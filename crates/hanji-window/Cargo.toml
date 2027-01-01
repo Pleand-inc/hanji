@@ -19,15 +19,12 @@ windows-composition = "=0.101.0"
 windows-core = "=0.101.0"
 windows-text = "=0.101.0"
 windows-window = "=0.101.0"
-winsafe = { version = "=0.0.29", features = ["advapi", "dwm", "gdi", "shell", "user"] }
+winsafe = { version = "=0.0.29", features = ["advapi", "dwm", "gdi", "gui", "shell", "user"] }
 
 [dev-dependencies]
 png = "0.18.1"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["raw_value"] }
-
-[target.'cfg(windows)'.dev-dependencies]
-winsafe = { version = "=0.0.29", features = ["gui"] }
 
 [target.'cfg(unix)'.dev-dependencies]
 hanji-app = { path = "../hanji-app" }

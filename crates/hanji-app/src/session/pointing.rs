@@ -1,4 +1,5 @@
 mod dragging;
+pub(super) mod reaching;
 mod waiting;
 
 use std::collections::VecDeque;
@@ -9,7 +10,7 @@ use hanji_configuration::definitions::Order as Command;
 use hanji_configuration::dragging::Grabbed;
 use hanji_configuration::names::PartName;
 use hanji_configuration::pipe::elements::CellPlace;
-use hanji_configuration::pipe::order::{Act, Order};
+use hanji_configuration::pipe::order::{Act, Order, ShapeOfTheMouse};
 use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_configuration::pipe::told::{
     Button, Modifier, Modifiers, Mouse, MousePhase, Wheel, WheelUnit,
@@ -22,6 +23,7 @@ use hanji_protocol::viewer::{FromViewer, InputSource, ReadHistory};
 
 use crate::accessibility::ActOfAPress;
 use crate::addresses::{Opening, opening_of, opening_of_what_another_computer_shows};
+use crate::app::ReachedInTheApp;
 use crate::contents::beyond::Run;
 use crate::contents::copying::{CopyStep, Copying, Failure};
 use crate::contents::text::{Link, Position};
@@ -34,6 +36,9 @@ use crate::selecting::Selecting;
 use crate::session::Session;
 use crate::session::asking::NUMBER_OF_THE_BUTTON_FOR_A_NEW_TAB;
 use crate::session::pointing::dragging::ListInMotion;
+use crate::session::pointing::reaching::{
+    DoesInATerminal, Reached, ReachedTerminal, ShapeOfAPress,
+};
 use crate::session::pointing::waiting::WaitForRows;
 
 const TIME_BETWEEN_TWO_ROWS_OF_A_HELD_DRAG: Duration = Duration::from_millis(50);
@@ -45,6 +50,7 @@ const DOWN: char = 'B';
 #[derive(Clone, PartialEq, Eq, Debug)]
 enum HeldBy {
     App,
+    TryAgain,
     Button(u32),
     Panel(u32),
     Program(TerminalNumber),
@@ -74,13 +80,19 @@ pub(super) struct Pointing {
     list_in_motion: Option<ListInMotion>,
     link: Option<(TerminalNumber, Link)>,
     terminal_for_a_menu: Option<TerminalNumber>,
+    shape_of_a_press: Option<ShapeOfAPress>,
+    shown_shape: ShapeOfTheMouse,
 }
 
 impl Pointing {
-    pub(super) fn let_the_app_have(&mut self, mouse: Mouse) {
+    pub(super) fn let_the_app_have(&mut self, mouse: Mouse, reached: ReachedInTheApp) {
         self.drop_what_waits();
         self.follow(mouse);
-        self.hold(mouse.button, HeldBy::App);
+        let held = match reached {
+            ReachedInTheApp::TryAgain => HeldBy::TryAgain,
+            ReachedInTheApp::Notice | ReachedInTheApp::WhyItHasNoHolder => HeldBy::App,
+        };
+        self.hold(mouse.button, held);
     }
 
     pub(super) fn forget_the_terminals(&mut self) {
@@ -99,6 +111,11 @@ impl Pointing {
             .retain(|(_, held)| matches!(held, HeldBy::Program(_)));
         self.drag_goes_on_at = None;
         self.list_in_motion = None;
+    }
+
+    pub(super) fn lose_the_releases_to_what_opens(&mut self) {
+        self.lose_the_releases();
+        self.shape_of_a_press = None;
     }
 
     pub(super) fn forget_the_pointer(&mut self) {
@@ -157,6 +174,7 @@ impl Pointing {
                 Some((*button, *selecting))
             }
             HeldBy::App
+            | HeldBy::TryAgain
             | HeldBy::Button(_)
             | HeldBy::Panel(_)
             | HeldBy::Program(_)
@@ -302,61 +320,46 @@ impl Session {
     }
 
     fn move_the_pointer(&mut self, mouse: Mouse) {
-        if !self.app.takes_input() || self.has_a_question() || self.elsewhere.has_an_open_panel() {
+        if !self.app.takes_input() {
             return;
         }
-        match self.terminal_under(mouse.point) {
-            Some((_, terminal)) if self.has_the_mouse(terminal, mouse.modifiers) => {
-                self.report_the_button(terminal, mouse);
+        let reached = self.reached_below_the_app_at((mouse.point, mouse.modifiers));
+        if reached.lies_over_the_window() {
+            return;
+        }
+        match reached.terminal() {
+            Some(under) if self.has_the_mouse(under.terminal, mouse.modifiers) => {
+                self.report_the_button(under.terminal, mouse);
             }
             Some(_) | None => self.pointing.last_report = None,
         }
     }
 
     fn press_the_mouse(&mut self, mouse: Mouse) -> HeldBy {
-        if self.has_a_question() {
-            return self.button_under(mouse).map_or(HeldBy::App, HeldBy::Button);
-        }
-        if self.elsewhere.has_an_open_panel() {
-            return self
-                .pressed_in_the_panel(mouse)
-                .map_or(HeldBy::App, HeldBy::Panel);
-        }
-        if let Some(field) = &self.field {
-            let placed = self.laid_out.text_of_the_field(field.tab);
-            if placed.is_some_and(|placed| placed.is_seen_at(mouse.point)) {
-                return HeldBy::App;
+        let is_left = mouse.button == Button::Left;
+        match self.reached_below_the_app_at((mouse.point, mouse.modifiers)) {
+            Reached::Question(Some(number)) if is_left => HeldBy::Button(number),
+            Reached::Panel(Some(number)) if is_left => HeldBy::Panel(number),
+            Reached::InTheApp(_)
+            | Reached::Question(_)
+            | Reached::Panel(_)
+            | Reached::FieldOfThePanel
+            | Reached::NameField => HeldBy::App,
+            Reached::ButtonOfAText(number) if is_left => {
+                self.close_the_field();
+                HeldBy::Button(number)
             }
-            self.close_the_field();
+            Reached::Terminal(under) => {
+                self.close_the_field();
+                self.press_in_a_terminal(mouse, under)
+            }
+            Reached::ButtonOfAText(_) | Reached::Node | Reached::FindField | Reached::Nothing => {
+                self.close_the_field();
+                self.click_the_nodes(mouse);
+                self.click_the_nodes_secondarily(mouse);
+                HeldBy::Node(self.grabbed_by(mouse))
+            }
         }
-        if let Some(button) = self.button_under(mouse) {
-            return HeldBy::Button(button);
-        }
-        if let Some((which, terminal)) = self.terminal_under(mouse.point) {
-            return self.press_in_a_terminal(mouse, (which, terminal));
-        }
-        self.click_the_nodes(mouse);
-        self.click_the_nodes_secondarily(mouse);
-        HeldBy::Node(self.grabbed_by(mouse))
-    }
-
-    fn pressed_in_the_panel(&self, mouse: Mouse) -> Option<u32> {
-        if mouse.button != Button::Left {
-            return None;
-        }
-        self.placed_panel()?.number_at(mouse.point)
-    }
-
-    fn button_under(&self, mouse: Mouse) -> Option<u32> {
-        if mouse.button != Button::Left {
-            return None;
-        }
-        if self.has_a_question() {
-            return self.placed_question()?.button_at(mouse.point);
-        }
-        self.placed_blocks_of_the_terminals()
-            .iter()
-            .find_map(|block| block.button_at(mouse.point))
     }
 
     fn click_the_nodes(&mut self, mouse: Mouse) {
@@ -387,21 +390,22 @@ impl Session {
         self.contents_of(terminal)?.link_at(position)
     }
 
-    fn press_in_a_terminal(
-        &mut self,
-        mouse: Mouse,
-        (which, terminal): (TerminalOfATab, TerminalNumber),
-    ) -> HeldBy {
+    fn press_in_a_terminal(&mut self, mouse: Mouse, under: ReachedTerminal) -> HeldBy {
+        let ReachedTerminal {
+            which,
+            terminal,
+            does,
+        } = under;
         self.close_the_find_bar();
         let moves_the_focus = which != self.focus();
         self.give_the_keys_to(which);
         if mouse.button == Button::Left
-            && mouse.modifiers.hold(Modifier::Command)
-            && let Some(link) = self.link_under(mouse.point, terminal)
+            && let DoesInATerminal::OpensALink(link) = does
         {
             return HeldBy::Link(terminal, link);
         }
-        if self.has_the_mouse(terminal, mouse.modifiers) {
+        let is_under_a_text = does == DoesInATerminal::GivesItTheKeys;
+        if !is_under_a_text && self.has_the_mouse(terminal, mouse.modifiers) {
             if moves_the_focus {
                 return HeldBy::App;
             }
@@ -411,7 +415,7 @@ impl Session {
         if mouse.button == Button::Right {
             self.pointing.terminal_for_a_menu = Some(terminal);
         }
-        if mouse.button != Button::Left {
+        if mouse.button != Button::Left || is_under_a_text {
             return HeldBy::App;
         }
         self.begin_to_select(mouse, terminal)
@@ -462,6 +466,7 @@ impl Session {
             Some(HeldBy::Node(Some(grabbed))) => self.begin_to_drag_a_tab(grabbed, mouse),
             Some(
                 HeldBy::App
+                | HeldBy::TryAgain
                 | HeldBy::Button(_)
                 | HeldBy::Panel(_)
                 | HeldBy::Link(..)
@@ -545,14 +550,16 @@ impl Session {
 
     fn let_go_of(&mut self, held: HeldBy, mouse: Mouse) {
         match held {
-            HeldBy::App => {}
+            HeldBy::App | HeldBy::TryAgain => {}
             HeldBy::Button(number) => {
-                if self.button_under(mouse) == Some(number) {
+                let reached = self.reached_below_the_app_at((mouse.point, mouse.modifiers));
+                if reached.number() == Some(number) {
                     self.press_the_button(number);
                 }
             }
             HeldBy::Panel(number) => {
-                if self.pressed_in_the_panel(mouse) == Some(number) {
+                let panel = self.placed_panel();
+                if panel.and_then(|panel| panel.number_at(mouse.point)) == Some(number) {
                     self.press_in_the_panel(number);
                 }
             }
@@ -602,22 +609,29 @@ impl Session {
 
     pub(super) fn show_the_address_under_the_pointer(&mut self) {
         let is_a_button_held = !self.pointing.held.is_empty();
+        let under = self.what_is_pointed_at();
         let looks_for_a_link = self.pointing.modifiers.hold(Modifier::Command)
             && self.app.takes_input()
-            && !self.has_a_question()
-            && !self.elsewhere.has_an_open_panel();
+            && !under
+                .as_ref()
+                .is_some_and(|under| under.reached.lies_over_the_window());
         if !looks_for_a_link {
             self.forget_the_runs_that_nothing_looks_at();
         }
-        let pointer = self.pointing.point;
-        let link = pointer
-            .filter(|_| looks_for_a_link && !is_a_button_held)
-            .and_then(|point| Some((point, self.terminal_under(point)?.1)))
-            .filter(|(point, terminal)| !self.misses_rows_at(*point, (*terminal, Run::Address)))
-            .and_then(|(point, terminal)| Some((terminal, self.link_under(point, terminal)?)));
         if is_a_button_held && looks_for_a_link {
             return;
         }
+        let pointer = self.pointing.point;
+        let link = under
+            .filter(|_| looks_for_a_link)
+            .and_then(|under| Some((under.point, under.reached.terminal()?)))
+            .filter(|(point, under)| !self.misses_rows_at(*point, (under.terminal, Run::Address)))
+            .and_then(|(_, under)| match under.does {
+                DoesInATerminal::OpensALink(link) => Some((under.terminal, link)),
+                DoesInATerminal::GoesToTheProgram
+                | DoesInATerminal::Selects
+                | DoesInATerminal::GivesItTheKeys => None,
+            });
         self.app.address_under_the_pointer = link.as_ref().zip(pointer).map(|(found, pointer)| {
             let (_, link) = found;
             PointedAddress {

@@ -22,6 +22,7 @@ pub struct PlacedPanel {
     pub(super) shapes: Vec<Shape>,
     pub(super) elements: Vec<Element>,
     pub(super) presses: Vec<PlacedPress>,
+    pub(super) field: Option<Area>,
     height_of_the_parts: f32,
 }
 
@@ -33,6 +34,7 @@ impl PlacedPanel {
             shapes: Vec::new(),
             elements: Vec::new(),
             presses: Vec::new(),
+            field: None,
             height_of_the_parts: 0.0,
         }
     }
@@ -65,6 +67,11 @@ impl PlacedPanel {
             .iter()
             .find(|placed| self.whole.holds(point) && placed.area.holds(point))
             .map(|placed| placed.number)
+    }
+
+    #[must_use]
+    pub fn has_a_field_at(&self, point: Point) -> bool {
+        self.holds(point) && self.field.is_some_and(|area| area.holds(point))
     }
 
     #[must_use]

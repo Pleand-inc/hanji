@@ -161,6 +161,24 @@ impl Act {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum ShapeOfTheMouse {
+    #[default]
+    Arrow,
+    Hand,
+    Text,
+}
+
+impl ShapeOfTheMouse {
+    fn number(self) -> u8 {
+        match self {
+            Self::Arrow => 1,
+            Self::Hand => 2,
+            Self::Text => 3,
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum LineToChoose {
     Separator,
@@ -265,6 +283,7 @@ pub enum Order {
     TellTheOtherWindow(ConfigurationOfAWindow),
     TakeTheKeysFromEveryApp(Vec<KeyFromEveryApp>),
     UseTheQuickTerminalOptions(QuickTerminalOptions),
+    ShowTheMouseAs(ShapeOfTheMouse),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -310,6 +329,7 @@ impl Order {
             Self::TellTheOtherWindow(_) => 25,
             Self::TakeTheKeysFromEveryApp(_) => 26,
             Self::UseTheQuickTerminalOptions(_) => 27,
+            Self::ShowTheMouseAs(_) => 28,
         }
     }
 
@@ -378,6 +398,10 @@ impl Order {
             }
             Self::UseTheQuickTerminalOptions(options) => {
                 options.write(writer);
+                Ok(())
+            }
+            Self::ShowTheMouseAs(shape) => {
+                writer.byte(shape.number());
                 Ok(())
             }
             Self::CloseWhatIsOpen { number }

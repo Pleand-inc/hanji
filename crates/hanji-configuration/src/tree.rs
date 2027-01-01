@@ -94,6 +94,7 @@ pub struct Style {
     pub grow: Option<f32>,
     pub background: Option<Color>,
     pub hover_background: Option<Color>,
+    pub pressed_background: Option<Color>,
     pub borders: Borders,
     pub padding: f32,
     pub gap: f32,

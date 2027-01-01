@@ -7,6 +7,7 @@
    :align :center
    :background (background-of shown look)
    :hover-background (hover-background-of shown look)
+   :pressed-background (get look :color-background-shown)
    :on-click (list 'select-tab (get tab :id))
    (text
     :size (get sizes :text-small)

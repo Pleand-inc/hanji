@@ -47,6 +47,7 @@ mod shown_relay;
 mod tampered_frames;
 mod tampering;
 mod told_relays;
+mod touched_panel;
 mod trust_of_a_test;
 mod trusting;
 mod using;

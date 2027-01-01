@@ -4,6 +4,7 @@ use hanji_configuration::pipe::told::KeysNotTaken;
 use hanji_configuration::quick_terminal::QuickTerminalOptions;
 
 use super::canvas::Compositing;
+use super::covers::Covers;
 use super::quick_terminal::{Opened, Surroundings, open_hidden, tell_the_keys_not_taken};
 use crate::both_windows::OtherWindow;
 use crate::quick_terminal::asked::Asked;
@@ -12,7 +13,7 @@ pub struct QuickTerminalAtNeed {
     pub asked: Receiver<Asked>,
     pub to_the_main_app: Option<Sender<Vec<u8>>>,
     pub options: Option<QuickTerminalOptions>,
-    pub not_opened_yet: Option<(Surroundings, OtherWindow)>,
+    pub not_opened_yet: Option<(Surroundings, OtherWindow, Covers)>,
     pub opened: Option<Opened>,
 }
 

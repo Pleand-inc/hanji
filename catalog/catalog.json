@@ -320,7 +320,7 @@
       ],
       "states": [
         {
-          "text": "The row of the shown tab has the background of the shown tab and a bold name. Every other row has the background of the panel and, under the pointer, the background for that.",
+          "text": "The row of the shown tab has the background of the shown tab and a bold name. Every other row has the background of the panel, under the pointer the background for that, and while it is pressed the background of the shown tab.",
           "points": ["R-8"]
         },
         {
@@ -490,6 +490,7 @@
           "T-color-text-primary",
           "T-color-border-edge",
           "T-color-background-hover",
+          "T-color-background-shown",
           "T-color-background-panel"
         ],
         "slots": []
@@ -508,7 +509,7 @@
       ],
       "states": [
         {
-          "text": "Under the pointer the button has the background for that. It has no other state.",
+          "text": "Under the pointer the button has the background for that, and while it is pressed the background of the shown tab. It has no other state.",
           "points": ["R-2"]
         }
       ],
@@ -537,14 +538,14 @@
           "points": []
         },
         {
-          "text": "The button stands on the background of the panel or on the raised surface of a group of the settings. Its words reach the contrast on both and on its background under the pointer.",
+          "text": "The button stands on the background of the panel or on the raised surface of a group of the settings. Its words reach the contrast on both, on its background under the pointer and on the one while it is pressed.",
           "points": ["R-7"]
         }
       ],
       "checks": {
         "alone": [
           {
-            "text": "The button is a target of the least size or more, it is named by its words, and its words reach the contrast on the panel and under the pointer.",
+            "text": "The button is a target of the least size or more, it is named by its words, and its words reach the contrast on the panel, under the pointer and while it is pressed.",
             "points": ["R-9", "R-10", "R-7"]
           }
         ],
@@ -707,7 +708,7 @@
       ],
       "states": [
         {
-          "text": "The box of the shown tab has the background of the shown tab and a bold name. Every other box has, under the pointer, the background for that.",
+          "text": "The box of the shown tab has the background of the shown tab and a bold name. Every other box has, under the pointer, the background for that, and while it is pressed the background of the shown tab.",
           "points": ["R-8"]
         }
       ],
@@ -881,7 +882,7 @@
       ],
       "states": [
         {
-          "text": "The chosen one has a background of its own, under the pointer too, and bold words. Each other one has no background and, under the pointer, the background for that.",
+          "text": "The chosen one has a background of its own, under the pointer and while it is pressed too, and bold words. Each other one has no background, under the pointer the background for that, and while it is pressed the background of the chosen one.",
           "points": ["R-8", "R-2"]
         }
       ],
@@ -1376,7 +1377,7 @@
     { "name": "color-background-raised", "use": "The surface of a group of the settings." },
     {
       "name": "color-background-shown",
-      "use": "The background of the row and of the box of the shown tab, of the chosen choice of a setting, and of the box around the field of the find bar."
+      "use": "The background of the row and of the box of the shown tab, of the chosen choice of a setting, of the box around the field of the find bar, and of a row, a box, a button or a choice while it is pressed."
     },
     {
       "name": "color-background-hover",

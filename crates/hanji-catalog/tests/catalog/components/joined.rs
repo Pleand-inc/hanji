@@ -208,6 +208,11 @@ fn a_list_whose_rows_differ_in_any_other_property_is_named_with_the_row() {
             Property::HoverBackground,
         ),
         (
+            ":pressed-background (get look :color-background-shown)",
+            ":pressed-background (get look :color-background-hover)",
+            Property::PressedBackground,
+        ),
+        (
             place_in_the_row,
             ":moves-tab id :border (get look :color-border-edge)",
             Property::Border,

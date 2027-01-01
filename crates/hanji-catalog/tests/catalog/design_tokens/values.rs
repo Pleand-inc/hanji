@@ -9,12 +9,12 @@ const COLORS: [(&str, u32, u32); 10] = [
     ("color-text-primary", 0x1d_1d1f, 0xe6_e6e8),
     ("color-text-quiet", 0x55_555c, 0xad_adb5),
     ("color-text-waiting", 0x8a_4300, 0xf0_a35c),
-    ("color-text-error", 0xb3_261e, 0xff_8a80),
+    ("color-text-error", 0xa8_221b, 0xff_8a80),
     ("color-text-done", 0x1b_642a, 0x7f_d08a),
     ("color-background-panel", 0xf3_f3f5, 0x23_2326),
     ("color-background-raised", 0xfb_fbfc, 0x2a_2a2e),
-    ("color-background-shown", 0xdc_dce2, 0x3f_3f46),
-    ("color-background-hover", 0xe8_e8ec, 0x2e_2e33),
+    ("color-background-shown", 0xcf_cfd8, 0x3f_3f46),
+    ("color-background-hover", 0xde_dee4, 0x34_343a),
     ("color-border-edge", 0xcf_cfd6, 0x3f_3f46),
 ];
 const SIZES: [(&str, WrittenValue); 21] = [
