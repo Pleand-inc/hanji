@@ -30,6 +30,7 @@ use hanji_protocol::screen::{
 use hanji_protocol::tabs::Tab;
 use hanji_protocol::terminal::{State, Status, StatusRecord, Terminal};
 
+use crate::earlier_writes::wait_until_the_earlier_writes_are_told;
 use crate::holder_of_a_test::{HolderOfATest, VERSION_OF_THE_APP, sequence, terminal};
 use crate::macos_of_a_test::MacosOfATest;
 
@@ -271,6 +272,7 @@ fn session_started_in(
     };
     let places = Places::in_the_home(folder);
     let started_with = (places, arguments.uses_the_default);
+    wait_until_the_earlier_writes_are_told(folder);
     let configuration = ConfigurationOnDisk::start((shipped, view), started_with, now).unwrap();
     let of_the_holder = folder.join("h");
     let installation = Installation {
