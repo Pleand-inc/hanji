@@ -135,23 +135,24 @@ One run that had only the text of What Changes, the users and what they came for
 
 ### After the build
 
-No run looked. A run starts the built product from a folder on the computer of a person, and hanji for macOS takes the pointer, the keyboard and the screen of that person, and its identifier is the one of the hanji that they use. What the unit changes was looked at in the built app on a Mac of GitHub instead, in the run 53212223966, by a program that put the pointer in its place, brought the app forward and read the shape before it moved the pointer again.
+No run looked. A run starts the built product from a folder on the computer of a person, and hanji for macOS takes the pointer, the keyboard and the screen of that person, and its identifier is the one of the hanji that they use. What the unit changes was looked at in the built app on a Mac of GitHub instead, in the run 53217767535, by a program that put the pointer in its place, brought the app forward and read the shape before it moved the pointer again. The app of `develop` was looked at in the same way in that run.
 
-| The pointer stood | The shape before | The shape after, without a move |
+| The pointer stood | `develop` | This unit |
 | --- | --- | --- |
 | Where the quick terminal opened over TextEdit, for the first time and once more | The arrow | The text shape both times |
 | On the row of a tab that is not shown, as hanji came in front of Finder | The arrow | The hand, and the row had its colour |
-| On the row of the shown tab, and on the button for a new tab | The arrow | The hand |
+| On the row of the shown tab | The arrow | The hand |
+| On the button for a new tab | The hand. Why it was right there was not looked for | The hand |
 | On the terminal of the main window | The arrow | The text shape |
 | On the desktop beside the window | The arrow | The arrow |
 | Where the row of a tab stood once hanji was started again | The arrow | The hand, and the row had its colour |
-| On the desktop, after a press of the right button on the row of a tab while Finder was in front | The arrow | The arrow, and the row had no colour for the pointer |
+| On the desktop, after a press of the left button, a press of the right button and a turn of the wheel on the row of a tab while Finder was in front | The arrow, and the row had its colour each time | The arrow, and the row had no colour for the pointer |
 
-After a move of 3 points the shape was the same in each case. The app was brought forward by `open`, and not by Command-Tab. In the run 53210710063, before the window that gets the keyboard ended an earlier place, a press of the left button that left Finder in front gave the row its colour. The press of a program leaves Finder in front there also when it is in the title of TextEdit.
+After a move of 3 points the shape was the same in each case. The app was brought forward by `open`, and not by Command-Tab. The press of the left button that a program makes leaves Finder in front there, also when it is in the title of TextEdit.
 
 No run read or used the change for a press and for the wheel in a window that is not active: both were found after the look before the build.
 
-Ended: 2027-01-01T23:03:11Z
+Ended: 2027-01-01T23:52:05Z
 
 ## Not verified
 
