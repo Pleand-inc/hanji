@@ -13,6 +13,7 @@ Reading the code for the first showed a third on both systems: in the field for 
 
 - **Every text field takes the same keys.** They are the name of a tab, the find bar, the command palette, and the two fields of `컴퓨터 선택` for a code and for the name of an organization. In each, `cmd+a` selects everything, `cmd+c` and `cmd+x` copy and cut the selected part, and `cmd+v` pastes. Where nothing is selected, `cmd+c` and `cmd+x` do nothing: the clipboard stays as it is, also while something is selected in the terminal behind the field. New are `cmd+a` and `cmd+x` for the name of a tab, and `cmd+a`, `cmd+c` and `cmd+x` for the two of `컴퓨터 선택`.
 - **`cmd+z` takes back the last change of a field**, and pressed again the one before it.
+- **What is selected is seen alike in each field.** In the two of `컴퓨터 선택` it stood on a pale grey, and now stands on the colour of the selection, as in the others.
 - **On Windows a text field takes `Ctrl` as the fields of Windows do**: `Ctrl+A` selects everything, `Ctrl+C`, `Ctrl+X` and `Ctrl+V` copy, cut and paste, as `Ctrl+Insert` and `Shift+Insert` copy and paste, and `Ctrl+Z` takes back the last change. `Ctrl` with the left or the right arrow goes to the start of a word and with Backspace or Delete deletes one, `Ctrl+Home` and `Ctrl+End` go to the sides, and `Shift` beside them selects. `Ctrl+Shift+A`, `C`, `X` and `V` go on working. None of these keys reaches the program behind the field.
 - **On Windows a sign that Unicode shows as text is drawn as text**, as on macOS: in the output of a program, in the name of a tab and in the texts of hanji. The gear has the colour of the words beside it, in the light and in the dark look. A sign that is an emoji by itself, such as `⭐`, or that is asked for as one, keeps its colours.
 - **The README names the keys of a field.**
@@ -26,6 +27,6 @@ Reading the code for the first showed a third on both systems: in the field for 
 
 ## Capabilities
 
-- `window`: the keys of every text field, and the way back.
+- `window`: the keys of every text field, the colour of what is selected in it, and the way back.
 - `windows`: `Control` in a text field, and the signs that are text.
 - `finding` and `command-palette`: the field of each names `cmd+z` and the keys of Windows too.

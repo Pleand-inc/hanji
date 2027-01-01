@@ -112,6 +112,15 @@ A move without `shift` leaves nothing selected: an arrow alone then stands at th
 - **WHEN** the person presses Backspace with `opt`, and once more
 - **THEN** the field holds `src/` after the first and nothing after the second
 
+### Requirement: The selected part of a text field has the colour of the selection
+
+The selected part of each text field of hanji stands on the colour that the look gives the selection in a terminal. That holds for the two fields of the panel in which a computer is chosen too, whose other colours are mixed from the text and the background.
+
+#### Scenario: Each field
+
+- **WHEN** the person types `12` and presses `cmd+a` in the field for the name of a tab, and in other cases in the find bar, in the command palette, and in the fields of the panel for the name of an organization and for a code
+- **THEN** `12` stands each time on the colour that the look gives the selection
+
 ### Requirement: A text field takes back its changes
 
 `cmd+z` in a text field gives back the text, the cursor and the selected part that the field had before its last change, and pressed again those before the change before it, up to the last 50 changes. A paste and a cut are a change each. Letters that are typed one after another are one change, and so are characters that are deleted one after another. A move of the cursor and a selection are no change, and what is typed or deleted after one is a change of its own. With no change left `cmd+z` does nothing. A field that opens has none, whatever was written in it before it closed, and neither has the find bar after `cmd+f` in it, which opens it anew. No key does again what was taken back.

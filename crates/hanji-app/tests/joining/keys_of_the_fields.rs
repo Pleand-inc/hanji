@@ -114,6 +114,17 @@ fn each_field_is_copied_pasted_over_cut_and_given_back() {
 }
 
 #[test]
+fn what_is_selected_has_the_color_of_the_selection_in_each_field() {
+    in_each_field("", |name, world| {
+        write(world, "12");
+        assert_eq!(press(world, command("a")), "[12]", "{name}");
+        let selection = world.session.app.colors().unwrap().selection.opaque();
+        let shown = field(world).unwrap();
+        assert_eq!(shown.color_of_the_selection, selection, "{name}");
+    });
+}
+
+#[test]
 fn each_field_is_moved_through_and_deleted_in() {
     let with_opt = |code| with(named(code), &[Modifier::Option]);
     in_each_field("", |name, world| {

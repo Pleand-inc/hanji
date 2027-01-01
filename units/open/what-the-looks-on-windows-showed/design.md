@@ -5,6 +5,7 @@
 - **The keys.** `DoesInAField::of` of `crates/hanji-app/src/text_field.rs` knew `cmd` alone, and a field refused each key with Control. The window program of Windows tells Control alone as Control, and Control with Shift as `cmd`. The specs name the keys of the fields with `cmd`, and no spec says what Control does in a field on Windows.
 - **The name of a tab and the panel.** Their two fields did not go through `DoesInAField`. The session looked for the items `복사` and `붙여넣기` of the menu, and every other key with `cmd` reached a field that does nothing with a letter that is pressed with `cmd`. `copy` did not look at the field of the panel.
 - **The signs.** Segoe UI and Cascadia Mono have no glyph for U+2699, U+2733 or U+23FA, and the fallback of Windows takes Segoe UI Emoji for them, also where U+FE0E stands behind them. `windows-canvas` draws its glyphs in their colours: its two calls that draw a text always allow coloured glyphs. On macOS CoreText gives the form that Unicode names: asked for the font of each of twelve signs, it gave one without colours for the ten that are text by themselves, and the emoji for U+2B50, for U+231A and for each with U+FE0F.
+- **An emoji of several characters.** The first form of the mend named no family for a base with two forms that has a colour of the skin behind it, such as ☝🏽, and left it to the fallback of Windows. That drew it in one colour, in a test on a Windows of GitHub and on Windows 11.
 
 ## The change
 

@@ -82,6 +82,7 @@ pub struct OwnLook {
     pub surface: Color,
     pub edge: Color,
     pub chosen: Color,
+    pub selection: Color,
     pub at_rest: Color,
     grounds: GroundsOfATouch,
     grounds_of_a_first_choice: GroundsOfATouch,
@@ -111,6 +112,7 @@ impl OwnLook {
             surface,
             edge: mixed(PART_OF_THE_TEXT_IN_AN_EDGE),
             chosen,
+            selection: colors.selection.opaque(),
             at_rest: colors.text.halfway_to(colors.background).opaque(),
             grounds,
             grounds_of_a_first_choice: GroundsOfATouch::under(

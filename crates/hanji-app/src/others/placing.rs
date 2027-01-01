@@ -353,7 +353,7 @@ impl Placing {
             look: plain_text(POINTS_OF_A_TEXT),
             color: self.look.text,
             color_of_the_cursor: self.look.text,
-            color_of_the_selection: self.look.chosen,
+            color_of_the_selection: self.look.selection,
             before: parts.before.clone(),
             selected: parts.selected.clone(),
             composition: parts.composition.clone(),
