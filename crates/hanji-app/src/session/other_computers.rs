@@ -86,18 +86,6 @@ impl OtherComputers {
         self.others.as_ref().is_some_and(Others::has_a_field)
     }
 
-    pub(super) fn insert(&mut self, text: &str) {
-        if let Some(others) = &mut self.others {
-            others.insert(text);
-        }
-    }
-
-    pub(super) fn compose(&mut self, text: &str) {
-        if let Some(others) = &mut self.others {
-            others.compose(text);
-        }
-    }
-
     pub(super) fn interests(&self) -> Interests {
         let mut interests = Interests::default();
         if let Some(others) = &self.others {
@@ -214,6 +202,9 @@ impl Session {
     }
 
     pub(super) fn press_a_key_in_the_panel(&mut self, key: &Key) {
+        if self.writes_in_the_field_of_the_panel(key) {
+            return;
+        }
         if key.modifiers.hold(Modifier::Command) {
             if let Some(item) = MenuItem::at(key) {
                 self.choose(item);

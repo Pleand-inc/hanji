@@ -1268,6 +1268,7 @@ version = "0.7.0"
 dependencies = [
  "hanji-app",
  "hanji-configuration",
+ "hanji-engine",
  "png",
  "serde",
  "serde_json",

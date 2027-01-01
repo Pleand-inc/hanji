@@ -5,7 +5,7 @@ use std::num::NonZeroU16;
 use hanji_configuration::pipe::shape::{Area, Point, Size};
 use hanji_window::extent::Extent;
 use hanji_window::scale::{
-    area_on_whole_pixels, point_on_a_whole_pixel, scale_of, whole_pixels_of,
+    area_on_whole_pixels, point_on_a_whole_pixel, scale_of, whole_pixels_in, whole_pixels_of,
 };
 
 fn extent(width: u16, height: u16) -> Extent {
@@ -92,4 +92,11 @@ fn a_length_is_at_least_one_whole_pixel() {
     let lengths = [(2.0, 1.0), (2.0, 1.25), (0.4, 1.0)];
     let pixels = lengths.map(|(length, scale)| whole_pixels_of(length, scale));
     assert_eq!(pixels, [2.0, 3.0, 1.0]);
+}
+
+#[test]
+fn the_whole_pixels_in_a_length_leave_out_a_part_of_one_and_are_at_least_one() {
+    let lengths = [(1.0, 1.0), (1.0, 1.5), (1.0, 2.0), (1.0, 2.5), (0.4, 1.0)];
+    let pixels = lengths.map(|(length, scale)| whole_pixels_in(length, scale));
+    assert_eq!(pixels, [1.0, 1.0, 2.0, 2.0, 1.0]);
 }

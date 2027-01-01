@@ -46,3 +46,8 @@ pub fn area_on_whole_pixels(area: Area, scale: f32) -> Area {
 pub fn whole_pixels_of(length_in_points: f32, scale: f32) -> f32 {
     (length_in_points * scale).round().max(1.0)
 }
+
+#[must_use]
+pub fn whole_pixels_in(length_in_points: f32, scale: f32) -> f32 {
+    (length_in_points * scale).floor().max(1.0)
+}

@@ -525,6 +525,7 @@ fn a_group_is_cut_at_its_area_and_a_field_is_not_shown() {
         color: BLACK,
         color_of_the_cursor: BLACK,
         color_of_the_selection: BLACK,
+        has_the_cursor_before_the_selection: false,
         before: "결제".to_owned(),
         selected: String::new(),
         composition: String::new(),

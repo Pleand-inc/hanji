@@ -7,6 +7,7 @@ use hanji_configuration::pipe::told::Button;
 use hanji_window::clipboard::bytes_of;
 use winsafe::{HwKbMouse, KEYBDINPUT, SendInput, co};
 
+use super::keys_of_a_field::{opens_the_find_bar, until_the_clipboard_holds};
 use super::menus::{
     opens_and_leaves_a_menu_of_the_app, opens_the_menu_at_the_title_bar, pastes_from_the_menu,
 };
@@ -20,7 +21,7 @@ use super::places::{Cells, point_on_the_tab};
 use super::tab::Tab;
 use crate::buttons::click;
 use crate::clipboard_of_windows::{alone_at_the_clipboard, put};
-use crate::keyboard::ENTER;
+use crate::keyboard::{A, C, CONTROL, ENTER};
 use crate::strokes::{strike, strike_the_extended};
 
 const ESCAPE: u16 = 0x01;
@@ -257,6 +258,29 @@ fn a_paste_comes_after_the_syllable_in_work() {
     pastes_from_the_menu(&person);
 
     tab.until_the_row_of_the_prompt("한ab한ab", |row| row.ends_with(">한ab한ab"));
+    drop(clipboard);
+}
+
+#[test]
+#[ignore = "the input language of the computer has to be Korean"]
+fn control_with_a_selects_the_syllable_in_work_of_a_field_too() {
+    let mut person = Person::at_the_keyboard("syllable-and-control-in-a-field");
+    let clipboard = alone_at_the_clipboard();
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+    opens_the_find_bar(&person);
+
+    turns_to_hangul(&person);
+    types_slowly(&person, KEYS_OF_HAN);
+    person.strikes_with(&[CONTROL], A);
+    person.strikes_with(&[CONTROL], C);
+    until_the_clipboard_holds("한");
+
+    turns_to_hangul(&person);
+    person.types("a");
+    person.strikes_with(&[CONTROL], A);
+    person.strikes_with(&[CONTROL], C);
+    until_the_clipboard_holds("a");
     drop(clipboard);
 }
 

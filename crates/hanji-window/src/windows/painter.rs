@@ -3,14 +3,16 @@ mod field;
 use std::collections::HashMap;
 use std::slice::Iter;
 
-use hanji_configuration::pipe::picture::{CursorForm, Item, LineKind, Picture, TextAlign};
+use hanji_configuration::pipe::picture::{
+    CursorForm, Item, LineKind, Picture, TextAlign, TextLook,
+};
 use hanji_configuration::pipe::shape::{Area, Color, Point};
 use windows_canvas::{
     Brush, ColorF, DrawingSession, Matrix3x2, Rect, Result, RoundedRect, Vector2,
 };
 use windows_text::{TextAlignment, TextFormat, TextLayout, Trimming};
 
-use super::faces::Faces;
+use super::faces::{Faces, Lettering};
 use crate::cell::Fitting;
 use crate::lines::turning::TurningArc;
 use crate::lines::{CellLines, POINTS_OF_A_THIN_CURSOR, middle_of_the_edge};
@@ -84,10 +86,31 @@ fn draw_a_turning_sign(arc: &TurningArc, (session, brush): (&DrawingSession<'_>,
     }
 }
 
-fn fits_in(room: Area, (text, format): (&str, &TextFormat)) -> bool {
-    let whole = format.clone().with_trimming(Trimming::None);
-    let laid = TextLayout::new(text, &whole, room.width.max(0.0), room.height.max(0.0));
-    laid.metrics().width_including_trailing_whitespace <= room.width
+fn laid_in(
+    room: Area,
+    (text, look, align): (&str, TextLook, TextAlign),
+    faces: &Faces,
+) -> TextLayout {
+    let format = faces.format_of_a_label(look);
+    let laid = |format: &TextFormat| {
+        faces.laid(
+            (text, Lettering::of(look)),
+            (format, room.width, room.height),
+        )
+    };
+    let wanted = match align {
+        TextAlign::Start => None,
+        TextAlign::Center => Some(TextAlignment::Center),
+        TextAlign::End => Some(TextAlignment::Trailing),
+    };
+    let fits = |_: &TextAlignment| {
+        let whole = laid(&format.clone().with_trimming(Trimming::None));
+        whole.metrics().width_including_trailing_whitespace <= room.width
+    };
+    match wanted.filter(fits) {
+        Some(alignment) => laid(&format.clone().with_alignment(alignment)),
+        None => laid(&format),
+    }
 }
 
 fn inside(area: Area, corner: Point) -> Area {
@@ -210,17 +233,8 @@ impl Painter {
                 ..
             } => {
                 let room = area_on_whole_pixels(*area, scale);
-                let format = self.faces.format_of_a_label(*look);
-                let wanted = match align {
-                    TextAlign::Start => None,
-                    TextAlign::Center => Some(TextAlignment::Center),
-                    TextAlign::End => Some(TextAlignment::Trailing),
-                };
-                let format = match wanted.filter(|_| fits_in(room, (text, &format))) {
-                    Some(alignment) => format.with_alignment(alignment),
-                    None => format,
-                };
-                session.draw_text(text, &format, &box_of(room), brush);
+                let laid = laid_in(room, (text, *look, *align), &self.faces);
+                session.draw_text_layout(Vector2::new(room.x, room.y), &laid, brush);
             }
             Item::Cursor {
                 point, cells, form, ..
@@ -336,7 +350,10 @@ impl Painter {
 fn laid(text: &CellText, faces: &Faces) -> LaidText {
     let format = faces.format_of_the_cells(text.is_bold, text.is_italic);
     let height = f32::from(faces.cell.height);
-    let layout = TextLayout::new(&text.text, &format, WIDER_THAN_ANY_CELL, height);
+    let layout = faces.laid(
+        (&text.text, Lettering::OfTheTerminal),
+        (&format, WIDER_THAN_ANY_CELL, height),
+    );
     let width = layout.metrics().width_including_trailing_whitespace;
     LaidText {
         layout,

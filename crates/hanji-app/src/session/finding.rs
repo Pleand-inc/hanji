@@ -107,10 +107,6 @@ impl FindBar {
     pub(super) fn parts(&self) -> PartsOfTheField {
         self.field.parts()
     }
-
-    pub(super) fn selected_text(&self) -> &str {
-        self.field.selected_text()
-    }
 }
 
 impl Session {

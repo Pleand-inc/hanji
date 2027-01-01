@@ -37,6 +37,7 @@ pub const CODE_OF_THE_DOWN_ARROW: u16 = 0x7D;
 pub const CODE_OF_THE_UP_ARROW: u16 = 0x7E;
 pub const CODE_OF_HOME: u16 = 0x73;
 pub const CODE_OF_END: u16 = 0x77;
+pub const CODE_OF_INSERT: u16 = 0x72;
 
 const KEYS_WITHOUT_A_TEXT: [(u16, Place); 50] = [
     (0x7E, Place::Letter('A')),
@@ -49,7 +50,7 @@ const KEYS_WITHOUT_A_TEXT: [(u16, Place); 50] = [
     (0x78, Place::Letter('Q')),
     (0x63, Place::Letter('R')),
     (0x76, Place::Letter('S')),
-    (0x72, Place::Number { old: 2, kitty: 2 }),
+    (CODE_OF_INSERT, Place::Number { old: 2, kitty: 2 }),
     (0x75, Place::Number { old: 3, kitty: 3 }),
     (0x74, Place::Number { old: 5, kitty: 5 }),
     (0x79, Place::Number { old: 6, kitty: 6 }),

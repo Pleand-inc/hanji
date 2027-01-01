@@ -92,6 +92,7 @@ fn field(area: Area, look: TextLook) -> Field {
         color: RED,
         color_of_the_cursor: RED,
         color_of_the_selection: BASE,
+        has_the_cursor_before_the_selection: false,
         before: "ab".to_owned(),
         selected: String::new(),
         composition: String::new(),
@@ -176,7 +177,7 @@ fn a_fill_100_points_from_the_left_is_drawn_150_pixels_from_the_left_at_150_perc
 }
 
 #[test]
-fn a_thin_cursor_and_the_cursor_of_a_field_are_two_points_wide_at_150_percent() {
+fn a_thin_cursor_is_two_points_wide_and_the_cursor_of_a_field_one_pixel_at_150_percent() {
     let at_150_percent = || faces_at((&[], SIZE_OF_THE_FONT), 1.5);
     let bar = cursor(point([20.0, 40.0], 1.0), CursorForm::Bar);
     let bar = Sheet::written_in(at_150_percent(), vec![bar]);
@@ -187,7 +188,7 @@ fn a_thin_cursor_and_the_cursor_of_a_field_are_two_points_wide_at_150_percent() 
         ..field(area([20.0, 40.0], 1.0), look(true, 1.0))
     };
     let alone = Sheet::written_in(at_150_percent(), vec![Item::Field(without_a_text)]);
-    assert_eq!(columns_of(&alone), [30, 31, 32]);
+    assert_eq!(columns_of(&alone), [30]);
 }
 
 #[test]
@@ -198,8 +199,7 @@ fn the_text_of_a_field_is_measured_at_the_scale() {
         Sheet::written_in(faces, vec![Item::Field(field)])
     };
     let last_column = |sheet: &Sheet| columns_of(sheet).pop().unwrap();
-    let start_of_the_cursor = last_column(&drawn(1.5, 1.0)) - 2;
-    assert_eq!(start_of_the_cursor, last_column(&drawn(1.0, 1.5)) - 1);
+    assert_eq!(last_column(&drawn(1.5, 1.0)), last_column(&drawn(1.0, 1.5)));
 }
 
 #[test]

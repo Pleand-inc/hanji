@@ -38,6 +38,7 @@ fn field(before: &str) -> Field {
         color: RED,
         color_of_the_cursor: GREEN,
         color_of_the_selection: BLUE,
+        has_the_cursor_before_the_selection: false,
         before: before.to_owned(),
         selected: String::new(),
         composition: String::new(),
@@ -55,8 +56,9 @@ fn columns_above_the_letters(sheet: &Sheet, color: Color) -> Vec<u16> {
         .collect()
 }
 
-fn cursor(sheet: &Sheet) -> [u16; 2] {
-    columns_above_the_letters(sheet, GREEN).try_into().unwrap()
+fn cursor(sheet: &Sheet) -> u16 {
+    let [column] = columns_above_the_letters(sheet, GREEN).try_into().unwrap();
+    column
 }
 
 fn letters_in(sheet: &Sheet, columns: Range<u16>) -> Vec<(u16, u16, [u8; 3])> {
@@ -129,12 +131,59 @@ fn the_selected_part_of_a_field_is_drawn_on_its_color_right_of_the_text_before_i
         selected: "cd".to_owned(),
         ..field("ab")
     });
-    let [start, _] = cursor(&drawn(field("ab")));
-    let [end, _] = cursor(&drawn(field("abcd")));
+    let start = cursor(&drawn(field("ab")));
+    let end = cursor(&drawn(field("abcd")));
     let selection: Vec<u16> = (start..end).collect();
     assert_eq!(columns_above_the_letters(&sheet, BLUE), selection);
-    assert_eq!(cursor(&sheet)[0], end);
+    assert_eq!(cursor(&sheet), end);
     assert!(has_letters_in(&sheet, start..end));
+}
+
+#[test]
+fn the_cursor_stands_before_a_selected_part_that_grew_to_the_left() {
+    let with_the_cursor = |has_the_cursor_before_the_selection| {
+        drawn(Field {
+            selected: "cd".to_owned(),
+            has_the_cursor_before_the_selection,
+            ..field("ab")
+        })
+    };
+    let start = cursor(&with_the_cursor(true));
+    assert_eq!(start, cursor(&drawn(field("ab"))));
+    let end = cursor(&with_the_cursor(false));
+    let selection: Vec<u16> = (start + 1..end).collect();
+    assert_eq!(
+        columns_above_the_letters(&with_the_cursor(true), BLUE),
+        selection
+    );
+}
+
+#[test]
+fn the_cursor_of_a_field_covers_no_stroke_of_the_thin_letters_beside_it() {
+    for before in ["", "i", "ii", "a", "fix the "] {
+        let with_the_cursor = |has_the_cursor_before_the_selection| {
+            drawn(Field {
+                look: TextLook {
+                    is_in_the_font_of_the_terminal: false,
+                    is_bold: false,
+                    size: 13.0,
+                },
+                selected: "login".to_owned(),
+                has_the_cursor_before_the_selection,
+                ..field(before)
+            })
+        };
+        let covered = cursor(&with_the_cursor(true));
+        let without_it = with_the_cursor(false);
+        let has_a_stroke = |column: u16| {
+            (60..90).any(|row| {
+                let color = without_it.color_at(column, row);
+                color.red > color.blue
+            })
+        };
+        assert!(!has_a_stroke(covered), "{before}");
+        assert!((covered + 1..covered + 4).any(has_a_stroke), "{before}");
+    }
 }
 
 #[test]
@@ -144,11 +193,11 @@ fn the_cursor_of_a_field_stands_between_the_text_before_it_and_the_text_after_it
         after: "cd".to_owned(),
         ..field("ab")
     });
-    let [first, last] = cursor(&with_a_text_after);
-    assert_eq!([first, last], cursor(&alone));
-    assert!(has_letters_in(&with_a_text_after, 0..first));
-    assert!(has_letters_in(&with_a_text_after, last + 3..320));
-    assert!(!has_letters_in(&alone, last + 3..320));
+    let column = cursor(&with_a_text_after);
+    assert_eq!(column, cursor(&alone));
+    assert!(has_letters_in(&with_a_text_after, 0..column));
+    assert!(has_letters_in(&with_a_text_after, column + 4..320));
+    assert!(!has_letters_in(&alone, column + 4..320));
 }
 
 #[test]
@@ -158,9 +207,9 @@ fn a_composition_is_underlined_before_the_cursor_of_its_field() {
         ..field("a")
     });
     let typed = drawn(field("a한"));
-    let [start, _] = cursor(&drawn(field("a")));
-    let [end, _] = cursor(&typed);
-    assert_eq!(cursor(&composed)[0], end);
+    let start = cursor(&drawn(field("a")));
+    let end = cursor(&typed);
+    assert_eq!(cursor(&composed), end);
     assert_eq!(
         letters_in(&composed, 0..start - 1),
         letters_in(&typed, 0..start - 1)
@@ -188,13 +237,13 @@ fn a_text_that_is_longer_than_its_field_shows_its_last_letters_and_the_cursor_in
     let (one, other) = (ending_in("m"), ending_in("i"));
     for sheet in [&one, &other] {
         assert!(are_in(&sheet.ink(), area));
-        assert_eq!(cursor(sheet), [end - 2, end - 1]);
+        assert_eq!(cursor(sheet), end - 1);
     }
-    let start_of_the_last_letter = end - 2 - cell;
+    let start_of_the_last_letter = end - 1 - cell;
     let before = 40..start_of_the_last_letter - 1;
     assert!(has_letters_in(&one, before.clone()));
     assert_eq!(letters_in(&one, before.clone()), letters_in(&other, before));
-    let last = start_of_the_last_letter..end - 2;
+    let last = start_of_the_last_letter..end - 1;
     assert_ne!(letters_in(&one, last.clone()), letters_in(&other, last));
 }
 

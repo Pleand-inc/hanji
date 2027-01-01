@@ -2,7 +2,9 @@
 
 use std::collections::BTreeSet;
 
-use hanji_engine::unicode::{cells_alone, cells_of, is_dropped_alone, joins, takes_a_selector};
+use hanji_engine::unicode::{
+    Form, cells_alone, cells_of, form_of, is_dropped_alone, joins, takes_a_selector,
+};
 
 const EAST_ASIAN_WIDTH: &str = include_str!("../unicode/18.0.0/EastAsianWidth.txt");
 const EMOJI_DATA: &str = include_str!("../unicode/18.0.0/emoji-data.txt");
@@ -266,6 +268,55 @@ fn the_bases_of_the_selectors_are_the_published_ones() {
         .collect();
     assert!(!published.contains(&'x'));
     assert_eq!(all_for_which(takes_a_selector), published);
+}
+
+#[test]
+fn a_base_alone_has_the_form_that_unicode_publishes_for_it() {
+    let emoji_by_default = listed(EMOJI_DATA, "Emoji_Presentation");
+    for base in all_for_which(takes_a_selector) {
+        let published = if emoji_by_default.contains(&base) {
+            Form::Emoji
+        } else {
+            Form::Text
+        };
+        assert_eq!(form_of(&[base]), Some(published), "{base}");
+    }
+}
+
+#[test]
+fn a_selector_sets_the_form_of_its_base() {
+    for base in ['\u{2764}', '\u{231A}'] {
+        assert_eq!(form_of(&[base, '\u{FE0E}']), Some(Form::Text));
+        assert_eq!(form_of(&[base, '\u{FE0F}']), Some(Form::Emoji));
+    }
+}
+
+#[test]
+fn a_base_is_an_emoji_in_an_emoji_of_several_characters() {
+    let colors_of_the_skin = '\u{1F3FB}'..='\u{1F3FF}';
+    for color in colors_of_the_skin {
+        assert_eq!(form_of(&['\u{261D}', color]), Some(Form::Emoji));
+    }
+    for cluster in [
+        &['\u{2764}', '\u{FE0F}', '\u{200D}', '\u{1F525}'][..],
+        &['\u{2764}', '\u{200D}', '\u{1F525}'],
+        &['1', '\u{FE0F}', '\u{20E3}'],
+    ] {
+        assert_eq!(form_of(cluster), Some(Form::Emoji), "{cluster:?}");
+    }
+}
+
+#[test]
+fn what_has_no_two_forms_or_a_mark_behind_it_has_no_form() {
+    for cluster in [
+        &[][..],
+        &['x'],
+        &['x', '\u{FE0E}'],
+        &['1', '\u{20E3}'],
+        &['\u{2764}', '\u{0301}'],
+    ] {
+        assert_eq!(form_of(cluster), None, "{cluster:?}");
+    }
 }
 
 #[test]

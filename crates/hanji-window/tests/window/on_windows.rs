@@ -7,4 +7,5 @@ mod painting;
 mod refreshes;
 mod scaled;
 mod sheet;
+mod signs;
 mod taskbar;

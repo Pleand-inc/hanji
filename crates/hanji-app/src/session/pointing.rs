@@ -33,12 +33,9 @@ use crate::drawing::address::PointedAddress;
 use crate::keys::bytes_of_a_cursor_key;
 use crate::menus::MenuItem;
 use crate::mouse::{Happened, MouseEvent};
-use crate::name_field::NameField;
 use crate::selecting::Selecting;
 use crate::session::Session;
 use crate::session::asking::NUMBER_OF_THE_BUTTON_FOR_A_NEW_TAB;
-use crate::session::command_palette::OpenPalette;
-use crate::session::finding::FindBar;
 use crate::session::pointing::dragging::ListInMotion;
 use crate::session::pointing::reaching::{
     DoesInATerminal, PlaceInThePalette, Reached, ReachedTerminal, ShapeOfAPress,
@@ -846,20 +843,9 @@ impl Session {
         }
     }
 
-    fn text_selected_in_a_field(&self) -> Option<&str> {
-        let of_the_name = self.field.as_ref().map(NameField::selected_text);
-        let of_the_palette = || {
-            self.command_palette
-                .as_ref()
-                .map(OpenPalette::selected_text)
-        };
-        let of_the_find_bar = || self.find_bar.as_ref().map(FindBar::selected_text);
-        of_the_name.or_else(of_the_palette).or_else(of_the_find_bar)
-    }
-
     pub(super) fn copy(&mut self) {
         self.pointing.drop_what_waits();
-        if let Some(text) = self.text_selected_in_a_field().map(str::to_owned) {
+        if let Some(text) = self.text_selected_in_a_field() {
             if !text.is_empty() {
                 self.write_the_clipboard(text);
             }

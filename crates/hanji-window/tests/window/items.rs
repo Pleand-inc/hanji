@@ -19,6 +19,20 @@ fn places(before: f32, selected: f32, composition: f32) -> PlacesInAField {
             before,
             selected,
             composition,
+            cursor: composition,
+        },
+        2.0,
+    )
+}
+
+fn places_with_the_cursor_before(before: f32, selected: f32) -> PlacesInAField {
+    PlacesInAField::of(
+        AREA,
+        EndsOfTheParts {
+            before,
+            selected,
+            composition: selected,
+            cursor: before,
         },
         2.0,
     )
@@ -48,6 +62,22 @@ fn the_selection_lies_between_the_text_before_it_and_the_cursor() {
 }
 
 #[test]
+fn the_cursor_and_the_input_stand_before_a_selection_that_grew_to_the_left() {
+    let places = places_with_the_cursor_before(20.0, 35.0);
+    assert_eq!(places.selection, part_of_the_area(120.0, 15.0));
+    assert_eq!(places.cursor, part_of_the_area(120.0, 2.0));
+    assert_eq!(places.input, places.cursor);
+    assert_eq!(places.line_under_the_composition(1.0).width, 0.0);
+}
+
+#[test]
+fn a_long_text_shows_the_end_of_the_selection_at_which_the_cursor_stands() {
+    let places = places_with_the_cursor_before(10.0, 200.0);
+    assert_eq!(places.start_of_the_text, 100.0);
+    assert_eq!(places.cursor.x, 110.0);
+}
+
+#[test]
 fn a_composition_lies_between_the_place_of_the_input_and_the_cursor() {
     let places = places(20.0, 20.0, 30.0);
     assert_eq!(places.input, part_of_the_area(120.0, 2.0));
@@ -72,6 +102,18 @@ fn a_text_moves_to_the_left_from_the_width_at_which_the_cursor_would_leave_the_f
     assert_eq!(starts, [100.0, 99.0, -42.0]);
     let cursor = places(200.0, 200.0, 200.0).cursor;
     assert_eq!(cursor, part_of_the_area(158.0, 2.0));
+}
+
+#[test]
+fn each_part_of_a_field_begins_on_the_pixel_in_which_the_text_before_it_ends() {
+    let short = places(20.7, 35.6, 40.5);
+    assert_eq!(short.selection, part_of_the_area(120.0, 15.0));
+    assert_eq!(short.composition, part_of_the_area(135.0, 5.0));
+    assert_eq!(short.input, part_of_the_area(135.0, 2.0));
+    assert_eq!(short.cursor, part_of_the_area(140.0, 2.0));
+    let long = places(200.6, 200.6, 200.6);
+    assert_eq!(long.start_of_the_text, -42.0);
+    assert_eq!(long.cursor, part_of_the_area(158.0, 2.0));
 }
 
 #[test]

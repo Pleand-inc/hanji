@@ -205,6 +205,7 @@ fn a_field_is_written_with_its_look() {
         color: RED,
         color_of_the_cursor: Color { red: 1, ..RED },
         color_of_the_selection: Color { red: 2, ..RED },
+        has_the_cursor_before_the_selection: true,
         before: "a".to_owned(),
         selected: "b".to_owned(),
         composition: "한".to_owned(),
@@ -212,7 +213,7 @@ fn a_field_is_written_with_its_look() {
     });
     let rest = [
         &[1, 8, 7, 6, 2, 8, 7, 6][..],
-        &[1, 0, 0, 0, 0x61, 1, 0, 0, 0, 0x62],
+        &[1, 1, 0, 0, 0, 0x61, 1, 0, 0, 0, 0x62],
         &HANGUL,
         &[1, 0, 0, 0, 0x63],
     ]

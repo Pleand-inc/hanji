@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 hanji-configuration = { path = "../hanji-configuration" }
+hanji-engine = { path = "../hanji-engine" }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "=0.101.0", features = ["Data_Xml_Dom", "System", "UI_Notifications", "UI_Text_Core"] }

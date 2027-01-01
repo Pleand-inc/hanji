@@ -16,6 +16,7 @@ use crate::keys::table::{CODE_OF_ENTER, CODE_OF_ESCAPE, CODE_OF_THE_ENTER_OF_THE
 use crate::keys::{Forms, bytes_of, bytes_of_a_modifier, bytes_of_a_text};
 use crate::menus::MenuItem;
 use crate::name_field::FieldStep;
+use crate::others::Others;
 use crate::pasting::{
     SENTENCE_ABOUT_A_LARGE_PASTE, paths_for_the_distribution, paths_for_this_system,
 };
@@ -442,17 +443,40 @@ impl Session {
 
     fn field_of(&mut self, taker: Taker) -> Option<&mut TextField> {
         match taker {
-            Taker::FindBar => self.find_bar.as_mut().map(|bar| &mut bar.field),
+            Taker::Panel => {
+                let others = self.elsewhere.others_mut();
+                let named = others.and_then(Others::field);
+                named.map(|named| &mut named.field)
+            }
+            Taker::Field => self.field.as_mut().map(|named| &mut named.field),
             Taker::CommandPalette => {
                 let palette = self.command_palette.as_mut();
                 palette.map(|palette| &mut palette.field)
             }
-            Taker::Terminal(_)
-            | Taker::Field
-            | Taker::Panel
-            | Taker::PlacesToPress
-            | Taker::Nobody => None,
+            Taker::FindBar => self.find_bar.as_mut().map(|bar| &mut bar.field),
+            Taker::Terminal(_) | Taker::PlacesToPress | Taker::Nobody => None,
         }
+    }
+
+    pub(super) fn text_selected_in_a_field(&mut self) -> Option<String> {
+        let taker = [
+            Taker::Panel,
+            Taker::Field,
+            Taker::CommandPalette,
+            Taker::FindBar,
+        ]
+        .into_iter()
+        .find(|taker| self.field_of(*taker).is_some())?;
+        let field = self.field_of(taker)?;
+        Some(field.selected_text().to_owned())
+    }
+
+    pub(super) fn writes_in_the_field_of_the_panel(&mut self, key: &Key) -> bool {
+        let does = DoesInAField::of(key).filter(|_| self.elsewhere.has_a_field());
+        if let Some(does) = does {
+            self.write_in_the_field_of(Taker::Panel, (does, key));
+        }
+        does.is_some()
     }
 
     pub(super) fn write_in_the_find_bar(&mut self, does: DoesInAField, key: &Key) {
@@ -476,8 +500,8 @@ impl Session {
                     self.write_the_clipboard(cut);
                 }
             }
-            DoesInAField::SelectsAll => field.select_all(),
-            DoesInAField::Edits => field.press(key),
+            DoesInAField::Edits(edit) => field.edit(edit),
+            DoesInAField::Writes => field.insert(&key.text),
         }
     }
 
@@ -518,17 +542,11 @@ impl Session {
                     self.type_into(terminal, bytes);
                 }
             }
-            Taker::Field => {
-                if let Some(field) = &mut self.field {
-                    field.insert(text);
-                }
-            }
-            Taker::FindBar | Taker::CommandPalette => {
+            Taker::Field | Taker::FindBar | Taker::CommandPalette | Taker::Panel => {
                 if let Some(field) = self.field_of(taker) {
                     field.insert(text);
                 }
             }
-            Taker::Panel => self.elsewhere.insert(text),
             Taker::PlacesToPress | Taker::Nobody => {}
         }
     }
@@ -542,19 +560,8 @@ impl Session {
         }
         let before = self.typing.composition.take().map(|(taker, _)| taker);
         let taker = before.unwrap_or_else(|| self.taker_of_new_text());
-        match taker {
-            Taker::Field => {
-                if let Some(field) = &mut self.field {
-                    field.compose(&text);
-                }
-            }
-            Taker::FindBar | Taker::CommandPalette => {
-                if let Some(field) = self.field_of(taker) {
-                    field.compose(&text);
-                }
-            }
-            Taker::Panel => self.elsewhere.compose(&text),
-            Taker::Terminal(_) | Taker::PlacesToPress | Taker::Nobody => {}
+        if let Some(field) = self.field_of(taker) {
+            field.compose(&text);
         }
         if text.is_empty() {
             return;
@@ -654,17 +661,14 @@ impl Session {
     }
 
     fn press_in_the_field(&mut self, key: &Key) {
-        let is_with_command = key.modifiers.hold(Modifier::Command);
-        match MenuItem::at(key).filter(|_| is_with_command) {
-            Some(MenuItem::Paste) => return self.paste(),
-            Some(MenuItem::Copy) => return self.copy(),
-            Some(_) | None => {}
+        if let Some(does) = DoesInAField::of(key) {
+            return self.write_in_the_field_of(Taker::Field, (does, key));
         }
-        let Some(field) = &mut self.field else {
+        let Some(field) = &self.field else {
             return;
         };
         let tab = field.tab;
-        match field.press(key) {
+        match field.step_at(key) {
             FieldStep::StaysOpen => {}
             FieldStep::Closes => self.close_the_field(),
             FieldStep::Saves(name) => {
@@ -753,17 +757,14 @@ impl Session {
             (Taker::Terminal(terminal), None) => {
                 self.send_what_was_typed_after(terminal, paste.typed_after_it);
             }
-            (Taker::Field, Some(text)) => {
-                if let Some(field) = &mut self.field {
-                    field.insert(&text);
-                }
-            }
-            (taker @ (Taker::FindBar | Taker::CommandPalette), Some(text)) => {
+            (
+                taker @ (Taker::Field | Taker::FindBar | Taker::CommandPalette | Taker::Panel),
+                Some(text),
+            ) => {
                 if let Some(field) = self.field_of(taker) {
-                    field.insert_the_first_line_of(&text);
+                    field.paste(&text);
                 }
             }
-            (Taker::Panel, Some(text)) => self.elsewhere.insert(&text),
             (Taker::Field | Taker::FindBar | Taker::CommandPalette | Taker::Panel, None)
             | (Taker::PlacesToPress | Taker::Nobody, _) => {}
         }

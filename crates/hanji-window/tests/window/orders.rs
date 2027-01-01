@@ -146,6 +146,7 @@ fn every_item_of_a_picture_is_read() {
             color: COLOR,
             color_of_the_cursor: COLOR,
             color_of_the_selection: COLOR,
+            has_the_cursor_before_the_selection: true,
             before: "a".to_owned(),
             selected: "b".to_owned(),
             composition: "한".to_owned(),

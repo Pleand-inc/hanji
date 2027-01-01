@@ -28,6 +28,7 @@ mod holder_of_a_test;
 mod installing;
 mod key_forms;
 mod keyboard_of_a_tab;
+mod keys_of_the_fields;
 mod large_copies;
 mod layout;
 mod letters_of_a_composition;

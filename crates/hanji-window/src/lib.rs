@@ -23,6 +23,7 @@ pub mod presses;
 pub mod quick_terminal;
 pub mod said;
 pub mod scale;
+pub mod signs;
 pub mod state_in_windows;
 pub mod toast;
 pub mod typing;

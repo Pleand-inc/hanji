@@ -132,6 +132,7 @@ pub struct Field {
     pub color: Color,
     pub color_of_the_cursor: Color,
     pub color_of_the_selection: Color,
+    pub has_the_cursor_before_the_selection: bool,
     pub before: String,
     pub selected: String,
     pub composition: String,
@@ -152,6 +153,7 @@ impl Field {
         writer.color(self.color);
         writer.color(self.color_of_the_cursor);
         writer.color(self.color_of_the_selection);
+        writer.flag(self.has_the_cursor_before_the_selection);
         writer.text(&self.before)?;
         writer.text(&self.selected)?;
         writer.text(&self.composition)?;

@@ -113,6 +113,11 @@ impl WorldWithOthers {
         Self::around(world, (names, Some(NAME_OF_THE_RELAY)))
     }
 
+    pub fn with_the_forms(forms: &str, names: &[&str]) -> Self {
+        let world = World::unattached(HolderOfATest::with(tabs(2)), forms);
+        Self::around(world, (names, Some(NAME_OF_THE_RELAY)))
+    }
+
     pub fn without_a_relay(names: &[&str]) -> Self {
         let world = World::unattached(HolderOfATest::with(tabs(2)), "");
         Self::around(world, (names, None))

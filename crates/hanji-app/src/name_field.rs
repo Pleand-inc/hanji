@@ -20,7 +20,7 @@ pub enum FieldStep {
 pub struct NameField {
     pub tab: TabNumber,
     name_at_the_start: String,
-    field: TextField,
+    pub field: TextField,
 }
 
 impl NameField {
@@ -43,19 +43,6 @@ impl NameField {
         self.field.parts()
     }
 
-    pub fn compose(&mut self, text: &str) {
-        self.field.compose(text);
-    }
-
-    pub fn insert(&mut self, typed: &str) {
-        self.field.insert(typed);
-    }
-
-    #[must_use]
-    pub fn selected_text(&self) -> &str {
-        self.field.selected_text()
-    }
-
     fn end(&self) -> FieldStep {
         if self.text() == self.name_at_the_start {
             FieldStep::Closes
@@ -64,7 +51,8 @@ impl NameField {
         }
     }
 
-    pub fn press(&mut self, key: &Key) -> FieldStep {
+    #[must_use]
+    pub fn step_at(&self, key: &Key) -> FieldStep {
         let is_held = |modifier| key.modifiers.hold(modifier);
         match key.code {
             CODE_OF_ENTER | CODE_OF_THE_ENTER_OF_THE_KEYPAD
@@ -73,10 +61,7 @@ impl NameField {
                 self.end()
             }
             CODE_OF_ESCAPE => FieldStep::Closes,
-            _ => {
-                self.field.press(key);
-                FieldStep::StaysOpen
-            }
+            _ => FieldStep::StaysOpen,
         }
     }
 }
