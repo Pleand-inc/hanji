@@ -8,6 +8,7 @@ use hanji_protocol::numbers::TabNumber;
 
 use crate::announcing::{Announcing, AsksFor, what_it_asks_for};
 use crate::session::Session;
+use crate::session::person::waits_for_an_answer;
 
 const TIME_IN_WHICH_A_KEY_BRINGS_BACK: Duration = Duration::from_secs(1);
 
@@ -178,6 +179,7 @@ impl Session {
     }
 
     pub(super) fn note_what_begins_to_ask(&mut self, tabs: &[ViewedTab]) {
+        self.person.note_which_agents_wait(tabs);
         self.moments.take_what_begins_in(tabs);
         let runtime = &self.configuration.runtime;
         self.moments.asking.retain(|asking| {
@@ -186,14 +188,15 @@ impl Session {
         });
     }
 
-    fn is_held_back_by_the_shown_tab(&self, asking: AskingTab, tabs: &[ViewedTab]) -> bool {
-        self.app.takes_input()
-            && self.shown != Some(asking.tab)
-            && tabs
-                .iter()
-                .find(|held| Some(held.tab.number) == self.shown)
-                .and_then(what_it_asks_for)
-                .is_some_and(|asks_for| asks_for.moment == Moment::TabBlocked)
+    pub(super) fn shown_tab_that_waits(&self, tabs: &[ViewedTab]) -> Option<TabNumber> {
+        let shown = self.shown.filter(|_| self.app.takes_input())?;
+        let held = tabs.iter().find(|held| held.tab.number == shown)?;
+        waits_for_an_answer(held).then_some(shown)
+    }
+
+    pub(super) fn is_kept_from(&self, tab: TabNumber) -> bool {
+        let waits = self.shown_tab_that_waits(&self.computer.viewed_tabs());
+        self.is_the_person_busy() || waits.is_some_and(|shown| shown != tab)
     }
 
     fn place_of_the_next_to_run(&self, tabs: &[ViewedTab]) -> Option<usize> {
@@ -203,8 +206,9 @@ impl Session {
         {
             return None;
         }
+        let shown = self.shown_tab_that_waits(tabs);
         let mut asking = self.moments.asking.iter();
-        asking.position(|asking| !self.is_held_back_by_the_shown_tab(*asking, tabs))
+        asking.position(|asking| shown.is_none_or(|shown| shown == asking.tab))
     }
 
     pub(super) fn has_a_function_to_start(&self) -> bool {

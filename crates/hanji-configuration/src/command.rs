@@ -9,7 +9,7 @@ use crate::complaint::Complaint;
 use crate::definitions::Order;
 use crate::expression::{Expression, ExpressionBeingRead, ReadExpression};
 use crate::layers::Layers;
-use crate::moments::{FunctionOfAMoment, Moment};
+use crate::moments::{FunctionOfAMoment, MomentOfATab};
 use crate::names::LayerName;
 use crate::request::{CameFrom, Notice, QuestionNumber, Request, TabRequest};
 use crate::sentences::QUICK_TERMINAL;
@@ -56,7 +56,7 @@ pub struct Running {
     pub name: String,
     pub runs_in: RunsIn,
     pub came_from: CameFrom,
-    pub moment: Option<Moment>,
+    pub moment: Option<MomentOfATab>,
     pub closed_the_palette: bool,
     pub evaluation: Evaluation,
     pub refused: Vec<Refused>,
@@ -108,11 +108,11 @@ impl Running {
             layer,
             function,
         } = run;
-        let tab = Data::Integer(i64::try_from(tab.0).unwrap_or(i64::MAX));
-        let evaluation = Evaluation::of(function, Purpose::Running, vec![tab]);
+        let number = Data::Integer(i64::try_from(tab.0).unwrap_or(i64::MAX));
+        let evaluation = Evaluation::of(function, Purpose::Running, vec![number]);
         let word = moment.word().to_owned();
         Self {
-            moment: Some(moment),
+            moment: Some(MomentOfATab { moment, tab }),
             ..Self::starting(word, (RunsIn::ALayer(layer), evaluation))
         }
     }

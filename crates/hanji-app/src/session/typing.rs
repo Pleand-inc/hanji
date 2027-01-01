@@ -510,7 +510,7 @@ impl Session {
         self.typing.taker_of_the_open_word = (!was_ended_by_the_app).then_some(taker);
         match taker {
             Taker::Terminal(terminal) => {
-                self.person.gave_a_text_to(terminal, self.now);
+                self.person.begins_a_line_in(terminal, self.now);
                 let bytes = bytes_of_a_text(text, self.forms_of(terminal).modes);
                 if was_ended_by_the_app {
                     self.send_input_at_once(terminal, (InputSource::Typed, bytes));
@@ -791,7 +791,7 @@ impl Session {
 
     fn send_a_paste(&mut self, terminal: TerminalNumber, paste: &Paste) {
         if !paste.is_empty() {
-            self.person.gave_a_text_to(terminal, self.now);
+            self.person.begins_a_line_in(terminal, self.now);
             let bytes = paste.bytes(self.is_marked(terminal));
             self.bring_the_view_back(terminal);
             self.send_input_at_once(terminal, (InputSource::Typed, bytes));

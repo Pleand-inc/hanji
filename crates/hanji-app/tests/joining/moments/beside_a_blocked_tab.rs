@@ -31,15 +31,17 @@ fn the_window_stays_at_the_first_tab_that_is_blocked() {
 
 #[test]
 fn the_window_goes_on_two_seconds_after_the_person_answered() {
-    let mut world = with_three_agents_that_wait();
-    world.wait(AN_HOUR);
-    world.type_text("1");
-    send_the_line(&mut world);
-    works(&mut world, 2);
-    world.wait_as_the_app_does(PAUSE_OF_THE_PERSON - 1);
-    assert_eq!(world.shown_tab(), Some(2));
-    world.wait_as_the_app_does(1);
-    assert_eq!(world.shown_tab(), Some(3));
+    for sends in [send_the_line, |_: &mut World| ()] {
+        let mut world = with_three_agents_that_wait();
+        world.wait(AN_HOUR);
+        world.type_text("1");
+        sends(&mut world);
+        works(&mut world, 2);
+        world.wait_as_the_app_does(PAUSE_OF_THE_PERSON - 1);
+        assert_eq!(world.shown_tab(), Some(2));
+        world.wait_as_the_app_does(1);
+        assert_eq!(world.shown_tab(), Some(3));
+    }
 }
 
 #[test]

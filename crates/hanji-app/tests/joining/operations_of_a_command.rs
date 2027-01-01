@@ -45,7 +45,7 @@ fn with_the_command(tabs: Vec<Tab>, call: &str) -> World {
     with_the_commands(tabs, [call, "#t"])
 }
 
-fn sizes_of_the_font(world: &World) -> Vec<f32> {
+pub fn sizes_of_the_font(world: &World) -> Vec<f32> {
     world
         .orders
         .iter()

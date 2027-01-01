@@ -326,12 +326,12 @@ impl Session {
     }
 
     fn move_the_keys_as_asked(&mut self, question: QuestionNumber, request: &TabRequest) {
-        if !self.configuration.runtime.is_asked_in_a_moment(question) {
+        let Some(of) = self.configuration.runtime.moment_that_asked(question) else {
             self.move_the_keys_after(request);
             return;
-        }
+        };
         let opens_a_drawer = matches!(request, TabRequest::OpenDrawer(_));
-        if !(opens_a_drawer && self.is_the_person_busy()) {
+        if !(opens_a_drawer && self.is_kept_from(of.tab)) {
             let before = self.has_the_keys();
             self.move_the_keys_after(request);
             self.note_what_a_moment_changed(before);

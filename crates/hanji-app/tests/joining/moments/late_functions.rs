@@ -7,8 +7,10 @@ use super::added::{
     PAUSE_OF_THE_PERSON, is_blocked, is_done, noted, open_the_drawer_that_was_asked_for,
     send_the_line, that_adds,
 };
+use crate::finding_commands::palette::press_the_key_of_the_palette;
+use crate::operations_of_a_command::sizes_of_the_font;
 use crate::settings::shown::{are_open, press_the_key_of_the_settings, started_with};
-use crate::world::{World, tab, tabs, with_a_drawer};
+use crate::world::{World, cell, tab, tabs, with_a_drawer};
 
 const TELLS_THE_REFUSAL: &str = "
 (define (tell result)
@@ -54,6 +56,56 @@ fn a_person_who_began_a_line_meanwhile_keeps_the_tab_and_the_program_gets_the_li
     world.wait(PAUSE_OF_THE_PERSON);
     assert_eq!(world.typed(10), "fixbug\r");
     assert_eq!(world.shown_tab(), Some(1));
+}
+
+#[test]
+fn a_person_who_is_busy_without_a_line_keeps_the_tab() {
+    let acts: [fn(&mut World); 5] = [
+        |world| world.click(1, (cell(1, 1), &[])),
+        |world| world.turn_the_wheel(1.0, (cell(1, 1), &[])),
+        |world| world.press_at(1, (cell(1, 1), &[])),
+        |world| world.compose("ㅎ"),
+        press_the_key_of_the_palette,
+    ];
+    for act in acts {
+        let init = format!("{TELLS_THE_REFUSAL}\n{OPENS_A_TAB_AND_GOES}");
+        let mut world = started_with(tabs(2), &[("init.scm", &init)]);
+        is_blocked(&mut world, 2);
+        world.wait(A_LATE_ANSWER - 1_000);
+        act(&mut world);
+        world.wait(1_000);
+        open_the_third_tab(&mut world);
+        assert_eq!(world.shown_tab(), Some(1));
+        assert_eq!(noted(&world), ["person-busy"]);
+    }
+}
+
+#[test]
+fn a_shown_tab_that_begins_to_wait_for_an_answer_meanwhile_stays() {
+    let goes = "(add-hook :tab-done (lambda (id) (begin (open-tab) (tell (select-tab id)))))";
+    let mut world = that_adds(&format!("{TELLS_THE_REFUSAL}\n{goes}"), tabs(2));
+    is_done(&mut world, 2);
+    is_blocked(&mut world, 1);
+    open_the_third_tab(&mut world);
+    assert_eq!(world.shown_tab(), Some(1));
+    assert_eq!(noted(&world), ["person-busy"]);
+}
+
+#[test]
+fn the_size_of_the_letters_and_the_shown_rows_change_while_the_person_types() {
+    let changes = "
+(add-hook :tab-done
+  (lambda (id) (begin (open-tab) (set-font-size! 18) (scroll-to :start))))";
+    let mut world = that_adds(changes, tabs(2));
+    world.write_numbered_rows(10, 200);
+    is_done(&mut world, 2);
+    world.type_text("a");
+    open_the_third_tab(&mut world);
+    assert_eq!(sizes_of_the_font(&world).last(), Some(&18.0));
+    assert_eq!(world.rows_shown(0)[0], "row 0");
+    world.type_text("b");
+    assert_eq!(world.rows_shown(0)[0], "row 200");
+    assert_eq!(world.typed(10), "ab");
 }
 
 #[test]

@@ -158,8 +158,7 @@ impl Runtime {
     pub(super) fn operate(&mut self, running: &mut Running, (call, now): (&Call, Instant)) {
         let place = running.place_of(&self.layers, call.span);
         running.has_acted |= !THAT_ONLY_READ.contains(&call.name.as_str());
-        let kept_back = running.moment.and(self.what_keeps_a_moment_from(call));
-        let answer = match kept_back {
+        let answer = match self.what_keeps_a_moment_from(running, call) {
             Some(reason) => Ok(Answer::Refuses(reason.to_owned())),
             None => self.answer_to(call, (running, &place)),
         };
@@ -526,8 +525,7 @@ impl Runtime {
                 Reply::Value(Data::Boolean(true))
             }
             Outcome::AcceptedWithTab(tab) => {
-                let is_left_in_the_list = running.moment.is_some() && self.person.is_busy;
-                if !is_left_in_the_list {
+                if !self.is_kept_by_the_person(running) {
                     self.view.focus = TerminalOfATab::Agent;
                     self.select_the_tab(tab);
                     self.act_for(running, Act::ShowTheNewTab(tab));

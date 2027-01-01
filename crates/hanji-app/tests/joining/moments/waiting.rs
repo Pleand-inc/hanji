@@ -12,7 +12,7 @@ use crate::elsewhere::world_with_others::{AT_WORK, WorldWithOthers};
 use crate::finding_commands::palette::{is_open, paste, press_the_key_of_the_palette};
 use crate::menus_of_commands::{last_menu, last_panel, leave_the_menu};
 use crate::names::field;
-use crate::pressed_keys::{ENTER, ESCAPE, command, letter, named, with};
+use crate::pressed_keys::{ENTER, ESCAPE, UP, command, control, letter, named, with};
 use crate::settings::shown::{are_open, press_the_key_of_the_settings, started_with};
 use crate::typing::changes;
 use crate::world::{World, cell, row_of_the_list, tab, tabs, with_a_drawer};
@@ -80,9 +80,10 @@ fn composes_a_syllable(world: &mut World) {
 }
 
 #[test]
-fn a_line_that_is_pasted_composed_or_goes_on_holds_the_function_back() {
-    let begins: [fn(&mut World); 3] = [
+fn a_line_that_is_pasted_composed_brought_back_or_goes_on_holds_the_function_back() {
+    let begins: [fn(&mut World); 4] = [
         |world| paste(world, "fix the bug"),
+        |world| world.press_and_let_go(named(UP)),
         composes_a_syllable,
         types_a_line_that_goes_on,
     ];
@@ -95,6 +96,29 @@ fn a_line_that_is_pasted_composed_or_goes_on_holds_the_function_back() {
         send_the_line(&mut world);
         goes_there_two_seconds_after(&mut world);
     }
+}
+
+#[test]
+fn escape_and_control_c_begin_no_line() {
+    for key in [named(ESCAPE), control("c")] {
+        let mut world = that_notes_what_is_done(2);
+        world.press_and_let_go(key);
+        assert_ne!(world.typed(10), "");
+        world.wait(3_000);
+        is_done(&mut world, 2);
+        assert_eq!(noted(&world), ONCE);
+    }
+}
+
+#[test]
+fn a_line_in_the_drawer_that_has_the_keyboard_holds_the_function_back_for_a_minute() {
+    let mut world = that_adds(NOTES_WHAT_IS_DONE, vec![with_a_drawer(tab(1)), tab(2)]);
+    let in_the_drawer = world.in_the_drawer(1, 1);
+    world.click(1, (in_the_drawer, &[]));
+    world.type_text("git");
+    world.wait(3_000);
+    is_done(&mut world, 2);
+    is_noted_after(&mut world, STAND_OF_A_LINE - 3_000);
 }
 
 #[test]
@@ -244,14 +268,40 @@ fn each_thing_that_is_open_holds_the_function_back_until_it_is_closed() {
     }
 }
 
-#[test]
-fn the_panel_of_the_computers_holds_the_function_back_until_it_is_closed() {
+fn with_the_panel_of_the_computers() -> WorldWithOthers {
     let mut others = WorldWithOthers::of(&[AT_WORK]);
     let functions =
         format!("{NOTES}\n{NOTES_WHAT_IS_DONE}\n(set-options! :relay \"relay.example.org\")");
     others.world.write_the_configuration_of_the_user(&functions);
     others.start_the_app_again();
     others.open_the_list();
+    others
+}
+
+#[test]
+fn the_panel_of_the_computers_in_a_window_behind_another_app_holds_nothing_back() {
+    let mut others = with_the_panel_of_the_computers();
+    others
+        .world
+        .change_the_window(|window| window.is_active = false);
+    is_done(&mut others.world, 2);
+    assert_eq!(noted(&others.world), ONCE);
+}
+
+#[test]
+fn a_function_that_waits_runs_when_the_person_goes_to_another_app() {
+    let mut world = that_notes_what_is_done(2);
+    world.type_text("a");
+    is_done(&mut world, 2);
+    world.wait(3_000);
+    assert_eq!(noted(&world), NOTHING);
+    world.change_the_window(|window| window.is_active = false);
+    assert_eq!(noted(&world), ONCE);
+}
+
+#[test]
+fn the_panel_of_the_computers_holds_the_function_back_until_it_is_closed() {
+    let mut others = with_the_panel_of_the_computers();
     is_done(&mut others.world, 2);
     others.world.wait(STAND_OF_A_LINE);
     assert_eq!(noted(&others.world), NOTHING);
@@ -263,12 +313,15 @@ fn the_panel_of_the_computers_holds_the_function_back_until_it_is_closed() {
 
 #[test]
 fn a_window_behind_another_app_waits_for_nothing_that_the_person_left() {
-    let opened = [
+    let opened: [fn(&mut World); 8] = [
         open_the_palette,
         open_the_find_bar,
         open_the_field_of_the_name,
         open_the_folder_panel,
         open_the_settings,
+        open_the_menu,
+        |world| world.compose("ㅎ"),
+        |world| world.press_at(1, (cell(1, 1), &[])),
     ];
     for open in opened {
         let mut world = as_shipped_that_notes();

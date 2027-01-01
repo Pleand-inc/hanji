@@ -40,6 +40,12 @@ impl Moment {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct MomentOfATab {
+    pub moment: Moment,
+    pub tab: TabNumber,
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct AddedFunction {
     pub moment: Moment,
@@ -117,6 +123,7 @@ impl Layers {
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct PersonAtTheWindow {
     pub is_busy: bool,
+    pub shown_tab_that_waits: Option<TabNumber>,
     pub terminals_with_a_line: Vec<TerminalNumber>,
 }
 
@@ -135,21 +142,28 @@ impl Runtime {
     }
 
     #[must_use]
-    pub fn runs_a_function_of_a_moment(&self) -> bool {
+    pub fn moment_that_asked(&self, question: QuestionNumber) -> Option<MomentOfATab> {
         let running = self.commands.running.as_ref();
-        running.is_some_and(|running| running.moment.is_some())
-    }
-
-    #[must_use]
-    pub fn is_asked_in_a_moment(&self, question: QuestionNumber) -> bool {
-        let running = self.commands.running.as_ref();
-        running.is_some_and(|running| running.moment.is_some() && running.waits_for(question))
+        running
+            .filter(|running| running.waits_for(question))?
+            .moment
     }
 
     #[must_use]
     pub fn closes_in_a_moment(&self, tab: TabNumber, which: TerminalOfATab) -> bool {
         let running = self.commands.running.as_ref();
         running.is_some_and(|running| running.moment.is_some() && running.closes(tab, which))
+    }
+
+    pub(super) fn is_kept_by_the_person(&self, running: &Running) -> bool {
+        let PersonAtTheWindow {
+            is_busy,
+            shown_tab_that_waits,
+            ..
+        } = self.person;
+        running
+            .moment
+            .is_some_and(|of| is_busy || shown_tab_that_waits.is_some_and(|shown| shown != of.tab))
     }
 
     fn takes_the_keyboard_away(&self, call: &Call) -> bool {
@@ -162,7 +176,12 @@ impl Runtime {
         }
     }
 
-    pub(super) fn what_keeps_a_moment_from(&self, call: &Call) -> Option<&'static str> {
+    pub(super) fn what_keeps_a_moment_from(
+        &self,
+        running: &Running,
+        call: &Call,
+    ) -> Option<&'static str> {
+        running.moment?;
         match call.name.as_str() {
             "send-text" if terminal_at(call, 1) == TerminalOfATab::Agent => Some(NO_PERSON),
             "send-text" => {
@@ -183,7 +202,9 @@ impl Runtime {
             | "choose-font"
             | "edit-configuration"
             | "toggle-quick-terminal" => Some(NO_PERSON),
-            _ if self.person.is_busy && self.takes_the_keyboard_away(call) => Some(PERSON_BUSY),
+            _ if self.is_kept_by_the_person(running) && self.takes_the_keyboard_away(call) => {
+                Some(PERSON_BUSY)
+            }
             _ => None,
         }
     }

@@ -1,11 +1,13 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
-use hanji_configuration::moments::PersonAtTheWindow;
+use hanji_configuration::moments::{Moment, PersonAtTheWindow};
 use hanji_configuration::pipe::told::{Key, KeyPhase, Modifier, MousePhase, Told};
+use hanji_configuration::view::ViewedTab;
 use hanji_protocol::numbers::TerminalNumber;
 
-use crate::keys::gives_a_text;
+use crate::announcing::what_it_asks_for;
+use crate::keys::begins_a_line;
 use crate::keys::table::{CODE_OF_ENTER, CODE_OF_THE_ENTER_OF_THE_KEYPAD};
 use crate::session::Session;
 
@@ -15,7 +17,12 @@ const LONGEST_STAND_OF_A_LINE: Duration = Duration::from_secs(60);
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub(super) struct Person {
     last_act: Option<Instant>,
-    last_texts: BTreeMap<TerminalNumber, Instant>,
+    begun_lines: BTreeMap<TerminalNumber, Instant>,
+    agents_that_wait: BTreeSet<TerminalNumber>,
+}
+
+pub(super) fn waits_for_an_answer(held: &ViewedTab) -> bool {
+    what_it_asks_for(held).is_some_and(|asks_for| asks_for.moment == Moment::TabBlocked)
 }
 
 fn is_an_act(told: &Told) -> bool {
@@ -56,14 +63,23 @@ impl Person {
         }
     }
 
-    pub(super) fn gave_a_text_to(&mut self, terminal: TerminalNumber, now: Instant) {
-        self.last_texts
+    pub(super) fn begins_a_line_in(&mut self, terminal: TerminalNumber, now: Instant) {
+        self.begun_lines
             .retain(|_, given| now < *given + LONGEST_STAND_OF_A_LINE);
-        self.last_texts.insert(terminal, now);
+        self.begun_lines.insert(terminal, now);
     }
 
     fn sent_the_line_in(&mut self, terminal: TerminalNumber) {
-        self.last_texts.remove(&terminal);
+        self.begun_lines.remove(&terminal);
+    }
+
+    pub(super) fn note_which_agents_wait(&mut self, tabs: &[ViewedTab]) {
+        let waiting = tabs.iter().filter(|held| waits_for_an_answer(held));
+        let agents: BTreeSet<_> = waiting.map(|held| held.tab.agent).collect();
+        for answered in self.agents_that_wait.difference(&agents) {
+            self.begun_lines.remove(answered);
+        }
+        self.agents_that_wait = agents;
     }
 
     fn end_of_the_pause(&self) -> Option<Instant> {
@@ -71,12 +87,12 @@ impl Person {
     }
 
     fn end_of_the_line_in(&self, terminal: Option<TerminalNumber>) -> Option<Instant> {
-        let given = self.last_texts.get(&terminal?)?;
+        let given = self.begun_lines.get(&terminal?)?;
         Some(*given + LONGEST_STAND_OF_A_LINE)
     }
 
     fn terminals_with_a_line(&self, now: Instant) -> Vec<TerminalNumber> {
-        self.last_texts
+        self.begun_lines
             .iter()
             .filter(|(_, given)| now < **given + LONGEST_STAND_OF_A_LINE)
             .map(|(terminal, _)| *terminal)
@@ -94,8 +110,8 @@ impl Session {
     pub(super) fn note_a_key_for(&mut self, terminal: TerminalNumber, key: &Key) {
         if sends_the_line(key) {
             self.person.sent_the_line_in(terminal);
-        } else if gives_a_text(key, self.forms_of(terminal)) {
-            self.person.gave_a_text_to(terminal, self.now);
+        } else if begins_a_line(key, self.forms_of(terminal)) {
+            self.person.begins_a_line_in(terminal, self.now);
         }
     }
 
@@ -122,6 +138,8 @@ impl Session {
     pub(super) fn person_at_the_window(&self) -> PersonAtTheWindow {
         PersonAtTheWindow {
             is_busy: self.is_the_person_busy(),
+            shown_tab_that_waits: self
+                .shown_tab_that_waits(&self.configuration.runtime.view().tabs),
             terminals_with_a_line: self.person.terminals_with_a_line(self.now),
         }
     }

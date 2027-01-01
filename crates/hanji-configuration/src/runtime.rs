@@ -777,7 +777,7 @@ impl Runtime {
                 }
             }
             Err(failure) => {
-                let moment = running.moment.map(|moment| format!("{}: ", moment.word()));
+                let moment = running.moment.map(|of| format!("{}: ", of.moment.word()));
                 self.log(format!("{}{failure}", moment.unwrap_or_default()));
                 self.tell(Notice::Happened(Failed::Command.because_of(&failure)));
             }
