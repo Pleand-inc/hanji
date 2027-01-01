@@ -44,7 +44,7 @@ The default configuration declares these examples in `examples.scm`, in the orde
 | `명령 찾기` | 560 by 344, 560 by 164 for `찾은 명령`, 560 by 92 for `없음`, 560 by 48 for `식`, 560 by 100 for `식의 값`, and 560 by 134 for `식의 오류` | `모든 명령`, an empty field over ten commands of which the first is chosen, `찾은 명령`, `서랍` over three, `없음`, `zzz` without a command, `식`, `(iota 40)` without an answer, `식의 값`, the same with its value in two lines, and `식의 오류`, `(length 3)` with its sentence and three lines |
 | `창` | that of its view | `탭 여럿`, five tabs, each with a place text: one that works, one that waits for a permission and is shown, one that is done and not seen, one that is idle, and one whose agent ended; `탭 없음`; `서랍 열림`, two tabs, the first with a place text and the second without one, with the drawer of the shown one open; and `좁은 창`, the tabs of `탭 여럿` in a window of 480 by 320 points |
 
-Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `창` has a place text, but for that of `목록의 줄/일하는 곳 없음` and the second of `창/서랍 열림`. The examples of `창` are declared with `define-window-example`, and the others with `define-example`. An example of the mark, of the button, of the small button, of the agent list, of the tab bar and of the main button, none of which fills its place with a background of its own, stands on `color-background-panel`, and one of the row of a setting, of the row that opens something, of the choice, of the switch and of the steps of a size on `color-background-raised`, the surface of a group of the settings. The four kinds of waiting look the same, so one example shows them. The row whose name is being edited and the row that is dragged have no example: the app draws that field and the line of a drag outside the tree of the part, as the spec `window` says. What macOS draws has none either: the menus, the folder panel and the notifications.
+Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `창` has a place text, but for that of `목록의 줄/일하는 곳 없음` and the second of `창/서랍 열림`. The examples of `창` are declared with `define-window-example`, and the others with `define-example`. An example of the mark, of the button, of the small button, of the agent list, of the tab bar and of the main button, none of which fills its place with a background of its own, stands on `color-background-panel`, and one of the row of a setting, of the row that opens something, of the choice, of the switch and of the steps of a size on `color-background-raised`, the surface of a group of the settings. The four kinds of waiting differ in their words alone, so one example shows them. The row whose name is being edited and the row that is dragged have no example: the app draws that field and the line of a drag outside the tree of the part, as the spec `window` says. What macOS draws has none either: the menus, the folder panel and the notifications.
 
 #### Scenario: The examples of the default configuration
 
@@ -64,7 +64,8 @@ Each tab of the examples of `목록의 줄`, of `에이전트 목록` and of `�
 #### Scenario: Each state of a row
 
 - **WHEN** the document of each of the first eight examples of `목록의 줄` is written in the light appearance
-- **THEN** each shows the mark that the spec `tabs` gives the state, the name, the place text under it and no words of the state, on `color-background-panel`
+- **THEN** each shows the mark that the spec `tabs` gives the state, the name and the place text under it, on `color-background-panel`
+- **AND** `기다림` shows `허락 필요 · ` before the place text, `오류` `오류 · ` and `완료` `완료 · `, and each other shows no words of the state
 
 #### Scenario: The shown row and the long name
 
@@ -155,7 +156,7 @@ Each two examples of one entry differ in something other than colours: a text, a
 #### Scenario: Two kinds of waiting as two examples
 
 - **WHEN** the check runs on a default configuration that declares one more example of the row, of a tab that waits for an answer and is else that of `목록의 줄/기다림`
-- **THEN** it fails and names the two examples
+- **THEN** it passes: the two differ in the words under the name
 
 #### Scenario: A state that differs in nothing
 
@@ -328,14 +329,14 @@ The mark of a state takes a state, the name that is read for it, and the look. I
 
 ### Requirement: The row of the list shows the mark, the name and the place text of one tab
 
-The row of the list takes a tab, whether the window shows it, and the look. It is `size-row` high and as wide as its place, with a padding of `spacing-row`, corners of `radius-control` and its children centred in its height. It holds, `spacing-in-row` apart, the mark of the state of the tab and a column of two lines, which takes the width that is left. The lines are `spacing-lines` apart: the name of the tab at `text-name` in `color-text-primary`, which is the text that the field of a new name stands in, and under it the place text of the tab at `text-small` in `color-text-quiet` and in a regular weight. The line of the place text is there, and empty, for a tab without one. Which state a tab has is in the spec `tabs`. The `:label` of the row is the name, the place text of a tab that has one, and the accessible name that the spec `tabs` gives the state of a tab that has one, in that order and with a comma between two of them. A click on the row runs `select-tab`, a double click `rename-tab` and a secondary click `open-tab-menu`, each with the `:id` of the tab, and a drag of the row moves that tab.
+The row of the list takes a tab, whether the window shows it, and the look. It is `size-row` high and as wide as its place, with a padding of `spacing-row`, corners of `radius-control` and its children centred in its height. It holds, `spacing-in-row` apart, the mark of the state of the tab and a column of two lines, which takes the width that is left. The lines are `spacing-lines` apart: the name of the tab at `text-name` in `color-text-primary`, which is the text that the field of a new name stands in, and under it one text at `text-small` and in a regular weight. That second line is the place text of the tab in `color-text-quiet`. In a row that asks for the person, as the spec `tabs` says, it is the words of the state, and ` · ` and the place text after them for a tab that has one, all in the colour of the mark. The second line is there, and empty, where it has nothing to show. Which state a tab has is in the spec `tabs`. The `:label` of the row is the name, the place text of a tab that has one, and the accessible name that the spec `tabs` gives the state of a tab that has one, in that order and with a comma between two of them. A click on the row runs `select-tab`, a double click `rename-tab` and a secondary click `open-tab-menu`, each with the `:id` of the tab, and a drag of the row moves that tab.
 
 #### Scenario: A row of a tab that waits
 
 - **WHEN** the row is built in a place 224 points wide for the tab `결제` with the `:id` 3 and the place text `payment`, which waits for a permission and is not shown, in the light appearance
-- **THEN** the row is 224 by 46 with corners of 6 and the label `결제, payment, 허락 필요`, and shows no words but `결제` and `payment`
-- **AND** the mark `◆` starts 6 points from the left edge, and the name `결제`, at 13 points in `#1d1d1f`, and the place text `payment`, at 12 points in `#55555c`, each start at 28 points and are 190 wide
-- **AND** the line of the place text starts 2 points under that of the name, and the mark and the two lines taken together each have their middle at 23 points of the height
+- **THEN** the row is 224 by 46 with corners of 6 and the label `결제, payment, 허락 필요`, and shows no words but `결제` and `허락 필요 · payment`
+- **AND** the mark `◆` starts 6 points from the left edge, and the name `결제`, at 13 points in `#1d1d1f`, and the one text `허락 필요 · payment`, at 12 points in `#8a4300`, each start at 28 points and are 190 wide
+- **AND** the second line starts 2 points under that of the name, and the mark and the two lines taken together each have their middle at 23 points of the height
 
 #### Scenario: A row of a tab without words
 
@@ -345,12 +346,24 @@ The row of the list takes a tab, whether the window shows it, and the look. It i
 #### Scenario: The label of each other state
 
 - **WHEN** the row is built for a tab named `정산`, without a place text, that waits for an answer, for a sign-in and without a kind, for one with an error, for one that is done and not seen, for one that is off and for one whose agent ended
-- **THEN** the labels are `정산, 답변 필요`, `정산, 로그인 필요`, `정산, 확인 필요`, `정산, 오류`, `정산, 완료`, `정산, 꺼짐` and `정산, 끝남`, and no words of a state are shown
+- **THEN** the labels are `정산, 답변 필요`, `정산, 로그인 필요`, `정산, 확인 필요`, `정산, 오류`, `정산, 완료`, `정산, 꺼짐` and `정산, 끝남`
+- **AND** the second lines of the first five are `답변 필요`, `로그인 필요`, `확인 필요`, `오류` and `완료`, and the last two show no words of a state
+- **AND** the first three, and the row of the same tab that waits for a permission, differ from each other in the text of the second line and in the labels of the row and of its mark, and in nothing else
+
+#### Scenario: The colour of the second line
+
+- **WHEN** the row is built with the place text `payment` for a tab that waits for a permission, for one with an error, for one that is done and not seen and for one that works, in the light and in the dark appearance
+- **THEN** the second line is `허락 필요 · payment` in `#8a4300` and `#f0a35c`, `오류 · payment` in `#a8221b` and `#ff8a80`, `완료 · payment` in `#1b642a` and `#7fd08a`, and `payment` in `#55555c` and `#adadb5`, each of the four at 12 points and in a regular weight
 
 #### Scenario: A row of a tab without a place text
 
-- **WHEN** the row is built for the tab `결제` with the place text `payment` and for the same tab with the place text `""`
+- **WHEN** the row is built for the tab `결제`, which works, with the place text `payment` and for the same tab with the place text `""`
 - **THEN** both rows are 46 high, the mark and the name have the same places and sizes in both, and the second shows nothing under the name
+
+#### Scenario: A row that asks, of a tab without a place text
+
+- **WHEN** the row is built for the tab `결제`, which waits for a permission, with the place text `payment` and for the same tab with the place text `""`
+- **THEN** the mark, the name and the second line have the same places and sizes in both, and the second row shows `허락 필요` alone under the name
 
 #### Scenario: The place text of a shown row
 
@@ -378,17 +391,22 @@ The row of the tab that the window shows has `color-background-shown`, under the
 
 ### Requirement: A name that does not fit moves nothing in its row
 
-The name and the place text of a row keep the width that is left for them, whatever their lengths. Each of them that is longer is cut with an ellipsis, as the spec `window` says of a text, and the mark keeps its place and its size.
+The name and the second line of a row keep the width that is left for them, whatever their lengths. Each of them that is longer is cut with an ellipsis, as the spec `window` says of a text, and the mark keeps its place and its size.
 
 #### Scenario: A row with a long name
 
 - **WHEN** the row is built in a place 224 points wide for a tab with a name of 80 characters and the place text `payment` that waits for a permission, and for the tab `결제` with the same place text in the same state
-- **THEN** the mark, the name and the place text have the same places and sizes in both, and the document of the first ends the name with an ellipsis and shows `payment` whole
+- **THEN** the mark, the name and the second line have the same places and sizes in both, and the document of the first ends the name with an ellipsis and shows `허락 필요 · payment` whole
 
 #### Scenario: A row with a long place text
 
 - **WHEN** the row is built in a place 224 points wide for the tab `결제` with a place text of 80 characters, and for the same tab with the place text `payment`
 - **THEN** the mark, the name and the place text have the same places and sizes in both, and the document of the first ends the place text with an ellipsis and shows `결제` whole
+
+#### Scenario: A row that asks, with a long place text
+
+- **WHEN** the row is built in a place 224 points wide for the tab `결제`, which waits for a permission, with a place text of 80 characters, and for the same tab with the place text `payment`
+- **THEN** the mark, the name and the second line have the same places and sizes in both, and the document of the first starts the second line with `허락 필요 · ` and ends it with an ellipsis
 
 ### Requirement: The button runs one command and is named by its words
 

@@ -212,7 +212,7 @@ A text between two `"` is one word, with the spaces and the tabs inside it. Insi
 #### Scenario: A gap, a radius and a colour of text
 
 - **WHEN** the file of lines holds `set spacing-rows 6`, `set radius-control 0` and `set color-text-quiet #777777`
-- **THEN** the rows of the agent list stand 6 points apart, the corners of a row are square, and the second line of a row is drawn in `#777777` in both appearances
+- **THEN** the rows of the agent list stand 6 points apart, the corners of a row are square, and the second line of a row that does not ask for the person is drawn in `#777777` in both appearances
 
 #### Scenario: A token that several parts read
 

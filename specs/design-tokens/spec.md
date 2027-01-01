@@ -226,7 +226,7 @@ The check fails on a token that changes no property of an example, and on one th
 #### Scenario: A colour is changed in both appearances
 
 - **WHEN** the token `color-text-waiting` alone is changed, and then the token `spacing-row` alone, from 6 to 9
-- **THEN** the first changes the `:color` of the mark of each row that waits, in the light and in the dark appearance, and no other property, and the second changes the `:padding` of each row of the list and of each line of the list and no other property
+- **THEN** the first changes the `:color` of the mark and of the text under the name of each row that waits, in the light and in the dark appearance, and no other property, and the second changes the `:padding` of each row of the list and of each line of the list and no other property
 
 #### Scenario: The gap between the lines of a row is changed
 

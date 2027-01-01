@@ -144,7 +144,7 @@ A mend of what a user meets that no run looked at: none.
 Parts of what the unit changes that got no look after the build:
 
 - A row in a window that runs: a press on a row, an answer to the agent, and the words going when the row asks no more. A person meets them in an installed hanji with an agent that waits.
-- A row that asks in a tab that is not shown, inside a list, and a row that asks without a place text. The examples of the app show the first as one row alone, and the second not with a state. The tests `a_row_that_asks_says_what_for_before_its_place_text_in_the_color_of_its_mark` and `a_row_that_asks_shows_the_words_alone_for_a_tab_without_a_place_text` build both.
+- A row with the mark `◆` or `✕` in a tab that is not shown, inside a list, and a row that asks without a place text. The examples of the app show the first as one row alone, and in a list only a `done` that was not seen; they show the second not with a state. The tests `a_row_that_asks_says_what_for_before_its_place_text_in_the_color_of_its_mark` and `a_row_that_asks_shows_the_words_alone_for_a_tab_without_a_place_text` build both.
 - The list in the narrow window, which the pictures of the run cut off below its second row. It was looked at in a whole picture afterwards, by the session that built the unit: four rows stand as in the wide window, and the fifth shows its name and not its second line above the row of the settings, as in the list with more tabs than fit.
 - The list beside a terminal that holds text, and hanji on Windows.
 
