@@ -1,0 +1,60 @@
+name: trial-of-the-pointer
+
+on:
+  push:
+    branches:
+      - trial/the-pointer-in-the-tests
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trial-of-the-pointer
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      QUINT: ${{ github.workspace }}/code-checks/node_modules/.bin/quint
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+      - run: pnpm install --frozen-lockfile
+      - name: Build the program of the window and the tests, without and with the line
+        run: |
+          mkdir -p target/window
+          find swift/hanji/Sources -name "*.swift" -print0 | xargs -0 swiftc -O -swift-version 6 -warnings-as-errors -strict-memory-safety -o target/window/hanji &
+          find swift/hanji/Sources swift/hanji/Tests -name "*.swift" ! -path "swift/hanji/Sources/main.swift" -print0 | xargs -0 swiftc -swift-version 6 -warnings-as-errors -strict-memory-safety -o target/window/without
+          wait
+          perl -0pi -e "s/(    window.contentView = content\\n)/    window.acceptsMouseMovedEvents = true\\n\\$1/" swift/hanji/Sources/Desk.swift
+          git diff
+          find swift/hanji/Sources swift/hanji/Tests -name "*.swift" ! -path "swift/hanji/Sources/main.swift" -print0 | xargs -0 swiftc -swift-version 6 -warnings-as-errors -strict-memory-safety -o target/window/with
+      - name: The shape alone, without the line
+        run: for turn in 1 2 3; do ONLY_THE_SHAPE=1 target/window/without target/window/hanji 2>&1 || true; done
+      - name: The shape alone, with the line
+        run: for turn in 1 2 3; do ONLY_THE_SHAPE=1 target/window/with target/window/hanji 2>&1 || true; done
+      - name: Every test, without the line
+        timeout-minutes: 8
+        run: target/window/without target/window/hanji 2>&1 || true
+      - name: Every test, with the line
+        timeout-minutes: 8
+        run: target/window/with target/window/hanji 2>&1 || true
+      - if: always()
+        name: The reports of the programs that crashed
+        run: |
+          sleep 20
+          for report in ~/Library/Logs/DiagnosticReports/*.ips; do echo "== $report"; head -c 12000 "$report"; done

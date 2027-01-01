@@ -25,8 +25,10 @@ let tests =
   + testsOfTheKeyOfTheService + testsOfTheShapeOfTheMouse + testsOfTheQuickTerminal
   + testsOfTheAppOfTheQuickTerminal
   + testsOfTheProgram(URL(filePath: hanji))
+let only = ProcessInfo.processInfo.environment["ONLY_THE_SHAPE"]
 var failures = 0
-for test in tests {
+for test in only == nil ? tests : testsOfTheShapeOfTheMouse {
+  FileHandle.standardError.write(Data("begins  \(test.scenario)\n".utf8))
   do throws(TestFailure) {
     try test.run()
     print("ok      \(test.scenario)")

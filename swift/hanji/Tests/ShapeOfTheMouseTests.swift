@@ -69,6 +69,7 @@ private func expectTheShapeStays(in desk: Desk) throws(TestFailure) {
   desk.window.makeKeyAndOrderFront(nil)
   defer { desk.window.close() }
   pass(secondsForTheShape)
+  try expect(desk.window.isKeyWindow, "the window has the keyboard")
   try expect(desk.window.firstResponder === desk.input, "the input has the keyboard")
   for shape in [ShapeOfTheMouse.hand, .arrow] {
     try move(to: middleOfThePicture, in: desk.window)
@@ -125,12 +126,16 @@ let testsOfTheShapeOfTheMouse = [
   },
   Test("The pointer moves on") { () throws(TestFailure) in
     let main = try OtherSide()
-    try expectTheShapeStays(in: main.desk)
     let quickTerminal = QuickTerminal { nil }
     let desk = Desk(of: quickTerminal, beside: main.desk)
     let other = try OtherSide(of: desk, main.clipboard)
     desk.window.setFrame(main.desk.window.frame, display: true)
     try expectTheShapeStays(in: other.desk)
+  },
+  Test("The pointer moves on in the main window") { () throws(TestFailure) in
+    let main = try OtherSide()
+    NSApplication.shared.activate()
+    try expectTheShapeStays(in: main.desk)
   },
   Test("The pointer leaves the picture") { () throws(TestFailure) in
     try inAPointedWindow { (pointed) throws(TestFailure) in
