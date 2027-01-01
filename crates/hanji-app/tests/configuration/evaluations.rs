@@ -6,7 +6,8 @@ use hanji_lisp::{Kind, Purpose};
 
 use crate::names::names_of_the_app_and_where_they_are_allowed;
 use crate::world::{
-    DEFAULT, World, command_with, fault_of, key, order, part_with, read, three_tabs,
+    DEFAULT, World, command_with, fault_of, key, order, part_that_calls, part_with, read,
+    three_tabs,
 };
 
 const WITHOUT_END: &str = "(let on ((n 0)) (on (+ n 1)))";
@@ -97,9 +98,7 @@ fn refusal_in(purpose: Purpose, call: &str) -> Option<String> {
     let declared = "(define-value 'seen #f)";
     let world = match purpose {
         Purpose::Loading => started_with(&format!("{declared} {call}")),
-        Purpose::Building => started_with(&format!(
-            "{declared} (define-part :window (lambda (state) (let ((made {call})) (row))))"
-        )),
+        Purpose::Building => started_with(&format!("{declared} {}", part_that_calls(call))),
         Purpose::Running => {
             let mut world = started_with(&command_with(call));
             world.run("go");

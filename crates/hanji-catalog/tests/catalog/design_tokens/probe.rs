@@ -102,7 +102,7 @@ fn changes_the_button(token: &str, appearance: Appearance, property: Property) -
 fn each_committed_token_changes_an_example_and_properties_of_its_kind_alone() {
     let probe = Probe::of(&shipped()).unwrap();
 
-    assert_eq!(probe.all.len(), 61);
+    assert_eq!(probe.all.len(), 63);
     for probed in &probe.all {
         assert!(!probed.changes.is_empty(), "{}", probed.token);
     }

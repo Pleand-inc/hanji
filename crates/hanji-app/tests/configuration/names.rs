@@ -34,7 +34,7 @@ const OF_THE_APP: [(&str, [bool; 3]); 6] = [
     ),
     (
         "row column scroll text turning-sign percent at-most tab-bar agent-list agent-terminal \
-         drawer",
+         drawer terminal-sample",
         [false, true, false],
     ),
     ("claude-command claude-resume-command", [true, false, true]),

@@ -67,6 +67,7 @@ impl Session {
                     fills_its_screen: options.start_maximised == Some(true),
                 };
                 self.app.describe(options.description());
+                self.app.motion.wake(self.now);
                 let had_one_before = mem::replace(&mut self.has_a_configuration, true);
                 if !had_one_before {
                     self.orders.push(Order::OpenTheWindow(opening));

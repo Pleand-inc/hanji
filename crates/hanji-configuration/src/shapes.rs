@@ -1,7 +1,7 @@
 use hanji_protocol::numbers::TabNumber;
 
 use crate::definitions::Order;
-use crate::drawn_shape::Shape;
+use crate::drawn_shape::{PlaceOfASample, Shape};
 use crate::layout::{Layout, NodePlace, Placed, Plan};
 use crate::names::PartName;
 use crate::pipe::elements::{Element, ElementKind};
@@ -128,7 +128,19 @@ pub(super) fn shapes_on_the_ground(node: &Node, area: Area, color: Color) -> Vec
             area,
             color: own.unwrap_or(color),
         }),
-        NodeKind::Row | NodeKind::Column | NodeKind::Scroll | NodeKind::Place(_) => {}
+        NodeKind::Place(PlaceName::TerminalSample) => {
+            shapes.push(Shape::TerminalSample(PlaceOfASample {
+                area,
+                radius: style.radius,
+                padding: style.padding,
+            }));
+        }
+        NodeKind::Row
+        | NodeKind::Column
+        | NodeKind::Scroll
+        | NodeKind::Place(
+            PlaceName::TabBar | PlaceName::AgentList | PlaceName::AgentTerminal | PlaceName::Drawer,
+        ) => {}
     }
     shapes.extend(borders_of(area, &style.borders, style.radius));
     shapes

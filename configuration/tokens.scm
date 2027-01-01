@@ -59,6 +59,7 @@
    :size-row 46
    :size-folder 56
    :size-setting 52
+   :size-sample 104
    :size-line 32
    :size-main-button 40
    :size-mark 14
@@ -77,6 +78,7 @@
    :spacing-groups 24
    :spacing-title 8
    :spacing-setting 12
+   :spacing-sample 16
    :spacing-row 6
    :spacing-in-row 8
    :spacing-lines 2

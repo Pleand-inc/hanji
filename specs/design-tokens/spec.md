@@ -135,6 +135,7 @@ The name of a token is lowercase letters and digits in words that single hyphens
 | `size-row` | 46 |
 | `size-folder` | 56 |
 | `size-setting` | 52 |
+| `size-sample` | 104 |
 | `size-line` | 32 |
 | `size-main-button` | 40 |
 | `size-mark` | 14 |
@@ -153,6 +154,7 @@ The name of a token is lowercase letters and digits in words that single hyphens
 | `spacing-groups` | 24 |
 | `spacing-title` | 8 |
 | `spacing-setting` | 12 |
+| `spacing-sample` | 16 |
 | `spacing-row` | 6 |
 | `spacing-in-row` | 8 |
 | `spacing-lines` | 2 |
@@ -170,7 +172,7 @@ The name of a token is lowercase letters and digits in words that single hyphens
 #### Scenario: The tokens as committed
 
 - **WHEN** the three tables of `tokens.scm` are read
-- **THEN** they hold the 21 colours and the 40 sizes of the two tables above, each with its value, and nothing else
+- **THEN** they hold the 21 colours and the 42 sizes of the two tables above, each with its value, and nothing else
 
 ### Requirement: A token changes the properties of its kind, and nothing else
 
@@ -191,7 +193,7 @@ The check fails on a token that changes no property of an example, and on one th
 #### Scenario: Each token as committed
 
 - **WHEN** the check of the probe runs on the default configuration
-- **THEN** each of the 61 tokens changes a property of an example or more, each changes properties of its kind alone, and the check passes
+- **THEN** each of the 63 tokens changes a property of an example or more, each changes properties of its kind alone, and the check passes
 
 #### Scenario: A token that nothing reads
 

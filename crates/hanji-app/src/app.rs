@@ -193,7 +193,7 @@ impl App {
                 Vec::new()
             }
             Told::Key(_) | Told::Text(_) | Told::Composition(_) => {
-                self.motion.note_a_key_or_output(now);
+                self.motion.wake(now);
                 Vec::new()
             }
             Told::Mouse(mouse) => self.take_the_mouse(mouse, now),
@@ -459,7 +459,10 @@ impl App {
     fn movement(&self, situation: &Situation) -> Movement {
         match self.without_a_holder {
             None => self.scene.movement(situation),
-            Some(_) => Movement::default(),
+            Some(_) => Movement {
+                has_a_blinking_cursor: self.scene.has_a_sample_that_blinks(situation),
+                ..Movement::default()
+            },
         }
     }
 

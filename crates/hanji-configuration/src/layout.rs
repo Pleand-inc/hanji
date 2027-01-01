@@ -365,7 +365,9 @@ impl Plan {
                 Axis::Down => Some(self.height_of_a_line(text)),
             },
             NodeKind::TurningSign { size, .. } => Some(*size),
-            NodeKind::Place(PlaceName::AgentTerminal | PlaceName::Drawer) => None,
+            NodeKind::Place(
+                PlaceName::AgentTerminal | PlaceName::Drawer | PlaceName::TerminalSample,
+            ) => None,
             NodeKind::Row
             | NodeKind::Column
             | NodeKind::Scroll

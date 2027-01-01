@@ -23,7 +23,10 @@ fn styles_of_the_cards(nodes: &[Node]) -> Vec<Style> {
     let column = regions.next().unwrap().children[0];
     let groups = nodes[column].children.iter().skip(1);
     groups
-        .map(|group| nodes[nodes[*group].children[1]].style.clone())
+        .map(|group| {
+            let card = nodes[*group].children.last().unwrap();
+            nodes[*card].style.clone()
+        })
         .collect()
 }
 

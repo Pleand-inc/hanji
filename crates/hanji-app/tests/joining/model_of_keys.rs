@@ -146,7 +146,8 @@ fn hold_a_field(shapes: &[Shape]) -> bool {
         Shape::Fill { .. }
         | Shape::Outline { .. }
         | Shape::Text { .. }
-        | Shape::TurningSign { .. } => false,
+        | Shape::TurningSign { .. }
+        | Shape::TerminalSample(_) => false,
     })
 }
 

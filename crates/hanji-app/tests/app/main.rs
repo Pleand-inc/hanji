@@ -27,6 +27,7 @@ mod pasting;
 mod pictures;
 mod places_of_notices;
 mod program;
+mod sample;
 mod screens;
 mod selected_text;
 mod sizes;

@@ -27,14 +27,16 @@ pub enum PlaceName {
     AgentList,
     AgentTerminal,
     Drawer,
+    TerminalSample,
 }
 
 impl PlaceName {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::TabBar,
         Self::AgentList,
         Self::AgentTerminal,
         Self::Drawer,
+        Self::TerminalSample,
     ];
 
     #[must_use]
@@ -44,6 +46,7 @@ impl PlaceName {
             Self::AgentList => "agent-list",
             Self::AgentTerminal => "agent-terminal",
             Self::Drawer => "drawer",
+            Self::TerminalSample => "terminal-sample",
         }
     }
 
@@ -52,7 +55,15 @@ impl PlaceName {
         match self {
             Self::TabBar => Some(PartName::TabBar),
             Self::AgentList => Some(PartName::AgentList),
-            Self::AgentTerminal | Self::Drawer => None,
+            Self::AgentTerminal | Self::Drawer | Self::TerminalSample => None,
+        }
+    }
+
+    #[must_use]
+    pub fn stands_in(self) -> PartName {
+        match self {
+            Self::TabBar | Self::AgentList | Self::AgentTerminal | Self::Drawer => PartName::Window,
+            Self::TerminalSample => PartName::Settings,
         }
     }
 }

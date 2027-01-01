@@ -28,7 +28,7 @@ const COLORS: [(&str, u32, u32); 21] = [
     ("color-border-edge", 0xcf_cfd6, 0x3f_3f46),
     ("color-border-accent", 0x2f_6bdb, 0x5b_8def),
 ];
-const SIZES: [(&str, WrittenValue); 40] = [
+const SIZES: [(&str, WrittenValue); 42] = [
     ("text-title", WrittenValue::Number(24.0)),
     ("text-sign", WrittenValue::Number(16.0)),
     ("text-body", WrittenValue::Number(14.0)),
@@ -40,6 +40,7 @@ const SIZES: [(&str, WrittenValue); 40] = [
     ("size-row", WrittenValue::Number(46.0)),
     ("size-folder", WrittenValue::Number(56.0)),
     ("size-setting", WrittenValue::Number(52.0)),
+    ("size-sample", WrittenValue::Number(104.0)),
     ("size-line", WrittenValue::Number(32.0)),
     ("size-main-button", WrittenValue::Number(40.0)),
     ("size-mark", WrittenValue::Number(14.0)),
@@ -58,6 +59,7 @@ const SIZES: [(&str, WrittenValue); 40] = [
     ("spacing-groups", WrittenValue::Number(24.0)),
     ("spacing-title", WrittenValue::Number(8.0)),
     ("spacing-setting", WrittenValue::Number(12.0)),
+    ("spacing-sample", WrittenValue::Number(16.0)),
     ("spacing-row", WrittenValue::Number(6.0)),
     ("spacing-in-row", WrittenValue::Number(8.0)),
     ("spacing-lines", WrittenValue::Number(2.0)),

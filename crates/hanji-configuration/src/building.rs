@@ -204,10 +204,8 @@ impl Building {
         match &self.built {
             Built::Part(PartName::Window) => self.check_the_places(&tree)?,
             Built::Part(PartName::FindBar) => check_the_find_field(&tree)?,
-            Built::Part(
-                PartName::TabBar | PartName::AgentList | PartName::Settings | PartName::FirstStart,
-            )
-            | Built::Example(_) => {}
+            Built::Part(PartName::Settings) | Built::Example(_) => check_the_sample(&tree)?,
+            Built::Part(PartName::TabBar | PartName::AgentList | PartName::FirstStart) => {}
         }
         Ok(tree)
     }
@@ -217,7 +215,7 @@ impl Building {
             let is_needed = match place {
                 PlaceName::AgentTerminal => true,
                 PlaceName::Drawer => self.is_the_drawer_open,
-                PlaceName::TabBar | PlaceName::AgentList => false,
+                PlaceName::TabBar | PlaceName::AgentList | PlaceName::TerminalSample => false,
             };
             let word = place.word();
             let count = tree.count_of(place);
@@ -242,6 +240,19 @@ impl Building {
         }
         Ok(())
     }
+}
+
+fn check_the_sample(tree: &Tree) -> Result<(), Complaint> {
+    let count = tree.count_of(PlaceName::TerminalSample);
+    if count <= 1 {
+        return Ok(());
+    }
+    Err(Complaint::new(
+        Kind::Value,
+        format!("`(terminal-sample)` stands {count} times"),
+    )
+    .expecting("`(terminal-sample)` at most once")
+    .finding(count.to_string()))
 }
 
 fn check_the_find_field(tree: &Tree) -> Result<(), Complaint> {

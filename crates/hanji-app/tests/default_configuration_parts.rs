@@ -380,8 +380,9 @@ fn the_window_has_the_list_at_the_left_of_the_terminals_and_no_tab_bar() {
     let plan = plan_of(view);
 
     let layout = plan.layout(&Scrolls::default());
-    let [bar, list, agent, drawer] = PlaceName::ALL.map(|name| plan.place_of(&layout, name));
-    assert_eq!(bar, None);
+    let [bar, list, agent, drawer, sample] =
+        PlaceName::ALL.map(|name| plan.place_of(&layout, name));
+    assert_eq!([bar, sample], [None; 2]);
     let [list, agent, drawer] = [list, agent, drawer].map(Option::unwrap);
     assert_eq!((list.x, list.y, list.height), (0.0, 0.0, 800.0));
     assert_eq!((agent.x, agent.y), (list.width, 0.0));

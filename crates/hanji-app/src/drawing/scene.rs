@@ -7,6 +7,7 @@ use hanji_configuration::terminal::colors::Colors;
 
 use crate::accessibility::ActsOfPresses;
 use crate::drawing::grid::Grid;
+use crate::drawing::sample::{blinks_in_the_sample, items_of_the_sample};
 use crate::drawing::terminal::ShownTerminal;
 use crate::motion::Step;
 
@@ -47,16 +48,25 @@ impl Scene {
             has_a_blinking_cursor: self
                 .terminals
                 .iter()
-                .any(|terminal| terminal.has_a_blinking_cursor(situation)),
+                .any(|terminal| terminal.has_a_blinking_cursor(situation))
+                || self.has_a_sample_that_blinks(situation),
         }
     }
 
     #[must_use]
+    pub fn has_a_sample_that_blinks(&self, situation: &Situation) -> bool {
+        self.above_the_terminals.iter().any(Shape::holds_a_sample)
+            && blinks_in_the_sample(situation)
+    }
+
+    #[must_use]
     pub fn picture(&self, situation: &Situation, over_everything: &[Shape]) -> Picture {
-        let panels = self
-            .panels
-            .iter()
-            .flat_map(|shape| shape.items(situation.step.of_the_signs));
+        let items_of = |shape: &Shape| {
+            shape.items(situation.step.of_the_signs, &|place| {
+                items_of_the_sample(place, situation)
+            })
+        };
+        let panels = self.panels.iter().flat_map(items_of);
         let terminals = self
             .terminals
             .iter()
@@ -65,7 +75,7 @@ impl Scene {
             .above_the_terminals
             .iter()
             .chain(over_everything)
-            .flat_map(|shape| shape.items(situation.step.of_the_signs));
+            .flat_map(items_of);
         Picture {
             size: situation.size,
             base: situation

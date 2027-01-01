@@ -946,12 +946,12 @@ While an evaluation runs, whatever it does, a key that no command has goes where
 
 ### Requirement: Each kind of evaluation may call its own functions only
 
-A call in another kind of evaluation is an error of the kind `not-allowed-here` that names the kind in which the call is allowed. The functions on values and `log-message` are allowed in all three. The function of an example is called as a part is built that is not `:window`: what building such a part allows is allowed in it, and nothing else, so the four places `tab-bar`, `agent-list`, `agent-terminal` and `drawer` are not.
+A call in another kind of evaluation is an error of the kind `not-allowed-here` that names the kind in which the call is allowed. The functions on values and `log-message` are allowed in all three. The function of an example is called as a part is built that is not `:window`: what building such a part allows is allowed in it, and nothing else, so the four places `tab-bar`, `agent-list`, `agent-terminal` and `drawer` are not. `terminal-sample`, which the part `:settings` alone may hold, is allowed in it.
 
 | Functions | Loading | Building a part | Running a command |
 | --- | --- | --- | --- |
 | `load`, `define-command`, `define-part`, `define-value`, `define-example`, `define-window-example`, `bind-key`, `unbind-key`, `set-options!` | yes | no | no |
-| `row`, `column`, `scroll`, `text`, `turning-sign`, `percent`, `at-most`, `tab-bar`, `agent-list`, `agent-terminal`, `drawer` | no | yes | no |
+| `row`, `column`, `scroll`, `text`, `turning-sign`, `percent`, `at-most`, `tab-bar`, `agent-list`, `agent-terminal`, `drawer`, `terminal-sample` | no | yes | no |
 | `claude-command`, `claude-resume-command` | yes | no | yes |
 | `value`, `key-of` | no | yes | yes |
 | `view`, `set-value!`, the operations on tabs and on the app | no | no | yes |
@@ -1899,6 +1899,7 @@ These functions make a node. No other value is a node, so a tree holds no kind t
 | `(turning-sign property ...)` | a sign that turns, at the pace that the spec `window` gives |
 | `(tab-bar property ...)`, `(agent-list property ...)` | the place of the part of that name, in the part `:window` only |
 | `(agent-terminal property ...)`, `(drawer property ...)` | the place of the terminals of the shown tab, in the part `:window` only |
+| `(terminal-sample property ...)` | the place of a sample of a terminal, which the app draws as the spec `settings` says, in the part `:settings` and in the function of an example only |
 
 The properties come first, each a name and a value:
 
@@ -1908,9 +1909,10 @@ The properties come first, each a name and a value:
 | `:grow` | a number from 0 to 100, the share of the space that is left over | all |
 | `:background` | a colour | all |
 | `:border`, `:border-top`, `:border-bottom`, `:border-left`, `:border-right` | a colour, a line of one point that takes no room | all |
-| `:padding`, `:gap` | points from 0 to 1,000 | `row`, `column`, `scroll` |
+| `:padding` | points from 0 to 1,000 | `row`, `column`, `scroll`, and `terminal-sample`, whose letters it keeps from the edge |
+| `:gap` | points from 0 to 1,000 | `row`, `column`, `scroll` |
 | `:align` | `:start`, `:center`, `:end` or `:stretch`, across the direction of the children | `row`, `column`, `scroll` |
-| `:radius` | points from 0 to 1,000 | `row`, `column` |
+| `:radius` | points from 0 to 1,000 | `row`, `column`, `terminal-sample` |
 | `:on-click`, `:on-double-click`, `:on-secondary-click` | a command with its arguments | `row`, `column`, `text` |
 | `:moves-tab` | the `:id` of the tab that is moved when the node is dragged, as the spec `window` says | `row`, `column`, `text` |
 | `:hover-background`, `:pressed-background` | a colour, the background under the pointer and the one while the node is pressed, as the spec `window` says | `row`, `column`, `text` |
@@ -1923,7 +1925,7 @@ The properties come first, each a name and a value:
 | `:name-of` | the `:id` of the tab whose name the text shows | `text` |
 | `:find-field` | `#t` for the text in whose place the field of the find bar stands, or `#f` | `text` |
 
-A `(percent n)` in a node that has the size of its children in that direction counts as no size, as the spec `window` says, and an `(at-most n)` there as `n` points. A text without `:color` has the `:foreground` of the present appearance, without `:size` 13 points, without `:weight` and `:font` the regular font of macOS, and without `:text-align` its words at the left edge.
+A `(percent n)` in a node that has the size of its children in that direction counts as no size, as the spec `window` says, and an `(at-most n)` there as `n` points. A `(terminal-sample)` without a size in the direction of the node around it takes a share of the space that is left over, with a `:grow` of 1, and without `:background` what lies under it is seen where the background of the terminal lets through. A text without `:color` has the `:foreground` of the present appearance, without `:size` 13 points, without `:weight` and `:font` the regular font of macOS, and without `:text-align` its words at the left edge.
 
 #### Scenario: A row of an agent
 
@@ -2109,6 +2111,26 @@ A `(percent n)` in a node that has the size of its children in that direction co
 
 - **WHEN** the part `:tab-bar` calls `(agent-terminal)`, `(drawer)`, `(tab-bar)` or `(agent-list)`
 - **THEN** its building ends with an error of the kind `not-allowed-here`
+
+#### Scenario: The look of a sample
+
+- **WHEN** the part `:settings` returns a column with `(terminal-sample :width 300 :height 80 :radius 6 :padding 12)`
+- **THEN** the app draws a sample of 300 by 80 points with corners of 6 there, whose letters stand 12 points from its edge, and no colour stands behind it
+
+#### Scenario: A sample without a height
+
+- **WHEN** the part `:settings` returns a column that has 750 points for its children, and holds a row of 50 points and `(terminal-sample)`
+- **THEN** the sample is 700 points high
+
+#### Scenario: A sample in another part than the settings
+
+- **WHEN** the part `:window`, `:tab-bar`, `:agent-list`, `:find-bar` or `:first-start` calls `(terminal-sample)`
+- **THEN** its building ends with an error of the kind `not-allowed-here` that names the part `:settings`
+
+#### Scenario: A property that a sample does not take
+
+- **WHEN** the part `:settings` calls `(terminal-sample :on-click '(new-tab))` or `(terminal-sample (text "a"))`
+- **THEN** its building ends with an error at that call, as for another place
 
 ### Requirement: The size of a node does not depend on its text
 
@@ -3621,7 +3643,7 @@ A name that the view does not have, a value outside what the requirement or this
 
 The document shows the tree of the example with the layout that the app gives a tree, one point as one CSS pixel. Each node stands at the place and with the size that the layout gives it, with its background, its borders and its radius. A text has its string, its size, its weight and its colour, in the font of macOS for `:interface` and in the families of the option `:font-families` for `:terminal`, and its words stand in its width where the app draws them. What the app cuts at the edge of a node is cut there, and a text that the app closes with an ellipsis closes with one. A `scroll` shows its children from the first: the document does not move a list to the row of the shown tab, as the app does, and it holds no child that lies wholly past the edge of the `scroll`, so nothing in it scrolls. A node with a `:hover-background` shows it while the pointer of the reader is over it, and one with a `:pressed-background` shows that where the app would: while the reader holds a press that began on it, the pointer is over it, and it is the innermost node there with an `:on-click`. A node with a `:label` carries the label as its accessible name. A turning sign stands still. The body of the document has the width and the height of the example, no margin, and the `:background` of the terminal colours of the appearance, which is what the window shows behind a node without a background.
 
-In an example of the window, the regions of the agent terminal and of the drawer are filled with that `:background` too, whatever `:background` the place has, and hold no text. They have the size that the layout gives them: the document does not round them to whole cells of the terminal font, as the app does.
+In an example of the window, the regions of the agent terminal and of the drawer are filled with that `:background` too, whatever `:background` the place has, and hold no text. They have the size that the layout gives them: the document does not round them to whole cells of the terminal font, as the app does. The region of a sample of a terminal is filled with that `:background` in the same way, with the corners of its `:radius`, and holds no text.
 
 #### Scenario: A row at its place
 
@@ -3742,6 +3764,11 @@ In an example of the window, the regions of the agent terminal and of the drawer
 
 - **WHEN** an example of the window holds 64 tabs, `:selected 64` and a window of 320 points height
 - **THEN** the document shows the rows from the first on as far as they fit and cuts the list at the edge of its region, and neither a later row nor the row of the shown tab is in it
+
+#### Scenario: A sample of a terminal in a document
+
+- **WHEN** an example returns `(terminal-sample :height 104 :radius 12 :background "#dcdce2")`, and the options give the `:background` `#ffffff` in the light appearance and `#1a1a1e` in the dark one
+- **THEN** the document of each appearance shows a region 104 CSS pixels high with the `:background` of that appearance and corners of 12, and no text in it
 
 ### Requirement: A document loads nothing
 
@@ -4511,3 +4538,18 @@ The function of the part `:first-start` takes the view and a list of the folders
 
 - **WHEN** the agent list shows `⌘T` beside `새 탭`, and the user saves an `init.scm` that binds `cmd+n` to `new-tab`
 - **THEN** the list shows `⌘N` there, and so does the menu
+
+### Requirement: The settings hold at most one sample
+
+The tree of the part `:settings`, and that of an example, holds `(terminal-sample)` at most once. A second one is an error of the kind `value` that says how many there are. A tree without one is no error, and the app draws no sample then.
+
+#### Scenario: Two samples
+
+- **WHEN** the part `:settings` returns a column with `(terminal-sample)` twice, or the function of an example does
+- **THEN** its building ends with an error of the kind `value` that says that `(terminal-sample)` stands 2 times
+
+#### Scenario: Settings without a sample
+
+- **WHEN** a file of the person sets the part `:settings` to a function that returns a text alone, and the settings are opened
+- **THEN** the settings show the text, no sample is drawn, and no notice is shown
+- **AND** an example that holds no sample is built without an error

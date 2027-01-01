@@ -169,7 +169,7 @@ fn shape_drawn(shape: &Shape, origin: Point) -> String {
             place(*area, origin),
             shapes_drawn(shapes, start_of(*area))
         ),
-        Shape::Field(_) => String::new(),
+        Shape::Field(_) | Shape::TerminalSample(_) => String::new(),
     }
 }
 

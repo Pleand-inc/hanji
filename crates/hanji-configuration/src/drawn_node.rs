@@ -25,7 +25,9 @@ pub struct DrawnNode {
 
 fn ground_of(node: &Node, colors: &Colors) -> Ground {
     let of_a_terminal = match node.place() {
-        Some(PlaceName::AgentTerminal | PlaceName::Drawer) => Some(colors.background.opaque()),
+        Some(PlaceName::AgentTerminal | PlaceName::Drawer | PlaceName::TerminalSample) => {
+            Some(colors.background.opaque())
+        }
         Some(PlaceName::TabBar | PlaceName::AgentList) | None => None,
     };
     Ground {

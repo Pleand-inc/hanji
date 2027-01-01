@@ -41,13 +41,14 @@ const SIZES_OF_TEXT: [&str; 5] = [
     "text-name",
     "text-small",
 ];
-const SIZES: [&str; 16] = [
+const SIZES: [&str; 17] = [
     "size-list",
     "size-start",
     "size-page",
     "size-row",
     "size-folder",
     "size-setting",
+    "size-sample",
     "size-line",
     "size-main-button",
     "size-mark",
@@ -59,7 +60,7 @@ const SIZES: [&str; 16] = [
     "size-switch",
     "size-knob",
 ];
-const GAPS_AND_CORNERS: [&str; 18] = [
+const GAPS_AND_CORNERS: [&str; 19] = [
     "spacing-page",
     "spacing-folder",
     "spacing-list",
@@ -67,6 +68,7 @@ const GAPS_AND_CORNERS: [&str; 18] = [
     "spacing-groups",
     "spacing-title",
     "spacing-setting",
+    "spacing-sample",
     "spacing-row",
     "spacing-in-row",
     "spacing-lines",

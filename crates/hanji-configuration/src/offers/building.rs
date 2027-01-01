@@ -29,11 +29,15 @@ fn of_each_node() -> Vec<Parameter> {
 }
 
 fn of_the_children() -> Vec<Parameter> {
-    parameters(vec![
-        (":padding", number(0.0, MOST_POINTS_INSIDE_A_NODE)),
+    let of_the_row = parameters(vec![
         (":gap", number(0.0, MOST_POINTS_INSIDE_A_NODE)),
         (":align", one_of(&[":start", ":center", ":end", ":stretch"])),
-    ])
+    ]);
+    [padding(), of_the_row].concat()
+}
+
+fn padding() -> Vec<Parameter> {
+    parameters(vec![(":padding", number(0.0, MOST_POINTS_INSIDE_A_NODE))])
 }
 
 fn radius() -> Vec<Parameter> {
@@ -227,6 +231,16 @@ fn places() -> Vec<Offer> {
                            only, after `(agent-terminal)` in the same `column`. A closed drawer \
                            takes no space.",
                 example: "(drawer :height (percent 40))",
+            },
+        ),
+        offer(
+            ("terminal-sample", Group::Building),
+            with_properties([of_each_node(), padding(), radius()].concat()),
+            &Texts {
+                gives: "a node",
+                sentence: "Is the place of a sample of a terminal, which the app draws with the \
+                           options in force, in the part `:settings` and in an example only.",
+                example: "(terminal-sample :height 104 :padding 16)",
             },
         ),
     ]
