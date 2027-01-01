@@ -32,7 +32,7 @@ The settings get the look that was drawn for them: one column in the middle, gro
 - The background of a row that opens something covers the thin line of its group while the pointer is over the row, and beside its round lower corners a few pixels keep the colour of the group.
 - While a file of the person fails to load, a switch keeps the opposite of the value in force at each click. A second click does not take the first one back before the file loads, as a second click on `+` adds nothing there.
 - The words name Claude, also for a person whose start command is another agent.
-- A person who wrote the part `:settings` of their own keeps it. It can call the components of the default configuration, of which two changed what they take.
+- A person who wrote the part `:settings` of their own keeps it as it is.
 
 ## Capabilities
 

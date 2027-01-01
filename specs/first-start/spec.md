@@ -86,7 +86,7 @@ Once a folder was chosen, the first start does not stand again before the app is
 #### Scenario: A tab is opened in another way
 
 - **GIVEN** a window that shows the first start
-- **WHEN** the person chooses `에이전트에게 설정 맡기기` in the menu `hanji`, and in another case opens the settings and presses `cmd+t`
+- **WHEN** the person chooses `Claude에게 설정 맡기기` in the menu `hanji`, and in another case opens the settings and presses `cmd+t`
 - **THEN** the window shows the new tab, which is in `~/.config/hanji/` in the first case and in the home folder in the second, and the first start stands after the app was quit and started again
 
 #### Scenario: A file fails to load at the start
@@ -141,7 +141,7 @@ While the settings are open, or the panel of the computers is, the window shows 
 #### Scenario: The folder is chosen in the settings
 
 - **GIVEN** a window that shows the first start, and a holder without a tab
-- **WHEN** the person opens the settings, chooses `~/work` in the row `새 탭의 폴더` and closes them
+- **WHEN** the person opens the settings, chooses `~/work` in the row `시작 폴더` and closes them
 - **THEN** the first start does not come back, and a tab opens in `~/work`
 
 #### Scenario: The panel of the computers is opened and closed
@@ -261,4 +261,4 @@ When the tab of `시작` cannot be opened, the window without a tab says why, as
 
 - **GIVEN** a first start that offers `old` with `~/old`, which was deleted, as the chosen one, and a holder with two tabs
 - **WHEN** the person clicks `시작`, and then presses `cmd+t`
-- **THEN** the window shows the two tabs, and after the key the notice `폴더를 열 수 없어요: ~/old. 설정에서 새 탭의 폴더를 바꿔 주세요`
+- **THEN** the window shows the two tabs, and after the key the notice `폴더를 열 수 없어요: ~/old. 설정에서 시작 폴더를 바꿔 주세요`

@@ -335,11 +335,11 @@ While the option `:notifications` is `#f`, no tab calls: no notification is give
 #### Scenario: The calling is turned off while tabs call
 
 - **GIVEN** two tabs that call
-- **WHEN** the person chooses `끔` in the row `알림` of the settings
+- **WHEN** the person turns the switch of the row `알림` of the settings off
 - **THEN** both notifications are taken away, and the icon has no mark
 
 #### Scenario: The calling is turned on again
 
 - **GIVEN** a tab that began to ask while the calling was off
-- **WHEN** the person chooses `켬`
+- **WHEN** the person turns the switch of the row `알림` on
 - **THEN** that tab does not call, and the next tab that begins to ask does

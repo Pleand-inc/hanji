@@ -3900,7 +3900,7 @@ The function of the part `:settings` takes the view and a list with a table for 
 #### Scenario: A key made the text larger
 
 - **WHEN** the option `:font-size` is 14, and the user presses `cmd+=` twice and opens the settings
-- **THEN** the table of `:font-size` holds 16 as its `:value`, and after a click on `크게` 17
+- **THEN** the table of `:font-size` holds 16 as its `:value`, and after a click on `+` 17
 
 #### Scenario: The view of the settings
 

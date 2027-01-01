@@ -107,37 +107,52 @@ The name of a token is lowercase letters and digits in words that single hyphens
 | `color-text-done` | `#1b642a` | `#7fd08a` |
 | `color-text-on-accent` | `#ffffff` | `#ffffff` |
 | `color-background-panel` | `#f3f3f5` | `#232326` |
-| `color-background-raised` | `#fbfbfc` | `#2a2a2e` |
+| `color-background-raised` | `#f6f6f8` | `#222226` |
 | `color-background-shown` | `#cfcfd8` | `#3f3f46` |
 | `color-background-hover` | `#dedee4` | `#34343a` |
 | `color-background-accent` | `#2f6bdb` | `#3369cf` |
 | `color-background-accent-hover` | `#2258c4` | `#2b59b0` |
 | `color-background-accent-pressed` | `#1a47a1` | `#224a95` |
+| `color-background-page` | `#ffffff` | `#18181a` |
+| `color-background-track` | `#e6e6ea` | `#2e2e34` |
+| `color-background-thumb` | `#ffffff` | `#4b4b54` |
+| `color-background-off` | `#8a8a94` | `#7c7c86` |
+| `color-background-off-hover` | `#74747e` | `#8c8c96` |
+| `color-background-knob` | `#ffffff` | `#ffffff` |
 | `color-border-edge` | `#cfcfd6` | `#3f3f46` |
 | `color-border-accent` | `#2f6bdb` | `#5b8def` |
 
 | Token | Value |
 | --- | --- |
 | `text-title` | 24 |
+| `text-sign` | 16 |
 | `text-body` | 14 |
 | `text-name` | 13 |
 | `text-small` | 12 |
 | `size-list` | 240 |
 | `size-start` | 440 |
+| `size-page` | 600 |
 | `size-row` | 46 |
 | `size-folder` | 56 |
+| `size-setting` | 52 |
 | `size-line` | 32 |
 | `size-main-button` | 40 |
 | `size-mark` | 14 |
 | `size-control` | 28 |
 | `size-button` | 56 |
 | `size-choice` | 44 |
+| `size-wide-choice` | 64 |
+| `size-number` | 32 |
+| `size-switch` | 40 |
+| `size-knob` | 20 |
 | `size-drawer` | `'(percent 40)` |
 | `spacing-page` | 24 |
 | `spacing-folder` | 16 |
 | `spacing-list` | 8 |
 | `spacing-rows` | 2 |
-| `spacing-groups` | 16 |
+| `spacing-groups` | 24 |
+| `spacing-title` | 8 |
+| `spacing-setting` | 12 |
 | `spacing-row` | 6 |
 | `spacing-in-row` | 8 |
 | `spacing-lines` | 2 |
@@ -146,6 +161,8 @@ The name of a token is lowercase letters and digits in words that single hyphens
 | `spacing-bar` | 4 |
 | `radius-control` | 6 |
 | `radius-choice` | 4 |
+| `radius-switch` | 12 |
+| `radius-knob` | 10 |
 | `radius-group` | 10 |
 
 `tokens.scm` holds these tokens and no other.
@@ -153,7 +170,7 @@ The name of a token is lowercase letters and digits in words that single hyphens
 #### Scenario: The tokens as committed
 
 - **WHEN** the three tables of `tokens.scm` are read
-- **THEN** they hold the 15 colours and the 29 sizes of the two tables above, each with its value, and nothing else
+- **THEN** they hold the 21 colours and the 40 sizes of the two tables above, each with its value, and nothing else
 
 ### Requirement: A token changes the properties of its kind, and nothing else
 
@@ -174,7 +191,7 @@ The check fails on a token that changes no property of an example, and on one th
 #### Scenario: Each token as committed
 
 - **WHEN** the check of the probe runs on the default configuration
-- **THEN** each of the 44 tokens changes a property of an example or more, each changes properties of its kind alone, and the check passes
+- **THEN** each of the 61 tokens changes a property of an example or more, each changes properties of its kind alone, and the check passes
 
 #### Scenario: A token that nothing reads
 
@@ -204,12 +221,12 @@ The check fails on a token that changes no property of an example, and on one th
 #### Scenario: A colour is changed in both appearances
 
 - **WHEN** the token `color-text-waiting` alone is changed, and then the token `spacing-row` alone, from 6 to 9
-- **THEN** the first changes the `:color` of the mark of each row that waits, in the light and in the dark appearance, and no other property, and the second changes the `:padding` of each row of the list, of each line of the list, of each row of a setting and of each group of the settings and no other property
+- **THEN** the first changes the `:color` of the mark of each row that waits, in the light and in the dark appearance, and no other property, and the second changes the `:padding` of each row of the list and of each line of the list and no other property
 
 #### Scenario: The gap between the lines of a row is changed
 
 - **WHEN** the token `spacing-lines` alone is changed, from 2 to 5
-- **THEN** it changes the `:gap` between the name and the place text of each row of the list, between the name and the path of each row of a folder and between the lines of each row of a setting, and no other property
+- **THEN** it changes the `:gap` between the name and the place text of each row of the list, between the name and the path of each row of a folder and between the lines of each row of a setting and of each row that opens something, and no other property
 
 ### Requirement: A colour of text names the backgrounds that it may stand on
 
@@ -218,7 +235,7 @@ The entry of each token of `color-text-` in the catalogue names one token or mor
 #### Scenario: The colours of text as committed
 
 - **WHEN** the entries of the six tokens of `color-text-` are read
-- **THEN** `color-text-on-accent` names the three tokens of `color-background-accent`, each other names `color-background-panel`, `color-background-shown` and `color-background-hover`, and `color-text-primary` and `color-text-quiet` alone name `color-background-raised` too
+- **THEN** `color-text-on-accent` names the three tokens of `color-background-accent`, each other names `color-background-panel`, `color-background-shown` and `color-background-hover`, `color-text-primary` and `color-text-quiet` alone name `color-background-raised` and `color-background-page` too, and `color-text-primary` alone `color-background-track` and `color-background-thumb`
 
 #### Scenario: A colour of text that names nothing, or something else
 
@@ -247,7 +264,7 @@ The entry of each token of `color-text-` in the catalogue names one token or mor
 
 #### Scenario: An example on another background
 
-- **WHEN** the examples of the row of a setting and of the choice are read
+- **WHEN** the examples of the row of a setting, of the row that opens something, of the switch, of the steps of a size and of the choice are read
 - **THEN** a node with `color-background-raised` as its `:background` stands around each
 
 #### Scenario: Each text of each example
@@ -262,7 +279,7 @@ For each token of `color-text-`, each background that its entry names and each a
 #### Scenario: Each pair as committed
 
 - **WHEN** the contrast of each of the six colours of text against each background that it names is computed for each appearance
-- **THEN** each of the 40 ratios is 4.5 or more
+- **THEN** each of the 48 ratios is 4.5 or more
 
 #### Scenario: A ratio that is too low
 
@@ -276,12 +293,12 @@ For each token of `color-text-`, each background that its entry names and each a
 
 ### Requirement: The backgrounds of the pointer and of a press can be told from what is around them
 
-In each appearance the contrast of `color-background-hover` against `color-background-panel` and against `color-background-raised`, and that of `color-background-shown` against each of these three, is 1.15 to 1 or more, without rounding, and `color-background-shown` has a higher contrast against `color-background-panel` than `color-background-hover` has. The same least contrast holds between each two of `color-background-accent`, `color-background-accent-hover` and `color-background-accent-pressed`. The check of the tokens fails on a lower ratio, and on a background of the pointer that is as strong as the shown one or stronger, and names the two tokens, the appearance and the ratio.
+In each appearance the contrast of `color-background-hover` against `color-background-panel`, `color-background-raised` and `color-background-page`, and that of `color-background-shown` against each of these four, is 1.15 to 1 or more, without rounding, and `color-background-shown` has a higher contrast against `color-background-panel` than `color-background-hover` has. The same least contrast holds between each two of `color-background-accent`, `color-background-accent-hover` and `color-background-accent-pressed`, of `color-background-shown` and of `color-background-thumb` against `color-background-track`, and between `color-background-off` and `color-background-off-hover`. The check of the tokens fails on a lower ratio, and on a background of the pointer that is as strong as the shown one or stronger, and names the two tokens, the appearance and the ratio.
 
 #### Scenario: The backgrounds as committed
 
-- **WHEN** the eight contrasts are computed for each appearance
-- **THEN** each of the 16 ratios is 1.15 or more
+- **WHEN** the thirteen contrasts are computed for each appearance
+- **THEN** each of the 26 ratios is 1.15 or more
 
 #### Scenario: A background under the pointer that is hardly seen
 
@@ -290,7 +307,7 @@ In each appearance the contrast of `color-background-hover` against `color-backg
 
 #### Scenario: Each pair that cannot be told apart
 
-- **WHEN** the check runs with `color-background-hover` in the value of `color-background-panel` and of `color-background-raised`, and with `color-background-shown` in the value of `color-background-panel`, of `color-background-raised` and of `color-background-hover`, one at a time, in the dark appearance alone
+- **WHEN** the check runs with `color-background-hover` in the value of `color-background-panel`, of `color-background-raised` and of `color-background-page`, with `color-background-shown` in the value of each of these three, of `color-background-hover` and of `color-background-track`, with `color-background-thumb` in the value of `color-background-track`, and with `color-background-off-hover` in the value of `color-background-off`, one at a time, in the dark appearance alone
 - **THEN** it fails on each and names the two tokens, the dark appearance and the ratio 1
 
 #### Scenario: The accent does not change under the pointer or for a press
@@ -310,7 +327,7 @@ In each appearance the contrast of `color-background-hover` against `color-backg
 
 ### Requirement: The line around the chosen folder can be seen
 
-In each appearance the contrast of `color-border-accent` against `color-background-raised` and against `color-background-panel` is 3 to 1 or more, without rounding. The check of the tokens fails on a lower ratio and names the two tokens, the appearance and the ratio.
+In each appearance the contrast of `color-border-accent` against `color-background-raised`, which is inside it, and against `color-background-page`, which is around it, is 3 to 1 or more, without rounding. The check of the tokens fails on a lower ratio and names the two tokens, the appearance and the ratio.
 
 #### Scenario: The line as committed
 
@@ -319,10 +336,39 @@ In each appearance the contrast of `color-border-accent` against `color-backgrou
 
 #### Scenario: The colour of the button around the folder
 
-- **WHEN** the check runs with `color-border-accent` as `#3369cf` in the dark appearance, whose ratio to `color-background-raised` is under 3
+- **WHEN** the check runs with `color-border-accent` as `#2b59b0`, which the button has under the pointer, in the dark appearance, whose ratio to `color-background-raised` is under 3
 - **THEN** it fails and names `color-border-accent`, `color-background-raised`, the dark appearance and the ratio
 
 #### Scenario: A line that misses the ratio by less than rounding shows
 
-- **WHEN** the check runs with `color-border-accent` as `#468def` in the light appearance, whose ratio to `color-background-panel` is 2.9999
-- **THEN** it fails and names `color-border-accent`, `color-background-panel`, the light appearance and the ratio
+- **WHEN** the check runs with `color-border-accent` as `#5c95ef` in the light appearance, whose ratio to `color-background-page` is 2.9998
+- **THEN** it fails and names `color-border-accent`, `color-background-page`, the light appearance and the ratio
+
+### Requirement: A switch can be seen, and so can its knob
+
+In each appearance the contrast of `color-background-accent` and of `color-background-off` against `color-background-raised`, on which a switch stands, and that of `color-background-knob` against `color-background-accent`, `color-background-accent-hover`, `color-background-off` and `color-background-off-hover`, is 3 to 1 or more, without rounding. The check of the tokens fails on a lower ratio and names the two tokens, the appearance and the ratio.
+
+#### Scenario: The switch as committed
+
+- **WHEN** the six contrasts are computed for each appearance
+- **THEN** each of the 12 ratios is 3 or more
+
+#### Scenario: A switch that is off and hardly seen
+
+- **WHEN** the check runs with `color-background-off` as `#c9c9d1` in the light appearance, and then as `#45454d` in the dark one
+- **THEN** it fails on each and names `color-background-off`, `color-background-raised`, the appearance and the ratio
+
+#### Scenario: A ratio that is 3 after rounding alone
+
+- **WHEN** the check runs with `color-background-off` as `#8f8f8f` in the light appearance, which has 2.996 against the raised surface
+- **THEN** it fails and names `color-background-off`, `color-background-raised` and the light appearance
+
+#### Scenario: A knob in the colour of what is around it
+
+- **WHEN** the check runs with `color-background-knob` in the value of each of `color-background-accent`, `color-background-accent-hover`, `color-background-off` and `color-background-off-hover`, one at a time, in the light appearance alone, and then in the dark one alone
+- **THEN** it fails on each and names `color-background-knob`, the other token, the appearance and the ratio 1
+
+#### Scenario: A switch that is on and hardly seen
+
+- **WHEN** the check runs with `color-background-accent` as `#2b59b0` in the dark appearance, and then as `#9fc0ff` in the light one
+- **THEN** it fails on each and names `color-background-accent`, `color-background-raised`, the appearance and the ratio

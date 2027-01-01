@@ -107,7 +107,7 @@ When a new tab cannot start its command, the tabs stay as they were, no program 
 
 | Result | Text |
 | --- | --- |
-| `folder-missing`, for the folder of the configuration | `폴더를 열 수 없어요: <folder>. 설정에서 새 탭의 폴더를 바꿔 주세요` |
+| `folder-missing`, for the folder of the configuration | `폴더를 열 수 없어요: <folder>. 설정에서 시작 폴더를 바꿔 주세요` |
 | `folder-missing`, for a folder that was chosen for this tab | `폴더를 열 수 없어요: <folder>. 다른 폴더를 골라 주세요` |
 | `command-missing` | `명령을 찾지 못했어요: <program>. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요` |
 | `no-terminal` | `새 터미널을 만들지 못했어요. 쓰지 않는 터미널을 닫고 다시 시도해 주세요` |
@@ -120,7 +120,7 @@ When a new tab cannot start its command, the tabs stay as they were, no program 
 
 - **GIVEN** the tabs `로그인` and `결제` in this order, and a configuration whose folder `~/work` was deleted
 - **WHEN** the person opens a tab
-- **THEN** the result is `folder-missing`, the tabs are `로그인` and `결제` in this order, no program runs for the request, and the window shows `폴더를 열 수 없어요: ~/work. 설정에서 새 탭의 폴더를 바꿔 주세요`
+- **THEN** the result is `folder-missing`, the tabs are `로그인` and `결제` in this order, no program runs for the request, and the window shows `폴더를 열 수 없어요: ~/work. 설정에서 시작 폴더를 바꿔 주세요`
 
 #### Scenario: The folder that was chosen for the tab is gone
 

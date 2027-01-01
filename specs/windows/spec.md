@@ -1834,8 +1834,8 @@ On Windows the settings hold the rows that the spec `settings` gives, in their g
 #### Scenario: The rows on Windows
 
 - **WHEN** a person without a configuration opens the settings on Windows
-- **THEN** they hold `새 탭의 폴더`, `꺼진 탭 시작`, `알림`, `시작할 때 최대화`, `글꼴`, `글자 크기`, `배경의 진하기`, `커서 모양`, `커서 깜빡임`, `굵은 글자 밝게`, `선택하면 복사`, `설정 파일` and `에이전트에게 맡기기` in this order, and no other row
-- **AND** they stand in four groups, of 4, 6, 1 and 2 rows, of which the third holds `선택하면 복사` alone
+- **THEN** they hold `시작 폴더`, `꺼진 탭`, `최대화해서 열기`, `알림`, `글꼴`, `글자 크기`, `배경의 진하기`, `커서 모양`, `커서 깜빡임`, `굵은 글자 밝게`, `선택하면 복사`, `Claude에게 맡기기` and `설정 파일` in this order, and no other row
+- **AND** they stand in four groups with the titles `시작`, `모양`, `입력` and `직접 만들기`, of 4, 6, 1 and 2 rows, of which the third holds `선택하면 복사` alone
 
 #### Scenario: A file sets the option
 
