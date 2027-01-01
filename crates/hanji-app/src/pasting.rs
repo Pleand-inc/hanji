@@ -8,6 +8,8 @@ pub use self::paths_in_quotes_of_a_posix_shell as paths_for_this_system;
 
 pub const SENTENCE_ABOUT_A_LARGE_PASTE: &str =
     "1MB보다 큰 글은 붙여넣을 수 없어요. 파일로 저장해서 경로를 붙여넣어 주세요";
+pub const SENTENCE_ABOUT_A_PASTE_WITHOUT_A_TEXT: &str =
+    "클립보드에서 글을 읽지 못해서 붙여넣지 못했어요. 글을 복사하고 다시 붙여넣어 주세요";
 
 #[must_use]
 pub fn paths_in_quotes_of_a_posix_shell(files: &[String]) -> String {

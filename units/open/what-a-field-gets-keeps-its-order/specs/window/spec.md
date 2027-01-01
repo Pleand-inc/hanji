@@ -96,6 +96,21 @@ An Enter that waited behind a paste does nothing when the paste put no text into
 - **WHEN** the person presses `cmd+v` and Enter and clicks a row of the palette, and then the window tells that the clipboard holds the name of another command
 - **THEN** the command of the clicked row runs at the click, and the other does not run
 
+### Requirement: A notice says that the clipboard gave no text
+
+When the window tells for a paste that the clipboard holds neither text nor files, a notice says `클립보드에서 글을 읽지 못해서 붙여넣지 못했어요. 글을 복사하고 다시 붙여넣어 주세요`. It does so for a paste into a terminal and for one into a text field, and also where the window could not read the clipboard, as on Windows while another program holds it open.
+
+#### Scenario: An image in a terminal
+
+- **WHEN** the clipboard holds an image alone, and the person presses `cmd+v` in a terminal
+- **THEN** the notice stands over the window, and the program of the terminal gets nothing
+
+#### Scenario: A command that could not be read
+
+- **GIVEN** the command palette is open and empty, and the clipboard of Windows holds the name of a command
+- **WHEN** another program holds the clipboard open for longer than the window tries to read it, and the person presses `Ctrl+V` and Enter in that time
+- **THEN** the notice stands over the window, no command runs, and the palette stays open and empty
+
 ### Requirement: A paste goes into the text field for which it was asked
 
 A text that the window tells for a paste into a text field goes into that field alone. When the field was closed since, also when it was opened again, the text goes nowhere, and neither does what waited for it. What the person types after the closing goes at once where the keys go then. When the window went to another computer since, the text and what waited go nowhere, also where the field stays open. While the holder is lost, the paste stays.

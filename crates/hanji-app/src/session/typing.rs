@@ -18,7 +18,8 @@ use crate::menus::MenuItem;
 use crate::name_field::FieldStep;
 use crate::others::Others;
 use crate::pasting::{
-    SENTENCE_ABOUT_A_LARGE_PASTE, paths_for_the_distribution, paths_for_this_system,
+    SENTENCE_ABOUT_A_LARGE_PASTE, SENTENCE_ABOUT_A_PASTE_WITHOUT_A_TEXT,
+    paths_for_the_distribution, paths_for_this_system,
 };
 use crate::session::pastes_into_fields::PasteIntoAField;
 use crate::session::{Asked, Session};
@@ -765,14 +766,17 @@ impl Session {
         let text = match holds {
             Clipboard::Text(text) => text,
             Clipboard::Files(files) => paths(self, &files),
-            Clipboard::NeitherTextNorFiles => return None,
+            Clipboard::NeitherTextNorFiles => {
+                self.tell_why_nothing_was_pasted(SENTENCE_ABOUT_A_PASTE_WITHOUT_A_TEXT);
+                return None;
+            }
             Clipboard::MoreThanAskedFor => {
-                self.tell_of_a_large_paste();
+                self.tell_why_nothing_was_pasted(SENTENCE_ABOUT_A_LARGE_PASTE);
                 return None;
             }
         };
         if text.len() > MOST_BYTES_OF_A_PASTE {
-            self.tell_of_a_large_paste();
+            self.tell_why_nothing_was_pasted(SENTENCE_ABOUT_A_LARGE_PASTE);
             return None;
         }
         Some(text)
@@ -808,10 +812,10 @@ impl Session {
         }
     }
 
-    fn tell_of_a_large_paste(&mut self) {
+    fn tell_why_nothing_was_pasted(&mut self, sentence: &str) {
         self.app
             .notices
-            .tell_what_happened(SENTENCE_ABOUT_A_LARGE_PASTE.to_owned(), self.now);
+            .tell_what_happened(sentence.to_owned(), self.now);
     }
 
     fn is_marked(&self, terminal: TerminalNumber) -> bool {
