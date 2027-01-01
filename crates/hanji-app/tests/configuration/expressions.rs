@@ -302,9 +302,9 @@ fn a_refusal_gives_the_sentence_of_the_notice_that_a_command_would_show() {
         (Refusal::NoSuchTab, "(close-tab 99)"),
         (
             Refusal::FolderMissing {
-                folder: "/none".to_owned(),
+                folder: "~/none".to_owned(),
             },
-            "(open-tab :folder \"/none\")",
+            "(open-tab :folder \"~/none\")",
         ),
     ] {
         let mut of_a_command = World::with(&command_with(text));
