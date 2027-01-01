@@ -14,6 +14,7 @@ use crate::strokes::strike;
 
 const DIGIT_1: u16 = 0x02;
 const BACKSPACE: u16 = 0x0E;
+const TAB: u16 = 0x0F;
 const W: u16 = 0x11;
 const CLOSING_BRACKET: u16 = 0x1B;
 const F: u16 = 0x21;
@@ -24,6 +25,7 @@ const COMMA: u16 = 0x33;
 const AN_ADDRESS: &str = "https://example.com/page";
 const SOUGHT: &str = "needle";
 const PIXELS_OF_A_FIELD: usize = 1_000;
+const PIXELS_OF_A_LINE: usize = 100;
 
 fn shows_the_settings_in_the_place_of_the_terminal(picture: &Picture) -> bool {
     ColorsOfTheWindow::of(picture).is_some_and(|colors| {
@@ -31,6 +33,14 @@ fn shows_the_settings_in_the_place_of_the_terminal(picture: &Picture) -> bool {
         let pixels = of_the_terminals.iter().flatten();
         let of_the_groups = pixels.filter(|color| **color == colors.group).count();
         of_the_groups > 640 * 540 / 4
+    })
+}
+
+fn pixels_in_the_accent(picture: &Picture) -> usize {
+    ColorsOfTheWindow::of(picture).map_or(0, |colors| {
+        let of_the_terminals = picture.part(260..900, 60..600);
+        let pixels = of_the_terminals.iter().flatten();
+        pixels.filter(|color| **color == colors.accent).count()
     })
 }
 
@@ -91,6 +101,27 @@ fn the_comma_with_control_and_shift_shows_the_settings_in_the_place_of_the_termi
         "the settings",
         shows_the_settings_in_the_place_of_the_terminal,
     );
+}
+
+#[test]
+fn tab_in_the_settings_draws_a_line_around_the_place_that_it_reached() {
+    let mut person = Person::at_the_keyboard("key-that-moves-in-the-settings");
+    let mut tab = person.opens_hanji();
+    tab.until_it_shows_a_prompt();
+    person.strikes_with(CMD, COMMA);
+    person.until_the_window_shows(
+        "the settings",
+        shows_the_settings_in_the_place_of_the_terminal,
+    );
+    let without_a_line = pixels_in_the_accent(&person.picture_at_rest());
+
+    for _ in 0..2 {
+        person.strikes(|| strike(TAB));
+    }
+
+    person.until_the_window_shows("the line of the keys", |picture| {
+        pixels_in_the_accent(picture) > without_a_line + PIXELS_OF_A_LINE
+    });
 }
 
 #[test]

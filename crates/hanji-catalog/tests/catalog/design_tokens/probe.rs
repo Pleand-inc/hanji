@@ -214,12 +214,13 @@ fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
 }
 
 #[test]
-fn each_side_with_a_border_is_a_property_of_its_own() {
+fn each_side_with_a_border_and_the_line_of_the_keys_are_properties_of_their_own() {
     for (word, property) in [
         (":border-top", Property::BorderTop),
         (":border-bottom", Property::BorderBottom),
         (":border-left", Property::BorderLeft),
         (":border-right", Property::BorderRight),
+        (":focus-border", Property::FocusBorder),
     ] {
         let border = |token: &str| {
             let after = format!("{word} (get look :{token})\n     {BORDER_OF_THE_BUTTON}");

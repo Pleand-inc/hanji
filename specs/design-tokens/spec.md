@@ -60,7 +60,7 @@ The file `tokens.scm` of the default configuration holds every token, in three t
 
 ### Requirement: Each value of the look of a node comes from a token
 
-Each value of the look that a node of an example has changes when the value of one token changes. The values of the look are the size and the colour of a text and of a turning sign, and the width, the height, the padding, the gap, the radius, the background, the background under the pointer, the background while it is pressed and the borders of a node. A text and a turning sign have a colour. The check of the tokens fails on a value that no token changes and on a text or a turning sign without a colour, and names the example and the property.
+Each value of the look that a node of an example has changes when the value of one token changes. The values of the look are the size and the colour of a text and of a turning sign, and the width, the height, the padding, the gap, the radius, the background, the background under the pointer, the background while it is pressed, the borders and the `:focus-border` of a node. A text and a turning sign have a colour. The check of the tokens fails on a value that no token changes and on a text or a turning sign without a colour, and names the example and the property.
 
 #### Scenario: Each value of the look as committed
 
@@ -74,7 +74,7 @@ Each value of the look that a node of an example has changes when the value of o
 
 #### Scenario: Each other value that no token gives
 
-- **WHEN** the check reads, one at a time, a default configuration in which a node of an example takes a number that stands in its component as its `:width`, `:height`, `:padding` or `:radius`, one in which it takes a colour that stands there as its `:background`, `:hover-background`, `:pressed-background` or `:border`, and one in which a turning sign has no `:color`
+- **WHEN** the check reads, one at a time, a default configuration in which a node of an example takes a number that stands in its component as its `:width`, `:height`, `:padding` or `:radius`, one in which it takes a colour that stands there as its `:background`, `:hover-background`, `:pressed-background`, `:border` or `:focus-border`, and one in which a turning sign has no `:color`
 - **THEN** it fails on each and names an example and the property
 
 ### Requirement: The name of a token starts with the words of its kind
@@ -120,7 +120,7 @@ The name of a token is lowercase letters and digits in words that single hyphens
 | `color-background-off-hover` | `#74747e` | `#8c8c96` |
 | `color-background-knob` | `#ffffff` | `#ffffff` |
 | `color-border-edge` | `#cfcfd6` | `#3f3f46` |
-| `color-border-accent` | `#2f6bdb` | `#5b8def` |
+| `color-border-accent` | `#2f6bdb` | `#6f9cf3` |
 
 | Token | Value |
 | --- | --- |
@@ -182,7 +182,7 @@ The check of the probe builds each example of the default configuration, in the 
 | --- | --- |
 | `color-text-` | `:color` |
 | `color-background-` | `:background`, `:hover-background`, `:pressed-background` |
-| `color-border-` | `:border`, `:border-top`, `:border-bottom`, `:border-left`, `:border-right` |
+| `color-border-` | `:border`, `:border-top`, `:border-bottom`, `:border-left`, `:border-right`, `:focus-border` |
 | `text-` | `:size` |
 | `size-` | `:width`, `:height` |
 | `spacing-` | `:padding`, `:gap` |
@@ -207,7 +207,7 @@ The check fails on a token that changes no property of an example, and on one th
 
 #### Scenario: A token used for another kind in the other properties
 
-- **WHEN** the check runs on a default configuration in which, one at a time, a component gives `color-text-primary` as a `:pressed-background`, `color-border-edge` as a `:hover-background`, `spacing-row` as a `:height`, and `color-background-panel` as a `:border-top`, a `:border-bottom`, a `:border-left` and a `:border-right`
+- **WHEN** the check runs on a default configuration in which, one at a time, a component gives `color-text-primary` as a `:pressed-background`, `color-border-edge` as a `:hover-background`, `spacing-row` as a `:height`, and `color-background-panel` as a `:border-top`, a `:border-bottom`, a `:border-left`, a `:border-right` and a `:focus-border`
 - **THEN** it fails on each and names the token, an example and the property
 
 #### Scenario: A token used for another kind in the dark appearance alone
@@ -327,14 +327,14 @@ In each appearance the contrast of `color-background-hover` against `color-backg
 - **WHEN** the check runs with `color-background-hover` as `#cfcfd8` and `color-background-shown` as `#dedee4` in the light appearance
 - **THEN** it fails and names `color-background-hover`, `color-background-shown` and the light appearance
 
-### Requirement: The line around the chosen folder can be seen
+### Requirement: The line in the accent colour can be seen
 
-In each appearance the contrast of `color-border-accent` against `color-background-raised`, which is inside it, and against `color-background-page`, which is around it, is 3 to 1 or more, without rounding. The check of the tokens fails on a lower ratio and names the two tokens, the appearance and the ratio.
+`color-border-accent` is the line around the chosen folder and the line of the spec `moving-by-keys`. In each appearance its contrast against `color-background-raised`, against `color-background-page`, against `color-background-track` and against `color-background-thumb` is 3 to 1 or more, without rounding. The check of the tokens fails on a lower ratio and names the two tokens, the appearance and the ratio.
 
 #### Scenario: The line as committed
 
-- **WHEN** the two contrasts are computed for each appearance
-- **THEN** each of the 4 ratios is 3 or more
+- **WHEN** the four contrasts are computed for each appearance
+- **THEN** each of the 8 ratios is 3 or more
 
 #### Scenario: The colour of the button around the folder
 
@@ -345,6 +345,16 @@ In each appearance the contrast of `color-border-accent` against `color-backgrou
 
 - **WHEN** the check runs with `color-border-accent` as `#5c95ef` in the light appearance, whose ratio to `color-background-page` is 2.9998
 - **THEN** it fails and names `color-border-accent`, `color-background-page`, the light appearance and the ratio
+
+#### Scenario: A line that is hardly seen around a choice
+
+- **WHEN** the check runs with `color-border-accent` as `#4f86e8` in the light appearance, whose ratio to `color-background-track` is 2.8558
+- **THEN** it fails and names `color-border-accent`, `color-background-track`, the light appearance and the ratio
+
+#### Scenario: A line that is hardly seen on the chosen choice beside it
+
+- **WHEN** the check runs with `color-border-accent` as `#5b8def` in the dark appearance, whose ratio to `color-background-thumb` is 2.6714
+- **THEN** it fails and names `color-border-accent`, `color-background-thumb`, the dark appearance and the ratio
 
 ### Requirement: A switch can be seen, and so can its knob
 

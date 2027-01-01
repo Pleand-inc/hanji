@@ -1056,10 +1056,10 @@ A pressed key goes to the first of these that takes it, and to no other:
 1. a drag of a tab that goes on, which takes Escape alone;
 2. an open menu of a command, an open question or an open text field of the app, of which the field of the find bar takes the keys that the spec `finding` names;
 3. a binding of the configuration that holds in every app;
-4. the first start, which leaves a key with Command to the menu, takes every other key, and does something for Return alone;
+4. the first start, which leaves a key with Command to the menu, takes every other key, and does something for Return and for the keys of the spec `moving-by-keys` alone;
 5. a binding of the configuration;
 6. the menu, when Command is held;
-7. the open settings, which take every key that is left and do something for Escape alone, and the open find bar, which does nothing with it;
+7. the open settings, which take every key that is left and do something for Escape and for the keys of the spec `moving-by-keys` alone, and the open find bar, which does nothing with it;
 8. the program, when Control is held;
 9. the input method, except for a key with Option that stands for Alt while no composition is open;
 10. the program.
@@ -3830,7 +3830,7 @@ A press of the right button over a terminal opens a menu at the pointer when the
 
 ### Requirement: A menu of a command is a menu of macOS
 
-A menu that a command opens is one of macOS. It opens at the pointer when the command came from a click, and else at the upper left corner of the terminals.
+A menu that a command opens is one of macOS. It opens at the pointer when the command came from a click. Else it opens with its upper left corner at the lower left one of the place that the keys of the spec `moving-by-keys` reached, and at the upper left corner of the terminals when they reached none.
 
 #### Scenario: A menu that does not fit into the window
 
@@ -3844,8 +3844,13 @@ A menu that a command opens is one of macOS. It opens at the pointer when the co
 
 #### Scenario: A menu of a key or of VoiceOver
 
-- **WHEN** a key, or VoiceOver on a row that is not under the pointer, runs a command that opens a menu
+- **WHEN** a key, or VoiceOver on a row that is not under the pointer, runs a command that opens a menu, and the keys of the spec `moving-by-keys` reached no place
 - **THEN** the menu stands at the upper left corner of the terminals
+
+#### Scenario: A menu while the keys are at a place
+
+- **WHEN** the row `글꼴` of the open settings is reached, and Return on it, or in another case a bound key, runs a command that opens a menu
+- **THEN** the upper left corner of the menu stands at the lower left one of that row
 
 ### Requirement: An open menu takes the keys and holds up nothing else
 

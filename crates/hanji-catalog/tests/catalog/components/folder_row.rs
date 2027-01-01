@@ -77,7 +77,7 @@ fn the_chosen_folder_is_told_by_a_sign_a_line_a_surface_and_a_bold_name() {
         [Some(color(0x18_181a)), Some(color(0x34_343a))]
     );
     let lines = [&chosen, &another].map(|row| row.whole.node.style.borders.around);
-    assert_eq!(lines, [Some(color(0x5b_8def)), None]);
+    assert_eq!(lines, [Some(color(0x6f_9cf3)), None]);
     let are_bold = [&chosen, &another].map(|row| row.texts[0].text().is_bold);
     assert_eq!(are_bold, [true, false]);
     let labels = [&chosen, &another].map(|row| row.whole.node.label.as_deref());

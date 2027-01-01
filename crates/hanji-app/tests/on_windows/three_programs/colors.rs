@@ -15,6 +15,7 @@ pub struct ColorsOfTheWindow {
     pub terminal: Rgb,
     pub text: Rgb,
     pub selection: Rgb,
+    pub accent: Rgb,
 }
 
 const LIGHT: ColorsOfTheWindow = ColorsOfTheWindow {
@@ -26,6 +27,7 @@ const LIGHT: ColorsOfTheWindow = ColorsOfTheWindow {
     terminal: Rgb(0xFF, 0xFF, 0xFF),
     text: Rgb(0x1D, 0x1D, 0x1F),
     selection: Rgb(0xB3, 0xD7, 0xFF),
+    accent: Rgb(0x2F, 0x6B, 0xDB),
 };
 const DARK: ColorsOfTheWindow = ColorsOfTheWindow {
     list: Rgb(0x23, 0x23, 0x26),
@@ -36,6 +38,7 @@ const DARK: ColorsOfTheWindow = ColorsOfTheWindow {
     terminal: Rgb(0x1C, 0x1C, 0x1E),
     text: Rgb(0xE6, 0xE6, 0xE8),
     selection: Rgb(0x3F, 0x63, 0x8B),
+    accent: Rgb(0x6F, 0x9C, 0xF3),
 };
 
 impl ColorsOfTheWindow {

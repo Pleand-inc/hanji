@@ -65,6 +65,7 @@ impl Kind {
                 Property::BorderBottom,
                 Property::BorderLeft,
                 Property::BorderRight,
+                Property::FocusBorder,
             ],
             Self::TextSize => &[Property::Size],
             Self::Side => &[Property::Width, Property::Height],

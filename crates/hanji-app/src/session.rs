@@ -13,6 +13,7 @@ mod other_window;
 mod picturing;
 mod pointing;
 mod quick;
+mod reached_by_keys;
 mod reporting;
 mod settings;
 mod showing;
@@ -51,6 +52,7 @@ use crate::session::other_computers::OtherComputers;
 use crate::session::pointing::Pointing;
 use crate::session::pointing::reaching::Reached;
 use crate::session::quick::QuickTerminal;
+use crate::session::reached_by_keys::ReachedPlace;
 use crate::session::reporting::Reported;
 use crate::session::showing::FirstTab;
 use crate::session::typing::Typing;
@@ -101,6 +103,7 @@ pub struct Session {
     field: Option<NameField>,
     find_bar: Option<FindBar>,
     are_the_settings_open: bool,
+    reached_by_the_keys: Option<ReachedPlace>,
     opened: Option<Opened>,
     waits_for_the_fonts: Option<WaitsForTheFonts>,
     selection: Option<Selected>,
@@ -151,6 +154,7 @@ impl Session {
             field: None,
             find_bar: None,
             are_the_settings_open: false,
+            reached_by_the_keys: None,
             opened: None,
             waits_for_the_fonts: None,
             selection: None,
@@ -193,6 +197,9 @@ impl Session {
         let mut pressed_in_the_app = None;
         if let Told::Mouse(mouse) = &told {
             self.keep_the_shape_of_a_press(*mouse);
+            if mouse.phase == MousePhase::Press {
+                self.forget_the_place_of_the_keys();
+            }
             if mouse.phase == MousePhase::Press
                 && let Reached::InTheApp(reached) =
                     self.reached_by_a_press_at((mouse.point, mouse.modifiers))

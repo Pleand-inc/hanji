@@ -34,6 +34,7 @@
     (column
      :grow 1
      :background (get look :color-background-page)
+     :focus-border (get look :color-border-accent)
      (scroll
       :grow 1
       :padding (get sizes :spacing-page)

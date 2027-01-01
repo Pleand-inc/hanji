@@ -12,6 +12,8 @@ pub const BACKSPACE: u16 = 0x33;
 pub const ESCAPE: u16 = 0x35;
 pub const FIVE_OF_THE_KEYPAD: u16 = 0x57;
 pub const LEFT: u16 = 0x7B;
+pub const RIGHT: u16 = 0x7C;
+pub const DOWN: u16 = 0x7D;
 pub const UP: u16 = 0x7E;
 pub const LEFT_SHIFT: u16 = 56;
 
@@ -82,6 +84,8 @@ pub fn named(code: u16) -> Key {
         FIVE_OF_THE_KEYPAD => "5",
         UP => "\u{F700}",
         LEFT => "\u{F702}",
+        RIGHT => "\u{F703}",
+        DOWN => "\u{F701}",
         _ => "",
     };
     letter_key(code, (sign, sign))

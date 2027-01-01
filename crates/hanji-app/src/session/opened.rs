@@ -63,7 +63,15 @@ impl Session {
             x: area.x,
             y: area.y,
         };
+        let under_the_reached_place = || {
+            let area = self.place_reached_by_the_keys()?.area;
+            Some(Point {
+                x: area.x,
+                y: area.y + area.height,
+            })
+        };
         let point = at_the_pointer
+            .or_else(under_the_reached_place)
             .or_else(|| self.app.place_of_the_terminals.map(corner_of))
             .unwrap_or_default();
         let lines = entries.iter().map(line_of).collect();

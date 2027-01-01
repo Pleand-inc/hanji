@@ -1913,6 +1913,7 @@ The properties come first, each a name and a value:
 | `:gap` | points from 0 to 1,000 | `row`, `column`, `scroll` |
 | `:align` | `:start`, `:center`, `:end` or `:stretch`, across the direction of the children | `row`, `column`, `scroll` |
 | `:radius` | points from 0 to 1,000 | `row`, `column`, `terminal-sample` |
+| `:focus-border` | a colour, that of the line that the spec `moving-by-keys` draws around the node or around a node in it | `row`, `column`, `scroll` |
 | `:on-click`, `:on-double-click`, `:on-secondary-click` | a command with its arguments | `row`, `column`, `text` |
 | `:moves-tab` | the `:id` of the tab that is moved when the node is dragged, as the spec `window` says | `row`, `column`, `text` |
 | `:hover-background`, `:pressed-background` | a colour, the background under the pointer and the one while the node is pressed, as the spec `window` says | `row`, `column`, `text` |
@@ -2079,7 +2080,7 @@ A `(percent n)` in a node that has the size of its children in that direction co
 
 #### Scenario: A property of another kind of node
 
-- **WHEN** a part calls `(scroll :radius 4)`, `(scroll :on-click '(new-tab))`, `(scroll :moves-tab 3)`, `(scroll :hover-background "#ffffff")`, `(scroll :pressed-background "#ffffff")`, `(turning-sign :hover-background "#ffffff")`, `(turning-sign :pressed-background "#ffffff")`, `(row :find-field #t)`, `(row :color "#ffffff")`, `(row :text-align :center)` or `(turning-sign :weight :bold)`
+- **WHEN** a part calls `(scroll :radius 4)`, `(scroll :on-click '(new-tab))`, `(scroll :moves-tab 3)`, `(scroll :hover-background "#ffffff")`, `(scroll :pressed-background "#ffffff")`, `(turning-sign :hover-background "#ffffff")`, `(turning-sign :pressed-background "#ffffff")`, `(row :find-field #t)`, `(row :color "#ffffff")`, `(row :text-align :center)`, `(text :focus-border "#ffffff" "a")`, `(turning-sign :focus-border "#ffffff")` or `(turning-sign :weight :bold)`
 - **THEN** the error stands at that call, names the property, and lists the properties of that kind of node
 
 #### Scenario: A value that each of the other properties refuses
@@ -2089,13 +2090,23 @@ A `(percent n)` in a node that has the size of its children in that direction co
 
 #### Scenario: A value that is no colour
 
-- **WHEN** a part gives a node `"#33669"` as its `:background`, `:hover-background`, `:pressed-background`, `:border`, `:border-top`, `:border-bottom`, `:border-left`, `:border-right` or `:color`
+- **WHEN** a part gives a node `"#33669"` as its `:background`, `:hover-background`, `:pressed-background`, `:border`, `:border-top`, `:border-bottom`, `:border-left`, `:border-right`, `:focus-border` or `:color`
 - **THEN** its building ends with an error at that value that gives the two forms of a colour
 
 #### Scenario: A value that is no command, no text and no tab
 
 - **WHEN** a part gives a node 3 as its `:on-click`, `:on-double-click`, `:on-secondary-click` or `:label`, or `"결제"` as its `:name-of`
 - **THEN** its building ends with an error at that call that gives what the property takes
+
+#### Scenario: A place of the app with the colour of the line
+
+- **WHEN** the part `:window` gives `tab-bar`, `agent-list`, `agent-terminal` or `drawer`, or the part `:settings` gives `terminal-sample`, the `:focus-border` `"#ffffff"`
+- **THEN** the error stands at that call and names the property
+
+#### Scenario: The nodes around a place give the line its colour
+
+- **WHEN** a `scroll`, in another case a `column` and in a third a `row` has the `:focus-border` `"#00ff00"`, and the keys of the spec `moving-by-keys` reach a row in it that has none
+- **THEN** the line around that row is `#00ff00` in each
 
 #### Scenario: A value that looks like a node
 
