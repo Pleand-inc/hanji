@@ -79,7 +79,7 @@ private func lookAt(_ name: String, _ desk: Desk) throws(TestFailure) {
     pass(secondsForTheShape)
     let again = shapeOnTheScreen()
     print(
-      "look \(name) \(shape): at once \(String(describing: atOnce)), later \(String(describing: later)), again \(String(describing: again)); key \(window.isKeyWindow) shown \(window.isVisible) frame \(window.frame) canvas \(desk.canvas.frame) content \(window.contentView?.frame ?? .zero) rects \(window.areCursorRectsEnabled) hidden \(desk.canvas.isHiddenOrHasHiddenAncestor) under \(String(describing: NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0))) own \(window.windowNumber) pointer \(NSEvent.mouseLocation)"
+      "look \(name) \(shape), kept \(desk.canvas.shape): active \(NSApplication.shared.isActive) at once \(String(describing: atOnce)), later \(String(describing: later)), again \(String(describing: again)); key \(window.isKeyWindow) shown \(window.isVisible) frame \(window.frame) canvas \(desk.canvas.frame) content \(window.contentView?.frame ?? .zero) rects \(window.areCursorRectsEnabled) hidden \(desk.canvas.isHiddenOrHasHiddenAncestor) under \(String(describing: NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0))) own \(window.windowNumber) pointer \(NSEvent.mouseLocation)"
     )
   }
 }
@@ -92,8 +92,8 @@ private func lookAtAQuickTerminal(
   let quickTerminal = QuickTerminal { nil }
   let desk = Desk(of: quickTerminal, beside: main.desk)
   let other = try OtherSide(of: desk, main.clipboard)
-  desk.window.setFrame(main.desk.window.frame, display: true)
   change(desk.window, desk)
+  desk.window.setFrame(NSRect(x: 100, y: 200, width: 700, height: 400), display: true)
   desk.window.makeKeyAndOrderFront(nil)
   pass(secondsForTheShape)
   try lookAt(name, other.desk)
@@ -182,19 +182,32 @@ let testsOfTheShapeOfTheMouse = [
     try lookAtAQuickTerminal("with a title") { window, _ in
       window.styleMask = [.titled, .resizable, .nonactivatingPanel]
     }
-    try lookAtAQuickTerminal("at the normal level") { window, _ in window.level = .normal }
-    try lookAtAQuickTerminal("on one space") { window, _ in window.collectionBehavior = [] }
-    try lookAtAQuickTerminal("with a canvas of its size") { _, desk in
-      desk.canvas.frame = desk.window.contentView?.bounds ?? .zero
+    try lookAtAQuickTerminal("sized by its edges") { window, _ in
+      window.styleMask = [.borderless, .resizable, .nonactivatingPanel]
+    }
+    try lookAtAQuickTerminal("with its title taken out") { window, _ in
+      window.styleMask = [.titled, .resizable, .nonactivatingPanel]
+      window.styleMask.remove(.titled)
+    }
+    try lookAtAQuickTerminal("with a hidden title") { window, _ in
+      window.styleMask = [.titled, .fullSizeContentView, .nonactivatingPanel]
+      window.titleVisibility = .hidden
+      window.titlebarAppearsTransparent = true
+    }
+    try lookAtAQuickTerminal("that may activate the app") { window, _ in
+      window.styleMask = [.borderless]
     }
     try lookAtAPressedQuickTerminal()
+    NSApplication.shared.activate()
+    pass(secondsForTheShape)
+    try lookAtAQuickTerminal("of an active app") { _, _ in }
   },
   Test("The pointer moves on") { () throws(TestFailure) in
     let main = try OtherSide()
     let quickTerminal = QuickTerminal { nil }
     let desk = Desk(of: quickTerminal, beside: main.desk)
     let other = try OtherSide(of: desk, main.clipboard)
-    desk.window.setFrame(main.desk.window.frame, display: true)
+    desk.window.setFrame(NSRect(x: 100, y: 200, width: 700, height: 400), display: true)
     try expectTheShapeStays(in: other.desk)
   },
   Test("The pointer moves on in the main window") { () throws(TestFailure) in
