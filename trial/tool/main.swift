@@ -74,6 +74,10 @@ case "type":
       usleep(12_000)
     }
   }
+case "notify":
+  DistributedNotificationCenter.default().postNotificationName(
+    Notification.Name(words[2]), object: nil, userInfo: nil, deliverImmediately: true)
+  RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
 case "look":
   let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "-"
   print("front \(front); windows \(windows())")

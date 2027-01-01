@@ -17,37 +17,6 @@ defaults:
     shell: bash
 
 jobs:
-  tests:
-    runs-on: macos-26
-    timeout-minutes: 30
-    env:
-      QUINT: ${{ github.workspace }}/code-checks/node_modules/.bin/quint
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          submodules: true
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-        with:
-          package_json_file: package.json
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version-file: package.json
-      - run: pnpm install --frozen-lockfile
-      - name: Build the program of the window and the tests, as they are and with two ways to set the shape
-        run: node trial/workflow-of-the-pointer.ts
-      - name: The shape alone
-        timeout-minutes: 8
-        run: |
-          for way in as-it-is entered moved as-it-is; do
-            echo "== $way"
-            ONLY_THE_SHAPE=1 target/window/$way target/window/hanji 2>&1 || true
-          done
-      - if: always()
-        name: The reports of the programs that crashed
-        run: |
-          sleep 20
-          for report in ~/Library/Logs/DiagnosticReports/*.ips; do echo "== $report"; head -c 12000 "$report" || true; done
   window:
     runs-on: macos-26
     timeout-minutes: 60
