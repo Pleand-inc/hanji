@@ -45,7 +45,7 @@ Each way in which a field gets something was read in the code for the sentence "
 
 ## Scenario review
 
-One run searched the 2 requirements with their 11 scenarios. It returned 14 clauses, 7 of them not shown (2 without a scenario of their requirement and 5 in part), and 3 behaviors.
+One run searched the 2 requirements with their 12 scenarios. It returned 14 clauses, 7 of them not shown (2 without a scenario of their requirement and 5 in part), and 3 behaviors.
 
 A second run searched the first requirement alone, "What is typed into a text field after a paste comes after it", after the build had changed two of its sentences: what comes after a key goes into a field that this key opened, and what waited does nothing while a question stands. It returned 15 clauses, 2 of them shown in part, and 2 behaviors.
 
