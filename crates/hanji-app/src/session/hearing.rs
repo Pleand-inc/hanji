@@ -191,7 +191,7 @@ impl Session {
         self.go_on_with_a_held_drag(terminal, &taken);
         self.reported.has_to_take(terminal, taken.sequence);
         if self.focused_terminal() == Some(terminal) {
-            self.app.motion.note_a_key_or_output(self.now);
+            self.app.motion.wake(self.now);
         }
     }
 

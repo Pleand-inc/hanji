@@ -123,7 +123,7 @@ fn each_committed_component_in_a_slot_is_that_of_its_example() {
         slots.map(|slot| slot.holds.items().len())
     });
 
-    assert_eq!(held.sum::<usize>(), 16);
+    assert_eq!(held.sum::<usize>(), 17);
     assert_eq!(faults(&catalogue, &shipped()), []);
 }
 
@@ -544,6 +544,14 @@ fn each_other_pair_is_compared() {
                 (":radius-control", ":radius-choice"),
             ),
             ["설정 화면/고를 수 있음", "작은 단추/닫기"],
+        ),
+        (
+            in_the_settings(
+                "(sample-of-terminal",
+                ("sample-of-terminal", "(own-one"),
+                (":spacing-sample", ":spacing-setting"),
+            ),
+            ["설정 화면/고를 수 있음", "터미널 견본/빈 자리"],
         ),
         (
             settings_with_rows_of_their_own("row-that-opens", NO_ROW, ANOTHER_ALIGNMENT),

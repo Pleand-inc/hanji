@@ -26,7 +26,7 @@ use hanji_configuration::request::{
 };
 use hanji_configuration::runtime::{Runtime, Start};
 use hanji_configuration::shipped::{ClaudeCommands, Shipped, SourceFile};
-use hanji_configuration::tree::{Node, NodeKind, Tree};
+use hanji_configuration::tree::{Node, NodeKind, PlaceName, Tree};
 use hanji_configuration::values::Values;
 use hanji_configuration::view::{Condition, Connection, View, ViewedTab};
 use hanji_lisp::{Content, Data, Failure, Group, Kind, Language};
@@ -642,6 +642,14 @@ pub fn evaluations_with_a_yes(group: Group) -> [bool; 3] {
         Group::LoadingAndRunning => [true, false, true],
         Group::BuildingAndRunning => [false, true, true],
     }
+}
+
+pub fn part_that_calls(call: &str) -> String {
+    let made = format!("(let ((made {call})) (column");
+    if call.starts_with(&format!("({}", PlaceName::TerminalSample.word())) {
+        return format!("(define-part :settings (lambda (state options) {made}))))");
+    }
+    format!("(define-part :window (lambda (state) {made} (agent-terminal)))))")
 }
 
 pub fn command_with(body: &str) -> String {

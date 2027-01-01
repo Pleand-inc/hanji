@@ -29,6 +29,7 @@ impl Session {
     pub(super) fn open_the_settings(&mut self) {
         self.take_the_window_from_the_terminals();
         self.are_the_settings_open = true;
+        self.app.motion.wake(self.now);
         self.ask_what_macos_allows_for_the_settings();
     }
 

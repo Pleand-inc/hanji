@@ -9,5 +9,6 @@ mod folders_and_fonts;
 mod keys;
 mod notifications;
 mod opening;
+pub mod sample;
 pub mod shown;
 mod sizes;

@@ -42,6 +42,7 @@ mod names;
 mod names_of_nodes;
 mod nodes;
 mod options;
+mod place_of_a_sample;
 mod places;
 mod quick_terminal;
 mod read_document;

@@ -4,6 +4,7 @@ pub mod composition;
 pub mod grid;
 pub mod notice;
 mod runs;
+pub mod sample;
 pub mod scene;
 pub mod screen;
 pub mod terminal;

@@ -52,7 +52,7 @@ const SIZES: [Property; 7] = [
     Property::Children,
 ];
 
-const PAIRS: [Pair; 16] = [
+const PAIRS: [Pair; 17] = [
     Pair {
         entry: "C-1",
         slot: "mark",
@@ -191,6 +191,20 @@ const PAIRS: [Pair; 16] = [
         alone: Drawn {
             example: "작은 단추/닫기",
             at: &[Step::First, Step::First],
+        },
+    },
+    Pair {
+        entry: "C-9",
+        slot: "sample",
+        component: "C-18",
+        left_out_of_further_ones: &[],
+        in_the_slot: Drawn {
+            example: "설정 화면/고를 수 있음",
+            at: &[Step::First, Step::First, Step::Third, Step::Second],
+        },
+        alone: Drawn {
+            example: "터미널 견본/빈 자리",
+            at: &[],
         },
     },
     Pair {

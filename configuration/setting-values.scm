@@ -97,9 +97,9 @@
 
 (define settings-in-groups
   (list
-   (table :title "시작" :settings settings-of-the-start)
-   (table :title "모양" :settings settings-of-the-look)
-   (table :title "입력" :settings settings-of-the-input)))
+   (table :title "시작" :settings settings-of-the-start :has-sample #f)
+   (table :title "모양" :settings settings-of-the-look :has-sample #t)
+   (table :title "입력" :settings settings-of-the-input :has-sample #f)))
 
 (define (option-of setting options)
   (find (lambda (option)

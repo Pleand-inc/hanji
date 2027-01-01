@@ -2,7 +2,8 @@
 
 use hanji_catalog::default_configuration::DefaultConfiguration;
 use hanji_configuration::examples::KindOfExample;
-use hanji_configuration::layout::Scrolls;
+use hanji_configuration::layout::{Plan, Scrolls};
+use hanji_configuration::pipe::shape::Area;
 use hanji_configuration::pipe::told::Appearance;
 use hanji_configuration::shipped::Shipped;
 use hanji_configuration::tree::{Length, PlaceName};
@@ -116,10 +117,11 @@ fn wanted_examples() -> Vec<ListedExample> {
         named("크기 조절", &["14"], (120.0, 40.0)),
         named("설정의 줄", &STATES_OF_A_ROW_OF_A_SETTING, (464.0, 52.0)),
         named("여는 줄", &STATES_OF_A_ROW_THAT_OPENS, (464.0, 52.0)),
+        named("터미널 견본", &["빈 자리"], (464.0, 104.0)),
         named(
             "설정 화면",
             &["고를 수 있음", "파일이 정한 값", "기본 설정을 쓰는 중"],
-            (960.0, 1_040.0),
+            (960.0, 1_152.0),
         ),
         named("설정 화면", &["좁은 화면"], (240.0, 320.0)),
         named("폴더의 줄", &STATES_OF_A_FOLDER, (440.0, 56.0)),
@@ -133,12 +135,12 @@ fn wanted_examples() -> Vec<ListedExample> {
 }
 
 #[test]
-fn the_list_of_hanji_draw_holds_the_63_examples_in_their_order() {
+fn the_list_of_hanji_draw_holds_the_64_examples_in_their_order() {
     let list = printed(&shipped(), &["--list"]);
 
     let wanted = wanted_examples().into_iter();
     let wanted: Vec<String> = wanted.map(|(name, _, _)| name).collect();
-    assert_eq!(wanted.len(), 63);
+    assert_eq!(wanted.len(), 64);
     assert_eq!(list.lines().collect::<Vec<_>>(), wanted);
 }
 
@@ -194,6 +196,19 @@ fn higher_rows_of_the_settings_are_as_high_in_their_examples() {
     let rows = rows.filter(|drawn| drawn.node.style.height == Some(Length::Points(90.0)));
     let heights: Vec<f32> = rows.map(|row| row.area.height).collect();
     assert_eq!(heights, [90.0; 14]);
+}
+
+#[test]
+fn a_higher_sample_is_as_high_in_its_example_and_in_the_settings() {
+    let shipped = shipped_with(("tokens.scm", ":size-sample 104"), ":size-sample 150");
+
+    assert_eq!(sizes_of("터미널 견본", &shipped), [(464.0, 150.0)]);
+    let settings = plan_in(&shipped, "설정 화면/고를 수 있음", Appearance::Light);
+    let heights: Vec<f32> = samples_in(&settings)
+        .iter()
+        .map(|area| area.height)
+        .collect();
+    assert_eq!(heights, [150.0]);
 }
 
 #[test]
@@ -649,6 +664,31 @@ fn the_examples_of_the_settings_show_what_each_row_offers() {
             "init.scm에서 정한 값이에요: 14",
         ]
     );
+}
+
+fn samples_in(plan: &Plan) -> Vec<Area> {
+    let drawn = drawn_in(plan).into_iter();
+    let samples = drawn.filter(|drawn| drawn.node.place() == Some(PlaceName::TerminalSample));
+    samples.map(|sample| sample.area).collect()
+}
+
+#[test]
+fn the_examples_of_the_settings_hold_a_sample_in_the_background_of_the_terminal() {
+    for state in ["고를 수 있음", "파일이 정한 값", "기본 설정을 쓰는 중"] {
+        let name = format!("설정 화면/{state}");
+
+        let samples = samples_in(&plan_in(&shipped(), &name, Appearance::Dark));
+
+        let sizes: Vec<(f32, f32)> = samples
+            .iter()
+            .map(|area| (area.width, area.height))
+            .collect();
+        assert_eq!(sizes, [(600.0, 104.0)], "{state}");
+    }
+    let alone = Document::of("터미널 견본/빈 자리");
+    assert!(alone.has_the_size((464, 104)), "{}", alone.whole);
+    assert_eq!(alone.tells(), Vec::<String>::new());
+    assert_eq!(alone.grounds_at_rest().last(), Some(&"#ffffff"));
 }
 
 #[test]

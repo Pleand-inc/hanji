@@ -22,13 +22,15 @@ const TOKENS_OF_THE_BUTTON: [&str; 10] = [
 const TOKENS_OF_THE_FRAME_ALONE: [&str; 3] =
     ["T-size-list", "T-size-drawer", "T-color-border-edge"];
 const HOLDERS_OF_THE_GROUPS: &[&str] = &["C-9"];
-const HOLDERS_OF_THE_ROUND_CORNERS_OF_A_GROUP: &[&str] = &["C-9", "C-12", "C-13", "C-14", "C-17"];
+const HOLDERS_OF_THE_ROUND_CORNERS_OF_A_GROUP: &[&str] =
+    &["C-9", "C-12", "C-13", "C-14", "C-17", "C-18"];
 const HOLDERS_OF_THE_RAISED_SURFACE: &[&str] =
     &["C-7", "C-8", "C-9", "C-12", "C-14", "C-15", "C-16", "C-17"];
 const HOLDERS_OF_A_WIDE_CHOICE: &[&str] = &["C-7", "C-8", "C-9"];
 const HOLDERS_OF_A_STEP: &[&str] = &["C-7", "C-8", "C-9", "C-16"];
 const HOLDERS_OF_A_TRACK: &[&str] = &["C-7", "C-8", "C-9", "C-15", "C-16"];
 const HOLDERS_OF_THE_ROWS_OF_THE_SETTINGS: &[&str] = &["C-8", "C-9", "C-17"];
+const HOLDERS_OF_THE_SAMPLE: &[&str] = &["C-9", "C-18"];
 
 fn tokens_of(catalogue: &Catalogue, number: &str) -> Vec<String> {
     let pieces = catalogue.patterns.iter().chain(&catalogue.components);
@@ -94,7 +96,7 @@ fn entries_that_name(token: &str) -> Vec<&'static str> {
     let catalogue = committed();
     let numbers = [
         "P-1", "C-1", "C-2", "C-3", "C-4", "C-5", "C-6", "C-7", "C-8", "C-9", "C-10", "C-11",
-        "C-12", "C-13", "C-14", "C-15", "C-16", "C-17",
+        "C-12", "C-13", "C-14", "C-15", "C-16", "C-17", "C-18",
     ];
     let numbers = numbers.into_iter();
     numbers
@@ -121,6 +123,8 @@ fn the_tokens_of_the_groups_and_of_the_choices_are_named_by_what_holds_them_alon
         ("T-size-choice", HOLDERS_OF_THE_GROUPS),
         ("T-size-wide-choice", HOLDERS_OF_A_WIDE_CHOICE),
         ("T-size-setting", HOLDERS_OF_THE_ROWS_OF_THE_SETTINGS),
+        ("T-size-sample", HOLDERS_OF_THE_SAMPLE),
+        ("T-spacing-sample", HOLDERS_OF_THE_SAMPLE),
         ("T-spacing-track", HOLDERS_OF_A_TRACK),
         ("T-radius-choice", HOLDERS_OF_A_STEP),
         ("T-color-background-track", HOLDERS_OF_A_STEP),

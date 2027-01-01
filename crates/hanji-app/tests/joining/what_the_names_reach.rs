@@ -9,8 +9,10 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command, ExitStatus};
 use std::time::{Duration, Instant};
 
+use hanji_configuration::names::PartName;
 use hanji_configuration::offers;
 use hanji_configuration::pipe::told::Key;
+use hanji_configuration::tree::PlaceName;
 use hanji_lisp::{Described, Group};
 use hanji_protocol::answer::Outcome;
 use hanji_protocol::numbers::TabNumber;
@@ -184,6 +186,12 @@ fn calls_of(is_it: impl Fn(&Described) -> bool) -> String {
     examples.join("\n")
 }
 
+pub fn stands_in_the_settings(name: &Described) -> bool {
+    PlaceName::ALL
+        .iter()
+        .any(|place| place.word() == name.name && place.stands_in() == PartName::Settings)
+}
+
 fn is_called_inside(name: &Described) -> bool {
     !DEFINE_AT_THE_TOP_ALONE.contains(&name.name.as_str())
 }
@@ -194,7 +202,12 @@ fn gives_input(name: &Described) -> bool {
 
 fn configuration() -> String {
     let in_a_file = calls_of(|name| is_allowed_in_a_file(name.allowed));
-    let in_a_part = calls_of(|name| is_allowed_in_a_part(name.allowed) && is_called_inside(name));
+    let in_the_settings = calls_of(stands_in_the_settings);
+    let in_a_part = calls_of(|name| {
+        is_allowed_in_a_part(name.allowed)
+            && is_called_inside(name)
+            && !stands_in_the_settings(name)
+    });
     let that_give_input = calls_of(gives_input);
     let others = calls_of(|name| {
         is_allowed_in_a_command(name.allowed) && is_called_inside(name) && !gives_input(name)
@@ -210,6 +223,11 @@ fn configuration() -> String {
                (row
                  (agent-list :width 200)
                  (column :grow 1 (agent-terminal :grow 1) (drawer :height (percent 40)))))))
+         (define-part :settings
+           (lambda (view options)
+             (begin {in_the_settings} (log-message \"each name of the settings\") (column))))
+         (define-command 'show-the-settings (lambda () (open-settings)))
+         (define-command 'leave-the-settings (lambda () (close-settings)))
          (define-command 'give-input
            (lambda () (begin {that_give_input} (log-message \"each name that gives input\"))))
          (define-command 'others
@@ -218,6 +236,8 @@ fn configuration() -> String {
                (reason-of (select-tab 99))
                {others}
                (log-message \"each other name\"))))
+         (bind-key \"cmd+y\" 'show-the-settings)
+         (bind-key \"cmd+u\" 'leave-the-settings)
          (bind-key \"cmd+g\" 'give-input)
          (bind-key \"cmd+e\" 'others)"
     )
@@ -386,6 +406,9 @@ fn each_name_reaches_the_files_of_the_configuration_and_the_holder_alone() {
     session.go_on_until(&home, |_, log| {
         log.contains("is in force") && log.contains("each name of a part")
     });
+    session.press("y");
+    session.go_on_until(&home, |_, log| log.contains("each name of the settings"));
+    session.press("u");
     assert_eq!(session.count_of_the_inputs(), 0);
 
     session.press("g");

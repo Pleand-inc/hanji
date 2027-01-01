@@ -511,16 +511,22 @@
       appearance))))
 
 (define-example
+ "터미널 견본/빈 자리"
+ :width 464
+ :height (get sizes :size-sample)
+ (lambda (appearance) (sample-of-terminal (look-in appearance))))
+
+(define-example
  "설정 화면/고를 수 있음"
  :width 960
- :height 1040
+ :height 1152
  (lambda (appearance)
    (settings-of (view-of '() #f appearance) free-options)))
 
 (define-example
  "설정 화면/파일이 정한 값"
  :width 960
- :height 1040
+ :height 1152
  (lambda (appearance)
    (settings-of
     (view-of '() #f appearance)
@@ -529,7 +535,7 @@
 (define-example
  "설정 화면/기본 설정을 쓰는 중"
  :width 960
- :height 1040
+ :height 1152
  (lambda (appearance)
    (settings-of (view-of '() #f appearance) options-of-the-default)))
 

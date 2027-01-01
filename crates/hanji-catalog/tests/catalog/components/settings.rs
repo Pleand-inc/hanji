@@ -4,7 +4,7 @@ use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::layout::{Placed, Plan, Scrolls};
 use hanji_configuration::pipe::shape::{Area, Color, Point};
 use hanji_configuration::pipe::told::Appearance;
-use hanji_configuration::tree::{Node, NodeKind};
+use hanji_configuration::tree::{Node, NodeKind, PlaceName};
 
 use crate::components::drawn::{
     Drawn, NAME_OF_THE_EXAMPLE, area, assert_near, children_of, color, drawn_in, order, plan_in,
@@ -12,7 +12,7 @@ use crate::components::drawn::{
 };
 use crate::world::FILE_OF_MACOS;
 
-const PLACE: (u16, u16) = (960, 1040);
+const PLACE: (u16, u16) = (960, 1152);
 const LOW_PLACE: (u16, u16) = (960, 320);
 const NARROW_PLACE: (u16, u16) = (240, 320);
 const GROUPS: [(&str, &[&str]); 4] = [
@@ -50,6 +50,7 @@ struct SettingRow {
 
 struct Group {
     title: Drawn,
+    sample: Option<Drawn>,
     card: Drawn,
     rows: Vec<SettingRow>,
     lines_under_the_rows: Vec<Option<Color>>,
@@ -88,12 +89,15 @@ fn row_of(drawn: &[Drawn]) -> SettingRow {
 
 fn group_of(drawn: &[Drawn]) -> Group {
     let parts = children_of(drawn);
-    let [[title], card] = parts.as_slice() else {
-        panic!("{drawn:?}");
+    let (title, sample, card) = match parts.as_slice() {
+        [[title], card] => (title, None, card),
+        [[title], [sample], card] => (title, Some(sample.clone()), card),
+        _ => panic!("{drawn:?}"),
     };
     let around_the_rows = children_of(card);
     Group {
         title: title.clone(),
+        sample,
         card: card[0].clone(),
         rows: around_the_rows
             .iter()
@@ -220,7 +224,7 @@ fn the_settings_are_one_column_in_the_middle_of_a_page_of_their_own_colour() {
     let settings = Settings::built("free-options", PLACE);
 
     let whole = &settings.drawn[0];
-    assert_eq!(whole.area, area((0.0, 0.0), (960.0, 1040.0)));
+    assert_eq!(whole.area, area((0.0, 0.0), (960.0, 1152.0)));
     assert_eq!(whole.node.style.background, Some(color(0xff_ffff)));
     let column = settings.column()[0].area;
     assert_eq!((column.x, column.y, column.width), (180.0, 24.0, 600.0));
@@ -273,7 +277,8 @@ fn the_cards_stand_under_their_titles_and_the_rows_under_each_other() {
     for group in &groups {
         let card = group.card.area;
         assert_eq!((card.x, card.width), (180.0, 600.0));
-        assert_near(card.y, lower_edge_of(group.title.area) + 8.0);
+        let above_the_card = group.sample.as_ref().unwrap_or(&group.title);
+        assert_near(card.y, lower_edge_of(above_the_card.area) + 8.0);
         let mut from_the_top = card.y;
         for row in &group.rows {
             let wanted = area((180.0, from_the_top), (600.0, 52.0));
@@ -287,6 +292,43 @@ fn the_cards_stand_under_their_titles_and_the_rows_under_each_other() {
             both[1].title.area.y,
             lower_edge_of(both[0].card.area) + 24.0,
         );
+    }
+}
+
+#[test]
+fn the_sample_stands_under_the_title_of_the_look_alone_in_each_state() {
+    for options in ["free-options", "options-of-the-default"] {
+        let groups = Settings::built(options, PLACE).groups();
+        let samples = groups.iter().map(|group| group.sample.as_ref());
+        let samples: Vec<Option<&Drawn>> = samples.collect();
+
+        let [None, Some(sample), None, None] = samples.as_slice() else {
+            panic!("{samples:?}");
+        };
+        assert_eq!(sample.node.kind, NodeKind::Place(PlaceName::TerminalSample));
+        let under_the_title = lower_edge_of(groups[1].title.area) + 8.0;
+        assert_eq!((sample.area.x, sample.area.width), (180.0, 600.0));
+        assert_near(sample.area.y, under_the_title);
+        assert_near(sample.area.height, 104.0);
+    }
+}
+
+#[test]
+fn the_sample_has_round_corners_an_edge_and_a_ground_that_no_terminal_has() {
+    let shipped = shipped_with_the_node("(sample-of-terminal (look-in appearance))", (600, 104));
+
+    for (appearance, edge, ground) in [
+        (Appearance::Light, 0xcf_cfd6, 0x2f_6bdb),
+        (Appearance::Dark, 0x3f_3f46, 0x33_69cf),
+    ] {
+        let drawn = drawn_in(&plan_in(&shipped, NAME_OF_THE_EXAMPLE, appearance));
+
+        let sample = drawn.last().unwrap();
+        let style = &sample.node.style;
+        assert_eq!((style.radius, style.padding), (10.0, 16.0));
+        assert_eq!(style.background, Some(color(ground)));
+        assert_eq!(style.borders.around, Some(color(edge)));
+        assert_eq!(sample.node.on_click, None);
     }
 }
 

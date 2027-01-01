@@ -243,6 +243,14 @@
         :text-align :center
         words))))))
 
+(define (sample-of-terminal look)
+  (terminal-sample
+   :height (get sizes :size-sample)
+   :padding (get sizes :spacing-sample)
+   :radius (get sizes :radius-group)
+   :background (get look :color-background-accent)
+   :border (get look :color-border-edge)))
+
 (define (on-the-track children look)
   (row
    :height (get sizes :size-control)

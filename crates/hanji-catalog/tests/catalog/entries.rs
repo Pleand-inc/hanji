@@ -109,7 +109,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         .map(|rule| (told(&rule.head), rule.joins.items().join(" ")))
         .collect();
 
-    let wanted: [(&str, &[&str], &str); 18] = [
+    let wanted: [(&str, &[&str], &str); 19] = [
         (
             "P-1 / Window frame / 창",
             &[
@@ -145,7 +145,11 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         ),
         (
             "C-9 / Settings / 설정 화면",
-            &["head: [C-11] [R-5]", "rows: [C-8 C-17] [R-5]"],
+            &[
+                "head: [C-11] [R-5]",
+                "sample: [C-18] []",
+                "rows: [C-8 C-17] [R-5]",
+            ],
             "R-5",
         ),
         ("C-10 / Line of the list / 목록의 단추", &[], "R-5"),
@@ -164,6 +168,7 @@ fn the_committed_lists_hold_the_pattern_the_components_and_the_joining_rule() {
         ("C-15 / Switch / 스위치", &[], "R-5"),
         ("C-16 / Steps of a size / 크기 조절", &[], "R-5"),
         ("C-17 / Row that opens something / 여는 줄", &[], "R-5"),
+        ("C-18 / Sample of the terminal / 터미널 견본", &[], ""),
     ];
     let wanted = wanted.map(|(head, slots, takes)| {
         let slots = slots.iter().map(|slot| (*slot).to_owned()).collect();

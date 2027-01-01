@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use hanji_configuration::names::PartName;
 use hanji_configuration::tree::PlaceName;
 
 use crate::evaluations::call_of;
@@ -155,8 +156,13 @@ fn the_check_calls_the_function_of_an_example() {
 
 #[test]
 fn an_example_of_a_node_that_calls_a_place_is_found() {
-    let places = PlaceName::ALL.map(PlaceName::word);
-    let examples = places.map(|place| example_with(&format!("({place})")).replace('줄', place));
+    let places = PlaceName::ALL.into_iter();
+    let places = places.filter(|place| place.stands_in() == PartName::Window);
+    let places: Vec<&str> = places.map(PlaceName::word).collect();
+    let examples = places.iter();
+    let examples: Vec<String> = examples
+        .map(|place| example_with(&format!("({place})")).replace('줄', place))
+        .collect();
 
     let errors = errors_of("example-places", &examples.join("\n"));
 

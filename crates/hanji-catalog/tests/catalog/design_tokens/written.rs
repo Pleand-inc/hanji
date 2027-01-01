@@ -28,7 +28,7 @@ fn the_committed_file_holds_three_tables_of_written_values() {
         });
         let (count, count_of_colors) = (tokens.count(), colors.count());
         let wanted = if table == TableName::Sizes {
-            (40, 0)
+            (42, 0)
         } else {
             (21, 21)
         };
@@ -103,7 +103,7 @@ fn a_form_beside_the_three_tables_is_named_with_its_place() {
         let [TokenFault::OutsideTheTables(place)] = faults.as_slice() else {
             panic!("{faults:?}");
         };
-        assert_eq!((place.file.as_str(), place.line), ("tokens.scm", 92));
+        assert_eq!((place.file.as_str(), place.line), ("tokens.scm", 94));
     }
 }
 

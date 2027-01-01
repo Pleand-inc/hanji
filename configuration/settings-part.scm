@@ -75,7 +75,14 @@
          (column :border-bottom (get look :color-border-edge) row-above)
          (with-lines-between rows-below look)))))
 
-(define (group-of-settings title rows look)
+(define (surface-of-rows rows look)
+  (column
+   :radius (get sizes :radius-group)
+   :background (get look :color-background-raised)
+   :border (get look :color-border-edge)
+   (with-lines-between rows look)))
+
+(define (under-a-title title children look)
   (column
    :gap (get sizes :spacing-title)
    (text
@@ -83,11 +90,17 @@
     :weight :bold
     :color (get look :color-text-primary)
     title)
-   (column
-    :radius (get sizes :radius-group)
-    :background (get look :color-background-raised)
-    :border (get look :color-border-edge)
-    (with-lines-between rows look))))
+   children))
+
+(define (group-of-settings group options look)
+  (let ((rows
+         (surface-of-rows (rows-of (get group :settings) options look) look)))
+    (under-a-title
+     (get group :title)
+     (if (get group :has-sample)
+         (list (sample-of-terminal look) rows)
+         (list rows))
+     look)))
 
 (define (head-of-settings look)
   (row
@@ -113,15 +126,14 @@
        :width (at-most (get sizes :size-page))
        :gap (get sizes :spacing-groups)
        (head-of-settings look)
-       (map (lambda (group)
-              (group-of-settings
-               (get group :title)
-               (rows-of (get group :settings) options look)
-               look))
+       (map (lambda (group) (group-of-settings group options look))
             settings-in-groups)
-       (group-of-settings
+       (under-a-title
         "직접 만들기"
-        (list (row-of-the-agent look) (row-of-the-file view look))
+        (list
+         (surface-of-rows
+          (list (row-of-the-agent look) (row-of-the-file view look))
+          look))
         look))))))
 
 (define-part :settings settings-of)

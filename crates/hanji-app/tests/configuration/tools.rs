@@ -16,7 +16,7 @@ use serde::de::DeserializeOwned;
 
 use crate::world::{
     DEFAULT, Home, TREES_WITH_A_MISPLACED_DRAWER, World, command_with, evaluations_with_a_yes,
-    language, part_with, shipped_with, window_with, works,
+    language, part_that_calls, part_with, shipped_with, window_with, works,
 };
 
 #[derive(Deserialize)]
@@ -735,10 +735,7 @@ fn the_example_of_each_name_of_the_app_works() {
             works(&format!("{COMMANDS_OF_THE_EXAMPLES} {example}"));
         }
         if building {
-            works(&format!(
-                "(define-part :window
-                   (lambda (view) (let ((made {example})) (column (agent-terminal)))))"
-            ));
+            works(&part_that_calls(example));
         }
         if running {
             let command = command_with(example);

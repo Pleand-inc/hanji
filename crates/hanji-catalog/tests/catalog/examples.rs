@@ -33,7 +33,7 @@ fn each_committed_example_is_named_by_one_entry_in_the_order_of_its_declaration(
         count += named.len();
     }
 
-    assert_eq!((declared.len(), count), (63, 63));
+    assert_eq!((declared.len(), count), (64, 64));
 }
 
 #[test]

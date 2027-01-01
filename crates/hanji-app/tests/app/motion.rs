@@ -38,7 +38,7 @@ fn the_cursor_stands_still_10_seconds_after_the_last_key_or_output() {
     let began = Instant::now();
     let mut motion = Motion::from(began);
     let last_use = began + Duration::from_secs(3);
-    motion.note_a_key_or_output(last_use);
+    motion.wake(last_use);
     let before = last_use + Duration::from_millis(9_500);
     assert!(!motion.step(before).is_the_cursor_drawn);
     assert!(motion.next_change(BLINKS, before).is_some());

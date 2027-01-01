@@ -15,7 +15,7 @@ use hanji_protocol::viewer::FromViewer;
 
 use crate::english_system::{AppOnAnEnglishSystem, PICTURE};
 use crate::pressed_keys::command;
-use crate::what_the_names_reach::is_in_force_with_the_saved_option;
+use crate::what_the_names_reach::{is_in_force_with_the_saved_option, stands_in_the_settings};
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hanji-app");
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -57,10 +57,10 @@ fn call_that_logs(name: &Described) -> String {
     format!("(log-message (string-append \"{name} gives \" (written {example})))")
 }
 
-fn calls_that_log(names: &[Described], is_allowed: impl Fn(Group) -> bool) -> String {
+fn calls_that_log(names: &[Described], is_called: impl Fn(&Described) -> bool) -> String {
     names
         .iter()
-        .filter(|name| is_logged(name) && is_allowed(name.allowed))
+        .filter(|name| is_logged(name) && is_called(name))
         .map(call_that_logs)
         .collect::<Vec<_>>()
         .join("\n")
@@ -73,18 +73,20 @@ fn configuration(names: &[Described]) -> String {
         .map(|name| name.example.as_str())
         .collect();
     let as_they_are = as_they_are.join("\n");
-    let in_a_file = calls_that_log(names, |allowed| {
+    let in_a_file = calls_that_log(names, |name| {
         matches!(
-            allowed,
+            name.allowed,
             Group::Everywhere | Group::Loading | Group::LoadingAndRunning
         )
     });
-    let in_a_part = calls_that_log(names, |allowed| {
-        matches!(allowed, Group::Building | Group::BuildingAndRunning)
+    let in_the_settings = calls_that_log(names, stands_in_the_settings);
+    let in_a_part = calls_that_log(names, |name| {
+        matches!(name.allowed, Group::Building | Group::BuildingAndRunning)
+            && !stands_in_the_settings(name)
     });
-    let in_a_command = calls_that_log(names, |allowed| {
+    let in_a_command = calls_that_log(names, |name| {
         matches!(
-            allowed,
+            name.allowed,
             Group::Running | Group::LoadingAndRunning | Group::BuildingAndRunning
         )
     });
@@ -98,6 +100,10 @@ fn configuration(names: &[Described]) -> String {
              (begin
                {in_a_part}
                (row (agent-list :width 200) (agent-terminal :grow 1)))))
+         (define-part :settings
+           (lambda (view options) (begin {in_the_settings} (column))))
+         (define-command 'show-the-settings (lambda () (open-settings)))
+         (define-command 'leave-the-settings (lambda () (close-settings)))
          (define-command 'call-each
            (lambda ()
              (begin
@@ -106,6 +112,8 @@ fn configuration(names: &[Described]) -> String {
                    (written (refusal-reason (select-tab 99)))))
                {in_a_command}
                (log-message \"each name was called\"))))
+         (bind-key \"cmd+y\" 'show-the-settings)
+         (bind-key \"cmd+u\" 'leave-the-settings)
          (bind-key \"cmd+g\" 'call-each)"
     )
 }
@@ -130,8 +138,8 @@ fn bytes_of(text: &str) -> Vec<u8> {
     [length.as_slice(), text.as_bytes()].concat()
 }
 
-fn press_command_g(app: &mut AppOnAnEnglishSystem) {
-    let key = command("g");
+fn press_command_and(app: &mut AppOnAnEnglishSystem, letter: &str) {
+    let key = command(letter);
     let letters = &key.letters;
     let texts = [
         &key.text,
@@ -191,7 +199,12 @@ fn results_in(environment: &str, names: &[Described]) -> BTreeSet<String> {
 
     app.wait_until_the_last(PICTURE, &["탭 1"]);
     wait_for_the_log((&mut app, &home), |log| log.contains("is in force"));
-    press_command_g(&mut app);
+    press_command_and(&mut app, "y");
+    wait_for_the_log((&mut app, &home), |log| {
+        log.contains("terminal-sample gives ")
+    });
+    press_command_and(&mut app, "u");
+    press_command_and(&mut app, "g");
     let log = wait_for_the_log((&mut app, &home), |log| {
         log.contains("each name was called") && is_in_force_with_the_saved_option(log)
     });
