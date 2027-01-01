@@ -159,8 +159,8 @@ fn the_cursor_stands_before_a_selected_part_that_grew_to_the_left() {
 }
 
 #[test]
-fn the_cursor_of_a_field_covers_no_stroke_of_the_thin_letter_behind_it() {
-    for before in ["", "fix ", "fix the ", "ii ", "a"] {
+fn the_cursor_of_a_field_covers_no_stroke_of_the_thin_letters_beside_it() {
+    for before in ["", "i", "ii", "a", "fix the "] {
         let with_the_cursor = |has_the_cursor_before_the_selection| {
             drawn(Field {
                 look: TextLook {

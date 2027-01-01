@@ -158,9 +158,9 @@ While a part of the text is selected, the cursor is drawn at the end of that par
 - **WHEN** the person types `12` and presses `shift` with the left arrow in the field for the name of a tab, and in other cases in the find bar, in the command palette, and in the fields of the panel for the name of an organization and for a code
 - **THEN** the cursor is drawn each time between `1` and `2`
 
-### Requirement: The cursor of a text field covers no stroke of a letter
+### Requirement: The cursor of a text field is one point wide
 
-The cursor of a text field begins on the pixel in which the letter before it ends, and is one point wide. Where a point is no whole number of pixels, the cursor is as wide as the whole pixels in it, and at least one.
+The cursor of a text field begins on the pixel in which the letter before it ends, and is one point wide. Where a point is no whole number of pixels, the cursor is as wide as the whole pixels in it.
 
 #### Scenario: A thin letter behind the cursor
 
@@ -174,10 +174,16 @@ The cursor of a text field begins on the pixel in which the letter before it end
 - **WHEN** the person presses `home`
 - **THEN** the cursor stands at the left edge of the field, and the whole stroke of the `l` is seen behind it
 
-#### Scenario: A screen at 150 percent
+#### Scenario: Between two thin letters
 
-- **WHEN** a field is drawn on a screen of Windows at 150 percent
-- **THEN** its cursor is one pixel wide
+- **GIVEN** a field that holds `il` with the cursor at its end
+- **WHEN** the person presses the left arrow
+- **THEN** the whole stroke of the `i` is seen before the cursor, and the whole stroke of the `l` behind it
+
+#### Scenario: The scale of the screen
+
+- **WHEN** a field is drawn on a screen of Windows at 100, 150, 200 and 250 percent
+- **THEN** its cursor is 1, 1, 2 and 2 pixels wide
 
 ### Requirement: The selected part of a text field has the colour of the selection
 

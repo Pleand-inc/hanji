@@ -96,7 +96,7 @@ fn a_length_is_at_least_one_whole_pixel() {
 
 #[test]
 fn the_whole_pixels_in_a_length_leave_out_a_part_of_one_and_are_at_least_one() {
-    let lengths = [(1.0, 1.75), (1.0, 2.0), (0.4, 1.0)];
+    let lengths = [(1.0, 1.0), (1.0, 1.5), (1.0, 2.0), (1.0, 2.5), (0.4, 1.0)];
     let pixels = lengths.map(|(length, scale)| whole_pixels_in(length, scale));
-    assert_eq!(pixels, [1.0, 2.0, 1.0]);
+    assert_eq!(pixels, [1.0, 1.0, 2.0, 2.0, 1.0]);
 }
