@@ -1,7 +1,6 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use hanji_configuration::moments::Moment;
 use hanji_configuration::pipe::told::{KeyPhase, MousePhase, Told};
 use hanji_configuration::view::{TerminalOfATab, ViewedTab};
 use hanji_protocol::numbers::TabNumber;
@@ -221,9 +220,7 @@ impl Session {
     fn still_asks(&self, asking: AskingTab, tabs: &[ViewedTab]) -> bool {
         let held = tabs.iter().find(|held| held.tab.number == asking.tab);
         held.is_some_and(|held| {
-            let was_seen_in_passing = asking.asks_for.moment == Moment::TabDone
-                && held.is_seen()
-                && self.shown != Some(asking.tab);
+            let was_seen_in_passing = held.is_seen() && self.shown != Some(asking.tab);
             what_it_asks_for(held) == Some(asking.asks_for) && !was_seen_in_passing
         })
     }
