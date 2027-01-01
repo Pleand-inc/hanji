@@ -2,7 +2,7 @@
 
 ### Requirement: The window program of macOS tells where the pointer stands when its window becomes active
 
-When the main window or the quick terminal of macOS becomes active while the pointer stands on its picture, the window program tells the `hanji-app` of that window the place of the pointer within half a second, also when the pointer does not move. So the `hanji-app` gives the shape and the colour for the pointer as after a move. The `hanji-app` that starts as the quick terminal opens is told the place too. While the pointer stands beside the picture, or another window lies between the two, a window that becomes active tells no place.
+When the main window or the quick terminal of macOS becomes active while the pointer stands on its picture, the window program tells the `hanji-app` of that window the place of the pointer within half a second, also when the pointer does not move. The `hanji-app` takes it as a move: it gives the shape and the colour for the pointer, and tells a program in the terminal that asked for all moves. The `hanji-app` that starts as the quick terminal opens is told the place too. While the pointer stands beside the picture, or another window that would take a press lies between the two, a window that becomes active tells no place.
 
 #### Scenario: The quick terminal opens over another app
 
@@ -28,9 +28,21 @@ When the main window or the quick terminal of macOS becomes active while the poi
 
 #### Scenario: Another window covers the row
 
-- **GIVEN** a window that floats over the row of a tab that is not shown, and the pointer on that window
+- **GIVEN** a window that floats over the row of a tab that is not shown, and in another case over the place of the quick terminal, and the pointer on that window
+- **WHEN** the user brings hanji forward with Command-Tab, and in the other case opens the quick terminal
+- **THEN** the `hanji-app` of the window is told no place of the pointer, and the row has the background that it has without the pointer
+
+#### Scenario: A window that lets presses through lies over the row
+
+- **GIVEN** a window over the row of a tab that is not shown, which lets the presses through to what lies under it, and the pointer on the row
 - **WHEN** the user brings hanji forward with Command-Tab
-- **THEN** the `hanji-app` is told no place of the pointer, and the row has the background that it has without the pointer
+- **THEN** the `hanji-app` is told the place of the pointer, and the row has its colour for the pointer
+
+#### Scenario: A program asked for all moves
+
+- **GIVEN** modes 1003 and 1006 are set in the agent terminal, and the pointer on a cell of it, in a main window behind another app
+- **WHEN** the user brings hanji forward with Command-Tab
+- **THEN** the program gets one report of a move, with the place of that cell
 
 ### Requirement: The window program of macOS tells when the pointer stands on its picture no more
 
@@ -39,14 +51,14 @@ The window program of macOS tells the `hanji-app` of a window that the pointer l
 #### Scenario: The pointer moves off the picture
 
 - **GIVEN** the pointer on the row of a tab that is not shown, in an active main window, after a move on that row
-- **WHEN** the pointer moves to the desktop
-- **THEN** the `hanji-app` is told that the pointer left, and the row has the background that it has without the pointer
+- **WHEN** the pointer moves to the desktop, and in another case the pointer was on the button for a new tab
+- **THEN** the `hanji-app` is told that the pointer left, and the row and the button have the background that they have without the pointer
 
 #### Scenario: The pointer leaves a window that is not active
 
-- **GIVEN** the pointer on the row of a tab that is not shown, in an active main window
-- **WHEN** another app becomes active, the pointer moves from the row to the desktop, and hanji comes forward again
-- **THEN** the `hanji-app` was told that the pointer left as the other app became active, and the row has the background that it has without the pointer
+- **GIVEN** the pointer on the row of a tab that is not shown, in an active main window, and in another case on the quick terminal
+- **WHEN** another app becomes active, the pointer moves from there to the desktop, and the window becomes active again
+- **THEN** the `hanji-app` of the window was told that the pointer left as the other app became active, and the row has the background that it has without the pointer
 
 #### Scenario: The press that brought the window forward was the last of the pointer
 
@@ -59,3 +71,15 @@ The window program of macOS tells the `hanji-app` of a window that the pointer l
 - **GIVEN** the main window behind another app, and a press of the right button on the row of a tab that is not shown, which leaves the other app in front
 - **WHEN** the pointer moves to the desktop, and the user brings hanji forward with Command-Tab
 - **THEN** the `hanji-app` is told that the pointer left and no place after it, and the row has the background that it has without the pointer
+
+#### Scenario: The pointer stays where the right button was pressed
+
+- **GIVEN** the main window behind another app, and a press of the right button on the row of a tab that is not shown, which leaves the other app in front
+- **WHEN** the user brings hanji forward with Command-Tab and does not move the pointer
+- **THEN** the `hanji-app` is told that the pointer left and then its place, and the row has its colour for the pointer
+
+#### Scenario: The first move after the press that brought the window forward leads out of it
+
+- **GIVEN** the main window behind another app, and a press on the row of a tab that is not shown, which brought it forward
+- **WHEN** the next move of the pointer is on the desktop, and then another app becomes active
+- **THEN** the `hanji-app` is told nothing at the move, and that the pointer left as the other app becomes active

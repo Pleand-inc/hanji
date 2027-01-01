@@ -3,6 +3,7 @@ import AppKit
 private let secondsForTheWindow = 0.5
 private let kindOfTheMouse: UInt8 = 6
 private let bytesBeforeThePlace = 7
+private let placeBesideTheWindow = NSPoint(x: -pointsBesideTheWindow, y: middleOfThePicture.y)
 
 private enum OfThePointer: Equatable {
   case stands(CGPoint)
@@ -125,7 +126,7 @@ private func expectThePlaceIsToldEachTime(to other: OtherSide) throws(TestFailur
 private func expectNoPlaceBeside(_ other: OtherSide) throws(TestFailure) {
   let window = other.desk.window
   defer { window.close() }
-  try move(to: NSPoint(x: -pointsBesideTheWindow, y: middleOfThePicture.y), in: window)
+  try move(to: placeBesideTheWindow, in: window)
   try inFront(window)
   try expectTold([], to: other)
 }
@@ -142,13 +143,15 @@ private func expectThePlaceIsForgotten(by other: OtherSide) throws(TestFailure) 
   try inFront(window)
   try expectTold([middle(of: other.desk)], to: other)
   try inFront(another)
-  try move(to: NSPoint(x: -pointsBesideTheWindow, y: middleOfThePicture.y), in: window)
+  try move(to: placeBesideTheWindow, in: window)
   try inFront(window)
   try expectTold([.left], to: other)
 }
 
 @MainActor
-private func expectThePressIsForgotten(by other: OtherSide) throws(TestFailure) {
+private func expectThePressIsForgotten(
+  by other: OtherSide, after moves: [NSPoint]
+) throws(TestFailure) {
   let window = other.desk.window
   let another = anotherWindow()
   defer {
@@ -159,13 +162,18 @@ private func expectThePressIsForgotten(by other: OtherSide) throws(TestFailure) 
   try inFront(another)
   try press(in: window)
   try expect(window.isKeyWindow, "the press gives the window the keyboard")
+  for place in moves {
+    try move(to: place, in: window)
+  }
   try expectTold([], to: other)
   try inFront(another)
   try expectTold([.left], to: other)
 }
 
 @MainActor
-private func expectAPressInTheBackIsForgotten(by other: OtherSide) throws(TestFailure) {
+private func expectAPressInTheBackIsForgotten(
+  by other: OtherSide, after nextPlace: NSPoint, _ wanted: [OfThePointer]
+) throws(TestFailure) {
   let window = other.desk.window
   let another = anotherWindow()
   defer {
@@ -176,27 +184,29 @@ private func expectAPressInTheBackIsForgotten(by other: OtherSide) throws(TestFa
   try inFront(another)
   try press([.rightMouseDown, .rightMouseUp], in: window)
   try expect(!window.isKeyWindow, "the right button leaves the keyboard where it is")
-  try move(to: NSPoint(x: -pointsBesideTheWindow, y: middleOfThePicture.y), in: window)
+  try move(to: nextPlace, in: window)
   try expectTold([], to: other)
   try inFront(window)
-  try expectTold([.left], to: other)
+  try expectTold([.left] + wanted, to: other)
 }
 
 @MainActor
-private func expectNoPlaceUnder(_ cover: NSWindow, in other: OtherSide) throws(TestFailure) {
+private func expectTold(
+  _ wanted: [OfThePointer], under cover: NSWindow, to other: OtherSide
+) throws(TestFailure) {
   let window = other.desk.window
   defer {
     cover.close()
     window.close()
   }
   let inside = window.convertPoint(toScreen: middleOfThePicture)
-  cover.level = .floating
+  cover.level = .popUpMenu
   cover.setFrameOrigin(
     NSPoint(x: inside.x - cover.frame.width / 2, y: inside.y - cover.frame.height / 2))
   cover.orderFrontRegardless()
   try move(to: middleOfThePicture, in: window)
   try inFront(window)
-  try expectTold([], to: other)
+  try expectTold(wanted, to: other)
 }
 
 @MainActor
@@ -231,12 +241,38 @@ let testsOfThePointerUnderAWindow = [
   },
   Test("Another window takes the keyboard right after the press that made this one active") {
     () throws(TestFailure) in
-    try expectThePressIsForgotten(by: try mainWindowOfTheActiveApp())
+    try expectThePressIsForgotten(by: try mainWindowOfTheActiveApp(), after: [])
+  },
+  Test("The first move after the press that made the window active leads out of it") {
+    () throws(TestFailure) in
+    try expectThePressIsForgotten(
+      by: try mainWindowOfTheActiveApp(), after: [placeBesideTheWindow])
   },
   Test("The right button is pressed in a window that is not active") { () throws(TestFailure) in
-    try expectAPressInTheBackIsForgotten(by: try mainWindowOfTheActiveApp())
+    try expectAPressInTheBackIsForgotten(
+      by: try mainWindowOfTheActiveApp(), after: placeBesideTheWindow, [])
+  },
+  Test("The pointer stays where the right button was pressed in a window that is not active") {
+    () throws(TestFailure) in
+    let main = try mainWindowOfTheActiveApp()
+    try expectAPressInTheBackIsForgotten(
+      by: main, after: middleOfThePicture, [middle(of: main.desk)])
   },
   Test("Another window covers the place of the pointer") { () throws(TestFailure) in
-    try expectNoPlaceUnder(anotherWindow(), in: try mainWindowOfTheActiveApp())
+    try expectTold([], under: anotherWindow(), to: try mainWindowOfTheActiveApp())
+  },
+  Test("Another window covers the place of the pointer on the quick terminal") {
+    () throws(TestFailure) in
+    let main = try OtherSide()
+    let desk = deskOfTheQuickTerminal(beside: main)
+    try expectTold(
+      [], under: anotherWindow(), to: try OtherSide(of: desk, main.clipboard))
+  },
+  Test("A window that lets presses through covers the place of the pointer") {
+    () throws(TestFailure) in
+    let main = try mainWindowOfTheActiveApp()
+    let cover = anotherWindow()
+    cover.ignoresMouseEvents = true
+    try expectTold([middle(of: main.desk)], under: cover, to: main)
   },
 ]

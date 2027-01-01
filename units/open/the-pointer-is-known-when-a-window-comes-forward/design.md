@@ -50,7 +50,7 @@ No `mouseEntered` came while a button was held. The covering window of another a
 
 The test program of the window does not become the active app by `activate()` on a Mac of GitHub, and macOS gives the main window another place when it is shown for the first time. The tests press in a window of their own first, ask whether the app is active, and give the main window its place before they put the pointer there.
 
-Of the nine tests, six fail with the code of `develop` and all pass with this unit, in the run 53212223925. The other three hold what was right before: no place is told beside the window or under another one. In the run of every test 7 of 250 fail, and the same 7 failed on a Mac of GitHub before this unit.
+Of the 13 tests, nine fail with the code of `develop` and all pass with this unit, in the run 53215029521. The other four hold what was right before: no place is told beside the window or under another one. In the run of every test 7 of 254 fail, and the same 7 failed on a Mac of GitHub before this unit.
 
 ## The other places
 
@@ -76,11 +76,16 @@ The sentence that the fault breaks: the `hanji-app` knows at each moment whether
 
 One run searched 1 requirement: 7 clauses, of which 2 were shown in part, and 2 behaviors.
 
+The look at the built app found the press in a window that is not active, and the requirement became two: `The window program of macOS tells where the pointer stands when its window becomes active` and `The window program of macOS tells when the pointer stands on its picture no more`. A second run searched both: 12 clauses, of which 4 were not shown, 2 of them in part, and 4 behaviors.
+
 Ended: 2027-01-01T21:45:00Z
+
+Ended: 2027-01-01T23:17:07Z
 
 Cut:
 
 - `window` / `The window program of macOS tells where the pointer stands when its window becomes active`: written as one requirement, apart from `The window program of macOS shows the shape that the app gives`, because what the window program tells and what it shows are two behaviors.
+- The sentence on a window that is not active any more, with its scenarios, was split off into `The window program of macOS tells when the pointer stands on its picture no more`.
 - No scenario of the main spec was taken out.
 
 Added:
@@ -90,17 +95,23 @@ Added:
 | The pointer beside the picture of the quick terminal | | `The pointer stands beside the window` names both windows |
 | The half second counts from when the window became active | | `The quick terminal opens over another app`, `The main window comes forward` and `A window becomes active again and again` |
 | The row under the old place of the pointer has its colour after the pointer went away while the window was not active | "When the window is not active any more, the window program tells that the pointer left" | `The pointer leaves a window that is not active` |
-| The row has its colour when another window covers it | "or another window lies between the two, a window that becomes active tells no place" | `Another window covers the row` |
+| The row has its colour when another window covers it | "or another window that would take a press lies between the two, a window that becomes active tells no place" | `Another window covers the row` |
+| Another window over the quick terminal | | `Another window covers the row` names both windows |
+| A window that lets presses through lies over the row, and the row has no colour | "another window that would take a press" | `A window that lets presses through lies over the row` |
+| That the pointer left is told before anything else of it | | `The pointer stays where the right button was pressed` |
+| No button keeps its colour | | `The pointer moves off the picture` names the button for a new tab |
+| The first move after the press that made the window active leads out of it | | `The first move after the press that brought the window forward leads out of it` |
 
 Asked:
 
-- none. The view of the trial heard nothing under a covering window, and the main spec gives the colour to a node under the pointer alone.
+- none. The view of the trial heard nothing under a covering window, and the main spec gives the colour to a node under the pointer alone. Whether a program in the terminal is told of the place is decided above, and `A program asked for all moves` shows it.
 
 Dropped:
 
-- none
+- The row that was pressed with the right button has its colour and the hand while the other app is in front: "and the window is active" of `A node under the pointer shows its colour for that` forbids the colour, and the scenario `A window that is not active` of `The shape of the mouse tells what a press does` forbids the hand.
+- A selection stops when the pointer is drawn beyond the edge with the button held: `A drag above the first row scrolls back` rejects it, and this unit does not change when AppKit calls `mouseExited`.
 
-Not searched: the two sentences and the two scenarios that the search added, the case of `The main window comes forward` in which hanji is started again, which the look before the build added, and `The press that brought the window forward was the last of the pointer`, which the tests of the build added for a sentence that stood already.
+Not searched: what the two searches added.
 
 ## Use as the user
 
