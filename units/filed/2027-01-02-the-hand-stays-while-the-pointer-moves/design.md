@@ -94,3 +94,4 @@ Ended: 2027-01-01T12:27:24Z
 ## Not verified
 
 - A mouse of a person on a Mac. The trial moved the pointer by events that a program sent.
+- Why one of five runs of the test program with the line that this unit takes out ended with SIGTRAP, before it told a result. Each of five runs without the line went to its end.
