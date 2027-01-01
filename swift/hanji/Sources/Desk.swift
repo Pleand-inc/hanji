@@ -266,7 +266,7 @@ final class Desk: NSObject {
     self.talk = talk
     canvas.use(scale: window.backingScaleFactor)
     canvas.join(talk, input)
-    input.join(talk)
+    input.join(talk, in: window)
     frames = Frames(content: content, canvas: canvas, talk: talk)
     elements = Elements(talk: talk, view: content)
     opened = Opened(talk: talk, view: content)
