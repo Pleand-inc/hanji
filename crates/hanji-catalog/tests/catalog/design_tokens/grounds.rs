@@ -49,12 +49,18 @@ fn each_text_of_each_committed_example_stands_on_a_background_that_its_color_nam
 }
 
 #[test]
-fn a_raised_background_stands_around_each_example_of_a_setting_and_of_a_choice() {
+fn a_raised_background_stands_around_each_example_of_what_stands_in_a_group() {
     let shipped = shipped();
     let written = WrittenTokens::of(&shipped).unwrap();
     let examples = BuiltExamples::of(&shipped).unwrap();
 
-    for component in ["설정의 줄/", "고르는 칸/"] {
+    for component in [
+        "설정의 줄/",
+        "여는 줄/",
+        "스위치/",
+        "크기 조절/",
+        "고르는 칸/",
+    ] {
         let of_the_component = examples.all.iter();
         let of_the_component: Vec<&Built> = of_the_component
             .filter(|built| built.name.starts_with(component))
@@ -78,10 +84,11 @@ fn a_color_of_text_that_names_nothing_is_named() {
 
 #[test]
 fn a_color_of_text_that_names_something_else_is_named_with_it() {
-    for other in ["color-border-edge", "color-background-knob"] {
+    for other in ["color-border-edge", "color-background-edge"] {
         let named = format!(
             r#"["color-background-panel", "color-background-raised",
-                "color-background-shown", "color-background-hover", "{other}"]"#
+                "color-background-shown", "color-background-hover",
+                "color-background-page", "{other}"]"#
         );
 
         let faults = faults(&catalogue_with("color-text-quiet", &named), &shipped());

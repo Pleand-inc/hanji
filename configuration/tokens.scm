@@ -7,12 +7,18 @@
    :color-text-done "#1b642a"
    :color-text-on-accent "#ffffff"
    :color-background-panel "#f3f3f5"
-   :color-background-raised "#fbfbfc"
+   :color-background-raised "#f6f6f8"
    :color-background-shown "#cfcfd8"
    :color-background-hover "#dedee4"
    :color-background-accent "#2f6bdb"
    :color-background-accent-hover "#2258c4"
    :color-background-accent-pressed "#1a47a1"
+   :color-background-page "#ffffff"
+   :color-background-track "#e6e6ea"
+   :color-background-thumb "#ffffff"
+   :color-background-off "#8a8a94"
+   :color-background-off-hover "#74747e"
+   :color-background-knob "#ffffff"
    :color-border-edge "#cfcfd6"
    :color-border-accent "#2f6bdb"))
 
@@ -25,37 +31,52 @@
    :color-text-done "#7fd08a"
    :color-text-on-accent "#ffffff"
    :color-background-panel "#232326"
-   :color-background-raised "#2a2a2e"
+   :color-background-raised "#222226"
    :color-background-shown "#3f3f46"
    :color-background-hover "#34343a"
    :color-background-accent "#3369cf"
    :color-background-accent-hover "#2b59b0"
    :color-background-accent-pressed "#224a95"
+   :color-background-page "#18181a"
+   :color-background-track "#2e2e34"
+   :color-background-thumb "#4b4b54"
+   :color-background-off "#7c7c86"
+   :color-background-off-hover "#8c8c96"
+   :color-background-knob "#ffffff"
    :color-border-edge "#3f3f46"
    :color-border-accent "#5b8def"))
 
 (define sizes
   (table
    :text-title 24
+   :text-sign 16
    :text-body 14
    :text-name 13
    :text-small 12
    :size-list 240
    :size-start 440
+   :size-page 600
    :size-row 46
    :size-folder 56
+   :size-setting 52
    :size-line 32
    :size-main-button 40
    :size-mark 14
    :size-control 28
    :size-button 56
    :size-choice 44
+   :size-wide-choice 64
+   :size-number 32
+   :size-switch 40
+   :size-knob 20
    :size-drawer '(percent 40)
    :spacing-page 24
    :spacing-folder 16
    :spacing-list 8
    :spacing-rows 2
-   :spacing-groups 16
+   :spacing-groups 24
+   :spacing-title 8
+   :spacing-setting 12
    :spacing-row 6
    :spacing-in-row 8
    :spacing-lines 2
@@ -64,4 +85,6 @@
    :spacing-bar 4
    :radius-control 6
    :radius-choice 4
+   :radius-switch 12
+   :radius-knob 10
    :radius-group 10))

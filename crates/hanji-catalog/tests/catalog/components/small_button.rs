@@ -23,7 +23,7 @@ fn the_button_for_another_folder_shows_a_sign_and_is_read_by_its_words() {
     assert_eq!(label, Some("다른 폴더에서 새 탭 열기"));
     assert_eq!(button.node.on_click, Some(order("open-folders", None)));
     let text = sign.text();
-    assert_eq!((text.text.as_str(), text.size), ("▾", 12.0));
+    assert_eq!((text.text.as_str(), text.size), ("▾", 16.0));
     assert_eq!(text.color, Some(color(0x55_555c)));
     assert_eq!(text.align, TextAlign::Center);
     assert_eq!((sign.area.x, sign.area.width), (0.0, 28.0));

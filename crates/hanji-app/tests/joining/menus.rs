@@ -60,7 +60,7 @@ fn the_menus_hold_what_the_app_does_itself() {
     for title in [
         "설정…",
         "설정 파일 열기",
-        "에이전트에게 설정 맡기기",
+        "Claude에게 설정 맡기기",
         "종료",
         "복사",
         "붙여넣기",
@@ -124,7 +124,7 @@ fn the_menu_of_the_app_holds_the_items_for_the_settings() {
     for (title, key, modifiers) in [
         ("설정…", ",", with_command),
         ("설정 파일 열기", "", Modifiers::default()),
-        ("에이전트에게 설정 맡기기", "", Modifiers::default()),
+        ("Claude에게 설정 맡기기", "", Modifiers::default()),
     ] {
         let held = entry(&world, title);
         assert_eq!((held.key.as_str(), held.modifiers), (key, modifiers));

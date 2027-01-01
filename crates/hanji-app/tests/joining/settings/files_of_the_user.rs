@@ -8,7 +8,7 @@ use hanji_configuration::pipe::order::Order;
 use hanji_configuration::pipe::told::Told;
 
 use super::shown::{
-    NAMES, READS_AGAIN, choose_in, chosen_in, opened_with, path_of_the_file, press_in,
+    NAMES, READS_AGAIN, choose_in, chosen_in, open_in, opened_with, path_of_the_file, press_in,
     press_the_key_of_the_settings, shown_in, started_with, text_of_the_file,
 };
 use crate::configurations::save;
@@ -18,7 +18,7 @@ const SIZE: &str = "글자 크기";
 const NOT_SAVED: &str = "설정을 저장하지 못했어요. 디스크의 빈 공간과 폴더의 권한을 확인해 주세요";
 const NOT_READ: &str =
     "settings.scm을 읽지 못해서 저장하지 못했어요. 파일을 지우고 다시 시도해 주세요";
-const COUNT_OF_THE_OPTIONS: usize = 10;
+const COUNT_OF_THE_OPTIONS: usize = 12;
 
 fn drawn_size(world: &World) -> String {
     world.session.app.fonts.size().to_string()
@@ -35,7 +35,7 @@ fn a_row_offers_its_values_again_when_the_file_of_the_user_leaves_the_option_out
     let mut world = opened_with(tabs(1), &[("init.scm", sets_the_size.as_str())]);
     assert_eq!(shown_in(&world, SIZE), ["init.scm에서 정한 값이에요: 15"]);
     save(&mut world, READS_AGAIN);
-    assert_eq!(shown_in(&world, SIZE), ["14", "작게", "크게"]);
+    assert_eq!(shown_in(&world, SIZE), ["−", "14", "+"]);
 }
 
 #[test]
@@ -61,12 +61,27 @@ fn a_size_that_is_chosen_beside_a_broken_file_is_drawn_once_the_file_is_repaired
 
     press_in(&mut world, SIZE, "크게");
     assert!(text_of_the_file(&world, "settings.scm").contains(":font-size 15"));
-    assert_eq!(shown_in(&world, SIZE)[0], "14");
+    assert_eq!(shown_in(&world, SIZE)[1], "14");
     assert_eq!(drawn_size(&world), "14");
 
     save(&mut world, &format!("{READS_AGAIN}\n(define-value 'one 1)"));
-    assert_eq!(shown_in(&world, SIZE)[0], "15");
+    assert_eq!(shown_in(&world, SIZE)[1], "15");
     assert_eq!(drawn_size(&world), "15");
+}
+
+#[test]
+fn a_switch_that_is_clicked_twice_beside_a_broken_file_keeps_what_the_first_click_kept() {
+    let mut world = opened_with(tabs(1), &[("init.scm", READS_AGAIN)]);
+    save(&mut world, &format!("{READS_AGAIN}\n(define-value 'one 1"));
+
+    for _ in 0..2 {
+        choose_in(&mut world, "알림", "끔");
+        assert!(text_of_the_file(&world, "settings.scm").contains(":notifications #f"));
+        assert_eq!(chosen_in(&world, "알림").as_deref(), Some("켬"));
+    }
+
+    save(&mut world, &format!("{READS_AGAIN}\n(define-value 'one 1)"));
+    assert_eq!(chosen_in(&world, "알림").as_deref(), Some("끔"));
 }
 
 #[test]
@@ -76,7 +91,7 @@ fn a_folder_that_may_not_be_written_to_keeps_the_value_and_is_told() {
     press_in(&mut world, SIZE, "크게");
     give_the_folder(&world, 0o700);
     assert_eq!(world.notice(), Some(NOT_SAVED));
-    assert_eq!(shown_in(&world, SIZE)[0], "14");
+    assert_eq!(shown_in(&world, SIZE)[1], "14");
 }
 
 #[test]
@@ -107,7 +122,7 @@ fn no_row_offers_a_value_while_the_default_configuration_is_chosen() {
 #[test]
 fn the_first_file_opens_as_plain_text_by_its_button_and_by_its_item() {
     let ways: [fn(&mut World); 2] = [
-        |world| press_in(world, "설정 파일", "열기"),
+        |world| open_in(world, "설정 파일"),
         |world| {
             let item = MenuItem::OpenTheFileOfTheConfiguration.number();
             world.tell(Told::Chosen(item));

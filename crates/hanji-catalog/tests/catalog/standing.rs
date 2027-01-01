@@ -24,9 +24,9 @@ fn take_out_the_code(catalogue: &mut Json, path: &str) {
 }
 
 fn add_a_proposed_component(catalogue: &mut Json) {
-    let written = ["C-15", "Field", "입력 칸"];
+    let written = ["C-21", "Field", "입력 칸"];
     add_a_proposed_entry(catalogue, ("components", "C-3"), written);
-    take_out_the_code(catalogue, "components/C-15");
+    take_out_the_code(catalogue, "components/C-21");
 }
 
 fn add_a_proposed_pattern(catalogue: &mut Json) {
@@ -91,7 +91,7 @@ fn a_proposed_component_and_a_proposed_pattern_with_code_are_named() {
         ("structure/tokens", r#"["T-size-row"]"#, "token"),
     ] {
         let of_the_component =
-            faults_beside_a_proposed_component(&format!("components/C-15/{key}"), value);
+            faults_beside_a_proposed_component(&format!("components/C-21/{key}"), value);
         let of_the_pattern = faults_after(|catalogue| {
             add_a_proposed_pattern(catalogue);
             catalogue.set(&format!("patterns/P-2/{key}"), value);
@@ -99,7 +99,7 @@ fn a_proposed_component_and_a_proposed_pattern_with_code_are_named() {
 
         assert_told(
             &of_the_component,
-            &format!("C-15 (Field): it is proposed and names its {code}"),
+            &format!("C-21 (Field): it is proposed and names its {code}"),
         );
         assert_told(
             &of_the_pattern,
@@ -112,21 +112,21 @@ fn a_proposed_component_and_a_proposed_pattern_with_code_are_named() {
 fn a_ready_entry_that_is_made_of_a_proposed_one_names_both() {
     let in_a_slot = faults_beside_a_proposed_component(
         "components/C-4/structure/slots/foot/holds",
-        r#"["C-15"]"#,
+        r#"["C-21"]"#,
     );
-    let in_a_step = faults_beside_a_proposed_component("scenarios/S-2/steps/0/target", r#""C-15""#);
+    let in_a_step = faults_beside_a_proposed_component("scenarios/S-2/steps/0/target", r#""C-21""#);
 
     assert_eq!(
         in_a_slot,
         [
-            "C-4 (Agent list): `structure.slots[2].holds` names C-15, which is proposed, while the \
+            "C-4 (Agent list): `structure.slots[2].holds` names C-21, which is proposed, while the \
           entry is ready"
         ]
     );
     assert_eq!(
         in_a_step,
         [
-            "S-2 (Open a tab): `steps[0].target` names C-15, which is proposed, while the entry is \
+            "S-2 (Open a tab): `steps[0].target` names C-21, which is proposed, while the entry is \
           ready"
         ]
     );
@@ -152,8 +152,8 @@ fn each_other_field_of_a_ready_entry_that_names_a_proposed_one_names_both() {
         ),
         (
             "joiningRules/J-1/joins",
-            r#"["C-15"]"#,
-            "J-1 (Slot and meaning): `joins` names C-15",
+            r#"["C-21"]"#,
+            "J-1 (Slot and meaning): `joins` names C-21",
         ),
         (
             "scenarios/S-1/steps/0/input",
@@ -188,12 +188,12 @@ fn each_other_field_of_a_ready_entry_that_names_a_proposed_one_names_both() {
 
 #[test]
 fn a_proposed_entry_may_be_made_of_a_proposed_one() {
-    let slot = r#"[{ "name": "inside", "holds": ["C-15"], "allows": ["R-5"] }]"#;
+    let slot = r#"[{ "name": "inside", "holds": ["C-21"], "allows": ["R-5"] }]"#;
     let faults = faults_after(|catalogue| {
         add_a_proposed_component(catalogue);
-        let written = ["C-16", "Search", "검색"];
-        add_a_proposed_entry(catalogue, ("components", "C-15"), written);
-        catalogue.set("components/C-16/structure/slots", slot);
+        let written = ["C-22", "Search", "검색"];
+        add_a_proposed_entry(catalogue, ("components", "C-21"), written);
+        catalogue.set("components/C-22/structure/slots", slot);
     });
 
     assert_eq!(faults, Vec::<String>::new());

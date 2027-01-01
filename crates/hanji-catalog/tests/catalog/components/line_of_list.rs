@@ -26,7 +26,7 @@ fn the_line_of_a_new_tab_shows_its_sign_its_words_and_its_key() {
     assert_eq!(line.area, area((0.0, 0.0), (184.0, 32.0)));
     assert_near(line.node.style.radius, 6.0);
     for (text, wanted, size, written) in [
-        (sign, "+", 12.0, 0x55_555c),
+        (sign, "+", 16.0, 0x55_555c),
         (words, "새 탭", 13.0, 0x1d_1d1f),
         (key, KEY_OF_A_NEW_TAB, 12.0, 0x55_555c),
     ] {

@@ -33,7 +33,7 @@
   (let ((look (look-in (get view :appearance))))
     (column
      :grow 1
-     :background (get look :color-background-panel)
+     :background (get look :color-background-page)
      (scroll
       :grow 1
       :padding (get sizes :spacing-page)

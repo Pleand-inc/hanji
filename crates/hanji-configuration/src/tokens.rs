@@ -12,7 +12,13 @@ const TABLE_OF_THE_DARK_COLORS: &str = "dark-colors";
 const TABLE_OF_THE_SIZES: &str = "sizes";
 const PERCENT: &str = "percent";
 const PANEL: &str = "color-background-panel";
-const RAISED_SURFACE: &str = "color-background-raised";
+const SHOWN_TAB: &str = "color-background-shown";
+const GROUNDS_OF_THE_SETTINGS: [(&str, &str); 4] = [
+    ("color-background-page", PANEL),
+    ("color-background-raised", PANEL),
+    ("color-background-track", PANEL),
+    ("color-background-thumb", SHOWN_TAB),
+];
 
 #[derive(Clone, PartialEq, Debug)]
 enum WrittenValue {
@@ -111,16 +117,6 @@ fn definition_of((name, table): (&str, &Table)) -> String {
     format!("(define {name}\n  (table\n{}))\n", entries.join("\n"))
 }
 
-fn raised_surface_that_follows_the_panel(
-    values: &[(String, ValueOfAToken)],
-) -> Option<(String, ValueOfAToken)> {
-    let value_of = |token: &str| values.iter().find(|(name, _)| name == token);
-    match (value_of(PANEL), value_of(RAISED_SURFACE)) {
-        (Some((_, panel)), None) => Some((RAISED_SURFACE.to_owned(), panel.clone())),
-        (Some(_), Some(_)) | (None, _) => None,
-    }
-}
-
 impl Tokens {
     #[must_use]
     pub fn of(shipped: &Shipped) -> Option<Self> {
@@ -187,6 +183,22 @@ impl Tokens {
         self
     }
 
+    fn with_the_grounds_that_follow(self, set: &[(String, ValueOfAToken)]) -> Self {
+        let is_set = |token: &str| set.iter().any(|(name, _)| name == token);
+        if !is_set(PANEL) {
+            return self;
+        }
+        let in_force = self.values();
+        let followers = GROUNDS_OF_THE_SETTINGS.into_iter();
+        followers
+            .filter(|(ground, _)| !is_set(ground))
+            .filter_map(|(ground, followed)| {
+                let (_, colors) = in_force.iter().find(|(name, _)| name == followed)?;
+                Some((ground.to_owned(), colors.clone()))
+            })
+            .fold(self, |tokens, value| tokens.with(&value))
+    }
+
     #[must_use]
     pub fn text(&self) -> String {
         let tables = [
@@ -204,9 +216,8 @@ impl Shipped {
         let Some(tokens) = Tokens::of(&self).filter(|_| !values.is_empty()) else {
             return self;
         };
-        let raised = raised_surface_that_follows_the_panel(values);
-        let values = values.iter().chain(&raised);
-        let text = values.fold(tokens, Tokens::with).text();
+        let set = values.iter().fold(tokens, Tokens::with);
+        let text = set.with_the_grounds_that_follow(values).text();
         let files = self.files.into_iter().map(|file| {
             if file.name == FILE_OF_THE_TOKENS {
                 SourceFile {

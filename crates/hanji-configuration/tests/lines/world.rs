@@ -11,7 +11,7 @@ use hanji_lisp::{Argument, Data, Kind, Span};
 pub const FILE: &str = "hanjirc";
 pub const LOOK: &str = "looks/paper";
 
-const COLORS_OF_THE_WINDOW: [&str; 15] = [
+const COLORS_OF_THE_WINDOW: [&str; 21] = [
     "color-text-primary",
     "color-text-quiet",
     "color-text-waiting",
@@ -25,28 +25,48 @@ const COLORS_OF_THE_WINDOW: [&str; 15] = [
     "color-background-accent",
     "color-background-accent-hover",
     "color-background-accent-pressed",
+    "color-background-page",
+    "color-background-track",
+    "color-background-thumb",
+    "color-background-off",
+    "color-background-off-hover",
+    "color-background-knob",
     "color-border-edge",
     "color-border-accent",
 ];
-const SIZES_OF_TEXT: [&str; 4] = ["text-title", "text-body", "text-name", "text-small"];
-const SIZES: [&str; 10] = [
+const SIZES_OF_TEXT: [&str; 5] = [
+    "text-title",
+    "text-sign",
+    "text-body",
+    "text-name",
+    "text-small",
+];
+const SIZES: [&str; 16] = [
     "size-list",
     "size-start",
+    "size-page",
     "size-row",
     "size-folder",
+    "size-setting",
     "size-line",
     "size-main-button",
     "size-mark",
     "size-control",
     "size-button",
     "size-choice",
+    "size-wide-choice",
+    "size-number",
+    "size-switch",
+    "size-knob",
 ];
-const GAPS_AND_CORNERS: [&str; 14] = [
+const GAPS_AND_CORNERS: [&str; 18] = [
     "spacing-page",
     "spacing-folder",
     "spacing-list",
     "spacing-rows",
     "spacing-groups",
+    "spacing-title",
+    "spacing-setting",
     "spacing-row",
     "spacing-in-row",
     "spacing-lines",
@@ -55,6 +75,8 @@ const GAPS_AND_CORNERS: [&str; 14] = [
     "spacing-bar",
     "radius-control",
     "radius-choice",
+    "radius-switch",
+    "radius-knob",
     "radius-group",
 ];
 

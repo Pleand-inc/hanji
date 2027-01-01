@@ -154,7 +154,7 @@ fn the_looks_that_a_text_names_are_told_in_their_order() {
 fn a_fault_inside_a_look_names_the_look_as_its_file() {
     let lines = lines_with_a_look(
         "look paper",
-        "set color-background-panel #fbf7ee\n\nset color-background-pane #ffffff",
+        "set color-background-panel #fbf7ee\n\nset color-background-pannel #ffffff",
     );
 
     assert_eq!(faults(&lines), [at("looks/paper:3:5", Kind::UnknownName)]);

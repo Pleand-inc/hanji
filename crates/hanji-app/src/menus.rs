@@ -184,7 +184,7 @@ impl MenuItem {
             Self::ForTabs(command) => command.title(tabs),
             Self::OpenTheSettings => "설정…",
             Self::OpenTheFileOfTheConfiguration => "설정 파일 열기",
-            Self::AskAnAgentForTheSettings => "에이전트에게 설정 맡기기",
+            Self::AskAnAgentForTheSettings => "Claude에게 설정 맡기기",
             Self::UseTheDefaultConfiguration => "기본 설정 사용",
             Self::ChooseTheComputer => "컴퓨터 선택",
             Self::Quit => "종료",

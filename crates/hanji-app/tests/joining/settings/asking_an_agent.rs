@@ -4,7 +4,7 @@ use hanji_app::menus::MenuItem;
 use hanji_configuration::pipe::told::Told;
 use hanji_protocol::tabs::{Opening, TabChange};
 
-use super::shown::{are_open, opened_with, path_of_the_file, press_in};
+use super::shown::{are_open, open_in, opened_with, path_of_the_file};
 use crate::typing::changes;
 use crate::world::{World, tabs};
 
@@ -13,7 +13,7 @@ const CODEX: &str = r#"
   :new-tab-command '("codex")
   :new-tab-resume-command '("codex" "resume" "{session}"))"#;
 const WAYS: [fn(&mut World); 2] = [
-    |world| press_in(world, "에이전트에게 맡기기", "열기"),
+    |world| open_in(world, "Claude에게 맡기기"),
     |world| {
         let item = MenuItem::AskAnAgentForTheSettings.number();
         world.tell(Told::Chosen(item));

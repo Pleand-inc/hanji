@@ -91,12 +91,12 @@ fn a_number_without_an_entry_is_named_with_its_entry_and_its_field() {
         (
             "components/C-3/structure/tokens",
             "structure.tokens",
-            r#"["T-size-knob"]"#,
+            r#"["T-size-edge"]"#,
         ),
         (
             "patterns/P-1/structure/tokens",
             "structure.tokens",
-            r#"["T-size-knob"]"#,
+            r#"["T-size-edge"]"#,
         ),
         ("joiningRules/J-1/joins", "joins", r#"["C-29"]"#),
         ("joiningRules/J-1/joins", "joins", r#"["P-9"]"#),

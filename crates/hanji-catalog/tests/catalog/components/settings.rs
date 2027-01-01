@@ -1,34 +1,37 @@
 #![cfg(test)]
 
-use hanji_configuration::definitions::Order;
 use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::layout::{Placed, Plan, Scrolls};
 use hanji_configuration::pipe::shape::{Area, Color, Point};
 use hanji_configuration::pipe::told::Appearance;
-use hanji_configuration::tree::{Length, Node, NodeKind};
+use hanji_configuration::tree::{Node, NodeKind};
 
 use crate::components::drawn::{
-    Drawn, NAME_OF_THE_EXAMPLE, area, assert_near, color, drawn_in, order, plan_in,
+    Drawn, NAME_OF_THE_EXAMPLE, area, assert_near, children_of, color, drawn_in, order, plan_in,
     shipped_with_the_node,
 };
 use crate::world::FILE_OF_MACOS;
 
-const PLACE: (u16, u16) = (960, 800);
-const LOW_PLACE: (u16, u16) = (240, 320);
-const ROWS_OF_THE_OPTIONS: usize = 12;
-const NAMES_IN_THE_FIRST_GROUP: [&str; 4] =
-    ["새 탭의 폴더", "꺼진 탭 시작", "알림", "시작할 때 최대화"];
-const NAMES_IN_THE_SECOND_GROUP: [&str; 6] = [
-    "글꼴",
-    "글자 크기",
-    "배경의 진하기",
-    "커서 모양",
-    "커서 깜빡임",
-    "굵은 글자 밝게",
+const PLACE: (u16, u16) = (960, 1040);
+const LOW_PLACE: (u16, u16) = (960, 320);
+const NARROW_PLACE: (u16, u16) = (240, 320);
+const GROUPS: [(&str, &[&str]); 4] = [
+    ("시작", &["시작 폴더", "꺼진 탭", "최대화해서 열기", "알림"]),
+    (
+        "모양",
+        &[
+            "글꼴",
+            "글자 크기",
+            "배경의 진하기",
+            "커서 모양",
+            "커서 깜빡임",
+            "굵은 글자 밝게",
+        ],
+    ),
+    ("입력", &["선택하면 복사", "Option 키"]),
+    ("직접 만들기", &["Claude에게 맡기기", "설정 파일"]),
 ];
-const NAMES_IN_THE_THIRD_GROUP: [&str; 2] = ["선택하면 복사", "Option 키"];
-const NAMES_IN_THE_FOURTH_GROUP: [&str; 2] = ["설정 파일", "에이전트에게 맡기기"];
-const HEIGHT_OF_A_ROW: Length = Length::Points(46.0);
+const ROWS_OF_THE_OPTIONS: usize = 12;
 const REFUSED: &str = "시스템 설정의 알림에서 hanji를 켜 주세요";
 const REFUSED_ON_WINDOWS: &str = "Windows 설정의 알림에서 hanji를 켜 주세요";
 const FILE_OF_WINDOWS: &str = include_str!("../../../../../configuration/windows/system.scm");
@@ -36,24 +39,18 @@ const VIEW: &str = "(view-of '() #f appearance)";
 const FAR_DOWN: f32 = 100_000.0;
 
 #[derive(Clone, PartialEq, Debug)]
-struct Control {
-    words: String,
-    is_chosen: bool,
-    area: Area,
-    command: Order,
-}
-
-#[derive(Clone, PartialEq, Debug)]
 struct SettingRow {
     area: Area,
     name: String,
     words: String,
-    controls: Vec<Control>,
+    beside_the_lines: Vec<String>,
+    labels: Vec<String>,
+    commands: Vec<String>,
 }
 
-#[derive(Debug)]
 struct Group {
-    whole: Drawn,
+    title: Drawn,
+    card: Drawn,
     rows: Vec<SettingRow>,
     lines_under_the_rows: Vec<Option<Color>>,
 }
@@ -63,61 +60,49 @@ struct Settings {
     drawn: Vec<Drawn>,
 }
 
-fn is_a_row(node: &Node) -> bool {
-    node.style.height == Some(HEIGHT_OF_A_ROW)
-}
-
-fn control_of(both: &[Drawn]) -> Option<Control> {
-    let [control, words] = both else {
-        panic!("{both:?}");
-    };
-    let command = control.node.on_click.clone()?;
-    let words = words.text();
-    Some(Control {
-        words: words.text,
-        is_chosen: words.is_bold,
-        area: control.area,
-        command,
-    })
+fn texts_in(drawn: &[Drawn]) -> Vec<String> {
+    let texts = drawn.iter();
+    let texts = texts.filter(|drawn| matches!(drawn.node.kind, NodeKind::Text(_)));
+    texts.map(|text| text.text().text).collect()
 }
 
 fn row_of(drawn: &[Drawn]) -> SettingRow {
-    let [whole, lines, below @ ..] = drawn else {
-        panic!("{drawn:?}");
-    };
-    let (texts, beside_the_lines) = below.split_at(lines.node.children.len());
-    let mut texts = texts.iter().map(|text| text.text().text);
+    let parts = children_of(drawn);
+    let (lines, beside_the_lines) = (parts[1], &parts[2..]);
+    let mut texts = texts_in(lines).into_iter();
+    let targets = drawn.iter().filter(|drawn| drawn.node.on_click.is_some());
     SettingRow {
-        area: whole.area,
+        area: drawn[0].area,
         name: texts.next().unwrap(),
         words: texts.next().unwrap_or_default(),
-        controls: beside_the_lines.windows(2).filter_map(control_of).collect(),
-    }
-}
-
-fn rows_in(drawn: &[Drawn]) -> Vec<SettingRow> {
-    let of_each = drawn.chunk_by(|_, next| !is_a_row(&next.node));
-    of_each.skip(1).map(row_of).collect()
-}
-
-fn is_a_group(drawn: &Drawn) -> bool {
-    drawn.node.style.background == Some(color(0xfb_fbfc))
-}
-
-fn group_of(drawn: &[Drawn]) -> Group {
-    let above_the_rows = drawn.windows(2).filter(|both| is_a_row(&both[1].node));
-    Group {
-        whole: drawn[0].clone(),
-        rows: rows_in(drawn),
-        lines_under_the_rows: above_the_rows
-            .map(|both| both[0].node.style.borders.bottom)
+        beside_the_lines: texts_in(&beside_the_lines.concat()),
+        labels: targets
+            .clone()
+            .filter_map(|target| target.node.label.clone())
+            .collect(),
+        commands: targets
+            .filter_map(|target| Some(target.node.on_click.clone()?.command))
             .collect(),
     }
 }
 
-impl Group {
-    fn names(&self) -> Vec<&str> {
-        self.rows.iter().map(|row| row.name.as_str()).collect()
+fn group_of(drawn: &[Drawn]) -> Group {
+    let parts = children_of(drawn);
+    let [[title], card] = parts.as_slice() else {
+        panic!("{drawn:?}");
+    };
+    let around_the_rows = children_of(card);
+    Group {
+        title: title.clone(),
+        card: card[0].clone(),
+        rows: around_the_rows
+            .iter()
+            .map(|around| row_of(&around[1..]))
+            .collect(),
+        lines_under_the_rows: around_the_rows
+            .iter()
+            .map(|around| around[0].node.style.borders.bottom)
+            .collect(),
     }
 }
 
@@ -138,13 +123,23 @@ impl Settings {
         }
     }
 
-    fn rows(&self) -> Vec<SettingRow> {
-        rows_in(&self.drawn)
+    fn column(&self) -> &[Drawn] {
+        let region = children_of(&self.drawn)[0];
+        children_of(region)[0]
+    }
+
+    fn head(&self) -> &[Drawn] {
+        children_of(self.column())[0]
     }
 
     fn groups(&self) -> Vec<Group> {
-        let of_each = self.drawn.chunk_by(|_, next| !is_a_group(next));
-        of_each.skip(1).map(group_of).collect()
+        let below_the_column = children_of(self.column()).into_iter();
+        below_the_column.skip(1).map(group_of).collect()
+    }
+
+    fn rows(&self) -> Vec<SettingRow> {
+        let groups = self.groups().into_iter();
+        groups.flat_map(|group| group.rows).collect()
     }
 
     fn row(&self, name: &str) -> SettingRow {
@@ -152,12 +147,27 @@ impl Settings {
         rows.find(|row| row.name == name).unwrap()
     }
 
-    fn placed_rows(&self, scrolls: &Scrolls) -> Vec<Placed> {
+    fn placed(&self, scrolls: &Scrolls, is_wanted: impl Fn(&Node) -> bool) -> Vec<Placed> {
         let placed = self.plan.layout(scrolls).placed.into_iter();
         placed
-            .filter(|placed| is_a_row(self.plan.node(placed.node).unwrap()))
+            .filter(|placed| is_wanted(self.plan.node(placed.node).unwrap()))
             .collect()
     }
+
+    fn scrolled_to_the_end(&self, at: Point) -> Scrolls {
+        let mut scrolls = Scrolls::default();
+        let layout = self.plan.layout(&scrolls);
+        assert!(scrolls.turn(&layout, (at, FAR_DOWN)));
+        scrolls
+    }
+}
+
+fn is_a_card(node: &Node) -> bool {
+    node.style.background == Some(color(0xf6_f6f8))
+}
+
+fn is_a_target(node: &Node) -> bool {
+    node.on_click.is_some()
 }
 
 fn changed_in(options: &str, (option, changed): (&str, &str)) -> String {
@@ -172,17 +182,12 @@ fn row_with(name: &str, change: (&str, &str)) -> SettingRow {
     Settings::built(&changed_in("free-options", change), PLACE).row(name)
 }
 
-fn words_of_the_controls(row: &SettingRow) -> Vec<&str> {
-    let controls = row.controls.iter();
-    controls.map(|control| control.words.as_str()).collect()
+fn end_of(area: Area) -> f32 {
+    area.x + area.width
 }
 
-fn chosen_in(row: &SettingRow) -> Vec<&str> {
-    let controls = row.controls.iter();
-    controls
-        .filter(|control| control.is_chosen)
-        .map(|control| control.words.as_str())
-        .collect()
+fn lower_edge_of(area: Area) -> f32 {
+    area.y + area.height
 }
 
 #[test]
@@ -191,83 +196,97 @@ fn every_free_option_but_the_relay_and_the_two_ways_beside_them_have_a_row_that_
 
     let rows = settings.rows();
     assert_eq!(rows.len(), 14);
-    let placed = settings.placed_rows(&Scrolls::default()).into_iter();
-    let are_whole = placed.map(|row| row.seen == Some(row.area));
-    assert_eq!(are_whole.collect::<Vec<_>>(), [true; 14]);
-    assert_eq!(chosen_in(&settings.row("알림")), ["켬"]);
-    assert_eq!(settings.row("글자 크기").words, "14");
-    for row in &rows[ROWS_OF_THE_OPTIONS..] {
-        assert_eq!(words_of_the_controls(row), ["열기"], "{}", row.name);
+    for card in settings.placed(&Scrolls::default(), is_a_card) {
+        assert_eq!(card.seen, Some(card.area));
     }
+    assert_eq!(settings.row("알림").labels, ["알림, 켬"]);
+    assert_eq!(settings.row("글자 크기").beside_the_lines, ["−", "14", "+"]);
+    let with_a_second_line = rows[..ROWS_OF_THE_OPTIONS].iter();
+    let with_a_second_line = with_a_second_line.filter(|row| !row.words.is_empty());
+    let told: Vec<(&str, &str)> = with_a_second_line
+        .map(|row| (row.name.as_str(), row.words.as_str()))
+        .collect();
+    assert_eq!(
+        told,
+        [
+            ("시작 폴더", "새 탭이 여기에서 열려요"),
+            ("꺼진 탭", "hanji를 다시 켰을 때"),
+        ]
+    );
 }
 
 #[test]
-fn the_head_stands_above_the_rows_on_the_background_of_the_panel() {
+fn the_settings_are_one_column_in_the_middle_of_a_page_of_their_own_colour() {
     let settings = Settings::built("free-options", PLACE);
 
-    let [whole, _, title, close, words_to_close, ..] = settings.drawn.as_slice() else {
-        panic!("{:?}", settings.drawn);
-    };
-    assert_eq!(whole.area, area((0.0, 0.0), (960.0, 800.0)));
-    assert_eq!(whole.node.style.background, Some(color(0xf3_f3f5)));
-    let shown = title.text();
-    assert_eq!((shown.text.as_str(), shown.size), ("설정", 13.0));
-    assert!(shown.is_bold);
-    assert_eq!(shown.color, Some(color(0x1d_1d1f)));
-    assert_near(title.area.x, 8.0);
-    assert_eq!(close.area, area((896.0, 8.0), (56.0, 28.0)));
-    assert_eq!(words_to_close.text().text, "닫기");
+    let whole = &settings.drawn[0];
+    assert_eq!(whole.area, area((0.0, 0.0), (960.0, 1040.0)));
+    assert_eq!(whole.node.style.background, Some(color(0xff_ffff)));
+    let column = settings.column()[0].area;
+    assert_eq!((column.x, column.y, column.width), (180.0, 24.0, 600.0));
 }
 
 #[test]
-fn the_rows_stand_in_four_groups_without_a_title() {
+fn the_head_holds_the_title_and_the_small_button_that_closes_the_settings() {
+    let settings = Settings::built("free-options", PLACE);
+
+    let [whole, title, close, sign] = settings.head() else {
+        panic!("{:?}", settings.head());
+    };
+    let shown = title.text();
+    assert_eq!((shown.text.as_str(), shown.size), ("설정", 24.0));
+    assert!(shown.is_bold);
+    assert_eq!(shown.color, Some(color(0x1d_1d1f)));
+    assert_near(title.area.x, 180.0);
+    assert_eq!((close.area.width, close.area.height), (28.0, 32.0));
+    assert_near(end_of(close.area), 780.0);
+    assert_eq!(sign.text().text, "✕");
+    assert_eq!(close.node.label.as_deref(), Some("닫기"));
+    assert_eq!(close.node.on_click, Some(order("close-settings", None)));
+    let first_title = &settings.groups()[0].title;
+    assert_near(first_title.area.y, lower_edge_of(whole.area) + 24.0);
+}
+
+#[test]
+fn the_rows_stand_in_four_groups_under_their_titles() {
     let settings = Settings::built("free-options", PLACE);
 
     let groups = settings.groups();
-    let names: Vec<Vec<&str>> = groups.iter().map(Group::names).collect();
-    assert_eq!(
-        names,
-        [
-            NAMES_IN_THE_FIRST_GROUP.as_slice(),
-            &NAMES_IN_THE_SECOND_GROUP,
-            &NAMES_IN_THE_THIRD_GROUP,
-            &NAMES_IN_THE_FOURTH_GROUP,
-        ]
-    );
-    let above_the_rows = settings.drawn.iter();
-    let above_the_rows = above_the_rows.take_while(|drawn| !is_a_row(&drawn.node));
-    let texts = above_the_rows.filter(|drawn| matches!(drawn.node.kind, NodeKind::Text(_)));
-    let texts: Vec<String> = texts.map(|text| text.text().text).collect();
-    assert_eq!(texts, ["설정", "닫기"]);
-    let mut regions = settings.drawn.iter();
-    let region = regions.find(|drawn| drawn.node.kind == NodeKind::Scroll);
-    assert_eq!(region.unwrap().node.children.len(), groups.len());
-    for group in &groups {
-        assert_eq!(group.whole.node.children.len(), group.rows.len());
+
+    assert_eq!(groups.len(), GROUPS.len());
+    for (group, (title, names)) in groups.iter().zip(GROUPS) {
+        let shown = group.title.text();
+        assert_eq!((shown.text.as_str(), shown.size), (title, 13.0));
+        assert!(shown.is_bold, "{title}");
+        assert_eq!(shown.color, Some(color(0x1d_1d1f)), "{title}");
+        assert_near(group.title.area.x, group.card.area.x);
+        let in_the_group = group.rows.iter().map(|row| row.name.as_str());
+        assert_eq!(in_the_group.collect::<Vec<_>>(), names, "{title}");
     }
 }
 
 #[test]
-fn the_groups_stand_16_points_apart_and_their_rows_under_each_other() {
+fn the_cards_stand_under_their_titles_and_the_rows_under_each_other() {
     let groups = Settings::built("free-options", PLACE).groups();
 
-    let areas: Vec<Area> = groups.iter().map(|group| group.whole.area).collect();
-    assert_eq!(
-        areas,
-        [
-            area((8.0, 52.0), (944.0, 196.0)),
-            area((8.0, 264.0), (944.0, 288.0)),
-            area((8.0, 568.0), (944.0, 104.0)),
-            area((8.0, 688.0), (944.0, 104.0)),
-        ]
-    );
+    assert_near(groups[0].card.area.height, 208.0);
     for group in &groups {
-        let mut from_the_top = group.whole.area.y + 6.0;
+        let card = group.card.area;
+        assert_eq!((card.x, card.width), (180.0, 600.0));
+        assert_near(card.y, lower_edge_of(group.title.area) + 8.0);
+        let mut from_the_top = card.y;
         for row in &group.rows {
-            let wanted = area((14.0, from_the_top), (932.0, 46.0));
+            let wanted = area((180.0, from_the_top), (600.0, 52.0));
             assert_eq!(row.area, wanted, "{}", row.name);
-            from_the_top += 46.0;
+            from_the_top += 52.0;
         }
+        assert_near(lower_edge_of(card), from_the_top);
+    }
+    for both in groups.windows(2) {
+        assert_near(
+            both[1].title.area.y,
+            lower_edge_of(both[0].card.area) + 24.0,
+        );
     }
 }
 
@@ -275,18 +294,15 @@ fn the_groups_stand_16_points_apart_and_their_rows_under_each_other() {
 fn a_line_stands_under_each_row_of_a_group_but_the_last() {
     let edge = Some(color(0xcf_cfd6));
 
-    let groups = Settings::built("free-options", PLACE).groups();
-
-    let lines = groups.into_iter().map(|group| group.lines_under_the_rows);
-    assert_eq!(
-        lines.collect::<Vec<_>>(),
-        [
-            vec![edge, edge, edge, None],
-            vec![edge, edge, edge, edge, edge, None],
-            vec![edge, None],
-            vec![edge, None],
-        ]
-    );
+    for group in Settings::built("free-options", PLACE).groups() {
+        let (last, above_it) = group.lines_under_the_rows.split_last().unwrap();
+        assert_eq!(*last, None, "{:?}", group.title);
+        assert!(
+            above_it.iter().all(|line| *line == edge),
+            "{:?}",
+            group.title
+        );
+    }
 }
 
 #[test]
@@ -295,8 +311,8 @@ fn a_group_is_a_raised_surface_with_an_edge_and_round_corners_in_each_appearance
     let shipped = shipped_with_the_node(&node, PLACE);
 
     for (appearance, background, edge) in [
-        (Appearance::Light, 0xfb_fbfc, 0xcf_cfd6),
-        (Appearance::Dark, 0x2a_2a2e, 0x3f_3f46),
+        (Appearance::Light, 0xf6_f6f8, 0xcf_cfd6),
+        (Appearance::Dark, 0x22_2226, 0x3f_3f46),
     ] {
         let plan = plan_in(&shipped, NAME_OF_THE_EXAMPLE, appearance);
 
@@ -335,32 +351,31 @@ fn a_group_is_a_raised_surface_with_an_edge_and_round_corners_in_each_appearance
 }
 
 #[test]
-fn the_rows_scroll_under_the_head_in_a_low_window() {
-    let settings = Settings::built("free-options", LOW_PLACE);
-    let mut scrolls = Scrolls::default();
-    let layout = settings.plan.layout(&scrolls);
-    let on_the_rows = Point { x: 100.0, y: 200.0 };
+fn a_narrow_window_shows_each_control_whole_and_scrolls_the_head_with_the_rows() {
+    let settings = Settings::built("free-options", NARROW_PLACE);
 
-    assert!(scrolls.turn(&layout, (on_the_rows, FAR_DOWN)));
-
-    let mut regions = settings.drawn.iter();
-    let region = regions.find(|drawn| drawn.node.kind == NodeKind::Scroll);
-    assert_eq!(region.unwrap().area, area((0.0, 44.0), (240.0, 276.0)));
-    let last_row = settings.placed_rows(&scrolls).pop().unwrap();
-    assert_eq!(last_row.area, area((14.0, 260.0), (212.0, 46.0)));
-    assert_eq!(last_row.seen, Some(last_row.area));
-    let mut sizes = Vec::new();
-    for row in settings.rows() {
-        for control in &row.controls {
-            sizes.push((control.area.width, control.area.height));
-            assert!(control.area.x + control.area.width <= 220.0);
-            assert!(control.area.x >= row.area.x + 6.0, "{}", row.name);
-        }
+    let column = settings.column()[0].area;
+    assert_eq!((column.x, column.y, column.width), (24.0, 24.0, 192.0));
+    for target in settings.placed(&Scrolls::default(), is_a_target) {
+        assert!(target.area.x >= 24.0, "{target:?}");
+        assert!(end_of(target.area) <= 216.0, "{target:?}");
     }
-    let (choices, buttons): (Vec<_>, Vec<_>) =
-        sizes.into_iter().partition(|(width, _)| *width < 50.0);
-    assert_eq!(choices, [(44.0, 24.0); 20]);
-    assert_eq!(buttons, [(56.0, 28.0); 6]);
+    let scrolls = settings.scrolled_to_the_end(Point { x: 100.0, y: 200.0 });
+    let is_the_close_button = |node: &Node| node.label.as_deref() == Some("닫기");
+    let close = settings.placed(&scrolls, is_the_close_button);
+    assert_eq!(close[0].seen, None);
+}
+
+#[test]
+fn the_wheel_beside_the_column_scrolls_to_the_last_row_too() {
+    let settings = Settings::built("free-options", LOW_PLACE);
+
+    for x in [40.0, 480.0, 920.0] {
+        let scrolls = settings.scrolled_to_the_end(Point { x, y: 200.0 });
+
+        let last = settings.placed(&scrolls, is_a_card).pop().unwrap();
+        assert_near(lower_edge_of(last.area), 296.0);
+    }
 }
 
 #[test]
@@ -376,7 +391,8 @@ fn an_option_that_a_file_sets_shows_the_file_and_changes_no_other_row() {
     {
         if row.name == "글자 크기" {
             assert_eq!(row.words, "init.scm에서 정한 값이에요: 15");
-            assert_eq!(row.controls, []);
+            assert_eq!(row.beside_the_lines, Vec::<String>::new());
+            assert_eq!(row.commands, Vec::<String>::new());
         } else {
             assert_eq!(*row, free);
         }
@@ -384,24 +400,61 @@ fn an_option_that_a_file_sets_shows_the_file_and_changes_no_other_row() {
 }
 
 #[test]
-fn the_default_configuration_leaves_the_two_ways_beside_the_options_alone() {
-    let rows = Settings::built("options-of-the-default", PLACE).rows();
+fn a_folder_and_a_font_that_a_file_sets_open_nothing() {
+    for (name, option, value, words) in [
+        (
+            "시작 폴더",
+            ":new-tab-folder",
+            "\"~/work\"",
+            "hanjirc에서 정한 값이에요: ~/work",
+        ),
+        (
+            "글꼴",
+            ":font-families",
+            "'(\"Monaco\" \"Apple SD Gothic Neo\")",
+            "hanjirc에서 정한 값이에요: Monaco",
+        ),
+    ] {
+        let changed = format!("(put (put option :set-in \"hanjirc\") :value {value})");
 
-    assert_eq!(rows[2].words, "기본 설정을 쓰고 있어요: 켬");
-    let counts = rows.iter().map(|row| row.controls.len());
-    let wanted = [[0; ROWS_OF_THE_OPTIONS].as_slice(), &[1, 1]].concat();
-    assert_eq!(counts.collect::<Vec<_>>(), wanted);
+        let row = row_with(name, (option, &changed));
+
+        assert_eq!(row.words, words);
+        assert_eq!(row.beside_the_lines, Vec::<String>::new(), "{name}");
+        assert_eq!(row.commands, Vec::<String>::new(), "{name}");
+    }
+}
+
+#[test]
+fn the_default_configuration_leaves_the_two_ways_beside_the_options_alone() {
+    let settings = Settings::built("options-of-the-default", PLACE);
+
+    for (name, words) in [
+        ("알림", "기본 설정을 쓰고 있어요: 켬"),
+        ("꺼진 탭", "기본 설정을 쓰고 있어요: 볼 때 시작"),
+    ] {
+        assert_eq!(settings.row(name).words, words);
+    }
+    let rows = settings.rows();
+    let (of_the_options, beside_them) = rows.split_at(ROWS_OF_THE_OPTIONS);
+    for row in of_the_options {
+        assert_eq!(row.beside_the_lines, Vec::<String>::new(), "{}", row.name);
+        assert_eq!(row.commands, Vec::<String>::new(), "{}", row.name);
+    }
+    for row in beside_them {
+        assert_eq!(row.commands.len(), 1, "{}", row.name);
+    }
 }
 
 #[test]
 fn refused_notifications_are_told_while_they_are_on() {
-    for (value, words) in [("#t", REFUSED), ("#f", "")] {
+    for (value, words, label) in [("#t", REFUSED, "알림, 켬"), ("#f", "", "알림, 끔")] {
         let changed = format!("(put (put option :refused #t) :value {value})");
 
         let row = row_with("알림", (":notifications", &changed));
 
         assert_eq!(row.words, words, "{value}");
-        assert_eq!(words_of_the_controls(&row), ["켬", "끔"], "{value}");
+        assert_eq!(row.labels, [label], "{value}");
     }
 }
 
@@ -418,21 +471,25 @@ fn refused_notifications_are_told_before_the_place_that_sets_them() {
         let row = row_with("알림", (":notifications", &changed));
 
         assert_eq!(row.words, words, "{value} {set_in}");
-        assert_eq!(row.controls, [], "{value} {set_in}");
+        assert_eq!(row.labels, Vec::<String>::new(), "{value} {set_in}");
     }
 }
 
 #[test]
 fn a_value_is_told_in_the_second_line_when_no_choice_stands_for_it() {
-    for (value, words, chosen) in [("0.85", "85%", None), ("0.9", "", Some("90%"))] {
+    for (value, words, chosen) in [
+        ("0.85", "85%", None),
+        ("0.9", "", Some("배경의 진하기, 90%, 고름")),
+    ] {
         let changed = format!("(put option :value {value})");
 
         let row = row_with("배경의 진하기", (":opacity", &changed));
 
         assert_eq!(row.words, words, "{value}");
-        assert_eq!(words_of_the_controls(&row), ["100%", "90%", "80%"]);
-        let chosen: Vec<&str> = chosen.into_iter().collect();
-        assert_eq!(chosen_in(&row), chosen, "{value}");
+        assert_eq!(row.beside_the_lines, ["100%", "90%", "80%"]);
+        let mut labels = row.labels.iter();
+        let found = labels.find(|label| label.ends_with("고름"));
+        assert_eq!(found.map(String::as_str), chosen, "{value}");
     }
 }
 
@@ -441,15 +498,17 @@ fn the_folder_is_shown_as_it_is_and_the_fonts_by_the_first() {
     let folder = "(put option :value \"~/work\")";
     let fonts = "(put option :value '(\"Monaco\" \"Apple SD Gothic Neo\"))";
 
-    let of_the_folder = row_with("새 탭의 폴더", (":new-tab-folder", folder));
+    let of_the_folder = row_with("시작 폴더", (":new-tab-folder", folder));
     let of_the_fonts = row_with("글꼴", (":font-families", fonts));
 
-    assert_eq!(of_the_folder.words, "~/work");
-    assert_eq!(of_the_fonts.words, "Monaco");
+    assert_eq!(of_the_folder.words, "새 탭이 여기에서 열려요");
+    assert_eq!(of_the_folder.beside_the_lines, ["~/work", "›"]);
+    assert_eq!(of_the_fonts.words, "");
+    assert_eq!(of_the_fonts.beside_the_lines, ["Monaco", "›"]);
 }
 
 #[test]
-fn the_row_of_the_file_shows_the_path_that_the_view_holds() {
+fn the_row_of_the_file_names_the_first_file_wherever_it_lies() {
     for path in [
         "~/.config/hanji/init.scm",
         "~/AppData/Roaming/hanji/init.scm",
@@ -458,7 +517,9 @@ fn the_row_of_the_file_shows_the_path_that_the_view_holds() {
 
         let settings = Settings::on(FILE_OF_WINDOWS, (&view, "free-options"), PLACE);
 
-        assert_eq!(settings.row("설정 파일").words, path);
+        let row = settings.row("설정 파일");
+        assert_eq!(row.words, "Lisp로 직접 바꿔요. 저장하면 바로 적용돼요");
+        assert_eq!(row.beside_the_lines, ["init.scm", "›"], "{path}");
     }
 }
 
@@ -466,18 +527,15 @@ fn the_row_of_the_file_shows_the_path_that_the_view_holds() {
 fn windows_has_each_row_but_the_one_of_the_option_key() {
     let settings = Settings::on(FILE_OF_WINDOWS, (VIEW, "free-options"), PLACE);
 
-    let groups = settings.groups();
-    let names: Vec<Vec<&str>> = groups.iter().map(Group::names).collect();
+    let on_windows = settings.rows().into_iter().map(|row| row.name);
+    let names = GROUPS.into_iter().flat_map(|(_, names)| names);
+    let names = names.filter(|name| **name != "Option 키");
     assert_eq!(
-        names,
-        [
-            NAMES_IN_THE_FIRST_GROUP.as_slice(),
-            &NAMES_IN_THE_SECOND_GROUP,
-            &["선택하면 복사"],
-            &NAMES_IN_THE_FOURTH_GROUP,
-        ]
+        on_windows.collect::<Vec<_>>(),
+        names.copied().collect::<Vec<_>>()
     );
-    assert_near(groups[2].whole.area.height, 58.0);
+    let groups = settings.groups();
+    assert_near(groups[2].card.area.height, 52.0);
     assert_eq!(groups[2].lines_under_the_rows, [None]);
 }
 
@@ -500,47 +558,50 @@ fn each_system_names_its_settings_while_it_refuses_notifications_that_are_on() {
 
 #[test]
 fn the_row_of_the_font_names_the_font_of_the_system_while_none_is_set() {
+    let none_is_set = (":font-families", "(put option :value '())");
     for (system, font) in [(FILE_OF_MACOS, "Menlo"), (FILE_OF_WINDOWS, "Cascadia Mono")] {
-        for (options, before) in [
-            ("free-options", ""),
-            ("options-of-the-default", "기본 설정을 쓰고 있어요: "),
-        ] {
-            let none_is_set = (":font-families", "(put option :value '())");
+        let row_in = |options: &str| {
             let options = changed_in(options, none_is_set);
+            Settings::on(system, (VIEW, &options), PLACE).row("글꼴")
+        };
 
-            let settings = Settings::on(system, (VIEW, &options), PLACE);
-
-            assert_eq!(settings.row("글꼴").words, format!("{before}{font}"));
-        }
+        assert_eq!(row_in("free-options").beside_the_lines, [font, "›"]);
+        assert_eq!(
+            row_in("options-of-the-default").words,
+            format!("기본 설정을 쓰고 있어요: {font}")
+        );
     }
 }
 
 #[test]
-fn each_button_runs_its_command() {
+fn each_row_that_opens_something_shows_its_value_and_runs_its_command() {
     let settings = Settings::built("free-options", PLACE);
 
-    let commands_in = |name: &str| -> Vec<(String, Order)> {
-        let controls = settings.row(name).controls.into_iter();
-        controls
-            .map(|control| (control.words, control.command))
-            .collect()
-    };
-    let close = &settings.drawn[3].node;
-    assert_eq!(close.on_click, Some(order("close-settings", None)));
-    for (name, wanted) in [
-        ("새 탭의 폴더", vec![("고르기", "choose-new-tab-folder")]),
-        ("글꼴", vec![("고르기", "choose-font-family")]),
+    for (name, words, value, command) in [
         (
-            "글자 크기",
-            vec![("작게", "make-font-smaller"), ("크게", "make-font-larger")],
+            "시작 폴더",
+            "새 탭이 여기에서 열려요",
+            "~/",
+            "choose-new-tab-folder",
         ),
-        ("설정 파일", vec![("열기", "open-settings-file")]),
-        ("에이전트에게 맡기기", vec![("열기", "open-settings-agent")]),
+        ("글꼴", "", "Menlo", "choose-font-family"),
+        (
+            "Claude에게 맡기기",
+            "화면, 명령, 단축키를 말로 바꿔요",
+            "새 탭에서 열기",
+            "open-settings-agent",
+        ),
+        (
+            "설정 파일",
+            "Lisp로 직접 바꿔요. 저장하면 바로 적용돼요",
+            "init.scm",
+            "open-settings-file",
+        ),
     ] {
-        let wanted: Vec<(String, Order)> = wanted
-            .into_iter()
-            .map(|(words, command)| (words.to_owned(), order(command, None)))
-            .collect();
-        assert_eq!(commands_in(name), wanted, "{name}");
+        let row = settings.row(name);
+        assert_eq!(row.words, words, "{name}");
+        assert_eq!(row.beside_the_lines, [value, "›"], "{name}");
+        assert_eq!(row.labels, [format!("{name}, {value}")]);
+        assert_eq!(row.commands, [command], "{name}");
     }
 }

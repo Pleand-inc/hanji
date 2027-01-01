@@ -4,43 +4,40 @@ use hanji_configuration::color::color_written;
 use hanji_configuration::keys::Combination;
 use hanji_configuration::layout::{NodePlace, Plan, Scrolls};
 use hanji_configuration::lines::meaning::{Names, TakenByAToken};
-use hanji_configuration::lines::writing::lines_of_the_default;
 use hanji_configuration::names::PartName;
 use hanji_configuration::pipe::shape::Color;
 use hanji_configuration::pipe::told::Appearance;
 use hanji_configuration::runtime::Notifications;
 use hanji_configuration::terminal::colors::Rgb;
-use hanji_configuration::tree::{
-    Length, Node, NodeKind, PlaceName, Style, TextOfANode, Tree, Trees,
-};
+use hanji_configuration::tree::{Length, Node, NodeKind, PlaceName, TextOfANode, Tree, Trees};
 use hanji_lisp::Kind;
 use hanji_protocol::numbers::TabNumber;
 
 use crate::drawing::{draw_with, shipped_by_hanji};
 use crate::read_document::ReadDocument;
 use crate::tools::printed;
-use crate::world::{
-    Home, World, at, language, part_with, tab, three_tabs, view_of, with_an_open_drawer,
-};
+use crate::world::{Home, World, at, part_with, tab, three_tabs, view_of, with_an_open_drawer};
 
 const ROW_OF_THE_EXAMPLES: &str = "목록의 줄/상태 없음";
 const HEIGHT_OF_THE_TERMINALS: f32 = 800.0;
+const WIDTH_OF_A_SWITCH: Length = Length::Points(40.0);
+const COMMANDS_ON_A_TRACK: [&str; 3] = ["save-setting", "make-font-smaller", "make-font-larger"];
 #[cfg(windows)]
-const CHOICES_OF_THE_SETTINGS: usize = 18;
+const CHOICES_AND_STEPS_OF_THE_SETTINGS: usize = 10;
 #[cfg(not(windows))]
-const CHOICES_OF_THE_SETTINGS: usize = 20;
+const CHOICES_AND_STEPS_OF_THE_SETTINGS: usize = 12;
 
-fn applied(files: &[(&str, &str)]) -> World {
+pub fn applied(files: &[(&str, &str)]) -> World {
     let world = World::of_hanji(files);
     assert_eq!(world.left_out(), [], "{files:?}");
     world
 }
 
-fn color(written: &str) -> Color {
+pub fn color(written: &str) -> Color {
     color_written(written).unwrap()
 }
 
-fn nodes_of(world: &World, part: PartName) -> Vec<Node> {
+pub fn nodes_of(world: &World, part: PartName) -> Vec<Node> {
     world.runtime.trees().of(part).unwrap().nodes().to_vec()
 }
 
@@ -66,41 +63,24 @@ fn texts_of_the_first_row(world: &World) -> [TextOfANode; 2] {
     [name, name + 1].map(|number| nodes[number].text().unwrap().clone())
 }
 
-fn place(world: &World, name: PlaceName) -> Node {
+pub fn place(world: &World, name: PlaceName) -> Node {
     let mut nodes = nodes_of(world, PartName::Window).into_iter();
     nodes.find(|node| node.place() == Some(name)).unwrap()
 }
 
-fn in_each_appearance<Seen>(mut world: World, see: impl Fn(&World) -> Seen) -> [Seen; 2] {
+pub fn in_each_appearance<Seen>(mut world: World, see: impl Fn(&World) -> Seen) -> [Seen; 2] {
     [Appearance::Light, Appearance::Dark].map(|appearance| {
         world.change_the_view(|view| view.appearance = appearance);
         see(&world)
     })
 }
 
-fn with_the_settings(mut world: World) -> World {
+pub fn with_the_settings(mut world: World) -> World {
     world
         .runtime
         .set_the_settings(Some(Notifications::AreAllowed));
     world.settle();
     world
-}
-
-fn styles_of_the_groups(world: World) -> [Vec<Style>; 2] {
-    in_each_appearance(with_the_settings(world), |world| {
-        let nodes = nodes_of(world, PartName::Settings);
-        let mut regions = nodes.iter().filter(|node| node.kind == NodeKind::Scroll);
-        let groups = regions.next().unwrap().children.iter();
-        groups.map(|group| nodes[*group].style.clone()).collect()
-    })
-}
-
-fn backgrounds_of_the_groups(world: World) -> [Vec<Option<Color>>; 2] {
-    styles_of_the_groups(world).map(|styles| styles.iter().map(|style| style.background).collect())
-}
-
-fn four_of(written: &str) -> Vec<Option<Color>> {
-    vec![Some(color(written)); 4]
 }
 
 fn heights_of_the_rows(world: &World) -> [Option<Length>; 3] {
@@ -204,7 +184,7 @@ fn a_size_at_an_end_of_its_range_is_drawn_without_a_fault() {
             .map(move |value| format!("set {name} {value}"))
     });
     let ends: Vec<String> = ends.collect();
-    assert_eq!(ends.len(), 58);
+    assert_eq!(ends.len(), 80);
     for line in ends {
         let world = applied(&[("hanjirc", &line)]);
 
@@ -268,147 +248,7 @@ fn a_token_reaches_each_part_that_reads_it() {
 }
 
 #[test]
-fn the_raised_surface_has_the_colour_of_a_panel_that_a_line_sets_alone() {
-    for files in [
-        vec![(
-            "hanjirc",
-            "set color-background-panel #1e1e2e\nset color-text-primary #cdd6f4",
-        )],
-        vec![
-            ("hanjirc", "look paper"),
-            ("looks/paper", "set color-background-panel #1e1e2e"),
-        ],
-        vec![
-            ("hanjirc", "look paper\nset color-background-panel #1e1e2e"),
-            ("looks/paper", "set color-background-panel #fbf7ee"),
-        ],
-    ] {
-        assert_eq!(
-            backgrounds_of_the_groups(applied(&files)),
-            [four_of("#1e1e2e"), four_of("#1e1e2e")],
-            "{files:?}"
-        );
-    }
-}
-
-#[test]
-fn the_raised_surface_has_the_two_colours_of_the_panel_of_a_look() {
-    let world = applied(&[
-        ("hanjirc", "look paper"),
-        ("looks/paper", "set color-background-panel #fbf7ee #2a2620"),
-    ]);
-
-    assert_eq!(
-        backgrounds_of_the_groups(world),
-        [four_of("#fbf7ee"), four_of("#2a2620")]
-    );
-}
-
-#[test]
-fn a_line_for_the_raised_surface_holds_beside_one_for_the_panel_in_each_order() {
-    let raised = "set color-background-raised #ffffff #333333";
-    let panel = "set color-background-panel #eeeeee #222222";
-    for lines in [[raised, panel], [panel, raised]] {
-        let world = applied(&[("hanjirc", &lines.join("\n"))]);
-
-        assert_eq!(
-            backgrounds_of_the_groups(world),
-            [four_of("#ffffff"), four_of("#333333")],
-            "{lines:?}"
-        );
-    }
-}
-
-#[test]
-fn a_line_for_the_raised_surface_holds_beside_one_for_the_panel_in_the_other_file() {
-    let raised = "set color-background-raised #ffffff";
-    let panel = "set color-background-panel #eeeeee";
-    for (of_the_look, of_the_file) in [(raised, panel), (panel, raised)] {
-        let world = applied(&[
-            ("hanjirc", &format!("look paper\n{of_the_file}")),
-            ("looks/paper", of_the_look),
-        ]);
-
-        assert_eq!(
-            backgrounds_of_the_groups(world),
-            [four_of("#ffffff"), four_of("#ffffff")],
-            "{of_the_look}"
-        );
-    }
-}
-
-#[test]
-fn a_group_keeps_its_edge_on_a_panel_that_has_its_colour() {
-    let lines = "set color-background-panel #1e1e2e\nset color-border-edge #45475a";
-
-    let groups = styles_of_the_groups(applied(&[("hanjirc", lines)]));
-
-    for styles in groups {
-        assert_eq!(styles.len(), 4);
-        for style in styles {
-            assert_eq!(style.background, Some(color("#1e1e2e")));
-            assert_eq!(style.borders.around, Some(color("#45475a")));
-        }
-    }
-}
-
-#[test]
-fn a_line_that_was_left_out_gives_the_raised_surface_no_colour() {
-    for (lines, place, wanted) in [
-        (
-            "set color-background-panel red",
-            "hanjirc:1:28",
-            ["#fbfbfc", "#2a2a2e"],
-        ),
-        (
-            "set color-background-panel #1e1e2e\nset color-background-raised red",
-            "hanjirc:2:29",
-            ["#1e1e2e", "#1e1e2e"],
-        ),
-    ] {
-        let world = World::of_hanji(&[("hanjirc", lines)]);
-
-        assert_eq!(world.left_out(), [at(place, Kind::Value)], "{lines}");
-        let groups = backgrounds_of_the_groups(world);
-        assert_eq!(groups, wanted.map(four_of), "{lines}");
-    }
-}
-
-#[test]
-fn the_raised_surface_keeps_the_colour_of_the_printed_lines_under_another_panel() {
-    let printed = lines_of_the_default((&language(), &shipped_by_hanji())).unwrap();
-    let printed = printed.join("\n");
-    let changes = [
-        (
-            "set color-background-panel #f3f3f5 #232326",
-            "set color-background-panel #1e1e2e",
-        ),
-        (
-            "set color-text-primary #1d1d1f #e6e6e8",
-            "set color-text-primary #cdd6f4",
-        ),
-    ];
-    let lines = changes.iter().fold(printed, |lines, (before, after)| {
-        assert_eq!(lines.matches(before).count(), 1, "{before}: {lines}");
-        lines.replace(before, after)
-    });
-    let files = [("hanjirc", lines.as_str())];
-
-    let backgrounds = in_each_appearance(with_the_settings(applied(&files)), |world| {
-        nodes_of(world, PartName::Settings)[Tree::ROOT]
-            .style
-            .background
-    });
-
-    assert_eq!(backgrounds, [Some(color("#1e1e2e")); 2]);
-    assert_eq!(
-        backgrounds_of_the_groups(applied(&files)),
-        [four_of("#fbfbfc"), four_of("#2a2a2e")]
-    );
-}
-
-#[test]
-fn a_frame_that_a_line_leaves_no_height_gives_its_choices_none() {
+fn a_track_that_a_line_leaves_no_height_gives_its_choices_and_its_steps_none() {
     for lines in [
         "set spacing-track 14",
         "set size-control 4",
@@ -426,13 +266,14 @@ fn a_frame_that_a_line_leaves_no_height_gives_its_choices_none() {
             ..world.plan()
         };
         let placed = plan.layout(&Scrolls::default()).placed.into_iter();
-        let choices = placed.filter(|placed| {
+        let on_the_tracks = placed.filter(|placed| {
             let node = plan.node(placed.node).unwrap();
             let mut orders = node.on_click.iter();
-            orders.any(|order| order.command == "save-setting")
+            let is_a_switch = node.style.width == Some(WIDTH_OF_A_SWITCH);
+            !is_a_switch && orders.any(|order| COMMANDS_ON_A_TRACK.contains(&&*order.command))
         });
-        let heights: Vec<f32> = choices.map(|choice| choice.area.height).collect();
-        assert_eq!(heights, [0.0; CHOICES_OF_THE_SETTINGS], "{lines}");
+        let heights: Vec<f32> = on_the_tracks.map(|placed| placed.area.height).collect();
+        assert_eq!(heights, [0.0; CHOICES_AND_STEPS_OF_THE_SETTINGS], "{lines}");
     }
 }
 

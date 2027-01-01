@@ -20,8 +20,7 @@ const NOT_COPIED: &str = "복사하지 못했어요";
 const NOT_SAVED: &str = "탭을 저장하지 못했어요";
 const CLAUDE_IS_MISSING: &str =
     "명령을 찾지 못했어요: claude. 설치하거나 설정 파일에서 새 탭의 명령을 바꿔 주세요";
-const FOLDER_IS_GONE: &str =
-    "폴더를 열 수 없어요: ~/work/gone. 설정에서 새 탭의 폴더를 바꿔 주세요";
+const FOLDER_IS_GONE: &str = "폴더를 열 수 없어요: ~/work/gone. 설정에서 시작 폴더를 바꿔 주세요";
 const NOT_KEPT: &str = "적용했지만 저장하지 못했어요. 저장하기 전에 컴퓨터나 hanji가 다시 시작하면 적용이 풀려요. 디스크 공간을 확인해 주세요";
 const HEIGHT_OF_A_LINE_OF_ONE_POINT: f32 = 1.25;
 const HEIGHT_OF_ONE_LINE: f32 = 32.25;

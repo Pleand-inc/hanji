@@ -16,7 +16,7 @@ use crate::typing::{NO_CHANGE, changes};
 use crate::world::{CHOSEN_FOLDER, World, tabs};
 
 const NOT_SAVED: &str = "설정을 저장하지 못했어요. 디스크의 빈 공간과 폴더의 권한을 확인해 주세요";
-const GONE: &str = "폴더를 열 수 없어요: ~/old. 설정에서 새 탭의 폴더를 바꿔 주세요";
+const GONE: &str = "폴더를 열 수 없어요: ~/old. 설정에서 시작 폴더를 바꿔 주세요";
 
 fn refuse_the_folder(world: &mut World) {
     world.holder.refuse_the_last(Refusal::FolderMissing {
