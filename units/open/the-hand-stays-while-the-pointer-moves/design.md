@@ -19,14 +19,16 @@ A trial on a Mac of GitHub (macOS 26) showed it in the built app. With the line,
 ## Why it was not found before
 
 - The spec had a scenario for a pointer that stands still, and none for one that moves on.
-- The test made a window of its own, which did not set the line and in which `Input` did not have the keyboard. The new test takes the window of the program.
+- The test made a window of its own, which did not set the line and in which `Input` did not have the keyboard. The new tests take the two windows of the program. The app of the tests shows no icon in the Dock and is not active by itself, so the test of the main window makes it active first: without that the window does not have the keyboard, and the test would pass with the line too.
 - The checks of a pull request do not run the Swift tests of the window program.
 
 ## The other places
 
+- The main window and the quick terminal are laid out by one function, so the line was in force in both. A third trial looked at the quick terminal of the built app, at four steps of 3 points each: over its terminal the shape is the text cursor while hanji is active, over another app with the keyboard, and after a click into it, and the arrow while another app has the keyboard, as the spec has it for a window that is not active.
+- When the quick terminal opens over another app under a pointer that stands still, the shape stays the arrow until the pointer moves. The spec promises the shape of what stands under the pointer. This unit does not change that moment, and the finding of `window` holds it.
+
 Read from the code, and not run:
 
-- The main window and the quick terminal are laid out by one function, so the line was in force in both.
 - `Input` takes no tracking area and sets no cursor rectangle of its own over the picture that stands under the pointer, which the test "The place where a text is typed" holds.
 - The window program of Windows has no text view.
 
@@ -80,7 +82,7 @@ It found no place in the main act: the hand stays on the row of a tab while the 
 | The shape after a press on a row | Left. "The shape of the mouse stays from a press to its release" answers it, and the trial in the built app looked at it |
 | The way back from the title and the edges | Left. The scenario "The title and the edges" has a test that comes back |
 | Where "the picture" ends, and menus | The requirement now names a menu of macOS and the place outside the window |
-| The shape when the quick terminal opens or closes under a pointer that stands still | Left. The quick terminal becomes active when it opens, and the spec gives an active window the shape of what stands under the pointer. That moment was not looked at |
+| The shape when the quick terminal opens or closes under a pointer that stands still | Left as a finding. The spec gives an active window the shape of what stands under the pointer, and the built app shows the arrow until the pointer moves |
 | How the version with this change arrives | Left. This unit changes nothing of an update |
 
 ### After the build
