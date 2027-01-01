@@ -53,7 +53,7 @@ A function that is handed to the row of the commands starts when its turn comes.
 
 ## Scenario review
 
-Two searches were made. The first read the 11 requirements of `events` and `lisp` in their first version: 55 clauses, of which 21 were not shown or in part, and 9 behaviors. `events` was then written anew for what this search and the look before the build returned. The second read the three requirements that the look changed: 18 clauses, of which 9 were not shown or in part, and 6 behaviors. A fourth search, after the build, read `A function of a moment waits while the person is busy in the window` and `A function that began before the person leaves the window to them`: 14 clauses, of which 4 were not shown in part, and 3 behaviors. A third search read two requirements: the one on a key right after the change, which was written anew after the second, and the one on what asks for a person, to which the calls that open something were added while the code was read. It returned 15 clauses, of which 5 were not shown or in part, and 4 behaviors. A fifth, after a trial of the built app, read `No function runs for a tab that asks no more`, to which the trial had added the `done` that was seen on another device: 6 clauses, of which 3 were not shown or in part, and 2 behaviors.
+Two searches were made. The first read the 11 requirements of `events` and `lisp` in their first version: 55 clauses, of which 21 were not shown or in part, and 9 behaviors. `events` was then written anew for what this search and the look before the build returned. The second read the three requirements that the look changed: 18 clauses, of which 9 were not shown or in part, and 6 behaviors. A fourth search, after the build, read `A function of a moment waits while the person is busy in the window` and `A function that began before the person leaves the window to them`: 14 clauses, of which 4 were not shown in part, and 3 behaviors. A third search read two requirements: the one on a key right after the change, which was written anew after the second, and the one on what asks for a person, to which the calls that open something were added while the code was read. It returned 15 clauses, of which 5 were not shown or in part, and 4 behaviors. A fifth, after a trial of the built app, read `No function runs for a tab that asks no more`, to which the trial had added the `done` that was seen on another device: 6 clauses, of which 3 were not shown or in part, and 2 behaviors. A sixth, after the look at the built app, read `A function that fails ends alone`, whose notices the look had changed: 9 clauses, of which 4 were not shown or in part, and 2 behaviors.
 
 Ended: 2027-01-01T12:26:29Z
 
@@ -62,6 +62,8 @@ Ended: 2027-01-01T12:38:45Z
 Ended: 2027-01-01T13:53:20Z
 
 Ended: 2027-01-01T14:47:23Z
+
+Ended: 2027-01-01T15:09:59Z
 
 Cut:
 
@@ -151,11 +153,22 @@ Added after the fifth search:
 | The function of an `error` runs for an agent that ended and whose tab the person looked at, although its row shows `■`. The code did so, and was mended | The same holds for an `error` of an agent that has ended | An error of an ended agent that was seen in passing |
 | A function runs twice for a tab that is done twice while it waits | The functions of a tab that asks anew before the first of them started run once | The same tab is done twice; The same tab asks anew |
 
+Added after the sixth search:
+
+| The clause that no scenario showed, or the behavior that every scenario passed | The sentence that settles the behavior | What shows or rejects it now |
+| --- | --- | --- |
+| The error ends the function | | What stands after the error |
+| The column and the words of the error | | An error in the first of two |
+| A refusal that is not the result, and one on a lost connection | | A refusal that shows no notice |
+| The log names the moment of a refusal too. The code names it for an error alone, and the line of a refusal has its place in the file | The line of the error in the log begins with the moment | An error in the first of two |
+
 Dropped:
 
+- The notice of a function that failed leaves after 6 seconds while nobody is at the window: the spec `window`, `A notice leaves by itself`. It is named in the limits.
+- The notice of a second function that failed covers that of the first: the spec `window`, `The latest notice covers an earlier one`. It is named in the limits.
 - `lisp`: the four places that are no functions, and the reasons that the specs `tabs` and `holder` give. Both are sentences that the unit does not change, and the specs `tabs` and `holder` show their own reasons.
 
-Not searched: what the five reviews added, the requirement on a line in the drawer among it.
+Not searched: what the six reviews added, the requirement on a line in the drawer among it.
 
 ## Use as the user
 

@@ -25,7 +25,7 @@ A person with several agents presses a key or a row each time an agent waits for
 
 - hanji adds no function by itself. Without `add-hook` nothing runs that no person pressed for.
 - A function of a moment runs within the limits of a command, and may call what a command may call, but for the functions that need a person, which the next section names.
-- It brings no window in front of another app. What it showed is there when the person comes back.
+- It brings no window in front of another app. The tab and the drawer that it showed are there when the person comes back.
 - It adds nothing to a line that the person began in a drawer less than a minute ago.
 
 ## Limits
@@ -36,6 +36,7 @@ A person with several agents presses a key or a row each time an agent waits for
 - What a tab asked for already when hanji started, when the configuration was read again or when the window changed to another computer starts no function. A function that was just written runs when a tab asks the next time.
 - When three agents are done at once, a function that shows the tab shows each of them and stays at the last. The others keep their mark in the list.
 - Nothing shows that a function waits.
+- The notice of a function leaves after 6 seconds or when another notice comes, as each notice of something that happened does, also while nobody is at the window. The log keeps what failed.
 - Text for the drawer is added to a line that was left there for a minute or longer.
 - A tab whose programs still run is not closed by a function, and a notice says so.
 - There is no form that takes one function out. The line in the file is taken out.

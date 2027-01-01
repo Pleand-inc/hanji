@@ -474,18 +474,29 @@ The functions that are added to one moment run in the order in which the files a
 
 ### Requirement: A function that fails ends alone
 
-An error in a function of a moment ends that function and shows a notice. What it did before stays, the other functions run, and the function runs again when a tab begins to ask anew. The notice is the word of the moment, `함수를 끝내지 못했어요`, and the place and the words that the notice of a command that fails has. A refusal that the function ends with shows a notice where that of a command does: the word of the moment, `함수:`, and the text of the refusal. The log names the moment.
+An error in a function of a moment ends that function and shows a notice. What it did before stays, the other functions run, and the function runs again when a tab begins to ask anew. The notice is the word of the moment, `함수를 끝내지 못했어요`, and the place and the words that the notice of a command that fails has. A refusal that the function ends with shows a notice where that of a command does: the word of the moment, `함수:`, and the text of the refusal. The line of the error in the log begins with the moment.
 
 #### Scenario: An error in the first of two
 
 - **GIVEN** two functions of `:tab-blocked`, of which the first opens the drawer and then divides by zero, and the second logs its argument
 - **WHEN** a tab reports `blocked`, then `working`, and then `blocked`
-- **THEN** the drawer is open, and each time a notice begins with `:tab-blocked 함수를 끝내지 못했어요.` and gives the file and the line of the division, the log names `:tab-blocked`, and the second function logs its line
+- **THEN** the drawer is open, and each time a notice shows `:tab-blocked 함수를 끝내지 못했어요.`, the file, the line and the column of the division and `계산할 수 없는 수예요`, the log names `:tab-blocked`, and the second function logs its line
+
+#### Scenario: What stands after the error
+
+- **GIVEN** a function of `:tab-blocked` that divides by zero and then opens the drawer
+- **WHEN** a tab reports `blocked`
+- **THEN** the drawer stays closed
 
 #### Scenario: A refusal
 
 - **WHEN** the last form of a function of `:tab-done` is `(open-tab)`, and the holder answers `too-many-tabs`
 - **THEN** a notice shows `:tab-done 함수:` and the text that the spec `tabs` has for `too-many-tabs`
+
+#### Scenario: A refusal that shows no notice
+
+- **WHEN** a function of `:tab-done` calls `(open-tab)` and then `(log-message "after")`, and the holder answers `too-many-tabs`; and in another case the last form is `(open-tab)`, and the connection to the holder ends before its answer
+- **THEN** no notice speaks of the function, and in the first case the log has the line `after`
 
 ### Requirement: A function of a moment does nothing that asks for a person
 

@@ -12,6 +12,7 @@ use crate::configurations::{save, that_reads_again};
 use crate::finding_commands::palette::{press_the_key_of_the_palette, runs};
 use crate::pressed_keys::command;
 use crate::settings::shown::started_with;
+use crate::typing::{NO_CHANGE, changes};
 use crate::world::{World, tabs};
 
 const NOTHING: [&str; 0] = [];
@@ -148,14 +149,45 @@ fn a_function_that_fails_ends_alone_and_runs_again_at_the_next_moment() {
         is_blocked(&mut world, 1);
         open_the_drawer_that_was_asked_for(&mut world, tabs(1));
         assert_eq!(world.session.app.scene.terminals.len(), 2);
-        let notice = world.notice().unwrap();
-        let failed = ":tab-blocked 함수를 끝내지 못했어요. init.scm:8:";
-        assert!(notice.starts_with(failed), "{notice}");
+        assert_eq!(
+            world.notice(),
+            Some(":tab-blocked 함수를 끝내지 못했어요. init.scm:8:7 계산할 수 없는 수예요")
+        );
         let log = world.log_of_the_configuration();
         assert_eq!(log.matches(":tab-blocked: ").count(), count, "{log}");
         assert_eq!(noted(&world), vec!["blocked 1"; count]);
         world.wait(10_000);
     }
+}
+
+#[test]
+fn what_stands_after_an_error_is_not_done() {
+    let fails = "(add-hook :tab-blocked (lambda (id) (begin (quotient id 0) (open-drawer id))))";
+    let mut world = that_adds(fails, tabs(1));
+    is_blocked(&mut world, 1);
+    assert!(world.notice().is_some());
+    assert_eq!(changes(&world), NO_CHANGE);
+}
+
+#[test]
+fn a_refusal_that_is_not_the_result_shows_no_notice() {
+    let goes_on = r#"(add-hook :tab-done
+  (lambda (id) (begin (open-tab) (log-message "ran after"))))"#;
+    let mut world = that_adds(goes_on, tabs(1));
+    is_done(&mut world, 1);
+    world.holder.refuse_the_last(Refusal::TooManyTabs);
+    world.settle();
+    assert_eq!(world.notice(), None);
+    assert_eq!(noted(&world), ["after"]);
+}
+
+#[test]
+fn a_connection_that_ends_before_the_answer_shows_no_notice_of_the_function() {
+    let mut world = that_adds("(add-hook :tab-done (lambda (id) (open-tab)))", tabs(1));
+    is_done(&mut world, 1);
+    world.end_the_holder();
+    let notice = world.notice().unwrap_or_default();
+    assert!(!notice.contains("함수"), "{notice}");
 }
 
 #[test]
