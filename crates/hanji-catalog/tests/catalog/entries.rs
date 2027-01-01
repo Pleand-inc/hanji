@@ -295,7 +295,11 @@ fn the_faces_of_the_row_and_of_the_mark_say_what_is_shown_and_what_is_read() {
 
     assert_a_text_says(
         &row.content,
-        &["shows the name and the place text", "no words of the state"],
+        &[
+            "shows the name and the place text",
+            "before the place text the words of a state that asks for the person",
+            "no words of another state",
+        ],
     );
     let read = texts(&row.accessibility).into_iter();
     let mut read = read.filter(|text| text.contains("the row is read"));

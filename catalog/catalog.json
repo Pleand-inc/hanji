@@ -375,13 +375,13 @@
         "긴 이름"
       ],
       "summary": {
-        "text": "One tab in the agent list: the mark of its state, its name, and its place text, which says where its work is done.",
+        "text": "One tab in the agent list: the mark of its state, its name, what it asks the person for when it asks, and its place text, which says where its work is done.",
         "points": ["C-2"]
       },
       "structure": {
         "sentences": [
           {
-            "text": "A row of a fixed height with round corners that holds, from the left, the mark in a place of a fixed width and a column of two lines, which takes the width that is left: the name, and under it the place text. The second line keeps its height without a place text.",
+            "text": "A row of a fixed height with round corners that holds, from the left, the mark in a place of a fixed width and a column of two lines, which takes the width that is left: the name, and under it one text for the words of the state and the place text. The second line keeps its height when it is empty.",
             "points": ["C-2"]
           }
         ],
@@ -419,7 +419,7 @@
       ],
       "content": [
         {
-          "text": "The row shows the name and the place text of the tab, and no words of the state, which the mark tells alone. A tab without a place text shows nothing under its name.",
+          "text": "The row shows the name and the place text of the tab, before the place text the words of a state that asks for the person, and no words of another state, which the mark tells alone. A middle dot stands between the words and the place text. A tab without a place text shows the words alone, and nothing under its name when it does not ask.",
           "points": ["C-2"]
         }
       ],
@@ -429,7 +429,7 @@
           "points": ["R-8"]
         },
         {
-          "text": "Each state of the agent has its mark, and the four kinds of waiting share one. A name or a place text that does not fit is cut at the end of its line.",
+          "text": "Each state of the agent has its mark, and the four kinds of waiting share one and differ in their words. The second line of a row that asks for the person has the colour of the mark, and that of every other row the quiet colour of text. A name or a second line that does not fit is cut at its end.",
           "points": ["C-2", "R-12"]
         },
         {
@@ -466,7 +466,7 @@
       ],
       "userMustKeep": [
         {
-          "text": "The list that holds the row gives it the whole width of its column, so that the marks, the names and the place texts stand under each other from row to row.",
+          "text": "The list that holds the row gives it the whole width of its column, so that the marks, the names and the second lines stand under each other from row to row.",
           "points": []
         }
       ],
@@ -2626,7 +2626,7 @@
     },
     {
       "name": "color-text-quiet",
-      "use": "The place text of a tab, the path of a folder, the second line of a setting, the value and the arrow of a row that opens something, the sentence of the first start, the sign and the key of a line of the list, the sign of a small button, the count of the find bar, the key of a command, the words of the empty field and of the empty list of the command palette, and the mark of a state that asks nothing of the person: working, resting, off and ended.",
+      "use": "The place text of a tab that does not ask for the person, the path of a folder, the second line of a setting, the value and the arrow of a row that opens something, the sentence of the first start, the sign and the key of a line of the list, the sign of a small button, the count of the find bar, the key of a command, the words of the empty field and of the empty list of the command palette, and the mark of a state that asks nothing of the person: working, resting, off and ended.",
       "standsOn": [
         "color-background-panel",
         "color-background-raised",
@@ -2637,7 +2637,7 @@
     },
     {
       "name": "color-text-waiting",
-      "use": "The mark of an agent that waits for the person.",
+      "use": "The mark of an agent that waits for the person, and the second line of its row.",
       "standsOn": [
         "color-background-panel",
         "color-background-shown",
@@ -2646,7 +2646,7 @@
     },
     {
       "name": "color-text-error",
-      "use": "The mark of an agent that failed, and the sentence of an expression that did not end with a value.",
+      "use": "The mark of an agent that failed, the second line of its row, and the sentence of an expression that did not end with a value.",
       "standsOn": [
         "color-background-panel",
         "color-background-raised",
@@ -2656,7 +2656,7 @@
     },
     {
       "name": "color-text-done",
-      "use": "The mark of an agent that finished its turn.",
+      "use": "The mark of an agent that finished its turn, and the second line of its row.",
       "standsOn": [
         "color-background-panel",
         "color-background-shown",
@@ -2750,7 +2750,7 @@
     },
     {
       "name": "text-small",
-      "use": "The size of a mark, of a place text, of the path of a folder, of the second line of a setting, of a size between its steps, of the key of a line of the list and of a command, of the words of a button and of a choice, of a name in the tab bar and of the words of the find bar."
+      "use": "The size of a mark, of the second line of a row of the list, of the path of a folder, of the second line of a setting, of a size between its steps, of the key of a line of the list and of a command, of the words of a button and of a choice, of a name in the tab bar and of the words of the find bar."
     },
     {
       "name": "size-list",

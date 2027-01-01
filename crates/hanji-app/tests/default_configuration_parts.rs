@@ -207,7 +207,7 @@ struct Row {
     whole: Node,
     mark: Node,
     name: TextOfANode,
-    place_text: TextOfANode,
+    second_line: TextOfANode,
 }
 
 impl Row {
@@ -220,7 +220,7 @@ impl Row {
     }
 
     fn texts(&self) -> [&str; 2] {
-        [&self.name.text, &self.place_text.text]
+        [&self.name.text, &self.second_line.text]
     }
 }
 
@@ -240,21 +240,29 @@ fn rows_of(plan: &Plan) -> Vec<Row> {
         .map(|number| {
             let [mark, lines] = numbers_of_the_mark_and_of_the_lines(list, *number);
             let children = children_of(list, lines);
-            let [name, place_text] = <[Node; 2]>::try_from(children).unwrap();
+            let [name, second_line] = <[Node; 2]>::try_from(children).unwrap();
             Row {
                 whole: list.node(*number).unwrap().clone(),
                 mark: list.node(mark).unwrap().clone(),
                 name: text_of(&name),
-                place_text: text_of(&place_text),
+                second_line: text_of(&second_line),
             }
         })
         .collect()
 }
 
-fn row_that_reported(condition: Condition, report: Report) -> Row {
-    let held = that_reported(tab((11, "로그인")), report);
+fn row_of(held: ViewedTab, condition: Condition) -> Row {
     let view = view_of(vec![ViewedTab { condition, ..held }]);
     rows_in(view).pop().unwrap()
+}
+
+fn row_that_reported(condition: Condition, report: Report) -> Row {
+    row_of(that_reported(tab((11, "로그인")), report), condition)
+}
+
+fn row_with_a_place_text_that_reported(condition: Condition, report: Report) -> Row {
+    let held = that_works_in(tab((12, "결제")), "payment");
+    row_of(that_reported(held, report), condition)
 }
 
 fn order(command: &str, arguments: Vec<Data>) -> Order {
@@ -270,7 +278,7 @@ fn background_of(plan: &Plan, name: PlaceName) -> Color {
     place.style.background.unwrap()
 }
 
-fn areas_of_the_rows_the_names_and_the_place_texts(plan: &Plan) -> Vec<Area> {
+fn areas_of_the_rows_the_names_and_the_second_lines(plan: &Plan) -> Vec<Area> {
     let layout = plan.layout(&Scrolls::default());
     let part = PartName::AgentList;
     let tree = plan.tree(part).unwrap();
@@ -477,7 +485,7 @@ fn the_tab_bar_marks_the_shown_tab_alone() {
 }
 
 #[test]
-fn a_row_tells_the_state_of_its_tab_by_a_mark_and_in_its_label_and_shows_no_words_of_it() {
+fn a_row_tells_the_state_of_its_tab_by_a_mark_and_in_its_label() {
     for ((condition, report), mark, read_as) in [
         ((Condition::Running, IDLE), "○", "쉬는 중"),
         ((Condition::Running, WORKING), TURNING, "작업 중"),
@@ -503,10 +511,58 @@ fn a_row_tells_the_state_of_its_tab_by_a_mark_and_in_its_label_and_shows_no_word
 
         let told = format!("{condition:?} {report:?}");
         assert_eq!(row.shape_of_the_mark(), mark, "{told}");
-        assert_eq!(row.texts(), ["로그인", ""], "{told}");
         assert_eq!(row.mark.label.as_deref(), Some(read_as), "{told}");
         let label = format!("로그인, {read_as}");
         assert_eq!(row.whole.label, Some(label), "{told}");
+    }
+}
+
+#[test]
+fn a_row_that_asks_says_what_for_before_its_place_text_in_the_color_of_its_mark() {
+    for (condition, report, words) in [
+        (Condition::Running, NEEDS_PERMISSION, "허락 필요"),
+        (Condition::Running, NEEDS_AN_ANSWER, "답변 필요"),
+        (Condition::Running, NEEDS_A_SIGN_IN, "로그인 필요"),
+        (Condition::Running, BLOCKED, "확인 필요"),
+        (Condition::Running, ERROR, "오류"),
+        (Condition::Running, DONE, "완료"),
+        (Condition::Ended, ERROR, "오류"),
+        (Condition::Ended, DONE, "완료"),
+    ] {
+        let row = row_with_a_place_text_that_reported(condition, report);
+
+        let told = format!("{condition:?} {report:?}");
+        assert_eq!(row.texts(), ["결제", &format!("{words} · payment")]);
+        assert_eq!(row.second_line.color, text_of(&row.mark).color, "{told}");
+    }
+}
+
+#[test]
+fn a_row_that_asks_shows_the_words_alone_for_a_tab_without_a_place_text() {
+    let row = row_that_reported(Condition::Running, NEEDS_PERMISSION);
+
+    assert_eq!(row.texts(), ["로그인", "허락 필요"]);
+    assert_eq!(row.second_line.color, text_of(&row.mark).color);
+}
+
+#[test]
+fn a_row_that_does_not_ask_shows_its_place_text_alone_in_one_color() {
+    let rows = [
+        (Condition::Running, WORKING),
+        (Condition::Running, IDLE),
+        (Condition::Running, SEEN_DONE),
+        (Condition::Running, NO_STATUS),
+        (Condition::Off, NO_STATUS),
+        (Condition::Ended, NO_STATUS),
+        (Condition::Ended, NEEDS_PERMISSION),
+        (Condition::Ended, SEEN_DONE),
+        (Condition::Ended, SEEN_ERROR),
+    ]
+    .map(|(condition, report)| row_with_a_place_text_that_reported(condition, report));
+
+    for row in &rows {
+        assert_eq!(row.texts(), ["결제", "payment"], "{:?}", row.whole.label);
+        assert_eq!(row.second_line.color, rows[0].second_line.color);
     }
 }
 
@@ -539,18 +595,22 @@ fn no_two_of_the_seven_marks_have_one_shape() {
 
 #[test]
 fn a_row_shows_its_place_text_under_its_name_and_reads_it_before_the_state() {
-    for (report, label) in [
-        (NO_STATUS, "로그인 고치기, fix-login"),
-        (WORKING, "로그인 고치기, fix-login, 작업 중"),
-        (NEEDS_PERMISSION, "로그인 고치기, fix-login, 허락 필요"),
-        (ERROR, "로그인 고치기, fix-login, 오류"),
+    for (report, second_line, label) in [
+        (NO_STATUS, "fix-login", "로그인 고치기, fix-login"),
+        (WORKING, "fix-login", "로그인 고치기, fix-login, 작업 중"),
+        (
+            NEEDS_PERMISSION,
+            "허락 필요 · fix-login",
+            "로그인 고치기, fix-login, 허락 필요",
+        ),
+        (ERROR, "오류 · fix-login", "로그인 고치기, fix-login, 오류"),
     ] {
         let held = that_works_in(tab((11, "로그인 고치기")), "fix-login");
         let view = view_of(vec![that_reported(held, report)]);
 
         let row = rows_in(view).pop().unwrap();
 
-        assert_eq!(row.texts(), ["로그인 고치기", "fix-login"]);
+        assert_eq!(row.texts(), ["로그인 고치기", second_line]);
         assert_eq!(row.whole.label.as_deref(), Some(label));
     }
 }
@@ -589,7 +649,7 @@ fn neither_a_status_nor_a_text_moves_a_box_of_the_list() {
         let first = that_works_in(tab((11, name)), place_text);
         let first = that_reported(first, report);
         let plan = plan_of(view_of(vec![first, tab((12, "결제"))]));
-        areas_of_the_rows_the_names_and_the_place_texts(&plan)
+        areas_of_the_rows_the_names_and_the_second_lines(&plan)
     };
     let before = areas_with(("로그인", ""), NO_STATUS);
 
@@ -612,7 +672,7 @@ fn a_row_without_a_place_text_is_as_high_and_has_its_name_as_high_as_one_that_ha
     let with_one = that_works_in(tab((11, "로그인")), "fix-login");
     let plan = plan_of(view_of(vec![with_one, tab((12, "결제"))]));
 
-    let areas = areas_of_the_rows_the_names_and_the_place_texts(&plan);
+    let areas = areas_of_the_rows_the_names_and_the_second_lines(&plan);
 
     let [first, first_name, _, second, second_name, _] = areas[..] else {
         panic!("{areas:?}");
@@ -726,7 +786,7 @@ fn a_window_example_of_the_user_shows_the_default_list_with_its_tabs() {
 
     let rows = rows_of(&plan);
     let texts: Vec<[&str; 2]> = rows.iter().map(Row::texts).collect();
-    let wanted = [["로그인", "fix-login"], ["결제", ""], ["정산", ""]];
+    let wanted = [["로그인", "fix-login"], ["결제", "허락 필요"], ["정산", ""]];
     assert_eq!(texts, wanted);
     let marks: Vec<String> = rows.iter().map(Row::shape_of_the_mark).collect();
     assert_eq!(marks, ["", "◆", ""]);

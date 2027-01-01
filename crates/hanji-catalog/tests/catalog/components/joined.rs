@@ -162,7 +162,11 @@ fn a_list_that_draws_other_rows_by_itself_is_named_with_the_row() {
             ":background (background-of #t look)",
             Property::Background,
         ),
-        ("(get tab :place)", "(get tab :name)", Property::Text),
+        (
+            "\n           (get tab :place)",
+            "\n           (get tab :name)",
+            Property::Text,
+        ),
         (
             ":gap (get sizes :spacing-lines)",
             ":gap (get sizes :spacing-in-row)",
@@ -170,13 +174,13 @@ fn a_list_that_draws_other_rows_by_itself_is_named_with_the_row() {
         ),
         ("(mark-of state", "(mark-of :done", Property::Kind),
         (
-            ":color (get look :color-text-quiet)",
+            ":color (color-of-state state look)",
             ":color (get look :color-text-primary)",
             Property::Color,
         ),
         (
-            ":label (accessible-name-of-row tab name-of-state)",
-            ":label (accessible-name-of-row tab \"\")",
+            ":label (string-join (cons (get tab :name) place-and-state) \", \")",
+            ":label (get tab :name)",
             Property::Label,
         ),
         (
@@ -274,11 +278,13 @@ fn a_further_row_of_another_size_is_named_with_the_list() {
         ":height (get sizes :size-row)",
         ":height (get sizes :size-control)",
     );
-    let line_of_the_place_text = "
+    let second_line = "
       (text
        :size (get sizes :text-small)
-       :color (get look :color-text-quiet)
-       (get tab :place))";
+       :color (color-of-state state look)
+       (if (memq state states-that-ask)
+           (string-join (reverse place-and-state) \" · \")
+           (get tab :place)))";
     for (is_the_row_of_the_list, (before, after), property) in [
         (IS_THE_FIRST, height, Property::Height),
         (IS_NOT_THE_LAST, height, Property::Height),
@@ -322,11 +328,7 @@ fn a_further_row_of_another_size_is_named_with_the_list() {
             ),
             Property::Radius,
         ),
-        (
-            IS_THE_FIRST,
-            (line_of_the_place_text, ""),
-            Property::Children,
-        ),
+        (IS_THE_FIRST, (second_line, ""), Property::Children),
     ] {
         let row_of_its_own = CALL_OF_A_ROW.replace("row-of", "own-one");
         let shipped = changed(

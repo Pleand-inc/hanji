@@ -89,7 +89,7 @@ fn a_window_example_shows_the_rows_of_its_tabs_in_the_default_list() {
         ["⌘T", "⌘,"]
     };
     let over_the_rows = ["+", "새 탭", key_of_a_tab, "▾"];
-    let of_the_rows = ["로그인", "fix-login", "◆", "결제", "정산"];
+    let of_the_rows = ["로그인", "fix-login", "◆", "결제", "허락 필요", "정산"];
     let under_the_rows = ["⚙︎", "설정", key_of_the_settings];
     assert_eq!(
         texts,
