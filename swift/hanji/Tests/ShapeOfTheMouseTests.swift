@@ -65,6 +65,59 @@ private func inAPointedWindow(
 }
 
 @MainActor
+private func lookAt(_ name: String, _ desk: Desk) throws(TestFailure) {
+  let window = desk.window
+  for shape in [ShapeOfTheMouse.hand, .text] {
+    try move(to: middleOfThePicture, in: window)
+    desk.carryOut(try order(28) { $0.put(shape.rawValue) })
+    pass(secondsForTheShape)
+    let atOnce = shapeOnTheScreen()
+    try move(to: NSPoint(x: 156, y: 100), in: window)
+    let later = shapeOnTheScreen()
+    window.makeKey()
+    window.invalidateCursorRects(for: desk.canvas)
+    pass(secondsForTheShape)
+    let again = shapeOnTheScreen()
+    print(
+      "look \(name) \(shape): at once \(String(describing: atOnce)), later \(String(describing: later)), again \(String(describing: again)); key \(window.isKeyWindow) shown \(window.isVisible) frame \(window.frame) canvas \(desk.canvas.frame) content \(window.contentView?.frame ?? .zero) rects \(window.areCursorRectsEnabled) hidden \(desk.canvas.isHiddenOrHasHiddenAncestor) under \(String(describing: NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0))) own \(window.windowNumber) pointer \(NSEvent.mouseLocation)"
+    )
+  }
+}
+
+@MainActor
+private func lookAtAQuickTerminal(
+  _ name: String, _ change: (NSWindow, Desk) -> Void
+) throws(TestFailure) {
+  let main = try OtherSide()
+  let quickTerminal = QuickTerminal { nil }
+  let desk = Desk(of: quickTerminal, beside: main.desk)
+  let other = try OtherSide(of: desk, main.clipboard)
+  desk.window.setFrame(main.desk.window.frame, display: true)
+  change(desk.window, desk)
+  desk.window.makeKeyAndOrderFront(nil)
+  pass(secondsForTheShape)
+  try lookAt(name, other.desk)
+  desk.window.close()
+}
+
+@MainActor
+private func lookAtAPressedQuickTerminal() throws(TestFailure) {
+  let main = try OtherSide()
+  let quickTerminal = QuickTerminal { nil }
+  main.desk.stand(beside: quickTerminal)
+  main.desk.carryOut(
+    try order(27) { writer in
+      writer.put(PlaceAtAnEdge(edge: .top, percent: 40).edge.rawValue)
+      writer.put(CGFloat(40))
+      writer.put(false)
+    })
+  quickTerminal.press()
+  pass(secondsForTheShape)
+  try lookAt("pressed", try present(quickTerminal.desk, "the desk"))
+  quickTerminal.hide()
+}
+
+@MainActor
 private func expectTheShapeStays(in desk: Desk) throws(TestFailure) {
   desk.window.makeKeyAndOrderFront(nil)
   defer { desk.window.close() }
@@ -123,6 +176,18 @@ let testsOfTheShapeOfTheMouse = [
       pointed.show(.hand)
       try expect(shapeOnTheScreen(), is: .hand)
     }
+  },
+  Test("The looks") { () throws(TestFailure) in
+    try lookAtAQuickTerminal("as it is") { _, _ in }
+    try lookAtAQuickTerminal("with a title") { window, _ in
+      window.styleMask = [.titled, .resizable, .nonactivatingPanel]
+    }
+    try lookAtAQuickTerminal("at the normal level") { window, _ in window.level = .normal }
+    try lookAtAQuickTerminal("on one space") { window, _ in window.collectionBehavior = [] }
+    try lookAtAQuickTerminal("with a canvas of its size") { _, desk in
+      desk.canvas.frame = desk.window.contentView?.bounds ?? .zero
+    }
+    try lookAtAPressedQuickTerminal()
   },
   Test("The pointer moves on") { () throws(TestFailure) in
     let main = try OtherSide()

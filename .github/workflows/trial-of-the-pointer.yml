@@ -44,9 +44,7 @@ jobs:
           git diff
           find swift/hanji/Sources swift/hanji/Tests -name "*.swift" ! -path "swift/hanji/Sources/main.swift" -print0 | xargs -0 swiftc -swift-version 6 -warnings-as-errors -strict-memory-safety -o target/window/with
       - name: The shape alone, without the line
-        run: for turn in 1 2 3; do ONLY_THE_SHAPE=1 target/window/without target/window/hanji 2>&1 || true; done
-      - name: The shape alone, with the line
-        run: for turn in 1 2 3; do ONLY_THE_SHAPE=1 target/window/with target/window/hanji 2>&1 || true; done
+        run: for turn in 1 2; do ONLY_THE_SHAPE=1 target/window/without target/window/hanji 2>&1 || true; done
       - name: Every test, without the line
         timeout-minutes: 8
         run: target/window/without target/window/hanji 2>&1 || true
