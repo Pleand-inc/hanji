@@ -107,6 +107,7 @@ pub struct Style {
     pub background: Option<Color>,
     pub hover_background: Option<Color>,
     pub pressed_background: Option<Color>,
+    pub focus_border: Option<Color>,
     pub borders: Borders,
     pub padding: f32,
     pub gap: f32,
@@ -192,6 +193,12 @@ impl Tree {
     #[must_use]
     pub fn node(&self, number: usize) -> Option<&Node> {
         self.nodes.get(number)
+    }
+
+    #[must_use]
+    pub(crate) fn parent_of(&self, number: usize) -> Option<usize> {
+        let mut nodes = self.nodes.iter();
+        nodes.position(|node| node.children.contains(&number))
     }
 
     #[must_use]

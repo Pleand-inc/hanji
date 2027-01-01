@@ -10,6 +10,8 @@ use super::folders::{
 use super::look_of_the_panel::whole_panel;
 use super::world_with_others::{AT_WORK, WorldWithOthers};
 use crate::menus_of_commands::last_panel;
+use crate::pressed_keys::{ESCAPE, TAB, named};
+use crate::settings::moving::{line_of_the_keys, reached_in};
 use crate::settings::sample::covers_the_sample_with_everything_in;
 use crate::settings::shown::{
     HEIGHT_WITH_ROOM_FOR_EVERY_ROW, are_open, open_in, press_the_key_of_the_settings, shown_in,
@@ -53,6 +55,20 @@ fn the_panel_for_other_computers_stands_over_the_sample() {
     others.open_the_list();
     let panel = whole_panel(&others);
     assert!(covers_the_sample_with_everything_in(&others.world, panel));
+}
+
+#[test]
+fn the_line_of_the_keys_is_gone_while_the_panel_for_other_computers_is_open() {
+    let mut others = with_room_for_every_row();
+    press_the_key_of_the_settings(&mut others.world);
+    others.world.press_and_let_go(named(TAB));
+    let reached = reached_in(&others.world).map(str::to_owned);
+    assert!(reached.is_some());
+
+    others.open_the_list();
+    assert_eq!(line_of_the_keys(&others.world), None);
+    others.world.press_and_let_go(named(ESCAPE));
+    assert_eq!(reached_in(&others.world), reached.as_deref());
 }
 
 #[test]

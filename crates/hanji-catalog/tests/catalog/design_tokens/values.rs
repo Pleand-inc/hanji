@@ -26,7 +26,7 @@ const COLORS: [(&str, u32, u32); 21] = [
     ("color-background-off-hover", 0x74_747e, 0x8c_8c96),
     ("color-background-knob", 0xff_ffff, 0xff_ffff),
     ("color-border-edge", 0xcf_cfd6, 0x3f_3f46),
-    ("color-border-accent", 0x2f_6bdb, 0x5b_8def),
+    ("color-border-accent", 0x2f_6bdb, 0x6f_9cf3),
 ];
 const SIZES: [(&str, WrittenValue); 42] = [
     ("text-title", WrittenValue::Number(24.0)),

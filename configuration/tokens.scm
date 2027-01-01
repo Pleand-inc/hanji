@@ -44,7 +44,7 @@
    :color-background-off-hover "#8c8c96"
    :color-background-knob "#ffffff"
    :color-border-edge "#3f3f46"
-   :color-border-accent "#5b8def"))
+   :color-border-accent "#6f9cf3"))
 
 (define sizes
   (table

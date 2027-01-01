@@ -151,6 +151,16 @@ fn a_property_that_the_node_does_not_have_fails_with_those_that_it_has() {
         ("(row :find-field #t)", ":find-field", [":gap", ":radius"]),
         ("(row :color \"#ffffff\")", ":color", [":gap", ":radius"]),
         (
+            "(text :focus-border \"#ffffff\" \"a\")",
+            ":focus-border",
+            [":color", ":size"],
+        ),
+        (
+            "(turning-sign :focus-border \"#ffffff\")",
+            ":focus-border",
+            [":color", ":size"],
+        ),
+        (
             "(row :text-align :center)",
             ":text-align",
             [":gap", ":radius"],
@@ -176,6 +186,23 @@ fn a_property_that_the_node_does_not_have_fails_with_those_that_it_has() {
         for other in others {
             assert!(failure.message.contains(other), "{failure}");
         }
+    }
+}
+
+#[test]
+fn a_place_of_the_app_takes_no_colour_for_the_line_around_what_is_pressed() {
+    for (part, place) in [
+        (":window (lambda (view)", "tab-bar"),
+        (":window (lambda (view)", "agent-list"),
+        (":window (lambda (view)", "agent-terminal"),
+        (":window (lambda (view)", "drawer"),
+        (":settings (lambda (view options)", "terminal-sample"),
+    ] {
+        let failure = failure_of(&format!(
+            "(define-part {part}\n({place} :focus-border \"#ffffff\")))"
+        ));
+        assert_stands_at_the_call(&failure);
+        assert!(failure.message.contains("`:focus-border`"), "{failure}");
     }
 }
 
@@ -229,6 +256,7 @@ fn a_value_that_is_no_colour_fails_at_the_value_with_the_two_forms() {
         ("row", ":border-bottom"),
         ("row", ":border-left"),
         ("row", ":border-right"),
+        ("row", ":focus-border"),
         ("turning-sign", ":color"),
     ] {
         let before_the_value = format!("({kind} {property} ");

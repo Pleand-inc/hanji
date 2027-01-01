@@ -51,11 +51,11 @@ struct ScrollPlace {
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-struct Scrolled {
+pub(crate) struct Scrolled {
     node: NodePlace,
     area: Area,
     place: ScrollPlace,
-    seen: Option<Area>,
+    pub(crate) seen: Option<Area>,
     offset: f32,
     most: f32,
 }
@@ -69,6 +69,16 @@ impl Scrolled {
             && middle <= self.area.x + self.area.width
             && top <= area.y
             && area.y <= bottom
+    }
+
+    fn turn_that_shows(&self, area: Area) -> Option<f32> {
+        let above = self.area.y - area.y;
+        let below = area.y + area.height - self.area.y - self.area.height;
+        if above > 0.0 {
+            Some(-above)
+        } else {
+            (below > 0.0).then(|| below.min(-above))
+        }
     }
 }
 
@@ -92,6 +102,11 @@ impl Layout {
     pub fn area_of_the_part(&self, wanted: PartName) -> Option<Area> {
         let placed = self.placed_in(|part| part == wanted);
         placed.first().map(|root| root.area)
+    }
+
+    pub(crate) fn scroll_at(&self, node: NodePlace) -> Option<Scrolled> {
+        let mut scrolled = self.scrolled.iter();
+        scrolled.find(|scrolled| scrolled.node == node).copied()
     }
 
     pub fn hide_every_node(&mut self) {
@@ -139,21 +154,20 @@ impl Scrolls {
         let around = layout.scrolled.iter().rfind(|scrolled| {
             scrolled.node.part == placed.node.part && scrolled.reaches(placed.area)
         });
-        let Some(scrolled) = around else {
-            return false;
-        };
-        let above = scrolled.area.y - placed.area.y;
-        let below = placed.area.y + placed.area.height - scrolled.area.y - scrolled.area.height;
-        if above <= 0.0 && below <= 0.0 {
-            return false;
+        around.is_some_and(|scrolled| self.show_through(&[*scrolled], placed.area))
+    }
+
+    pub(crate) fn show_through(&mut self, from_the_innermost: &[Scrolled], wanted: Area) -> bool {
+        let mut area = wanted;
+        let mut is_turned = false;
+        for scrolled in from_the_innermost {
+            if let Some(down) = scrolled.turn_that_shows(area) {
+                self.put(scrolled, scrolled.offset + down);
+                area.y -= self.offset_at(scrolled.place) - scrolled.offset;
+                is_turned = true;
+            }
         }
-        let moved = if above > 0.0 {
-            -above
-        } else {
-            below.min(-above)
-        };
-        self.put(scrolled, scrolled.offset + moved);
-        true
+        is_turned
     }
 }
 

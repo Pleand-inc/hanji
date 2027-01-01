@@ -16,12 +16,13 @@ const NODES_WITHOUT_A_TOKEN: &str = "(define-example \"시험/상자\" :width 10
      :background \"#010203\" :hover-background \"#010203\"
      :pressed-background \"#010203\" :border \"#010203\"
      :border-top \"#010203\" :border-bottom \"#010203\"
-     :border-left \"#010203\" :border-right \"#010203\")))
+     :border-left \"#010203\" :border-right \"#010203\"
+     :focus-border \"#010203\")))
 (define-example \"시험/글자\" :width 100 :height 100
   (lambda (appearance) (row (text \"말\"))))
 (define-example \"시험/표시\" :width 100 :height 100
   (lambda (appearance) (row (turning-sign))))";
-const LOOK_OF_A_BOX: [&str; 13] = [
+const LOOK_OF_A_BOX: [&str; 14] = [
     ":background",
     ":hover-background",
     ":pressed-background",
@@ -30,6 +31,7 @@ const LOOK_OF_A_BOX: [&str; 13] = [
     ":border-bottom",
     ":border-left",
     ":border-right",
+    ":focus-border",
     ":width",
     ":height",
     ":padding",

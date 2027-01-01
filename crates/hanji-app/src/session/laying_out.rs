@@ -146,6 +146,18 @@ impl LaidOut {
         self.over_the_window = wanted;
     }
 
+    pub(super) fn scroll_over_the_window_to(&mut self, placed: &Placed) {
+        let is_scrolled = self
+            .plan
+            .as_ref()
+            .is_some_and(|plan| plan.scroll_to_the_line((&self.layout, &mut self.scrolls), placed));
+        if is_scrolled {
+            let over_the_window = self.over_the_window;
+            self.lay_out_the_window();
+            self.put_over_the_window(over_the_window);
+        }
+    }
+
     pub(super) fn find_field(&self) -> Option<Placed> {
         self.plan.as_ref()?.find_field(&self.layout)
     }

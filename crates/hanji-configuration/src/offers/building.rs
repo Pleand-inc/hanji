@@ -32,6 +32,7 @@ fn of_the_children() -> Vec<Parameter> {
     let of_the_row = parameters(vec![
         (":gap", number(0.0, MOST_POINTS_INSIDE_A_NODE)),
         (":align", one_of(&[":start", ":center", ":end", ":stretch"])),
+        (":focus-border", Takes::Anything),
     ]);
     [padding(), of_the_row].concat()
 }

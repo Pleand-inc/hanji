@@ -26,6 +26,7 @@ pub enum Property {
     BorderBottom,
     BorderLeft,
     BorderRight,
+    FocusBorder,
     Padding,
     Gap,
     Align,
@@ -71,7 +72,7 @@ fn differs<T: PartialEq>(nodes: [&Node; 2], value_of: impl Fn(&Node) -> T) -> bo
 }
 
 impl Property {
-    pub const ALL: [Self; 30] = [
+    pub const ALL: [Self; 31] = [
         Self::Kind,
         Self::Text,
         Self::Color,
@@ -92,6 +93,7 @@ impl Property {
         Self::BorderBottom,
         Self::BorderLeft,
         Self::BorderRight,
+        Self::FocusBorder,
         Self::Padding,
         Self::Gap,
         Self::Align,
@@ -127,6 +129,7 @@ impl Property {
             Self::BorderBottom => ":border-bottom",
             Self::BorderLeft => ":border-left",
             Self::BorderRight => ":border-right",
+            Self::FocusBorder => ":focus-border",
             Self::Padding => ":padding",
             Self::Gap => ":gap",
             Self::Align => ":align",
@@ -165,6 +168,7 @@ impl Property {
             Self::BorderBottom => differs(nodes, |node| node.style.borders.bottom),
             Self::BorderLeft => differs(nodes, |node| node.style.borders.left),
             Self::BorderRight => differs(nodes, |node| node.style.borders.right),
+            Self::FocusBorder => differs(nodes, |node| node.style.focus_border),
             Self::Padding => differs(nodes, |node| node.style.padding),
             Self::Gap => differs(nodes, |node| node.style.gap),
             Self::Align => differs(nodes, |node| node.style.align),
@@ -201,6 +205,7 @@ impl fmt::Display for Property {
             | Self::BorderBottom
             | Self::BorderLeft
             | Self::BorderRight
+            | Self::FocusBorder
             | Self::Padding
             | Self::Gap
             | Self::Align

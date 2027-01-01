@@ -37,13 +37,14 @@ enum Taker {
     Field,
     FindBar,
     Panel,
+    PlacesToPress,
     Nobody,
 }
 
 fn without_a_terminal(taker: Taker) -> Taker {
     match taker {
         Taker::Terminal(_) | Taker::Nobody => Taker::Nobody,
-        Taker::Field | Taker::FindBar | Taker::Panel => taker,
+        Taker::Field | Taker::FindBar | Taker::Panel | Taker::PlacesToPress => taker,
     }
 }
 
@@ -106,7 +107,7 @@ impl Typing {
     }
 }
 
-fn has_no_modifier(key: &Key) -> bool {
+pub(super) fn has_no_modifier(key: &Key) -> bool {
     !MODIFIERS_THAT_CHANGE_A_KEY
         .iter()
         .any(|modifier| key.modifiers.hold(*modifier))
@@ -264,6 +265,9 @@ impl Session {
             return Taker::Nobody;
         }
         if self.the_first_start_stands() {
+            if self.takes_a_step_by(key) {
+                return Taker::PlacesToPress;
+            }
             self.press_in_the_first_start(key);
             return Taker::Nobody;
         }
@@ -278,14 +282,23 @@ impl Session {
             return Taker::Nobody;
         }
         if self.are_the_settings_open {
-            if is_a_plain_escape(key) {
-                self.close_the_settings();
-            }
-            return Taker::Nobody;
+            return self.press_in_the_settings(key);
         }
         self.focused_terminal()
             .filter(|_| self.find_bar.is_none())
             .map_or(Taker::Nobody, |terminal| self.press_in(terminal, key))
+    }
+
+    fn press_in_the_settings(&mut self, key: &Key) -> Taker {
+        if self.takes_a_step_by(key) {
+            return Taker::PlacesToPress;
+        }
+        if is_a_plain_escape(key) {
+            self.close_the_settings();
+        } else {
+            self.presses_the_reached_place_by(key);
+        }
+        Taker::Nobody
     }
 
     pub(super) fn run_as_a_key_does(&mut self, order: Command) {
@@ -332,6 +345,14 @@ impl Session {
                     && !ends_what_is_typed(key)
                 {
                     self.press_a_key_in_the_panel(key);
+                }
+            }
+            Taker::PlacesToPress => {
+                if !self.has_a_question()
+                    && self.opened.is_none()
+                    && !self.elsewhere.has_an_open_panel()
+                {
+                    self.takes_a_step_by(key);
                 }
             }
             Taker::Nobody => {}
@@ -438,7 +459,7 @@ impl Session {
                 }
             }
             Taker::Panel => self.elsewhere.insert(text),
-            Taker::Nobody => {}
+            Taker::PlacesToPress | Taker::Nobody => {}
         }
     }
 
@@ -463,7 +484,7 @@ impl Session {
                 }
             }
             Taker::Panel => self.elsewhere.compose(&text),
-            Taker::Terminal(_) | Taker::Nobody => {}
+            Taker::Terminal(_) | Taker::PlacesToPress | Taker::Nobody => {}
         }
         if text.is_empty() {
             return;
@@ -500,7 +521,7 @@ impl Session {
             .or(self.typing.taker_of_the_open_word)
             .is_some_and(|taker| match taker {
                 Taker::Field | Taker::FindBar | Taker::Panel => false,
-                Taker::Terminal(_) | Taker::Nobody => Some(taker) != focused,
+                Taker::Terminal(_) | Taker::PlacesToPress | Taker::Nobody => Some(taker) != focused,
             });
         if writes_elsewhere {
             self.end_the_composition();
@@ -510,7 +531,9 @@ impl Session {
             Taker::Terminal(terminal) => {
                 self.computer.holds_the_terminal(terminal) || quick_terminal == Some(terminal)
             }
-            Taker::Field | Taker::FindBar | Taker::Panel | Taker::Nobody => true,
+            Taker::Field | Taker::FindBar | Taker::Panel | Taker::PlacesToPress | Taker::Nobody => {
+                true
+            }
         };
         let typing = &mut self.typing;
         typing.pastes.retain(|paste| is_there(paste.taker));
@@ -584,7 +607,7 @@ impl Session {
             }
             Taker::Panel => self.elsewhere.has_a_field(),
             Taker::Field | Taker::FindBar => true,
-            Taker::Nobody => false,
+            Taker::PlacesToPress | Taker::Nobody => false,
         };
         if !can_take_it {
             return;
@@ -604,7 +627,9 @@ impl Session {
     fn paths_for(&self, taker: Taker, files: &[String]) -> String {
         let terminal = match taker {
             Taker::Terminal(terminal) => self.computer.terminal(terminal),
-            Taker::Field | Taker::FindBar | Taker::Panel | Taker::Nobody => None,
+            Taker::Field | Taker::FindBar | Taker::Panel | Taker::PlacesToPress | Taker::Nobody => {
+                None
+            }
         };
         terminal.and_then(KnownTerminal::distribution).map_or_else(
             || paths_for_this_system(files),
@@ -657,7 +682,8 @@ impl Session {
                 }
             }
             (Taker::Panel, Some(text)) => self.elsewhere.insert(&text),
-            (Taker::Field | Taker::FindBar | Taker::Panel, None) | (Taker::Nobody, _) => {}
+            (Taker::Field | Taker::FindBar | Taker::Panel, None)
+            | (Taker::PlacesToPress | Taker::Nobody, _) => {}
         }
     }
 
