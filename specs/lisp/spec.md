@@ -946,11 +946,11 @@ While an evaluation runs, whatever it does, a key that no command has goes where
 
 ### Requirement: Each kind of evaluation may call its own functions only
 
-A call in another kind of evaluation is an error of the kind `not-allowed-here` that names the kind in which the call is allowed. The functions on values and `log-message` are allowed in all three. The function of an example is called as a part is built that is not `:window`: what building such a part allows is allowed in it, and nothing else, so the four places `tab-bar`, `agent-list`, `agent-terminal` and `drawer` are not. `terminal-sample`, which the part `:settings` alone may hold, is allowed in it.
+A call in another kind of evaluation is an error of the kind `not-allowed-here` that names the kind in which the call is allowed. The functions on values and `log-message` are allowed in all three. A function of a moment, as the spec `events` has it, runs as a command does. The function of an example is called as a part is built that is not `:window`: what building such a part allows is allowed in it, and nothing else, so the four places `tab-bar`, `agent-list`, `agent-terminal` and `drawer` are not. `terminal-sample`, which the part `:settings` alone may hold, is allowed in it.
 
 | Functions | Loading | Building a part | Running a command |
 | --- | --- | --- | --- |
-| `load`, `define-command`, `define-part`, `define-value`, `define-example`, `define-window-example`, `bind-key`, `unbind-key`, `set-options!` | yes | no | no |
+| `load`, `define-command`, `define-part`, `define-value`, `define-example`, `define-window-example`, `bind-key`, `unbind-key`, `add-hook`, `set-options!` | yes | no | no |
 | `row`, `column`, `scroll`, `text`, `turning-sign`, `percent`, `at-most`, `tab-bar`, `agent-list`, `agent-terminal`, `drawer`, `terminal-sample` | no | yes | no |
 | `claude-command`, `claude-resume-command` | yes | no | yes |
 | `value`, `key-of` | no | yes | yes |
@@ -972,6 +972,11 @@ A definition at the top of a file may hold a function whose body calls what a la
 
 - **WHEN** a command calls `bind-key`
 - **THEN** the command ends with an error of the kind `not-allowed-here`, and the keys are as they were
+
+#### Scenario: A command and a function of a moment add a function
+
+- **WHEN** a command calls `add-hook`, and in another case a function that `add-hook` added calls it
+- **THEN** each ends with an error of the kind `not-allowed-here`, and the functions of the moments are as they were
 
 #### Scenario: Each function of the table where it is not allowed
 
@@ -1236,7 +1241,7 @@ After the answer, `(view)` shows the tabs with the change in them.
 
 ### Requirement: A refusal is a value with a reason
 
-An operation that the holder or the app refuses gives a refusal. `(refused? x)` tells it from other values, and `(refusal-reason x)` gives its reason as a symbol. The reasons are the results of the specs `tabs` and `holder`, and ten of the app: `disconnected` when the holder is not reached, `drawer-closed`, `no-name-shown`, `no-tab-shown`, `other-computer`, `set-in-a-file`, `default-configuration`, `not-saved`, `not-read` and `quick-terminal`.
+An operation that the holder or the app refuses gives a refusal. `(refused? x)` tells it from other values, and `(refusal-reason x)` gives its reason as a symbol. The reasons are the results of the specs `tabs` and `holder`, and twelve of the app: `disconnected` when the holder is not reached, `drawer-closed`, `no-name-shown`, `no-tab-shown`, `other-computer`, `set-in-a-file`, `default-configuration`, `not-saved`, `not-read`, `quick-terminal`, `no-person` and `person-busy`.
 
 #### Scenario: A command handles a refusal
 
@@ -1250,8 +1255,8 @@ An operation that the holder or the app refuses gives a refusal. `(refused? x)` 
 
 #### Scenario: Reasons of the holder and of the app
 
-- **WHEN** commands call `refusal-reason` on the refusal of `(open-tab)` with too many tabs, of `(focus :drawer)` with a closed drawer, of `(edit-name 3)` without a text of that name, of `(open-find)` without a tab, of `(used-folders)` while the window shows 회사 맥, of `(open-tab)` in the quick terminal, and of `(save-option :font-size 16)` while `init.scm` sets that option, while `기본 설정 사용` has its check mark, while the folder cannot be written to and while `settings.scm` may not be read
-- **THEN** the calls give `too-many-tabs`, `drawer-closed`, `no-name-shown`, `no-tab-shown`, `other-computer`, `quick-terminal`, `set-in-a-file`, `default-configuration`, `not-saved` and `not-read`
+- **WHEN** commands call `refusal-reason` on the refusal of `(open-tab)` with too many tabs, of `(focus :drawer)` with a closed drawer, of `(edit-name 3)` without a text of that name, of `(open-find)` without a tab, of `(used-folders)` while the window shows 회사 맥, of `(open-tab)` in the quick terminal, and of `(save-option :font-size 16)` while `init.scm` sets that option, while `기본 설정 사용` has its check mark, while the folder cannot be written to and while `settings.scm` may not be read, and a function of a moment calls it on that of `(send-text 1 :agent "1")` and, while the person types, on that of `(select-tab 1)`
+- **THEN** the calls give `too-many-tabs`, `drawer-closed`, `no-name-shown`, `no-tab-shown`, `other-computer`, `quick-terminal`, `set-in-a-file`, `default-configuration`, `not-saved`, `not-read`, `no-person` and `person-busy`
 
 #### Scenario: The connection is lost
 

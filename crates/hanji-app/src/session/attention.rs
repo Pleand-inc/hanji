@@ -11,8 +11,12 @@ impl Session {
     pub(super) fn call_for_the_person(&mut self) {
         let shown = self.shown.filter(|_| self.may_look_at_the_shown_tab());
         self.attention.look_at(shown, self.now);
+        let tabs = self.computer.viewed_tabs();
+        if self.computer.has_told_every_agent() {
+            self.note_what_begins_to_ask(&tabs);
+        }
         let begun = if self.computer.has_told_its_tabs() && self.knows_every_agent() {
-            self.announcing.what_begins_in(&self.computer.viewed_tabs())
+            self.announcing.what_begins_in(&tabs)
         } else {
             Vec::new()
         };

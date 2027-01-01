@@ -41,7 +41,7 @@ fn question() -> StatusRecord {
     blocked_by(BlockedBy::Question)
 }
 
-fn ended_with(number: u64, record: StatusRecord) -> Terminal {
+pub fn ended_with(number: u64, record: StatusRecord) -> Terminal {
     Terminal {
         records: vec![record],
         ..terminal(number, State::Ended(End::Status(0)))

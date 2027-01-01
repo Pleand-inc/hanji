@@ -7,6 +7,8 @@ use hanji_protocol::tabs::Command;
 use crate::definitions::Order;
 use crate::expression::EndedExpression;
 use crate::menu::MenuEntry;
+use crate::moments::Moment;
+use crate::sentences::told_by_a_function;
 use crate::view::TerminalOfATab;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -156,6 +158,15 @@ pub enum Notice {
 
 impl Notice {
     #[must_use]
+    pub fn of_a_function(self, moment: Moment) -> Self {
+        match self {
+            Self::Happened(text) => Self::Happened(told_by_a_function(moment, &text)),
+            Self::NoTabWasOpened(text) => Self::NoTabWasOpened(told_by_a_function(moment, &text)),
+            Self::Lasts(..) | Self::Ended(_) => self,
+        }
+    }
+
+    #[must_use]
     pub fn text(&self) -> Option<&str> {
         match self {
             Self::Happened(text) | Self::NoTabWasOpened(text) | Self::Lasts(_, text) => Some(text),
@@ -192,6 +203,7 @@ pub enum Effect {
         request: FolderRequest,
     },
     Do(Act),
+    DoInAMoment(Act),
     OpenAMenu {
         entries: Vec<MenuEntry>,
         came_from: CameFrom,
@@ -225,6 +237,7 @@ impl Effect {
             Self::Ask { .. }
             | Self::AskTheFolder { .. }
             | Self::Do(_)
+            | Self::DoInAMoment(_)
             | Self::Tell(_)
             | Self::TheExpressionEnded(_)
             | Self::Log(_)

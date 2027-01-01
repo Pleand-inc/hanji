@@ -34,7 +34,7 @@ impl Host {
         let name = call.name;
         let mut arguments = call.arguments.into_iter().map(|argument| argument.data);
         match name.as_str() {
-            "define-command" => self.keep(arguments.nth(1), Purpose::Running),
+            "define-command" | "add-hook" => self.keep(arguments.nth(1), Purpose::Running),
             "define-part" => self.keep(arguments.nth(1), Purpose::Building),
             "define-value" | "set-value!" => {
                 if let (Some(Data::Symbol(value)), Some(held)) =

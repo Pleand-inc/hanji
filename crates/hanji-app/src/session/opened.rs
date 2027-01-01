@@ -41,6 +41,10 @@ fn line_of(entry: &MenuEntry) -> LineToChoose {
 }
 
 impl Session {
+    pub(super) fn is_a_menu_open_or_asked_for(&self) -> bool {
+        self.opened.is_some() || self.waits_for_the_fonts.is_some()
+    }
+
     fn number_of_what_opens(&mut self, what: WhatIsOpen) -> u32 {
         self.close_what_is_open();
         self.end_the_composition();

@@ -63,7 +63,7 @@ impl Attention {
             number: self.number_of(begun.tab),
             title: begun.name,
             subtitle: begun.place,
-            text: begun.asks_for.to_owned(),
+            text: begun.asks_for.words.to_owned(),
         };
         let call = Call {
             notification,

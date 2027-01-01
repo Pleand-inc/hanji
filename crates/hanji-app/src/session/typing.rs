@@ -105,6 +105,10 @@ impl Typing {
         self.paste_in_question = None;
     }
 
+    pub(super) fn is_composing(&self) -> bool {
+        self.composition.is_some()
+    }
+
     pub(super) fn composition_of(&self, terminal: TerminalNumber) -> Option<&str> {
         self.composition
             .as_ref()
@@ -318,6 +322,7 @@ impl Session {
 
     fn press_in(&mut self, terminal: TerminalNumber, key: &Key) -> Taker {
         if self.runs(terminal) {
+            self.note_a_key_for(terminal, key);
             let bytes = bytes_of(key, self.forms_of(terminal));
             self.type_into(terminal, bytes);
             return Taker::Terminal(terminal);
@@ -335,6 +340,7 @@ impl Session {
     fn press_again(&mut self, taker: Taker, key: &Key) {
         match taker {
             Taker::Terminal(terminal) => {
+                self.note_a_key_for(terminal, key);
                 let bytes = bytes_of(key, self.forms_of(terminal));
                 self.type_into(terminal, bytes);
             }
@@ -504,6 +510,7 @@ impl Session {
         self.typing.taker_of_the_open_word = (!was_ended_by_the_app).then_some(taker);
         match taker {
             Taker::Terminal(terminal) => {
+                self.person.begins_a_line_in(terminal, self.now);
                 let bytes = bytes_of_a_text(text, self.forms_of(terminal).modes);
                 if was_ended_by_the_app {
                     self.send_input_at_once(terminal, (InputSource::Typed, bytes));
@@ -784,6 +791,7 @@ impl Session {
 
     fn send_a_paste(&mut self, terminal: TerminalNumber, paste: &Paste) {
         if !paste.is_empty() {
+            self.person.begins_a_line_in(terminal, self.now);
             let bytes = paste.bytes(self.is_marked(terminal));
             self.bring_the_view_back(terminal);
             self.send_input_at_once(terminal, (InputSource::Typed, bytes));

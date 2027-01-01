@@ -1,5 +1,5 @@
 use hanji_configuration::pipe::order::Order;
-use hanji_configuration::request::{FolderSource, TabRequest};
+use hanji_configuration::request::{FolderSource, QuestionNumber, TabRequest};
 use hanji_configuration::sentences;
 use hanji_configuration::view::TerminalOfATab;
 use hanji_protocol::answer::{Answer, InputRefusal, InputRefused, Outcome, Records, Refusal};
@@ -98,6 +98,7 @@ impl Session {
             .notices
             .tell_that_it_ended(LastingState::HolderLost);
         self.reported.forget_the_holder();
+        self.moments.begin_with_what_asks_already();
         self.give_up_what_gets_no_answer();
         self.begin_the_quick_terminal_with_the_holder();
         if is_another_holder {
@@ -161,6 +162,7 @@ impl Session {
             self.forget_the_terminals_beside_the_quick_one();
             return;
         }
+        let before = self.has_the_keys();
         self.computer.take_the_tabs(tabs);
         self.tabs_with_the_keys_in_the_drawer.retain(|tab| {
             self.computer
@@ -168,6 +170,7 @@ impl Session {
                 .is_some_and(|held| held.drawer_is_open)
         });
         self.keep_a_tab_shown();
+        self.note_what_a_moment_closed(before);
         self.show_the_view_to_the_configuration();
     }
 
@@ -254,7 +257,7 @@ impl Session {
         match (asked, outcome) {
             (Asked::ByACommand(question, request), outcome) => {
                 if outcome == Outcome::Accepted {
-                    self.move_the_keys_after(&request);
+                    self.move_the_keys_as_asked(question, &request);
                 }
                 if let TabRequest::Open { folder, .. } = &request {
                     self.keep_the_folder(folder, &outcome);
@@ -319,6 +322,19 @@ impl Session {
     fn hear_that_a_start_failed(&mut self, terminal: TerminalNumber, refusal: &Refusal) {
         if let Some(known) = self.computer.terminal_mut(terminal) {
             known.note_that_it_did_not_start(refusal);
+        }
+    }
+
+    fn move_the_keys_as_asked(&mut self, question: QuestionNumber, request: &TabRequest) {
+        let Some(of) = self.configuration.runtime.moment_that_asked(question) else {
+            self.move_the_keys_after(request);
+            return;
+        };
+        let opens_a_drawer = matches!(request, TabRequest::OpenDrawer(_));
+        if !(opens_a_drawer && self.is_kept_from(of.tab)) {
+            let before = self.has_the_keys();
+            self.move_the_keys_after(request);
+            self.note_what_a_moment_changed(before);
         }
     }
 

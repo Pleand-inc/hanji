@@ -542,6 +542,7 @@ impl Session {
             (arriving.has_to_take, self.now),
         );
         self.announcing = Announcing::default();
+        self.moments.begin_with_what_asks_already();
         self.attention.begin_with_other_tabs();
         self.is_lost = false;
         self.left_to_begin.starts_every_agent = self.shows_this_computer();

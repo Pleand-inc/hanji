@@ -29,7 +29,7 @@ const ON_VALUES: [&str; 7] = [
 const OF_THE_APP: [(&str, [bool; 3]); 6] = [
     (
         "load define-command define-part define-value define-example define-window-example \
-         bind-key unbind-key set-options!",
+         bind-key unbind-key set-options! add-hook",
         [true, false, false],
     ),
     (

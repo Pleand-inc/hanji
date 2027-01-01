@@ -9,9 +9,11 @@ mod first_start;
 mod from_every_app;
 mod hearing;
 mod laying_out;
+mod moments;
 mod opened;
 mod other_computers;
 mod other_window;
+mod person;
 mod picturing;
 mod pointing;
 mod quick;
@@ -50,8 +52,10 @@ use crate::session::finding::FindBar;
 use crate::session::first_start::FirstStart;
 use crate::session::from_every_app::KeysFromEveryApp;
 use crate::session::laying_out::LaidOut;
+use crate::session::moments::Moments;
 use crate::session::opened::{Opened, WaitsForTheFonts};
 use crate::session::other_computers::OtherComputers;
+use crate::session::person::Person;
 use crate::session::pointing::Pointing;
 use crate::session::pointing::reaching::Reached;
 use crate::session::quick::QuickTerminal;
@@ -116,6 +120,8 @@ pub struct Session {
     reported: Reported,
     announcing: Announcing,
     attention: Attention,
+    person: Person,
+    moments: Moments,
     last_number_for_the_window: u32,
     is_lost: bool,
     has_a_configuration: bool,
@@ -169,6 +175,8 @@ impl Session {
             reported: Reported::default(),
             announcing: Announcing::default(),
             attention: Attention::default(),
+            person: Person::default(),
+            moments: Moments::default(),
             last_number_for_the_window: 0,
             is_lost: false,
             has_a_configuration: false,
@@ -196,6 +204,10 @@ impl Session {
 
     pub fn take(&mut self, told: Told, now: Instant) {
         self.now = now;
+        self.person.note(&told, now);
+        if self.loses_what_a_person_gave(&told) {
+            return;
+        }
         let took_input = self.app.takes_input();
         let is_kept_from_the_app = matches!(
             &told,
@@ -318,12 +330,14 @@ impl Session {
             if self.may_draw_a_frame() {
                 self.configuration.runtime.a_frame_is_due();
             }
+            self.start_a_function_of_a_moment();
             for effect in self.configuration.advance(self.now) {
                 self.carry_out(effect);
             }
             self.show_the_view_to_the_configuration();
             let runtime = &self.configuration.runtime;
-            if !runtime.has_work() || runtime.is_inside_an_evaluation() {
+            let has_work = runtime.has_work() || self.has_a_function_to_start();
+            if !has_work || runtime.is_inside_an_evaluation() {
                 break;
             }
         }
@@ -342,6 +356,8 @@ impl Session {
         self.show_the_palette_to_the_configuration();
         let notifications = self.notifications_for_the_settings();
         self.configuration.runtime.set_the_settings(notifications);
+        let person = self.person_at_the_window();
+        self.configuration.runtime.set_the_person(person);
         let folders = self.folders_of_the_first_start();
         self.configuration
             .runtime
@@ -449,7 +465,9 @@ impl Session {
 
     fn has_work(&self) -> bool {
         let runtime = &self.configuration.runtime;
-        runtime.has_work() || runtime.wants_a_frame() && self.may_draw_a_frame()
+        runtime.has_work()
+            || runtime.wants_a_frame() && self.may_draw_a_frame()
+            || self.has_a_function_to_start()
     }
 
     #[must_use]
@@ -468,6 +486,7 @@ impl Session {
             self.end_of_the_wait_for_the_first_rows(),
             self.end_of_the_wait_for_what_is_searched(),
             self.end_of_the_answer_before(now),
+            self.end_of_what_holds_a_function_back(),
         ]
         .into_iter()
         .flatten()

@@ -10,11 +10,12 @@ use hanji_protocol::screen::{Mode, Modes};
 
 use crate::contents::modes_that_no_program_set;
 use crate::keys::held::Held;
-use crate::keys::table::{Place, place_of};
+use crate::keys::table::{CODE_OF_ESCAPE, Place, place_of};
 
 pub const CSI: &str = "\u{1B}[";
 pub const SS3: &str = "\u{1B}O";
 
+const LETTER_THAT_STOPS_WITH_CONTROL: char = 'c';
 const LEVEL_THAT_TELLS_OTHER_KEYS: u8 = 2;
 const SIGNS_OF_KEYS_WITHOUT_A_TEXT: RangeInclusive<char> = '\u{F700}'..='\u{F8FF}';
 
@@ -60,6 +61,14 @@ fn letter_of(key: &Key) -> Option<char> {
 
 fn is_typed(letter: char) -> bool {
     !letter.is_control() && !SIGNS_OF_KEYS_WITHOUT_A_TEXT.contains(&letter)
+}
+
+#[must_use]
+pub fn begins_a_line(key: &Key, forms: Forms) -> bool {
+    let struck = Struck::of(key, forms);
+    let stops = struck.held.hold(Modifier::Control)
+        && struck.letter == Some(LETTER_THAT_STOPS_WITH_CONTROL);
+    key.code != CODE_OF_ESCAPE && !stops && !bytes_of(key, forms).is_empty()
 }
 
 fn shifted_letter_of(key: &Key) -> Option<char> {
