@@ -111,7 +111,7 @@ impl Session {
 
     pub(super) fn close_the_command_palette(&mut self) {
         if self.command_palette.take().is_some() {
-            self.drop_the_input_of_the_command_palette();
+            self.drop_the_composition_of_the_command_palette();
         }
     }
 

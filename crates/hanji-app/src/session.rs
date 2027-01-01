@@ -13,6 +13,7 @@ mod moments;
 mod opened;
 mod other_computers;
 mod other_window;
+mod pastes_into_fields;
 mod person;
 mod picturing;
 mod pointing;
@@ -205,9 +206,12 @@ impl Session {
     pub fn take(&mut self, told: Told, now: Instant) {
         self.now = now;
         self.person.note(&told, now);
-        if self.loses_what_a_person_gave(&told) {
-            return;
+        if !self.loses_what_a_person_gave(&told) && !self.waits_for_its_turn(&told) {
+            self.take_at_once(told);
         }
+    }
+
+    fn take_at_once(&mut self, told: Told) {
         let took_input = self.app.takes_input();
         let is_kept_from_the_app = matches!(
             &told,
@@ -230,7 +234,7 @@ impl Session {
         let deeds = if is_kept_from_the_app {
             Vec::new()
         } else {
-            self.app.take(told.clone(), now)
+            self.app.take(told.clone(), self.now)
         };
         for deed in deeds {
             match deed {
@@ -306,6 +310,7 @@ impl Session {
 
     pub fn advance(&mut self, now: Instant) {
         self.now = now;
+        self.take_what_waited();
         for happened in self.link.advance(now) {
             self.take_what_happened(happened);
         }
@@ -468,6 +473,7 @@ impl Session {
         runtime.has_work()
             || runtime.wants_a_frame() && self.may_draw_a_frame()
             || self.has_a_function_to_start()
+            || !self.typing.what_waited.is_empty()
     }
 
     #[must_use]

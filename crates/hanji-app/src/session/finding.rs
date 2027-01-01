@@ -140,7 +140,7 @@ impl Session {
 
     pub(super) fn close_the_find_bar(&mut self) {
         if let Some(bar) = self.find_bar.take() {
-            self.drop_the_input_of_the_find_bar();
+            self.drop_the_composition_of_the_find_bar();
             self.hold_the_view_of(bar.terminal, false);
         }
     }

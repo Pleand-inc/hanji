@@ -146,7 +146,7 @@ fn a_text_is_carried_from_the_palette_to_the_name_of_a_tab() {
         leaves_the_field(person);
 
         opens_the_field_of_the_name(person);
-        until_the_field_is_pasted_into(person, || person.strikes_with(&[CONTROL], V));
+        person.strikes_with(&[CONTROL], V);
         person.strikes(|| strike(ENTER));
 
         tab.until_its_name_is("drawer");
@@ -186,9 +186,7 @@ fn control_moves_selects_and_deletes_in_a_name() {
         person.strikes_with(&[CONTROL], A);
         strikes_the_extended_with(person, &[CONTROL], INSERT);
         person.strikes(|| strike_the_extended(END));
-        until_the_field_is_pasted_into(person, || {
-            strikes_the_extended_with(person, &[SHIFT], INSERT);
-        });
+        strikes_the_extended_with(person, &[SHIFT], INSERT);
     };
     over_a_program_that_reads("control-in-a-name", |person, tab| {
         for (keys, name) in [
@@ -219,7 +217,7 @@ fn control_and_shift_are_cmd_in_a_name() {
             person.strikes_with(CMD, scan_code);
         }
         until_the_clipboard_holds("fix the login");
-        until_the_field_is_pasted_into(person, || person.strikes_with(CMD, V));
+        person.strikes_with(CMD, V);
         person.types("s");
         person.strikes(|| strike(ENTER));
         tab.until_its_name_is("fix the logins");

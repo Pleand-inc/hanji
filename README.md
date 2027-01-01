@@ -209,9 +209,9 @@ Each text field of hanji takes these keys: the name of a tab, the find bar, the 
 | Deletes by a word | `⌥` with Backspace or Delete | `Ctrl` with Backspace or Delete |
 | Deletes up to the start or the end of the text | `⌘` with Backspace or Delete | `Ctrl+Shift` with Backspace or Delete |
 
-Shift with a key that moves the cursor selects what the cursor passes. Letters that you type one after another are one change, and so are characters and words that you delete one after another.
+Shift with a key that moves the cursor selects what the cursor passes. Letters that you type one after another are one change, and so are characters and words that you delete one after another. Enter does what the field is for, such as keeping the name or running the chosen command, and Escape closes the field without it.
 
-In a terminal the keys with `Ctrl` go to its program, and `Ctrl+Shift+C` and `Ctrl+Shift+V` copy and paste on Windows.
+In a terminal the keys with `Ctrl` go to its program, and `Ctrl+Shift+C` and `Ctrl+Shift+V` copy and paste on Windows, as they do in a field.
 
 ## Connecting two computers
 

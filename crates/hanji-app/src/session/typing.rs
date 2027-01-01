@@ -1,9 +1,9 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 use hanji_configuration::definitions::Order as Command;
 use hanji_configuration::options::OptionKey;
 use hanji_configuration::pipe::order::Order;
-use hanji_configuration::pipe::told::{Clipboard, Key, KeyPhase, Modifier, ModifierKey};
+use hanji_configuration::pipe::told::{Clipboard, Key, KeyPhase, Modifier, ModifierKey, Told};
 use hanji_configuration::request::TabRequest;
 use hanji_protocol::numbers::TerminalNumber;
 use hanji_protocol::paste::{MOST_BYTES_OF_A_PASTE, Paste};
@@ -18,8 +18,10 @@ use crate::menus::MenuItem;
 use crate::name_field::FieldStep;
 use crate::others::Others;
 use crate::pasting::{
-    SENTENCE_ABOUT_A_LARGE_PASTE, paths_for_the_distribution, paths_for_this_system,
+    SENTENCE_ABOUT_A_LARGE_PASTE, SENTENCE_ABOUT_A_PASTE_WITHOUT_A_TEXT,
+    paths_for_the_distribution, paths_for_this_system,
 };
+use crate::session::pastes_into_fields::PasteIntoAField;
 use crate::session::{Asked, Session};
 use crate::text_field::{DoesInAField, TextField};
 
@@ -34,7 +36,7 @@ const MODIFIERS_THAT_CHANGE_A_KEY: [Modifier; 4] = [
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Taker {
+pub(super) enum Taker {
     Terminal(TerminalNumber),
     Field,
     FindBar,
@@ -66,7 +68,7 @@ type InputOfATerminal = (InputSource, Vec<u8>);
 #[derive(Clone, PartialEq, Eq, Debug)]
 struct PasteOnItsWay {
     question: u32,
-    taker: Taker,
+    terminal: TerminalNumber,
     typed_after_it: Vec<InputOfATerminal>,
 }
 
@@ -78,13 +80,16 @@ pub(super) struct PasteInQuestion {
     typed_after_it: Vec<InputOfATerminal>,
 }
 
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, PartialEq, Debug, Default)]
 pub(super) struct Typing {
     pressed: BTreeMap<u16, (Taker, PressedKey)>,
     composition: Option<(Taker, String)>,
     taker_of_the_open_word: Option<Taker>,
     taker_of_the_ended_composition: Option<Taker>,
     pastes: Vec<PasteOnItsWay>,
+    pub(super) pastes_into_fields: Vec<PasteIntoAField>,
+    pub(super) what_waited: VecDeque<Told>,
+    pub(super) is_catching_up: bool,
     pub(super) paste_in_question: Option<PasteInQuestion>,
 }
 
@@ -95,6 +100,8 @@ impl Typing {
 
     pub(super) fn forget_the_terminals(&mut self) {
         self.pastes.clear();
+        self.pastes_into_fields.clear();
+        self.what_waited.clear();
         for (taker, _) in self.pressed.values_mut() {
             *taker = without_a_terminal(*taker);
         }
@@ -104,6 +111,20 @@ impl Typing {
 
     pub(super) fn close_the_question_of_a_paste(&mut self) {
         self.paste_in_question = None;
+    }
+
+    pub(super) fn waits_for_an_ended_composition(&self) -> bool {
+        self.taker_of_the_ended_composition.is_some()
+    }
+
+    pub(super) fn has_a_composition_behind_a_paste(&self) -> bool {
+        let mut pastes = self.pastes_into_fields.iter();
+        pastes.any(PasteIntoAField::is_composed_behind)
+    }
+
+    fn is_composed_behind_a_paste_into(&self, taker: Taker) -> bool {
+        let mut pastes = self.pastes_into_fields.iter();
+        pastes.any(|paste| paste.taker == taker && paste.is_composed_behind())
     }
 
     pub(super) fn is_composing(&self) -> bool {
@@ -175,7 +196,7 @@ impl Session {
             .typing
             .pastes
             .iter_mut()
-            .rfind(|paste| paste.taker == Taker::Terminal(terminal));
+            .rfind(|paste| paste.terminal == terminal);
         if let Some(paste) = waits_for_a_paste {
             paste.typed_after_it.push(input);
         } else {
@@ -229,7 +250,7 @@ impl Session {
         match key.phase {
             KeyPhase::Press => {
                 self.typing.taker_of_the_open_word = None;
-                if self.app.takes_input() {
+                if self.takes_what_is_typed() {
                     let taker = self.press(key);
                     let pressed = PressedKey::Letter(Box::new(key.clone()));
                     self.typing.pressed.insert(key.code, (taker, pressed));
@@ -246,6 +267,10 @@ impl Session {
                 }
             }
         }
+    }
+
+    fn takes_what_is_typed(&self) -> bool {
+        self.app.takes_input() || self.typing.is_catching_up
     }
 
     fn press(&mut self, key: &Key) -> Taker {
@@ -441,7 +466,7 @@ impl Session {
             || self.has_an_open_panel()
     }
 
-    fn field_of(&mut self, taker: Taker) -> Option<&mut TextField> {
+    pub(super) fn field_of(&mut self, taker: Taker) -> Option<&mut TextField> {
         match taker {
             Taker::Panel => {
                 let others = self.elsewhere.others_mut();
@@ -506,7 +531,15 @@ impl Session {
     }
 
     fn taker_of_new_text(&self) -> Taker {
-        if self.has_a_question() || self.opened.is_some() || !self.app.takes_input() {
+        if self.takes_what_is_typed() {
+            self.taker_in_front()
+        } else {
+            Taker::Nobody
+        }
+    }
+
+    pub(super) fn taker_in_front(&self) -> Taker {
+        if self.has_a_question() || self.opened.is_some() {
             Taker::Nobody
         } else if self.elsewhere.has_an_open_panel() {
             Taker::Panel
@@ -577,7 +610,9 @@ impl Session {
     pub(super) fn end_the_composition(&mut self) {
         let has_an_open_word = self.typing.taker_of_the_open_word.take().is_some();
         let composition = self.typing.composition.take();
-        if has_an_open_word || composition.is_some() {
+        let mut pastes = self.typing.pastes_into_fields.iter_mut();
+        let ends_behind_a_paste = pastes.any(PasteIntoAField::ends_what_is_composed);
+        if has_an_open_word || composition.is_some() || ends_behind_a_paste {
             self.orders.push(Order::EndTheComposition);
         }
         if let Some((taker, _)) = composition {
@@ -616,7 +651,9 @@ impl Session {
             | Taker::Nobody => true,
         };
         let typing = &mut self.typing;
-        typing.pastes.retain(|paste| is_there(paste.taker));
+        typing
+            .pastes
+            .retain(|paste| is_there(Taker::Terminal(paste.terminal)));
         typing.pressed.retain(|_, (taker, _)| is_there(*taker));
         if typing
             .paste_in_question
@@ -639,24 +676,24 @@ impl Session {
         }
     }
 
-    pub(super) fn drop_the_input_of_the_find_bar(&mut self) {
-        self.drop_the_input_of(Taker::FindBar);
+    pub(super) fn drop_the_composition_of_the_find_bar(&mut self) {
+        self.drop_the_composition_of(Taker::FindBar);
     }
 
-    pub(super) fn drop_the_input_of_the_command_palette(&mut self) {
-        self.drop_the_input_of(Taker::CommandPalette);
-    }
-
-    fn drop_the_input_of(&mut self, taker: Taker) {
-        self.drop_the_composition_of(taker);
-        self.typing.pastes.retain(|paste| paste.taker != taker);
+    pub(super) fn drop_the_composition_of_the_command_palette(&mut self) {
+        self.drop_the_composition_of(Taker::CommandPalette);
     }
 
     fn drop_the_composition_of(&mut self, taker: Taker) {
         let composition = &self.typing.composition;
-        if composition.as_ref().is_some_and(|(held, _)| *held == taker) {
+        let is_shown = composition.as_ref().is_some_and(|(held, _)| *held == taker);
+        if is_shown || self.typing.is_composed_behind_a_paste_into(taker) {
             self.end_the_composition();
             self.typing.taker_of_the_ended_composition = Some(Taker::Nobody);
+            let of_this_field = self.typing.pastes_into_fields.iter_mut();
+            of_this_field
+                .filter(|paste| paste.taker == taker)
+                .for_each(PasteIntoAField::forget_what_was_composed);
         }
     }
 
@@ -696,84 +733,89 @@ impl Session {
             return;
         }
         let question = self.next_number_for_the_window();
-        self.typing.pastes.push(PasteOnItsWay {
-            question,
-            taker,
-            typed_after_it: Vec::new(),
-        });
+        if let Taker::Terminal(terminal) = taker {
+            self.typing.pastes.push(PasteOnItsWay {
+                question,
+                terminal,
+                typed_after_it: Vec::new(),
+            });
+        } else if let Some(field) = self.field_of(taker) {
+            field.wait_for_the_answer_to(question);
+            let paste = PasteIntoAField::asked_by(question, taker);
+            self.typing.pastes_into_fields.push(paste);
+        }
         self.orders.push(Order::ReadTheClipboard {
             question,
             most_bytes: u32::try_from(MOST_BYTES_OF_A_PASTE).unwrap_or(u32::MAX),
         });
     }
 
-    fn paths_for(&self, taker: Taker, files: &[String]) -> String {
-        let terminal = match taker {
-            Taker::Terminal(terminal) => self.computer.terminal(terminal),
-            Taker::Field
-            | Taker::FindBar
-            | Taker::CommandPalette
-            | Taker::Panel
-            | Taker::PlacesToPress
-            | Taker::Nobody => None,
-        };
+    fn paths_for(&self, terminal: TerminalNumber, files: &[String]) -> String {
+        let terminal = self.computer.terminal(terminal);
         terminal.and_then(KnownTerminal::distribution).map_or_else(
             || paths_for_this_system(files),
             |distribution| paths_for_the_distribution(distribution, files),
         )
     }
 
+    fn text_to_paste(
+        &mut self,
+        holds: Clipboard,
+        paths: impl FnOnce(&Self, &[String]) -> String,
+    ) -> Option<String> {
+        let text = match holds {
+            Clipboard::Text(text) => text,
+            Clipboard::Files(files) => paths(self, &files),
+            Clipboard::NeitherTextNorFiles => {
+                self.tell_why_nothing_was_pasted(SENTENCE_ABOUT_A_PASTE_WITHOUT_A_TEXT);
+                return None;
+            }
+            Clipboard::MoreThanAskedFor => {
+                self.tell_why_nothing_was_pasted(SENTENCE_ABOUT_A_LARGE_PASTE);
+                return None;
+            }
+        };
+        if text.len() > MOST_BYTES_OF_A_PASTE {
+            self.tell_why_nothing_was_pasted(SENTENCE_ABOUT_A_LARGE_PASTE);
+            return None;
+        }
+        Some(text)
+    }
+
     pub(super) fn take_the_clipboard(&mut self, question: u32, holds: Clipboard) {
+        let of_this_question = |asked: u32| asked == question;
+        let mut into_fields = self.typing.pastes_into_fields.iter();
+        if let Some(place) = into_fields.position(|paste| of_this_question(paste.question)) {
+            let paste = self.typing.pastes_into_fields.remove(place);
+            let text = self.text_to_paste(holds, |_, files| paths_for_this_system(files));
+            return self.paste_into_its_field(paste, text);
+        }
         let mut pastes = self.typing.pastes.iter();
-        let Some(place) = pastes.position(|paste| paste.question == question) else {
+        let Some(place) = pastes.position(|paste| of_this_question(paste.question)) else {
             return;
         };
-        let paste = self.typing.pastes.remove(place);
-        let text = match holds {
-            Clipboard::Text(text) => Some(text),
-            Clipboard::Files(files) => Some(self.paths_for(paste.taker, &files)),
-            Clipboard::NeitherTextNorFiles => None,
-            Clipboard::MoreThanAskedFor => {
-                self.tell_of_a_large_paste();
-                None
-            }
-        };
-        let text = text.filter(|text| {
-            let fits = text.len() <= MOST_BYTES_OF_A_PASTE;
-            if !fits {
-                self.tell_of_a_large_paste();
-            }
-            fits
-        });
-        match (paste.taker, text) {
-            (Taker::Terminal(terminal), Some(text)) => {
-                self.paste_or_ask(PasteInQuestion {
-                    question,
-                    terminal,
-                    paste: Paste::of(&text),
-                    typed_after_it: paste.typed_after_it,
-                });
-            }
-            (Taker::Terminal(terminal), None) => {
-                self.send_what_was_typed_after(terminal, paste.typed_after_it);
-            }
-            (
-                taker @ (Taker::Field | Taker::FindBar | Taker::CommandPalette | Taker::Panel),
-                Some(text),
-            ) => {
-                if let Some(field) = self.field_of(taker) {
-                    field.paste(&text);
-                }
-            }
-            (Taker::Field | Taker::FindBar | Taker::CommandPalette | Taker::Panel, None)
-            | (Taker::PlacesToPress | Taker::Nobody, _) => {}
+        let PasteOnItsWay {
+            terminal,
+            typed_after_it,
+            ..
+        } = self.typing.pastes.remove(place);
+        let paths = |session: &Self, files: &[String]| session.paths_for(terminal, files);
+        if let Some(text) = self.text_to_paste(holds, paths) {
+            self.paste_or_ask(PasteInQuestion {
+                question,
+                terminal,
+                paste: Paste::of(&text),
+                typed_after_it,
+            });
+        } else {
+            self.send_what_was_typed_after(terminal, typed_after_it);
         }
     }
 
-    fn tell_of_a_large_paste(&mut self) {
+    pub(super) fn tell_why_nothing_was_pasted(&mut self, sentence: &str) {
         self.app
             .notices
-            .tell_what_happened(SENTENCE_ABOUT_A_LARGE_PASTE.to_owned(), self.now);
+            .tell_what_happened(sentence.to_owned(), self.now);
     }
 
     fn is_marked(&self, terminal: TerminalNumber) -> bool {
