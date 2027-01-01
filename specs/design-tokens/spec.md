@@ -7,7 +7,7 @@ The values of the look of the nodes that the default configuration of hanji buil
 The words of this spec:
 
 - A token is a value of the look of a node with a name: a colour, a size of text, a width, a height, a padding, a gap or a radius.
-- The files that build nodes are `components.scm`, `agent-list.scm`, `tab-bar.scm`, `find-bar.scm`, `settings-part.scm` and `window.scm` of the default configuration. The file of the examples is `examples.scm`. The file `setting-values.scm` holds the names and the values that the settings offer, and the file `example-values.scm` the made-up options and searches that the examples show. Neither builds a node.
+- The files that build nodes are `components.scm`, `agent-list.scm`, `tab-bar.scm`, `find-bar.scm`, `settings-part.scm`, `first-start.scm` and `window.scm` of the default configuration. The file of the examples is `examples.scm`. The file `setting-values.scm` holds the names and the values that the settings offer, and the file `example-values.scm` the made-up options and searches that the examples show. Neither builds a node.
 - An example is what the spec `lisp` declares with `define-example` and `define-window-example`.
 - The catalogue is the file that the spec `catalog` describes.
 - The checks of the tokens are tests of the repository. They read the default configuration and the catalogue, and no configuration of a user.
@@ -105,23 +105,36 @@ The name of a token is lowercase letters and digits in words that single hyphens
 | `color-text-waiting` | `#8a4300` | `#f0a35c` |
 | `color-text-error` | `#a8221b` | `#ff8a80` |
 | `color-text-done` | `#1b642a` | `#7fd08a` |
+| `color-text-on-accent` | `#ffffff` | `#ffffff` |
 | `color-background-panel` | `#f3f3f5` | `#232326` |
 | `color-background-raised` | `#fbfbfc` | `#2a2a2e` |
 | `color-background-shown` | `#cfcfd8` | `#3f3f46` |
 | `color-background-hover` | `#dedee4` | `#34343a` |
+| `color-background-accent` | `#2f6bdb` | `#3369cf` |
+| `color-background-accent-hover` | `#2258c4` | `#2b59b0` |
+| `color-background-accent-pressed` | `#1a47a1` | `#224a95` |
 | `color-border-edge` | `#cfcfd6` | `#3f3f46` |
+| `color-border-accent` | `#2f6bdb` | `#5b8def` |
 
 | Token | Value |
 | --- | --- |
+| `text-title` | 24 |
+| `text-body` | 14 |
 | `text-name` | 13 |
 | `text-small` | 12 |
 | `size-list` | 240 |
+| `size-start` | 440 |
 | `size-row` | 46 |
+| `size-folder` | 56 |
+| `size-line` | 32 |
+| `size-main-button` | 40 |
 | `size-mark` | 14 |
 | `size-control` | 28 |
 | `size-button` | 56 |
 | `size-choice` | 44 |
 | `size-drawer` | `'(percent 40)` |
+| `spacing-page` | 24 |
+| `spacing-folder` | 16 |
 | `spacing-list` | 8 |
 | `spacing-rows` | 2 |
 | `spacing-groups` | 16 |
@@ -140,7 +153,7 @@ The name of a token is lowercase letters and digits in words that single hyphens
 #### Scenario: The tokens as committed
 
 - **WHEN** the three tables of `tokens.scm` are read
-- **THEN** they hold the 10 colours and the 21 sizes of the two tables above, each with its value, and nothing else
+- **THEN** they hold the 15 colours and the 29 sizes of the two tables above, each with its value, and nothing else
 
 ### Requirement: A token changes the properties of its kind, and nothing else
 
@@ -161,7 +174,7 @@ The check fails on a token that changes no property of an example, and on one th
 #### Scenario: Each token as committed
 
 - **WHEN** the check of the probe runs on the default configuration
-- **THEN** each of the 31 tokens changes a property of an example or more, each changes properties of its kind alone, and the check passes
+- **THEN** each of the 44 tokens changes a property of an example or more, each changes properties of its kind alone, and the check passes
 
 #### Scenario: A token that nothing reads
 
@@ -191,12 +204,12 @@ The check fails on a token that changes no property of an example, and on one th
 #### Scenario: A colour is changed in both appearances
 
 - **WHEN** the token `color-text-waiting` alone is changed, and then the token `spacing-row` alone, from 6 to 9
-- **THEN** the first changes the `:color` of the mark of each row that waits, in the light and in the dark appearance, and no other property, and the second changes the `:padding` of each row of the list, of each row of a setting and of each group of the settings and no other property
+- **THEN** the first changes the `:color` of the mark of each row that waits, in the light and in the dark appearance, and no other property, and the second changes the `:padding` of each row of the list, of each line of the list, of each row of a setting and of each group of the settings and no other property
 
 #### Scenario: The gap between the lines of a row is changed
 
 - **WHEN** the token `spacing-lines` alone is changed, from 2 to 5
-- **THEN** it changes the `:gap` between the name and the place text of each row of the list and between the lines of each row of a setting, and no other property
+- **THEN** it changes the `:gap` between the name and the place text of each row of the list, between the name and the path of each row of a folder and between the lines of each row of a setting, and no other property
 
 ### Requirement: A colour of text names the backgrounds that it may stand on
 
@@ -204,8 +217,8 @@ The entry of each token of `color-text-` in the catalogue names one token or mor
 
 #### Scenario: The colours of text as committed
 
-- **WHEN** the entries of the five tokens of `color-text-` are read
-- **THEN** each names `color-background-panel`, `color-background-shown` and `color-background-hover`, and `color-text-primary` and `color-text-quiet` alone name `color-background-raised` too
+- **WHEN** the entries of the six tokens of `color-text-` are read
+- **THEN** `color-text-on-accent` names the three tokens of `color-background-accent`, each other names `color-background-panel`, `color-background-shown` and `color-background-hover`, and `color-text-primary` and `color-text-quiet` alone name `color-background-raised` too
 
 #### Scenario: A colour of text that names nothing, or something else
 
@@ -248,8 +261,8 @@ For each token of `color-text-`, each background that its entry names and each a
 
 #### Scenario: Each pair as committed
 
-- **WHEN** the contrast of each of the five colours of text against each background that it names is computed for each appearance
-- **THEN** each of the 34 ratios is 4.5 or more
+- **WHEN** the contrast of each of the six colours of text against each background that it names is computed for each appearance
+- **THEN** each of the 40 ratios is 4.5 or more
 
 #### Scenario: A ratio that is too low
 
@@ -263,12 +276,12 @@ For each token of `color-text-`, each background that its entry names and each a
 
 ### Requirement: The backgrounds of the pointer and of a press can be told from what is around them
 
-In each appearance the contrast of `color-background-hover` against `color-background-panel` and against `color-background-raised`, and that of `color-background-shown` against each of these three, is 1.15 to 1 or more, without rounding, and `color-background-shown` has a higher contrast against `color-background-panel` than `color-background-hover` has. The check of the tokens fails on a lower ratio, and on a background of the pointer that is as strong as the shown one or stronger, and names the two tokens, the appearance and the ratio.
+In each appearance the contrast of `color-background-hover` against `color-background-panel` and against `color-background-raised`, and that of `color-background-shown` against each of these three, is 1.15 to 1 or more, without rounding, and `color-background-shown` has a higher contrast against `color-background-panel` than `color-background-hover` has. The same least contrast holds between each two of `color-background-accent`, `color-background-accent-hover` and `color-background-accent-pressed`. The check of the tokens fails on a lower ratio, and on a background of the pointer that is as strong as the shown one or stronger, and names the two tokens, the appearance and the ratio.
 
 #### Scenario: The backgrounds as committed
 
-- **WHEN** the five contrasts are computed for each appearance
-- **THEN** each of the 10 ratios is 1.15 or more
+- **WHEN** the eight contrasts are computed for each appearance
+- **THEN** each of the 16 ratios is 1.15 or more
 
 #### Scenario: A background under the pointer that is hardly seen
 
@@ -280,6 +293,11 @@ In each appearance the contrast of `color-background-hover` against `color-backg
 - **WHEN** the check runs with `color-background-hover` in the value of `color-background-panel` and of `color-background-raised`, and with `color-background-shown` in the value of `color-background-panel`, of `color-background-raised` and of `color-background-hover`, one at a time, in the dark appearance alone
 - **THEN** it fails on each and names the two tokens, the dark appearance and the ratio 1
 
+#### Scenario: The accent does not change under the pointer or for a press
+
+- **WHEN** the check runs with `color-background-accent-hover` in the value of `color-background-accent`, and with `color-background-accent-pressed` in the value of each of the other two, one at a time, in the light appearance alone
+- **THEN** it fails on each and names the two tokens, the light appearance and the ratio 1
+
 #### Scenario: A contrast just under the least one
 
 - **WHEN** the check runs with `color-background-hover` as `#e4e4e6` in the light appearance, whose ratio to `color-background-panel` is 1.146
@@ -289,3 +307,22 @@ In each appearance the contrast of `color-background-hover` against `color-backg
 
 - **WHEN** the check runs with `color-background-hover` as `#cfcfd8` and `color-background-shown` as `#dedee4` in the light appearance
 - **THEN** it fails and names `color-background-hover`, `color-background-shown` and the light appearance
+
+### Requirement: The line around the chosen folder can be seen
+
+In each appearance the contrast of `color-border-accent` against `color-background-raised` and against `color-background-panel` is 3 to 1 or more, without rounding. The check of the tokens fails on a lower ratio and names the two tokens, the appearance and the ratio.
+
+#### Scenario: The line as committed
+
+- **WHEN** the two contrasts are computed for each appearance
+- **THEN** each of the 4 ratios is 3 or more
+
+#### Scenario: The colour of the button around the folder
+
+- **WHEN** the check runs with `color-border-accent` as `#3369cf` in the dark appearance, whose ratio to `color-background-raised` is under 3
+- **THEN** it fails and names `color-border-accent`, `color-background-raised`, the dark appearance and the ratio
+
+#### Scenario: A line that misses the ratio by less than rounding shows
+
+- **WHEN** the check runs with `color-border-accent` as `#468def` in the light appearance, whose ratio to `color-background-panel` is 2.9999
+- **THEN** it fails and names `color-border-accent`, `color-background-panel`, the light appearance and the ratio

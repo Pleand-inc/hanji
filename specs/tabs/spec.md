@@ -124,7 +124,7 @@ When a new tab cannot start its command, the tabs stay as they were, no program 
 
 #### Scenario: The folder that was chosen for the tab is gone
 
-- **GIVEN** the tabs `로그인` and `결제` in this order, and a folder `~/old` in the menu of the button `폴더…` that was deleted
+- **GIVEN** the tabs `로그인` and `결제` in this order, and a folder `~/old` in the menu of the button `▾` that was deleted
 - **WHEN** the person chooses `~/old`
 - **THEN** the tabs are `로그인` and `결제` in this order, and the window shows `폴더를 열 수 없어요: ~/old. 다른 폴더를 골라 주세요`
 
@@ -176,11 +176,11 @@ When a new tab cannot start its command, the tabs stay as they were, no program 
 
 ### Requirement: The app opens a tab when it starts and there is none
 
-When the app starts and the holder has no tab, one new tab opens. Viewers that ask for this first tab at the same time show the same one, and one that asks while another new tab is being opened shows that one.
+When the app starts and the holder has no tab, one new tab opens. Viewers that ask for this first tab at the same time show the same one, and one that asks while another new tab is being opened shows that one. While the window asks in which folder Claude starts, as the spec `first-start` says, no first tab opens. It opens when that folder is chosen.
 
 #### Scenario: The first start
 
-- **GIVEN** a holder without a tab
+- **GIVEN** a holder without a tab, and a configuration of the person that sets the folder `~/`
 - **WHEN** the app starts
 - **THEN** there is one tab, and it runs the start command
 
@@ -201,6 +201,12 @@ When the app starts and the holder has no tab, one new tab opens. Viewers that a
 - **GIVEN** a holder with one tab
 - **WHEN** the app starts
 - **THEN** there is still one tab
+
+#### Scenario: The folder is not chosen yet
+
+- **GIVEN** a holder without a tab, and no file that sets the folder of new tabs
+- **WHEN** the app starts, and the person presses `시작` a minute later
+- **THEN** there is no tab before the press and one after it
 
 ### Requirement: A tab without a given name is named after its agent
 
@@ -945,13 +951,19 @@ The agent list shows one row for each tab with its name, in the order of the tab
 
 ### Requirement: The row of the shown tab is marked
 
-Each viewer marks in its agent list the row of the tab that it shows, and no other row, as the shown one.
+Each viewer marks in its agent list the row of the tab that it shows, and no other row, as the shown one. While the settings stand in the place of the terminals, no row of a tab is marked.
 
 #### Scenario: Two viewers show different tabs
 
 - **GIVEN** the tabs A, B and C
 - **WHEN** one viewer shows B, and another shows C
 - **THEN** the row of B alone is marked as the shown one in the first viewer, and the row of C alone in the second
+
+#### Scenario: The settings are open
+
+- **GIVEN** the tabs A and B, and a viewer that shows B
+- **WHEN** the person opens the settings and closes them
+- **THEN** neither row is marked while the settings are open, and the row of B is marked after that
 
 ### Requirement: The status of a tab is what its agent reported
 
@@ -1308,7 +1320,7 @@ Without a configuration, these keys act as the table says in a viewer. A key of 
 
 - **GIVEN** a viewer that shows a tab, and the folder `~/shop` among those used before
 - **WHEN** the person presses `cmd+o`
-- **THEN** the menu with `~/shop` and `폴더 고르기…` opens, as after a click on the button `폴더…`
+- **THEN** the menu with `~/shop` and `폴더 고르기…` opens, as after a click on the button `▾`
 
 #### Scenario: A place is pressed
 
@@ -2140,30 +2152,47 @@ The accessible name of the row of a tab holds, in this order, the name of the ta
 - **WHEN** the accessible name of the row of a tab named `로그인 고치기` without a place text and with the status `working` is read
 - **THEN** it holds `로그인 고치기` and `작업 중`, and nothing between them but what parts them
 
-### Requirement: The button `폴더…` opens a menu of folders
+### Requirement: The button `▾` opens a menu of folders
 
-The button `폴더…` beside `새 탭`, and `cmd+o`, open a menu with the folders used before, the last one first, and under a line the item `폴더 고르기…`. When no folder was used before, the menu holds that item alone.
+The button `▾` at the right of the line `새 탭`, which is read as `다른 폴더에서 새 탭 열기`, and `cmd+o` open a menu. It has the title `다른 폴더에서 새 탭`, which cannot be chosen, then the folders used before, the last one first, and under a line the item `폴더 고르기…`. The item of a folder shows its name, two spaces and its path. The name is the last part of the path, the whole path when it has no part, and `홈 폴더` for the home folder. When no folder was used before, the menu holds the title and `폴더 고르기…` alone.
 
 #### Scenario: Two folders were used before
 
-- **GIVEN** tabs that were opened in `~/shop` and then in `~/blog`
-- **WHEN** the person clicks `폴더…`, the button at the right of `새 탭`, or presses `cmd+o`
-- **THEN** the menu holds `~/blog`, `~/shop`, a line and `폴더 고르기…` in this order
+- **GIVEN** tabs that were opened in `~/shop` and then in `~/work/blog`
+- **WHEN** the person clicks `▾`, or presses `cmd+o`
+- **THEN** the menu holds the title `다른 폴더에서 새 탭`, `blog  ~/work/blog`, `shop  ~/shop`, a line and `폴더 고르기…` in this order
+
+#### Scenario: The home folder and a folder outside it
+
+- **GIVEN** tabs that were opened in `/usr/share` and then in `~/`
+- **WHEN** the person clicks `▾`
+- **THEN** the menu holds `홈 폴더  ~/` and `share  /usr/share` under its title
+
+#### Scenario: The folder that holds all others
+
+- **GIVEN** a tab that was opened in `/`
+- **WHEN** the person presses `▾`
+- **THEN** the menu shows `/  /` for that folder
 
 #### Scenario: No folder was used before
 
 - **GIVEN** an app that has opened no tab yet
-- **WHEN** the person clicks `폴더…`
-- **THEN** the menu holds `폴더 고르기…` alone
+- **WHEN** the person clicks `▾`
+- **THEN** the menu holds the title and `폴더 고르기…` alone
+
+#### Scenario: The title is clicked
+
+- **WHEN** the person opens the menu and clicks its title
+- **THEN** no tab opens, and no panel does
 
 ### Requirement: A person opens a tab in another folder
 
-The choice of a folder in the menu of `폴더…` opens a tab there with the start command and the resume command that the configuration sets. The folder of the configuration stays as it is.
+The choice of a folder in the menu of `▾` opens a tab there with the start command and the resume command that the configuration sets. The folder of the configuration stays as it is.
 
 #### Scenario: A folder that was used before
 
 - **GIVEN** a configuration with the folder `~/` and the start command `claude`, and the folder `~/shop` in the menu
-- **WHEN** the person clicks `폴더…` and chooses `~/shop`
+- **WHEN** the person clicks `▾` and chooses `shop  ~/shop`
 - **THEN** a tab opens whose agent terminal runs `claude` in `~/shop`
 - **AND** the next `cmd+t` opens a tab in `~/`
 
@@ -2262,11 +2291,11 @@ Each folder in which this app opened a tab of this computer is kept in a file of
 
 ### Requirement: No menu of folders opens for another computer
 
-While the window shows another computer, the button `폴더…` and `cmd+o` open no menu, and a notice shows `다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`.
+While the window shows another computer, the button `▾` and `cmd+o` open no menu, and a notice shows `다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`.
 
 #### Scenario: The window shows another computer
 
-- **WHEN** the window shows the holder of 회사 맥, and the person clicks `폴더…`, or presses `cmd+o`
+- **WHEN** the window shows the holder of 회사 맥, and the person clicks `▾`, or presses `cmd+o`
 - **THEN** no menu opens, no tab opens on either computer, and the notice shows `다른 폴더는 이 컴퓨터에서만 고를 수 있어요. 이 컴퓨터를 고르고 다시 시도해 주세요`
 
 ### Requirement: A secondary click on a row offers renaming and closing

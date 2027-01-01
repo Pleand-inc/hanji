@@ -945,7 +945,7 @@ A notice stands in a box of its own in the middle of the place of the terminals,
 
 - **GIVEN** a window with the default configuration and a tab whose agent has ended
 - **WHEN** a notice appears
-- **THEN** the two buttons under the list and the box that tells of the end are drawn whole
+- **THEN** the line `새 탭` and the button `▾` over the tabs, the line `설정` under them and the box that tells of the end are drawn whole
 
 #### Scenario: A long sentence
 
@@ -985,7 +985,7 @@ A notice stands in a box of its own in the middle of the place of the terminals,
 
 ### Requirement: A notice leaves open settings and an open panel usable
 
-While the settings or the panel for other computers is open, a notice stands 8 points above the lower edge of the place of the terminals, whichever side it had before. After they are closed, it stands on its own side again.
+While the settings or the panel for other computers is open, a notice stands 8 points above the lower edge of the place of the terminals, whichever side it had before. While the first start stands, it stands 8 points above the lower edge of the window, and covers what lies there until it goes or is clicked away. After they are closed, it stands on its own side again.
 
 #### Scenario: A choice that cannot be saved
 
@@ -997,6 +997,16 @@ While the settings or the panel for other computers is open, a notice stands 8 p
 - **GIVEN** a notice at the top that says that the tabs cannot be saved
 - **WHEN** the person opens the panel for other computers, and closes it later
 - **THEN** the notice stands at the lower edge while the panel is open, and at the top after that
+
+#### Scenario: A notice over the first start
+
+- **WHEN** the first start stands in a window of 960 by 800 points, and a notice comes
+- **THEN** the notice stands 8 points above the lower edge of the window, and the title, the folders and `시작` can be read and pressed
+
+#### Scenario: A notice over the first start in a low window
+
+- **WHEN** a notice stands over the first start in a window of 480 by 320 points, whose wheel was turned to the end, and the person clicks the notice and then `시작`
+- **THEN** the notice is gone after the first click, and the second does what `시작` does
 
 ### Requirement: A notice does not cover the cursor when it comes
 
@@ -1045,12 +1055,14 @@ A pressed key goes to the first of these that takes it, and to no other:
 
 1. a drag of a tab that goes on, which takes Escape alone;
 2. an open menu of a command, an open question or an open text field of the app, of which the field of the find bar takes the keys that the spec `finding` names;
-3. a binding of the configuration;
-4. the menu, when Command is held;
-5. the open settings, which take every key that is left and do something for Escape alone, and the open find bar, which does nothing with it;
-6. the program, when Control is held;
-7. the input method, except for a key with Option that stands for Alt while no composition is open;
-8. the program.
+3. a binding of the configuration that holds in every app;
+4. the first start, which leaves a key with Command to the menu, takes every other key, and does something for Return alone;
+5. a binding of the configuration;
+6. the menu, when Command is held;
+7. the open settings, which take every key that is left and do something for Escape alone, and the open find bar, which does nothing with it;
+8. the program, when Control is held;
+9. the input method, except for a key with Option that stands for Alt while no composition is open;
+10. the program.
 
 On macOS the key that the person gave to the service of hanji comes before all of these, as the spec `quick-terminal` says.
 
@@ -1120,6 +1132,22 @@ A key with Command that nothing takes does nothing, and no program gets a key wi
 
 - **WHEN** the settings are open, and the user presses Escape
 - **THEN** the settings close, and no program gets a byte
+
+#### Scenario: Keys under the first start
+
+- **GIVEN** a holder with one tab, and a window that shows the first start
+- **WHEN** the user presses `a`, Control-C, Escape, the key `ㅎ`, `cmd+t` and `cmd+o`, and then `cmd+,`
+- **THEN** nothing happens for the first six: no program gets a byte, no composition begins, no tab and no menu opens, and the first start stands. `cmd+,` opens the settings
+
+#### Scenario: Return under the first start
+
+- **WHEN** the first start stands, and the user presses Return with Shift held, and then Return alone
+- **THEN** the first does nothing, and the second does what `시작` does
+
+#### Scenario: The key of the quick terminal under the first start
+
+- **WHEN** the first start stands, and the user presses the key that the configuration binds to the quick terminal in every app
+- **THEN** the quick terminal is shown
 
 #### Scenario: Keys during a drag
 
@@ -3474,7 +3502,7 @@ A user has one running app. Starting it again brings its window to the front, an
 
 ### Requirement: The menu holds what the app does itself
 
-The menu of the app consists of the menus `hanji`, `탭`, `편집`, `보기` and `윈도우`. `탭` holds commands of the configuration, as its own requirement says. The others hold an item for quitting, opening the settings, opening the file of the configuration, asking an agent for the settings, copying, pasting, finding, each change of the size of the text, minimising the window and closing it. The items of the settings are in `hanji`: `설정…`, `설정 파일 열기` and `에이전트에게 설정 맡기기`. The item for finding is `찾기` in `편집`. The items for the size of the text are in `보기`: `글자 크게`, `글자 작게` and `글자 크기 되돌리기`, which gives the text the described size. The keys are `cmd+,` for the settings, `cmd+f` for finding, and `cmd+=`, `cmd+-` and `cmd+0` for the size, unless the configuration binds them. While the settings are open, an item that sends something to a terminal or reads from one, such as `붙여넣기` and `복사`, does nothing. `찾기` is the exception: it closes the settings and opens the find bar over the terminal that had the keyboard before them, and without such a terminal the settings stay and nothing opens.
+The menu of the app consists of the menus `hanji`, `탭`, `편집`, `보기` and `윈도우`. `탭` holds commands of the configuration, as its own requirement says. The others hold an item for quitting, opening the settings, opening the file of the configuration, asking an agent for the settings, copying, pasting, finding, each change of the size of the text, minimising the window and closing it. The items of the settings are in `hanji`: `설정…`, `설정 파일 열기` and `에이전트에게 설정 맡기기`. The item for finding is `찾기` in `편집`. The items for the size of the text are in `보기`: `글자 크게`, `글자 작게` and `글자 크기 되돌리기`, which gives the text the described size. The keys are `cmd+,` for the settings, `cmd+f` for finding, and `cmd+=`, `cmd+-` and `cmd+0` for the size, unless the configuration binds them. While the settings are open or the first start stands, an item that sends something to a terminal or reads from one, such as `붙여넣기` and `복사`, does nothing. Over open settings `찾기` is the exception: it closes the settings and opens the find bar over the terminal that had the keyboard before them, and without such a terminal the settings stay and nothing opens.
 
 #### Scenario: The items are read
 
@@ -3514,6 +3542,12 @@ The menu of the app consists of the menus `hanji`, `탭`, `편집`, `보기` and
 - **GIVEN** open settings in a window without a tab
 - **WHEN** the user chooses `찾기`, or presses `cmd+f`
 - **THEN** the settings stay open, and no find bar opens
+
+#### Scenario: Copying, pasting and finding under the first start
+
+- **GIVEN** a holder with one tab, a window that shows the first start, and a clipboard that holds `ls`
+- **WHEN** the user presses `cmd+v`, `cmd+c` and `cmd+f`, chooses the three items in the menu, and then presses Return
+- **THEN** no program gets a byte, the clipboard still holds `ls`, no find bar opens, and Return does what `시작` does
 
 ### Requirement: A menu item names the key that runs it
 
@@ -3790,7 +3824,7 @@ A menu that a command opens is one of macOS. It opens at the pointer when the co
 
 #### Scenario: A menu of a click
 
-- **WHEN** a secondary click on a row, or a click on the button `폴더…`, runs a command that opens a menu
+- **WHEN** a secondary click on a row, or a click on the button `▾`, runs a command that opens a menu
 - **THEN** the menu stands at the pointer
 
 #### Scenario: A menu of a key or of VoiceOver
@@ -4597,7 +4631,7 @@ The menu `탭` holds the items of the table, in its order. An item runs its comm
 | a line | |
 | `닫기` | `close-tab` |
 
-An item is off, which means that it is grey and does nothing, while a key that is bound to its command would not run it, because a question, a panel or a field for a name is open. The items from `이전 탭` to `이름 바꾸기` are off too while the window shows no tab. While no part of the window can be seen, as when it is closed, only `새 탭` and `다른 폴더에서 새 탭…` are on.
+An item is off, which means that it is grey and does nothing, while a key that is bound to its command would not run it, because a question, a panel or a field for a name is open or the first start stands. The items from `이전 탭` to `이름 바꾸기` are off too while the window shows no tab. While no part of the window can be seen, as when it is closed, only `새 탭` and `다른 폴더에서 새 탭…` are on, and none when the first start stood in it.
 
 #### Scenario: The items are read
 
@@ -4648,6 +4682,11 @@ An item is off, which means that it is grey and does nothing, while a key that i
 
 - **WHEN** the app asks whether to close a tab, and in other cases the list of computers is open or the name of a tab is edited
 - **THEN** each item of the menu `탭` is off, and the choice of one that was made before the app turned it off does nothing
+
+#### Scenario: The first start stands
+
+- **WHEN** the first start stands, and the user opens the menu `탭`, and in another case closes the window first
+- **THEN** each item is off
 
 #### Scenario: The settings are open
 
@@ -4962,3 +5001,47 @@ The window program of macOS shows over the picture of the main window and over t
 
 - **WHEN** the app gives the arrow and then the hand, while the pointer stands over the place in the picture at which the window program takes typed text
 - **THEN** the shape is the arrow and then the hand
+
+### Requirement: A text can end at the right edge of its place
+
+The app draws a text with `:text-align :end` so that its words end at the right edge of its place. One that is longer than its place begins at the left edge and closes with an ellipsis, as every other text does.
+
+#### Scenario: Words that fit at the right
+
+- **WHEN** the text `⌘T` of 12 points with `:text-align :end` is drawn in a place 48 points wide
+- **THEN** the drawn words end at most 1 point from the right edge of the place, and the room before them is empty
+
+#### Scenario: Words that do not fit at the right
+
+- **WHEN** the text `Ctrl+Shift+T` of 12 points is drawn in a place 48 points wide, once with `:text-align :end` and once without
+- **THEN** both are drawn alike: they begin at the left edge, close with `…`, and leave no letter outside the place
+
+### Requirement: A title in a menu of a command cannot be chosen
+
+The title of an entry of `show-menu` stands in the menu as the title of a section on macOS, and on Windows as a grey item. No click and no key chooses it.
+
+#### Scenario: A menu with a title
+
+- **WHEN** a command opens a menu with the title `다른 폴더에서 새 탭` over one item, and the user clicks the title, and in another case presses the down arrow until the item is marked and then Return
+- **THEN** the first runs no command, and the second runs the command of the item
+- **AND** the title stands as the title of a section on macOS, and grey on Windows, where the down arrow marks it before the item and Return on it runs no command
+
+### Requirement: Nothing under the first start is reached
+
+While the first start stands, the mouse and VoiceOver reach its nodes, a notice and what the system draws, and nothing of the list, of the tab bar and of the terminals.
+
+#### Scenario: A click where a row was
+
+- **GIVEN** a holder with the tabs `로그인` and `결제`, a part `:window` of the person that places `(tab-bar)` too, and a window that shows the first start
+- **WHEN** the user clicks where the row `결제` and where its tab of the bar stand without the first start, and turns the wheel where the terminal stands
+- **THEN** nothing happens, and no program gets a byte
+
+#### Scenario: A notice and the title bar over the first start
+
+- **WHEN** a notice stands over the first start, and the user clicks the notice and then the button of the title bar that closes the window
+- **THEN** the notice is gone, and the window is closed
+
+#### Scenario: VoiceOver under the first start
+
+- **WHEN** VoiceOver reads the window while the first start stands over two tabs
+- **THEN** it reads the lines of the title, the sentence, each folder, `다른 폴더 고르기…` and `시작`, and no row of a tab and no terminal

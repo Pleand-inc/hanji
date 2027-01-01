@@ -951,9 +951,9 @@ A call in another kind of evaluation is an error of the kind `not-allowed-here` 
 | Functions | Loading | Building a part | Running a command |
 | --- | --- | --- | --- |
 | `load`, `define-command`, `define-part`, `define-value`, `define-example`, `define-window-example`, `bind-key`, `unbind-key`, `set-options!` | yes | no | no |
-| `row`, `column`, `scroll`, `text`, `turning-sign`, `percent`, `tab-bar`, `agent-list`, `agent-terminal`, `drawer` | no | yes | no |
+| `row`, `column`, `scroll`, `text`, `turning-sign`, `percent`, `at-most`, `tab-bar`, `agent-list`, `agent-terminal`, `drawer` | no | yes | no |
 | `claude-command`, `claude-resume-command` | yes | no | yes |
-| `value` | no | yes | yes |
+| `value`, `key-of` | no | yes | yes |
 | `view`, `set-value!`, the operations on tabs and on the app | no | no | yes |
 
 A definition at the top of a file may hold a function whose body calls what a later evaluation allows.
@@ -1012,6 +1012,7 @@ A part gets the view as its argument, and `(view)` gives it to a command. It hol
 | `:tabs` | a list of tabs in their order |
 | `:selected` | the `:id` of the tab that the window shows, or `#f` without a tab |
 | `:focus` | `:agent` or `:drawer`, the terminal that takes the keys |
+| `:settings` | `#t` while the settings stand in the place of the terminals |
 | `:window` | a table with `:width` and `:height` in points and `:focused` |
 | `:appearance` | `:light` or `:dark`, the appearance of macOS |
 | `:connection` | `:attached` or `:lost`, the connection to the holder |
@@ -1045,6 +1046,11 @@ While `:connection` is `:lost`, the view keeps the tabs and the statuses that th
 
 - **WHEN** the window has no focus, its keys go to the agent terminal, it shows the holder of this computer, and macOS is light
 - **THEN** `:focused` in `:window` is `#f`, `:focus` is `:agent`, `:device` is the name of this computer and `:appearance` is `:light`
+
+#### Scenario: The settings are opened and closed
+
+- **WHEN** the user opens the settings beside a shown tab and closes them
+- **THEN** `:settings` is `#f` before, `#t` while they are open and `#f` after that, and `:selected` is the `:id` of the tab all the time
 
 #### Scenario: The path of the first file
 
@@ -1837,9 +1843,9 @@ A name in `:font-families` that is not installed is no error. The spec `window` 
 - **WHEN** a configuration names a font that this computer does not have
 - **THEN** the keys and the parts of the configuration are in force, and `hanji check` ends with 0
 
-### Requirement: Five parts describe the window
+### Requirement: Six parts describe the window
 
-`(define-part name function)` sets the part `:window`, `:tab-bar`, `:agent-list`, `:find-bar` or `:settings`. The function takes the view, and that of the last two a second argument, and returns one node. The part `:window` places the tab bar and the agent list with `(tab-bar)` and `(agent-list)`, and a part of these two that it does not place is not shown and, once the configuration is in force, not built. So a part `:tab-bar` of the user is shown only with a part `:window` of the user that places `(tab-bar)`, because the default window places none. The app itself places the last two, as the requirement `The app places the find bar and the settings` says. Another name is an error of the kind `value`.
+`(define-part name function)` sets the part `:window`, `:tab-bar`, `:agent-list`, `:find-bar`, `:settings` or `:first-start`. The function takes the view, and that of the last three a second argument, and returns one node. The part `:window` places the tab bar and the agent list with `(tab-bar)` and `(agent-list)`, and a part of these two that it does not place is not shown and, once the configuration is in force, not built. So a part `:tab-bar` of the user is shown only with a part `:window` of the user that places `(tab-bar)`, because the default window places none. The app itself places the last three, as the requirements `The app places the find bar and the settings` and `The app places the first start` say. Another name is an error of the kind `value`.
 
 #### Scenario: The user writes the agent list alone
 
@@ -1898,7 +1904,7 @@ The properties come first, each a name and a value:
 
 | Properties | Value | Nodes |
 | --- | --- | --- |
-| `:width`, `:height` | points from 0 to 10,000, or `(percent n)` with `n` from 0 to 100, of the space inside the padding of the node around it | all |
+| `:width`, `:height` | points from 0 to 10,000, or `(percent n)` with `n` from 0 to 100, of the space inside the padding of the node around it, or `(at-most n)`, that whole space and `n` points at most, with `n` from 0 to 10,000 | all |
 | `:grow` | a number from 0 to 100, the share of the space that is left over | all |
 | `:background` | a colour | all |
 | `:border`, `:border-top`, `:border-bottom`, `:border-left`, `:border-right` | a colour, a line of one point that takes no room | all |
@@ -1913,11 +1919,11 @@ The properties come first, each a name and a value:
 | `:size` | points from 6 to 72 | `text`, `turning-sign` |
 | `:weight` | `:regular` or `:bold` | `text` |
 | `:font` | `:interface`, the font of macOS, or `:terminal` | `text` |
-| `:text-align` | `:start` or `:center`, whether the words begin at the left edge of the text or stand in the middle of its width, as the spec `window` says | `text` |
+| `:text-align` | `:start`, `:center` or `:end`, whether the words begin at the left edge of the text, stand in the middle of its width or end at its right edge, as the spec `window` says | `text` |
 | `:name-of` | the `:id` of the tab whose name the text shows | `text` |
 | `:find-field` | `#t` for the text in whose place the field of the find bar stands, or `#f` | `text` |
 
-A `(percent n)` in a node that has the size of its children in that direction counts as no size, as the spec `window` says. A text without `:color` has the `:foreground` of the present appearance, without `:size` 13 points, without `:weight` and `:font` the regular font of macOS, and without `:text-align` its words at the left edge.
+A `(percent n)` in a node that has the size of its children in that direction counts as no size, as the spec `window` says, and an `(at-most n)` there as `n` points. A text without `:color` has the `:foreground` of the present appearance, without `:size` 13 points, without `:weight` and `:font` the regular font of macOS, and without `:text-align` its words at the left edge.
 
 #### Scenario: A row of an agent
 
@@ -1984,6 +1990,16 @@ A `(percent n)` in a node that has the size of its children in that direction co
 - **WHEN** a row of 1,000 points holds a row without a `:width` and a `:grow`, whose one child has `:width (percent 50)` and holds a node of 100 points
 - **THEN** the child and the row around it are 100 points wide
 
+#### Scenario: A greatest width
+
+- **WHEN** a column with `:padding 10` and `:align :center` holds a row with `:width (at-most 440)`, in a place 960 points wide and in one 300 points wide
+- **THEN** the row is 440 points wide with its left edge at 260 in the first, and 280 points wide with its left edge at 10 in the second
+
+#### Scenario: A greatest height, and one in a node that has the size of its children
+
+- **WHEN** a row of 100 points of height holds a column with `:height (at-most 40)` and one with `:height (at-most 400)`, and a row without a `:width` and a `:grow` in a row holds a column with `:width (at-most 50)`
+- **THEN** the first two are 40 and 100 points high, and the last is 50 points wide
+
 #### Scenario: A line takes no room
 
 - **WHEN** two rows of 100 points, one with `:border "#ff0000"` and one with `:border-left "#ff0000"`, each hold a node with `:grow 1`
@@ -2001,8 +2017,8 @@ A `(percent n)` in a node that has the size of its children in that direction co
 
 #### Scenario: Where the words of a text stand in its width
 
-- **WHEN** a part returns a column 100 points wide with `(text :text-align :center "가")`, `(text :text-align :start "가")` and `(text "가")`
-- **THEN** each text is 100 points wide, the words of the first stand in the middle of that width, and those of the other two begin at its left edge
+- **WHEN** a part returns a column 100 points wide with `(text :text-align :center "가")`, `(text :text-align :end "가")`, `(text :text-align :start "가")` and `(text "가")`
+- **THEN** each text is 100 points wide, the words of the first stand in the middle of that width, those of the second end at its right edge, and those of the other two begin at its left edge
 
 #### Scenario: A text without properties in the dark appearance
 
@@ -2066,7 +2082,7 @@ A `(percent n)` in a node that has the size of its children in that direction co
 
 #### Scenario: A value that each of the other properties refuses
 
-- **WHEN** a part gives a node `:width -1`, `:height 10001`, `:width (percent 101)`, `:grow 101`, `:padding 1001`, `:gap -1`, `:radius 1001`, `:align :left`, `:weight :heavy`, `:font :serif`, `:text-align :middle`, `:moves-tab "결제"` or `:find-field 1`
+- **WHEN** a part gives a node `:width -1`, `:height 10001`, `:width (percent 101)`, `:width (at-most 10001)`, `:width (at-most -1)`, `:grow 101`, `:padding 1001`, `:gap -1`, `:radius 1001`, `:align :left`, `:weight :heavy`, `:font :serif`, `:text-align :middle`, `:moves-tab "결제"` or `:find-field 1`
 - **THEN** its building ends with an error of the kind `value` at that call that gives what the property takes
 
 #### Scenario: A value that is no colour
@@ -2920,7 +2936,7 @@ The default configuration sets every default key, command, part and option in th
 
 ### Requirement: The default window has the agent list at the left
 
-The part `:window` of the default configuration places the agent list at the left of the terminals of the shown tab, and no tab bar. The default agent list holds the rows of the tabs, as the spec `tabs` says, and at its foot the button `새 탭`, which opens a tab, and beside it the button `폴더…`, which opens the menu of the folders. The rows scroll above the buttons, which stay in view. The default tab bar holds one button for each tab, with the name of the tab, in the order of the tabs and without a heading, and after them the button `새 탭`. The button of a tab shows that tab and is marked while the window shows it. It is shown in a window of the user that places `(tab-bar)`.
+The part `:window` of the default configuration places the agent list at the left of the terminals of the shown tab, and no tab bar. The default agent list holds at its top the line `새 탭`, which opens a tab, and beside it the button `▾`, which opens the menu of the folders, then the rows of the tabs, as the spec `tabs` says, and at its foot the line `설정`, which opens the settings, and closes them when they are open. Each line shows the key that does the same. The rows scroll between the two lines, which stay in view. The default tab bar holds one button for each tab, with the name of the tab, in the order of the tabs and without a heading, and after them the button `새 탭`. The button of a tab shows that tab and is marked while the window shows it. It is shown in a window of the user that places `(tab-bar)`.
 
 #### Scenario: The window without a configuration of the user
 
@@ -2929,18 +2945,28 @@ The part `:window` of the default configuration places the agent list at the lef
 
 #### Scenario: The button of the default agent list
 
-- **WHEN** the app runs without a configuration of the user, the tabs `로그인` and `결제` are open, and the user clicks the button `새 탭` of the agent list
-- **THEN** the list holds the rows `로그인` and `결제` and at its foot the buttons `새 탭` and `폴더…` before the click, and a third row after it
+- **WHEN** the app runs without a configuration of the user, the tabs `로그인` and `결제` are open, and the user clicks the line `새 탭` of the agent list
+- **THEN** the list holds, from the top, `새 탭` with the button `▾`, the rows `로그인` and `결제`, and at its foot `설정` before the click, and a third row after it
 
 #### Scenario: The second button of the default agent list
 
-- **WHEN** the app runs without a configuration of the user, and the user clicks the button `폴더…`, which stands at the right of `새 탭` at the foot of the agent list
+- **WHEN** the app runs without a configuration of the user, and the user clicks the button `▾`, which stands at the right of `새 탭` at the top of the agent list
 - **THEN** the menu of the folders opens, as the spec `tabs` says, and no tab opens
 
 #### Scenario: More rows than the list is high
 
 - **WHEN** the app runs without a configuration of the user, 64 tabs are open, and the user scrolls the rows of the list to the first and then to the last
-- **THEN** the buttons `새 탭` and `폴더…` stand at the foot of the list at both ends, and no row is drawn over them
+- **THEN** `새 탭` stands at the top of the list and `설정` at its foot at both ends, and no row is drawn over them
+
+#### Scenario: The line of the settings
+
+- **WHEN** the app runs without a configuration of the user, and the user clicks `설정` at the foot of the agent list, and clicks it again
+- **THEN** the settings stand in the place of the terminals and `설정` is the marked line after the first click, and the terminals are shown after the second
+
+#### Scenario: The keys of the lines
+
+- **WHEN** the app runs on macOS without a configuration of the user, on Windows, and on macOS with an `init.scm` that binds `cmd+n` to `new-tab`
+- **THEN** the line `새 탭` shows `⌘T`, `Ctrl+Shift+T` and `⌘N`, and the line `설정` `⌘,`, `Ctrl+Shift+,` and `⌘,`
 
 #### Scenario: The buttons of the default tab bar
 
@@ -2969,7 +2995,7 @@ The part `:window` of the default configuration places the agent list at the lef
 #### Scenario: The written files are used as a configuration
 
 - **WHEN** `hanji write-default ~/.config/hanji` wrote the files and the app reads them
-- **THEN** the configuration works, and the keys, the commands, the options and the names of the examples are the same as without them, and so is the tree that each of the five parts builds from one view, and `:settings` from one list of the options as well
+- **THEN** the configuration works, and the keys, the commands, the options and the names of the examples are the same as without them, and so is the tree that each of the six parts builds from one view, `:settings` from one list of the options as well, and `:first-start` from one list of folders
 
 ### Requirement: Without a setting of the user a new tab runs Claude Code in the home folder
 
@@ -3091,7 +3117,7 @@ The default configuration loads with at most half of each limit of loading and h
 
 ### Requirement: The check draws views that the user may not have yet
 
-`hanji check` builds each part with these views: no tab, one tab, 64 tabs among which each `:condition`, each `:status`, each `:kind`, each value of `:seen`, a tab with and one without a `:message`, and a tab with a `:place` of 80 characters occur, a name of 1 KiB with Korean letters and emoji, an open drawer that has the keys, a window of 480 by 320 points, the dark appearance, and a lost connection. In the other views the agent terminal has the keys, the appearance is light, and the `:place` of each tab is `""`. Of each part it reports the first of these views that fails, and the error names that view.
+`hanji check` builds each part with these views: no tab, one tab, 64 tabs among which each `:condition`, each `:status`, each `:kind`, each value of `:seen`, a tab with and one without a `:message`, and a tab with a `:place` of 80 characters occur, a name of 1 KiB with Korean letters and emoji, an open drawer that has the keys, a window of 480 by 320 points, the dark appearance, open settings, and a lost connection. In the other views the agent terminal has the keys, the appearance is light, the settings are closed, and the `:place` of each tab is `""`. Of each part it reports the first of these views that fails, and the error names that view.
 
 #### Scenario: A part that fails without a tab
 
@@ -3100,7 +3126,7 @@ The default configuration loads with at most half of each limit of loading and h
 
 #### Scenario: A part that fails with one of the other views
 
-- **WHEN** a part fails only with one tab, with 64 tabs, with the long name, with the open drawer, in the small window or with the lost connection
+- **WHEN** a part fails only with one tab, with 64 tabs, with the long name, with the open drawer, in the small window, with the open settings or with the lost connection
 - **THEN** the check ends with 1, and the error names that view
 
 #### Scenario: A part that fails with one state or one kind of letter
@@ -3905,13 +3931,13 @@ The tree of the part `:find-bar` holds one text with `:find-field #t`, in whose 
 - **WHEN** the part `:agent-list` of the user returns `(text :find-field #t "error")`, and the function of an example, which `hanji draw` writes, returns it too
 - **THEN** the agent list and the document show `error`
 
-### Requirement: A configuration is checked with the find bar and the settings as they open
+### Requirement: A configuration is checked with the parts over the window as they open
 
-Before a configuration comes into force, the part `:find-bar` is built with an empty field, and the part `:settings` with the settings that the configuration gives.
+Before a configuration comes into force, the part `:find-bar` is built with an empty field, the part `:settings` with the settings that the configuration gives, and the part `:first-start` with the home folder alone.
 
 #### Scenario: A part that fails keeps the configuration out
 
-- **WHEN** a file with a part `:settings` that fails with every argument, or with a part `:find-bar` that fails with an empty field, is saved while neither the settings nor the find bar are open
+- **WHEN** a file with a part `:settings` or `:first-start` that fails with every argument, or with a part `:find-bar` that fails with an empty field, is saved while none of the three is shown
 - **THEN** the configuration does not come into force, and the notice gives the place
 
 #### Scenario: Settings that fail with an option of the same configuration
@@ -3924,9 +3950,14 @@ Before a configuration comes into force, the part `:find-bar` is built with an e
 - **WHEN** the part `:find-bar` of the saved files fails with a match alone
 - **THEN** the configuration comes into force
 
-### Requirement: `hanji check` builds the find bar and the settings with what they may get
+#### Scenario: A first start that would fail with more folders
 
-`hanji check` builds the part `:find-bar` with each view and an empty field, and with one tab and the text `error` with a count that is not known yet, with no match, with the second of three matches, and with more matches than are counted. It builds the part `:settings` with each view and with every option free, and with one tab and every option set in `init.scm`, every option under `:default-configuration`, and the notifications refused. The error names the first of these with which the part fails.
+- **WHEN** the part `:first-start` of the saved files fails with a list of two folders or more alone
+- **THEN** the configuration comes into force
+
+### Requirement: `hanji check` builds the parts over the window with what they may get
+
+`hanji check` builds the part `:find-bar` with each view and an empty field, and with one tab and the text `error` with a count that is not known yet, with no match, with the second of three matches, and with more matches than are counted. It builds the part `:settings` with each view and with every option free, and with one tab and every option set in `init.scm`, every option under `:default-configuration`, and the notifications refused. It builds the part `:first-start` with each view and the home folder alone, and with one tab and three folders used before with the home folder after them. The error names the first of these with which the part fails.
 
 #### Scenario: A find bar that fails without a match
 
@@ -3940,12 +3971,12 @@ Before a configuration comes into force, the part `:find-bar` is built with an e
 
 #### Scenario: A part that fails with one of the other arguments
 
-- **WHEN** a part `:find-bar` fails only with the text `error` and a count that is not known yet, only without a match, only with the second of three matches or only with more matches than are counted, or a part `:settings` fails only with every option free, only with every option under `:default-configuration` or only with the notifications refused, and `hanji check` runs
+- **WHEN** a part `:find-bar` fails only with the text `error` and a count that is not known yet, only without a match, only with the second of three matches or only with more matches than are counted, or a part `:settings` fails only with every option free, only with every option under `:default-configuration` or only with the notifications refused, or a part `:first-start` fails only with one folder or only with four, and `hanji check` runs
 - **THEN** the check ends with 1, and the error names that argument
 
 #### Scenario: A find bar or settings that fail with one view
 
-- **WHEN** a part `:find-bar`, and in another configuration a part `:settings`, fails with one alone of the views that the requirement `The check draws views that the user may not have yet` names, each of them in turn, and `hanji check` runs
+- **WHEN** a part `:find-bar`, and in two other configurations a part `:settings` and a part `:first-start`, fails with one alone of the views that the requirement `The check draws views that the user may not have yet` names, each of them in turn, and `hanji check` runs
 - **THEN** the check ends with 1 each time, and the error names that view
 
 ### Requirement: A secondary click names a command as a click does
@@ -3964,12 +3995,22 @@ Before a configuration comes into force, the part `:find-bar` is built with an e
 
 ### Requirement: `show-menu` offers commands in a menu of macOS
 
-`(show-menu entries)` opens a menu of macOS and gives `#t` at once. The entries are a list of 1 to 64, each of them `:line`, a line between two items, or a list of the text of an item, a string, then the name of a command and its arguments. A choice runs that command as a click does. A menu that is left runs nothing. Another value as an entry is an error of the kind `type`, another count one of the kind `value`, and a command that does not exist or does not take the arguments the error that `:on-click` gives.
+`(show-menu entries)` opens a menu of macOS and gives `#t` at once. The entries are a list of 1 to 64, each of them `:line`, a line between two items, `(list :title text)`, a title that cannot be chosen, or a list of the text of an item, a string, then the name of a command and its arguments. A choice runs that command as a click does. A menu that is left runs nothing. Another value as an entry is an error of the kind `type`, another count one of the kind `value`, and a command that does not exist or does not take the arguments the error that `:on-click` gives.
 
 #### Scenario: An item is chosen
 
 - **WHEN** a command calls `(show-menu (list (list "이름 바꾸기" 'rename-tab 3) :line (list "탭 닫기" 'close-tab 3)))`, and the user chooses `탭 닫기`
 - **THEN** the menu held the two items with a line between them, and `close-tab` runs with 3
+
+#### Scenario: A menu with a title
+
+- **WHEN** a command calls `(show-menu (list (list :title "탭") (list "탭 닫기" 'close-tab 3)))`
+- **THEN** the menu holds the title `탭` and under it the item `탭 닫기`
+
+#### Scenario: A title that is not so
+
+- **WHEN** a command calls `show-menu` with the entry `(list :title)`, with `(list :title 3)` and with `(list :title "탭" 'close-tab)`
+- **THEN** the command ends with an error of the kind `type` each time, and no menu opens
 
 #### Scenario: The menu is left
 
@@ -4370,7 +4411,7 @@ In a command that a key in the quick terminal runs, each operation on tabs and o
 #### Scenario: Each operation that needs the main window
 
 - **GIVEN** a main window with two tabs that shows the second
-- **WHEN** commands in the quick terminal call `(open-tab)`, `(close-tab 1)`, `(move-tab 1 2)`, `(name-tab 1 "review")`, `(open-drawer 1)`, `(close-drawer 1)`, `(send-text 1 :agent "ls")`, `(select-tab 1)`, `(focus :drawer)`, `(edit-name 1)`, `(open-settings)`, `(close-settings)`, `(show-menu (list (list "새 탭" 'new-tab)))`, `(used-folders)`, `(choose-folder "폴더를 골라 주세요" 'open-tab-in)`, `(choose-font 'use-font-family)`, `(save-option :font-size 16)`, `(edit-configuration)` and `(open-tab-in-configuration)`
+- **WHEN** commands in the quick terminal call `(open-tab)`, `(close-tab 1)`, `(move-tab 1 2)`, `(name-tab 1 "review")`, `(open-drawer 1)`, `(close-drawer 1)`, `(send-text 1 :agent "ls")`, `(select-tab 1)`, `(focus :drawer)`, `(edit-name 1)`, `(open-settings)`, `(close-settings)`, `(show-menu (list (list "새 탭" 'new-tab)))`, `(used-folders)`, `(choose-folder "폴더를 골라 주세요" 'open-tab-in)`, `(choose-font 'use-font-family)`, `(save-option :font-size 16)`, `(start-in "~/")`, `(edit-configuration)` and `(open-tab-in-configuration)`
 - **THEN** each call gives a refusal with the reason `quick-terminal`, the holder gets no request and no input, no menu, no panel and no app opens, no file is written, and the main window stays as it is
 
 ### Requirement: A value that a command sets holds in the window of that command
@@ -4388,3 +4429,85 @@ A value of `define-value` that a command sets holds in the window in which the c
 - **GIVEN** a configuration with `(define-value 'wide #f)`
 - **WHEN** a command in the main window calls `(set-value! 'wide #t)`
 - **THEN** `(value 'wide)` is `#t` in the main window and `#f` in the quick terminal
+
+### Requirement: The app places the first start
+
+The app shows the part `:first-start` in the place of the whole window while the first start of the spec `first-start` stands. Apart from the check of a configuration it builds the part only while it is shown.
+
+#### Scenario: The user writes a first start
+
+- **WHEN** the files of the user define the part `:first-start` with one that returns `(text "어디서 시작할까요?")`, and no folder is chosen
+- **THEN** the window shows that text and nothing else
+
+#### Scenario: The first start does not stand
+
+- **WHEN** a folder is chosen, and the name of a tab changes
+- **THEN** the part `:first-start` is not built
+
+### Requirement: The part `:first-start` gets the folders that are offered
+
+The function of the part `:first-start` takes the view and a list of the folders that the spec `first-start` offers, as strings, in their order, a folder in the home folder as one that starts with `~/` and the home folder itself as `~/`.
+
+#### Scenario: The list of the folders
+
+- **WHEN** tabs were opened in `~/shop` and then in `/usr/share`, no folder is chosen, and the app starts
+- **THEN** the function of `:first-start` gets the view, whose `:tabs` are the two tabs, and `("/usr/share" "~/shop" "~/")`
+
+### Requirement: `start-in` keeps the folder in which Claude starts
+
+`(start-in folder)` keeps the folder for `:new-tab-folder` as `save-option` does, and gives what it gives. When that is a refusal, the first start does not stand again before the app is started again, and, when the holder has no tab, one opens in the folder. A folder that `:new-tab-folder` does not take is the error that `set-options!` gives for it.
+
+#### Scenario: The folder is kept
+
+- **WHEN** a command calls `(start-in "~/shop")` while the first start stands over a holder without a tab
+- **THEN** the call gives `#t`, `settings.scm` holds `(set-options! :new-tab-folder "~/shop")`, and one tab opens, in `~/shop`
+
+#### Scenario: The folder cannot be kept
+
+- **WHEN** a command calls `(start-in "~/shop")` while the first start stands and the folder of the configuration cannot be written to, once without a tab and once with one
+- **THEN** each call gives a refusal with the reason `not-saved` and the first start goes, and a tab opens in `~/shop` in the first case and none in the second
+- **AND** the first start does not come back when the files are read again
+
+#### Scenario: The first start does not stand
+
+- **WHEN** a command calls `(start-in "~/shop")` while the window shows a tab and `settings.scm` sets the folder `~/`
+- **THEN** the call gives `#t`, `settings.scm` sets `~/shop`, and no tab opens
+
+#### Scenario: A folder that the option does not take
+
+- **WHEN** a command calls `(start-in 3)`
+- **THEN** the command ends with the error that `set-options!` gives for it, and no file changes
+
+### Requirement: `key-of` gives the key that runs a command
+
+`(key-of 'command)` gives the key that the menu bar shows for the command, given without a value, as the spec `window` says of an item of the menu `탭`, as a string in the form of the menus of the system: on macOS the signs of the held keys and the key, on Windows their names joined by `+`. For `open-settings` without a key of the configuration it gives the key of the item `설정…`, as long as that item shows one. When there is no key it gives `""`. The name of a command that does not exist is the error that `:on-click` gives.
+
+#### Scenario: Keys with each held key
+
+- **WHEN** `init.scm` binds `cmd+n`, and in other cases `cmd+shift+n`, `ctrl+n`, `ctrl+opt+n` and `ctrl+space`, to `new-tab`, and a part calls `(key-of 'new-tab)`
+- **THEN** it gives `"⌘N"`, `"⇧⌘N"`, `"⌃N"`, `"⌃⌥N"` and `"⌃Space"` on macOS
+
+#### Scenario: The same on Windows
+
+- **WHEN** the part runs on Windows with `cmd+n`, `ctrl+opt+n` and `ctrl+space`
+- **THEN** it gives `"Ctrl+Shift+N"`, `"Ctrl+Alt+N"` and `"Ctrl+Space"`
+
+#### Scenario: The key of the settings
+
+- **WHEN** a part calls `(key-of 'open-settings)` without a configuration of the user, with an `init.scm` that binds `cmd+;` to `open-settings`, and with one that binds `cmd+,` to `new-tab`
+- **THEN** it gives `"⌘,"`, `"⌘;"` and `""` on macOS
+
+#### Scenario: A command without a key, and a name without a command
+
+- **WHEN** a part calls `(key-of 'choose-tab-folder)`, which no key runs, and another `(key-of 'nwe-tab)`
+- **THEN** the first gives `""`, and the building of the second ends with the error that `:on-click` gives for `nwe-tab`
+
+#### Scenario: A key that gives its command a value
+
+- **WHEN** `init.scm` binds `cmd+y` to `open-tab-in` with `~/shop` alone, and a part calls `(key-of 'open-tab-in)`
+- **THEN** it gives `""`
+
+#### Scenario: Another key comes into force
+
+- **WHEN** the agent list shows `⌘T` beside `새 탭`, and the user saves an `init.scm` that binds `cmd+n` to `new-tab`
+- **THEN** the list shows `⌘N` there, and so does the menu
