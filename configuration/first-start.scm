@@ -3,7 +3,7 @@
 (define (lines-of-title look)
   (map (lambda (words)
          (text
-          :size (get sizes :text-title)
+          :size text-title
           :weight :bold
           :color (get look :color-text-primary)
           words))
@@ -11,19 +11,19 @@
 
 (define (title-with-its-sentence look)
   (column
-   :gap (get sizes :spacing-in-row)
+   :gap spacing-in-row
    (column (lines-of-title look))
    (text
-    :size (get sizes :text-body)
+    :size text-body
     :color (get look :color-text-quiet)
     "한 번만 고르면 돼요. 새 탭도 이 폴더에서 열려요.")))
 
 (define (rows-of-folders folders look)
-  (let ((chosen (chosen-among folders)) (gap (get sizes :spacing-rows)))
+  (let ((chosen (chosen-among folders)))
     (column
-     :gap gap
+     :gap spacing-rows
      (column
-      :gap gap
+      :gap spacing-rows
       (map (lambda (folder)
              (row-of-folder folder (string=? folder chosen) look))
            folders))
@@ -37,12 +37,12 @@
      :focus-border (get look :color-border-accent)
      (scroll
       :grow 1
-      :padding (get sizes :spacing-page)
+      :padding spacing-page
       :align :center
       (row :grow 1)
       (column
-       :width (at-most (get sizes :size-start))
-       :gap (get sizes :spacing-page)
+       :width (at-most size-start)
+       :gap spacing-page
        (title-with-its-sentence look)
        (rows-of-folders (with-added-folder folders) look)
        (main-button "시작" 'start-in-chosen-folder look))

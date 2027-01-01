@@ -3,13 +3,20 @@
 use hanji_configuration::layout::{Placed, Plan, Scrolls};
 use hanji_configuration::pipe::shape::{Area, Point};
 use hanji_configuration::pipe::told::Appearance;
-use hanji_configuration::tree::NodeKind;
+use hanji_configuration::tree::{Node, NodeKind};
 
 use crate::components::drawn::{
     Drawn, NAME_OF_THE_EXAMPLE, area, color, drawn_in, order, plan_in, shipped_with_the_node,
 };
 
 const TWO_TABS: &str = "(list plain-tab (tab-at-place (put plain-tab :name \"결제\") 2))";
+const WITH_A_TAB_TO_CHECK: &str = "(view-of
+  (list plain-tab (tab-at-place (put (tab-with-status :blocked) :name \"결제\") 2))
+  1
+  appearance)";
+const MOST_TABS_WITH_THE_60TH_BLOCKED: &str = "(map (lambda (tab)
+       (if (= (get tab :id) 60) (put tab :status :blocked) tab))
+     most-tabs)";
 const PAST_THE_LAST_ROW: f32 = 100_000.0;
 
 struct List {
@@ -18,6 +25,7 @@ struct List {
     rows: Vec<Drawn>,
     line_of_a_new_tab: Drawn,
     small_button: Drawn,
+    line_to_check: Option<Drawn>,
     line_of_the_settings: Drawn,
 }
 
@@ -37,6 +45,10 @@ fn list_of(view: &str, height: u16) -> List {
     let targets = targets.filter(|drawn| drawn.node.on_click.is_some());
     let (rows, others): (Vec<Drawn>, Vec<Drawn>) =
         targets.partition(|drawn| drawn.node.on_double_click.is_some());
+    let (to_check, others): (Vec<Drawn>, Vec<Drawn>) = others
+        .into_iter()
+        .partition(|drawn| drawn.node.on_click == Some(order("select-tab-to-check", None)));
+    assert!(to_check.len() <= 1, "{to_check:?}");
     let [line_of_a_new_tab, small_button, line_of_the_settings] = others.try_into().unwrap();
     List {
         plan,
@@ -44,6 +56,7 @@ fn list_of(view: &str, height: u16) -> List {
         rows,
         line_of_a_new_tab,
         small_button,
+        line_to_check: to_check.into_iter().next(),
         line_of_the_settings,
     }
 }
@@ -66,6 +79,13 @@ fn first_two_texts_in(plan: &Plan, line: &Drawn) -> Vec<String> {
         .take(2)
         .map(|drawn| drawn.text().text)
         .collect()
+}
+
+fn is_bold_in(plan: &Plan, words: &str) -> bool {
+    let drawn = drawn_in(plan).into_iter();
+    let mut texts = drawn.filter(|drawn| matches!(drawn.node.kind, NodeKind::Text(_)));
+    let named = texts.find(|drawn| drawn.text().text == words);
+    named.unwrap().text().is_bold
 }
 
 #[test]
@@ -118,7 +138,7 @@ fn a_list_with_more_rows_than_fit_cuts_them_between_its_lines() {
     let list = list_of(&view_with("most-tabs"), 320);
 
     assert_eq!(list.rows.len(), 64);
-    assert_eq!(list.region.area, area((0.0, 48.0), (240.0, 224.0)));
+    assert_eq!(list.region.area, area((0.0, 48.0), (240.0, 190.0)));
     let under_the_rows = list.line_of_the_settings.area;
     assert_eq!(under_the_rows, area((8.0, 280.0), (224.0, 32.0)));
     let targets = targets_after(&list.plan, &Scrolls::default());
@@ -129,9 +149,9 @@ fn a_list_with_more_rows_than_fit_cuts_them_between_its_lines() {
     let heights: Vec<f32> = heights.collect();
     let wanted = [
         vec![32.0; 2],
-        vec![46.0; 4],
-        vec![24.0],
-        vec![0.0; 59],
+        vec![46.0; 3],
+        vec![38.0],
+        vec![0.0; 60],
         vec![32.0],
     ];
     assert_eq!(heights, wanted.concat());
@@ -152,9 +172,85 @@ fn the_rows_scroll_to_the_last_and_the_lines_stay() {
     };
     let last_row = rows.last().unwrap();
     assert_eq!(last_row.seen, Some(last_row.area));
-    assert!(last_row.area.y + last_row.area.height <= 272.0);
+    assert!(last_row.area.y + last_row.area.height <= 238.0);
     assert_eq!(line_of_a_new_tab.area, list.line_of_a_new_tab.area);
     assert_eq!(line_of_the_settings.area, list.line_of_the_settings.area);
+}
+
+#[test]
+fn the_line_to_check_stands_over_the_settings_and_is_never_the_marked_one() {
+    let with_open_settings = format!("(with-open-settings {WITH_A_TAB_TO_CHECK})");
+
+    for (view, background_of_the_settings) in [
+        (WITH_A_TAB_TO_CHECK, color(0xf3_f3f5)),
+        (&with_open_settings, color(0xcf_cfd8)),
+    ] {
+        let list = list_of(view, 800);
+
+        let line = list.line_to_check.unwrap();
+        assert_eq!(line.area, area((8.0, 726.0), (224.0, 32.0)));
+        let texts = first_two_texts_in(&list.plan, &line);
+        assert_eq!(texts, ["→", "확인할 탭 1개"]);
+        assert_eq!(line.node.style.background, Some(color(0xf3_f3f5)));
+        assert!(!is_bold_in(&list.plan, &texts[1]));
+        let of_the_settings = list.line_of_the_settings.node.style.background;
+        assert_eq!(of_the_settings, Some(background_of_the_settings));
+    }
+}
+
+fn places_of(list: &List) -> Vec<Area> {
+    let others = [
+        &list.region,
+        &list.line_of_a_new_tab,
+        &list.small_button,
+        &list.line_of_the_settings,
+    ];
+    let others = others.map(|drawn| drawn.area).to_vec();
+    [others, areas_of(&list.rows)].concat()
+}
+
+#[test]
+fn the_place_of_the_line_to_check_is_kept_and_holds_nothing_without_a_tab_to_check() {
+    let without = list_of(&view_with("most-tabs"), 320);
+    let with = list_of(&view_with(MOST_TABS_WITH_THE_60TH_BLOCKED), 320);
+
+    for list in [&without, &with] {
+        assert_eq!(list.region.area, area((0.0, 48.0), (240.0, 190.0)));
+    }
+    assert_eq!(places_of(&without), places_of(&with));
+    assert_eq!(
+        with.line_to_check.unwrap().area,
+        area((8.0, 246.0), (224.0, 32.0))
+    );
+    let shown = nodes_seen_between(&without.plan, (238.0, 280.0));
+    assert_eq!(shown.len(), 2, "{shown:#?}");
+    assert!(shown.iter().all(shows_nothing_and_takes_no_press));
+}
+
+fn nodes_seen_between(plan: &Plan, (upper, lower): (f32, f32)) -> Vec<Node> {
+    let placed = plan.layout(&Scrolls::default()).placed.into_iter();
+    let in_the_place = placed.filter(|placed| {
+        placed
+            .seen
+            .is_some_and(|seen| seen.y >= upper && seen.y < lower)
+    });
+    in_the_place
+        .map(|placed| plan.node(placed.node).unwrap().clone())
+        .collect()
+}
+
+fn shows_nothing_and_takes_no_press(node: &Node) -> bool {
+    matches!(node.kind, NodeKind::Row | NodeKind::Column)
+        && node.style.background.is_none()
+        && node.style.hover_background.is_none()
+        && node.label.is_none()
+        && [
+            &node.on_click,
+            &node.on_double_click,
+            &node.on_secondary_click,
+        ]
+        .into_iter()
+        .all(Option::is_none)
 }
 
 #[test]
@@ -179,18 +275,11 @@ fn the_line_of_open_settings_is_marked_and_no_row_is() {
     let view = format!("(with-open-settings (view-of {TWO_TABS} 2 appearance))");
     let list = list_of(&view, 800);
 
-    let drawn = drawn_in(&list.plan);
-    let is_bold = |name: &str| {
-        let texts = drawn.iter();
-        let mut texts = texts.filter(|drawn| matches!(drawn.node.kind, NodeKind::Text(_)));
-        let named = texts.find(|drawn| drawn.text().text == name);
-        named.unwrap().text().is_bold
-    };
     let marked = list.line_of_the_settings.node.style.background;
     assert_eq!(marked, Some(color(0xcf_cfd8)));
-    assert!(is_bold("설정"));
+    assert!(is_bold_in(&list.plan, "설정"));
     for (row, name) in list.rows.iter().zip(["로그인", "결제"]) {
         assert_eq!(row.node.style.background, Some(color(0xf3_f3f5)), "{name}");
-        assert!(!is_bold(name), "{name}");
+        assert!(!is_bold_in(&list.plan, name), "{name}");
     }
 }

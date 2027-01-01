@@ -4,7 +4,7 @@
   (let* ((typed (get palette :text)) (is-typed (is-not-empty typed)))
     (text
      :grow 1
-     :size (get sizes :text-body)
+     :size text-body
      :font (if (get palette :expression) :terminal :interface)
      :color (get look (if is-typed :color-text-primary :color-text-quiet))
      :label name-of-command-field
@@ -13,12 +13,12 @@
 
 (define (words-without-command look)
   (row
-   :height (get sizes :size-command)
-   :padding (get sizes :spacing-list)
+   :height size-command
+   :padding spacing-list
    :align :center
    (text
     :grow 1
-    :size (get sizes :text-name)
+    :size text-name
     :color (get look :color-text-quiet)
     "맞는 명령이 없어요")))
 
@@ -29,14 +29,14 @@
 
 (define (row-of-command-field palette look)
   (row
-   :height (get sizes :size-command-field)
-   :padding (get sizes :spacing-setting)
+   :height size-command-field
+   :padding spacing-setting
    :align :center
    (text-of-command-field palette look)))
 
 (define (sentence-of-answer sentence look)
   (text
-   :size (get sizes :text-name)
+   :size text-name
    :color (get look :color-text-error)
    sentence))
 
@@ -44,7 +44,7 @@
   (column
    (map (lambda (line)
           (text
-           :size (get sizes :text-small)
+           :size text-small
            :font :terminal
            :color color
            line))
@@ -63,14 +63,14 @@
 (define (answer-in-palette answer look)
   (scroll
    :grow 1
-   :padding (get sizes :spacing-setting)
-   :gap (get sizes :spacing-control)
+   :padding spacing-setting
+   :gap spacing-control
    (words-of-answer answer look)))
 
 (define (list-in-palette commands look)
   (scroll
    :grow 1
-   :padding (get sizes :spacing-control)
+   :padding spacing-control
    (rows-of-commands commands look)))
 
 (define (under-command-field palette look)
@@ -85,10 +85,10 @@
          (field (row-of-command-field palette look))
          (under (under-command-field palette look)))
     (column
-     :width (get sizes :size-command-palette)
+     :width size-command-palette
      :background (get look :color-background-raised)
      :border (get look :color-border-edge)
-     :radius (get sizes :radius-group)
+     :radius radius-group
      (if under
          (column :border-bottom (get look :color-border-edge) field)
          field)

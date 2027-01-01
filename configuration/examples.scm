@@ -94,77 +94,77 @@
 (define-example
  "목록의 줄/상태 없음"
  :width 224
- :height (get sizes :size-row)
+ :height size-row
  (lambda (appearance)
    (row-of plain-tab #f (look-in appearance))))
 
 (define-example
  "목록의 줄/작업 중"
  :width 224
- :height (get sizes :size-row)
+ :height size-row
  (lambda (appearance)
    (row-of (tab-with-status :working) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/쉬는 중"
  :width 224
- :height (get sizes :size-row)
+ :height size-row
  (lambda (appearance)
    (row-of (tab-with-status :idle) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/기다림"
  :width 224
- :height (get sizes :size-row)
+ :height size-row
  (lambda (appearance)
    (row-of (tab-blocked-by :permission) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/오류"
  :width 224
- :height (get sizes :size-row)
+ :height size-row
  (lambda (appearance)
    (row-of (tab-with-status :error) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/완료"
  :width 224
- :height (get sizes :size-row)
+ :height size-row
  (lambda (appearance)
    (row-of (tab-with-status :done) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/꺼짐"
  :width 224
- :height (get sizes :size-row)
+ :height size-row
  (lambda (appearance)
    (row-of (tab-with-condition :off) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/끝남"
  :width 224
- :height (get sizes :size-row)
+ :height size-row
  (lambda (appearance)
    (row-of (tab-with-condition :ended) #f (look-in appearance))))
 
 (define-example
  "목록의 줄/보이는 탭"
  :width 224
- :height (get sizes :size-row)
+ :height size-row
  (lambda (appearance)
    (row-of plain-tab #t (look-in appearance))))
 
 (define-example
  "목록의 줄/일하는 곳 없음"
  :width 224
- :height (get sizes :size-row)
+ :height size-row
  (lambda (appearance)
    (row-of (put plain-tab :place "") #f (look-in appearance))))
 
 (define-example
  "목록의 줄/긴 이름"
  :width 224
- :height (get sizes :size-row)
+ :height size-row
  (lambda (appearance)
    (row-of tab-with-long-texts #f (look-in appearance))))
 
@@ -245,28 +245,28 @@
 (define-example
  "목록의 단추/새 탭"
  :width 184
- :height (get sizes :size-line)
+ :height size-line
  (lambda (appearance)
    ((line-of-list "+" "새 탭" 'new-tab) #f (look-in appearance))))
 
 (define-example
  "목록의 단추/설정"
  :width 184
- :height (get sizes :size-line)
+ :height size-line
  (lambda (appearance)
    ((line-of-list "⚙︎" "설정" 'open-settings) #f (look-in appearance))))
 
 (define-example
  "목록의 단추/보이는 설정"
  :width 184
- :height (get sizes :size-line)
+ :height size-line
  (lambda (appearance)
    ((line-of-list "⚙︎" "설정" 'open-settings) #t (look-in appearance))))
 
 (define-example
  "목록의 단추/키 없음"
  :width 184
- :height (get sizes :size-line)
+ :height size-line
  (lambda (appearance)
    ((line-of-list "+" "새 탭" 'choose-tab-folder) #f (look-in appearance))))
 
@@ -292,7 +292,7 @@
 
 (define-example
  "에이전트 목록/탭 여럿"
- :width (get sizes :size-list)
+ :width size-list
  :height 480
  (lambda (appearance)
    (on-panel
@@ -302,14 +302,14 @@
 
 (define-example
  "에이전트 목록/탭 없음"
- :width (get sizes :size-list)
+ :width size-list
  :height 480
  (lambda (appearance)
    (on-panel (agent-list-of (view-of '() #f appearance)) appearance)))
 
 (define-example
  "에이전트 목록/넘치는 목록"
- :width (get sizes :size-list)
+ :width size-list
  :height 320
  (lambda (appearance)
    (on-panel
@@ -319,7 +319,7 @@
 
 (define-example
  "에이전트 목록/설정이 열림"
- :width (get sizes :size-list)
+ :width size-list
  :height 480
  (lambda (appearance)
    (on-panel
@@ -377,7 +377,7 @@
     (lambda (look)
       (on-the-track
        (list
-        ((choice-of-setting "꺼진 탭" (get sizes :size-wide-choice) look)
+        ((choice-of-setting "꺼진 탭" size-wide-choice look)
          "볼 때 시작"
          #t
          (list 'save-setting :start-agents :when-shown)))
@@ -393,7 +393,7 @@
     (lambda (look)
       (on-the-track
        (list
-        ((choice-of-setting "꺼진 탭" (get sizes :size-wide-choice) look)
+        ((choice-of-setting "꺼진 탭" size-wide-choice look)
          "바로 시작"
          #f
          (list 'save-setting :start-agents :at-once)))
@@ -434,7 +434,7 @@
 (define-example
  "설정의 줄/켜고 끔"
  :width 464
- :height (get sizes :size-setting)
+ :height size-setting
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-raised
@@ -445,7 +445,7 @@
 (define-example
  "설정의 줄/여럿 중 하나"
  :width 464
- :height (get sizes :size-setting)
+ :height size-setting
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-raised
@@ -456,7 +456,7 @@
 (define-example
  "설정의 줄/올리고 내림"
  :width 464
- :height (get sizes :size-setting)
+ :height size-setting
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-raised
@@ -467,7 +467,7 @@
 (define-example
  "설정의 줄/파일이 정한 값"
  :width 464
- :height (get sizes :size-setting)
+ :height size-setting
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-raised
@@ -478,7 +478,7 @@
 (define-example
  "설정의 줄/macOS가 막은 알림"
  :width 464
- :height (get sizes :size-setting)
+ :height size-setting
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-raised
@@ -489,7 +489,7 @@
 (define-example
  "여는 줄/시작 폴더"
  :width 464
- :height (get sizes :size-setting)
+ :height size-setting
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-raised
@@ -501,7 +501,7 @@
 (define-example
  "여는 줄/긴 값"
  :width 464
- :height (get sizes :size-setting)
+ :height size-setting
  (lambda (appearance)
    (let ((look (look-in appearance)))
      (on-raised
@@ -513,7 +513,7 @@
 (define-example
  "터미널 견본/빈 자리"
  :width 464
- :height (get sizes :size-sample)
+ :height size-sample
  (lambda (appearance) (sample-of-terminal (look-in appearance))))
 
 (define-example
@@ -548,8 +548,8 @@
 
 (define-example
  "폴더의 줄/고른 폴더"
- :width (get sizes :size-start)
- :height (get sizes :size-folder)
+ :width size-start
+ :height size-folder
  (lambda (appearance)
    ((row-among-folders #t (look-in appearance))
     "shop"
@@ -558,8 +558,8 @@
 
 (define-example
  "폴더의 줄/고르지 않은 폴더"
- :width (get sizes :size-start)
- :height (get sizes :size-folder)
+ :width size-start
+ :height size-folder
  (lambda (appearance)
    ((row-among-folders #f (look-in appearance))
     "shop"
@@ -568,8 +568,8 @@
 
 (define-example
  "폴더의 줄/긴 경로"
- :width (get sizes :size-start)
- :height (get sizes :size-folder)
+ :width size-start
+ :height size-folder
  (lambda (appearance)
    ((row-among-folders #t (look-in appearance))
     (name-of-folder folder-with-a-long-path)
@@ -578,8 +578,8 @@
 
 (define-example
  "폴더의 줄/다른 폴더 고르기"
- :width (get sizes :size-start)
- :height (get sizes :size-folder)
+ :width size-start
+ :height size-folder
  (lambda (appearance)
    ((row-among-folders #f (look-in appearance))
     "다른 폴더 고르기…"
@@ -588,8 +588,8 @@
 
 (define-example
  "으뜸 단추/시작"
- :width (get sizes :size-start)
- :height (get sizes :size-main-button)
+ :width size-start
+ :height size-main-button
  (lambda (appearance)
    (on-panel
     (main-button "시작" 'start-in-chosen-folder (look-in appearance))
@@ -619,7 +619,7 @@
 (define-example
  "명령의 줄/키 있음"
  :width 552
- :height (get sizes :size-command)
+ :height size-command
  (lambda (appearance)
    (on-raised
     (row-of-command command-for-a-new-tab (look-in appearance))
@@ -628,7 +628,7 @@
 (define-example
  "명령의 줄/키 없음"
  :width 552
- :height (get sizes :size-command)
+ :height size-command
  (lambda (appearance)
    (on-raised
     (row-of-command
@@ -639,7 +639,7 @@
 (define-example
  "명령의 줄/고른 명령"
  :width 552
- :height (get sizes :size-command)
+ :height size-command
  (lambda (appearance)
    (on-raised
     (row-of-command (as-chosen command-for-a-new-tab) (look-in appearance))
@@ -648,7 +648,7 @@
 (define-example
  "명령의 줄/긴 제목"
  :width 552
- :height (get sizes :size-command)
+ :height size-command
  (lambda (appearance)
    (on-raised
     (row-of-command command-with-a-long-title (look-in appearance))
@@ -656,14 +656,14 @@
 
 (define-example
  "명령 찾기/모든 명령"
- :width (get sizes :size-command-palette)
+ :width size-command-palette
  :height 344
  (lambda (appearance)
    (command-palette-of (view-of '() #f appearance) palette-with-every-command)))
 
 (define-example
  "명령 찾기/찾은 명령"
- :width (get sizes :size-command-palette)
+ :width size-command-palette
  :height 164
  (lambda (appearance)
    (command-palette-of
@@ -672,28 +672,28 @@
 
 (define-example
  "명령 찾기/없음"
- :width (get sizes :size-command-palette)
+ :width size-command-palette
  :height 92
  (lambda (appearance)
    (command-palette-of (view-of '() #f appearance) palette-without-a-command)))
 
 (define-example
  "명령 찾기/식"
- :width (get sizes :size-command-palette)
+ :width size-command-palette
  :height 48
  (lambda (appearance)
    (command-palette-of (view-of '() #f appearance) palette-with-an-expression)))
 
 (define-example
  "명령 찾기/식의 값"
- :width (get sizes :size-command-palette)
+ :width size-command-palette
  :height 100
  (lambda (appearance)
    (command-palette-of (view-of '() #f appearance) palette-with-a-value)))
 
 (define-example
  "명령 찾기/식의 오류"
- :width (get sizes :size-command-palette)
+ :width size-command-palette
  :height 134
  (lambda (appearance)
    (command-palette-of (view-of '() #f appearance) palette-with-an-error)))

@@ -22,6 +22,11 @@ pub const KEY_OF_THE_SETTINGS: &str = if cfg!(windows) {
 } else {
     "⌘,"
 };
+pub const KEY_OF_THE_NEXT_TO_CHECK: &str = if cfg!(windows) {
+    "Ctrl+Alt+Shift+U"
+} else {
+    "⇧⌘U"
+};
 const MOST_POINTS_LOST_BY_ROUNDING: f32 = 0.01;
 
 #[derive(Clone, PartialEq, Debug)]

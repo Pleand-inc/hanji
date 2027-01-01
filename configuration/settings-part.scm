@@ -5,10 +5,7 @@
 
 (define (choices-for setting option look)
   (let ((choice
-         (choice-of-setting
-          (get setting :name)
-          (get sizes (get setting :width))
-          look)))
+         (choice-of-setting (get setting :name) (get setting :width) look)))
     (on-the-track
      (map (lambda (offered)
             (choice (get offered :words)
@@ -77,16 +74,16 @@
 
 (define (surface-of-rows rows look)
   (column
-   :radius (get sizes :radius-group)
+   :radius radius-group
    :background (get look :color-background-raised)
    :border (get look :color-border-edge)
    (with-lines-between rows look)))
 
 (define (under-a-title title children look)
   (column
-   :gap (get sizes :spacing-title)
+   :gap spacing-title
    (text
-    :size (get sizes :text-name)
+    :size text-name
     :weight :bold
     :color (get look :color-text-primary)
     title)
@@ -107,7 +104,7 @@
    :align :center
    (text
     :grow 1
-    :size (get sizes :text-title)
+    :size text-title
     :weight :bold
     :color (get look :color-text-primary)
     "설정")
@@ -121,11 +118,11 @@
      :focus-border (get look :color-border-accent)
      (scroll
       :grow 1
-      :padding (get sizes :spacing-page)
+      :padding spacing-page
       :align :center
       (column
-       :width (at-most (get sizes :size-page))
-       :gap (get sizes :spacing-groups)
+       :width (at-most size-page)
+       :gap spacing-groups
        (head-of-settings look)
        (map (lambda (group) (group-of-settings group options look))
             settings-in-groups)

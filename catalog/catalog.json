@@ -675,13 +675,13 @@
       "function": "agent-list-of",
       "examples": ["탭 여럿", "탭 없음", "넘치는 목록", "설정이 열림"],
       "summary": {
-        "text": "Every tab of the window as one row each, under the line that opens a tab and above the line that opens the settings.",
+        "text": "Every tab of the window as one row each, under the line that opens a tab and above the line that counts the other tabs to check and the line that opens the settings.",
         "points": ["C-1", "C-10", "C-11"]
       },
       "structure": {
         "sentences": [
           {
-            "text": "A column: at its top the line for a new tab with the small button for another folder beside it, under them a region that scrolls and holds one row for each tab, in the order of the tabs, and at its foot the line for the settings. The two lines do not scroll.",
+            "text": "A column: at its top the line for a new tab with the small button for another folder beside it, under them a region that scrolls and holds one row for each tab, in the order of the tabs, and at its foot the line that counts the other tabs to check over the line for the settings. The place of the line that counts is kept while that line is not there. Nothing but the rows scrolls.",
             "points": ["C-1", "C-10", "C-11"]
           }
         ],
@@ -736,15 +736,23 @@
         {
           "text": "The rows stand in the order of the tabs. Each line shows the words of its command and the key that does the same, and the small button a sign alone.",
           "points": ["C-10", "C-11", "R-11"]
+        },
+        {
+          "text": "The line that counts has the sign `→`, which is the mark of no tab, and its words say how many tabs other than the shown one ask for the person.",
+          "points": ["C-2", "C-10", "R-11"]
         }
       ],
       "states": [
         {
-          "text": "Without a tab the list holds its two lines and its small button alone. With more rows than fit, the rows scroll and the lines stay in view.",
+          "text": "Without a tab the list holds the line for a new tab, the line for the settings and its small button alone. With more rows than fit, the rows scroll and the lines stay in view.",
           "points": ["R-12"]
         },
         {
-          "text": "While the settings are open, the line for the settings is the marked one, and no row is the shown one.",
+          "text": "The line that counts is there while a tab other than the shown one waits, had an error or is done and was not looked at. While it is not there, its place is empty and takes no click, and every row and every other line stands where it stood.",
+          "points": ["C-2", "C-10", "R-12"]
+        },
+        {
+          "text": "While the settings are open, the line for the settings is the marked one, and no row is the shown one. The line that counts is never the marked one.",
           "points": ["C-9", "C-10"]
         }
       ],
@@ -755,8 +763,12 @@
             "points": ["R-4", "R-6", "R-13", "R-14", "R-1"]
           },
           {
-            "text": "A click on the line at the top opens a tab, one on the small button opens a menu of folders, each of which opens a tab there, and one on the line at the foot opens or closes the settings.",
+            "text": "A click on the line at the top opens a tab, one on the small button opens a menu of folders, each of which opens a tab there, and one on the last line opens or closes the settings.",
             "points": ["R-5", "C-10", "C-11"]
+          },
+          {
+            "text": "A click on the line that counts shows the next of the tabs that it counts, and the list moves to the row of that tab.",
+            "points": ["R-4", "C-10"]
           }
         ],
         "takes": ["R-4", "R-5", "R-6", "R-13", "R-14"]
@@ -782,7 +794,7 @@
         ],
         "joined": [
           {
-            "text": "The first row of the list is the row of its own example, its two lines and its small button are those of theirs, apart from their places.",
+            "text": "The first row of the list is the row of its own example, its first line, its last line and its small button are those of theirs, apart from their places.",
             "points": ["C-1", "C-10", "C-11", "J-1"]
           }
         ]
@@ -1446,7 +1458,7 @@
         ],
         "joined": [
           {
-            "text": "It is compared with the line at the top and with the one at the foot of the agent list.",
+            "text": "It is compared with the first line and with the last line of the agent list.",
             "points": ["C-4"]
           }
         ]
@@ -2782,7 +2794,7 @@
     },
     {
       "name": "size-line",
-      "use": "The height of a line of the list and of a small button."
+      "use": "The height of a line of the list, of the place that is kept for one and of a small button."
     },
     {
       "name": "size-main-button",
@@ -2850,7 +2862,7 @@
     },
     {
       "name": "spacing-rows",
-      "use": "The space between two rows of the list and between two folders of the first start."
+      "use": "The space between two rows of the list, between the two lines under them and between two folders of the first start."
     },
     {
       "name": "spacing-groups",

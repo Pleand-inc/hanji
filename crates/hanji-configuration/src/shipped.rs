@@ -54,10 +54,6 @@ const FILES_OF_THE_DEFAULT: [(&str, &str); 19] = [
     ),
     ("tabs.scm", include_str!("../../../configuration/tabs.scm")),
     (
-        "setting-values.scm",
-        include_str!("../../../configuration/setting-values.scm"),
-    ),
-    (
         "commands.scm",
         include_str!("../../../configuration/commands.scm"),
     ),
@@ -69,6 +65,10 @@ const FILES_OF_THE_DEFAULT: [(&str, &str); 19] = [
     (
         "components.scm",
         include_str!("../../../configuration/components.scm"),
+    ),
+    (
+        "setting-values.scm",
+        include_str!("../../../configuration/setting-values.scm"),
     ),
     (
         "window.scm",

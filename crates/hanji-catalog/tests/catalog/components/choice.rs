@@ -23,9 +23,8 @@ const POINTS_OF_THE_BOLD_WORDS: [(&str, f32); 10] = [
 ];
 
 fn track_of(name: &str, choices: [&str; 2]) -> String {
-    let choices = choices.map(|choice| {
-        format!("((choice-of-setting \"{name}\" (get sizes :size-choice) look) {choice})")
-    });
+    let choices =
+        choices.map(|choice| format!("((choice-of-setting \"{name}\" size-choice look) {choice})"));
     format!(
         "(row :align :start (on-the-track (list {}) look))",
         choices.join(" ")

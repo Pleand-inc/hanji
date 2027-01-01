@@ -5,9 +5,8 @@ use hanji_configuration::shipped::Shipped;
 
 use crate::world::{changed, shipped_with, shipped_with_more};
 
-const SIZE_OF_THE_NAME: &str = ":size (get sizes :text-name)\n       :weight";
-const PADDING_OF_THE_ROW: &str =
-    ":height (get sizes :size-row)\n     :padding (get sizes :spacing-row)\n     ";
+const SIZE_OF_THE_NAME: &str = ":size text-name\n       :weight";
+const PADDING_OF_THE_ROW: &str = ":height size-row\n     :padding spacing-row\n     ";
 const COLOR_OF_THE_NAME: &str = ":color (get look :color-text-primary)\n       :name-of id";
 const NODES_WITHOUT_A_TOKEN: &str = "(define-example \"시험/상자\" :width 100 :height 100
   (lambda (appearance)
@@ -66,7 +65,7 @@ fn a_value_of_a_row_that_no_token_gives_is_named_with_an_example_and_the_propert
         shipped_with_more("tabs.scm", "(define row-gap 6)"),
         (
             "components.scm",
-            &format!("{PADDING_OF_THE_ROW}:gap (get sizes :spacing-in-row)\n     :radius"),
+            &format!("{PADDING_OF_THE_ROW}:gap spacing-in-row\n     :radius"),
         ),
         &format!("{PADDING_OF_THE_ROW}:gap row-gap\n     :radius"),
     );

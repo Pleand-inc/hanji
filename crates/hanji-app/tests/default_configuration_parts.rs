@@ -643,6 +643,45 @@ fn the_list_is_read_as_a_list_with_the_shown_tab_selected() {
     assert_eq!(entries, wanted.map(|(name, is)| (name.to_owned(), is)));
 }
 
+fn line_to_check(tabs: Vec<ViewedTab>) -> (Option<String>, Vec<String>) {
+    let plan = plan_of(view_of(tabs));
+    let list = plan.tree(PartName::AgentList).unwrap();
+    let foot = list.node(Tree::ROOT).unwrap().children[2];
+    let line = list.node(foot).unwrap().children[0];
+    let texts = children_of(list, line).into_iter();
+    let texts = texts.map(|node| text_of(&node).text).collect();
+    (list.node(line).unwrap().label.clone(), texts)
+}
+
+#[test]
+fn the_line_to_check_counts_each_other_tab_that_is_done_had_an_error_or_waits() {
+    let reports = [IDLE, WORKING, DONE, ERROR, BLOCKED];
+    let tabs = (11..).zip(reports);
+    let tabs = tabs.map(|(number, report)| that_reported(tab((number, "로그인")), report));
+
+    let (label, texts) = line_to_check(tabs.collect());
+
+    let words = "확인할 탭 3개";
+    let key = if cfg!(windows) {
+        "Ctrl+Alt+Shift+U"
+    } else {
+        "⇧⌘U"
+    };
+    assert_eq!(label.as_deref(), Some(words));
+    assert_eq!(texts, ["→", words, key]);
+}
+
+#[test]
+fn the_line_to_check_leaves_out_the_shown_tab_that_asks_too() {
+    let reports = [BLOCKED, WORKING, BLOCKED];
+    let tabs = NAMES.into_iter().zip(reports);
+    let tabs = tabs.map(|(name, report)| that_reported(tab(name), report));
+
+    let (label, _) = line_to_check(tabs.collect());
+
+    assert_eq!(label.as_deref(), Some("확인할 탭 1개"));
+}
+
 #[test]
 fn neither_a_status_nor_a_text_moves_a_box_of_the_list() {
     let areas_with = |(name, place_text): (&str, &str), report: Report| {

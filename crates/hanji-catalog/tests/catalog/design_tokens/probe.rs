@@ -22,13 +22,13 @@ const BACKGROUNDS_OF_THE_BUTTON: &str = ":border (get look :color-border-edge)
    :pressed-background (get look :color-background-shown)";
 const SIZES_OF_THE_BUTTON: &str = "(define (button-of words command look)
   (row
-   :width (get sizes :size-button)
-   :height (get sizes :size-control)
-   :padding (get sizes :spacing-control)";
-const RADIUS_OF_THE_BUTTON: &str = ":radius (get sizes :radius-control)\n   :align :center\n   \
-                                    :border (get look :color-border-edge)";
+   :width size-button
+   :height size-control
+   :padding spacing-control";
+const RADIUS_OF_THE_BUTTON: &str =
+    ":radius radius-control\n   :align :center\n   :border (get look :color-border-edge)";
 const TEXT_OF_THE_BUTTON: &str =
-    ":size (get sizes :text-small)\n    :color (get look :color-text-primary)\n    :text-align";
+    ":size text-small\n    :color (get look :color-text-primary)\n    :text-align";
 const BACKGROUND_OF_THE_ROW: &str = ":background (background-of shown look)";
 const MARK_OF_A_TAB_THAT_WAITS: &str = "◆";
 const WORDS_OF_A_TAB_THAT_WAITS: &str = "허락 필요";
@@ -126,7 +126,7 @@ fn a_token_that_nothing_reads_is_named() {
 #[test]
 fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
     let text_with = |size: &str, color: &str| {
-        format!(":size (get sizes :{size})\n      :color (get look :{color})\n      :text-align")
+        format!(":size {size}\n      :color (get look :{color})\n      :text-align")
     };
     let beside_the_border = |added: &str| format!("{added}\n     {BORDER_OF_THE_BUTTON}");
     let with_the_background = |before: &str, after: &str| {
@@ -169,7 +169,7 @@ fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
         ),
         (
             BORDER_OF_THE_BUTTON,
-            beside_the_border(":gap (get sizes :radius-control)"),
+            beside_the_border(":gap radius-control"),
             ("radius-control", Property::Gap),
         ),
         (
