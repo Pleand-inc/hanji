@@ -5,6 +5,9 @@ private let sizeOfThePicture = NSSize(width: 300, height: 200)
 private let middleOfThePicture = NSPoint(x: 150, y: 100)
 private let heightOfARow: CGFloat = 20
 private let pointsBelowTheTopOfTheTitle: CGFloat = 10
+private let pointsOfAMove: CGFloat = 3
+private let pointsBesideTheWindow: CGFloat = 40
+private let placeAboveTheDock = NSRect(x: 100, y: 200, width: 700, height: 400)
 
 @MainActor
 private func shapeOnTheScreen() -> ShapeOfTheMouse? {
@@ -12,6 +15,18 @@ private func shapeOnTheScreen() -> ShapeOfTheMouse? {
   return [ShapeOfTheMouse.arrow, .hand, .text].first { shape in
     shape.cursor.image.size == shown?.image.size && shape.cursor.hotSpot == shown?.hotSpot
   }
+}
+
+@MainActor
+private func move(to place: NSPoint, in window: NSWindow) throws(TestFailure) {
+  let screen = try present(NSScreen.screens.first, "the first screen")
+  let onTheScreen = window.convertPoint(toScreen: place)
+  let event = CGEvent(
+    mouseEventSource: nil, mouseType: .mouseMoved,
+    mouseCursorPosition: CGPoint(x: onTheScreen.x, y: screen.frame.maxY - onTheScreen.y),
+    mouseButton: .left)
+  try present(event, "an event of the mouse").post(tap: .cghidEventTap)
+  pass(secondsForTheShape)
 }
 
 @MainActor
@@ -32,18 +47,7 @@ private struct PointedWindow {
     window.makeKeyAndOrderFront(nil)
     pass(secondsForTheShape)
     try expect(window.isKeyWindow, "the window has the keyboard")
-    try move(to: middleOfThePicture)
-  }
-
-  func move(to place: NSPoint) throws(TestFailure) {
-    let screen = try present(NSScreen.screens.first, "the first screen")
-    let onTheScreen = window.convertPoint(toScreen: place)
-    let event = CGEvent(
-      mouseEventSource: nil, mouseType: .mouseMoved,
-      mouseCursorPosition: CGPoint(x: onTheScreen.x, y: screen.frame.maxY - onTheScreen.y),
-      mouseButton: .left)
-    try present(event, "an event of the mouse").post(tap: .cghidEventTap)
-    pass(secondsForTheShape)
+    try move(to: middleOfThePicture, in: window)
   }
 
   func show(_ shape: ShapeOfTheMouse) {
@@ -59,6 +63,25 @@ private func inAPointedWindow(
   let pointed = try PointedWindow()
   defer { pointed.window.close() }
   try look(pointed)
+}
+
+@MainActor
+private func expectTheShapeStays(in desk: Desk) throws(TestFailure) {
+  desk.window.makeKeyAndOrderFront(nil)
+  defer { desk.window.close() }
+  pass(secondsForTheShape)
+  try expect(desk.window.isKeyWindow, "the window has the keyboard")
+  try expect(desk.window.firstResponder === desk.input, "the input has the keyboard")
+  for shape in [ShapeOfTheMouse.hand, .arrow] {
+    try move(to: middleOfThePicture, in: desk.window)
+    desk.carryOut(try order(28) { $0.put(shape.rawValue) })
+    pass(secondsForTheShape)
+    for step in 0...2 {
+      let across = middleOfThePicture.x + CGFloat(step) * pointsOfAMove
+      try move(to: NSPoint(x: across, y: middleOfThePicture.y), in: desk.window)
+      try expect(shapeOnTheScreen(), is: shape)
+    }
+  }
 }
 
 @MainActor
@@ -80,12 +103,13 @@ let testsOfTheShapeOfTheMouse = [
     try inAPointedWindow { (pointed) throws(TestFailure) in
       let frame = pointed.window.frame
       pointed.show(.hand)
-      try pointed.move(
-        to: NSPoint(x: frame.width / 2, y: frame.height - pointsBelowTheTopOfTheTitle))
+      try move(
+        to: NSPoint(x: frame.width / 2, y: frame.height - pointsBelowTheTopOfTheTitle),
+        in: pointed.window)
       try expect(shapeOnTheScreen(), is: .arrow)
-      try pointed.move(to: middleOfThePicture)
+      try move(to: middleOfThePicture, in: pointed.window)
       try expect(shapeOnTheScreen(), is: .hand)
-      try pointed.move(to: NSPoint(x: frame.width, y: middleOfThePicture.y))
+      try move(to: NSPoint(x: frame.width, y: middleOfThePicture.y), in: pointed.window)
       try expect(shapeOnTheScreen(), is: nil)
     }
   },
@@ -99,6 +123,28 @@ let testsOfTheShapeOfTheMouse = [
       try expect(shapeOnTheScreen(), is: .arrow)
       pointed.show(.hand)
       try expect(shapeOnTheScreen(), is: .hand)
+    }
+  },
+  Test("The pointer moves on") { () throws(TestFailure) in
+    let main = try OtherSide()
+    let quickTerminal = QuickTerminal { nil }
+    let desk = Desk(of: quickTerminal, beside: main.desk)
+    let other = try OtherSide(of: desk, main.clipboard)
+    desk.window.setFrame(placeAboveTheDock, display: true)
+    try expectTheShapeStays(in: other.desk)
+  },
+  Test("The pointer moves on in the main window") { () throws(TestFailure) in
+    let main = try OtherSide()
+    NSApplication.shared.activate()
+    pass(secondsForTheShape)
+    try expectTheShapeStays(in: main.desk)
+  },
+  Test("The pointer leaves the picture") { () throws(TestFailure) in
+    try inAPointedWindow { (pointed) throws(TestFailure) in
+      pointed.show(.hand)
+      try move(
+        to: NSPoint(x: -pointsBesideTheWindow, y: middleOfThePicture.y), in: pointed.window)
+      try expect(shapeOnTheScreen(), is: .arrow)
     }
   },
   Test("The app gives the window a shape") { () throws(TestFailure) in

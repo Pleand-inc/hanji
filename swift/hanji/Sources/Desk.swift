@@ -132,7 +132,6 @@ final class Desk: NSObject {
   private func layOutTheWindow() {
     window.colorSpace = .sRGB
     window.depthLimit = .twentyfourBitRGB
-    window.acceptsMouseMovedEvents = true
     window.contentView = content
     window.delegate = self
     canvas.autoresizingMask = [.width, .height]

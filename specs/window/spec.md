@@ -4994,12 +4994,23 @@ A ground on which the words would have a contrast below 4.5 to 1 in the full col
 
 ### Requirement: The window program of macOS shows the shape that the app gives
 
-The window program of macOS shows over the picture of the main window and over that of the quick terminal the shape that the `hanji-app` of that window gave last, and changes it at once also when the pointer stands still. When an app ends, its window goes back to the arrow, with which the next app of that window begins. The arrow is the one of macOS, the hand its pointing hand, and the text shape its I-beam. Over the title and over the edges of the window, the shape is what macOS gives there.
+The window program of macOS shows over the picture of the main window and over that of the quick terminal the shape that the `hanji-app` of that window gave last. It keeps that shape while the pointer moves on over the picture, and changes it at once also when the pointer stands still. When an app ends, its window goes back to the arrow, with which the next app of that window begins. The arrow is the one of macOS, the hand its pointing hand, and the text shape its I-beam. Over the title and the edges of the window, over a menu of macOS that lies over the picture, and outside the window, the shape is what macOS gives there.
 
 #### Scenario: Each shape
 
 - **WHEN** the app of a test gives the hand, the text shape and the arrow, one after the other, while the pointer stands still over the picture of an active window
-- **THEN** the shape of the pointer is the pointing hand of macOS, its I-beam and its arrow
+- **THEN** the shape of the pointer is the pointing hand of macOS, its I-beam and its arrow, each half a second after it was given
+
+#### Scenario: The pointer moves on
+
+- **GIVEN** the main window, and in another case the quick terminal, whose place for typed text has the keyboard
+- **WHEN** the app gave the hand, and then the arrow, and the pointer moves on over the picture after each, while the app gives no further shape
+- **THEN** the shape stays the hand, and then the arrow
+
+#### Scenario: The pointer leaves the picture
+
+- **WHEN** the app gave the hand, and the pointer moves out of the window over the desktop, and in another case over a menu of macOS that lies over the picture
+- **THEN** the shape is the arrow of macOS over both
 
 #### Scenario: Before the first shape
 
