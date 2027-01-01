@@ -9,6 +9,8 @@ const FONT_OF_MACOS: &str = "-apple-system,system-ui,sans-serif";
 const FONT_WITHOUT_THE_FAMILIES: &str = "ui-monospace,monospace";
 const PARTS_OF_A_SIGN_IN_ITS_THICKNESS: f32 = 8.0;
 const THINNEST_SIGN: f32 = 1.0;
+const PRESSED_NODE: &str = ".takes-a-click:active:hover\
+                            :not(:has(.takes-a-click:active,.takes-a-click:hover))";
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Document {
@@ -190,6 +192,7 @@ fn ground_drawn(ground: Ground, size: Size) -> String {
         "ground"
     };
     let grounds = [
+        ("ground pressed", ground.pressed),
         (class_at_rest, ground.at_rest),
         ("ground under-the-pointer", ground.under_the_pointer),
     ];
@@ -209,6 +212,7 @@ fn node_drawn(node: &DrawnNode, around: Point) -> String {
     let DrawnNode {
         area,
         label,
+        takes_a_click,
         ground,
         shapes,
         inside,
@@ -219,8 +223,13 @@ fn node_drawn(node: &DrawnNode, around: Point) -> String {
         height: area.height,
     };
     let inside: String = inside.iter().map(|node| node_drawn(node, origin)).collect();
+    let class = if *takes_a_click {
+        "node cut takes-a-click"
+    } else {
+        "node cut"
+    };
     format!(
-        "<div class=\"node cut\"{} style=\"{}\">\n{}{}{inside}</div>\n",
+        "<div class=\"{class}\"{} style=\"{}\">\n{}{}{inside}</div>\n",
         name_read(label.as_ref()),
         place(*area, around),
         ground_drawn(*ground, size),
@@ -245,8 +254,10 @@ impl Document {
             ),
             "div{position:absolute;box-sizing:border-box}".to_owned(),
             ".cut{overflow:clip}".to_owned(),
-            ".under-the-pointer,.node:hover>.at-rest{display:none}".to_owned(),
+            ".pressed,.under-the-pointer,.node:hover>.at-rest{display:none}".to_owned(),
             ".node:hover>.under-the-pointer{display:block}".to_owned(),
+            format!("{PRESSED_NODE}>.pressed{{display:block}}"),
+            format!("{PRESSED_NODE}>.pressed~.ground{{display:none}}"),
             format!(
                 ".text{{overflow:hidden;white-space:pre;text-overflow:ellipsis;\
                  font-family:{FONT_OF_MACOS}}}"

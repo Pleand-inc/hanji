@@ -125,7 +125,29 @@ fn a_move_without_a_button_is_told_while_the_window_is_active_alone() {
         pointing.move_to(SEEN, IS_ACTIVE),
         [told(MousePhase::Motion, (Button::Left, 0), SEEN)]
     );
-    assert_eq!(pointing.move_to(SEEN, !IS_ACTIVE), []);
+    assert_eq!(pointing.move_to(OUTSIDE, !IS_ACTIVE), []);
+}
+
+#[test]
+fn a_move_to_the_place_that_was_told_last_is_not_told_again() {
+    let mut pointing = with(Button::Left);
+    assert_eq!(pointing.move_to(SEEN, IS_ACTIVE), []);
+    pointing.release(Button::Left, OUTSIDE);
+    assert_eq!(pointing.move_to(OUTSIDE, IS_ACTIVE), []);
+    let of_a_smaller_scale = Seen {
+        scale: 0.5,
+        ..OUTSIDE
+    };
+    assert_eq!(pointing.move_to(of_a_smaller_scale, IS_ACTIVE).len(), 1);
+}
+
+#[test]
+fn a_move_is_told_where_a_silent_one_went_before_and_where_the_pointer_was_before_it_left() {
+    let mut pointing = Pointing::default();
+    pointing.move_to(SEEN, !IS_ACTIVE);
+    assert_eq!(pointing.move_to(SEEN, IS_ACTIVE).len(), 1);
+    pointing.leave();
+    assert_eq!(pointing.move_to(SEEN, IS_ACTIVE).len(), 1);
 }
 
 #[test]
@@ -161,6 +183,16 @@ fn the_pointer_leaves_while_no_button_is_held() {
     let mut pointing = with(Button::Left);
     assert_eq!(pointing.leave(), None);
     pointing.release(Button::Left, OUTSIDE);
+    assert_eq!(pointing.leave(), Some(Said::ThePointerLeft));
+    assert_eq!(pointing.leave(), None);
+}
+
+#[test]
+fn the_leaving_is_told_after_a_turn_of_the_wheel_and_not_after_a_move_that_was_not_told() {
+    let mut pointing = Pointing::default();
+    pointing.move_to(SEEN, !IS_ACTIVE);
+    assert_eq!(pointing.leave(), None);
+    pointing.turn_the_wheel_at(Point { x: 30.0, y: 60.0 });
     assert_eq!(pointing.leave(), Some(Said::ThePointerLeft));
 }
 

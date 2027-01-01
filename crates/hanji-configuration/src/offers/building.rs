@@ -46,6 +46,7 @@ fn of_the_pointer() -> Vec<Parameter> {
         (":on-secondary-click", Takes::Anything),
         (":moves-tab", Takes::Anything),
         (":hover-background", Takes::Anything),
+        (":pressed-background", Takes::Anything),
     ])
 }
 

@@ -5,7 +5,7 @@ use hanji_configuration::pipe::elements::{CellPlace, Element, ElementKind, TextO
 use hanji_configuration::pipe::fault::NotWritten;
 use hanji_configuration::pipe::order::{
     Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyFromEveryApp, KeyRules, LineToChoose, Menu,
-    MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order,
+    MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order, ShapeOfTheMouse,
 };
 use hanji_configuration::pipe::shape::{Area, Point, Size};
 use hanji_configuration::pipe::told::Modifiers;
@@ -213,7 +213,10 @@ fn the_options_of_the_quick_terminal_are_written_with_a_number_for_the_edge() {
 fn the_other_orders_are_written() {
     let hangul = || "한".to_owned();
     let opening = |fills_its_screen| Order::OpenTheWindow(OpeningOfTheWindow { fills_its_screen });
-    let orders: [(Order, &[&[u8]]); 27] = [
+    let orders: [(Order, &[&[u8]]); 30] = [
+        (Order::ShowTheMouseAs(ShapeOfTheMouse::Arrow), &[&[28, 1]]),
+        (Order::ShowTheMouseAs(ShapeOfTheMouse::Hand), &[&[28, 2]]),
+        (Order::ShowTheMouseAs(ShapeOfTheMouse::Text), &[&[28, 3]]),
         (Order::EndTheComposition, &[&[4]]),
         (Order::Announce(hangul()), &[&[7], &HANGUL]),
         (

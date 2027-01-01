@@ -15,6 +15,7 @@ use winsafe::{DwmAttr, EnumWindows, GetQueueStatus, HIWORD, HWND, co};
 use super::app_program::{AppProgram, Came, look_for_the_app_of_this_build};
 use super::canvas::Compositing;
 use super::chooser::Chooser;
+use super::covers::Covers;
 use super::desk::{self, Desk, Leaving, WindowToServe};
 use super::faces::Faces;
 use super::hot_key::layout_now;
@@ -127,7 +128,7 @@ struct QuickTerminal {
 
 pub fn open_hidden(
     options: QuickTerminalOptions,
-    (surroundings, other): (Surroundings, OtherWindow),
+    (surroundings, other, covers): (Surroundings, OtherWindow, Covers),
     compositing: &Compositing,
 ) -> Result<Opened, Failure> {
     let own_title = format!("{TITLE} {}", process::id());
@@ -170,6 +171,7 @@ pub fn open_hidden(
         own: WindowOfHanji::QuickTerminal,
         other,
         to_the_quick_terminal: surroundings.to_the_quick_terminal.clone(),
+        covers: covers.moved_into(&own)?,
     };
     hand_over
         .send(QuickTerminal {
@@ -294,9 +296,13 @@ impl QuickTerminal {
             self.forget_the_app();
             self.leave().unwrap_or_else(drop);
         }
+        if message.ends_the_window() {
+            self.desk.give_the_covers_back();
+        }
     }
 
     fn answer_to_all_of(&mut self, message: Message) -> Result<(), Failure> {
+        self.desk.take_what_the_covers_heard()?;
         if let Some(happening) = Happening::told_by(message) {
             self.answer_to(happening)?;
         }

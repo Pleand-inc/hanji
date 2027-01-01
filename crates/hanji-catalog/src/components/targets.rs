@@ -4,6 +4,7 @@ use hanji_configuration::tree::{Node, NodeKind, Tree};
 
 use crate::components::fault::ComponentFault;
 use crate::examples::{Built, BuiltExamples};
+use crate::property::Property;
 
 const LEAST_SIDE: f32 = 24.0;
 
@@ -13,6 +14,7 @@ pub struct Target {
     pub command: String,
     pub size: Size,
     pub has_a_name: bool,
+    pub missing_backgrounds: Vec<Property>,
 }
 
 fn holds_a_letter(text: &str) -> bool {
@@ -39,9 +41,19 @@ fn has_a_name(tree: &Tree, number: usize) -> bool {
     inside.any(shows_a_letter)
 }
 
+fn missing_backgrounds_of(node: &Node) -> Vec<Property> {
+    let backgrounds = [
+        (Property::HoverBackground, node.style.hover_background),
+        (Property::PressedBackground, node.style.pressed_background),
+    ];
+    let missing = backgrounds.into_iter().filter(|(_, held)| held.is_none());
+    missing.map(|(property, _)| property).collect()
+}
+
 fn target_at(built: &Built, placed: &Placed) -> Option<Target> {
     let tree = built.plan.tree(placed.node.part)?;
-    let order = tree.node(placed.node.number)?.on_click.as_ref()?;
+    let node = tree.node(placed.node.number)?;
+    let order = node.on_click.as_ref()?;
     Some(Target {
         example: built.name.clone(),
         command: order.command.clone(),
@@ -50,6 +62,7 @@ fn target_at(built: &Built, placed: &Placed) -> Option<Target> {
             height: placed.area.height,
         },
         has_a_name: has_a_name(tree, placed.node.number),
+        missing_backgrounds: missing_backgrounds_of(node),
     })
 }
 
@@ -92,5 +105,18 @@ pub fn faults_in_the_names(examples: &BuiltExamples) -> Vec<ComponentFault> {
     each_once(nameless.map(|target| ComponentFault::TargetWithoutAName {
         example: target.example,
         command: target.command,
+    }))
+}
+
+#[must_use]
+pub fn faults_in_the_backgrounds(examples: &BuiltExamples) -> Vec<ComponentFault> {
+    let targets = targets_in(examples).into_iter();
+    each_once(targets.flat_map(|target| {
+        let missing = target.missing_backgrounds.into_iter();
+        missing.map(move |property| ComponentFault::TargetWithoutABackground {
+            example: target.example.clone(),
+            command: target.command.clone(),
+            property,
+        })
     }))
 }

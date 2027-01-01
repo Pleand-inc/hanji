@@ -164,6 +164,7 @@ fn set_the_edges(style: &mut Style, name: &str, argument: &Argument) -> Result<(
     let edge = match name {
         ":background" => &mut style.background,
         ":hover-background" => &mut style.hover_background,
+        ":pressed-background" => &mut style.pressed_background,
         ":border" => &mut style.borders.around,
         ":border-top" => &mut style.borders.top,
         ":border-bottom" => &mut style.borders.bottom,

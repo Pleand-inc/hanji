@@ -20,6 +20,7 @@ pub enum Property {
     Grow,
     Background,
     HoverBackground,
+    PressedBackground,
     Border,
     BorderTop,
     BorderBottom,
@@ -70,7 +71,7 @@ fn differs<T: PartialEq>(nodes: [&Node; 2], value_of: impl Fn(&Node) -> T) -> bo
 }
 
 impl Property {
-    pub const ALL: [Self; 29] = [
+    pub const ALL: [Self; 30] = [
         Self::Kind,
         Self::Text,
         Self::Color,
@@ -85,6 +86,7 @@ impl Property {
         Self::Grow,
         Self::Background,
         Self::HoverBackground,
+        Self::PressedBackground,
         Self::Border,
         Self::BorderTop,
         Self::BorderBottom,
@@ -119,6 +121,7 @@ impl Property {
             Self::Grow => ":grow",
             Self::Background => ":background",
             Self::HoverBackground => ":hover-background",
+            Self::PressedBackground => ":pressed-background",
             Self::Border => ":border",
             Self::BorderTop => ":border-top",
             Self::BorderBottom => ":border-bottom",
@@ -156,6 +159,7 @@ impl Property {
             Self::Grow => differs(nodes, |node| node.style.grow),
             Self::Background => differs(nodes, |node| node.style.background),
             Self::HoverBackground => differs(nodes, |node| node.style.hover_background),
+            Self::PressedBackground => differs(nodes, |node| node.style.pressed_background),
             Self::Border => differs(nodes, |node| node.style.borders.around),
             Self::BorderTop => differs(nodes, |node| node.style.borders.top),
             Self::BorderBottom => differs(nodes, |node| node.style.borders.bottom),
@@ -191,6 +195,7 @@ impl fmt::Display for Property {
             | Self::Grow
             | Self::Background
             | Self::HoverBackground
+            | Self::PressedBackground
             | Self::Border
             | Self::BorderTop
             | Self::BorderBottom

@@ -216,6 +216,7 @@ enum FromApp {
   case tellTheOtherWindow(ConfigurationOfAWindow)
   case takeTheKeysFromEveryApp([KeyFromEveryApp])
   case useTheQuickTerminalOptions(QuickTerminalOptions)
+  case shapeOfTheMouse(ShapeOfTheMouse)
 
   init(_ message: Message) throws(Malformed) {
     var reader = Reader(message.body)
@@ -247,6 +248,7 @@ enum FromApp {
     case 25: self = .tellTheOtherWindow(try FromApp.configuration(from: &reader))
     case 26: self = .takeTheKeysFromEveryApp(try FromApp.keysFromEveryApp(from: &reader))
     case 27: self = .useTheQuickTerminalOptions(try QuickTerminalOptions(from: &reader))
+    case 28: self = .shapeOfTheMouse(try ShapeOfTheMouse(from: &reader))
     default: throw .kind(message.kind)
     }
     try reader.end()

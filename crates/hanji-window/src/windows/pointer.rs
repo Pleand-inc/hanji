@@ -1,7 +1,9 @@
 use hanji_configuration::pipe::told::{Wheel, WheelUnit, WindowState};
 use hanji_configuration::whole_numbers::nearest_whole;
 use winsafe::guard::ReleaseCaptureGuard;
-use winsafe::{GetTickCount64, HWND, POINT, TRACKMOUSEEVENT, TrackMouseEvent, co};
+use winsafe::{
+    GetCursorPos, GetTickCount64, HWND, POINT, PtInRect, TRACKMOUSEEVENT, TrackMouseEvent, co,
+};
 
 use super::keyboard::held_now;
 use super::settings::{double_click, notch};
@@ -39,7 +41,7 @@ impl Pointer {
 
     pub fn take(
         &mut self,
-        happened: OfTheMouse,
+        (happened, cover_that_heard): (OfTheMouse, Option<HWND>),
         (window, state): (&HWND, WindowState),
     ) -> Vec<Said> {
         let said = match happened {
@@ -71,10 +73,12 @@ impl Pointer {
                 .map(|pixel| self.turn(by, (pixel, state)))
                 .into_iter()
                 .collect(),
+            OfTheMouse::Left if is_over_the_picture_of(window) => return Vec::new(),
             OfTheMouse::Left => return self.pointing.leave().into_iter().collect(),
         };
-        if !said.is_empty() {
-            ask_to_be_told_when_the_pointer_leaves(window);
+        let heard_by = cover_that_heard.or_else(|| window.GetAncestor(co::GA::ROOT));
+        if let Some(heard_by) = heard_by {
+            have_it_told_when_the_pointer_leaves(heard_by);
         }
         said
     }
@@ -84,11 +88,13 @@ impl Pointer {
         self.pointing.lose_the_mouse()
     }
 
-    fn turn(&self, by: i16, (pixel, state): (Pixel, WindowState)) -> Said {
+    fn turn(&mut self, by: i16, (pixel, state): (Pixel, WindowState)) -> Said {
         let height_in_pixels = nearest_whole(state.size.height * state.scale);
         let rows = rows_that_fit(height_in_pixels, self.row_in_pixels);
+        let point = pixel.in_points(state.scale);
+        self.pointing.turn_the_wheel_at(point);
         Said::Wheel(Wheel {
-            point: pixel.in_points(state.scale),
+            point,
             modifiers: held_now().told(),
             right: 0.0,
             down: self.notch.lines_of(by, rows),
@@ -118,11 +124,21 @@ fn pixel_in(window: &HWND, on_the_screen: Pixel) -> Option<Pixel> {
     })
 }
 
-fn ask_to_be_told_when_the_pointer_leaves(window: &HWND) {
-    if let Some(window) = window.GetAncestor(co::GA::ROOT) {
-        let mut leaving = TRACKMOUSEEVENT::default();
-        leaving.dwFlags = co::TME::LEAVE;
-        leaving.hwndTrack = window;
-        TrackMouseEvent(&mut leaving).unwrap_or_else(drop);
-    }
+fn is_over_the_picture_of(window: &HWND) -> bool {
+    let Ok(pointer) = GetCursorPos() else {
+        return false;
+    };
+    let under_the_pointer =
+        HWND::WindowFromPoint(pointer).and_then(|under| under.GetAncestor(co::GA::ROOT));
+    let place = window.ScreenToClient(pointer);
+    let picture = window.GetClientRect();
+    under_the_pointer.as_ref() == Some(window)
+        && picture.is_ok_and(|picture| place.is_ok_and(|place| PtInRect(picture, place)))
+}
+
+fn have_it_told_when_the_pointer_leaves(window: HWND) {
+    let mut leaving = TRACKMOUSEEVENT::default();
+    leaving.dwFlags = co::TME::LEAVE;
+    leaving.hwndTrack = window;
+    TrackMouseEvent(&mut leaving).unwrap_or_else(drop);
 }

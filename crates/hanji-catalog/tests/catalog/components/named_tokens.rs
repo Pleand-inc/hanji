@@ -7,7 +7,7 @@ use hanji_catalog::tokens::probe::Probe;
 use crate::json::Json;
 use crate::world::{catalogue_after, committed, shipped};
 
-const TOKENS_OF_THE_BUTTON: [&str; 9] = [
+const TOKENS_OF_THE_BUTTON: [&str; 10] = [
     "T-size-button",
     "T-size-control",
     "T-spacing-control",
@@ -16,6 +16,7 @@ const TOKENS_OF_THE_BUTTON: [&str; 9] = [
     "T-color-text-primary",
     "T-color-border-edge",
     "T-color-background-hover",
+    "T-color-background-shown",
     "T-color-background-panel",
 ];
 const TOKENS_OF_THE_FRAME_ALONE: [&str; 2] = ["T-size-list", "T-size-drawer"];

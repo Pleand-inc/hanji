@@ -1,5 +1,6 @@
 use std::mem;
 
+use hanji_configuration::pipe::shape::Point;
 use hanji_configuration::pipe::told::{Button, Mouse, MousePhase};
 
 use crate::pixel::Pixel;
@@ -27,6 +28,7 @@ pub struct Pointing {
     held: Vec<HeldButton>,
     presses: Presses,
     last: Option<Seen>,
+    told_at: Option<Point>,
 }
 
 const NO_BUTTON: HeldButton = HeldButton {
@@ -35,13 +37,17 @@ const NO_BUTTON: HeldButton = HeldButton {
 };
 
 impl Seen {
+    fn point(self) -> Point {
+        self.pixel.in_points(self.scale)
+    }
+
     fn told(self, phase: MousePhase, HeldButton { button, clicks }: HeldButton) -> Said {
         Said::Mouse(Mouse {
             phase,
             button,
             clicks,
             modifiers: self.held.told(),
-            point: self.pixel.in_points(self.scale),
+            point: self.point(),
             milliseconds: self.milliseconds,
         })
     }
@@ -70,6 +76,7 @@ impl Pointing {
         self.held.retain(|held| held.button != button);
         self.held.push(pressed);
         self.last = Some(seen);
+        self.told_at = Some(seen.point());
         let phase = if self.activates.take() == Some(button) {
             MousePhase::PressThatActivates
         } else {
@@ -80,11 +87,17 @@ impl Pointing {
 
     pub fn release(&mut self, button: Button, seen: Seen) -> Option<Said> {
         let place = self.held.iter().position(|held| held.button == button)?;
+        self.told_at = Some(seen.point());
         Some(seen.told(MousePhase::Release, self.held.remove(place)))
     }
 
     pub fn move_to(&mut self, seen: Seen, is_active: bool) -> Vec<Said> {
         self.last = Some(seen);
+        let is_told = self.holds_a_button() || is_active;
+        if !is_told || self.told_at == Some(seen.point()) {
+            return Vec::new();
+        }
+        self.told_at = Some(seen.point());
         if self.holds_a_button() {
             return self
                 .held
@@ -92,15 +105,18 @@ impl Pointing {
                 .map(|held| seen.told(MousePhase::Drag, *held))
                 .collect();
         }
-        is_active
-            .then(|| seen.told(MousePhase::Motion, NO_BUTTON))
-            .into_iter()
-            .collect()
+        vec![seen.told(MousePhase::Motion, NO_BUTTON)]
     }
 
-    #[must_use]
-    pub fn leave(&self) -> Option<Said> {
-        (!self.holds_a_button()).then_some(Said::ThePointerLeft)
+    pub fn turn_the_wheel_at(&mut self, point: Point) {
+        self.told_at = Some(point);
+    }
+
+    pub fn leave(&mut self) -> Option<Said> {
+        if self.holds_a_button() {
+            return None;
+        }
+        self.told_at.take().map(|_| Said::ThePointerLeft)
     }
 
     pub fn lose_the_mouse(&mut self) -> Vec<Said> {

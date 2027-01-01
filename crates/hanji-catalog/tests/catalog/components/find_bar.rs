@@ -22,7 +22,7 @@ fn the_bar_shows_the_word_in_a_box_and_the_count_at_its_right_edge() {
     assert_eq!(bar.area, area((0.0, 0.0), (480.0, 36.0)));
     assert_eq!(bar.node.style.background, Some(color(0xf3_f3f5)));
     assert_eq!(bar.node.style.borders.around, Some(color(0xcf_cfd6)));
-    assert_eq!(field_box.node.style.background, Some(color(0xdc_dce2)));
+    assert_eq!(field_box.node.style.background, Some(color(0xcf_cfd8)));
     assert_near(field_box.node.style.radius, 6.0);
     let shown = [&word, &count].map(|drawn| {
         let text = drawn.text();

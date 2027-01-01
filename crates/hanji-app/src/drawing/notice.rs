@@ -3,7 +3,7 @@ use hanji_configuration::pipe::picture::TextAlign;
 use hanji_configuration::pipe::shape::Area;
 use hanji_configuration::terminal::colors::Colors;
 
-use crate::own_look::{POINTS_OF_A_TEXT, RADIUS_OF_A_SURFACE, plain_text};
+use crate::own_look::{OwnLook, POINTS_OF_A_TEXT, RADIUS_OF_A_SURFACE, Touch, plain_text};
 use crate::words::{lines_within, width_of};
 
 const WIDEST_WORDS: f32 = 480.0;
@@ -69,17 +69,18 @@ impl PlacedNotice {
     }
 
     #[must_use]
-    pub fn shapes(&self, colors: &Colors) -> Vec<Shape> {
+    pub fn shapes(&self, colors: &Colors, touch: Touch) -> Vec<Shape> {
+        let look = OwnLook::of(colors);
         let ground = Shape::Fill {
             area: self.area,
             radius: RADIUS_OF_A_SURFACE,
-            color: colors.text.opaque(),
+            color: look.ground_of_a_first_choice(touch),
         };
         let words = self.lines.iter().map(|(area, line)| Shape::Text {
             area: *area,
             look: plain_text(POINTS_OF_A_TEXT),
             align: TextAlign::Center,
-            color: colors.background.opaque(),
+            color: look.background,
             text: line.clone(),
         });
         [ground].into_iter().chain(words).collect()

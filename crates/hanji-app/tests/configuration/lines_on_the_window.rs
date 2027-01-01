@@ -112,7 +112,11 @@ fn rows_of(points: f32) -> [Option<Length>; 3] {
 }
 
 fn with_the_color(mut node: Node, [from, to]: [Color; 2]) -> Node {
-    for held in [&mut node.style.background, &mut node.style.hover_background] {
+    for held in [
+        &mut node.style.background,
+        &mut node.style.hover_background,
+        &mut node.style.pressed_background,
+    ] {
         if *held == Some(from) {
             *held = Some(to);
         }
@@ -141,7 +145,7 @@ fn a_colour_of_a_line_is_drawn_in_its_appearance_and_no_other_node_changes() {
         (row_of(world, 1).style.background, nodes_of_each_part(world))
     });
 
-    let changes = [["#dcdce2", "#d2e3ff"], ["#3f3f46", "#24344f"]];
+    let changes = [["#cfcfd8", "#d2e3ff"], ["#3f3f46", "#24344f"]];
     for ((nodes, change), (background, drawn)) in default.into_iter().zip(changes).zip(drawn) {
         let change = change.map(color);
         assert_eq!(background, Some(change[1]));

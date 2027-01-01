@@ -20,6 +20,7 @@ use crate::others::placed_panel::PlacedPanel;
 use crate::others::press::{Chosen, FromThePanel, Press};
 use crate::others::texts::INPUT_MAY_BE_LOST;
 use crate::others::why_not::{WhyNot, text_since};
+use crate::own_look::Touch;
 use crate::session::Session;
 use crate::session::arriving::{Arriving, NotArrived};
 use crate::session::reporting::colours_of;
@@ -177,6 +178,10 @@ impl Session {
     }
 
     pub(super) fn placed_panel(&self) -> Option<PlacedPanel> {
+        self.panel_touched_at(None)
+    }
+
+    pub(super) fn panel_touched_at(&self, touched: Option<(u32, Touch)>) -> Option<PlacedPanel> {
         let others = self.elsewhere.others()?;
         let panel = others.panel(OfTheWindow {
             shown: self.link.chosen(),
@@ -184,7 +189,8 @@ impl Session {
         })?;
         let window = Area::at_the_origin(self.app.window()?.size);
         let line = self.app.fonts.height_of_a_line_of_macos(1.0)?;
-        Some(panel.within((window, others.scrolled()), (line, &self.app.colors()?)))
+        let look = (line, &self.app.colors()?, touched);
+        Some(panel.within((window, others.scrolled()), look))
     }
 
     pub(super) fn is_in_the_panel(&self, point: Point) -> bool {

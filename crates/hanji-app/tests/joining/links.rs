@@ -51,7 +51,7 @@ fn with_a_link() -> World {
     with_rows(vec![row])
 }
 
-fn opened(world: &World) -> Vec<&str> {
+pub fn opened(world: &World) -> Vec<&str> {
     world
         .orders
         .iter()

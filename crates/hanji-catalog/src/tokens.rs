@@ -6,4 +6,5 @@ mod look;
 pub mod names;
 pub mod outside;
 pub mod probe;
+pub mod steps;
 pub mod written;

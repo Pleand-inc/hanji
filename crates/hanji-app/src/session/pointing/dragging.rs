@@ -8,6 +8,7 @@ use hanji_configuration::shapes::LooksPointedAt;
 use hanji_protocol::numbers::TabNumber;
 use hanji_protocol::tabs::{Tab, TabChange};
 
+use crate::session::pointing::reaching::PointedAt;
 use crate::session::pointing::{HeldBy, Pointing};
 use crate::session::{Asked, Session};
 
@@ -25,6 +26,7 @@ impl Pointing {
             Some(HeldBy::Tab(grabbed)) => Some(*grabbed),
             Some(
                 HeldBy::App
+                | HeldBy::TryAgain
                 | HeldBy::Button(_)
                 | HeldBy::Panel(_)
                 | HeldBy::Program(_)
@@ -86,10 +88,14 @@ impl Session {
         }
     }
 
-    pub(in crate::session) fn what_looks_pointed_at(&self) -> LooksPointedAt {
+    pub(in crate::session) fn what_looks_pointed_at(
+        &self,
+        pointed: Option<&PointedAt>,
+    ) -> LooksPointedAt {
         let Some(grabbed) = self.pointing.dragged() else {
-            let point = self.pointing.point;
-            return point.map_or(LooksPointedAt::Nothing, LooksPointedAt::WhatIsAt);
+            return pointed.map_or(LooksPointedAt::Nothing, |pointed| {
+                self.how_the_nodes_look(pointed)
+            });
         };
         self.laid_out
             .plan

@@ -6,6 +6,7 @@ use crate::menus_of_the_app::number_of_the_chosen_item;
 use crate::pixel::Pixel;
 use crate::places_of_the_keys::Place;
 
+const WM_DESTROY: u32 = 0x0002;
 const WM_SIZE: u32 = 0x0005;
 const WM_SETFOCUS: u32 = 0x0007;
 const WM_KILLFOCUS: u32 = 0x0008;
@@ -158,6 +159,11 @@ impl Message {
             WM_MOUSELEAVE => Some(OfTheMouse::Left),
             _ => None,
         }
+    }
+
+    #[must_use]
+    pub fn ends_the_window(self) -> bool {
+        self.number == WM_DESTROY
     }
 
     #[must_use]

@@ -2,6 +2,7 @@ mod app_program;
 mod canvas;
 mod chooser;
 mod clipboard;
+mod covers;
 mod desk;
 mod explorer;
 pub mod faces;
@@ -28,7 +29,7 @@ use std::fmt;
 use std::io;
 use std::os::windows::io::AsRawHandle;
 use std::process::{self, ExitCode};
-use std::sync::mpsc::{self, Receiver};
+use std::sync::mpsc::{self, Receiver, Sender};
 
 use hanji_configuration::pipe::order::OpeningOfTheWindow;
 use windows_core::Error;
@@ -42,6 +43,7 @@ use crate::scale::scale_of;
 use app_program::{AppProgram, run_without_a_window};
 use canvas::Compositing;
 use chooser::{Chooser, quit_also_under_a_menu};
+use covers::{Covers, serve_with_covers};
 use desk::{Desk, WindowToServe};
 use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
 use placing::{dots_now, open, place_a_new_window};
@@ -64,6 +66,7 @@ pub enum Failure {
     NoWindow,
     NotPlaced(placing::Failure),
     Desk(desk::Failure),
+    NoCovers(covers::Failure),
 }
 
 impl fmt::Display for Failure {
@@ -77,6 +80,7 @@ impl fmt::Display for Failure {
             Self::NoWindow => formatter.write_str("the window was not found after it was made"),
             Self::NotPlaced(cause) => write!(formatter, "the window was not placed: {cause}"),
             Self::Desk(cause) => write!(formatter, "{cause}"),
+            Self::NoCovers(cause) => write!(formatter, "{cause}"),
         }
     }
 }
@@ -121,15 +125,29 @@ pub fn serve(arguments: &[String]) -> Result<(), Failure> {
     served
 }
 
+struct MainWindow {
+    window: Window,
+    title: String,
+    hand_over_the_desk: Sender<Desk>,
+    failures: Receiver<desk::Failure>,
+    compositing: Compositing,
+}
+
 fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
+    let made = new_main_window()?;
+    let arguments = arguments.to_vec();
+    serve_with_covers(move |covers| serve_in(&made, covers, &arguments))
+        .map_err(Failure::NoCovers)?
+}
+
+fn new_main_window() -> Result<MainWindow, Failure> {
     let compositing = Compositing::on_this_thread()?;
-    let program = app_beside(&env::current_exe().map_err(Failure::NoFolder)?);
-    let own_title = format!("{TITLE} {}", process::id());
+    let title = format!("{TITLE} {}", process::id());
     let (hand_over_the_desk, desks) = mpsc::channel();
     let (fail, failures) = mpsc::channel();
     let mut desk: Option<Desk> = None;
     let of_a_made_button = number_of_the_message_of_a_made_button();
-    let window = Window::new(&own_title)
+    let window = Window::new(&title)
         .visible(false)
         .no_redirection_bitmap()
         .on_message(move |_, number, first, second| {
@@ -152,9 +170,16 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
                             | Happening::ChosenInTheMenus(_)
                     )
                 });
-            if let Some(happening) = happening
-                && let Some(Err(failure)) = desk.as_mut().map(|desk| desk.take(happening))
+            if message.ends_the_window()
+                && let Some(desk) = &desk
             {
+                desk.give_the_covers_back();
+            }
+            let taken = desk.as_mut().map(|desk| {
+                desk.take_what_the_covers_heard()?;
+                happening.map_or(Ok(()), |happening| desk.take(happening))
+            });
+            if let Some(Err(failure)) = taken {
                 desk = None;
                 fail.send(failure).unwrap_or_else(drop);
                 quit_also_under_a_menu();
@@ -162,13 +187,27 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
             (is_done_by_the_desk || message.is_kept_from_the_menu_of_windows()).then_some(0)
         })
         .create()?;
+    Ok(MainWindow {
+        window,
+        title,
+        hand_over_the_desk,
+        failures,
+        compositing,
+    })
+}
 
-    let own = titled(&own_title)?;
-    let of_the_desk = titled(&own_title)?;
-    let of_the_reader = titled(&own_title)?;
-    let of_the_taskbar = titled(&own_title)?;
-    let of_the_chooser = titled(&own_title)?;
-    let of_the_text_services = titled(&own_title)?;
+fn serve_in(
+    made: &MainWindow,
+    [covers, covers_of_the_quick_terminal]: [Covers; 2],
+    arguments: &[String],
+) -> Result<(), Failure> {
+    let program = app_beside(&env::current_exe().map_err(Failure::NoFolder)?);
+    let own = titled(&made.title)?;
+    let of_the_desk = titled(&made.title)?;
+    let of_the_reader = titled(&made.title)?;
+    let of_the_taskbar = titled(&made.title)?;
+    let of_the_chooser = titled(&made.title)?;
+    let of_the_text_services = titled(&made.title)?;
     own.SetWindowText(TITLE)?;
     let dots_of_an_inch = dots_now(&own)?;
     place_a_new_window(&own, scale_of(dots_of_an_inch))?;
@@ -187,16 +226,17 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
     let mut desk_to_hand_over = Desk::of(WindowToServe {
         window: of_the_desk,
         dots_of_an_inch,
-        canvas: compositing.canvas_over(&window)?,
+        canvas: made.compositing.canvas_over(&made.window)?,
         own: WindowOfHanji::Main,
         other: seen_from_the_main_window,
         to_the_quick_terminal: to_the_quick_terminal.clone(),
+        covers: covers.moved_into(&own)?,
     })
     .with_the_notifier(line_to_the_notifier)
     .with_the_discs(discs)
     .with_the_text_services(TextServices::over(of_the_text_services).ok());
     let chooser = desk_to_hand_over.begin_with((app, came), Some(of_the_chooser));
-    hand_over_the_desk
+    made.hand_over_the_desk
         .send(desk_to_hand_over)
         .unwrap_or_else(drop);
     own.SetTimer(TIMER, MILLISECONDS_BETWEEN_TWO_TICKS, None)?;
@@ -214,12 +254,17 @@ fn serve_the_window(arguments: &[String]) -> Result<(), Failure> {
         asked,
         to_the_main_app,
         options: None,
-        not_opened_yet: Some((surroundings, seen_from_the_quick_terminal)),
+        not_opened_yet: Some((
+            surroundings,
+            seen_from_the_quick_terminal,
+            covers_of_the_quick_terminal,
+        )),
         opened: None,
     };
 
-    turn_until_the_end((chooser.as_ref(), &choosers), quick_terminal, &compositing)?;
-    failures
+    let choosers = (chooser.as_ref(), &choosers);
+    turn_until_the_end(choosers, quick_terminal, &made.compositing)?;
+    made.failures
         .try_recv()
         .map_or(Ok(()), |failure| Err(Failure::Desk(failure)))
 }

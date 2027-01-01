@@ -42,7 +42,7 @@ test("the files of the repository give each example of the list, light and dark,
 });
 
 test("another color of a shown row stands in the documents that held the one before", () => {
-  const shown = "#dcdce2";
+  const shown = "#cfcfd8";
   const drawn = drawingsOf(
     withTheText("tokens.scm", (text) => text.replace(shown, COLOR_OF_NO_FILE)),
   );

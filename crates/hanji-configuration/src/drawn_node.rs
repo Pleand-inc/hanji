@@ -10,12 +10,14 @@ pub struct Ground {
     pub radius: f32,
     pub at_rest: Option<Color>,
     pub under_the_pointer: Option<Color>,
+    pub pressed: Option<Color>,
 }
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct DrawnNode {
     pub area: Area,
     pub label: Option<String>,
+    pub takes_a_click: bool,
     pub ground: Ground,
     pub shapes: Vec<Shape>,
     pub inside: Vec<DrawnNode>,
@@ -30,6 +32,7 @@ fn ground_of(node: &Node, colors: &Colors) -> Ground {
         radius: node.style.radius,
         at_rest: of_a_terminal.or(node.style.background),
         under_the_pointer: node.style.hover_background,
+        pressed: node.style.pressed_background,
     }
 }
 
@@ -53,6 +56,7 @@ impl Plan {
         seen.map(|_| DrawnNode {
             area,
             label: node.label.clone(),
+            takes_a_click: node.on_click.is_some(),
             ground: ground_of(node, colors),
             shapes: shapes_on_the_ground(node, area, colors.text.opaque()),
             inside,

@@ -75,7 +75,7 @@ fn area_of_the_row(world: &World, label: &str) -> Area {
     rows.find(|(held, _)| *held == label).unwrap().1
 }
 
-fn middle_of(area: Area) -> Point {
+pub fn middle_of(area: Area) -> Point {
     Point {
         x: area.x + area.width / 2.0,
         y: area.y + area.height / 2.0,

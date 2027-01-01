@@ -8,6 +8,7 @@ use crate::contents::Contents;
 use crate::contents::beyond::Run;
 use crate::selecting::run_selected_by;
 use crate::session::Session;
+use crate::session::pointing::reaching::ReachedTerminal;
 use crate::session::pointing::{HeldBy, Pointing};
 
 const LONGEST_WAIT_FOR_ROWS: Duration = Duration::from_secs(5);
@@ -177,6 +178,7 @@ impl Session {
                 },
                 Some(
                     HeldBy::App
+                    | HeldBy::TryAgain
                     | HeldBy::Button(_)
                     | HeldBy::Panel(_)
                     | HeldBy::Program(_)
@@ -191,15 +193,12 @@ impl Session {
     }
 
     fn reach_of_a_press(&self, mouse: Mouse) -> Reach {
-        let is_for_a_terminal = self.app.takes_input()
-            && mouse.button == Button::Left
-            && !self.has_a_question()
-            && !self.elsewhere.has_an_open_panel()
-            && self.button_under(mouse).is_none();
+        let may_look_for_rows = self.app.takes_input() && mouse.button == Button::Left;
         let under = self
-            .terminal_under(mouse.point)
-            .filter(|_| is_for_a_terminal);
-        let Some((_, terminal)) = under else {
+            .reached_below_the_app_at((mouse.point, mouse.modifiers))
+            .terminal()
+            .filter(|_| may_look_for_rows);
+        let Some(ReachedTerminal { terminal, .. }) = under else {
             return Reach::default();
         };
         let run = run_selected_by(mouse.clicks)

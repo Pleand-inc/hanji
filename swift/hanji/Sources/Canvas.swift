@@ -6,6 +6,7 @@ final class Canvas: NSView {
   private var talk: Talk?
   private var input: Input?
   private var numberOfTheFirstClick: Int?
+  private(set) var shape = ShapeOfTheMouse.arrow
   private(set) var isStill = false
 
   func join(_ talk: Talk, _ input: Input) {
@@ -34,6 +35,15 @@ final class Canvas: NSView {
   func use(scale: CGFloat) {
     painter.use(scale: scale)
     needsDisplay = true
+  }
+
+  func use(_ shape: ShapeOfTheMouse, in window: NSWindow) {
+    self.shape = shape
+    window.invalidateCursorRects(for: self)
+  }
+
+  override func resetCursorRects() {
+    addCursorRect(bounds, cursor: shape.cursor)
   }
 
   func show(_ picture: Picture) {

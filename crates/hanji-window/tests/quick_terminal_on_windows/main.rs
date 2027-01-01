@@ -12,6 +12,8 @@ mod orders;
 #[path = "../program_on_windows/other_program.rs"]
 mod other_program;
 mod quick_terminal_at_the_keyboard;
+#[path = "../program_on_windows/shapes.rs"]
+mod shapes;
 #[path = "../program_on_windows/stage.rs"]
 mod stage;
 #[path = "../program_on_windows/windows_of_a_process.rs"]

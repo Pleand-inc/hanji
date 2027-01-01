@@ -6,7 +6,7 @@ use hanji_configuration::pipe::fault::Fault;
 use hanji_configuration::pipe::frame::{Incoming, framed};
 use hanji_configuration::pipe::order::{
     Act, BoundKey, BoundTo, FolderPanel, FontOrder, KeyFromEveryApp, KeyRules, LineToChoose, Menu,
-    MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order,
+    MenuEntry, MenuLine, Notification, OpeningOfTheWindow, Order, ShapeOfTheMouse,
 };
 use hanji_configuration::pipe::picture::{
     Clusters, CursorForm, Field, Item, LineKind, Picture, TextAlign, TextLook,
@@ -42,6 +42,7 @@ const KIND_OF_A_PICTURE: u8 = 1;
 const KIND_OF_AN_ACT: u8 = 12;
 const KIND_OF_THE_END: u8 = 13;
 const KIND_OF_THE_QUICK_TERMINAL_OPTIONS: u8 = 27;
+const KIND_OF_THE_SHAPE_OF_THE_MOUSE: u8 = 28;
 const ITEMS_OF_AN_UNKNOWN_KIND: [u8; 2] = [0, 12];
 const KIND_OF_A_LABEL: u8 = 5;
 const BYTES_OF_AN_AREA: usize = 16;
@@ -326,6 +327,17 @@ fn the_options_of_the_quick_terminal_are_read_for_each_edge() {
 }
 
 #[test]
+fn each_shape_of_the_mouse_is_read() {
+    for shape in [
+        ShapeOfTheMouse::Arrow,
+        ShapeOfTheMouse::Hand,
+        ShapeOfTheMouse::Text,
+    ] {
+        comes_back_whole(&Order::ShowTheMouseAs(shape));
+    }
+}
+
+#[test]
 fn a_message_that_is_not_whole_is_refused() {
     let act_without_its_number = framed(KIND_OF_AN_ACT, &[]).unwrap();
     assert_eq!(
@@ -341,7 +353,7 @@ fn a_message_that_is_not_whole_is_refused() {
 
 #[test]
 fn a_kind_without_a_meaning_is_refused() {
-    for kind in [0, 28] {
+    for kind in [0, 29] {
         assert_eq!(
             read(&framed(kind, &[]).unwrap()),
             Err(Misread::Field(Fault::UnknownKind(kind)))
@@ -363,6 +375,14 @@ fn a_kind_without_a_meaning_is_refused() {
             read(&options.unwrap()),
             Err(Misread::Field(Fault::NotAValue(edge)))
         );
+    }
+}
+
+#[test]
+fn a_shape_of_the_mouse_without_a_meaning_is_refused() {
+    for number in [0, 4] {
+        let shape = framed(KIND_OF_THE_SHAPE_OF_THE_MOUSE, &[number]).unwrap();
+        assert_eq!(read(&shape), Err(Misread::Field(Fault::NotAValue(number))));
     }
 }
 

@@ -4,6 +4,7 @@ mod held_keys;
 mod its_app;
 mod its_keys;
 mod its_options;
+mod its_shape;
 
 use std::thread;
 use std::time::Duration;

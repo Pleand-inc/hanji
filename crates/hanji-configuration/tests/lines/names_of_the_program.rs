@@ -52,7 +52,7 @@ fn a_token_that_is_set_changes_its_own_value_alone() {
     let text = text_of_the_tokens(&shipped().with_the_tokens(&values));
 
     let wanted = text_of_the_tokens(&shipped())
-        .replace("shown \"#dcdce2\"", "shown \"#d2e3ff\"")
+        .replace("shown \"#cfcfd8\"", "shown \"#d2e3ff\"")
         .replace("shown \"#3f3f46\"", "shown \"#24344f80\"")
         .replace("size-row 46", "size-row 54.5")
         .replace("(percent 40)", "(percent 50)");

@@ -3,6 +3,7 @@ use std::env::temp_dir;
 use std::fs;
 use std::process;
 
+use hanji_app::own_look::Touch;
 use hanji_app::without_a_holder::{Places, Reason, WithoutAHolder};
 use hanji_configuration::drawn_shape::Shape;
 use hanji_configuration::pipe::elements::ElementKind;
@@ -36,7 +37,7 @@ fn mouse(phase: MousePhase, point: Point) -> Mouse {
 
 fn texts_of(without: WithoutAHolder) -> Vec<String> {
     without
-        .shapes(&places(), &colors())
+        .shapes(&places(), (&colors(), Touch::AtRest))
         .into_iter()
         .filter_map(|shape| {
             if let Shape::Text { text, .. } = shape {
@@ -50,7 +51,7 @@ fn texts_of(without: WithoutAHolder) -> Vec<String> {
 
 fn color_of_the_button(without: WithoutAHolder) -> Option<Color> {
     without
-        .shapes(&places(), &colors())
+        .shapes(&places(), (&colors(), Touch::AtRest))
         .into_iter()
         .find_map(|shape| {
             if let Shape::Fill { color, .. } = shape {
@@ -81,7 +82,8 @@ fn each_reason_is_shown_whole_above_the_button() {
 #[test]
 fn the_second_sentence_stands_below_the_first() {
     for reason in REASONS {
-        let shapes = WithoutAHolder::because_of(reason).shapes(&places(), &colors());
+        let shapes =
+            WithoutAHolder::because_of(reason).shapes(&places(), (&colors(), Touch::AtRest));
         let [
             Shape::Text { area: first, .. },
             Shape::Text { area: second, .. },

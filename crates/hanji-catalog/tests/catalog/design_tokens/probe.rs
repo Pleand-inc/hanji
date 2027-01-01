@@ -17,6 +17,8 @@ use crate::world::{shipped, shipped_with};
 
 const LAST_SIZE: &str = ":radius-group 10";
 const CLICK_OF_THE_BUTTON: &str = ":on-click (list command)";
+const PRESS_OF_THE_BUTTON: &str =
+    ":pressed-background (get look :color-background-shown)\n     :label label";
 const SIZES_OF_THE_BUTTON: &str = "(lambda (words command look)
     (row
      :width (get sizes :size-button)
@@ -176,6 +178,21 @@ fn a_token_used_for_another_kind_is_named_with_an_example_and_the_property() {
             ":hover-background (get look :color-text-quiet)".to_owned(),
             ("color-text-quiet", Property::HoverBackground),
         ),
+        (
+            ":hover-background (get look :color-background-hover)",
+            ":hover-background (get look :color-border-edge)".to_owned(),
+            ("color-border-edge", Property::HoverBackground),
+        ),
+        (
+            PRESS_OF_THE_BUTTON,
+            PRESS_OF_THE_BUTTON.replace("color-background-shown", "color-text-primary"),
+            ("color-text-primary", Property::PressedBackground),
+        ),
+        (
+            SIZES_OF_THE_BUTTON,
+            SIZES_OF_THE_BUTTON.replace("size-control", "spacing-row"),
+            ("spacing-row", Property::Height),
+        ),
     ] {
         let shipped = shipped_with(("components.scm", before), &after);
 
@@ -201,11 +218,15 @@ fn each_side_with_a_border_is_a_property_of_its_own() {
             shipped_with(("components.scm", CLICK_OF_THE_BUTTON), &after)
         };
 
-        let of_a_text = faults_of_the_token(&border("color-text-done"), "color-text-done");
+        for token in ["color-text-done", "color-background-panel"] {
+            let of_another_kind = faults_of_the_token(&border(token), token);
+            let wanted = changes_the_button(token, Appearance::Light, property);
+            assert!(
+                of_another_kind.contains(&wanted),
+                "{word}: {of_another_kind:#?}"
+            );
+        }
         let of_a_border = faults_of_the_token(&border("color-border-edge"), "color-border-edge");
-
-        let wanted = changes_the_button("color-text-done", Appearance::Light, property);
-        assert!(of_a_text.contains(&wanted), "{word}: {of_a_text:#?}");
         assert_eq!(of_a_border, [], "{word}");
     }
 }

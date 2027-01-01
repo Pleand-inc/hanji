@@ -41,8 +41,8 @@ const GROUND: Color = Color {
     alpha: 255,
 };
 
-struct ItsApp {
-    folder: PathBuf,
+pub(super) struct ItsApp {
+    pub(super) folder: PathBuf,
 }
 
 impl ItsApp {
@@ -52,7 +52,7 @@ impl ItsApp {
         }
     }
 
-    fn started_by_the_key(stage: &Stage) -> Self {
+    pub(super) fn started_by_the_key(stage: &Stage) -> Self {
         let app = Self::of(stage);
         show_by_the_key(stage);
         assert!(wait_until(|| app.process().is_some()));
@@ -76,7 +76,25 @@ impl ItsApp {
         self.folder.join("ended").exists()
     }
 
-    fn is_told(&self, awaited: impl Fn(&Told) -> bool) -> bool {
+    pub(super) fn ends(&self, stage: &Stage) {
+        fs::write(self.folder.join("end"), "").unwrap();
+        assert_hidden(stage);
+        assert_that_the_main_window_stays(stage);
+        fs::remove_file(self.folder.join("end")).unwrap();
+        fs::write(self.folder.join("orders"), "").unwrap();
+    }
+
+    pub(super) fn ends_and_another_starts(&self, stage: &Stage) {
+        let process = self.process();
+        self.ends(stage);
+        press_the_key();
+        assert!(wait_until(|| {
+            self.process().is_some_and(|now| Some(now) != process)
+        }));
+        assert!(self.is_told_a_window(true));
+    }
+
+    pub(super) fn is_told(&self, awaited: impl Fn(&Told) -> bool) -> bool {
         wait_until(|| told_to_the_app_in(&self.folder).iter().any(&awaited))
     }
 
@@ -275,18 +293,7 @@ fn a_maximised_start_leaves_it_in_its_place() {
 #[test]
 fn the_end_of_its_app_hides_it_and_the_next_press_starts_another() {
     alone_with_the_key("quick-app-ends", |stage| {
-        let app = ItsApp::started_by_the_key(stage);
-        let process = app.process();
-        fs::write(app.folder.join("end"), "").unwrap();
-        assert_hidden(stage);
-        assert_that_the_main_window_stays(stage);
-
-        fs::remove_file(app.folder.join("end")).unwrap();
-        press_the_key();
-        assert!(wait_until(|| {
-            app.process().is_some_and(|now| Some(now) != process)
-        }));
-        assert!(app.is_told_a_window(true));
+        ItsApp::started_by_the_key(stage).ends_and_another_starts(stage);
     });
 }
 

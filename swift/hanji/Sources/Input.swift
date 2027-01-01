@@ -71,6 +71,8 @@ final class Input: NSTextView {
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
+  override func addTrackingArea(_ trackingArea: NSTrackingArea) {}
+
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     let flags = event.modifierFlags
     guard

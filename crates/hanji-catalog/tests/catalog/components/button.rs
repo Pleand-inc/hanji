@@ -28,7 +28,8 @@ fn the_button_has_its_size_its_look_and_its_command() {
     let style = &button.node.style;
     assert_eq!((style.radius, style.background), (6.0, None));
     assert_eq!(style.borders.around, Some(color(0xcf_cfd6)));
-    assert_eq!(style.hover_background, Some(color(0xe8_e8ec)));
+    assert_eq!(style.hover_background, Some(color(0xde_dee4)));
+    assert_eq!(style.pressed_background, Some(color(0xcf_cfd8)));
     assert_eq!(button.node.on_click, Some(order("new-tab", None)));
     let text = words.text();
     assert_eq!((text.text.as_str(), text.size), ("새 탭", 12.0));

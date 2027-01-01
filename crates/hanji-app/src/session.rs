@@ -47,6 +47,7 @@ use crate::session::laying_out::LaidOut;
 use crate::session::opened::{Opened, WaitsForTheFonts};
 use crate::session::other_computers::OtherComputers;
 use crate::session::pointing::Pointing;
+use crate::session::pointing::reaching::Reached;
 use crate::session::quick::QuickTerminal;
 use crate::session::reporting::Reported;
 use crate::session::typing::Typing;
@@ -181,16 +182,18 @@ impl Session {
         let took_input = self.app.takes_input();
         let is_for_the_panel = matches!(
             &told,
-            Told::Mouse(mouse)
-                if self.app.shows_why_it_has_no_holder() && self.is_in_the_panel(mouse.point)
+            Told::Mouse(mouse) if self.is_for_the_panel_beside_no_holder(mouse.point)
         );
-        let is_a_press_for_the_app = matches!(
-            &told,
-            Told::Mouse(mouse)
-                if mouse.phase == MousePhase::Press
-                    && !is_for_the_panel
-                    && self.app.takes_the_mouse(*mouse, now)
-        );
+        let mut pressed_in_the_app = None;
+        if let Told::Mouse(mouse) = &told {
+            self.keep_the_shape_of_a_press(*mouse);
+            if mouse.phase == MousePhase::Press
+                && let Reached::InTheApp(reached) =
+                    self.reached_by_a_press_at((mouse.point, mouse.modifiers))
+            {
+                pressed_in_the_app = Some(reached);
+            }
+        }
         let deeds = if is_for_the_panel {
             Vec::new()
         } else {
@@ -215,10 +218,10 @@ impl Session {
             Told::ModifierKey(key) => self.take_a_modifier_key(key),
             Told::Text(text) => self.take_a_text(&text),
             Told::Composition(text) => self.take_a_composition(text),
-            Told::Mouse(mouse) if is_a_press_for_the_app => {
-                self.pointing.let_the_app_have(mouse);
-            }
-            Told::Mouse(mouse) => self.take_the_mouse(mouse),
+            Told::Mouse(mouse) => match pressed_in_the_app {
+                Some(reached) => self.pointing.let_the_app_have(mouse, reached),
+                None => self.take_the_mouse(mouse),
+            },
             Told::Wheel(wheel) => self.take_the_wheel(wheel),
             Told::ThePointerLeft => self.pointing.forget_the_pointer(),
             Told::Chosen(number) => {
@@ -274,6 +277,7 @@ impl Session {
         self.settle();
         self.advance_the_configuration();
         self.settle();
+        self.show_the_shape_of_the_mouse();
         self.give_the_channel_what_is_to_send();
     }
 

@@ -18,7 +18,7 @@ fn mark_of(state: &str, name: &str) -> Drawn {
 fn a_mark_shows_the_sign_of_its_state_in_its_color() {
     for (state, sign, written) in [
         (":blocked", "◆", 0x8a_4300),
-        (":error", "✕", 0xb3_261e),
+        (":error", "✕", 0xa8_221b),
         (":done", "✓", 0x1b_642a),
         (":idle", "○", 0x55_555c),
         (":ended", "■", 0x55_555c),

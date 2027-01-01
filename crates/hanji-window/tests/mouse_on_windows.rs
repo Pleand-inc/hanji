@@ -11,12 +11,16 @@ mod message_of_a_scale;
 mod mouse;
 #[path = "program_on_windows/orders.rs"]
 mod orders;
+#[path = "program_on_windows/shapes.rs"]
+mod shapes;
 #[path = "program_on_windows/stage.rs"]
 mod stage;
 #[path = "program_on_windows/told_scale.rs"]
 mod told_scale;
 #[path = "program_on_windows/turns_of_the_wheel.rs"]
 mod turns_of_the_wheel;
+#[path = "mouse_on_windows/under_each_shape.rs"]
+mod under_each_shape;
 #[path = "program_on_windows/windows_of_a_process.rs"]
 mod windows_of_a_process;
 

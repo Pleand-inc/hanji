@@ -1,7 +1,10 @@
 #![cfg(test)]
 
 use hanji_catalog::catalogue::Catalogue;
+use hanji_catalog::examples::{Built, BuiltExamples};
 use hanji_catalog::tokens::grounds::faults_of;
+use hanji_catalog::tokens::written::WrittenTokens;
+use hanji_configuration::layout::Scrolls;
 use hanji_configuration::shipped::Shipped;
 
 use crate::world::{catalogue_after, committed, shipped, shipped_with_more};
@@ -43,6 +46,27 @@ fn in_both_appearances(token: &str, background: &str, example: &str) -> [String;
 #[test]
 fn each_text_of_each_committed_example_stands_on_a_background_that_its_color_names() {
     assert_eq!(faults(&committed(), &shipped()), Vec::<String>::new());
+}
+
+#[test]
+fn a_raised_background_stands_around_each_example_of_a_setting_and_of_a_choice() {
+    let shipped = shipped();
+    let written = WrittenTokens::of(&shipped).unwrap();
+    let examples = BuiltExamples::of(&shipped).unwrap();
+
+    for component in ["설정의 줄/", "고르는 칸/"] {
+        let of_the_component = examples.all.iter();
+        let of_the_component: Vec<&Built> = of_the_component
+            .filter(|built| built.name.starts_with(component))
+            .collect();
+        assert_ne!(of_the_component.len(), 0, "{component}");
+        for built in of_the_component {
+            let layout = built.plan.layout(&Scrolls::default());
+            let outermost = built.plan.node(layout.placed[0].node).unwrap();
+            let raised = written.color("color-background-raised", built.appearance);
+            assert_eq!(outermost.style.background, raised, "{}", built.name);
+        }
+    }
 }
 
 #[test]
@@ -97,6 +121,23 @@ fn a_text_on_a_background_under_the_pointer_that_its_color_does_not_name_is_name
     let wanted = in_both_appearances(
         "color-text-done",
         "`color-background-hover`",
+        "목록의 줄/완료",
+    );
+    for fault in wanted {
+        assert!(faults.contains(&fault), "{faults:#?}");
+    }
+}
+
+#[test]
+fn a_text_on_a_background_of_a_press_that_its_color_does_not_name_is_named() {
+    let panel_and_hover = r#"["color-background-panel", "color-background-hover"]"#;
+    let catalogue = catalogue_with("color-text-done", panel_and_hover);
+
+    let faults = faults(&catalogue, &shipped());
+
+    let wanted = in_both_appearances(
+        "color-text-done",
+        "`color-background-shown`",
         "목록의 줄/완료",
     );
     for fault in wanted {
