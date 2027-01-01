@@ -1243,7 +1243,8 @@
           "T-color-background-off",
           "T-color-background-off-hover",
           "T-color-background-knob",
-          "T-color-border-edge"
+          "T-color-border-edge",
+          "T-color-border-accent"
         ],
         "slots": [
           {
@@ -1294,6 +1295,10 @@
           {
             "text": "The small button of the head, the keys that close a thing and each act that shows a tab close the settings.",
             "points": ["C-11", "R-3"]
+          },
+          {
+            "text": "Tab and the arrows go through everything that can be pressed, and Space and Return press it. A line in the accent colour stands around the one that they reached, and the settings scroll to it.",
+            "points": ["R-3", "R-1"]
           }
         ],
         "takes": ["R-5"]
@@ -1793,6 +1798,10 @@
             "points": ["R-5", "C-13"]
           },
           {
+            "text": "Tab and the arrows go through the folders and the button, with a line in the accent colour around the one that they reached. Space and Enter press that one, and after Enter the line is gone.",
+            "points": ["R-3", "R-1"]
+          },
+          {
             "text": "No key reaches a terminal or a command of the configuration while it stands.",
             "points": ["R-3"]
           }
@@ -2205,7 +2214,7 @@
       "standing": "ready",
       "about": "input",
       "text": {
-        "text": "A part takes a click, a double click, a secondary click, a drag and the pointer over it, and it takes keys through the commands that the keys are bound to.",
+        "text": "A part takes a click, a double click, a secondary click, a drag and the pointer over it, and it takes keys through the commands that the keys are bound to. In the settings and in the first start the keys also reach what can be pressed, and press it.",
         "points": []
       }
     },
@@ -2227,7 +2236,7 @@
       "standing": "ready",
       "about": "input",
       "text": {
-        "text": "A key that is pressed goes to one place: to the command that it is bound to, to the field that is open, or to the terminal that has the keys.",
+        "text": "A key that is pressed goes to one place: to the command that it is bound to, to the field that is open, to what the keys reached in the settings or in the first start, or to the terminal that has the keys.",
         "points": []
       }
     },
@@ -2487,7 +2496,7 @@
     },
     {
       "name": "color-border-accent",
-      "use": "The line around the chosen folder."
+      "use": "The line around the chosen folder, and the one around what the keys reached in the first start and in the settings."
     },
     {
       "name": "text-title",

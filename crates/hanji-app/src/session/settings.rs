@@ -24,6 +24,7 @@ impl Session {
         self.release_every_key();
         self.pointing.drop_what_waits();
         self.pointing.lose_the_releases();
+        self.forget_the_place_of_the_keys();
     }
 
     pub(super) fn open_the_settings(&mut self) {

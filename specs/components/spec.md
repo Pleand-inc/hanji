@@ -789,7 +789,7 @@ The row of a folder takes the folder, whether it is the chosen one, and the look
 #### Scenario: The chosen folder and another one
 
 - **WHEN** the row is built 440 points wide for `~/work/shop`, once as the chosen one and once not, in the dark appearance
-- **THEN** both are 440 by 56 and show `shop` and `~/work/shop` at the same places, the first with `✓`, a bold name, `#222226` and a line of `#5b8def` on each of its four sides, and the second with no sign, `#18181a`, and `#34343a` under the pointer
+- **THEN** both are 440 by 56 and show `shop` and `~/work/shop` at the same places, the first with `✓`, a bold name, `#222226` and a line of `#6f9cf3` on each of its four sides, and the second with no sign, `#18181a`, and `#34343a` under the pointer
 - **AND** the first has `#222226` under the pointer too, and the second no line and a name of regular weight
 - **AND** the first is read as `shop, ~/work/shop, 고름` and the second as `shop, ~/work/shop`, and the click of each names `choose-start-folder` with `~/work/shop`
 

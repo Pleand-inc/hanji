@@ -161,7 +161,8 @@ impl Session {
         } else {
             Vec::new()
         };
-        let over_the_window = shapes_in(stands_over_the_window);
+        let mut over_the_window = shapes_in(stands_over_the_window);
+        over_the_window.extend(self.line_around_the_reached_place(color));
         let read = plan.read_aloud(layout, (FIRST_NUMBER_OF_OTHER_ELEMENTS, self.shown));
         let question = self.placed_question();
         let touched = pointed.as_ref().and_then(PointedAt::touched_number);

@@ -39,8 +39,12 @@ const PAIRS: [[&str; 2]; 13] = [
     [THUMB, TRACK],
     [OFF_HOVER, OFF],
 ];
-const PAIRS_OF_THE_LINE: [[&str; 2]; 2] =
-    [[LINE_OF_THE_CHOSEN, RAISED], [LINE_OF_THE_CHOSEN, PAGE]];
+const PAIRS_OF_THE_LINE: [[&str; 2]; 4] = [
+    [LINE_OF_THE_CHOSEN, RAISED],
+    [LINE_OF_THE_CHOSEN, PAGE],
+    [LINE_OF_THE_CHOSEN, TRACK],
+    [LINE_OF_THE_CHOSEN, THUMB],
+];
 const PAIRS_OF_THE_SWITCH: [[&str; 2]; 6] = [
     [ACCENT, RAISED],
     [OFF, RAISED],
@@ -106,7 +110,7 @@ fn each_of_the_26_committed_ratios_of_a_background_can_be_told_apart() {
 }
 
 #[test]
-fn the_line_around_the_chosen_folder_can_be_seen_on_what_it_divides() {
+fn the_line_in_the_accent_can_be_seen_on_what_it_divides() {
     assert_each_reaches(&PAIRS_OF_THE_LINE, 3.0);
 }
 
@@ -116,17 +120,27 @@ fn a_switch_and_its_knob_can_be_seen_on_what_is_around_them() {
 }
 
 #[test]
-fn a_line_around_the_chosen_folder_that_is_hardly_seen_is_named_with_its_ratio() {
+fn a_line_in_the_accent_that_is_hardly_seen_is_named_with_its_ratio() {
     for (values, pair, ratio) in [
         (
-            ["#5b8def", "#2b59b0"],
+            ["#6f9cf3", "#2b59b0"],
             ([LINE_OF_THE_CHOSEN, RAISED], Appearance::Dark),
             2.38417,
+        ),
+        (
+            ["#6f9cf3", "#5b8def"],
+            ([LINE_OF_THE_CHOSEN, THUMB], Appearance::Dark),
+            2.6714,
         ),
         (
             ["#2f6bdb", "#5c95ef"],
             ([LINE_OF_THE_CHOSEN, PAGE], Appearance::Light),
             2.99981,
+        ),
+        (
+            ["#2f6bdb", "#4f86e8"],
+            ([LINE_OF_THE_CHOSEN, TRACK], Appearance::Light),
+            2.85582,
         ),
     ] {
         let faults = faults(&shipped_with_the_color(LINE_OF_THE_CHOSEN, values));

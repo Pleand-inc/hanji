@@ -99,6 +99,12 @@ impl Session {
     }
 
     pub(super) fn press_in_the_first_start(&mut self, key: &Key) {
+        if self.presses_the_reached_place_by(key) {
+            if is_a_plain_enter(key) {
+                self.forget_the_place_of_the_keys();
+            }
+            return;
+        }
         let runtime = &mut self.configuration.runtime;
         if is_a_plain_enter(key) {
             runtime.run(Command {
