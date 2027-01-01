@@ -61,7 +61,7 @@ impl Others {
         }
     }
 
-    const fn field(&mut self) -> Option<&mut NameField> {
+    pub const fn field(&mut self) -> Option<&mut NameField> {
         match &mut self.page {
             Some(Page::NamingAnOrganization(field) | Page::TypingACode { field, .. }) => {
                 Some(field)
@@ -88,21 +88,9 @@ impl Others {
         )
     }
 
-    pub fn insert(&mut self, text: &str) {
-        if let Some(field) = self.field() {
-            field.insert(text);
-        }
-    }
-
-    pub fn compose(&mut self, text: &str) {
-        if let Some(field) = self.field() {
-            field.compose(text);
-        }
-    }
-
     pub fn press_a_key(&mut self, key: &Key) -> Option<FromThePanel> {
         let is_of_a_code = matches!(self.page, Some(Page::TypingACode { .. }));
-        let step = self.field().map(|field| field.press(key));
+        let step = self.field().map(|field| field.step_at(key));
         match step {
             Some(FieldStep::Saves(_)) => self.press(if is_of_a_code {
                 Press::EnterTheCode

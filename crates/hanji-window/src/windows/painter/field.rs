@@ -1,9 +1,9 @@
 use hanji_configuration::pipe::picture::Field;
 use hanji_configuration::pipe::shape::Area;
 use windows_canvas::{Brush, DrawingSession, Vector2};
-use windows_text::{TextLayout, Trimming};
+use windows_text::Trimming;
 
-use super::super::faces::Faces;
+use super::super::faces::{Faces, Lettering};
 use super::{drawn, placed_in_pixels};
 use crate::lines::POINTS_OF_A_THIN_CURSOR;
 use crate::lines::field::{EndsOfTheParts, PlacesInAField};
@@ -22,8 +22,13 @@ pub fn draw_a_field(
     let format = faces
         .format_of_a_label(field.look)
         .with_trimming(Trimming::None);
-    let laid =
-        |text: &str| TextLayout::new(text, &format, WIDER_THAN_ANY_FIELD, area.height.max(0.0));
+    let lettering = Lettering::of(field.look);
+    let laid = |text: &str| {
+        faces.laid(
+            (text, lettering),
+            (&format, WIDER_THAN_ANY_FIELD, area.height),
+        )
+    };
     let end_of = |text: &str| laid(text).metrics().width_including_trailing_whitespace;
     let until_the_composition = [field.before.as_str(), &field.selected].concat();
     let until_the_cursor = [until_the_composition.as_str(), &field.composition].concat();

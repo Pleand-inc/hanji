@@ -17,6 +17,7 @@ mod fonts;
 mod frames;
 #[path = "../configuration/home_of_a_program.rs"]
 mod home_of_a_program;
+mod keys_of_a_field;
 mod lines_of_an_answer;
 mod looks;
 mod motion;

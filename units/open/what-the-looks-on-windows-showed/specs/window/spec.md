@@ -1,0 +1,180 @@
+## ADDED Requirements
+
+### Requirement: Every text field of hanji takes the same keys
+
+A key of the table does the same in each text field: that of the name of a tab, of the find bar and of the command palette, and those of the panel in which a computer is chosen, for the name of an organization and for a code. It does so also where the configuration binds the key, and no program gets a byte of it.
+
+| Key | Act in the field |
+| --- | --- |
+| `cmd+a` | selects the whole text |
+| `cmd+c` | copies the selected part, and does nothing where no part is selected |
+| `cmd+x` | copies the selected part and deletes it, and does nothing where no part is selected |
+| `cmd+v` | puts the first line of the text of the clipboard in the place of the selected part |
+| `cmd+z` | takes back the last change, by the requirement `A text field takes back its changes` |
+| the left and the right arrow | move the cursor by a character, with `opt` by a word, with `cmd` to that side of the text |
+| `home`, `end` | move the cursor to that side of the text |
+| `shift` with an arrow, `home` or `end` | moves the cursor as without `shift`, and selects what it passes |
+| Backspace, Delete | delete the selected part. Where no part is selected they delete the character before or behind the cursor, with `opt` up to where the word ends, with `cmd` up to that side of the text |
+
+A move without `shift` leaves nothing selected: an arrow alone then stands at that side of what was selected, and each other move goes from the cursor. A move with `shift` while a part is selected moves the end at which the cursor stands, and the other end stays; after `cmd+a` the cursor stands at the end of the text. A word is one of the words that the rules of Unicode part a text into and that holds a letter or a digit, so the words of `src/main.rs` are `src` and `main.rs`.
+
+#### Scenario: The name of a tab is selected whole
+
+- **GIVEN** a tab named `로그인`, whose name is being edited with the cursor at its end and nothing selected
+- **WHEN** the person presses `cmd+a` and types `결제`
+- **THEN** the field holds `결제`
+
+#### Scenario: The name of a tab is cut and pasted
+
+- **GIVEN** a tab named `로그인`, whose name is being edited with the whole name selected
+- **WHEN** the person presses `cmd+x`, types `a` and presses `cmd+v`
+- **THEN** the field is empty after the first key and holds `a로그인` after the last, and the clipboard holds `로그인`
+
+#### Scenario: Each field is selected, copied and pasted over
+
+- **GIVEN** each of the five fields in turn, with `1234` in it and `ls` selected in the terminal behind it
+- **WHEN** the person presses `cmd+a` and `cmd+c`, and with `56` and a second line in the clipboard `cmd+a`, `cmd+v`, `cmd+a`, `cmd+x` and `cmd+z`
+- **THEN** the clipboard holds `1234` after the second key and `56` after the sixth, the field holds `56` after the fourth, nothing after the sixth and `56` after the last, and no program got a byte
+
+#### Scenario: Each field is moved through and deleted in
+
+- **GIVEN** each of the five fields in turn, with `12 34` in it and the cursor at its end
+- **WHEN** the person presses the left arrow with `opt`, the right arrow, `shift` with `end`, Backspace, `home`, Delete, the right arrow with `cmd`, and Backspace with `opt`
+- **THEN** the field holds `12 3` after Backspace, `2 3` after Delete and `2 ` after the last, and no program got a byte
+
+#### Scenario: Nothing is selected
+
+- **GIVEN** a clipboard with `ls`, `error` selected in the terminal behind, and a name that is being edited with nothing selected, and in another case the field for a code
+- **WHEN** the person presses `cmd+c`, and then `cmd+x`
+- **THEN** the field and the clipboard hold what they held
+
+#### Scenario: The configuration binds the key
+
+- **WHEN** `init.scm` binds `cmd+a`, `cmd+c`, `cmd+x`, `cmd+v`, `cmd+z`, `opt+left` and `opt+backspace` to `new-tab`, and the person presses each of them in each of the five fields in turn
+- **THEN** each does in the field what the table says, and no tab opens
+
+#### Scenario: The cursor and the deleting by words and to the sides
+
+- **GIVEN** a field that holds `fix the login` with the cursor at its end
+- **WHEN** the person presses the left arrow with `opt`, `shift` with the left arrow and `opt`, Backspace, and Backspace with `cmd`
+- **THEN** the cursor stands before `login`, `the ` is selected, the field holds `fix login`, and it holds `login`
+
+#### Scenario: On by words, and to the sides with cmd
+
+- **GIVEN** a field that holds `fix the login` with the cursor at its start
+- **WHEN** the person presses the right arrow with `opt`, Delete with `opt`, the right arrow with `cmd`, the left arrow with `cmd`, and Delete with `cmd`
+- **THEN** the cursor stands behind `fix`, the field holds `fix login`, the cursor stands at its end and then at its start, and the field is empty
+
+#### Scenario: One character at a time
+
+- **GIVEN** a field that holds `한글ab` with the cursor at its end
+- **WHEN** the person presses the left arrow, Backspace, the left arrow, the right arrow, `shift` with the left arrow, and Delete, and Delete once more
+- **THEN** the field holds `한글b` after the second key, `글` is selected after the fifth, and the field holds `한b` after the sixth and `한` after the last
+
+#### Scenario: A selection grows and shrinks
+
+- **GIVEN** a field that holds `login` with the cursor behind `lo`
+- **WHEN** the person presses `shift` with the right arrow twice, `shift` with the left arrow, and `shift` with `home`
+- **THEN** `g`, `gi`, `g` and `lo` are selected, one after the other
+
+#### Scenario: A selection of everything is made smaller
+
+- **WHEN** the person presses `cmd+a` in a field that holds `login`, and `shift` with the left arrow
+- **THEN** `logi` is selected
+
+#### Scenario: A selected part is deleted whole
+
+- **GIVEN** a field that holds `fix the login`, with `th` selected
+- **WHEN** the person presses Backspace with `opt`, in other cases Backspace with `cmd`, Delete with `opt` and Delete with `cmd`
+- **THEN** the field holds `fix e login` in each case
+
+#### Scenario: Shift selects to a side
+
+- **GIVEN** a field that holds `fix login` with the cursor behind `fix`
+- **WHEN** the person presses `shift` and `cmd` with the right arrow, in other cases `shift` and `cmd` with the left arrow, `shift` with `home`, and `shift` with `opt` and the right arrow
+- **THEN** ` login` is selected, and in the other cases `fix`, `fix` and ` login`
+
+#### Scenario: Home and End
+
+- **GIVEN** a field that holds `login` with the cursor at its end
+- **WHEN** the person presses `home`, types `a`, presses `shift` with `end`, types `b`, presses `home` and `end`, and types `c`
+- **THEN** the field holds `abc`
+
+#### Scenario: A move ends the selection
+
+- **GIVEN** the name `fix login` that is being edited, with the whole name selected
+- **WHEN** the person presses the left arrow and types `a`, in other cases the right arrow, `home`, `end`, and the left arrow with `opt`
+- **THEN** the field holds `afix login`, and in the other cases `fix logina`, `afix login`, `fix logina` and `fix alogin`
+
+#### Scenario: The signs between words
+
+- **GIVEN** a field that holds `src/main.rs` with the cursor at its end
+- **WHEN** the person presses Backspace with `opt`, and once more
+- **THEN** the field holds `src/` after the first and nothing after the second
+
+### Requirement: A text field takes back its changes
+
+`cmd+z` in a text field gives back the text, the cursor and the selected part that the field had before its last change, and pressed again those before the change before it, up to the last 50 changes. A paste and a cut are a change each. Letters that are typed one after another are one change, and so are characters that are deleted one after another. A move of the cursor and a selection are no change, and what is typed or deleted after one is a change of its own. With no change left `cmd+z` does nothing. A field that opens has none, whatever was written in it before it closed, and neither has the find bar after `cmd+f` in it, which opens it anew. No key does again what was taken back.
+
+#### Scenario: A name was written over
+
+- **GIVEN** a tab named `로그인`, whose name is being edited with the whole name selected
+- **WHEN** the person types `ab` and presses `cmd+z`
+- **THEN** the field holds `로그인` with the whole name selected
+
+#### Scenario: A cut and a paste
+
+- **GIVEN** a field that holds `login` with the whole text selected
+- **WHEN** the person presses `cmd+x`, `cmd+v`, `cmd+v`, and three times `cmd+z`
+- **THEN** the field holds `login`, then nothing, and then `login` with the whole text selected
+
+#### Scenario: Letters and deletions
+
+- **GIVEN** a field that holds `fix the login` with the cursor at its end
+- **WHEN** the person presses Backspace three times, types `og`, and presses `cmd+z` twice
+- **THEN** the field holds `fix the lo` after the first `cmd+z` and `fix the login` after the second
+
+#### Scenario: A move between two letters
+
+- **GIVEN** an empty field
+- **WHEN** the person types `ab`, presses the left arrow, types `c`, presses `cmd+z`, types `d`, and presses `cmd+z` twice
+- **THEN** the field holds `ab` after the first `cmd+z`, `adb` after the letter, and then `ab` and nothing
+
+#### Scenario: A selection between two changes
+
+- **GIVEN** an empty field
+- **WHEN** the person types `ab`, presses `cmd+a`, types `c`, presses `home` and Delete, and presses `cmd+z` three times
+- **THEN** the field holds `c` after the first `cmd+z`, `ab` with the whole text selected after the second, and nothing after the third
+
+#### Scenario: A deletion after a move
+
+- **GIVEN** a field that holds `login` with the cursor at its end
+- **WHEN** the person presses Backspace, `home`, Delete and `cmd+z`
+- **THEN** the field holds `logi`
+
+#### Scenario: What was taken back stays so
+
+- **GIVEN** a field that holds `login` with the cursor at its end
+- **WHEN** the person presses Backspace, `cmd+z`, and `cmd+z` with `shift`
+- **THEN** the field holds `login`
+
+#### Scenario: The find bar is opened anew
+
+- **WHEN** the find bar holds `error`, and the person presses `cmd+f` and `cmd+z`
+- **THEN** the field is empty
+
+#### Scenario: Nothing is left to take back
+
+- **WHEN** the person opens the find bar, types `a`, presses `cmd+z` twice and `cmd+x`, and types `b`
+- **THEN** the field is empty after each of the three keys, and holds `b` at the end
+
+#### Scenario: The field was closed
+
+- **WHEN** the person renames a tab `로그인` to `결제` with Enter, edits the name again and presses `cmd+z`
+- **THEN** the field holds `결제`
+
+#### Scenario: More than 50 changes
+
+- **GIVEN** an empty field of the command palette, and `a` in the clipboard
+- **WHEN** the person presses `cmd+v` 51 times, and `cmd+z` 51 times
+- **THEN** the field holds `a`

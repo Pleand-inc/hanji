@@ -29,7 +29,7 @@ const SOUGHT: &str = "needle";
 const PIXELS_OF_A_FIELD: usize = 1_000;
 const PIXELS_OF_A_LINE: usize = 100;
 
-fn shows_a_raised_background_over_the_terminal(picture: &Picture) -> bool {
+pub fn shows_a_raised_background_over_the_terminal(picture: &Picture) -> bool {
     ColorsOfTheWindow::of(picture).is_some_and(|colors| {
         let of_the_terminals = picture.part(260..900, 60..600);
         let pixels = of_the_terminals.iter().flatten();
@@ -46,7 +46,7 @@ fn pixels_in_the_accent(picture: &Picture) -> usize {
     })
 }
 
-fn shows_a_field_over_the_terminal(picture: &Picture) -> bool {
+pub fn shows_a_field_over_the_terminal(picture: &Picture) -> bool {
     ColorsOfTheWindow::of(picture).is_some_and(|colors| {
         let over_the_terminal = picture.part(260..900, 0..40);
         let pixels = over_the_terminal.iter().flatten();

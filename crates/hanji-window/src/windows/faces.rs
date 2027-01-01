@@ -3,11 +3,12 @@ use hanji_configuration::pipe::picture::TextLook;
 use hanji_configuration::pipe::told::Metrics;
 use windows_text::{
     FontCollection, FontFace, FontFallback, FontStyle, FontWeight, LineSpacing, ParagraphAlignment,
-    TextFormat, Trimming, WordWrapping,
+    TextFormat, TextLayout, Trimming, WordWrapping,
 };
 
 use crate::cell::{Cell, FaceFacts};
 use crate::families::{are_of_one_width, families_in_use};
+use crate::signs::{other_family_for, signs_in};
 
 const FAMILY_OF_THE_INTERFACE: &str = "Segoe UI";
 const LETTER_THAT_GIVES_THE_WIDTH: char = 'M';
@@ -17,8 +18,26 @@ pub struct Faces {
     order: FontOrder,
     facts: FaceFacts,
     fallback: FontFallback,
+    installed: FontCollection,
     pub scale: f32,
     pub cell: Cell,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Lettering {
+    OfTheTerminal,
+    OfTheInterface,
+}
+
+impl Lettering {
+    #[must_use]
+    pub const fn of(look: TextLook) -> Self {
+        if look.is_in_the_font_of_the_terminal {
+            Self::OfTheTerminal
+        } else {
+            Self::OfTheInterface
+        }
+    }
 }
 
 impl Faces {
@@ -37,6 +56,7 @@ impl Faces {
             cell: facts.cell_at(order.size * scale),
             facts,
             fallback,
+            installed,
             order: FontOrder { families, ..*order },
         })
     }
@@ -62,7 +82,7 @@ impl Faces {
 
     #[must_use]
     pub fn metrics(&self) -> Metrics {
-        let interface = regular_face(&FontCollection::system(), FAMILY_OF_THE_INTERFACE);
+        let interface = regular_face(&self.installed, FAMILY_OF_THE_INTERFACE);
         let interface = interface.as_ref().and_then(facts_of);
         Metrics {
             number: self.order.number,
@@ -92,14 +112,37 @@ impl Faces {
     #[must_use]
     pub fn format_of_a_label(&self, look: TextLook) -> TextFormat {
         let size = look.size * self.scale;
-        let format = if look.is_in_the_font_of_the_terminal {
-            self.format_of_the_terminal(size, look.is_bold)
-        } else {
-            format_of_the_interface(size, look.is_bold)
+        let format = match Lettering::of(look) {
+            Lettering::OfTheTerminal => self.format_of_the_terminal(size, look.is_bold),
+            Lettering::OfTheInterface => format_of_the_interface(size, look.is_bold),
         };
         format
             .with_trimming(Trimming::Character)
             .with_paragraph_alignment(ParagraphAlignment::Center)
+    }
+
+    #[must_use]
+    pub fn laid(
+        &self,
+        (text, lettering): (&str, Lettering),
+        (format, width, height): (&TextFormat, f32, f32),
+    ) -> TextLayout {
+        let mut layout = TextLayout::new(text, format, width.max(0.0), height.max(0.0));
+        let of_the_interface = [FAMILY_OF_THE_INTERFACE.to_owned()];
+        let families = match lettering {
+            Lettering::OfTheTerminal => &self.order.families[..],
+            Lettering::OfTheInterface => &of_the_interface,
+        };
+        let has_a_glyph = |family: &str, character| {
+            regular_face(&self.installed, family)
+                .is_some_and(|face| face.glyph_index(character).is_some())
+        };
+        for sign in signs_in(text) {
+            if let Some(family) = other_family_for(&sign, families, has_a_glyph) {
+                layout.set_font_family(sign.place, &family);
+            }
+        }
+        layout
     }
 
     fn format_of_the_terminal(&self, size: f32, is_bold: bool) -> TextFormat {

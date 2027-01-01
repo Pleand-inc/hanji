@@ -244,12 +244,16 @@ impl Person {
     }
 
     pub fn strikes_with(&self, held: &[u16], scan_code: u16) {
+        self.strikes_while_holding(held, || strike(scan_code));
+    }
+
+    pub fn strikes_while_holding(&self, held: &[u16], keys: impl FnOnce()) {
         self.strikes(|| {
             let held: Vec<HeldDown> = held
                 .iter()
                 .map(|scan_code| HeldDown::from_now_on(*scan_code))
                 .collect();
-            strike(scan_code);
+            keys();
             drop(held);
         });
     }

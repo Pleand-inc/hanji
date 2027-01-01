@@ -22,6 +22,7 @@ mod program;
 mod resource_file;
 mod said;
 mod scales;
+mod signs;
 mod state_in_windows;
 mod toast;
 mod typing;

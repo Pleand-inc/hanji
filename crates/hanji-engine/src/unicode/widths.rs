@@ -1,7 +1,7 @@
 use super::facts::{Boundary, Width, facts_of};
 
-const TEXT_SELECTOR: char = '\u{FE0E}';
-const EMOJI_SELECTOR: char = '\u{FE0F}';
+pub const TEXT_SELECTOR: char = '\u{FE0E}';
+pub const EMOJI_SELECTOR: char = '\u{FE0F}';
 const IGNORABLE_AND_SHOWN: [char; 4] = ['\u{AD}', '\u{115F}', '\u{3164}', '\u{FFA0}'];
 
 #[must_use]

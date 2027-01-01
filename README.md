@@ -177,6 +177,22 @@ Without `global:`, as in `bind ctrl+opt+enter toggle-quick-terminal`, the key wo
 
 Another edge or another size holds from the next time that the quick terminal is shown.
 
+## Keys of a text field
+
+Each text field of hanji takes these keys: the name of a tab, the find bar, the command palette, and the fields for the name of an organization and for a code. They do so also when your files bind the same key to a command.
+
+| What the key does | On a Mac | On Windows |
+| --- | --- | --- |
+| Selects the whole text | `⌘A` | `Ctrl+A` |
+| Copies, cuts, pastes | `⌘C`, `⌘X`, `⌘V` | `Ctrl+C`, `Ctrl+X`, `Ctrl+V` |
+| Takes back the last change, up to 50 of them | `⌘Z` | `Ctrl+Z` |
+| Moves by a word | `⌥←`, `⌥→` | `Ctrl+←`, `Ctrl+→` |
+| Moves to the start or the end of the text | `⌘←`, `⌘→`, `Home`, `End` | `Home`, `End` |
+| Deletes by a word | `⌥` with Backspace or Delete | `Ctrl` with Backspace or Delete |
+| Deletes up to the start or the end of the text | `⌘` with Backspace or Delete | `Ctrl+Shift` with Backspace or Delete |
+
+Shift with a key that moves the cursor selects what the cursor passes. In a terminal the keys with `Ctrl` go to its program, and `Ctrl+Shift+C` and `Ctrl+Shift+V` copy and paste on Windows.
+
 ## Connecting two computers
 
 The window can show the tabs of another computer with hanji, a Mac or a computer with Windows. Both connect to one relay, and hanji ships without the name of one.

@@ -70,10 +70,6 @@ impl OpenPalette {
         self.field.parts()
     }
 
-    pub(super) fn selected_text(&self) -> &str {
-        self.field.selected_text()
-    }
-
     fn follows_a_new_text(&mut self) -> bool {
         let text = self.field.text_with_the_composition();
         let is_new = text != self.text;
