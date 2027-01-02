@@ -1,0 +1,3 @@
+# A row of the settings says what its option does
+
+- waiting 2027-01-02: Seen by a look as the user at the document that the built app draws of the example 설정 화면/고를 수 있음, light and dark: the rows 배경의 진하기 (100% 90% 80%), 굵은 글자 밝게, Option 키 (Alt | 글자) and 알림 have a name and no line under it, and the run could not tell what each does. The row 꺼진 탭 with hanji를 다시 켰을 때 does not say which of the two kinds of tab without an agent that the text for a user names (■ and □) it means. Nothing on the screen says whether a change holds at once; the row 설정 파일 alone says 저장하면 바로 적용돼요. The spec does not hold the requirement yet.

@@ -1,0 +1,3 @@
+# The settings offer nothing while the default configuration is chosen
+
+- waiting 2027-01-02: Seen by a look as the user at the document that the built app draws of the example 설정 화면/기본 설정을 쓰는 중, light and dark: each row of 시작, 모양 and 입력 has lost its control and says 기본 설정을 쓰고 있어요 with the value. The words tell the value, and not that it cannot be changed here, why, or what brings the choice back; the run read them as the state in which a new person starts to change things. The two rows of 직접 만들기 alone keep their ›, and nothing points from the other rows to them. A person of the team owes the answer whether a row says more.
