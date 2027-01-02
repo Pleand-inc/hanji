@@ -39,6 +39,11 @@ impl Group {
     pub fn is_there(&self) -> bool {
         self.program.is_there()
     }
+
+    #[must_use]
+    pub fn has_ended(&self) -> bool {
+        !self.is_there()
+    }
 }
 
 impl Program {
