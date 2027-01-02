@@ -20,6 +20,7 @@ fn each_reason_that_closes_a_connection_is_told_and_the_attempts_go_on() {
         assert!(wait >= 500);
         driven.wait_for_the_next_attempt();
     }
+    driven.fails();
 }
 
 #[test]
