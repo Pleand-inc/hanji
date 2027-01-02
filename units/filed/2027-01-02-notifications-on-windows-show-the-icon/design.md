@@ -40,6 +40,10 @@ The notifier reads the file and writes it only when its bytes are others. Two wi
 
 What this leaves: when two programs hold different pictures, the one that asked last wins. They show the same key and the same name today.
 
+### A write that breaks off is mended by the next one
+
+A write that ends in the middle, such as on a full disk, leaves a file that is no picture, and a value of before then names it. Each question of the app compares the file again and writes it anew. Left out: a second file that is renamed over the first, which Windows may hold open.
+
 ### A picture that is not there is no reason to say that nothing is allowed
 
 Without the name Windows shows no banner, so the answer is that nothing is allowed. Without the picture Windows shows the banner, so the answer stays what it is.
@@ -107,7 +111,7 @@ The run was handed a developer with agents in tabs of hanji on Windows 11, what 
 | Whether hanji tries again, and whether anything tells the person, when the picture could not be put in its place | It tries before each notification and says nothing. The proposal says so |
 | A person empties the folder | The picture is there again before the next notification. The proposal says so |
 | The uninstaller leaves the file | Left. The spec `installer-for-windows` has the folder stay with the records of the tabs, and the question of the uninstaller says that they stay |
-| What the taskbar, Alt+Tab and the start menu show | The icon already, by the specs `windows` and `installer-for-windows`, for the taskbar and the start menu. Alt+Tab is in no spec and was not looked at |
+| What the taskbar, Alt+Tab and the start menu show | The button on the taskbar shows the icon already, by the spec `windows`. The start menu and Alt+Tab are in no spec and were not looked at |
 | The icon tells the program and not the agent | Left. The title is the name of the tab, and the last line says what it asks for, by the spec `attention` |
 | How the sheet stands out on a light and on a dark banner | Seen on the light one. The dark one is under "Not verified" |
 | Older notifications in the notification center after an update | There are none. The window program takes the ones before away when it starts, by the spec `windows` |
@@ -122,5 +126,5 @@ No run made one. A person meets the change on the screen of a PC with Windows, a
 ## Not verified
 
 - The banner in the dark look of Windows, at another scale than 100 percent, and on Windows 10.
-- The icon in the notification center, in the list of the settings of Windows and in Alt+Tab.
+- The icon in the notification center, in the list of the settings of Windows, in the start menu and in Alt+Tab.
 - Whether Windows draws a new picture when a later version writes another one under the same path.

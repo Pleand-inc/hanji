@@ -2,7 +2,7 @@
 
 ## Why
 
-When a tab asks for its person on Windows, a banner with the name `hanji` comes to the lower right corner of the screen. Beside the name stands the picture that Windows gives a program without an icon, by a picture of the screen of a PC with Windows 11. The unit that brought the notifications accepted it, because the programs for Windows had no icon then. They have one now, on the taskbar, in the start menu and on their files, and the notification is the one place where a person meets hanji without it. Banners of several programs come to the same corner, and the icon is what tells them apart before a word is read.
+When a tab asks for its person on Windows, a banner with the name `hanji` comes to the lower right corner of the screen. Beside the name stands the picture that Windows gives a program without an icon, by a picture of the screen of a PC with Windows 11. The unit that brought the notifications accepted it, because the programs for Windows had no icon then. They have one now, which the button on the taskbar and the files show, and the notification still comes without it. Banners of several programs come to the same corner, and the icon is what tells them apart before a word is read.
 
 ## What Changes
 
