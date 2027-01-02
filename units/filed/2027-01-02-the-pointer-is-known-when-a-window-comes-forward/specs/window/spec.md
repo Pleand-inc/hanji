@@ -40,9 +40,9 @@ When the main window or the quick terminal of macOS becomes active while the poi
 
 #### Scenario: A program asked for all moves
 
-- **GIVEN** modes 1003 and 1006 are set in the agent terminal, and the pointer on a cell of it, in a main window behind another app
+- **GIVEN** modes 1003 and 1006 are set in the agent terminal, and the pointer on another cell of it than the one that the program was told last, and in another case on that one, in a main window behind another app
 - **WHEN** the user brings hanji forward with Command-Tab
-- **THEN** the program gets one report of a move, with the place of that cell
+- **THEN** the program gets one report of a move, with the place of that cell, and in the other case none
 
 ### Requirement: The window program of macOS tells when the pointer stands on its picture no more
 

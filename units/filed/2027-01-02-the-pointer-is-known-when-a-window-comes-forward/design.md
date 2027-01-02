@@ -43,7 +43,7 @@ No `mouseEntered` came while a button was held. The covering window of another a
 - **The move that is told is that of `mouseEntered`, and `Desk` tells nothing by itself when its window becomes active.** AppKit says whether the pointer stands on the picture, also when another window covers it. Rejected: a message from `Desk` with the place that the window gives for the pointer. It would have to find out by itself whether another window lies between, and would run for a window whose picture the pointer is not on.
 - **The window that loses the keyboard tells that the pointer left, also where AppKit does not.** After a press that made the window active AppKit calls `mouseExited` only when the pointer moved inside first.
 - **The window that gets the keyboard ends a place that was told before.** AppKit calls `mouseEntered` after `windowDidBecomeKey`, so the place of a pointer that stands on the picture comes after it. A press that makes the window active is told after it too. Rejected: not to tell a press and the wheel while the window is not active. It would change what they do, which this unit leaves as it is. Rejected for both: that the `hanji-app` forgets the pointer when the window is not active. The same code serves Windows, where the order of the messages was not looked at.
-- **A program in a terminal that asked for all moves is told of the pointer when the window becomes active**, as after a move. It is so on Windows. The press that makes the window active is told to no program, as before.
+- **A program in a terminal that asked for all moves is told of the pointer when the window becomes active**, as after a move, which tells nothing for the cell that the program was told last. It is so on Windows. The press that makes the window active is told to no program, as before.
 - **A window that gets another place or size under a pointer that stands still stays as it is.** AppKit tells nothing of it. The next move tells the place. The finding of `window` holds it.
 
 ## The tests
@@ -135,7 +135,7 @@ One run that had only the text of What Changes, the users and what they came for
 
 ### After the build
 
-No run looked. A run starts the built product from a folder on the computer of a person, and hanji for macOS takes the pointer, the keyboard and the screen of that person, and its identifier is the one of the hanji that they use. What the unit changes was looked at in the built app on a Mac of GitHub instead, in the run 53217767535, by a program that put the pointer in its place, brought the app forward and read the shape before it moved the pointer again. The app of `develop` was looked at in the same way in that run.
+No run looked. A run starts the built product from a folder on the computer of a person, and hanji for macOS takes the pointer, the keyboard and the screen of that person, and its identifier is the one of the hanji that they use. What the unit changes was looked at in the built app on a Mac of GitHub instead, in the run 53219399852, by a program that put the pointer in its place, brought the app forward and read the shape before it moved the pointer again. The app of `develop` was looked at in the same way in that run.
 
 | The pointer stood | `develop` | This unit |
 | --- | --- | --- |
@@ -148,11 +148,11 @@ No run looked. A run starts the built product from a folder on the computer of a
 | Where the row of a tab stood once hanji was started again | The arrow | The hand, and the row had its colour |
 | On the desktop, after a press of the left button, a press of the right button and a turn of the wheel on the row of a tab while Finder was in front | The arrow, and the row had its colour each time | The arrow, and the row had no colour for the pointer |
 
-After a move of 3 points the shape was the same in each case. The app was brought forward by `open`, and not by Command-Tab. The press of the left button that a program makes leaves Finder in front there, also when it is in the title of TextEdit.
+After a move of 3 points the shape of this unit was the same in each case. A program that asked for all moves got one report as the window came forward with the pointer on another cell, and none with the pointer on the cell that it was told last. The app was brought forward by `open`, and not by Command-Tab. The press of the left button that a program makes leaves Finder in front there, also when it is in the title of TextEdit. So that run shows no press that brings hanji forward, which the tests of the window do.
 
 No run read or used the change for a press and for the wheel in a window that is not active: both were found after the look before the build.
 
-Ended: 2027-01-01T23:52:05Z
+Ended: 2027-01-02T00:32:44Z
 
 ## Not verified
 
