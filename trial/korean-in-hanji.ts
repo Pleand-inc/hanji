@@ -12,7 +12,7 @@ const TYPED = "/tmp/typed";
 const KOREAN = ["com.apple.inputmethod.Korean", "com.apple.inputmethod.Korean.2SetKorean"];
 const CODES: Record<string, string> = {
   a: "0", s: "1", d: "2", f: "3", h: "4", g: "5", z: "6", x: "7", c: "8", v: "9", b: "11",
-  q: "12", w: "13", e: "14", r: "15", y: "16", t: "17", "1": "18", o: "31", u: "32", i: "34",
+  q: "12", w: "13", "2": "19", e: "14", r: "15", y: "16", t: "17", "1": "18", o: "31", u: "32", i: "34",
   p: "35", l: "37", j: "38", k: "40", "/": "44", n: "45", m: "46", ".": "47", " ": "49",
   enter: "36", tab: "48", back: "51", escape: "53", left: "123", down: "125",
 };
@@ -191,6 +191,34 @@ async function hanja() {
     await press("enter");
     await press(" ");
   });
+  await gets("typing on while the choices are open", "한글 ", async () => {
+    await openTheChoices("gks", "before-typing-on");
+    await type("rmf");
+    picture("typed-on");
+    await press(" ");
+  });
+  await gets("a space while the choices are open", "한 ", async () => {
+    await openTheChoices("gks", "before-a-space");
+    await press(" ");
+    picture("after-a-space");
+    await press("enter");
+  });
+  await gets("the number of a choice", "寒 ", async () => {
+    await openTheChoices("gks", "before-a-number");
+    await press("2");
+    picture("after-a-number");
+    await press(" ");
+  });
+  await press("r", "ms");
+  await waitFor(500);
+  await openTheChoices("gks", "escape-in-the-name");
+  await press("escape");
+  await waitFor(400);
+  picture("after-escape-in-the-name");
+  await type("xoq");
+  await press("enter");
+  await waitFor(500);
+  picture("name-after-escape");
   await press("r", "ms");
   await waitFor(500);
   await openTheChoices("gks", "in-the-name-of-a-tab");
