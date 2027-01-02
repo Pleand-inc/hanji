@@ -15,6 +15,7 @@ pub mod menus_of_the_app;
 pub mod missing_app;
 pub mod modifier_keys;
 pub mod orders;
+pub mod picture_of_the_notifications;
 pub mod pictures_of_an_icon;
 pub mod pixel;
 pub mod places_of_the_keys;

@@ -1,5 +1,9 @@
 #![cfg(test)]
 
+use std::ffi::OsString;
+use std::fs;
+use std::os::windows::ffi::OsStringExt;
+use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
@@ -8,8 +12,10 @@ use std::time::{Duration, Instant};
 use hanji_configuration::pipe::frame::Incoming;
 use hanji_configuration::pipe::order::Notification;
 use hanji_configuration::pipe::told::{Allowed, Answer, Told};
+use hanji_window::picture_of_the_notifications::{FILE_OF_THE_PICTURE, PICTURE};
 use hanji_window::windows::notifier::{
-    Errand, NAME_OF_HANJI, Notifier, VALUE_OF_THE_NAME, Whose, allowed_by, key_of,
+    Errand, NAME_OF_HANJI, Notifier, VALUE_OF_THE_ICON, VALUE_OF_THE_NAME, Whose, allowed_by,
+    key_of,
 };
 use windows::UI::Notifications::{
     NotificationSetting, ToastNotification, ToastNotificationManager,
@@ -21,9 +27,11 @@ const LONGEST_WAIT: Duration = Duration::from_secs(30);
 const PAUSE_BETWEEN_TWO_LOOKS: Duration = Duration::from_millis(100);
 const SETTINGS_OF_WINDOWS: &str =
     "Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings";
+const HALF_OF_A_PAIR: u16 = 0xD800;
 
 struct Trial {
     identity: String,
+    folder: PathBuf,
     notifier: Option<Notifier>,
     errands: Sender<Errand>,
     told: Receiver<Vec<u8>>,
@@ -41,15 +49,25 @@ fn identity_of(name: &str) -> String {
     format!("hanji.test-{}-{name}", process::id())
 }
 
+fn folder_of(identity: &str) -> PathBuf {
+    Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{identity}.pictures"))
+}
+
 fn trial_of(identity: &str, run: &str) -> Trial {
+    trial_in(&folder_of(identity), identity, run)
+}
+
+fn trial_in(folder: &Path, identity: &str, run: &str) -> Trial {
     let (to_the_app, told) = mpsc::channel();
     let whose = Whose {
         identity: identity.to_owned(),
         run: run.to_owned(),
+        folder_of_the_picture: Some(folder.to_owned()),
     };
     let notifier = Notifier::start(whose, to_the_app);
     Trial {
         identity: identity.to_owned(),
+        folder: folder.to_owned(),
         errands: notifier.line(),
         notifier: Some(notifier),
         told,
@@ -145,13 +163,24 @@ impl Trial {
     }
 
     fn name(&self) -> Option<String> {
+        self.value(VALUE_OF_THE_NAME)
+    }
+
+    fn value(&self, name: &str) -> Option<String> {
         let key = key_of(&self.identity);
-        let name =
-            HKEY::CURRENT_USER.RegGetValue(Some(&key), Some(VALUE_OF_THE_NAME), co::RRF::RT_REG_SZ);
-        match name {
-            Ok(RegistryValue::Sz(name)) => Some(name),
+        let value = HKEY::CURRENT_USER.RegGetValue(Some(&key), Some(name), co::RRF::RT_REG_SZ);
+        match value {
+            Ok(RegistryValue::Sz(value)) => Some(value),
             _ => None,
         }
+    }
+
+    fn picture(&self) -> PathBuf {
+        self.folder.join(FILE_OF_THE_PICTURE)
+    }
+
+    fn path_of_the_picture(&self) -> String {
+        self.picture().to_str().unwrap().to_owned()
     }
 
     fn numbers_at_last(&self, awaited: &[&str]) -> Vec<String> {
@@ -167,6 +196,7 @@ impl Trial {
 impl Drop for Trial {
     fn drop(&mut self) {
         drop(self.notifier.take());
+        fs::remove_dir_all(&self.folder).unwrap_or_default();
         if self.identity.is_empty() {
             return;
         }
@@ -258,6 +288,73 @@ fn the_name_of_hanji_is_written_when_the_notifier_is_asked_and_not_before() {
     assert_eq!(trial.name(), None);
     trial.allowed();
     assert_eq!(trial.name(), Some(NAME_OF_HANJI.to_owned()));
+}
+
+fn write_the_name_as_a_version_without_an_icon_did(identity: &str) {
+    let (key, _) = HKEY::CURRENT_USER
+        .RegCreateKeyEx(
+            &key_of(identity),
+            None,
+            co::REG_OPTION::NON_VOLATILE,
+            co::KEY::SET_VALUE,
+            None,
+        )
+        .unwrap();
+    let name = RegistryValue::Sz(NAME_OF_HANJI.to_owned());
+    key.RegSetValueEx(Some(VALUE_OF_THE_NAME), name).unwrap();
+}
+
+#[test]
+fn the_icon_stands_beside_a_name_of_before_when_the_notifier_is_asked_and_not_before() {
+    let trial = trial("icon");
+    write_the_name_as_a_version_without_an_icon_did(&trial.identity);
+    trial.give(3, ["결제", "", "완료"]);
+    assert!(!trial.picture().exists());
+    assert_eq!(trial.value(VALUE_OF_THE_ICON), None);
+    assert_eq!(trial.allowed(), Allowed::NotificationsAndMarks);
+    assert!(fs::read(trial.picture()).unwrap() == PICTURE);
+    assert_eq!(
+        trial.value(VALUE_OF_THE_ICON),
+        Some(trial.path_of_the_picture())
+    );
+}
+
+#[test]
+fn notifications_come_without_the_icon_where_its_picture_cannot_be_written() {
+    let trial = trial("no-folder");
+    fs::write(&trial.folder, "a file in the place of the folder").unwrap();
+    assert_eq!(trial.allowed(), Allowed::NotificationsAndMarks);
+    assert!(trial.give(3, ["결제", "", "완료"]).is_done);
+    assert_eq!(trial.name(), Some(NAME_OF_HANJI.to_owned()));
+    assert_eq!(trial.value(VALUE_OF_THE_ICON), None);
+    fs::remove_file(&trial.folder).unwrap();
+}
+
+#[test]
+fn the_icon_of_before_stays_where_the_picture_cannot_be_written_again() {
+    let trial = trial("icon-of-before");
+    trial.allowed();
+    fs::write(trial.picture(), "the picture of another version").unwrap();
+    let mut permissions = fs::metadata(trial.picture()).unwrap().permissions();
+    permissions.set_readonly(true);
+    fs::set_permissions(trial.picture(), permissions).unwrap();
+    assert_eq!(trial.allowed(), Allowed::NotificationsAndMarks);
+    assert_eq!(
+        trial.value(VALUE_OF_THE_ICON),
+        Some(trial.path_of_the_picture())
+    );
+}
+
+#[test]
+fn notifications_come_without_the_icon_where_no_text_is_the_path_of_its_picture() {
+    let identity = identity_of("no-text");
+    let mut name = folder_of(&identity).into_os_string();
+    name.push(OsString::from_wide(&[HALF_OF_A_PAIR]));
+    let trial = trial_in(Path::new(&name), &identity, "the-run");
+    assert_eq!(trial.allowed(), Allowed::NotificationsAndMarks);
+    assert!(trial.picture().exists());
+    assert_eq!(trial.name(), Some(NAME_OF_HANJI.to_owned()));
+    assert_eq!(trial.value(VALUE_OF_THE_ICON), None);
 }
 
 #[test]

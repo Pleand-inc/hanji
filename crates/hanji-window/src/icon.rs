@@ -5,6 +5,7 @@ use crate::pictures_of_an_icon::{Dot, begin_the_list, describe_the_picture, writ
 
 pub const SIDE_OF_THE_PICTURE: u32 = 1_024;
 pub const SIDES: [u16; 10] = [16, 20, 24, 30, 32, 36, 40, 48, 64, 256];
+pub const SIDE_OF_THE_PICTURE_OF_THE_NOTIFICATIONS: u16 = 256;
 
 const OPAQUE: u8 = 255;
 const BYTES_OF_THE_HEAD_OF_AN_ENTRY: u32 = 32;
@@ -78,7 +79,7 @@ impl Picture {
         Ok(Self { dots })
     }
 
-    fn scaled_to(&self, side: u16) -> Result<Vec<Dot>, Failure> {
+    pub fn scaled_to(&self, side: u16) -> Result<Vec<Dot>, Failure> {
         let side = u32::from(side);
         let covers = (0..side)
             .map(|place| Cover::of(place, side))

@@ -18,6 +18,7 @@ mod missing_app;
 #[cfg(windows)]
 mod on_windows;
 mod orders;
+mod picture_of_the_notifications;
 mod program;
 mod resource_file;
 mod said;

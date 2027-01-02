@@ -6,13 +6,17 @@ use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command, Output};
 
-use png::{BitDepth, ColorType, Encoder, Info};
+use png::{BitDepth, ColorType, Decoder, Encoder, Info};
 
+use crate::icon::{held_in, with_the_side};
 use crate::resource_file::entries_of;
 
 const REPOSITORY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 const PICTURE: &str = "bundle/icon.png";
 const RESOURCE_FILE: &str = "crates/hanji-window/hanji.res";
+const PICTURE_OF_THE_NOTIFICATIONS: &str = "crates/hanji-window/hanji.png";
+const SIDE_OF_THE_PICTURE_OF_THE_NOTIFICATIONS: u16 = 256;
+const BYTES_OF_TOO_LARGE_A_PICTURE: usize = 50_000;
 const FILE_BEFORE: &[u8] = b"the file as it was";
 const SIDE: u32 = 1_024;
 const KIND_OF_A_PICTURE: u16 = 3;
@@ -31,7 +35,9 @@ impl Folder {
         for file in [PICTURE, RESOURCE_FILE] {
             fs::create_dir_all(folder.place.join(file).parent().unwrap()).unwrap();
         }
-        fs::write(folder.place.join(RESOURCE_FILE), FILE_BEFORE).unwrap();
+        for file in [RESOURCE_FILE, PICTURE_OF_THE_NOTIFICATIONS] {
+            fs::write(folder.place.join(file), FILE_BEFORE).unwrap();
+        }
         if let Some(picture) = picture {
             fs::write(folder.place.join(PICTURE), picture).unwrap();
         }
@@ -52,6 +58,10 @@ impl Folder {
 
     fn resource_file(&self) -> Vec<u8> {
         fs::read(self.place.join(RESOURCE_FILE)).unwrap()
+    }
+
+    fn picture_of_the_notifications(&self) -> Vec<u8> {
+        fs::read(self.place.join(PICTURE_OF_THE_NOTIFICATIONS)).unwrap()
     }
 }
 
@@ -121,6 +131,40 @@ fn the_command_makes_the_resource_file_that_the_repository_holds() {
     );
 }
 
+fn dots_in(file: &[u8]) -> Vec<[u8; 4]> {
+    let mut reader = Decoder::new(Cursor::new(file)).read_info().unwrap();
+    let side = u32::from(SIDE_OF_THE_PICTURE_OF_THE_NOTIFICATIONS);
+    assert_eq!(reader.info().size(), (side, side));
+    let mut bytes = vec![0; reader.output_buffer_size().unwrap()];
+    reader.next_frame(&mut bytes).unwrap();
+    bytes.as_chunks().0.to_vec()
+}
+
+#[test]
+fn the_command_makes_the_picture_of_the_notifications_from_the_same_dots() {
+    let name = "of-the-notifications";
+    let folder = Folder::with_the_picture(name, Some(&file_of_the_repository(PICTURE)));
+    fs::remove_file(folder.place.join(PICTURE_OF_THE_NOTIFICATIONS)).unwrap();
+    assert!(folder.runs_the_command().status.success());
+    let made = folder.picture_of_the_notifications();
+    assert!(made.len() < BYTES_OF_TOO_LARGE_A_PICTURE);
+    let of_the_repository = file_of_the_repository(PICTURE_OF_THE_NOTIFICATIONS);
+    assert!(
+        dots_in(&made) == dots_in(&of_the_repository),
+        "make {PICTURE_OF_THE_NOTIFICATIONS} again with the command write_the_icon"
+    );
+    let entries = entries_of(&folder.resource_file()).into_iter();
+    let pictures: Vec<_> = entries
+        .filter(|entry| entry.kind == KIND_OF_A_PICTURE)
+        .map(|entry| held_in(&entry.data))
+        .collect();
+    let side = usize::from(SIDE_OF_THE_PICTURE_OF_THE_NOTIFICATIONS);
+    assert!(
+        dots_in(&made) == with_the_side(&pictures, side).dots,
+        "{PICTURE_OF_THE_NOTIFICATIONS} and {RESOURCE_FILE} hold two pictures"
+    );
+}
+
 #[test]
 fn the_resource_file_begins_with_an_empty_entry_and_then_a_picture() {
     let made = resource_file_made_from("start", &file_of_the_repository(PICTURE));
@@ -174,5 +218,6 @@ fn a_picture_that_cannot_be_used_ends_the_command_with_an_error_and_leaves_the_f
         assert!(!said.status.success(), "{name}");
         assert!(error.contains(PICTURE), "{name}: {error}");
         assert_eq!(folder.resource_file(), FILE_BEFORE, "{name}");
+        assert_eq!(folder.picture_of_the_notifications(), FILE_BEFORE, "{name}");
     }
 }

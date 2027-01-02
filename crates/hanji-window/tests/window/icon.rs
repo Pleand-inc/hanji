@@ -18,9 +18,9 @@ const WHITE: Dot = [255; 4];
 
 type Place = (usize, usize);
 
-struct Held {
+pub struct Held {
     side: usize,
-    dots: Vec<Dot>,
+    pub dots: Vec<Dot>,
 }
 
 const fn gray(value: u8) -> Dot {
@@ -36,7 +36,7 @@ fn entries_for(color_at: impl Fn((u32, u32)) -> Dot) -> Vec<Entry> {
     entries_of(&resource_file_of(&picture).unwrap())
 }
 
-fn held_in(data: &[u8]) -> Held {
+pub fn held_in(data: &[u8]) -> Held {
     let long_at = |place: usize| {
         let bytes = data[place..place + 4].try_into().unwrap();
         usize::try_from(u32::from_le_bytes(bytes)).unwrap()
@@ -71,7 +71,7 @@ fn assert_that_each_dot_is(picture: &Held, expected: impl Fn(Place) -> Dot) {
     }
 }
 
-fn with_the_side(pictures: &[Held], side: usize) -> &Held {
+pub fn with_the_side(pictures: &[Held], side: usize) -> &Held {
     let mut pictures = pictures.iter();
     pictures.find(|picture| picture.side == side).unwrap()
 }

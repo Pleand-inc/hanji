@@ -28,6 +28,7 @@ use std::env;
 use std::fmt;
 use std::io;
 use std::os::windows::io::AsRawHandle;
+use std::path::PathBuf;
 use std::process::{self, ExitCode};
 use std::sync::mpsc::{self, Receiver, Sender};
 
@@ -45,7 +46,7 @@ use canvas::Compositing;
 use chooser::{Chooser, quit_also_under_a_menu};
 use covers::{Covers, serve_with_covers};
 use desk::{Desk, WindowToServe};
-use notifier::{IDENTITY_OF_HANJI, Notifier, Whose};
+use notifier::{IDENTITY_OF_HANJI, NAME_OF_HANJI, Notifier, Whose};
 use placing::{dots_now, open, place_a_new_window};
 use quick_terminal_at_need::QuickTerminalAtNeed;
 use taskbar::{discs_for, number_of_the_message_of_a_made_button};
@@ -286,6 +287,8 @@ fn notifier_for(app: &AppProgram) -> Notifier {
     let whose = Whose {
         identity: IDENTITY_OF_HANJI.to_owned(),
         run: process::id().to_string(),
+        folder_of_the_picture: env::var_os("LOCALAPPDATA")
+            .map(|folder| PathBuf::from(folder).join(NAME_OF_HANJI)),
     };
     Notifier::start(whose, app.line())
 }
