@@ -105,17 +105,10 @@ struct OtherSide {
     desk.input.setMarkedText(
       text, selectedRange: NSRange(location: text.utf16.count, length: 0),
       replacementRange: NSRange(location: NSNotFound, length: 0))
-    noticeTheChange()
   }
 
   func insert(_ text: String) {
     desk.input.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
-    noticeTheChange()
-  }
-
-  private func noticeTheChange() {
-    desk.input.textDidChange(
-      Notification(name: NSText.didChangeNotification, object: desk.input))
   }
 }
 

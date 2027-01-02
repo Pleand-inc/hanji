@@ -15,48 +15,53 @@ private struct Visit {
 
 private func visit(
   _ own: String, _ confirmed: String, composition: String = ""
-) -> (_ wasComposing: Bool, _ isLeft: Bool) -> KeyVisit {
-  { wasComposing, isLeft in
+) -> (_ wasComposing: Bool, _ command: CommandOfAKey?) -> KeyVisit {
+  { wasComposing, command in
     KeyVisit(
-      own: own, wasComposing: wasComposing, isLeftToTheProgram: isLeft,
+      own: own, wasComposing: wasComposing, command: command,
       typed: TypedText(confirmed: confirmed, composition: composition))
   }
 }
 
 private let visits = [
-  Visit(scenario: "Enter", key: visit("\r", "한")(true, true), text: "한", keyText: ""),
+  Visit(scenario: "Enter", key: visit("\r", "한")(true, .another), text: "한", keyText: ""),
   Visit(
-    scenario: "Tab and Escape", key: visit("\u{1B}", "한")(true, true), text: "한", keyText: ""),
-  Visit(scenario: "Space", key: visit(" ", "한 ")(true, false), text: "한", keyText: " "),
+    scenario: "Tab and Escape", key: visit("\u{1B}", "한")(true, .another), text: "한",
+    keyText: ""),
+  Visit(scenario: "Space", key: visit(" ", "한 ")(true, nil), text: "한", keyText: " "),
   Visit(
     scenario: "An arrow with an input method that leaves the key to the app",
-    key: visit("\u{F702}", "한")(true, true), text: "한", keyText: ""),
+    key: visit("\u{F702}", "한")(true, .another), text: "한", keyText: ""),
   Visit(
     scenario: "The input method takes a key",
-    key: visit("ㅎ", "", composition: "ㅎ")(false, false), text: "", keyText: nil),
+    key: visit("ㅎ", "", composition: "ㅎ")(false, nil), text: "", keyText: nil),
   Visit(
-    scenario: "The input method leaves a key", key: visit("\u{F700}", "")(false, true), text: "",
-    keyText: ""),
-  Visit(scenario: "A digit in Korean", key: visit("1", "1")(false, false), text: "", keyText: "1"),
+    scenario: "The input method leaves a key", key: visit("\u{F700}", "")(false, .another),
+    text: "", keyText: ""),
+  Visit(scenario: "A digit in Korean", key: visit("1", "1")(false, nil), text: "", keyText: "1"),
   Visit(
     scenario: "A syllable of three letters",
-    key: visit("\u{7F}", "", composition: "아")(true, false), text: "", keyText: nil),
+    key: visit("\u{7F}", "", composition: "아")(true, nil), text: "", keyText: nil),
   Visit(
-    scenario: "One more Backspace", key: visit("\u{7F}", "")(false, true), text: "", keyText: ""),
+    scenario: "The input method confirms the last letter and deletes it",
+    key: visit("\u{7F}", "ㅇ")(true, .backspace), text: "", keyText: nil),
+  Visit(
+    scenario: "One more Backspace", key: visit("\u{7F}", "")(false, .backspace), text: "",
+    keyText: ""),
   Visit(
     scenario: "A letter that is meant alone",
-    key: visit("ㅋ", "ㅋ", composition: "ㅋ")(true, false), text: "ㅋ", keyText: nil),
+    key: visit("ㅋ", "ㅋ", composition: "ㅋ")(true, nil), text: "ㅋ", keyText: nil),
   Visit(
     scenario: "An Option key that the input method leaves",
-    key: visit("∫", "한∫")(true, false), text: "한", keyText: "∫"),
+    key: visit("∫", "한∫")(true, nil), text: "한", keyText: "∫"),
   Visit(
     scenario: "An Option key that the input method takes",
-    key: visit("\r", "", composition: "한")(true, false), text: "", keyText: nil),
+    key: visit("\r", "", composition: "한")(true, nil), text: "", keyText: nil),
   Visit(
-    scenario: "No choice is made", key: visit("\u{1B}", "", composition: "한")(true, false),
-    text: "", keyText: nil),
+    scenario: "No choice is made", key: visit("\u{1B}", "한")(true, nil), text: "한",
+    keyText: nil),
   Visit(
-    scenario: "Option types characters", key: visit("©", "©")(false, false), text: "",
+    scenario: "Option types characters", key: visit("©", "©")(false, nil), text: "",
     keyText: "©"),
 ]
 
@@ -118,6 +123,19 @@ let testsOfInput =
       try expect(answer.keyText, is: visit.keyText)
     }
   } + [
+    Test("The input method confirms the first letter of a syllable") {
+      () throws(TestFailure) in
+      let confirmed = visit("ㅎ", "ㅎ")(false, nil)
+      try expect(confirmed.confirmsTheFirstLetterOfASyllable, "the key is handed over again")
+      for other in [
+        visit("ㅎ", "", composition: "ㅎ")(false, nil),
+        visit("ㅋ", "ㅋ", composition: "ㅋ")(true, nil), visit("ㅋ", "ㅋ")(true, nil),
+        visit("1", "1")(false, nil), visit("", "ㅎ")(false, nil), visit("ㅎㅏ", "ㅎㅏ")(false, nil),
+      ] {
+        try expect(
+          !other.confirmsTheFirstLetterOfASyllable, "the key of \(other) is not handed over again")
+      }
+    },
     Test("A syllable grows") { () throws(TestFailure) in
       let other = try OtherSide()
       for syllable in ["ㅎ", "하", "한"] {

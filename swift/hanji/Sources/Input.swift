@@ -1,29 +1,22 @@
 import AppKit
 
-private let widthForALongComposition: CGFloat = 2000
+private let startOfAnEmptyText = NSRange(location: 0, length: 0)
 
-final class Input: NSTextView {
+final class Input: NSView {
   private var talk: Talk?
+  private weak var shownIn: NSWindow?
   private var settings = KeySettings(everyKeyGoesToTheApp: false, optionIsAlt: true, bound: [])
-  private var sentLetters = 0
+  private var font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+  private var typed = TypedText(confirmed: "", composition: "")
+  private var chosen = startOfAnEmptyText
   private var toldComposition = ""
   private var isVisitedByAKey = false
   private var isEndingAComposition = false
-  private var isLeftToTheProgram = false
-  private var place = CGRect.zero
-  private let blankBeforeTheText = NSTextContainer().lineFragmentPadding
+  private var commandForTheProgram: Selector?
 
-  func join(_ talk: Talk) {
+  func join(_ talk: Talk, in window: NSWindow) {
     self.talk = talk
-    delegate = self
-    alphaValue = 0
-    drawsBackground = false
-    isRichText = false
-    importsGraphics = false
-    allowsUndo = false
-    textContainerInset = .zero
-    leaveTextAsItIsTyped()
-    unregisterDraggedTypes()
+    shownIn = window
     setAccessibilityElement(false)
   }
 
@@ -32,46 +25,19 @@ final class Input: NSTextView {
     talk = nil
   }
 
-  private func leaveTextAsItIsTyped() {
-    isAutomaticQuoteSubstitutionEnabled = false
-    isAutomaticDashSubstitutionEnabled = false
-    isAutomaticTextReplacementEnabled = false
-    isAutomaticSpellingCorrectionEnabled = false
-    isAutomaticLinkDetectionEnabled = false
-    isAutomaticDataDetectionEnabled = false
-    isAutomaticTextCompletionEnabled = false
-    isContinuousSpellCheckingEnabled = false
-    isGrammarCheckingEnabled = false
-    smartInsertDeleteEnabled = false
-    inlinePredictionType = .no
-    if #available(macOS 15.0, *) {
-      writingToolsBehavior = .none
-    }
-  }
-
   func use(_ settings: KeySettings) {
     self.settings = settings
   }
 
   func stand(at place: CGRect, font: NSFont) {
     self.font = font
-    self.place = place
-    setFrameSize(NSSize(width: widthForALongComposition, height: place.height))
-    moveToThePlace()
-  }
-
-  private func moveToThePlace() {
-    let sent = (string as NSString).substring(to: min(sentLetters, string.utf16.count))
-    let before = sent.isEmpty ? 0 : (sent as NSString).size(withAttributes: typingAttributes).width
-    setFrameOrigin(NSPoint(x: place.minX - before - blankBeforeTheText, y: place.minY))
+    frame = place
     inputContext?.invalidateCharacterCoordinates()
   }
 
-  override var shouldDrawInsertionPoint: Bool { false }
+  override var acceptsFirstResponder: Bool { true }
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-  override func addTrackingArea(_ trackingArea: NSTrackingArea) {}
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     let flags = event.modifierFlags
@@ -102,6 +68,10 @@ final class Input: NSTextView {
     talk?.tell(.modifiers(ModifierFacts(code: event.keyCode, flags: event.modifierFlags.told)))
   }
 
+  override func doCommand(by selector: Selector) {
+    commandForTheProgram = selector
+  }
+
   private func isAltWithoutAComposition(_ event: NSEvent) -> Bool {
     settings.optionIsAlt && event.modifierFlags.contains(.option) && !hasMarkedText()
   }
@@ -112,60 +82,72 @@ final class Input: NSTextView {
   }
 
   private func visitTheInputMethod(with event: NSEvent) {
-    let wasComposing = hasMarkedText()
-    isVisitedByAKey = true
-    isLeftToTheProgram = false
-    super.keyDown(with: event)
-    isVisitedByAKey = false
-    let typed = takeWhatWasTyped()
-    let answer = KeyAnswer(
-      KeyVisit(
-        own: event.characters ?? "", wasComposing: wasComposing,
-        isLeftToTheProgram: isLeftToTheProgram, typed: typed))
-    tell(TypedText(confirmed: answer.text, composition: typed.composition))
+    let first = visit(with: event)
+    let last = first.confirmsTheFirstLetterOfASyllable ? visit(with: event) : first
+    let answer = KeyAnswer(last)
+    tell(TypedText(confirmed: answer.text, composition: last.typed.composition))
     if let text = answer.keyText {
       talk?.tell(.key(KeyFacts(event, event.isARepeat ? .again : .press, text: text)))
     }
   }
 
+  private func visit(with event: NSEvent) -> KeyVisit {
+    let wasComposing = hasMarkedText()
+    isVisitedByAKey = true
+    commandForTheProgram = nil
+    interpretKeyEvents([event])
+    isVisitedByAKey = false
+    return KeyVisit(
+      own: event.characters ?? "", wasComposing: wasComposing,
+      command: CommandOfAKey(commandForTheProgram), typed: takeWhatWasTyped())
+  }
+
   func endTheComposition() {
-    let text = markedText()
-    guard !text.isEmpty else {
+    guard hasMarkedText() else {
       return
     }
+    let text = typed.composition
+    typed = TypedText(confirmed: "", composition: "")
+    chosen = startOfAnEmptyText
     isEndingAComposition = true
     inputContext?.discardMarkedText()
-    unmarkText()
     isEndingAComposition = false
-    empty()
     tell(TypedText(confirmed: text, composition: ""))
   }
 
-  private func markedText() -> String {
-    let marked = markedRange()
-    return marked.location == NSNotFound ? "" : (string as NSString).substring(with: marked)
-  }
-
-  private func empty() {
-    string = ""
-    sentLetters = 0
-    moveToThePlace()
-  }
-
   private func takeWhatWasTyped() -> TypedText {
-    let all = string as NSString
-    let composition = markedText()
-    let end = composition.isEmpty ? all.length : markedRange().location
-    let confirmed =
-      end > sentLetters
-      ? all.substring(with: NSRange(location: sentLetters, length: end - sentLetters)) : ""
-    if composition.isEmpty {
-      empty()
-    } else {
-      sentLetters = end
-      moveToThePlace()
+    let all = typed
+    typed = TypedText(confirmed: "", composition: all.composition)
+    return all
+  }
+
+  private func confirm(_ text: String, inPlaceOf replaced: NSRange) {
+    take(
+      TypedText(confirmed: text, composition: ""), inPlaceOf: replaced,
+      chosen: startOfAnEmptyText)
+  }
+
+  private func compose(_ text: String, inPlaceOf replaced: NSRange, chosen: NSRange) {
+    take(TypedText(confirmed: "", composition: text), inPlaceOf: replaced, chosen: chosen)
+  }
+
+  private func take(_ given: TypedText, inPlaceOf replaced: NSRange, chosen: NSRange) {
+    guard !isEndingAComposition else {
+      return
     }
-    return TypedText(confirmed: confirmed, composition: composition)
+    typed = typed.taking(given, inPlaceOf: replaced)
+    self.chosen = chosen
+    if !isVisitedByAKey {
+      tell(takeWhatWasTyped())
+    }
+  }
+
+  func placeOnTheScreen(ofLetter number: Int) -> CGRect {
+    guard let shownIn else {
+      return .zero
+    }
+    let before = (typed.text(before: number) as NSString).size(withAttributes: [.font: font])
+    return shownIn.convertToScreen(convert(bounds.offsetBy(dx: before.width, dy: 0), to: nil))
   }
 
   func tell(_ typed: TypedText) {
@@ -180,16 +162,54 @@ final class Input: NSTextView {
   }
 }
 
-extension Input: NSTextViewDelegate {
-  func textDidChange(_ notification: Notification) {
-    if !isVisitedByAKey && !isEndingAComposition {
-      tell(takeWhatWasTyped())
+extension Input: @MainActor NSTextInputClient {
+  func insertText(_ text: Any, replacementRange: NSRange) {
+    switch text {
+    case let text as String: confirm(text, inPlaceOf: replacementRange)
+    case let text as NSAttributedString: confirm(text.string, inPlaceOf: replacementRange)
+    default: break
     }
   }
 
-  func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
-    isLeftToTheProgram = true
-    return true
+  func setMarkedText(_ text: Any, selectedRange: NSRange, replacementRange: NSRange) {
+    switch text {
+    case let text as String:
+      compose(text, inPlaceOf: replacementRange, chosen: selectedRange)
+    case let text as NSAttributedString:
+      compose(text.string, inPlaceOf: replacementRange, chosen: selectedRange)
+    default: break
+    }
+  }
+
+  func unmarkText() {
+    confirm(typed.composition, inPlaceOf: noText)
+  }
+
+  func hasMarkedText() -> Bool { !typed.composition.isEmpty }
+
+  func markedRange() -> NSRange { typed.rangeOfTheComposition }
+
+  func selectedRange() -> NSRange { typed.range(ofTheChosen: chosen) }
+
+  func validAttributesForMarkedText() -> [NSAttributedString.Key] { [] }
+
+  func attributedSubstring(forProposedRange range: NSRange, actualRange: NSRangePointer?)
+    -> NSAttributedString?
+  { typed.text(in: range).map { NSAttributedString(string: $0) } }
+
+  func characterIndex(for point: NSPoint) -> Int { NSNotFound }
+
+  func firstRect(forCharacterRange range: NSRange, actualRange: NSRangePointer?) -> NSRect {
+    placeOnTheScreen(ofLetter: range.location)
+  }
+}
+
+extension CommandOfAKey {
+  init?(_ selector: Selector?) {
+    guard let selector else {
+      return nil
+    }
+    self = selector == #selector(NSResponder.deleteBackward(_:)) ? .backspace : .another
   }
 }
 
