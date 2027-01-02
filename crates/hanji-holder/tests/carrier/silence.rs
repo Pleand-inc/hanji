@@ -61,14 +61,19 @@ fn a_relay_that_says_nothing_for_forty_five_seconds_is_cut_off() {
 
 #[test]
 fn a_relay_that_takes_a_connection_and_says_nothing_is_given_up_after_ten_seconds() {
+    let (told, tells) = channel();
     let mut guests = Vec::new();
-    let mut driven = carrier_to_a_relay_that(move |guest| guests.push(guest));
+    let mut driven = carrier_to_a_relay_that(move |guest| {
+        told.send(guest.sock.peek(&mut [0]).unwrap()).unwrap();
+        guests.push(guest);
+    });
     driven.carrier.connect(driven.now);
     driven.now += 9_999;
     assert!(driven.carrier.turn(driven.now).is_empty());
     driven.now += 1;
     let (why, _) = driven.fails();
     assert!(matches!(why, Cut::NotAnswered), "{why:?}");
+    assert_eq!(tells.recv_timeout(LONGEST_TEST_WAIT).unwrap(), 1);
 }
 
 #[test]

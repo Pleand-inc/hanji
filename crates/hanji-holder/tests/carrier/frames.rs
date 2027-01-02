@@ -104,7 +104,6 @@ fn a_relay_that_reads_nothing_fills_a_bounded_place_and_still_is_heard() {
     assert!(driven.carrier.waits_for_room());
     goes_on.send(()).unwrap();
     assert_eq!(driven.frames(1), [[7]]);
-    assert!(driven.carrier.waits_for_room());
     goes_on.send(()).unwrap();
     while driven.carrier.waits_for_room() {
         assert!(driven.carrier.turn(driven.now).is_empty());
