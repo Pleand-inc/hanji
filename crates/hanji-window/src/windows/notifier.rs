@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 use std::fmt;
+use std::io;
+use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 
@@ -13,23 +15,42 @@ use windows::UI::Notifications::{
 use windows::core::{Error, HSTRING};
 use winsafe::{HKEY, RegistryValue, co};
 
+use crate::picture_of_the_notifications::put_into;
 use crate::said::Said;
 use crate::toast::document_of;
 
 pub const IDENTITY_OF_HANJI: &str = "kr.co.salesmaker.hanji";
 pub const NAME_OF_HANJI: &str = "hanji";
 pub const VALUE_OF_THE_NAME: &str = "DisplayName";
+pub const VALUE_OF_THE_ICON: &str = "IconUri";
 
 #[derive(Debug)]
 pub enum Failure {
-    NoName(co::ERROR),
+    NotInTheRegistry(co::ERROR),
+    NoPicture(io::Error),
+    NoTextForThePath(PathBuf),
     Refused(Error),
 }
 
 impl fmt::Display for Failure {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoName(cause) => write!(formatter, "the name of hanji was not written: {cause}"),
+            Self::NotInTheRegistry(cause) => {
+                write!(formatter, "the registry took no value: {cause}")
+            }
+            Self::NoPicture(cause) => {
+                write!(
+                    formatter,
+                    "the picture of the notifications was not written: {cause}"
+                )
+            }
+            Self::NoTextForThePath(file) => {
+                write!(
+                    formatter,
+                    "no text of the registry is the path {}",
+                    file.display()
+                )
+            }
             Self::Refused(cause) => write!(formatter, "Windows refused a notification: {cause}"),
         }
     }
@@ -37,7 +58,13 @@ impl fmt::Display for Failure {
 
 impl From<co::ERROR> for Failure {
     fn from(cause: co::ERROR) -> Self {
-        Self::NoName(cause)
+        Self::NotInTheRegistry(cause)
+    }
+}
+
+impl From<io::Error> for Failure {
+    fn from(cause: io::Error) -> Self {
+        Self::NoPicture(cause)
     }
 }
 
@@ -51,6 +78,7 @@ impl From<Error> for Failure {
 pub struct Whose {
     pub identity: String,
     pub run: String,
+    pub folder_of_the_picture: Option<PathBuf>,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -165,8 +193,20 @@ impl Given {
             Some(VALUE_OF_THE_NAME),
             RegistryValue::Sz(NAME_OF_HANJI.to_owned()),
         )?;
+        self.put_the_icon_beside_the_name(&key).unwrap_or_else(drop);
         let notifier = ToastNotificationManager::CreateToastNotifierWithId(&self.identity())?;
         Ok(allowed_by(notifier.Setting().ok()))
+    }
+
+    fn put_the_icon_beside_the_name(&self, key: &HKEY) -> Result<(), Failure> {
+        let Some(folder) = &self.whose.folder_of_the_picture else {
+            return Ok(());
+        };
+        let file = put_into(folder)?;
+        let path = file
+            .to_str()
+            .ok_or_else(|| Failure::NoTextForThePath(file.clone()))?;
+        Ok(key.RegSetValueEx(Some(VALUE_OF_THE_ICON), RegistryValue::Sz(path.to_owned()))?)
     }
 
     fn give(&mut self, notification: &Notification) -> Result<(), Failure> {

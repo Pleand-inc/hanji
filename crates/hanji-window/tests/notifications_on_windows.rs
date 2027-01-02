@@ -11,12 +11,14 @@ mod stage;
 mod windows_of_a_process;
 
 use std::env;
-use std::fs::File;
+use std::fs::{self, File};
+use std::path::PathBuf;
 
 use hanji_configuration::pipe::order::{Act, Notification, Order};
 use hanji_configuration::pipe::told::{Allowed, Answer, Told};
+use hanji_window::picture_of_the_notifications::{FILE_OF_THE_PICTURE, PICTURE};
 use hanji_window::windows::notifier::{
-    IDENTITY_OF_HANJI, NAME_OF_HANJI, VALUE_OF_THE_NAME, key_of,
+    IDENTITY_OF_HANJI, NAME_OF_HANJI, VALUE_OF_THE_ICON, VALUE_OF_THE_NAME, key_of,
 };
 use windows::UI::Notifications::ToastNotificationManager;
 use windows::core::HSTRING;
@@ -106,21 +108,26 @@ fn windows_comes_to_hold_no_notification_of(run: &str) -> bool {
     })
 }
 
+fn value_of_hanji(name: &str) -> String {
+    let key = key_of(IDENTITY_OF_HANJI);
+    let value = HKEY::CURRENT_USER.RegGetValue(Some(&key), Some(name), co::RRF::RT_REG_SZ);
+    let Ok(RegistryValue::Sz(value)) = value else {
+        panic!("the registry holds no {name} of hanji");
+    };
+    value
+}
+
 #[test]
-fn the_window_program_tells_what_is_allowed_and_has_written_the_name_of_hanji() {
+fn the_window_program_tells_what_is_allowed_and_has_written_the_name_and_the_icon_of_hanji() {
     let alone = alone_with_the_notifications_of_hanji();
     let stage = opened("allowed");
     send(&stage, &Order::AskWhatMacosAllows);
     assert_eq!(allowed_as_told(&stage, 1), Allowed::NotificationsAndMarks);
-    let name = HKEY::CURRENT_USER.RegGetValue(
-        Some(&key_of(IDENTITY_OF_HANJI)),
-        Some(VALUE_OF_THE_NAME),
-        co::RRF::RT_REG_SZ,
-    );
-    let Ok(RegistryValue::Sz(name)) = name else {
-        panic!("the registry holds no name of hanji");
-    };
-    assert_eq!(name, NAME_OF_HANJI);
+    assert_eq!(value_of_hanji(VALUE_OF_THE_NAME), NAME_OF_HANJI);
+    let folder = PathBuf::from(env::var_os("LOCALAPPDATA").unwrap()).join(NAME_OF_HANJI);
+    let picture = PathBuf::from(value_of_hanji(VALUE_OF_THE_ICON));
+    assert_eq!(picture, folder.join(FILE_OF_THE_PICTURE));
+    assert!(fs::read(picture).unwrap() == PICTURE);
     drop(alone);
 }
 
