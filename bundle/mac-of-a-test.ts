@@ -215,7 +215,7 @@ export class MacOfATest implements Mac {
   readonly watches = async (app: string) => {
     const before = filesOf(app);
     this.isWatched = true;
-    return async () => {
+    const listings = async () => {
       this.isWatched = false;
       return listOfListings.parse(
         [before, ...this.filesBetween, filesOf(app)].map((files, place) => ({
@@ -226,6 +226,7 @@ export class MacOfATest implements Mac {
         })),
       );
     };
+    return { listsWhatIsThereNow: async () => {}, listings };
   };
 
   readonly waits = async () => {};

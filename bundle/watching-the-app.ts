@@ -6,8 +6,12 @@ import { parentPort, workerData } from "node:worker_threads";
 import { STOPPED } from "hanji-bundle/watch";
 import * as z from "zod";
 
-const { app, isStopped } = z
-  .object({ app: z.string(), isStopped: z.instanceof(Int32Array) })
+const { app, isStopped, ended } = z
+  .object({
+    app: z.string(),
+    isStopped: z.instanceof(Int32Array),
+    ended: z.instanceof(Int32Array),
+  })
   .parse(workerData);
 
 function entriesOrNone(folder: string) {
@@ -61,9 +65,9 @@ function listAgainAndAgain() {
       alike.last = span;
       alike.alike += 1;
     }
+    Atomics.add(ended, 0, 1);
   } while (Atomics.load(isStopped, 0) !== STOPPED);
   return listings;
 }
 
-parentPort?.postMessage("listed" satisfies string);
 parentPort?.postMessage(listAgainAndAgain());
