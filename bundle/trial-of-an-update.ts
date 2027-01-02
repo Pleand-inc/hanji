@@ -133,7 +133,7 @@ function installWhileAFileIsOpen(file: string, mac: Mac) {
 
 async function listedUntilTheEndOf(
   installation: () => void,
-  listings: Awaited<ReturnType<Mac["watches"]>>,
+  { listings }: Awaited<ReturnType<Mac["watches"]>>,
 ) {
   try {
     installation();
@@ -147,10 +147,10 @@ async function listedUntilTheEndOf(
 async function installWhileTheAppIsWatched(file: string, mac: Mac) {
   const installed = placeOfTheInstalledApp(mac);
   const before = mac.entriesIn(installed);
-  const listings = await mac.watches(installed);
+  const watched = await mac.watches(installed);
   const seen = await listedUntilTheEndOf(() => {
     installWhileAFileIsOpen(file, mac);
-  }, listings);
+  }, watched);
   const after = mac.entriesIn(installed);
   refuseAnEntryFromBefore(before, after);
   return whatTheListingsShow(seen, {

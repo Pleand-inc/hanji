@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { setTimeout as pause } from "node:timers/promises";
 
 import { entriesIn } from "hanji-bundle/entries";
 import { listOfListings, whatTheListingsShow } from "hanji-bundle/listings";
@@ -110,12 +109,10 @@ test("a watched folder that is taken away and replaced is listed before, meanwhi
   write(join(app, "inside", "one"), "before");
   write(join(next, "inside", "one"), "after");
   const both = { before: filesOf(app), after: filesOf(next) };
-  const listings = await watch(app);
-  await pause(50);
+  const { listsWhatIsThereNow, listings } = await watch(app);
   rmSync(app, { recursive: true });
-  await pause(50);
+  await listsWhatIsThereNow();
   renameSync(next, app);
-  await pause(50);
   const seen = await listings();
   assert.deepEqual(seen.at(0)?.files, both.before);
   assert.deepEqual(seen.at(-1)?.files, both.after);
