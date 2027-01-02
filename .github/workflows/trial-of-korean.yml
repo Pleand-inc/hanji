@@ -1,0 +1,137 @@
+name: trial-of-korean
+
+on:
+  push:
+    branches:
+      - trial/korean-in-the-built-app
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: trial-of-korean
+  cancel-in-progress: true
+
+env:
+  RUST_RELEASE: 1.100.1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+      - name: Install the packages
+        run: pnpm install --frozen-lockfile
+      - name: Install the release of Rust that the bundle names
+        working-directory: bundle
+        run: rustup toolchain install
+      - name: Make a certificate for this run
+        timeout-minutes: 5
+        run: |
+          folder=$(mktemp -d "$RUNNER_TEMP/made.XXXXXX")
+          pnpm run bundle --make-certificate-of-the-releases "$folder"
+          for name in HANJI_BUILD_CERTIFICATE HANJI_BUILD_CERTIFICATE_PASSWORD; do
+            value=$(<"$folder/$name")
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          rm -r "$folder"
+      - name: Take the certificate into a keychain of the run
+        timeout-minutes: 5
+        run: node bundle/take-the-certificate-in.ts
+      - name: Build the app
+        timeout-minutes: 60
+        run: pnpm run bundle
+      - name: Take the keychain of the run away
+        if: always()
+        timeout-minutes: 5
+        run: node bundle/take-the-keychain-away.ts
+      - run: tar -cf app.tar -C target/bundle Hanji.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app
+          path: app.tar
+  typed:
+    needs: app
+    runs-on: macos-26
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [typing, switches, hanja, places]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+      - name: Take the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name app
+          mkdir -p target/bundle trial/built
+          tar -xf app.tar -C target/bundle
+      - name: Type
+        run: |
+          swiftc -swift-version 6 trial/tool/main.swift -o trial/built/tool
+          node trial/korean-in-hanji.ts "${{ matrix.part }}"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pictures-${{ matrix.part }}
+          path: trial/built/*.png
+  tests:
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [with, without]
+    env:
+      QUINT: ${{ github.workspace }}/code-checks/node_modules/.bin/quint
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+      - if: matrix.source == 'without'
+        env:
+          DEVELOP: 5661f9acfe6435ba98630571ff09202e418bcd41
+        run: |
+          git fetch --depth 1 origin "$DEVELOP"
+          git rm -rq --cached swift/hanji
+          rm -r swift/hanji
+          git checkout "$DEVELOP" -- swift/hanji
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+      - run: pnpm install --frozen-lockfile
+      - name: Build the program of the window and the tests
+        run: |
+          mkdir -p target/window
+          find swift/hanji/Sources -name "*.swift" -print0 | xargs -0 swiftc -O -swift-version 6 -warnings-as-errors -strict-memory-safety -o target/window/hanji &
+          find swift/hanji/Sources swift/hanji/Tests -name "*.swift" ! -path "swift/hanji/Sources/main.swift" -print0 | xargs -0 swiftc -swift-version 6 -warnings-as-errors -strict-memory-safety -o target/window/tests
+          wait
+      - name: Every test
+        timeout-minutes: 8
+        run: target/window/tests target/window/hanji 2>&1
