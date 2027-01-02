@@ -123,7 +123,7 @@ The list at the left has one row for each tab, with the name of the tab and a ma
 | `✓` | `완료` | is done, and you have not looked at its tab yet |
 | a sign that turns | none | works |
 | `○` | none | rests, or is done and you looked at its tab |
-| `■` | none | ended, and Enter in its tab starts it again |
+| `■` | none | ended, and Enter in its terminal starts it again |
 | `□` | none | has not started again since a restart of the computer or a crash, and starts when you show its tab |
 
 `cmd+shift+u` shows the next tab whose row has `◆`, `✕` or `✓`, from the shown tab down and then from the first one on. The command palette has it as `확인할 다음 탭`. While a tab other than the shown one has one of these marks, the line `→ 확인할 탭` over `설정` counts those tabs, also the ones whose rows are scrolled out of sight, and a press on it does the same as the key.
