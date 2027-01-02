@@ -66,4 +66,6 @@ fn a_device_that_was_replaced_connects_again_only_when_its_person_asks() {
     assert!(driven.carrier.the_computer_woke(much_later).is_empty());
     assert!(driven.carrier.the_network_changed(much_later).is_empty());
     assert_eq!(driven.carrier.connect(much_later).len(), 1);
+    let (why, _) = driven.cut();
+    assert!(matches!(why, Cut::Replaced), "{why:?}");
 }
