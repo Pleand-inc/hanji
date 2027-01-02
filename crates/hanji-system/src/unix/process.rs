@@ -1,3 +1,4 @@
+use rustix::io::Errno;
 use rustix::process::{
     Pid, Signal, WaitOptions, WaitStatus, kill_process, kill_process_group, test_kill_process,
     test_kill_process_group, waitpid,
@@ -58,6 +59,11 @@ impl Group {
     #[must_use]
     pub fn is_there(&self) -> bool {
         test_kill_process_group(self.leader).is_ok()
+    }
+
+    #[must_use]
+    pub fn has_ended(&self) -> bool {
+        test_kill_process_group(self.leader) == Err(Errno::SRCH)
     }
 }
 
