@@ -202,6 +202,52 @@ fn an_agent_that_a_kill_does_not_end_is_known_to_each_holder_after_the_next() {
     world.wait_for_the_file("held/records.json", "\"programs\": []");
 }
 
+fn lines_of_an_agent_beside_a_process_whose_end_nobody_takes(keeper: &str) -> String {
+    format!(
+        "[ -e {keeper} ] && exec cat
+         trap '' HUP
+         /usr/bin/perl -e '
+             fork || exec \"/bin/sleep\", \"1000\";
+             setpgrp;
+             open my $file, \">\", \"{keeper}\";
+             print $file \"$$\\n\";
+             close $file;
+             sleep 1000;
+         ' &
+         while :; do sleep 0.05; done"
+    )
+}
+
+#[test]
+fn the_next_holder_waits_once_for_all_groups_in_which_an_end_is_never_taken() {
+    let mut world = World::named("end-not-taken");
+    let mut viewer = world.viewer();
+    let names = ["first", "second", "third", "fourth", "fifth"];
+    let tabs = names.map(|name| {
+        let keeper = world.path(name);
+        viewer.opens_lines(&lines_of_an_agent_beside_a_process_whose_end_nobody_takes(
+            &keeper,
+        ))
+    });
+    let keepers = names.map(|name| {
+        world.wait_for_the_file(name, "\n");
+        world.file(name).trim().parse::<i32>().unwrap()
+    });
+    world.kill();
+    let began = Instant::now();
+    world.start();
+    let mut viewer = world.viewer();
+    let waited = began.elapsed();
+    assert!(waited >= LONGEST_WAIT_FOR_A_PROGRAM, "{waited:?}");
+    assert!(waited < 5 * LONGEST_WAIT_FOR_A_PROGRAM, "{waited:?}");
+    for tab in tabs {
+        assert_eq!(viewer.starts(tab.agent), Outcome::Accepted);
+    }
+    for keeper in keepers {
+        send_signal(keeper, Signal::KILL);
+    }
+}
+
 #[test]
 fn a_program_that_an_agent_left_behind_runs_on_beside_the_next_holder() {
     let mut world = World::named("agent-is-gone");

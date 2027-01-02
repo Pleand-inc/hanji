@@ -121,7 +121,7 @@ fn is_there(program: &records::Program) -> bool {
 fn is_there_after_a_kill_with_its_group(program: &records::Program) -> bool {
     process_of(program).is_some_and(|process| {
         process.kill();
-        process.is_there() || process.group().is_there()
+        process.is_there() || !process.group().has_ended()
     })
 }
 
