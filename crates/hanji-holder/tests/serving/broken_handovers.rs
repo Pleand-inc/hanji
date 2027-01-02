@@ -1,7 +1,8 @@
 #![cfg(test)]
 
-use std::fs;
+use std::fs::{self, File};
 use std::os::unix::fs::symlink;
+use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
 use hanji_protocol::closing::Reason;
@@ -17,7 +18,7 @@ use crate::plan::{
     TITLE_OF_A_SCREEN_THAT_GETS_NO_MEMORY, TITLE_OF_A_SCREEN_THAT_IS_READ_SLOWLY,
 };
 use crate::viewer::Viewer;
-use crate::world::{HandoverStep, World, is_there, wait_until_it_is_gone};
+use crate::world::{HandoverStep, World, is_there, wait_until, wait_until_it_is_gone};
 
 const LONGEST_WAY_BACK: Duration = Duration::from_secs(20);
 const LONGEST_WAY_WITH_A_SLOW_SCREEN: Duration = Duration::from_secs(15);
@@ -27,6 +28,15 @@ fn opens_three(viewer: &mut Viewer) {
         viewer.opens_lines("exec cat");
     }
     viewer.ping();
+}
+
+fn starts_the_next_holder_once_the_system_freed_the_place(world: &mut World) {
+    let lock = File::open(world.plan.folder.join("holder.lock")).unwrap();
+    wait_until("a place that nobody holds", || {
+        UnixStream::connect(world.socket()).is_err() && lock.try_lock().is_ok()
+    });
+    drop(lock);
+    world.start();
 }
 
 fn has_three_tabs_that_do_not_run(world: &World) {
@@ -91,7 +101,7 @@ fn a_new_version_that_ends_after_its_start_leaves_the_tabs_to_the_next_holder() 
     for program in programs {
         wait_until_it_is_gone(program);
     }
-    world.start();
+    starts_the_next_holder_once_the_system_freed_the_place(&mut world);
     has_three_tabs_that_do_not_run(&world);
     assert!(asked.elapsed() < LONGEST_WAY_BACK);
 }
@@ -106,7 +116,7 @@ fn a_new_version_ends_when_what_all_terminals_share_is_damaged() {
     let status = world.wait_for_the_end();
     assert!(status.code().is_some_and(|status| status != 0));
     assert_eq!(count_of(&HandoverStep::TookOver, &world), 0);
-    world.start();
+    starts_the_next_holder_once_the_system_freed_the_place(&mut world);
     has_three_tabs_that_do_not_run(&world);
 }
 
@@ -143,7 +153,7 @@ fn an_old_version_that_got_its_place_back_is_the_one_that_is_started_again() {
     world.kill();
     assert_eq!(text_in_its_place(&world), before);
     assert!(!fs::exists(world.plan.folder.join("hanji-holder.last")).unwrap());
-    world.start();
+    starts_the_next_holder_once_the_system_freed_the_place(&mut world);
     has_three_tabs_that_do_not_run(&world);
 }
 

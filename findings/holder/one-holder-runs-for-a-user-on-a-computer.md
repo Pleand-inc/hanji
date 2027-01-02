@@ -1,0 +1,3 @@
+# One holder runs for a user on a computer
+
+- broken 2027-01-02: On macOS a holder that is started within about 20 ms after the end of one whose descriptors were under way to a new version ends with the status 0, although no holder runs: the system frees the lock and the sockets of such a handover a moment after the process is gone. launchd starts no holder again after an end with 0. Seen on a Mac under load, when the new version could not be started and the old one was killed at once, in 18 of 400 runs, and in none of 400 when it was killed a second later; and when the new version ended because what all terminals share was damaged, in 16 of 1200 runs.
