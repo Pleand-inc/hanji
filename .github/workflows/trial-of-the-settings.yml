@@ -3,14 +3,14 @@ name: trial-of-the-settings
 on:
   push:
     branches:
-      - trial/the-caret-of-an-empty-text
+      - trial/the-choice-of-hanja
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: trial-of-the-caret
+  group: trial-of-the-choice
   cancel-in-progress: true
 
 env:
@@ -21,55 +21,9 @@ defaults:
     shell: bash
 
 jobs:
-  app:
+  choice:
     runs-on: macos-26
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          submodules: true
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-        with:
-          package_json_file: package.json
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version-file: package.json
-      - name: Install the packages
-        run: pnpm install --frozen-lockfile
-      - name: Install the release of Rust that the bundle names
-        working-directory: bundle
-        run: rustup toolchain install
-      - name: Make a certificate for this run
-        timeout-minutes: 5
-        run: |
-          folder=$(mktemp -d "$RUNNER_TEMP/made.XXXXXX")
-          pnpm run bundle --make-certificate-of-the-releases "$folder"
-          for name in HANJI_BUILD_CERTIFICATE HANJI_BUILD_CERTIFICATE_PASSWORD; do
-            value=$(<"$folder/$name")
-            echo "::add-mask::$value"
-            echo "$name=$value" >> "$GITHUB_ENV"
-          done
-          rm -r "$folder"
-      - name: Take the certificate into a keychain of the run
-        timeout-minutes: 5
-        run: node bundle/take-the-certificate-in.ts
-      - name: Build the app
-        timeout-minutes: 60
-        run: pnpm run bundle
-      - name: Take the keychain of the run away
-        if: always()
-        timeout-minutes: 5
-        run: node bundle/take-the-keychain-away.ts
-      - run: tar -cf app.tar -C target/bundle Hanji.app
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: app
-          path: app.tar
-  window:
-    needs: app
-    runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -81,46 +35,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name app
+          gh run download 53303556803 --repo "$GITHUB_REPOSITORY" --name app
           mkdir -p target/bundle trial/built
           tar -xf app.tar -C target/bundle
-      - name: Look at the window
+      - name: Choose
         run: |
           swiftc -swift-version 6 trial/tool/main.swift -o trial/built/tool
-          node trial/what-the-program-gets.ts
+          swiftc -swift-version 6 trial/view/main.swift -o trial/built/view
+          node trial/choice-of-hanja.ts
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: pictures
-          path: trial/built/*.png
-  first-keys:
-    needs: app
-    runs-on: macos-26
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        order: [at-once, after-a-minute, another-app-first, latin-first]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version-file: package.json
-      - name: Take the app
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name app
-          mkdir -p target/bundle trial/built
-          tar -xf app.tar -C target/bundle
-      - name: Type
-        run: |
-          swiftc -swift-version 6 trial/tool/main.swift -o trial/built/tool
-          node trial/first-keys.ts "${{ matrix.order }}"
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: pictures-${{ matrix.order }}
           path: trial/built/*.png
