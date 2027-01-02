@@ -6,6 +6,7 @@ final class Canvas: NSView {
   private var talk: Talk?
   private var input: Input?
   private var numberOfTheFirstClick: Int?
+  private var knowsThePointer = false
   private(set) var shape = ShapeOfTheMouse.arrow
   private(set) var isStill = false
 
@@ -134,11 +135,24 @@ final class Canvas: NSView {
     tell(.motion, event)
   }
 
+  override func mouseEntered(with event: NSEvent) {
+    tell(.motion, event)
+  }
+
   override func mouseExited(with event: NSEvent) {
+    forgetThePointer()
+  }
+
+  func forgetThePointer() {
+    guard knowsThePointer else {
+      return
+    }
+    knowsThePointer = false
     talk?.tell(.pointerLeft)
   }
 
   override func scrollWheel(with event: NSEvent) {
+    knowsThePointer = true
     talk?.tell(
       .wheel(
         WheelFacts(
@@ -155,6 +169,7 @@ final class Canvas: NSView {
   }
 
   private func tell(_ phase: MousePhase, _ event: NSEvent) {
+    knowsThePointer = true
     talk?.tell(
       .mouse(
         MouseFacts(
