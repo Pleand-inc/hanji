@@ -193,13 +193,18 @@ extension Input: @MainActor NSTextInputClient {
     hasMarkedText() ? NSRange(location: 0, length: composition.utf16.count) : none
   }
 
-  func selectedRange() -> NSRange { hasMarkedText() ? chosen : none }
+  func selectedRange() -> NSRange {
+    hasMarkedText() ? chosen : NSRange(location: 0, length: 0)
+  }
 
   func validAttributesForMarkedText() -> [NSAttributedString.Key] { [] }
 
   func attributedSubstring(forProposedRange range: NSRange, actualRange: NSRangePointer?)
     -> NSAttributedString?
-  { nil }
+  {
+    say("  attributedSubstring \(range)")
+    return nil
+  }
 
   func characterIndex(for point: NSPoint) -> Int { NSNotFound }
 

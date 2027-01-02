@@ -3,14 +3,14 @@ name: trial-of-the-settings
 on:
   push:
     branches:
-      - trial/the-first-key-again
+      - trial/the-caret-of-an-empty-text
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: trial-of-the-settings
+  group: trial-of-the-caret
   cancel-in-progress: true
 
 env:
@@ -66,6 +66,33 @@ jobs:
         with:
           name: app
           path: app.tar
+  window:
+    needs: app
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: package.json
+      - name: Take the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name app
+          mkdir -p target/bundle trial/built
+          tar -xf app.tar -C target/bundle
+      - name: Look at the window
+        run: |
+          swiftc -swift-version 6 trial/tool/main.swift -o trial/built/tool
+          node trial/what-the-program-gets.ts
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pictures
+          path: trial/built/*.png
   first-keys:
     needs: app
     runs-on: macos-26
