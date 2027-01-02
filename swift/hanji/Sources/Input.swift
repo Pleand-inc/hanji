@@ -10,6 +10,10 @@ private func words(of text: Any) -> String {
   }
 }
 
+private func isALetterOfHangul(_ text: String) -> Bool {
+  text.unicodeScalars.count == 1 && text.unicodeScalars.allSatisfy { ("\u{3131}"..."\u{318E}").contains($0) }
+}
+
 final class Input: NSView {
   private var said = ""
   private var talk: Talk?
@@ -106,6 +110,13 @@ final class Input: NSView {
     isABackspace = false
     say("key \(event.keyCode) \(event.characters ?? "") by \(inputContext?.selectedKeyboardInputSource ?? "no source"), marked \(composition)")
     interpretKeyEvents([event])
+    if !wasComposing && composition.isEmpty && confirmed == event.characters
+      && isALetterOfHangul(confirmed)
+    {
+      say("  again")
+      confirmed = ""
+      interpretKeyEvents([event])
+    }
     isVisitedByAKey = false
     let typed = takeWhatWasTyped()
     let answer = KeyAnswer(

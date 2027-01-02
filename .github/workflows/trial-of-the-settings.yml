@@ -3,7 +3,7 @@ name: trial-of-the-settings
 on:
   push:
     branches:
-      - trial/command-palette
+      - trial/the-first-key-again
 
 permissions:
   contents: read
