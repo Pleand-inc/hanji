@@ -13,12 +13,12 @@ A test of this promise failed once in a run of every test: the agent or the prog
 
 ## What it costs
 
-A start of the holder after a failure takes as long as the system needs to clear away the ended processes. In a trial of 200 groups of two processes on a Mac that was the case within half a millisecond. Where a process is never cleared away, because a program outside the group that started it does not ask for its end, the start takes 2 seconds.
+A start of the holder after a failure takes as long as the system needs to clear away the ended processes. In a trial of 200 groups of two processes on a Mac that was the case within half a millisecond. Where a process is never cleared away, because a program outside the group that started it does not ask for its end, the start takes 2 seconds. It takes 2 seconds too where a process of the group belongs to another user, such as one under `sudo`: macOS refuses the signal to it, and it runs on, as it did before.
 
 ## What stays out
 
 - How a tab is closed, and how the programs are ended when the holder is asked to end. The holder asks there whether a group has to get one more signal, and a group that is ending needs none.
-- Windows, where the holder asks a job of Windows and not a group.
+- Windows, where the programs of a holder end with it, and the next one has none to wait for.
 
 ## Capabilities
 

@@ -18,7 +18,7 @@
 | `end_those_that_outlived_their_holder` in `crates/hanji-holder/src/serving/processes.rs` | Broken |
 | `let_go` in `crates/hanji-holder/src/programs/table.rs`, which keeps a group for a later signal when it is there | Held. It asks whether a group can still take a signal, and one that is ending cannot |
 | `Program::is_there`, the question by the number of a process | Held. It finds a process until its end was taken |
-| `crates/hanji-system/src/windows/process.rs` | Held, by a reading. It asks the thread that waits for the program |
+| `crates/hanji-system/src/windows/process.rs` | Held, by a reading. The holder waits there for no program of the one before, and has the question so that one code of the holder is built for both systems |
 
 ## Decisions
 
@@ -27,6 +27,8 @@
 `Group::is_there` stays and says whether a group can take a signal. `Group::has_ended` says whether the system lists none of it, which is the failure `ESRCH` and no other.
 
 Reason: the holder asks for both. With one question that takes `EPERM` as "there", `let_go` would keep a group that is ending and send it SIGKILL later, when its number may belong to another group.
+
+A process of another user, such as one under `sudo`, answers `EPERM` for as long as it runs, by the manual of `kill`. The two cases are not told apart: the holder waits its 2 seconds for both. This was read and not run.
 
 Left out: to have the test wait for the end. It would pass while the holder breaks the promise that the test is there for.
 
